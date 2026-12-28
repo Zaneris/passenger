@@ -120,7 +120,7 @@ public sealed partial class BuildRunController
             {
                 return LaunchWords.CannotStartPart(chosen.Name, Path.GetFileNameWithoutExtension(part.Project), unmade!);
             }
-            (LaunchPlan? plan, Words? unplanned) = await ResolvePlanAsync(configuration, null, work.Stopping);
+            (LaunchPlan? plan, Words? unplanned) = await ResolvePlanAsync(configuration, null, work.Stopping, starts: true);
             if (Checkpoint(work, chosen.Name) is { } stopped)
             {
                 return stopped;

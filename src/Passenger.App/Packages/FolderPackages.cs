@@ -9,6 +9,7 @@ using Passenger.Host;
 using Passenger.Packages;
 using Passenger.Text;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Packages;
 
@@ -368,7 +369,34 @@ public sealed partial class FolderPackages
             ? WrittenChangeAsync(stage, name, project, within, () => [(id, Written(project, id, version))], kept, [],
                 writes => writes.Left is [(string leftId, string leftVersion)] && !Unchanged(project, leftId, leftVersion) ? manager.InstallAsync(project.Path, leftId, leftVersion, LockOf(project))
                     : manager.RestoreAsync(project.Path, VersionRange.Parse(Written(project, id, version)) is { Floating: true }, LockOf(project)), [])
-            : ChangeAsync(stage, name, project, within, _ => manager.InstallAsync(project.Path, id, Written(project, id, version), LockOf(project)));
+            : ChangeAsync(stage, name, project, within, _ => manager.InstallAsync(project.Path, id, Written(project, id, version), LockOf(project)),
+                own: () => Task.FromResult(BuiltAnywhere(project, [id], CentralWrites.None)));
+    }
+
+    /// <summary>What a change writes, with the project, and each it references, said to build on any system where the change gives it
+    /// what runs its Windows Forms on macOS and Linux and nothing says so yet: dotnet asks that of each before it reads a package there.</summary>
+    private CentralWrites BuiltAnywhere(ProjectModel project, IEnumerable<string> ids, CentralWrites writes)
+    {
+        if (!ids.Any(FormsPackage.Is) || writes.Refused is not null)
+        {
+            return writes;
+        }
+        Dictionary<string, (FileText Had, string Text)> texts = new(writes.Texts);
+        foreach (ProjectModel each in project.WithReferenced(Projects))
+        {
+            string path = PathNames.Canonical(each.Path);
+            string written = texts.Keys.FirstOrDefault(key => PathNames.Same(key, path)) ?? path;
+            (FileText Had, string Text)? now = texts.TryGetValue(written, out (FileText Had, string Text) moved) ? moved : FileText.Load(path) is { Text: { } read } file ? (file, read) : null;
+            if (now is var (had, text) && Lacks(each, text) && ProjectEdits.WithProperty(text, path, MSBuildNames.EnableWindowsTargeting, "true") is { Text: { } saying })
+            {
+                texts[written] = (had, saying);
+            }
+        }
+        return writes with { Texts = texts };
+
+        // Off Windows its evaluation tells, wherever it is said; on Windows nothing is given, so its own file does.
+        bool Lacks(ProjectModel one, string text) => !OperatingSystem.IsWindows() ? one.WindowsTargeting
+            : ProjectEdits.PropertyIn(text, MSBuildNames.EnableWindowsTargeting) is null && (PathNames.Same(one.Path, project.Path) || one.TargetFrameworks.Any(f => f.Contains("-windows", StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>Moves several packages of a project to their versions together, as one change (<see cref="ChangeAsync"/>):
@@ -425,7 +453,7 @@ public sealed partial class FolderPackages
     {
         CentralWrites writes = CentralWrites.None;
         PackageOutcome outcome = await ChangeAsync(stage, name, project, within, dotnet, () => manager.RestoreAsync(project.Path),
-            async () => writes = await WritesAsync(project, packages(), centrally, kept, alongside), reached);
+            async () => writes = BuiltAnywhere(project, packages().Select(p => p.Id), await WritesAsync(project, packages(), centrally, kept, alongside)), reached);
         (string Id, string? Given)[] added = kept.Length == 0 ? [] : [.. packages().Where(p => !References(project).Any(r => r.Id.Equals(p.Id, StringComparison.OrdinalIgnoreCase)))
             .Select(p => (p.Id, FrameworkVersions.Given(project, p.Id)))];
         Words? stays = added.FirstOrDefault(p => p.Given is not null) is not { Given: { } given } own ? null

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Host;
+using Passenger.Workspace.WinForms;
 using System.Runtime.CompilerServices;
 
 namespace Passenger.Workspace;
@@ -613,8 +614,9 @@ public sealed record ProjectModel(
     public bool WindowsTargeting => Evaluated?.Dependencies.Any(d => d.WindowsTargeting) == true;
 
     /// <summary>Off Windows, its target frameworks whose program runs only on Windows, each with the Windows desktop UI it
-    /// references (WPF, Windows Forms, or both: the WindowsDesktop shared framework, which only Windows has); none on
-    /// Windows, where it runs.</summary>
+    /// references (WPF, Windows Forms, or both: the WindowsDesktop shared framework, which only Windows has), but one of
+    /// Windows Forms alone that has the package it runs over here, or can be given it (<see cref="LacksFormsPackage"/>); none
+    /// on Windows, where it runs.</summary>
     public IReadOnlyList<(string Framework, string Desktop)> WindowsOnly
     {
         get
@@ -626,7 +628,8 @@ public sealed record ProjectModel(
             List<(string, string)> found = [];
             foreach (FrameworkDependencies framework in Evaluated.Dependencies)
             {
-                if ((framework.Framework ?? TargetFrameworks.FirstOrDefault()) is { } name && Desktop(framework.FrameworkReferences) is { } desktop && !(desktop == FormsAlone && TakesFormsAlong(framework)))
+                if ((framework.Framework ?? TargetFrameworks.FirstOrDefault()) is { } name && Desktop(framework.FrameworkReferences) is { } desktop
+                    && !(desktop == FormsAlone && (TakesFormsAlong(framework) || FormsPackage.Serves(name))))
                 {
                     found.Add((name, desktop));
                 }
@@ -636,11 +639,39 @@ public sealed record ProjectModel(
     }
 
     /// <summary>Whether what Windows Forms runs over elsewhere goes with its app: it names the package, restored or not, or has it by way of a library, as its evaluation then says.</summary>
-    private bool TakesFormsAlong(FrameworkDependencies framework) => framework.Packages.Any(each => each.Name.Equals(FormsPackage, StringComparison.OrdinalIgnoreCase))
+    private bool TakesFormsAlong(FrameworkDependencies framework) => framework.Packages.Any(each => FormsPackage.Is(each.Name))
         || string.Equals(Property(CarriedProperties.PassengerFormsOwnProgram), "true", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The package that has a Windows Forms app run on macOS and Linux (src/Passenger.FormsPackage).</summary>
-    public const string FormsPackage = "Passenger.WindowsForms";
+    /// <summary>Whether its program is a Windows Forms app that runs here, off Windows, once it is given the package for it
+    /// (<see cref="FormsPackage"/>), for the framework given or <see cref="RunFramework"/>.</summary>
+    public bool LacksFormsPackage(string? framework = null)
+    {
+        string? running = framework is { Length: > 0 } ? framework : RunFramework;
+        return !OperatingSystem.IsWindows() && Evaluated?.Dependencies.FirstOrDefault(d => (d.Framework ?? TargetFrameworks.FirstOrDefault()) is { } name
+            && (running is null || string.Equals(name, running, StringComparison.OrdinalIgnoreCase)) && FormsPackage.Serves(name)) is { } own
+            && Desktop(own.FrameworkReferences) == FormsAlone && !TakesFormsAlong(own);
+    }
+
+    /// <summary>What a Windows Forms app that has the package is built with to run here, off Windows, where its project names a
+    /// build for Windows of its own (a runtime identifier, .NET along with it, 32 bits), which stays as it is; none for any other.</summary>
+    public IReadOnlyDictionary<string, string> BuiltToRunHere()
+    {
+        Dictionary<string, string> given = [];
+        if (OperatingSystem.IsWindows() || !HasFormsPackage)
+        {
+            return given;
+        }
+        if (Property(MSBuildNames.RuntimeIdentifier)?.StartsWith("win", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            given[MSBuildNames.RuntimeIdentifier] = string.Empty;
+            given[MSBuildNames.SelfContained] = "false";
+        }
+        if (Property(MSBuildNames.PlatformTarget) is { Length: > 0 } target && !target.Equals("AnyCPU", StringComparison.OrdinalIgnoreCase))
+        {
+            given[MSBuildNames.PlatformTarget] = "AnyCPU";
+        }
+        return given;
+    }
 
     /// <summary>Whether it is a Windows Forms app that takes with it what it runs over on macOS and Linux.</summary>
     public bool HasFormsPackage => Evaluated?.Dependencies.Any(framework => Desktop(framework.FrameworkReferences) == FormsAlone && TakesFormsAlong(framework)) == true;
@@ -648,7 +679,7 @@ public sealed record ProjectModel(
     private const string FormsAlone = "Windows Forms";
 
     /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows", ".NET Framework
-    /// (net48) runs only on Windows"), for the framework given or <see cref="RunFramework"/>; null when it can.</summary>
+    /// (net48) runs only on Windows", Windows Forms for a .NET its package doesn't serve), for the framework given or <see cref="RunFramework"/>; null when it can.</summary>
     public Words? RunsOnlyOnWindows(string? framework = null)
     {
         string? running = framework is { Length: > 0 } ? framework : RunFramework;
@@ -660,7 +691,7 @@ public sealed record ProjectModel(
         {
             if (running is null || string.Equals(name, running, StringComparison.OrdinalIgnoreCase))
             {
-                return ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", FormsAlone => "forms", _ => "both" });
+                return desktop == FormsAlone ? ProjectWords.FormsForDotnet(FormsPackage.Dotnet, FormsPackage.Id) : ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", _ => "both" });
             }
         }
         return null;

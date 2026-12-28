@@ -4,6 +4,7 @@ using Passenger.Core;
 using Passenger.Host;
 using Passenger.Packages;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Run;
 
@@ -54,7 +55,7 @@ public static class DesktopPrograms
     [
         (AvaloniaAssembly, Avalonia, AvaloniaPackage), (WinUIAssembly, LaunchWords.WinUIApp, "Microsoft.WindowsAppSDK"), ("Microsoft.Maui.dll", Maui, "Microsoft.Maui.Controls"),
         ("Uno.UI.dll", LaunchWords.UnoApp, "Uno.WinUI"), ("Eto.dll", LaunchWords.EtoApp, "Eto.Forms"), ("GtkSharp.dll", LaunchWords.GtkApp, "GtkSharp"),
-        (Path.Combine(ProjectModel.FormsPackage, "Passenger.FormsLayer.dll"), WindowsDesktop, ProjectModel.FormsPackage),
+        (FormsLayer, WindowsDesktop, FormsPackage.Id),
     ];
 
     /// <summary>The libraries that open a macOS program's windows, as each is named or begins, for a program that links one.</summary>
@@ -103,6 +104,12 @@ public static class DesktopPrograms
 
     /// <summary>Whether a program's file is an Avalonia app's, <see cref="AvaloniaAssembly"/> beside it.</summary>
     public static bool BesideAvalonia(string file) => File.Exists(Path.Combine(Path.GetDirectoryName(file)!, AvaloniaAssembly));
+
+    /// <summary>What a Windows Forms app that runs off Windows has beside it, by the package it references.</summary>
+    private const string FormsLayer = FormsPackage.Id + "/Passenger.FormsLayer.dll";
+
+    /// <summary>Whether a program's file is a Windows Forms app's that runs on this system, off Windows.</summary>
+    public static bool BesideFormsLayer(string file) => !OperatingSystem.IsWindows() && File.Exists(Path.Combine(Path.GetDirectoryName(file)!, FormsLayer));
 
     /// <summary>The WinUI projection found beside a WinUI app.</summary>
     public const string WinUIAssembly = "Microsoft.WinUI.dll";

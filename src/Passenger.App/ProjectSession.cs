@@ -1272,7 +1272,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The workspace a run of a configuration reads, the one answer for what every path of its run builds, evaluates
     /// and starts as: the folder's, with the build configuration the configuration names (<see cref="RunConfiguration.BuildConfiguration"/>)
-    /// in place of the folder's choice; why not where the one it names cannot be given. A run begun as the folder's choices
+    /// in place of the folder's choice, and what its project is built with to run on this system where it names a build for another; why not where the one it names cannot be given. A run begun as the folder's choices
     /// are read builds as they come to, never as nothing chosen, which a WinUI app's solution of processors alone refuses.</summary>
     public async Task<(WorkspaceModel? Workspace, Words? Problem)> WorkspaceOfAsync(RunConfiguration configuration)
     {
@@ -1280,12 +1280,15 @@ public sealed class ProjectSession : IAsyncDisposable
         await buildChoicesRead.Ended();
         if (Workspace is not { } now || Folder is not { } folder || configuration.BuildConfiguration.Length == 0)
         {
-            return (Workspace, null);
+            return (Here(Workspace), null);
         }
         (BuildChoice? choice, Words? problem) = await BuildChoices.ForRunAsync(folder, now, configuration.BuildConfiguration);
         // Read again after the solution was asked: a reload meanwhile is what the run reads.
-        return problem is null ? ((Workspace ?? now) with { Build = choice }, null)
+        return problem is null ? (Here((Workspace ?? now) with { Build = choice }), null)
             : (null, LaunchWords.CannotBuildAs(configuration.Name, configuration.BuildConfiguration, problem));
+
+        WorkspaceModel? Here(WorkspaceModel? read) => read is not null && configuration.Program.Length == 0 && !configuration.IsContainer
+            ? read with { RunsHere = project => PathNames.Same(project, configuration.Project) } : read;
     }
 
     /// <summary>A project's framework was chosen (by its path; null for every project's, as the folder's kept choices are
@@ -2647,7 +2650,7 @@ public sealed class ProjectSession : IAsyncDisposable
         (ProjectModel First, ProjectModel Second)[] landed = Landed(before.Projects, Workspace.Projects);
         Configurations.ConfigureAsKept(Projects);
         // A project evaluated again is loaded again by the language server too, which watches only some imports.
-        CSharp?.Reload([.. landed.Select(p => p.First).Where(p => !Unloaded.Contains(p.Path) && p.Evaluated is { Complete: true }).Select(p => p.Path).Distinct(StringComparer.Ordinal)]);
+        CSharp?.Reload([.. landed.Where(p => !Unloaded.Contains(p.First.Path) && (p.First.Evaluated is { Complete: true } || p.Second.BuiltToRunHere().Count > 0)).Select(p => p.First.Path).Distinct(StringComparer.Ordinal)]);
         bool features = landed.Any(p => p.First.FeatureFiles is { Count: > 0 } known
             ? p.Second.FeatureFiles is null || !known.SetEquals(p.Second.FeatureFiles)
             : p.Second.FeatureFiles is { Count: > 0 });
@@ -3197,6 +3200,8 @@ public sealed class ProjectSession : IAsyncDisposable
                 Stylesheets = Stylesheets,
                 HoldsStepDefinitions = () => (Holds & FolderHolds.StepDefinitions) != 0,
             };
+            // Read ahead or as kept, before what they say was looked at: read as they are run here.
+            CSharp.Reload([.. opening.Projects.Where(p => !Unloaded.Contains(p.Path) && p.BuiltToRunHere().Count > 0).Select(p => p.Path)]);
             CSharpChanged?.Invoke(this, EventArgs.Empty);
             CSharpService started = CSharp;
             Tests.Finder.ServerLoading = true;

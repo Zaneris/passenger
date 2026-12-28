@@ -100,6 +100,10 @@ public sealed record BuildRunParts(
     /// <summary>Whether an engine's editor plays because Passenger asked it to.</summary>
     public Func<bool>? PlaysInEditor { get; init; }
 
+    /// <summary>Asks whether a Windows Forms project (its name) is given the package it runs with on macOS and Linux, for a start of
+    /// it; false once the start is stopped meanwhile.</summary>
+    public Func<string, CancellationToken, Task<bool>>? AskFormsPackage { get; init; }
+
     /// <summary>Whether nobody is at the window to ask (an agent's own IDE, <c>--mcp</c>): what would ask the person takes the
     /// way that asks nothing, saying so.</summary>
     public bool AsksNoOne { get; init; }
@@ -994,12 +998,17 @@ public sealed partial class BuildRunController
 
     /// <summary>A configuration's plan, with these arguments in place of its own if given, worked out in the workspace its run
     /// reads (<see cref="ProjectSession.WorkspaceOfAsync"/>), its projects as the start's save wrote them
-    /// (<see cref="ProjectSession.ProjectsAsWrittenAsync"/>), or why it has none.</summary>
-    public async Task<(LaunchPlan? Plan, Words? Problem)> ResolvePlanAsync(RunConfiguration chosen, string? arguments, CancellationToken stop = default)
+    /// (<see cref="ProjectSession.ProjectsAsWrittenAsync"/>), or why it has none. Where it <paramref name="starts"/> the program,
+    /// a Windows Forms app that lacks the package it runs with here is given it first, once the person agrees.</summary>
+    public async Task<(LaunchPlan? Plan, Words? Problem)> ResolvePlanAsync(RunConfiguration chosen, string? arguments, CancellationToken stop = default, bool starts = false)
     {
         try
         {
             await session.ProjectsAsWrittenAsync(null, stop);
+            if (starts && await GiveFormsPackageAsync(chosen, stop) is { } ungiven)
+            {
+                return (null, ungiven);
+            }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
@@ -1092,7 +1101,7 @@ public sealed partial class BuildRunController
     public async Task<(LaunchPlan? Plan, Words? Problem, bool Unresolved)> PrepareAsync(RunConfiguration chosen, string? arguments, Working work, bool build = true,
         Action? reading = null, bool collects = false, Func<LaunchPlan, string, Words?>? refuses = null, PartRun? restarting = null)
     {
-        (LaunchPlan? plan, Words? problem) = await ResolvePlanAsync(chosen, arguments, work.Stopping);
+        (LaunchPlan? plan, Words? problem) = await ResolvePlanAsync(chosen, arguments, work.Stopping, starts: true);
         if (Checkpoint(work, chosen.Name) is { } stopped)
         {
             return (null, stopped, false);

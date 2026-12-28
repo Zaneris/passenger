@@ -94,13 +94,15 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// which lists it greyed; null where it makes one.</summary>
     public Words? Refused => Variants.All(v => v.Refused is not null) ? Variants[0].Refused : null;
 
-    /// <summary>Off Windows, the Windows desktop UI its app is made with (WPF, Windows Forms, WinUI), which restores here but
-    /// runs only on Windows; null on Windows and for any other template.</summary>
+    /// <summary>Off Windows, the Windows desktop UI its app is made with that runs only there (WPF, WinUI), though it restores
+    /// here; null on Windows and for any other template, a Windows Forms one's too (<see cref="FormsTemplates"/>).</summary>
     public string? WindowsOnly => OperatingSystem.IsWindows() ? null
         : Classifications.Contains("WPF", StringComparer.OrdinalIgnoreCase) ? "WPF"
-        : Classifications.Contains("WinForms", StringComparer.OrdinalIgnoreCase) ? "Windows Forms"
         : Classifications.Contains("WinUI", StringComparer.OrdinalIgnoreCase) ? "WinUI"
         : null;
+
+    /// <summary>Whether it makes a Windows Forms app, or a library of its controls.</summary>
+    public bool IsForms => FormsTemplates.Is(Classifications);
 
     /// <summary>Its languages, C# first, as <c>dotnet new list</c> lists them.</summary>
     public IReadOnlyList<string> Languages =>
@@ -171,6 +173,9 @@ public sealed record TemplateOption(string Name, string Option, string Label, Wo
     /// another (Blazor's Include sample pages, the command line's --empty): that one's name and whether it is the opposite;
     /// null where the command line takes the option itself.</summary>
     public (string Option, bool Opposite)? Through { get; init; }
+
+    /// <summary>Whether Passenger asks it of a template of dotnet new's and does what it says itself, dotnet new told nothing.</summary>
+    public bool Passengers { get; init; }
 
     /// <summary>Its label in the language in force, for an option of Passenger's own templates; null for a template's
     /// own, named in every language as its template names it (<see cref="Label"/>).</summary>
@@ -361,8 +366,13 @@ public static partial class ProjectTemplates
             JsonElement newest = group.Where(t => variants.Any(v => v.Identity == JsonMembers.Scalar(t, "Identity", AnyCase)))
                 .OrderByDescending(t => Int(t, "Precedence")).ThenBy(t => LanguageOrder(Tag(t, "language") ?? string.Empty)).First();
             string name = JsonMembers.Scalar(newest, "Name", AnyCase) ?? JsonMembers.Scalar(newest, "Identity", AnyCase)!;
+            IReadOnlyList<string> classifications = [.. JsonMembers.Texts(newest, "Classifications", AnyCase)];
+            if (project && FormsTemplates.Is(classifications))
+            {
+                variants = [.. variants.Select(FormsTemplates.Asking)];
+            }
             templates.Add(new ProjectTemplate(name, [.. JsonMembers.Texts(newest, "ShortNameList", AnyCase)], JsonMembers.Scalar(newest, "Author", AnyCase) ?? string.Empty,
-                [.. JsonMembers.Texts(newest, "Classifications", AnyCase)], DefaultName(newest, name), variants)
+                classifications, DefaultName(newest, name), variants)
             {
                 Shown = Given(ide.Strings(newest).GetValueOrDefault("name")) ?? name,
                 IsSolution = Tag(newest, "type") == "solution",
@@ -753,22 +763,31 @@ public static partial class ProjectTemplates
         public string? OutputType(JsonElement template)
         {
             List<string?> types = [];
+            // The folders its files are taken from, itself where it names none.
+            string[] sources = [.. JsonMembers.Items(Parsed(template, null), "sources", AnyCase).Select(s => JsonMembers.Scalar(s, "source", AnyCase)).OfType<string>().Select(Inside).Where(s => !s.Contains("..")).Append(string.Empty).Distinct()];
             foreach (JsonElement output in JsonMembers.Items(Parsed(template, null), "primaryOutputs", AnyCase))
             {
                 if (JsonMembers.Scalar(output, "path", AnyCase) is not { } path || !TemplateProjects.IsProject(path))
                 {
                     continue;
                 }
+                string inside = Inside(path);
+                // A primary output is named from the folder holding .template.config, where its files are.
+                types.Add(inside.Split('/').Contains("..") ? null
+                    : sources.Select(source => Text(template, config => $"{Folder(Folder(config))}{(source.Length == 0 ? string.Empty : source.TrimEnd('/') + "/")}{inside}")).FirstOrDefault(text => text is not null) is { } project
+                        ? TemplateProjects.OutputType(project) : null);
+            }
+            return types is [{ } first, ..] && types.All(t => string.Equals(t, first, StringComparison.OrdinalIgnoreCase)) ? first : null;
+
+            static string Inside(string path)
+            {
                 string inside = path.Replace('\\', '/');
                 while (inside.StartsWith("./", StringComparison.Ordinal))
                 {
                     inside = inside[2..];
                 }
-                // A primary output is named from the folder holding .template.config, where its files are.
-                types.Add(inside.Split('/').Contains("..") ? null
-                    : Text(template, config => $"{Folder(Folder(config))}{inside}") is { } project ? TemplateProjects.OutputType(project) : null);
+                return inside;
             }
-            return types is [{ } first, ..] && types.All(t => string.Equals(t, first, StringComparison.OrdinalIgnoreCase)) ? first : null;
         }
 
         /// <summary>A path's folder with its slash, or nothing for a path in none.</summary>

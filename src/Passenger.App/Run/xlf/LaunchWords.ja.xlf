@@ -2,6 +2,21 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="ja" original="../LaunchWords.resx">
     <body>
+      <trans-unit id="AddFormsPackageTitle">
+        <source>Add {package}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} を追加しますか?</target>
+        <note>The title of the question a start of a Windows Forms app asks on macOS or Linux, where its project lacks the package it runs with there; {package} is Passenger.WindowsForms.</note>
+      </trans-unit>
+      <trans-unit id="AddFormsPackageAsked">
+        <source>{project} is a Windows Forms app, which runs on macOS and Linux with the package {package}. Its build for Windows stays as it is. The package is about 45 MB to download, and Undo takes it out of the project again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} は Windows Forms アプリで、macOS と Linux ではパッケージ {package} を使って動作します。Windows 向けのビルドはそのままです。パッケージのダウンロードは約 45 MB で、元に戻すとプロジェクトから外れます。</target>
+        <note>The question itself; its answers are Add and Cancel.</note>
+      </trans-unit>
+      <trans-unit id="AddPackageAnswer">
+        <source>Add</source>
+        <target state="translated" state-qualifier="leveraged-mt">追加</target>
+        <note>The button that puts the package in and goes on with the start.</note>
+      </trans-unit>
       <trans-unit id="CannotRunHere">
         <source>{configuration} cannot run here: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{configuration} はここでは実行できません: {why}</target>

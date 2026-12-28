@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Run;
+using Passenger.App.Templates;
 using Passenger.App.Workspace;
 using Passenger.Core;
 
@@ -15,8 +16,9 @@ namespace Passenger.Tests;
 /// winforms</c> make them, in a solution never restored, opened off Windows: Passenger restores, evaluates and builds
 /// them with EnableWindowsTargeting (the SDK's own way to build a Windows app elsewhere) without writing it into any of
 /// their files, so their code has the language server's whole help and they load with no problems; the Solution view
-/// marks them Windows only, their run configurations are listed greyed with why, and Run, Debug and Profile say they
-/// need Windows before anything is built, rather than fail as the program starts, while the form opens in its design. On
+/// marks the WPF app Windows only, its run configuration is listed greyed with why, and Run, Debug and Profile say it
+/// needs Windows before anything is built, rather than fail as the program starts; the Windows Forms app's offer the package
+/// it runs with here (#3536), and its form opens in its design. On
 /// Windows they are apps like any other: no mark, nothing greyed.</summary>
 public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjectsTests.Apps>
 {
@@ -95,11 +97,12 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                 Assert.Skip("On Windows these apps run, which would open their windows on the desktop: only that nothing is marked or greyed is checked");
             }
             Words wpf = Passenger.Workspace.ProjectWords.RunsOnlyOnWindows("wpf");
-            Words windowsForms = Passenger.Workspace.ProjectWords.RunsOnlyOnWindows("forms");
+            Words windowsForms = Passenger.Workspace.ProjectWords.FormsLacksPackage(Passenger.Workspace.WinForms.FormsPackage.Id);
             Assert.Equal(ExplorerWords.WindowsOnly(Framework).English, gallery.Detail?.English);
-            Assert.Equal(ExplorerWords.WindowsOnly(Framework).English, forms.Detail?.English);
+            // Windows Forms runs here with a package, which a start offers: nothing says that it doesn't.
+            Assert.Equal(Framework, forms.Detail?.English);
             Assert.StartsWith(ExplorerWords.WindowsOnlyTip(wpf, Words.Verbatim("Gallery")).English, gallery.Tip?.English, StringComparison.Ordinal);
-            Assert.StartsWith(ExplorerWords.WindowsOnlyTip(windowsForms, Words.Verbatim("Forms")).English, forms.Tip?.English, StringComparison.Ordinal);
+            Assert.Null(forms.Tip);
 
             // The solution lists Gallery first, so it is chosen; the chooser lists them by name.
             string noGallery = LaunchWords.CannotRunHere("Gallery", wpf).English;
@@ -109,26 +112,30 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             Ui.Click(window.FindControl<Button>("RunConfigButton")!);
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             MenuItem[] items = [.. chooser.Items.OfType<MenuItem>()];
-            Assert.Equal([noForms, noGallery], items.Take(2).Select(i => ToolTip.GetTip(i) as string));
-            Assert.True(items.Take(2).All(i => i.Header is ShrinkingRow { Children: [TextBlock { Classes: var named }, TextBlock] } && named.Contains(StyleClasses.Muted)),
-                "A configuration that cannot run here is listed as one that can, not greyed");
+            Assert.Equal(noGallery, ToolTip.GetTip(items[1]) as string);
+            static bool Greyed(MenuItem item) => item.Header is ShrinkingRow { Children: [TextBlock { Classes: var named }, ..] } && named.Contains(StyleClasses.Muted);
+            Assert.True(Greyed(items[1]) && !Greyed(items[0]), "The WPF app's configuration is listed as one that can run, or the Windows Forms app's as one that can't");
             Ui.Click(items[0]);
             chooser.Close();
             Assert.Equal("Forms", window.Configuration?.Name);
 
-            // Every start of it greys with the one refusal its start says: Run, Debug and Profile, and the gutter's run icon.
+            // Every start of it offers the package it runs with here, and starts and writes nothing where the person wants none.
             foreach (string action in (string[])[AppActions.RunProgram, AppActions.Debug, AppActions.Profile])
             {
-                Assert.True(window.Actions.WhyNot(action, window.Actions.Context())?.English == windowsForms.English,
-                    $"{action} stays lit, or greys saying \"{window.Actions.WhyNot(action, window.Actions.Context())?.English}\", for a Windows Forms app its start refuses off Windows");
+                Assert.True(window.Actions.WhyNot(action, window.Actions.Context()) is null, $"{action} greys for a Windows Forms app, which its start can give what it lacks");
             }
             Assert.Null(window.OpenFile(apps.PathOf("Forms/Program.cs")));
             Ui.WaitFor(() => window.EditorArea.Active?.RunMarks is [_, ..], "the Windows Forms app's run icon beside its Main");
-            Assert.True(window.EditorArea.Active!.RunMarks.All(m => m.Refused), "The gutter's run icon of a Windows Forms app that cannot run here stays lit, where Run greys");
-            Assert.Equal(noForms, Ui.Await(window.RunAsync(), "Run's refusal")?.English);
-            Assert.Equal(noForms, window.Status);
-            Assert.Equal(noForms, Ui.Await(window.DebugAsync(), "Debug's refusal")?.English);
-            Assert.Equal(noForms, Ui.Await(window.ProfileAsync(), "Profile's refusal")?.English);
+            Assert.True(window.EditorArea.Active!.RunMarks.All(m => !m.Refused), "The gutter's run icon of a Windows Forms app greys, where Run offers what it lacks");
+            foreach ((string start, Func<Task<Words?>> begins) in new (string, Func<Task<Words?>>)[] { ("Run", () => window.RunAsync()), ("Debug", () => window.DebugAsync()), ("Profile", () => window.ProfileAsync()) })
+            {
+                Task<Words?> begun = begins();
+                Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any() || begun.IsCompleted, $"{start} to offer the package");
+                ConfirmDialog offer = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>()));
+                Ui.Press(offer, "ESCAPE");
+                Assert.Equal(noForms, Ui.Await(begun, $"{start}'s refusal")?.English);
+            }
+            apps.AssertAsMade();
             Assert.True(window.SelectConfiguration("Gallery"));
             Assert.Equal(noGallery, Ui.Await(window.RunAsync(), "Run's refusal")?.English);
             Assert.True(window.BottomPanel.Build.Document.Snapshot.Length == 0, "Run, Debug or Profile built an app that cannot run here before saying so");
@@ -353,6 +360,14 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                     + "        ResumeLayout(false);\n    }\n\n    private Button Accept;\n    private Panel Side;\n}\n");
                 File.WriteAllText(PathOf("VbForms/Probe.vb"), "Public Module Probe\n    Public Function Make() As System.Windows.Forms.Button\n        Dim unused As Integer\n"
                     + "        Return New System.Windows.Forms.Button() With {.Text = \"Hi\"}\n    End Function\nEnd Module\n");
+                // New Item's form and user control in Visual Basic, compiled with the rest.
+                foreach ((ProjectTemplate item, string name) in OwnTemplates.BasicForms.Zip(["Orders", "2 dials"]))
+                {
+                    foreach ((string path, string text) in item.Own!.Files(PathOf("VbForms"), name, new OwnStyle("VbForms", true, true)))
+                    {
+                        File.WriteAllText(path, text);
+                    }
+                }
             }, Folder);
         }
 

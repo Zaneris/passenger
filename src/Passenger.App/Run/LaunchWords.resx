@@ -12,6 +12,18 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AddFormsPackageTitle" xml:space="preserve">
+    <value>Add {package}?</value>
+    <comment>The title of the question a start of a Windows Forms app asks on macOS or Linux, where its project lacks the package it runs with there; {package} is Passenger.WindowsForms.</comment>
+  </data>
+  <data name="AddFormsPackageAsked" xml:space="preserve">
+    <value>{project} is a Windows Forms app, which runs on macOS and Linux with the package {package}. Its build for Windows stays as it is. The package is about 45 MB to download, and Undo takes it out of the project again.</value>
+    <comment>The question itself; its answers are Add and Cancel.</comment>
+  </data>
+  <data name="AddPackageAnswer" xml:space="preserve">
+    <value>Add</value>
+    <comment>The button that puts the package in and goes on with the start.</comment>
+  </data>
   <data name="CannotRunHere" xml:space="preserve">
     <value>{configuration} cannot run here: {why}</value>
     <comment>A run configuration this machine cannot run, and why.</comment>

@@ -4,6 +4,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Run;
 
@@ -511,6 +512,10 @@ public sealed partial record LaunchPlan
         if (configuration.Program.Length == 0 && project.RunsOnlyOnWindows(framework) is { } windows)
         {
             throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, windows));
+        }
+        if (configuration.Program.Length == 0 && project.IsRunnable && project.LacksFormsPackage(framework))
+        {
+            throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, ProjectWords.FormsLacksPackage(FormsPackage.Id)));
         }
         HashSet<string> names = new([CarriedProperties.TargetPath, MSBuildNames.ProjectDir, MSBuildNames.RunWorkingDirectory, MSBuildNames.RunArguments, .. AppHosts.Properties],
             StringComparer.OrdinalIgnoreCase);

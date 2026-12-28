@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Passenger.Core;
 using Passenger.Host;
 
@@ -42,10 +43,26 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// when given none, which nothing is given for, where it maps each project as a build of it given nothing builds it.</summary>
     public BuildChoice? Build { get; init; }
 
+    /// <summary>The projects built to run on this system, by path, whatever build for Windows they name (<see cref="ProjectModel.BuiltToRunHere"/>):
+    /// the one a run starts, and as their code is read every one, so the code read is the program's; none for any other build.</summary>
+    public Func<string, bool>? RunsHere { get; init; }
+
+    /// <summary>What a project is given to run here over what it names itself; none for one built as it says.</summary>
+    private IReadOnlyDictionary<string, string> HereOf(string project) =>
+        RunsHere?.Invoke(project) == true && ForHere.GetValue(Projects, Unlike).TryGetValue(project, out IReadOnlyDictionary<string, string>? given) ? given : new Dictionary<string, string>();
+
+    /// <summary>What each project built otherwise to run here is given, kept with the projects it was read of, as each of many is asked in turn.</summary>
+    private static readonly ConditionalWeakTable<IReadOnlyList<ProjectModel>, Dictionary<string, IReadOnlyDictionary<string, string>>> ForHere = [];
+
+    private static Dictionary<string, IReadOnlyDictionary<string, string>> Unlike(IReadOnlyList<ProjectModel> projects) =>
+        projects.DistinctBy(p => p.Path, PathNames.Comparer).Select(p => (p.Path, Given: p.BuiltToRunHere())).Where(p => p.Given.Count > 0).ToDictionary(p => p.Path, p => p.Given, PathNames.Comparer);
+
     /// <summary>The global properties a project takes for <see cref="Build"/>, none for the configuration MSBuild takes.</summary>
-    public IReadOnlyDictionary<string, string> BuildPropertiesOf(string project) =>
-        Build is { } chosen ? chosen.PropertiesOf(project, PlatformsOf(project))
-            : new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, string> BuildPropertiesOf(string project)
+    {
+        IReadOnlyDictionary<string, string> chosen = Build is { } build ? build.PropertiesOf(project, PlatformsOf(project)) : new Dictionary<string, string>();
+        return HereOf(project) is { Count: > 0 } here ? new Dictionary<string, string>(chosen.Concat(here), StringComparer.OrdinalIgnoreCase) : chosen;
+    }
 
     /// <summary>The global properties a build of a project alone is given for <see cref="Build"/>, as <see cref="BuildArgumentsFor"/>
     /// gives them: its own (<see cref="BuildPropertiesOf"/>), and what the solution maps those it references to where the
@@ -59,7 +76,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     {
         if (Build is not { } chosen)
         {
-            return _ => new Dictionary<string, string>();
+            return HereOf;
         }
         List<SolutionBuilt> told = [.. projects.SelectMany(project => chosen.ToldOf(project, PlatformsOf(project), ReferencesOf)).Distinct()];
         return project =>
@@ -109,9 +126,11 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// project's with what the solution maps those it references to, as its projects reference each other; none for the
     /// configuration MSBuild takes, or the folder itself. dotnet watch's (<paramref name="watched"/>) in its own words.</summary>
     public IReadOnlyList<string> BuildArgumentsFor(string target, bool watched = false) =>
-        Build is not { } chosen || PathNames.Same(target, Folder) ? []
-        : chosen.ArgumentsFor(target, Solution is { } solution && PathNames.Same(solution.Path, target),
-            PlatformsOf(target), watched, ReferencesOf);
+        [
+            .. Build is not { } chosen || PathNames.Same(target, Folder) ? []
+                : chosen.ArgumentsFor(target, Solution is { } solution && PathNames.Same(solution.Path, target), PlatformsOf(target), watched, ReferencesOf),
+            .. HereOf(target).Select(p => PropertySwitch.Of(p.Key, p.Value, watched)),
+        ];
 
     /// <summary>The projects a project references, as last evaluated; none for one not among <see cref="Projects"/>.</summary>
     public IReadOnlyList<string> ReferencesOf(string project) => Projects.FirstOrDefault(p => PathNames.Same(p.Path, project))?.ProjectReferences ?? [];

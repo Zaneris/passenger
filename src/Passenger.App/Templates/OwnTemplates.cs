@@ -303,10 +303,18 @@ public static class OwnTemplates
         Desktop("ResourceDictionary", WpfItems[3], "WPF", ".xaml", Dictionary, [], declares: false),
     ];
 
+    /// <summary>A Visual Basic Windows Forms project's form and user control, each its code and its designer's file, in the project's
+    /// own root namespace.</summary>
+    public static IReadOnlyList<ProjectTemplate> BasicForms { get; } =
+    [
+        Desktop("Form", WindowsFormsItems[0], "WinForms", VisualBasicNames.Extension, BasicCode, [(".Designer" + VisualBasicNames.Extension, BasicDesign("Form"))], declares: false, language: "VB"),
+        Desktop("FormsUserControl", WindowsFormsItems[1], "WinForms", VisualBasicNames.Extension, BasicCode, [(".Designer" + VisualBasicNames.Extension, BasicDesign("UserControl"))], declares: false, language: "VB"),
+    ];
+
     private static ProjectTemplate Desktop(string kind, string shortName, string ui, string extension, Func<string, OwnStyle, string> text,
-        IReadOnlyList<(string Extension, Func<string, OwnStyle, string> Text)> beside, bool declares = true)
+        IReadOnlyList<(string Extension, Func<string, OwnStyle, string> Text)> beside, bool declares = true, string language = "C#")
     {
-        TemplateVariant variant = new($"Passenger.{kind}.CSharp", "C#", 0, TemplateWords.DesktopItemDescription(kind), null, [], null, []);
+        TemplateVariant variant = new($"Passenger.{kind}.{(language == "C#" ? "CSharp" : language)}", language, 0, TemplateWords.DesktopItemDescription(kind), null, [], null, []);
         string name = kind == "ResourceDictionary" ? "Dictionary1" : kind is "FormsUserControl" or "WpfUserControl" ? "UserControl1" : kind + "1";
         return new ProjectTemplate(kind, [shortName], "Passenger", ["Desktop", ui], name, [variant])
         {
@@ -364,6 +372,51 @@ public static class OwnTemplates
             """;
         return InNamespace(style, style.ImplicitUsings ? [] : ["System.Drawing", "System.Windows.Forms"], code.ReplaceLineEndings("\n"));
     };
+
+    /// <summary>A Visual Basic form's or user control's own code, whose constructor the compiler writes.</summary>
+    private static string BasicCode(string name, OwnStyle style) => $"Public Class {BasicName(name)}\n\nEnd Class\n";
+
+    /// <summary>A Visual Basic form's or user control's designer file as the Windows Forms designer writes an empty one.</summary>
+    private static Func<string, OwnStyle, string> BasicDesign(string type) => (name, style) => $$"""
+        <Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
+        Partial Class {{BasicName(name)}}
+            Inherits System.Windows.Forms.{{type}}
+
+            '{{(type == "Form" ? type : name)}} overrides dispose to clean up the component list.
+            <System.Diagnostics.DebuggerNonUserCode()>
+            Protected Overrides Sub Dispose(ByVal disposing As Boolean)
+                Try
+                    If disposing AndAlso components IsNot Nothing Then
+                        components.Dispose()
+                    End If
+                Finally
+                    MyBase.Dispose(disposing)
+                End Try
+            End Sub
+
+            'Required by the Windows Form Designer
+            Private components As System.ComponentModel.IContainer
+
+            'NOTE: The following procedure is required by the Windows Form Designer
+            'It can be modified using the Windows Form Designer.
+            'Do not modify it using the code editor.
+            <System.Diagnostics.DebuggerStepThrough()>
+            Private Sub InitializeComponent()
+                components = New System.ComponentModel.Container()
+                Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
+                Me.ClientSize = New System.Drawing.Size(800, 450){{(type == "Form" ? $"\n        Me.Text = \"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : string.Empty)}}
+            End Sub
+
+        End Class
+
+        """.ReplaceLineEndings("\n").Replace("    ", style.Indent, StringComparison.Ordinal);
+
+    /// <summary>A file's name as a Visual Basic class's, as dotnet new makes one of a project's name.</summary>
+    private static string BasicName(string name)
+    {
+        string word = new([.. name.Select(c => char.IsLetterOrDigit(c) || c == '_' ? c : '_')]);
+        return char.IsDigit(word[0]) ? "_" + word : word;
+    }
 
     /// <summary>A WPF element's XAML: its class in the folder's namespace, the designer's namespaces, its attributes, and a grid to lay out in.</summary>
     private static string Xaml(string element, string name, OwnStyle style, string attributes)

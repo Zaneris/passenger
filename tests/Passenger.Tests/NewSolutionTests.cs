@@ -879,9 +879,9 @@ public sealed class NewSolutionTests : IDisposable
             $"The dialog does not list what dotnet new list reports. Not listed: [{string.Join("; ", missing)}]. Listed but not reported: "
             + $"[{string.Join("; ", unmatched.Select(t => $"{t.Name} ({string.Join(',', t.ShortNames)}; {string.Join(',', t.Languages)})"))}]\n{said}");
         Assert.Equal("Console App", dialog.Templates[0].Name);
-        // WPF and Windows Forms are listed everywhere, marked off Windows, where their apps build but do not run.
+        // WPF and Windows Forms are listed everywhere, WPF marked off Windows, where its apps build but do not run.
         Assert.All(dialog.Templates.Where(t => t.Classifications.Any(c => c is "WPF" or "WinForms")),
-            t => Assert.True((t.WindowsOnly is not null) != OperatingSystem.IsWindows(), $"{t.Name} is {(t.WindowsOnly is null ? "not " : string.Empty)}marked Windows only here"));
+            t => Assert.True((t.WindowsOnly is not null) == (!OperatingSystem.IsWindows() && !t.IsForms), $"{t.Name} is {(t.WindowsOnly is null ? "not " : string.Empty)}marked Windows only here"));
     }
 
     /// <summary>One row of dotnet new list's table: its name (cut short with "..." when long), short names, languages

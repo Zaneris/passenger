@@ -10,6 +10,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Run;
 
@@ -223,6 +224,10 @@ public static partial class PublishProfiles
         if (project.WindowsOnly is [(_, string desktop), ..])
         {
             return LaunchWords.PublishWindowsOnly(name, desktop);
+        }
+        if (project.LacksFormsPackage())
+        {
+            return ProjectWords.FormsLacksPackage(FormsPackage.Id);
         }
         return null;
     }

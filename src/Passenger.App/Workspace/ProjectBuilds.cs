@@ -636,10 +636,10 @@ public sealed class ProjectBuilds
 
     /// <summary>What a project's design-time build depends on beyond the solution's properties, as a key a kept build
     /// carries (<see cref="KeptBuild.Given"/>): the configuration and platform its solution maps it to and what the projects
-    /// it reaches are mapped to where it must be told (<see cref="WorkspaceModel.BuiltWith"/>), so a build stands only for
-    /// the same, whatever is told of others; null for the configuration MSBuild takes.</summary>
+    /// it reaches are mapped to where it must be told (<see cref="WorkspaceModel.BuiltWith"/>), and what it is run here with,
+    /// so a build stands only for the same, whatever is told of others; null for the configuration MSBuild takes.</summary>
     public static string? GivenOf(WorkspaceModel? workspace, string project) =>
-        workspace?.Build is null ? null : ProjectModels.KeyOf(workspace.BuiltWith(project));
+        workspace is not null && (workspace with { RunsHere = _ => true }).BuiltWith(project) is var given && (workspace.Build is not null || given.Count > 0) ? ProjectModels.KeyOf(given) : null;
 
     /// <summary>The global properties the projects are built with at design time under a solution's.</summary>
     public static Dictionary<string, string> Properties(IReadOnlyDictionary<string, string> solution) => new(solution, StringComparer.OrdinalIgnoreCase)

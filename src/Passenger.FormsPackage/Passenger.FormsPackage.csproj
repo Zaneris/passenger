@@ -2,10 +2,10 @@
   <!-- The package Passenger.WindowsForms (#3537): what a Windows Forms app that references it is built, run and published with off Windows. It holds no code of its
        own: `dotnet pack` gathers what the projects of the layer make, Microsoft's Windows Forms as passenger-forms has them, and the systems' own libraries.
        A pack on one system has the entries of those it can build (EntriesFor); the workflow gives it the others' in EntriesFolder. -->
+  <Import Project="../Passenger.FormsPack.props" />
   <PropertyGroup>
     <PackageId>Passenger.WindowsForms</PackageId>
-    <!-- Its own: the last number for .NET's servicing and what is mended, the middle one for what is new. -->
-    <Version>1.0.0-preview.2</Version>
+    <Version>$(FormsPackageVersion)</Version>
     <TargetFramework>net10.0</TargetFramework>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>

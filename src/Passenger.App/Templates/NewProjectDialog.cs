@@ -13,6 +13,7 @@ using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Vcs;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.Templates;
 
@@ -792,6 +793,18 @@ public sealed class NewProjectDialog : IdeWindow
                 await FailedAsync(TemplateWords.NotCreated(NameGiven, CSharp.WorkspaceEdits.Unwritten(unwritten, notLanded)), writes);
                 return;
             }
+            if (IsElsewhere)
+            {
+                TemplateVariant made = Variant();
+                foreach (string project in projects)
+                {
+                    if (await writes.During(() => BackgroundWork.Run(() => FormsTemplates.Write(project, made), cancel.Token), project) is { } unwrittenHere)
+                    {
+                        await FailedAsync(TemplateWords.NotCreated(NameGiven, unwrittenHere), writes);
+                        return;
+                    }
+                }
+            }
             List<(string Project, CentralPackages Central)> central = [];
             foreach (string project in projects)
             {
@@ -811,7 +824,7 @@ public sealed class NewProjectDialog : IdeWindow
                 foreach (string project in projects)
                 {
                     Stage(TemplateWords.Restoring(Path.GetFileNameWithoutExtension(project)));
-                    if (await writes.During(() => ProjectTemplates.RestoreAsync(project, plan.Root, cancel.Token, windowsTargeting: template.WindowsOnly is not null), Path.Combine(Path.GetDirectoryName(project)!, "obj")) is { } said)
+                    if (await writes.During(() => ProjectTemplates.RestoreAsync(project, plan.Root, cancel.Token, windowsTargeting: template.WindowsOnly is not null || template.IsForms && !OperatingSystem.IsWindows()), Path.Combine(Path.GetDirectoryName(project)!, "obj")) is { } said)
                     {
                         unrestored ??= TemplateWords.DidNotRestore(Path.GetFileNameWithoutExtension(project), said);
                     }
@@ -1422,6 +1435,9 @@ public sealed class NewProjectDialog : IdeWindow
     private IEnumerable<string> FormatArguments() =>
         catalog is { SolutionFormats.Count: > 1 } ? ["--format", SolutionFormat] : [];
 
+    /// <summary>Whether a Windows Forms project is made for macOS and Linux too (<see cref="FormsTemplates"/>).</summary>
+    private bool IsElsewhere => template?.IsForms == true && options.Value(FormsTemplates.Elsewhere) == "true";
+
     private TemplateVariant Variant() => template!.Variant(Language, Framework);
 
     /// <summary>dotnet new with these arguments, in the IDE's hive.</summary>
@@ -1875,7 +1891,7 @@ public sealed class NewProjectDialog : IdeWindow
         sameRow.IsVisible = target is null && !template.IsSolution && !FolderAlone;
         formatRow?.IsVisible = !template.IsSolution && !FolderAlone;
         options.ProjectName = ProjectName;
-        options.Show(Variant());
+        options.Show(Variant(), refuses: option => FormsTemplates.WhyNot(option, Variant(), Framework));
         ShowNote();
         ShowSetup();
         ShowWhere();
@@ -1890,6 +1906,8 @@ public sealed class NewProjectDialog : IdeWindow
             return;
         }
         Words? note = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
+            : template.IsForms && FormsTemplates.IsApp(Variant()) && !OperatingSystem.IsWindows() && !IsElsewhere
+                ? FormsPackage.Serves(Framework ?? string.Empty) ? TemplateWords.FormsAlone(FormsPackage.Id) : TemplateWords.FormsElsewhereServes(FormsPackage.Id, FormsPackage.Dotnet)
             : GodotWhyNot() ?? UnityWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null)
                 ?? (template.UnityProject && unityFound.IsCompletedSuccessfully && UnityArchive() is null ? TemplateWords.UnityDrawsNothing : null);
         ShownWords.Set(windowsNote, TextBlock.TextProperty, note);

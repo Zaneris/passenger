@@ -41,6 +41,9 @@ public sealed class TemplateOptions
         }
     } = string.Empty;
 
+    /// <summary>Why an option can't be had, as the dialog says; null for none.</summary>
+    private Func<TemplateOption, Words?>? refused;
+
     /// <summary>Under each list of choices, what the one chosen comes to.</summary>
     private readonly List<(TemplateOption Option, TextBlock Note)> chosen = [];
 
@@ -70,9 +73,10 @@ public sealed class TemplateOptions
 
     /// <summary>A template variant's options, but those named in <paramref name="asked"/>, which the dialog asks itself; and
     /// under More options, last, a row of the dialog's own (<paramref name="also"/>), held open while <paramref name="set"/>
-    /// says the person changed it.</summary>
-    public void Show(TemplateVariant variant, IReadOnlySet<string>? asked = null, Control? also = null, bool set = false)
+    /// says the person changed it; one <paramref name="refuses"/> says why it can't be had greyed with that, and off.</summary>
+    public void Show(TemplateVariant variant, IReadOnlySet<string>? asked = null, Control? also = null, bool set = false, Func<TemplateOption, Words?>? refuses = null)
     {
+        refused = refuses;
         Panel.Children.Clear();
         more.Rows.Children.Clear();
         shown.Clear();
@@ -80,11 +84,11 @@ public sealed class TemplateOptions
         values.Clear();
         foreach (TemplateOption option in variant.Options.Where(o => asked?.Contains(o.Name) != true))
         {
-            string value = byPerson.TryGetValue(option.Name, out string? kept) && (option.Kind != TemplateOptionKind.Choice || option.Choices.Any(c => c.Value == kept))
+            string value = refuses?.Invoke(option) is not null ? "false" : byPerson.TryGetValue(option.Name, out string? kept) && (option.Kind != TemplateOptionKind.Choice || option.Choices.Any(c => c.Value == kept))
                 ? kept : option.Default;
             values[option.Name] = value;
             // One of the rest says what it is under its field, where its switch or name alone may not.
-            TextBlock[] said = !option.Picked && option.Description is { IsEmpty: false } description ? [FormRows.Note(description)] : [];
+            TextBlock[] said = refuses?.Invoke(option) is { } whyNot ? [FormRows.Note(whyNot)] : !option.Picked && option.Description is { IsEmpty: false } description ? [FormRows.Note(description)] : [];
             // A template's option says what its template says of it, in every language; Passenger's own templates word theirs.
             Words label = option.Shown;
             Control editor;
@@ -159,7 +163,7 @@ public sealed class TemplateOptions
     /// name for it (or the one it takes it through, <see cref="TemplateOption.Through"/>).</summary>
     public IEnumerable<string> Arguments()
     {
-        foreach ((TemplateOption each, _, Control editor) in shown)
+        foreach ((TemplateOption each, _, Control editor) in shown.Where(s => !s.Option.Passengers))
         {
             if (editor.IsEnabled && values.TryGetValue(each.Name, out string? value) && !string.Equals(value, each.Default, StringComparison.OrdinalIgnoreCase))
             {
@@ -235,7 +239,7 @@ public sealed class TemplateOptions
     {
         foreach ((TemplateOption option, Control row, Control editor) in shown)
         {
-            editor.IsEnabled = TemplateConditions.IsEnabled(option.EnabledWhen, values);
+            editor.IsEnabled = refused?.Invoke(option) is null && TemplateConditions.IsEnabled(option.EnabledWhen, values);
             ListRow.Dim(row, !editor.IsEnabled);
             if (editor is ComboBox choices)
             {

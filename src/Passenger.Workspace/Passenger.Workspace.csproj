@@ -2,9 +2,17 @@
   <!-- The folder's projects with no UI: the solution and project models, their files changed as text (SolutionEdits,
        ProjectEdits), the project host that evaluates them, and the folder's walk. No Avalonia, so the boundary is the
        project's own. -->
+  <Import Project="../Passenger.FormsPack.props" />
+
   <PropertyGroup>
     <RootNamespace>Passenger.Workspace</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The package that has a Windows Forms app run off Windows, and the .NET it serves: its build's own (WinForms/FormsPackage). -->
+    <AssemblyMetadata Include="FormsPackageVersion" Value="$(FormsPackageVersion)" />
+    <AssemblyMetadata Include="FormsPackageDotnet" Value="$(BundledNETCoreAppTargetFrameworkVersion)" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- What the app's part of the folder and nuget.config's editing read as they did inside one assembly (JsonText's

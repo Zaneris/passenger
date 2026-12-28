@@ -7,7 +7,7 @@ using Passenger.Core;
 namespace Passenger.Tests.Forms;
 
 /// <summary>A Windows Forms app that has the package runs and is debugged from the window as any other, and Passenger brings nothing to it: before, every start of one was
-/// refused off Windows (WindowsOnlyProjectsTests), as it is still for an app without it.</summary>
+/// refused off Windows; one of an app without it offers it, as one step of Undo (#3536).</summary>
 [AboutMacOS]
 [Collection(ProcessAlone.Name)]
 public sealed class FormsPackageRunTests
@@ -19,7 +19,13 @@ public sealed class FormsPackageRunTests
         string folder = PathNames.Canonical(TestFolders.Create("forms-run-")), app = Path.Combine(folder, "App");
         string version = Ui.Await(FormsPackage.PackAsync(folder), "the package", TimeSpan.FromMinutes(4));
         Directory.CreateDirectory(Path.Combine(app, "Properties"));
-        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, FormsPackage.Framework, string.Empty, string.Empty));
+        // As dotnet new makes one: no package, and nothing said of other systems.
+        string project = Path.Combine(app, "App.csproj");
+        File.WriteAllText(project, FormsPackage.Project(version, FormsPackage.Framework, string.Empty, string.Empty)
+            .Replace("    <EnableWindowsTargeting>true</EnableWindowsTargeting>\n", string.Empty, StringComparison.Ordinal)
+            .Replace($"    <PackageReference Include=\"{FormsPackage.Id}\" Version=\"{version}\" Condition=\"'$(Without)' != 'true'\" />\n", string.Empty, StringComparison.Ordinal));
+        string bare = File.ReadAllText(project);
+        Assert.DoesNotContain(FormsPackage.Id, bare, StringComparison.Ordinal);
         string program = Path.Combine(app, "Program.cs");
         File.WriteAllText(program, """
             using System.Runtime.CompilerServices;
@@ -62,7 +68,14 @@ public sealed class FormsPackageRunTests
             Ui.Settle();
             Ui.WaitFor(() => window.Configurations.Count > 0, "the app's configuration", TimeSpan.FromMinutes(2));
             Assert.Null(window.WhyNotHere(window.Configurations[0]));
-            Ui.Launched(window, window.RunAsync(), "the app to start", TimeSpan.FromMinutes(4));
+            Task<Words?> run = window.RunAsync();
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any() || run.IsCompleted, "Run to offer the package", TimeSpan.FromMinutes(1));
+            ConfirmDialog offer = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>()));
+            Ui.Press(offer, "ENTER");
+            Ui.Launched(window, run, "the app to start", TimeSpan.FromMinutes(6));
+            string given = File.ReadAllText(project);
+            Assert.Contains($"<PackageReference Include=\"{FormsPackage.Id}\" Version=\"{version}\" />", given, StringComparison.Ordinal);
+            Assert.Contains("<EnableWindowsTargeting>true</EnableWindowsTargeting>", given, StringComparison.Ordinal);
             Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), () => $"the app to end: {Output(window)}", TimeSpan.FromMinutes(2));
             Assert.Contains("shown in Passenger", Output(window), StringComparison.Ordinal);
 
@@ -90,6 +103,17 @@ public sealed class FormsPackageRunTests
             Assert.Null(Ui.Await(publish.PublishAsync(), "the publish to start", TimeSpan.FromMinutes(1)));
             Ui.WaitFor(() => window.LastPublish is { IsCompleted: true }, () => $"the publish to end ({window.Status})", TimeSpan.FromMinutes(4));
             Assert.True(File.Exists(OperatingSystem.IsMacOS() ? Path.Combine(landing, "App.app", "Contents", "MacOS", "App") : Path.Combine(landing, "install.sh")), window.BottomPanel.Build.Document.Snapshot.ToString());
+
+            // The package and what the project says with it are one step, taken back in the project's file as in any it changed, after the publish's profile.
+            window.OpenFile(project);
+            Ui.Settle();
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            string[] profiles = Directory.GetFiles(Path.Combine(app, "Properties"), "*.pubxml", SearchOption.AllDirectories);
+            Assert.NotEmpty(profiles);
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => !profiles.Any(File.Exists), () => $"Undo to take the publish's profile away ({window.Status})");
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => File.ReadAllText(project) == bare, () => $"one Undo to take the package out again, where the status bar says {window.Status} and the project is\n{File.ReadAllText(project)}");
         }
         finally
         {

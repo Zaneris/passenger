@@ -81,9 +81,19 @@ public sealed class TemplateFamiliesTests : IDisposable
         Assert.Contains("Blazor Web App", Family(dialog, "Web").Types.Select(t => t.TypeName));
         Assert.Equal(["Class Library", "Blazor Web Worker"], Family(dialog, "Class Library").Types.Take(2).Select(t => t.TypeName));
         Assert.Equal(["Worker Service"], Family(dialog, "Services").Types.Select(t => t.Name));
-        // Desktop's WPF and Windows Forms apps are listed everywhere, marked off Windows, where they build but do not run.
+        // Desktop's apps are listed everywhere, unmarked, as Windows Forms' run on each system.
         string[] desktopMarks = [.. dialog.FamilyRow("Desktop")!.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text ?? string.Empty)];
-        Assert.True(desktopMarks.Contains("Windows only") != OperatingSystem.IsWindows(), $"Desktop's row reads [{string.Join(", ", desktopMarks)}] here");
+        Assert.True(!desktopMarks.Contains(TemplateWords.WindowsOnly.Shown), $"Desktop's row reads [{string.Join(", ", desktopMarks)}] here");
+        // A Windows Forms app is for every system unless it is for a .NET its package has none of (#3536).
+        NewServiceSetupTests.Choose(dialog, "winforms");
+        CheckBox elsewhere = Assert.IsType<CheckBox>(dialog.OptionEditor(FormsTemplates.Elsewhere));
+        Assert.Equal((true, true), (elsewhere.IsChecked, elsewhere.IsEnabled));
+        string own = dialog.Framework!;
+        dialog.Framework = dialog.Chosen!.Frameworks("C#").First(f => !Passenger.Workspace.WinForms.FormsPackage.Serves(f));
+        Ui.Settle();
+        elsewhere = Assert.IsType<CheckBox>(dialog.OptionEditor(FormsTemplates.Elsewhere));
+        Assert.Equal((false, false), (elsewhere.IsChecked, elsewhere.IsEnabled));
+        dialog.Framework = own;
         // Not installed unless dotnet new has Aspire's own templates, whatever another workload's it has tagged Aspire.
         bool aspire = Lists(["aspire-apphost"]);
         Assert.True(Family(dialog, "Aspire").NotInstalled != aspire, aspire

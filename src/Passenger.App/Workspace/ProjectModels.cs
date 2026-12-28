@@ -599,13 +599,14 @@ public sealed class ProjectModels
     /// <summary>The global properties each project's design-time build takes beyond the solution's: those a build of the
     /// workspace's projects together gives each (<see cref="WorkspaceModel.BuiltTogetherWith"/>), its own for the choice and
     /// what the solution maps the projects it references to, so a reference reads the outputs its project is loaded with;
-    /// null for the configuration MSBuild takes.</summary>
+    /// and what one is run here with (<see cref="WorkspaceModel.RunsHere"/>); null for the configuration MSBuild takes.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Built(WorkspaceModel? workspace)
     {
-        if (workspace?.Build is null)
+        if (workspace is null || workspace.Build is null && workspace.Projects.All(p => p.BuiltToRunHere().Count == 0))
         {
             return null;
         }
+        workspace = workspace with { RunsHere = _ => true };
         List<string> projects = [.. workspace.Projects.Select(p => p.Path).Distinct(StringComparer.Ordinal)];
         Func<string, IReadOnlyDictionary<string, string>> built = workspace.BuiltTogetherWith(projects);
         return projects.ToDictionary(p => p, built, StringComparer.Ordinal);

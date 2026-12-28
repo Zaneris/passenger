@@ -8,6 +8,7 @@ using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App;
 
@@ -52,6 +53,11 @@ public partial class MainWindow
             }
         }
     }
+
+    /// <summary>Asks whether a Windows Forms project is given the package it runs with here, for a start of it; no once the start
+    /// is stopped meanwhile.</summary>
+    private Task<bool> AskFormsPackageAsync(string project, CancellationToken stop) =>
+        AskAsync(new ConfirmDialog(LaunchWords.AddFormsPackageTitle(FormsPackage.Id), LaunchWords.AddFormsPackageAsked(project: project, package: FormsPackage.Id), LaunchWords.AddPackageAnswer) { Lasting = false }, stop);
 
     private static Words StopAndRerun => WindowWords.StopAndRerunAnswer;
     private static Words StopAlone => WindowWords.StopAnswer;

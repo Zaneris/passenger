@@ -57,7 +57,7 @@ public static partial class ItemKinds
     /// puts it first, a Razor component where the kind makes them, and the scripts of the Unity project it is in
     /// (<see cref="OwnTemplates.UnityScriptsIn"/>).</summary>
     private static List<ProjectTemplate> Own(ItemTarget target) =>
-        [.. OwnTemplates.All.Where(t => Fits(t, target.Language) && (!t.Own!.OfKind || FirstPlace(target, t) < int.MaxValue)),
+        [.. OwnTemplates.All.Concat(OwnTemplates.BasicForms).Where(t => Fits(t, target.Language) && (!t.Own!.OfKind || FirstPlace(target, t) < int.MaxValue)),
             .. target.Language == "C#" && target.First.Contains(OwnTemplates.RazorComponentName) ? [OwnTemplates.RazorComponent(target.RenderModes)] : Array.Empty<ProjectTemplate>(),
             .. target.Unity is { } project ? OwnTemplates.UnityScriptsIn(project) : []];
 

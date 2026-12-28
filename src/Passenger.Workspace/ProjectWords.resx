@@ -17,8 +17,16 @@
     <comment>Why a project's program or tests cannot run here, off Windows: its target framework ({framework}, as net48) is .NET Framework's, after its name and "cannot run here:".</comment>
   </data>
   <data name="RunsOnlyOnWindows" xml:space="preserve">
-    <value>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</value>
-    <comment>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, forms: Windows Forms, other: both), after its name and "cannot run here:".</comment>
+    <value>{desktop, select, wpf {WPF runs} other {WPF and Windows Forms run}} only on Windows</value>
+    <comment>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, other: both), after its name and "cannot run here:".</comment>
+  </data>
+  <data name="FormsForDotnet" xml:space="preserve">
+    <value>on macOS and Linux Windows Forms runs for .NET {dotnet} alone, with the package {package}</value>
+    <comment>Why a Windows Forms app cannot run here, on macOS or Linux: it targets another .NET than the one the package runs apps of ({dotnet}, as 11.0); after its name and "cannot run here:".</comment>
+  </data>
+  <data name="FormsLacksPackage" xml:space="preserve">
+    <value>on macOS and Linux Windows Forms runs with the package {package}, which the project doesn't have yet</value>
+    <comment>Why a Windows Forms app was not started or published on macOS or Linux: its project doesn't reference the package, which Passenger offered to add; after its name and "cannot run here:".</comment>
   </data>
   <data name="FilterCannotKeep" xml:space="preserve">
     <value>{filter} cannot keep {project}: {why}</value>

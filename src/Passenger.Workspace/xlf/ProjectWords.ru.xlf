@@ -8,9 +8,19 @@
         <note>Why a project's program or tests cannot run here, off Windows: its target framework ({framework}, as net48) is .NET Framework's, after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="RunsOnlyOnWindows">
-        <source>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">{desktop, select, wpf {WPF работает} forms {Windows Forms работает} other {WPF и Windows Forms работают}} только в Windows</target>
-        <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, forms: Windows Forms, other: both), after its name and "cannot run here:".</note>
+        <source>{desktop, select, wpf {WPF runs} other {WPF and Windows Forms run}} only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{desktop, select, wpf {WPF работает} other {WPF и Windows Forms работают}} только в Windows</target>
+        <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, other: both), after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FormsForDotnet">
+        <source>on macOS and Linux Windows Forms runs for .NET {dotnet} alone, with the package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">на macOS и Linux Windows Forms работает только для .NET {dotnet}, с пакетом {package}</target>
+        <note>Why a Windows Forms app cannot run here, on macOS or Linux: it targets another .NET than the one the package runs apps of ({dotnet}, as 11.0); after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FormsLacksPackage">
+        <source>on macOS and Linux Windows Forms runs with the package {package}, which the project doesn't have yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">на macOS и Linux Windows Forms работает с пакетом {package}, которого в проекте пока нет</target>
+        <note>Why a Windows Forms app was not started or published on macOS or Linux: its project doesn't reference the package, which Passenger offered to add; after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="FilterCannotKeep">
         <source>{filter} cannot keep {project}: {why}</source>

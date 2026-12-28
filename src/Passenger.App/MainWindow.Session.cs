@@ -109,6 +109,7 @@ public partial class MainWindow
         AskReplace = AskReplaceAsync,
         AskSigningPassword = AskSigningPasswordAsync,
         AskRunAgain = AskRunAgainAsync,
+        AskFormsPackage = AskFormsPackageAsync,
         AsksNoOne = AgentsOwn,
         Unseen = Unseen,
         SdkChosen = ChosenSdk,

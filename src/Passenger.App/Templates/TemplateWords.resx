@@ -404,6 +404,18 @@
     <value>{editor} builds and runs a game here on .NET {major} at most, that of {root}, older than Passenger's .NET {own}</value>
     <comment>Under a C# Godot game's framework; {editor} is Godot's editor, {root} the .NET folder.</comment>
   </data>
+  <data name="FormsElsewhere" xml:space="preserve">
+    <value>For macOS and Linux too</value>
+    <comment>A checkbox among a Windows Forms template's options in New Project, on from the start: the app runs, and a control library builds, on macOS and Linux as well as on Windows.</comment>
+  </data>
+  <data name="FormsElsewhereServes" xml:space="preserve">
+    <value>{package} runs apps there for .NET {dotnet} alone</value>
+    <comment>Under that checkbox, greyed, where the target framework chosen is another; {package} is Passenger.WindowsForms, {dotnet} as 11.0, there: macOS and Linux.</comment>
+  </data>
+  <data name="FormsAlone" xml:space="preserve">
+    <value>Without the package {package} this app runs only on Windows</value>
+    <comment>Under a Windows Forms template on macOS or Linux, where the checkbox For macOS and Linux too is off.</comment>
+  </data>
   <data name="WindowsOnlyNote" xml:space="preserve">
     <value>{app} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows</value>
     <comment>Under a Windows-only template off Windows; {app} is its kind (WPF, Windows Forms).</comment>
@@ -633,7 +645,7 @@
     <comment>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</comment>
   </data>
   <data name="DesktopItemDescription" xml:space="preserve">
-    <value>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</value>
+    <value>{kind, select, Form {A Windows Forms form: its code and its designer's file} FormsUserControl {A Windows Forms user control: its code and its designer's file} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</value>
     <comment>New Item's description of one of Passenger's own item templates of a Windows Forms or WPF project, by its kind as DesktopItemName names it.</comment>
   </data>
   <data name="OwnItemName" xml:space="preserve">
