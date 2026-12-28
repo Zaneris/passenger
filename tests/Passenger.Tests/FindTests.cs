@@ -53,6 +53,7 @@ public sealed class FindTests : IDisposable
         Flow.StepApart<FindTests>("Tab goes from the query to the replacement and on to the buttons that replace and Escape closes the bar from any of them", t => t.Tab_goes_from_the_query_to_the_replacement_and_on_to_the_buttons_that_replace_and_escape_closes_the_bar_from_any_of_them());
         Flow.StepApart<FindTests>("Replace All that would make the text too long is refused before any of it is made", t => t.Replace_all_that_would_make_the_text_too_long_is_refused_before_any_of_it_is_made());
         Flow.StepApart<FindTests>("Find opened at a word's end chooses it Find Word at Caret walks the word's copies In Selection finds and replaces inside the selection alone and Incremental Search opens empty", t => t.Find_word_at_caret_walks_the_words_copies_in_selection_finds_and_replaces_inside_the_selection_alone_and_incremental_search_opens_empty());
+        Flow.StepApart<FindTests>("what is chosen in the text is looked for as it is written with Regex left on and a pattern typed is kept as Replace opens over it", t => t.What_is_chosen_in_the_text_is_looked_for_as_it_is_written_with_regex_left_on_and_a_pattern_typed_is_kept_as_replace_opens_over_it());
         Flow.StepApart<FindTests>("past the matches the bar keeps Find goes on from the caret round the text's ends and In Selection finds its own", t => t.Past_the_matches_the_bar_keeps_find_goes_on_from_the_caret_round_the_texts_ends_and_in_selection_finds_its_own());
     }
 
@@ -280,6 +281,64 @@ public sealed class FindTests : IDisposable
         Ui.Press(window, Ui.Shortcut(AppActions.FindWordAtCaret));
         Assert.True(editor.Selections.Primary == new Selection(13, 17) && bar.CountText == "2/4",
             $"Find Word at Caret from inside the first beta after a search for four chose {editor.Selections.Primary}, the bar counting '{bar.CountText}', where it goes to the next beta, 2/4");
+        window.Close();
+    }
+
+    /// <summary>#3801: with Regex left on, Find, Replace and Find Word at Caret take the text chosen as it is written: Regex goes
+    /// off with it, so the bar shows what is matched, and Replace All changes that text alone, its replacement written as it is too.
+    /// A pattern typed, its match chosen by the bar itself, is still the pattern as Replace's keys add their row.</summary>
+    private void What_is_chosen_in_the_text_is_looked_for_as_it_is_written_with_regex_left_on_and_a_pattern_typed_is_kept_as_replace_opens_over_it()
+    {
+        const string Text = "a.b axb a.b\nx[0] x0 x[0]\n";
+        (MainWindow window, CodeEditor editor) = Open(Text);
+        FindBar bar = window.EditorArea.FindBar;
+        ToggleButton regex = bar.FindControl<ToggleButton>("UseRegex")!;
+        TextBox replacement = bar.FindControl<TextBox>("ReplaceWith")!;
+        // Each row: what is chosen, the action asked over it, and the match it comes to.
+        (string Action, Selection Chosen, Selection Lands, string Count)[] rows =
+        [
+            (AppActions.Find, new Selection(0, 3), new Selection(0, 3), "1/2"),
+            (AppActions.Replace, new Selection(12, 16), new Selection(12, 16), "1/2"),
+            (AppActions.FindWordAtCaret, new Selection(0, 3), new Selection(8, 11), "2/2"),
+            (AppActions.FindPreviousWordAtCaret, new Selection(20, 24), new Selection(12, 16), "1/2"),
+        ];
+        Cases.Each(rows, row =>
+        {
+            regex.IsChecked = true;
+            editor.Focus();
+            editor.Selections = SelectionSet.Single(row.Chosen);
+            string chosen = Text[row.Chosen.Start..row.Chosen.End];
+            Ui.Press(window, Ui.Shortcut(row.Action));
+            Ui.Settle();
+            Assert.True(bar.CurrentQuery is { Regex: false } query && query.Text == chosen, $"With '{chosen}' chosen and Regex left on, the bar looks for {bar.CurrentQuery}, not for that text as it is written");
+            Assert.True((bar.CountText, editor.Selections.Primary) == (row.Count, row.Lands), $"The bar counts {bar.CountText} of '{chosen}' and chose {editor.Selections.Primary}, not {row.Count} at {row.Lands}");
+            Ui.Press(window, "ESCAPE");
+        }, row => row.Action);
+
+        // The same text as the query typed before, a pattern then: written as it is now.
+        regex.IsChecked = true;
+        editor.Focus();
+        editor.Selections = SelectionSet.Single(new Selection(0, 3));
+        Ui.Press(window, Ui.Shortcut(AppActions.Replace));
+        Ui.Settle();
+        replacement.Text = "$0c";
+        Ui.Click(bar.FindControl<Button>("ReplaceAllButton")!);
+        Assert.Equal("$0c axb $0c\nx[0] x0 x[0]\n", editor.Document.Snapshot.ToString());
+        editor.TryExecute(EditorActions.Undo);
+        Ui.Press(window, "ESCAPE");
+
+        editor.Focus();
+        editor.Selections = SelectionSet.Single(4);
+        window.Perform(AppActions.IncrementalSearch);
+        Ui.Settle();
+        regex.IsChecked = true;
+        window.KeyTextInput("a.b");
+        Ui.Settle();
+        Assert.Equal(("2/3", new Selection(4, 7)), (bar.CountText, editor.Selections.Primary));
+        Ui.Press(window, Ui.Shortcut(AppActions.Replace));
+        Ui.Settle();
+        Assert.True(bar.CurrentQuery is { Regex: true, Text: "a.b" } && replacement.IsEffectivelyVisible,
+            $"Replace's keys over the match the pattern a.b came to left the bar looking for {bar.CurrentQuery}: the pattern typed was lost");
         window.Close();
     }
 

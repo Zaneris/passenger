@@ -634,6 +634,19 @@ public sealed class TerminalTests
             Ui.Press(window, "ESCAPE");
             Ui.WaitFor(() => !find.IsVisible && view.IsFocused && view.Matches.Count == 0, "the Terminal's Find to close, the keys back in the Terminal");
 
+            // #3801: what is chosen there is looked for as it is written, Regex left on or not.
+            Run(window, "echo n.o nxo");
+            long written = WaitForLine(shell, "n.o nxo", "the text to choose from");
+            WaitForPromptBelow(window, shell, "n.o nxo");
+            find.FindControl<Avalonia.Controls.Primitives.ToggleButton>("UseRegex")!.IsChecked = true;
+            view.Select(written, 0, written, 2);
+            Assert.Equal("n.o", view.SelectedText);
+            Assert.Null(window.Actions.Run(AppActions.Find)?.Shown);
+            Ui.WaitFor(() => find.IsVisible && find.IsKeyboardFocusWithin, "the Terminal's Find to open on what is chosen");
+            Assert.True(find.CurrentQuery is { Regex: false, Text: "n.o" }, $"with n.o chosen and Regex left on, the Terminal's Find looks for {find.CurrentQuery}, a pattern that finds nxo too");
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => !find.IsVisible && view.IsFocused, "the Terminal's Find to close, the keys back in the Terminal");
+
             // #2806: Replace greys in the Terminal, whose text its programs write, opening nothing; off the Mac its Ctrl+H is the shell's.
             Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, view, pressed: OperatingSystem.IsMacOS(), "Edit", "Find");
             Assert.False(find.IsVisible || window.EditorArea.FindBar.IsVisible, "Replace asked in the Terminal opened a find bar");

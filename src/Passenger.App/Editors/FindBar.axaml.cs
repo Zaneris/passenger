@@ -156,6 +156,10 @@ public partial class FindBar : UserControl
     /// <summary>Whether In Selection is being turned off by the bar itself (another file, the bar closed), searching nothing.</summary>
     private bool unscoping;
 
+    /// <summary>Whether Regex is being turned off for text taken from what is searched (<see cref="TakeSeed"/>), which is searched
+    /// for once it is the query.</summary>
+    private bool seeding;
+
     /// <summary>What Replace All came to, said in the count's place while the text is the one it left (<see cref="toldOf"/>)
     /// and the search the one it ran, so the search its own edits bring does not wipe it; null when it stands no longer.</summary>
     private Words? told;
@@ -192,7 +196,13 @@ public partial class FindBar : UserControl
         TypedText.Hear(Query, SearchAnew);
         MatchCase.IsCheckedChanged += (_, _) => SearchAnew();
         WholeWords.IsCheckedChanged += (_, _) => SearchAnew();
-        UseRegex.IsCheckedChanged += (_, _) => SearchAnew();
+        UseRegex.IsCheckedChanged += (_, _) =>
+        {
+            if (!seeding)
+            {
+                SearchAnew();
+            }
+        };
         InSelection.IsCheckedChanged += (_, _) => Scope(InSelection.IsChecked == true);
         NextButton.Click += (_, _) => Next();
         PreviousButton.Click += (_, _) => Previous();
@@ -308,7 +318,8 @@ public partial class FindBar : UserControl
     }
 
     /// <summary>Opens the bar (with the replace row if <paramref name="replace"/>), its query the
-    /// selection when that is on one line, or the word under the caret. Refused to an agent's action, as its search would
+    /// selection when that is on one line, or the word under the caret, looked for as written (<see cref="TakeSeed"/>);
+    /// asked from the bar itself, the query there stays, a pattern typed whose match it chose too. Refused to an agent's action, as its search would
     /// move the person's selection and its box take their keys (<see cref="AgentAsks.Popup"/>).</summary>
     public void Open(bool replace) => Open(replace, seeded: true);
 
@@ -349,12 +360,26 @@ public partial class FindBar : UserControl
         // The copy at the caret chosen, the one the search lands on and the step goes on from.
         editor.Select(at);
         string seed = editor.Document.Snapshot.GetText(at);
-        if (seed != Query.Text)
+        if (TakeSeed(seed))
         {
-            TypedText.Set(Query, seed);
             Search(jump: false);
         }
         Step(forward);
+    }
+
+    /// <summary>Text taken from what is searched made the query, looked for as it is written: Regex goes off, shown off, as its
+    /// characters are no pattern the person wrote, nor is what replaces it. False where it was looked for so already.</summary>
+    private bool TakeSeed(string seed)
+    {
+        if (seed == Query.Text && UseRegex.IsChecked != true)
+        {
+            return false;
+        }
+        seeding = true;
+        UseRegex.IsChecked = false;
+        seeding = false;
+        TypedText.Set(Query, seed);
+        return true;
     }
 
     private void Open(bool replace, bool seeded)
@@ -364,6 +389,7 @@ public partial class FindBar : UserControl
             return;
         }
         AgentAsks.Popup();
+        seeded &= !IsKeyboardFocusWithin;
         IsVisible = true;
         ReplaceRow.IsVisible = replace && terminal is null;
         // A table's chosen cell seeds nothing: the query typed last is what is looked for again.
@@ -376,9 +402,8 @@ public partial class FindBar : UserControl
         // The terminal's selection on one row seeds it as an editor's does.
         string? seed = at is { } range ? editor!.Document.Snapshot.GetText(range)
             : seeded && terminal?.SelectedText is { Length: > 0 } chosen && !chosen.Contains('\n') ? chosen : null;
-        if (seed is not null && seed != Query.Text)
+        if (seed is not null && TakeSeed(seed))
         {
-            TypedText.Set(Query, seed);
             SearchAnew();
         }
         else
