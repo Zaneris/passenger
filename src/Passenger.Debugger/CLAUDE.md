@@ -20,6 +20,9 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
   runtime asks the debugger of a Ctrl+C the program didn't take: `ControlCTrap` answers S_FALSE, or the key is
   swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log. A program asked to end is continued only from a stop
   that is shown; else its event's own handling lets it go.
+- **.NET 11's `libmscordbi` crashes its debugger as the program ends**, on macOS and Linux (#3824, dotnet/runtime#139290):
+  `KeepFromRuntimeExit` holds its pipe open and never returns from its exit callback, so ICorDebug is not shut down there;
+  drop it once no .NET 11 is supported.
 - **.NET Framework's programs** (#3700), on Windows alone: whatever its runtime does otherwise is a member of
   `DebuggedRuntime`, asked of the runtime the program was reached through, never a module's name or a target framework.
   Its own ICorDebug (`FrameworkDebugging`) starts the program, so in a terminal it is started onto the console

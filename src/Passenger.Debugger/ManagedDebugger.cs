@@ -2269,8 +2269,9 @@ public partial class ManagedDebugger
                 _logger?.Invoke($"Detach: 0x{detached:X8}; the program is let go");
                 _process.TryContinue(false);
             }
+            LetGoOfRuntimePipe();
         }
-        else if (_corDebug is not null && (!failed || _exited.IsSet))
+        else if (_corDebug is not null && !KeepsRuntimeExit && (!failed || _exited.IsSet))
         {
             // One whose debugging failed is never neutered while its process lives, so it goes with the adapter.
             ShutDown(_corDebug);

@@ -339,6 +339,7 @@ public partial class ManagedDebugger
             RuntimeAssemblyPrimitiveTypeClasses runtimeAssemblyPrimitiveTypeClasses = new RuntimeAssemblyPrimitiveTypeClasses(CorElementToValueClassMap, CorVoidClass, CorDecimalClass);
             _expressionEvaluator = new CilExpressionEvaluator(runtimeAssemblyPrimitiveTypeClasses, this);
             RecorderLoaded();
+            KeepFromRuntimeExit();
             _coreLibCame.TrySetResult();
         }
         PlanTurns(moduleInfo);

@@ -261,6 +261,9 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>Whether the adapter has ended within the time given (scaled), its input still open.</summary>
     public bool Ended(TimeSpan within) => adapter.WaitForExit(within.Scaled());
 
+    /// <summary>The adapter's exit code once it has ended: 0, or how it crashed.</summary>
+    public int AdapterCode => adapter.ExitCode;
+
     /// <summary>Whether the engine is decompiling an assembly's symbols, by its log: begun and not yet said to have made
     /// them or none. A stop in code without symbols, Just My Code off, comes only once that ends.</summary>
     private bool Decompiling()

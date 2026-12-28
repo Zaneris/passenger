@@ -45,13 +45,16 @@ public sealed record RuntimeFiles(int Id, long Started, long Image, IReadOnlyLis
     /// <summary>The diagnostic port's socket, where its runtime makes it (<see cref="DiagnosticPorts"/>).</summary>
     public string Socket => Paths[0];
 
+    /// <summary>The pipe the runtime answers a debugger on.</summary>
+    public string Answers => Paths[2];
+
     /// <summary>Whether a debugger holds the runtime: it alone reads the pipe the runtime answers a debugger on, which without a
     /// reader refuses to be opened for writing. Nothing is written, so neither end notices.</summary>
     public unsafe bool Debugged
     {
         get
         {
-            fixed (byte* answers = System.Text.Encoding.UTF8.GetBytes(Paths[2] + '\0'))
+            fixed (byte* answers = System.Text.Encoding.UTF8.GetBytes(Answers + '\0'))
             {
                 int opened = Libc.Open(answers, Libc.WriteOnly | Libc.NonBlocking | Libc.ClosedOnExec);
                 return opened >= 0 && Libc.Close(opened) == 0;

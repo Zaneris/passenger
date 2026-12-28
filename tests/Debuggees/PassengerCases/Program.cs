@@ -118,6 +118,16 @@ if (args is ["turns"])
 	Turns.Run();
 	return;
 }
+if (args is ["leaving"] or ["leaving", "waits"])
+{
+	Leaving.Run(waits: args.Length > 1);
+	return;
+}
+if (args is ["stays"])
+{
+	Leaving.Stay();
+	return;
+}
 if (args is ["dispatches"])
 {
 	Dispatches.Run();
