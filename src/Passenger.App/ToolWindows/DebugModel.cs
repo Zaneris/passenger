@@ -366,6 +366,10 @@ public sealed class DebugModel
     /// is still starting.</summary>
     public Words? NotPaused() => NotLive() ?? (Chosen!.Session!.State != DebugState.Paused ? Refusals.NotPaused : null);
 
+    /// <summary>Why the chosen program's memory is not read now: it takes no action of a stop (<see cref="NotPaused"/>), or its
+    /// debugger reads none.</summary>
+    public Words? WhyNoMemory() => NotLive() ?? (Chosen!.Session is { ReadsMemory: false } ? Refusals.MemoryOfDotnet : NotPaused());
+
     /// <summary>The tab shown, whose program's frames, values and console are the window's.</summary>
     private DebugTab? Chosen => Sessions.FirstOrDefault(tab => tab.IsChosen);
 

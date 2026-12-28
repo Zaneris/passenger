@@ -242,12 +242,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         variables.TextOpened += (_, node) => model.OpenText(node);
         variables.Refused += (_, why) => model.Refuse(why);
         Memory = new DebugMemoryView(model);
-        variables.MemoryRequested += (_, request) =>
-        {
-            model.ShowMemory();
-            IdeErrors.Observe(Memory.OpenAsync(request.Address, request.Expression));
-        };
-        variables.MemoryWhyNot = () => model.NotLive() ?? (model.Sessions.First(tab => tab.IsChosen).Session is { ReadsMemory: false } ? Refusals.MemoryOfDotnet : model.NotPaused());
+        variables.MemoryRequested += (_, request) => ShowMemoryAt(request.Address, request.Expression);
+        variables.MemoryWhyNot = model.WhyNoMemory;
         ListMenus.Attach(frames, FramesMenu);
         ListMenus.Attach(threads, ThreadsMenu);
         // Over the values, once every thread ran in an evaluation: those read before it may have moved.
@@ -1179,6 +1175,13 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>The chosen program's Telemetry, the Telemetry tab's.</summary>
     public TelemetryPane Telemetry => telemetry;
+
+    /// <summary>The Memory tab shown at an address, or where a row's expression refers to now.</summary>
+    internal void ShowMemoryAt(string address, string? expression)
+    {
+        model.ShowMemory();
+        IdeErrors.Observe(Memory.OpenAsync(address, expression));
+    }
 
     private void FocusEvaluate()
     {

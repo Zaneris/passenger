@@ -702,6 +702,7 @@ public partial class MainWindow
                 OpenQuerySql(sql);
             }
         };
+        debugger.MemoryAsked += (_, asked) => WhileBound(next, () => ShowDebugTab(actions!.Context(), () => DebugWindow.ShowMemoryAt(asked.Address, asked.Expression)));
         debugger.QuickValueRead += (_, read) =>
         {
             if (session == next && next.Debug == debugger)

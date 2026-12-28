@@ -71,6 +71,14 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
         VariablesList pair = DebuggerHoverTests.Hover(window, "pair.B;");
         Ui.Await(pair.Tree.Expand(pair.Tree.Rows[0]), "the hovered pair's members");
         Assert.Equal("3", DebuggerHoverTests.Member(pair, pair.Tree.Rows[0], "B")?.Value);
+        // The card's rows offer what Variables' do, the moment's memory greyed as there.
+        pair.SelectedItem = pair.Tree.Rows[0];
+        pair.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+        Ui.Settle();
+        MenuItem? viewMemory = pair.ContextMenu!.Items.OfType<MenuItem>().SingleOrDefault(item => Equals(item.Header, VariablesList.ViewMemory.Shown));
+        pair.ContextMenu.Close();
+        Assert.True(viewMemory is { IsEnabled: false } && Equals(ToolTip.GetTip(viewMemory), Refusals.PastMemory.Shown),
+            $"View Memory on a hovered recorded value is {(viewMemory is null ? "missing" : $"{(viewMemory.IsEnabled ? "to choose" : "greyed")}, saying {ToolTip.GetTip(viewMemory) ?? "nothing"}")}");
 
         VariableNode Quick(string text)
         {

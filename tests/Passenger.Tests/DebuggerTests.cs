@@ -4911,6 +4911,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         StartDebugging(window);
         WaitDebugging(window, () => Row(window, "pointer") is not null, "the stop before changing the number");
 
+        // From the value's card in the code first, then from its row in Variables.
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "*pointer = 17;"), window.EditorArea.CodeEditor.Document.Snapshot.GetLineText(LineIn(file, "*pointer = 17;")).IndexOf("pointer", StringComparison.Ordinal) + 1));
+        Ui.Run(window, AppActions.QuickEvaluate);
+        Ui.WaitFor(() => window.Assist.HoverValues?.Tree.Rows is [{ MemoryReference: not null }, ..], () => $"the pointer's card, not {DebuggerHoverTests.Shown(window.Assist.HoverValues)}");
+        VariablesList card = window.Assist.HoverValues!;
+        card.SelectedItem = card.Tree.Rows[0];
+        Ui.ChooseFromMenu(card, VariablesList.ViewMemory.English);
+        Ui.WaitFor(() => window.BottomPanel.Debug.IsMemoryShown, () => $"the memory of the card's value ({Ui.Said(window)})");
+        Assert.Equal(card.Tree.Rows[0].Expression, window.DebugWindow.GetVisualDescendants().OfType<TextBox>().Single(text => text.Name == "memoryAddress").Text);
+        window.BottomPanel.Debug.ShowTab(console: false);
+
         VariablesList variables = window.DebugWindow.VariablesList;
         VariableNode original = Row(window, "pointer")!;
         variables.SelectedItem = original;
@@ -5997,6 +6008,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             window.ShowToolWindow(ToolWindowIds.Terminal);
             window.TerminalPanel.FocusView();
             Ui.WaitFor(() => window.TerminalPanel.View.IsFocused && window.TerminalPanel.ActiveTab?.Run == program, "the keys to go to the program's tab");
+            // The debugger's keys stay the IDE's in the program's tab: Step Back says why it can't, and the program reads nothing.
+            window.ApplySettings(window.Settings.WithOwnShortcuts(new() { [AppActions.StepBack] = ["alt OPEN_BRACKET"] }));
+            Ui.Settle();
+            Ui.Press(window, "alt OPEN_BRACKET");
+            Ui.WaitFor(() => Ui.Said(window)?.Contains(Refusals.NotPaused.Shown, StringComparison.Ordinal) == true,
+                () => $"Step Back's keys to reach the IDE, which says {Ui.Said(window)}; the program's tab shows:\n{TerminalText(program)}");
+            window.ApplySettings(window.Settings.WithOwnShortcuts([]));
+            Ui.Settle();
             window.KeyTextInput("q");
             Ui.WaitFor(() => TerminalText(program).Contains("key q", StringComparison.Ordinal), () => $"the program to read the key typed in the terminal; its tab shows:\n{TerminalText(program)}");
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end once it read its key");
@@ -6024,14 +6043,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             Arguments = "held-start",
             Environment = new Dictionary<string, string>(hold.Environment),
         }], "Sum held");
-            // The debugger's keys stay the IDE's in the program's tab: Step Back says why it can't, and the program reads nothing.
-            window.ApplySettings(window.Settings.WithOwnShortcuts(new() { [AppActions.StepBack] = ["alt OPEN_BRACKET"] }));
-            Ui.Settle();
-            Ui.Press(window, "alt OPEN_BRACKET");
-            Ui.WaitFor(() => Ui.Said(window)?.Contains(Refusals.NotPaused.Shown, StringComparison.Ordinal) == true,
-                () => $"Step Back's keys to reach the IDE, which says {Ui.Said(window)}; the program's tab shows:\n{TerminalText(program)}");
-            window.ApplySettings(window.Settings.WithOwnShortcuts([]));
-            Ui.Settle();
         Task<int> held = hold.Held(TimeSpan.FromMinutes(3));
         OwnProcess program = default;
         OwnProcess adapter = default;

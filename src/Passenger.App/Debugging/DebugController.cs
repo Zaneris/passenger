@@ -396,6 +396,9 @@ public sealed partial class DebugController : IDisposable
 
     private void OnRefused(object? sender, Words why) => Message?.Invoke(this, why);
 
+    /// <summary>View Memory on a row of a card: the address to open in the Debug window's Memory tab, and the row's expression.</summary>
+    public event EventHandler<(string Address, string? Expression)>? MemoryAsked;
+
     /// <summary>Quick Evaluate Expression's value, read for the editor's card at an offset of the file shown.</summary>
     public event EventHandler<(int Offset, CSharp.DebuggerHover Value)>? QuickValueRead;
 
@@ -3283,13 +3286,19 @@ public sealed partial class DebugController : IDisposable
         tree.Show([read.Value is { } value ? VariableNode.From(value with { Name = expression, NameWords = null }, 0, captured: true)
             : new VariableNode(expression, read.Why!.English, null, 0, 0, VariableRole.Error) { Captured = true, Failure = read.Why }]);
         VariablesList list = new(tree) { DataWatch = DataWatchAsync };
-        PinsTo(list, pinTo);
+        OffersOf(list, pinTo);
         return list;
     }
 
-    /// <summary>Has a card's rows pin to a line, or unpin there.</summary>
-    private void PinsTo(VariablesList list, (string Path, int Line)? pinTo)
+    /// <summary>Has a card's rows offer what Variables' do of any stop: Add to Watches, Inspect, a query's text opened, View
+    /// Memory, and to be pinned to a line, or unpinned there.</summary>
+    private void OffersOf(VariablesList list, (string Path, int Line)? pinTo)
     {
+        list.EvaluateRequested += (_, request) => IdeErrors.Observe(Evaluate(request.Expression, request.Watch));
+        list.TextOpened += (_, node) => TextOpened?.Invoke(this, node.Value);
+        list.Refused += OnRefused;
+        list.MemoryRequested += (_, request) => MemoryAsked?.Invoke(this, request);
+        list.MemoryWhyNot = view.WhyNoMemory;
         if (pinTo is { } line)
         {
             list.PinRequested += (_, node) => Breakpoints.Pins.Toggle(line.Path, line.Line, node.Expression!);
@@ -3432,13 +3441,10 @@ public sealed partial class DebugController : IDisposable
         };
         tree.Show([value is not null ? Hovered(value) : new VariableNode(expression, error?.English ?? string.Empty, null, 0, 0, VariableRole.Error) { Failure = error }]);
         VariablesList list = new(tree) { DataWatch = DataWatchAsync };
-        list.EvaluateRequested += (_, request) => IdeErrors.Observe(Evaluate(request.Expression, request.Watch));
         list.DataBreakpointRequested += (_, node) => IdeErrors.Observe(ToggleDataBreakpointAsync(node));
         list.SetValueRequested += (_, request) => IdeErrors.Observe(SetHoveredAsync(request.Node, request.Value));
         list.RunWithThreadsRequested += (_, node) => IdeErrors.Observe(RunWithThreadsAsync(node, tree, at));
-        list.TextOpened += (_, node) => TextOpened?.Invoke(this, node.Value);
-        list.Refused += OnRefused;
-        PinsTo(list, pinTo);
+        OffersOf(list, pinTo);
         list.MarkRequested += (_, node) => IdeErrors.Observe(MarkAsync(node, at));
         list.MarksWhyNot = () => session.MarksWhyNot;
         return list;
@@ -3449,6 +3455,7 @@ public sealed partial class DebugController : IDisposable
             EvaluateName = expression,
             NeedsThreads = VariableNode.SaysNeedsThreads(read.PresentationHint),
             Mark = read.Mark,
+            MemoryReference = read.MemoryReference,
         };
 
         async Task SetHoveredAsync(VariableNode node, string typed)
