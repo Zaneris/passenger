@@ -8,7 +8,7 @@ namespace Passenger.WindowsForms.Build;
 /// <c>app ASSEMBLY HELPERS [start]</c> changes the app's own in place, its start too where asked; <c>others FOLDER HELPERS ASSEMBLY...</c>
 /// writes those of the projects it references that need it to a folder; <c>tell ASSEMBLY HELPERS</c> changes nothing and says
 /// what will not work so; <c>answered FILE INTO</c> lists the functions Passenger.Win32.dll answers, a line each; <c>packages ANSWERS ASSETS LIST FILE...</c> tells of packages that call what isn't there. HELPERS is Passenger.WindowsForms.dll, which says what it stands in for, and after a semicolon each such assembly that goes with it for this app; <c>answers FILE</c> before the
-/// rest names Passenger.Win32.dll, whose functions of Windows' the app's own imports are given the whole names of; <c>names</c> then gives each assembly
+/// rest names Passenger.Win32.dll, whose functions of Windows' the app's own imports are given the whole names of; <c>with FILE</c> lists what the app is compiled with (<see cref="BuiltWith"/>); <c>names</c> then gives each assembly
 /// changed all the helpers stand in for by name, for code edited while the app runs. Apart from them, <c>scripts PROJECT SOLUTION INTO</c> gathers the
 /// scripts the app's database is made by (<see cref="ScriptFiles"/>), and <c>published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...</c> says which of them a
 /// publish leaves out, and writes that to a file for the app (<see cref="PublishedScripts"/>); <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names
@@ -22,6 +22,8 @@ public static class Program
     {
         string? answers = args is ["answers", { Length: > 0 } file, ..] ? file : null;
         args = answers is null ? args : args[2..];
+        BuiltWith? builtWith = args is ["with", { Length: > 0 } references, ..] ? new BuiltWith(references) : null;
+        args = builtWith is null ? args : args[2..];
         bool names = args is ["names", ..];
         args = names ? args[1..] : args;
         string about = args.Length > 1 ? Path.GetFileName(args[1]) : string.Empty;
@@ -30,7 +32,7 @@ public static class Program
             switch (args)
             {
                 case ["app", { } assembly, { } helpers, .. string[] rest] when rest is [] or ["start"]:
-                    Edit(assembly, assembly, helpers, rest.Length > 0, names, answers);
+                    Edit(assembly, assembly, helpers, rest.Length > 0, names, answers, builtWith);
                     return 0;
                 case ["dependencies", { } deps, { } folder, .. string[] packages]:
                     return Depend(deps, folder, packages);
@@ -43,7 +45,7 @@ public static class Program
                         File.Delete(into);
                         try
                         {
-                            Edit(assembly, into, helpers, starts: false, names, answers);
+                            Edit(assembly, into, helpers, starts: false, names, answers, builtWith);
                         }
                         catch (EditException e)
                         {
@@ -85,7 +87,7 @@ public static class Program
                     EarlierBundle.Write(bundle);
                     return 0;
                 default:
-                    Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO, published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE..., or packages ANSWERS ASSETS LIST FILE...");
+                    Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [with FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO, published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE..., or packages ANSWERS ASSETS LIST FILE...");
                     return 1;
             }
         }
@@ -177,7 +179,7 @@ public static class Program
         }
     }
 
-    private static void Edit(string assembly, string into, string helpers, bool starts, bool names, string? answers)
+    private static void Edit(string assembly, string into, string helpers, bool starts, bool names, string? answers, BuiltWith? builtWith)
     {
         string name = Path.GetFileName(assembly);
         if (AppEdit.IsEdited(assembly))
@@ -197,12 +199,12 @@ public static class Program
         string? done;
         try
         {
-            done = AppEdit.Make(assembly, into, helpers, starts, names, answers);
+            done = AppEdit.Make(assembly, into, helpers, starts, names, answers, builtWith);
         }
         catch (EditException) when (names)
         {
             // Too near full for every name: with those it uses alone, a call typed as it runs waits for a restart.
-            done = AppEdit.Make(assembly, into, helpers, starts, names: false, answers);
+            done = AppEdit.Make(assembly, into, helpers, starts, names: false, answers, builtWith);
         }
         if (done is not null)
         {

@@ -158,6 +158,7 @@ public sealed class AppEditTests : IDisposable
         ("every method, name, attribute and line stays where the compiler put it", Everything_else_stays),
         ("a member goes through its helper however code uses it, but for a constructor or an override using its own", A_use_that_is_no_plain_call_is_known),
         ("every helper is named where code is edited as it runs, one taking a type inside another too", Every_helper_is_named_where_asked),
+        ("what is named of .NET's is of the version the app is compiled with", What_is_named_is_as_the_app_is_compiled),
         ("an edit made while the app runs has its calls go there too, and one numbered after other names is refused", Edits_go_where_the_calls_go),
         ("a program whose build changed nothing is not read at each edit to find that out", A_program_with_nothing_changed_is_not_read),
         ("bytes that only look like a call are left", Bytes_that_look_like_a_call_are_left),
@@ -168,6 +169,35 @@ public sealed class AppEditTests : IDisposable
         ("an object of a class declared as one of COM's is asked for by that class", A_class_of_com_is_made_by_its_name),
         ("one signed with a strong name is left, and says why", One_signed_is_left),
         ("one whose names all but fill what they are numbered by is changed whole or not at all", One_nearly_full_is_whole));
+
+    /// <summary>The compiler takes no edit of an app that names one assembly in two versions, so a .NET newer than the helpers' own is named as the
+    /// app names it; a library compiled for another .NET keeps the helpers' names.</summary>
+    private void What_is_named_is_as_the_app_is_compiled()
+    {
+        const string Versioned = """[assembly: System.Reflection.AssemblyVersion("{0}")] public class Part { }""", Taking = """
+
+            public static class Parts
+            {
+                [Passenger.WindowsForms.InsteadOf(typeof(System.IO.File), "Delete")]
+                public static void Delete(string path, Part part) { }
+            }
+            """;
+        Directory.CreateDirectory(Path.Combine(folder, "newer"));
+        string older = Compiled("Parts.Own", Versioned.Replace("{0}", "15.0.0.0", StringComparison.Ordinal), OutputKind.DynamicallyLinkedLibrary);
+        string helpers = Compiled("Passenger.WindowsForms", Helpers + Taking, OutputKind.DynamicallyLinkedLibrary, null, older);
+        string newer = Path.Combine(folder, "newer", "Parts.Own.dll");
+        File.Move(Compiled("Parts.Newer", Versioned.Replace("{0}", "16.0.0.0", StringComparison.Ordinal), OutputKind.DynamicallyLinkedLibrary), newer);
+        string listed = Path.Combine(folder, "references"), runtime = typeof(object).Assembly.Location;
+        foreach ((string name, string[] references, string version) in new[] { ("Same", new[] { newer, runtime }, "16.0.0.0"), ("Another", [newer], "15.0.0.0") })
+        {
+            File.WriteAllLines(listed, references);
+            string app = Compiled(name, App, OutputKind.ConsoleApplication, null, older);
+            Assert.NotNull(AppEdit.Make(app, app, helpers, starts: true, names: true, builtWith: new BuiltWith(listed)));
+            using PEReader file = new(File.OpenRead(app));
+            MetadataReader metadata = file.GetMetadataReader();
+            Assert.Equal(version, Assert.Single(metadata.AssemblyReferences.Select(metadata.GetAssemblyReference), each => metadata.GetString(each.Name) == "Parts.Own").Version.ToString());
+        }
+    }
 
     private void The_calls_go_through_their_helpers()
     {

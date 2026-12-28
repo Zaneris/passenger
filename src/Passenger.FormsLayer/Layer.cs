@@ -21,7 +21,13 @@ public static class Layer
     /// windows nobody sees.</summary>
     public static void Start()
     {
+        const string Watched = "DOTNET_WATCH", Edited = "DOTNET_MODIFIABLE_ASSEMBLIES";
         string own = Path.GetDirectoryName(typeof(Layer).Assembly.Location)!;
+        if (Environment.GetEnvironmentVariable(Watched) == "1" && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Edited)))
+        {
+            // Its edits reach the app past the build's step, and past Passenger's own Hot Reload, which has them go where the build has the others.
+            Telling.Say("passenger-forms: under dotnet watch, a method edited while the app runs calls Windows itself until the next build, so what the package does in its place fails there; press Ctrl+R in dotnet watch to build and start it again, or run the app from Passenger");
+        }
         string? shown = AppContext.GetData(WindowsForms.App.WindowsData) as string;
         if (shown is null && OperatingSystem.IsLinux() && Lacking() is { } lacking)
         {

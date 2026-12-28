@@ -138,16 +138,17 @@
   <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->
   <Target Name="EditForOffWindows" AfterTargets="CoreCompile" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(DesignTimeBuild)' != 'true'"
           Inputs="@(IntermediateAssembly);$(PassengerFormsBuild);$(PassengerFormsHelpers);$(PassengerFormsAnswers)" Outputs="$(IntermediateOutputPath)$(TargetName).off-windows">
+    <WriteLinesToFile File="$(IntermediateOutputPath)$(TargetName).off-windows-references" Lines="@(ReferencePathWithRefAssemblies)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <PropertyGroup>
       <PassengerFormsStart Condition="'$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe'"> start</PassengerFormsStart>
-      <PassengerFormsWork>answers &quot;$(PassengerFormsAnswers)&quot; $(PassengerFormsNames)app</PassengerFormsWork>
+      <PassengerFormsWork>answers &quot;$(PassengerFormsAnswers)&quot; with &quot;$(IntermediateOutputPath)$(TargetName).off-windows-references&quot; $(PassengerFormsNames)app</PassengerFormsWork>
       <PassengerFormsWork Condition="'$(PassengerWindowsFormsEdits)' != 'true'">tell</PassengerFormsWork>
       <PassengerFormsStart Condition="'$(PassengerWindowsFormsEdits)' != 'true'"></PassengerFormsStart>
     </PropertyGroup>
     <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; $(PassengerFormsWork) &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(PassengerFormsHelpers)&quot;$(PassengerFormsStart)" StandardOutputImportance="high" />
     <Touch Files="$(IntermediateOutputPath)$(TargetName).off-windows" AlwaysCreate="true" />
     <ItemGroup>
-      <FileWrites Include="$(IntermediateOutputPath)$(TargetName).off-windows" />
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetName).off-windows;$(IntermediateOutputPath)$(TargetName).off-windows-references" />
     </ItemGroup>
   </Target>
 
@@ -200,8 +201,10 @@
       <PassengerFormsFound Include="@(ReferenceCopyLocalPaths)" Condition="$([MSBuild]::ValueOrDefault('%(FullPath)', '').StartsWith('$(PassengerFormsServerIn)'))" />
       <ReferenceCopyLocalPaths Remove="@(PassengerFormsFound)" />
       <PassengerFormsOther Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(Extension)' == '.dll'" />
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetName).off-windows-libraries-references" Condition="'@(PassengerFormsOther)' != ''" />
     </ItemGroup>
-    <Exec Condition="'@(PassengerFormsOther)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; answers &quot;$(PassengerFormsAnswers)&quot; $(PassengerFormsNames)others &quot;$(IntermediateOutputPath)off-windows&quot; &quot;$(PassengerFormsHelpers)&quot; @(PassengerFormsOther->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
+    <WriteLinesToFile Condition="'@(PassengerFormsOther)' != ''" File="$(IntermediateOutputPath)$(TargetName).off-windows-libraries-references" Lines="@(ReferencePath)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Exec Condition="'@(PassengerFormsOther)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; answers &quot;$(PassengerFormsAnswers)&quot; with &quot;$(IntermediateOutputPath)$(TargetName).off-windows-libraries-references&quot; $(PassengerFormsNames)others &quot;$(IntermediateOutputPath)off-windows&quot; &quot;$(PassengerFormsHelpers)&quot; @(PassengerFormsOther->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
     <ItemGroup>
       <PassengerFormsChanged Include="@(PassengerFormsOther)" Condition="Exists('$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
       <ReferenceCopyLocalPaths Remove="@(PassengerFormsChanged)" />

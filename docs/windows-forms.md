@@ -103,3 +103,13 @@ ditto -c -k --keepParent App.app App.zip
 xcrun notarytool submit App.zip --keychain-profile PROFILE --wait
 xcrun stapler staple App.app
 ```
+
+## A project that names a build for Windows
+
+A project that names a build for Windows itself (`RuntimeIdentifier` win-x64, `PlatformTarget` x86) keeps it. Passenger runs such an app built for the system it is
+on; with the SDK alone that is `dotnet run -p:RuntimeIdentifier= -p:SelfContained=false -p:PlatformTarget=AnyCPU`.
+
+## Edits while it runs
+
+Passenger's Hot Reload applies an edit to the running app, and what the edited code calls goes to the package as it does in a build. `dotnet watch` applies its edits
+past the package: an edited method calls Windows itself until the next build, which Ctrl+R there makes, and the app says so as it starts.

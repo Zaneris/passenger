@@ -22,15 +22,18 @@ public sealed class AppEdit
     private readonly Image image;
     private readonly GrownMetadata grown;
     private readonly Helpers helpers;
+    private readonly BuiltWith? builtWith;
     private readonly Dictionary<string, int> types = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> assemblies = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> named = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, int> made = new(StringComparer.Ordinal);
     private readonly SortedSet<string> through = new(StringComparer.Ordinal);
 
-    private AppEdit(byte[] bytes, PEReader file, Helpers helpers)
+    private AppEdit(byte[] bytes, PEReader file, Helpers helpers, BuiltWith? builtWith)
     {
         (this.file, this.helpers, metadata) = (file, helpers, file.GetMetadataReader());
+        // A library may be compiled for an older .NET than its app's, whose versions are not its own.
+        this.builtWith = Basis() is var (_, home) && metadata.GetAssemblyReference(home) is var own && own.Version == builtWith?.VersionOf(metadata.GetString(own.Name)) ? builtWith : null;
         image = new Image(bytes, file.PEHeaders);
         grown = new GrownMetadata(file.GetMetadata().GetContent().ToArray(), metadata);
         foreach (AssemblyReferenceHandle each in metadata.AssemblyReferences)
@@ -94,13 +97,13 @@ public sealed class AppEdit
 
     /// <summary>Changes an assembly, written whole to where it goes; what was done, null where it needs nothing and is not written.
     /// With <paramref name="names"/> it is given the name of every helper, used or not, as code edited while it runs may use any: of those for some apps alone, the
-    /// ones whose types it has a reference to.</summary>
-    public static string? Make(string path, string into, string helpers, bool starts, bool names = false, string? answers = null)
+    /// ones whose types it has a reference to. What it names of .NET's is of the version the app is <paramref name="builtWith"/>.</summary>
+    public static string? Make(string path, string into, string helpers, bool starts, bool names = false, string? answers = null, BuiltWith? builtWith = null)
     {
         byte[] bytes = File.ReadAllBytes(path);
         using PEReader file = new(new MemoryStream(bytes.ToArray()));
         using Helpers known = Helpers.Of(helpers);
-        AppEdit edit = new(bytes, file, known);
+        AppEdit edit = new(bytes, file, known, builtWith);
         edit.SwapCalls();
         edit.SwapNews();
         edit.SwapMark();
@@ -313,7 +316,8 @@ public sealed class AppEdit
                 return (TableIndex.TypeRef, RowOf(scope));
             }
             AssemblyReference assembly = theirs.GetAssemblyReference((AssemblyReferenceHandle)scope);
-            return (TableIndex.AssemblyRef, AssemblyOf(theirs.GetString(assembly.Name), assembly.Version, theirs.GetBlobBytes(assembly.PublicKeyOrToken)));
+            string name = theirs.GetString(assembly.Name);
+            return (TableIndex.AssemblyRef, AssemblyOf(name, builtWith?.VersionOf(name) ?? assembly.Version, theirs.GetBlobBytes(assembly.PublicKeyOrToken)));
         }
     }
 
@@ -341,6 +345,11 @@ public sealed class AppEdit
         return number;
     }
 
+    /// <summary>System.Object and the assembly it has it of, System.Runtime of its .NET's version; null for one that names none.</summary>
+    private (TypeReferenceHandle Object, AssemblyReferenceHandle Home)? Basis() =>
+        metadata.TypeReferences.FirstOrDefault(each => Names.Reference(metadata, each) == "System.Object") is { IsNil: false } basis
+            && metadata.GetTypeReference(basis).ResolutionScope is { Kind: HandleKind.AssemblyReference } home ? (basis, (AssemblyReferenceHandle)home) : null;
+
     /// <summary>Adds the method the app starts at, <c>static int Start(string[] arguments) => App.Run(Main's handle, arguments)</c>, on a
     /// thread of one apartment where its own Main asks for that; its number.</summary>
     private int AddStart()
@@ -351,8 +360,7 @@ public sealed class AppEdit
         {
             throw new EditException("it has no Main to start at");
         }
-        TypeReferenceHandle basis = metadata.TypeReferences.FirstOrDefault(each => Names.Reference(metadata, each) == "System.Object");
-        if (basis.IsNil || metadata.GetTypeReference(basis).ResolutionScope is not { Kind: HandleKind.AssemblyReference } runtime)
+        if (Basis() is not var (basis, runtime))
         {
             throw new EditException("it names no System.Object of .NET's");
         }
