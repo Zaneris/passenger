@@ -171,11 +171,11 @@ internal sealed class MemoryByteGrid : ScrollViewer, ITakesEdits
         e.Handled = true;
     }
 
-    /// <summary>The bytes the data inspector reads, from the one chosen, in hexadecimal.</summary>
     bool ITakesEdits.Takes(string action) => action == EditorActions.Copy;
 
     void ITakesEdits.Execute(string action) => Copy();
 
+    /// <summary>The bytes the data inspector reads, from the one chosen, in hexadecimal.</summary>
     private void Copy() => IdeErrors.Observe(ClipboardText.CopyAsync(this,
         string.Join(' ', bytes.Skip(selected).Take(width).Select(value => value.ToString("X2", CultureInfo.InvariantCulture)))));
 

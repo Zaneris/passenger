@@ -1736,7 +1736,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         {
             Control name = Line(nuget, named)!.Children[0];
             TextBlock version = Line(nuget, named)!.Children.OfType<TextBlock>().First();
-            Assert.False(TrimmedTip.IsCutShort(name.GetVisualDescendants().OfType<TextBlock>().Single()), $"At {window.Width} wide {named}'s name is cut {name.Bounds.Width:0} wide in its line's {Line(nuget, named)!.Bounds.Width:0}");
+            Assert.False(TrimmedTip.IsCutShort(name.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsVisible)), $"At {window.Width} wide {named}'s name is cut {name.Bounds.Width:0} wide in its line's {Line(nuget, named)!.Bounds.Width:0}");
             Assert.True(version.Bounds.Top >= name.Bounds.Bottom && LeftOf(nuget, version) == LeftOf(nuget, libVersion),
                 $"At {window.Width} wide {named}'s version stands at {version.Bounds}, not under its name at {name.Bounds} in the column of Lib's, at {LeftOf(nuget, libVersion)}");
         }
