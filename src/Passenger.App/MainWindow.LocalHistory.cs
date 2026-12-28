@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Passenger.App.Editors;
 using Passenger.App.History;
 using Passenger.App.Settings;
@@ -181,7 +182,8 @@ public partial class MainWindow
         IdeErrors.Observe(history.LookAgainAsync());
         show();
         return LocalHistoryWindow.Show(full, Path.GetFileName(Path.TrimEndingDirectorySeparator(full)),
-            () => new HistoryTab(history, new HistoryHost(Editors, RevertAsync, Diffs), full, isFolder));
+            () => new HistoryTab(history, new HistoryHost(Editors, RevertAsync, Diffs, (view, file) =>
+                WireDiff(view, file, () => { }, () => TopLevel.GetTopLevel(view) == this, null)), full, isFolder));
     }
 
     /// <summary>The longest Recent Changes waits for the changes made elsewhere it has yet to read.</summary>

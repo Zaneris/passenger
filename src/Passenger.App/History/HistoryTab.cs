@@ -18,7 +18,8 @@ namespace Passenger.App.History;
 /// <summary>What the window lends a history: its editors, whose document of a file the diff's right side is (borrowed
 /// when the file is not open, so a change put back there is the file's), the revert of files to versions, made under
 /// an activity's name, and how its diffs are made.</summary>
-public sealed record HistoryHost(EditorArea Editors, Func<IReadOnlyList<(string Path, string? Version)>, Words, Task> Revert, DiffPanes Diffs);
+public sealed record HistoryHost(EditorArea Editors, Func<IReadOnlyList<(string Path, string? Version)>, Words, Task> Revert, DiffPanes Diffs,
+    Action<DiffView, OpenDocument?> Wire);
 
 /// <summary>One of the Local History window's tabs: what a file or folder went through, newest first, each change set
 /// with its name and time and the labels among them, narrowed by content (a file's) or by file name (a folder's). A
@@ -386,6 +387,7 @@ public sealed class HistoryTab : DockPanel
         Words right = document is not null ? HistoryWords.Current : found is { Answer: ShareAnswer.Unreached } ? EditorWords.ShareAway(ShareFiles.ShareOf(path)) : HistoryWords.FileGone;
         DiffView view = host.Diffs.ForFile(System.IO.Path.GetFileName(path), diff, mine, document, (version is null ? HistoryWords.FileGone : title, right), path, path,
             (null, document is null ? null : LinePlaces.OfFile(path, host.Editors.Root())), version is null ? MergeSide.Left : document is null ? MergeSide.Right : null);
+        host.Wire(view, document);
         diffHost.Content = view;
         shownDiff = (set, path, version);
         if (lent is { } taken)

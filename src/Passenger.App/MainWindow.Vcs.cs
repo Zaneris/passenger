@@ -932,13 +932,11 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A diff's view as its host shows it: its Jump to Source opens the file here (<see cref="JumpToSource"/>), and
-    /// its side that is the open file's own text shows the card of what the pointer rests on and Go to Declaration's reach,
-    /// as the file's editor does, while its tab is the active group's or in its own window, a gesture's action there run
-    /// from the file (<see cref="FromDiff"/>).</summary>
+    /// <summary>A diff's view as its host shows it (<see cref="WireDiff(DiffView, OpenDocument, Action, Func{bool}, Canvas)"/>),
+    /// worked in while its tab is the active group's or it has a window of its own.</summary>
     private void WireDiff(DiffView view, IDiffHost host)
     {
-        view.SourceRequested += (_, _) => JumpToSource(view, host);
+        WireDiff(view, host.Shown.File, host.GiveWay, host is DiffWindow ? () => true : () => Editors.ActiveGroup.Diff == view, (host as DiffWindow)?.Assist);
         if (host is DiffTab tab)
         {
             // Past a file's last difference the step goes on into the Commit window's next changed file, while the tab follows it.
@@ -952,9 +950,18 @@ public partial class MainWindow
                 return true;
             };
         }
-        if (view.IsEditable && host.Shown.File is { } file && view.Right.Document == file.Text)
+    }
+
+    /// <summary>The one way a diff is wired, wherever it shows (a tab, a window, Local History's): its Jump to Source opens the
+    /// file here (<see cref="JumpToSource"/>), <paramref name="giveWay"/> first, and its side that is <paramref name="file"/>'s
+    /// own text shows the card of what the pointer rests on and Go to Declaration's reach, as the file's editor does, while
+    /// <paramref name="worked"/> says, a gesture's action there run from the file (<see cref="FromDiff"/>).</summary>
+    private void WireDiff(DiffView view, OpenDocument? file, Action giveWay, Func<bool> worked, Canvas? layer)
+    {
+        view.SourceRequested += (_, _) => JumpToSource(view, giveWay);
+        if (view.IsEditable && file is not null && view.Right.Document == file.Text)
         {
-            assist.HoverIn(view.Right, file, host is DiffWindow ? () => true : () => Editors.ActiveGroup.Diff == view, (host as DiffWindow)?.Assist);
+            assist.HoverIn(view.Right, file, worked, layer);
             view.Right.ActionRequested += (_, action) =>
             {
                 view.Right.Focus();
@@ -990,7 +997,7 @@ public partial class MainWindow
     }
 
     /// <summary>A diff's Jump to Source: its file at the line its caret is on, a diff's window closed so the file shows.</summary>
-    private void JumpToSource(DiffView diff, IDiffHost host)
+    private void JumpToSource(DiffView diff, Action giveWay)
     {
         if (WhyNotJump(diff) is { } why)
         {
@@ -998,7 +1005,7 @@ public partial class MainWindow
             return;
         }
         TextPosition at = diff.SourcePlace;
-        host.GiveWay();
+        giveWay();
         NavigateTo(diff.Source!, at);
         Activate();
     }
