@@ -66,6 +66,11 @@ public sealed class VariableNode(string name, string value, string? type, int re
         : IsVirtual || Name is DapRows.RawView or DapRows.StaticMembers or DapRows.Results ? DebuggingWords.GroupingRow
         : DebuggingWords.NoExpressionReaches;
 
+    /// <summary>What a recording is asked of the row's value by: its expression, or, for a value a recorded moment kept, which no
+    /// expression reaches now, the names that lead to it there; the row of what a call returned by its name for an expression.
+    /// Null for a row neither names.</summary>
+    public string? Recorded => !Captured ? Expression : Parent is not null ? Parent.Recorded is { } within ? $"{within}.{Name}" : null : NameWords is not null ? DapRows.ReturnValue : Name;
+
     /// <summary>The debugger says this row's evaluation did not end with every other thread of the program held, as it
     /// probably needs another thread to run: the person may run it again with every thread let go.</summary>
     public bool NeedsThreads { get; init; }

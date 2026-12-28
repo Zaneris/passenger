@@ -145,6 +145,13 @@ public sealed class VariablesList : TreeList
     /// <summary>Why the debugger whose values the rows are reads no memory now; View Memory greys saying so.</summary>
     internal Func<Words?> MemoryWhyNot { get; set; } = () => Refusals.MemoryOfDotnet;
 
+    /// <summary>When Did This Change? on a row: the recording goes back to where its value last changed; offered only where it is
+    /// heard.</summary>
+    public event EventHandler<VariableNode>? ChangeRequested;
+
+    /// <summary>Why the program's recording says of no value when it changed; When Did This Change? greys saying so.</summary>
+    internal Func<Words?> ChangeWhyNot { get; set; } = () => null;
+
     /// <summary>Whether a row's expression is pinned already to the line Pin to Line pins it to, the item then Unpin from Line.</summary>
     public Func<VariableNode, bool> Pinned { get; set; } = _ => false;
 
@@ -236,6 +243,11 @@ public sealed class VariablesList : TreeList
         {
             items.Add(ListMenus.Item(ViewMemory, () => MemoryRequested?.Invoke(this, (node.MemoryReference!, node.Expression)),
                 MemoryWhyNot() ?? (node.Captured ? Refusals.PastMemory : node.MemoryReference is null ? Refusals.NoMemoryReferred : null)));
+        }
+        if (ChangeRequested is not null)
+        {
+            items.Add(ListMenus.Keyed(ActionTitles.WhenChanged, AppActions.KeysIn(AppActions.WhenChanged), () => ChangeRequested?.Invoke(this, node),
+                ChangeWhyNot() ?? (node.Recorded is null ? DebuggingWords.NoExpressionReaches : null)));
         }
         if (MarkRequested is not null)
         {

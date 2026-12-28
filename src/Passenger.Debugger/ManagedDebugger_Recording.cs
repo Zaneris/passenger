@@ -94,6 +94,13 @@ public partial class ManagedDebugger
         /// <summary>The method whose share of the room the moment takes: its hooked function's index, -1 for a moment no
         /// call recorded (an exception's, a breakpoint's).</summary>
         public long Share { get; init; } = -1;
+
+        /// <summary>What the recorder copied of a call (its values, in the order its method names them) or of its return (the
+        /// value returned), of which method, and how many collections had begun; none for an event.</summary>
+        public (RecordedMethod Method, IReadOnlyList<RingValue> Values, uint Collections)? Copied { get; init; }
+
+        /// <summary>The moment of the call a return, or an event in the call's own frame, is of; null for a call, or one not kept.</summary>
+        public int? Call { get; init; }
     }
 
     /// <summary>The recorder this adapter carries beside it (or in a macOS bundle's Resources), built for its system and
@@ -507,7 +514,11 @@ public partial class ManagedDebugger
         // The method's name and the program's values, as written.
         Core.Words said = method.Label.IsVerbatim && method.Label.Key.EndsWith("()", StringComparison.Ordinal) ? Core.Words.Verbatim($"{method.Label.Key[..^2]}({args})") : method.Label;
         Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, (int)record.Thread, clock.At(record.Time), Framed(method.Place, 0), context.DepthOf(record.Depth), said),
-            ThreadNameOf((int)record.Thread), callers, parentMoment, capture.Values, top, rows, capture.Said, context.FlowOf(record.Thread)) { Share = record.Function });
+            ThreadNameOf((int)record.Thread), callers, parentMoment, capture.Values, top, rows, capture.Said, context.FlowOf(record.Thread))
+        {
+            Share = record.Function,
+            Copied = (method, values, record.Collections),
+        });
         _callMoments[record.Position] = index;
     }
 
@@ -537,21 +548,27 @@ public partial class ManagedDebugger
         KeptMoment? called = _callMoments.TryGetValue(record.Link, out int call) ? Find(call) : null;
         Capture capture = NewRecordingCapture(called?.Values, record.Thread);
         Core.Words name = DebuggerWords.ReturnedRow(method.Label);
-        List<VariableInfo> returned = RecordedRows(capture, method.Module, [name.English], [method.Returned], record.Values(region), record.Collections == collections);
-        KeepReturned(method, record, called, capture, name, returned, called?.Moment.Depth ?? record.Depth, called?.Flow ?? (int)record.Thread, clock);
+        IReadOnlyList<RingValue> values = record.Values(region);
+        List<VariableInfo> returned = RecordedRows(capture, method.Module, [name.English], [method.Returned], values, record.Collections == collections);
+        KeepReturned(method, record, called, capture, name, returned, called?.Moment.Depth ?? record.Depth, called?.Flow ?? (int)record.Thread, clock, values);
     }
 
     /// <summary>Keeps <paramref name="method"/>'s return as a moment at its last line, at <paramref name="depth"/> in the run
     /// <paramref name="flow"/>: its returned row (none for a value not kept) first, then its call's rows.</summary>
     private void KeepReturned(RecordedMethod method, RingRecord record, KeptMoment? called, Capture capture, Core.Words name, List<VariableInfo> returned, int depth, int flow,
-        RecorderClock clock)
+        RecorderClock clock, IReadOnlyList<RingValue>? values = null)
     {
         NameRows(returned, 0, name);
         IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
         int topReference = capture.Add(top);
         Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(method.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(method.Label);
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(method.End, 0), depth, said),
-            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, flow) { Share = record.Function });
+            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, flow)
+        {
+            Share = record.Function,
+            Copied = (method, values ?? [], record.Collections),
+            Call = called?.Moment.Index,
+        });
     }
 
     /// <summary>Whether a method returns a task: Task, ValueTask or either's generic.</summary>

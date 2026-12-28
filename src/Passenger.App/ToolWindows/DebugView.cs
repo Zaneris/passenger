@@ -245,6 +245,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         Memory = new DebugMemoryView(model);
         variables.MemoryRequested += (_, request) => ShowMemoryAt(request.Address, request.Expression);
         variables.MemoryWhyNot = model.WhyNoMemory;
+        variables.ChangeRequested += (_, node) => model.WhenChanged(node.Recorded!);
+        variables.ChangeWhyNot = () => model.WhyNotWhenChanged();
         ListMenus.Attach(frames, FramesMenu);
         ListMenus.Attach(threads, ThreadsMenu);
         // Over the values, once every thread ran in an evaluation: those read before it may have moved.

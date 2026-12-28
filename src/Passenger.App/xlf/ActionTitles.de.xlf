@@ -2212,6 +2212,11 @@
         <target state="translated">Von Zeile lösen</target>
         <note>Pin to Line's title on an expression pinned to the caret's line already.</note>
       </trans-unit>
+      <trans-unit id="WhenChanged">
+        <source>When Did This Change?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wann hat sich das geändert?</target>
+        <note>The title of the action app.debug.whenDidThisChange, and of the item of a value's menu, as the menus, Find Action and its tips show it: goes back through the program's recorded calls to where the value last changed.</note>
+      </trans-unit>
       <trans-unit id="MarkObject">
         <source>Mark Object</source>
         <target state="translated">Objekt markieren</target>

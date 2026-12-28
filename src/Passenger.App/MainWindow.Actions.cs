@@ -340,6 +340,13 @@ public partial class MainWindow
             TitleIn = _ => Debugging.VariablesList.MarkTitle(debugView?.VariablesList.SelectedItem as Debugging.VariableNode),
             KeysOf = () => AppActions.KeysIn(A.MarkObject),
         });
+        // Of the row chosen where the values have the keys, else of the expression at the caret.
+        string? Changed(ActionContext context) => debugView?.VariablesList is { IsKeyboardFocusWithin: true, SelectedItem: Debugging.VariableNode chosen } ? chosen.Recorded : context.Symbol;
+        actions.Add(new IdeAction(A.WhenChanged, ActionTitles.WhenChanged, ActionGroups.Debug, context => IdeErrors.Observe(session.Debug.SaidWhenChangedAsync(Changed(context)!)))
+        {
+            WhyNot = context => session.Debug.WhyNotWhenChanged() ?? (Changed(context) is { Length: > 0 } ? null : Refusals.NoExpression),
+            Menus = [new("Run", 1, 9)],
+        });
         actions.Add(new IdeAction(A.RecentFiles, ActionTitles.RecentFiles, ActionGroups.Ide, _ => ShowRecentFiles()) { Menus = [new("File", 0, 4), new("View", 2, 0)] });
         Add(A.Save, ActionTitles.Save, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: false)), c => FormUnsaved(c.Shown).Count > 0 || SaveApplies(c.Shown) ? null : Refusals.NeedsUnsaved(c), ("File", 1, 0));
         Add(A.SaveAll, ActionTitles.SaveAll, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: true)), _ => Editors.Documents.Any(d => d.IsModified) || SaveApplies(null, all: true) ? null : WindowWords.EveryFileSaved, ("File", 1, 1));

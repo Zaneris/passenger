@@ -532,6 +532,66 @@
     <value>the breakpoint on GDScript errors</value>
     <comment>GDScript Errors' breakpoint, as ConditionUnreadStopped names it.</comment>
   </data>
+  <data name="AnotherValue" xml:space="preserve">
+    <value>another {value}</value>
+    <comment>What a value was before it changed, within ChangedBetween, ChangedBeforeStop, GivenAnother, ReturnedAnother and ReturnedBefore as {was}, where it reads as the one it changed to does, as two objects of one type do: {value} that text, as {Item}.</comment>
+  </data>
+  <data name="ChangedBetween" xml:space="preserve">
+    <value>{value} was {was} at {call}, and {now} at {next}: it changed in between</value>
+    <comment>When Did This Change?'s answer, shown with the recorded moment it goes to: {value} the expression asked about, {was} its value at that moment ({call}, a call as it began, or its return, as written: Add(12, "cake")), {now} its value at the next recorded moment that shows it, {next}.</comment>
+  </data>
+  <data name="ChangedBeforeStop" xml:space="preserve">
+    <value>{value} was {was} at {call}, and is {now} at the stop: it changed in between</value>
+    <comment>When Did This Change?'s answer, shown with the recorded moment it goes to: {value} the expression asked about, {was} its value at that moment ({call}, a call as it began, or its return, as written: Add(12, "cake")), {now} its value where the program is stopped.</comment>
+  </data>
+  <data name="GivenAnother" xml:space="preserve">
+    <value>{value} is {now} from this call on: the call before was given {was}</value>
+    <comment>When Did This Change?'s answer for a method's argument, shown with the first recorded call given its value: {value} the argument, {now} what this call was given, {was} what the method's call before was.</comment>
+  </data>
+  <data name="ReturnedAnother" xml:space="preserve">
+    <value>It returned {now} from here on, and {was} the time before</value>
+    <comment>When Did This Change?'s answer for what a call returned, shown with the first recorded return of that value: {now} what the method returned there, {was} what it returned the time before.</comment>
+  </data>
+  <data name="ReturnedBefore" xml:space="preserve">
+    <value>It returned {was} here, and {now} the next time</value>
+    <comment>When Did This Change?'s answer for what a call returned, asked at the first recorded return of that value and shown with the one before it: {was} what the method returned there, {now} what it returned the next time.</comment>
+  </data>
+  <data name="ChangesSinceLetGo" xml:space="preserve">
+    <value>{said}. Calls since were let go to make room, so a later change may be missing</value>
+    <comment>When Did This Change?'s answer, {said}, where the recording let calls made after the one it goes to go; {said} ends without a full stop.</comment>
+  </data>
+  <data name="NoOtherValue" xml:space="preserve">
+    <value>The recording holds no other value of {value}: it was {now} already at {call}, the first that shows it</value>
+    <comment>Why When Did This Change? goes nowhere: every recorded moment that shows {value}, the expression asked about, has its value now, {now}; {call} the oldest of them, a call or its return, as written.</comment>
+  </data>
+  <data name="NoOtherValueLetGo" xml:space="preserve">
+    <value>The recording holds no other value of {value}: it was {now} already at {call}, the first that shows it. Older calls were let go to make room</value>
+    <comment>Why When Did This Change? goes nowhere: every recorded moment kept that shows {value}, the expression asked about, has its value now, {now}; {call} the oldest of them, a call or its return, as written; older ones are no longer kept.</comment>
+  </data>
+  <data name="NoOtherValueCollected" xml:space="preserve">
+    <value>{value} was {now} already at {call}. A garbage collection moved objects before it, so which older calls were given this one is not known</value>
+    <comment>Why When Did This Change? goes nowhere: every recorded moment known to show the object {value} is in has its value now, {now}; {call} the oldest of them, a call or its return, as written. .NET's garbage collector moves objects, after which their addresses no longer tell them.</comment>
+  </data>
+  <data name="ChangeNeverSeen" xml:space="preserve">
+    <value>No recorded call was given the object {value} is in, so nothing says when it changed</value>
+    <comment>Why When Did This Change? goes nowhere: {value} is the expression asked about.</comment>
+  </data>
+  <data name="ChangeTooDeep" xml:space="preserve">
+    <value>{value} lies past what a recording copies of its object</value>
+    <comment>Why When Did This Change? goes nowhere: a recording copies an object's first bytes alone; {value} is the field asked about.</comment>
+  </data>
+  <data name="ChangeCallUnrecorded" xml:space="preserve">
+    <value>The call {value} belongs to was not recorded, so nothing says when it changed</value>
+    <comment>Why When Did This Change? goes nowhere: {value} is a method's argument whose call the recording doesn't hold.</comment>
+  </data>
+  <data name="ChangeOfNoKind" xml:space="preserve">
+    <value>A recording keeps what calls were given, their objects' fields and what they returned, and {value} is none of these</value>
+    <comment>Why When Did This Change? goes nowhere: {value} is the expression asked about, a local, a static or one worked out by code.</comment>
+  </data>
+  <data name="ChangeUnrecorded" xml:space="preserve">
+    <value>The program's calls are not recorded, so nothing says when a value changed</value>
+    <comment>Why When Did This Change? goes nowhere: step back debugging records nothing of this program.</comment>
+  </data>
   <data name="MomentLetGo" xml:space="preserve">
     <value>Moment {index} is no longer kept: the recording let it go with the oldest</value>
     <comment>Why a recorded moment is not shown: the recording let it go; {index} its number.</comment>

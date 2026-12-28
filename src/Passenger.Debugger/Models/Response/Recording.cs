@@ -53,3 +53,7 @@ public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMome
 /// a second (0 for none), most of them <see cref="Most"/>'s, <see cref="Deeper"/> deeper than the <see cref="Depth"/> a thread's
 /// are followed, one inside another, and every call of <see cref="Unhooked"/> methods past the <see cref="MostMethods"/> it follows.</summary>
 public sealed record RecordedLeftOut(long PastLimit, int CallsASecond, string? Most, long Deeper, int Depth, long Unhooked = 0, int MostMethods = 0);
+
+/// <summary>When Did This Change?'s answer: the moment to go to (none where the recording can't tell), and what is said there, or
+/// why it can't.</summary>
+public sealed record ChangeFound(RecordedMoment? Place, Core.Words Said);

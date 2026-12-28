@@ -540,16 +540,59 @@ public sealed partial class DebugController
         return null;
     }
 
+    /// <summary>Why the recording is not asked when a value changed: nothing of the program is recorded, or a snapshot's values are
+    /// shown, which are of no recording.</summary>
+    public Words? WhyNotWhenChanged() => NotPaused() ?? (Session!.RecordsNothing is { } unrecordable ? unrecordable
+        : !Session.RecordsFromStart ? Session.StartedUnrecorded
+        : !Session.HasRecorded ? Refusals.NothingRecorded
+        : ShownPast is { Moment: null } ? Refusals.SnapshotValue
+        : null);
+
+    /// <summary>When Did This Change?, its answer said where it goes nowhere.</summary>
+    public Task SaidWhenChangedAsync(string expression) => SaidAsync(WhenChangedAsync(expression));
+
+    /// <summary>When Did This Change?: goes back to where the value an expression has in the frame shown, at the live stop or a
+    /// recorded moment, last changed, saying there what it was and became; else says why it goes nowhere.</summary>
+    public Task<Words?> WhenChangedAsync(string expression) => InTurnAsync(async () =>
+    {
+        UiThread.Check();
+        if (WhyNotWhenChanged() is { } why)
+        {
+            return why;
+        }
+        DebugSession session = Session!;
+        (int Stop, TakenSnapshot? Past) asked = Showing;
+        WhenChangedArguments? of = asked.Past is { Moment: { } moment } past
+            ? new WhenChangedArguments(expression, Moment: moment.Index, MomentFrame: Math.Max(0, past.Frames.ToList().FindIndex(each => each.Id == frame?.Id)))
+            // The stop's own frame until it is chosen, as the live stop is only now shown again.
+            : (frame ?? Stop?.Top) is LiveFrame live ? new WhenChangedArguments(expression, live.Id) : null;
+        if (of is null)
+        {
+            return Refusals.NoExpression;
+        }
+        WhenChangedResponse found = await session.WhenChangedAsync(of);
+        if (asked != Showing || session != Session)
+        {
+            return null;
+        }
+        if (found.Moment is null)
+        {
+            return found.Said.Said;
+        }
+        await ShowChosenMomentAsync(session, found.Moment, found.Said.Said);
+        return null;
+    });
+
     /// <summary>A moment chosen in the Timeline (a row, a call, the overview, the plot) or by an agent's number, shown where the
     /// steps stand at it (<see cref="MomentSteps.Placed"/>): a return at the line that called it, as a step over shows it, and
-    /// a call of code not the person's (a loop's turn) at that line too.</summary>
-    public async Task ShowChosenMomentAsync(DebugSession session, DapMoment moment)
+    /// a call of code not the person's (a loop's turn) at that line too, with what is said of it where given.</summary>
+    public async Task ShowChosenMomentAsync(DebugSession session, DapMoment moment, Words? note = null)
     {
         UiThread.Check();
         using IDisposable held = BackgroundWork.Scope();
         if (moment.Kind != DapMomentKinds.Return && moment.Place.PresentationHint != FrameHints.Subtle)
         {
-            await ShowMomentAsync(session, moment);
+            await ShowMomentAsync(session, moment, note: note);
             return;
         }
         // A return's call, which the whole timeline pairs it with, says where the line that called it stands.
@@ -558,7 +601,7 @@ public sealed partial class DebugController
         int at = IndexOf(read.Moments, moment);
         if (momentAsked == moment.Index)
         {
-            await ShowMomentAsync(session, moment, at < read.Moments.Count ? StepsOf(read).Placed(at).Frame : 0);
+            await ShowMomentAsync(session, moment, at < read.Moments.Count ? StepsOf(read).Placed(at).Frame : 0, note);
         }
     }
 

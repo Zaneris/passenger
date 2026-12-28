@@ -203,6 +203,18 @@ in, with its arguments as they were (actions Find Action and an agent's `ide_act
 statement, the stop is the throw, showing the frame's values as it was thrown: there Step Back to the Throw greys saying
 so, and from a moment stepped back to it shows the throw's.
 
+When Did This Change? asks the recording when a value last changed, and shows the moment it did. It stands in the menu
+of a value wherever one shows at a stop (Variables, a watch, a hover's or Quick Evaluate's card), in the Run menu and
+in the editor's own menu for the expression at the caret (`app.debug.whenDidThisChange`, which has no key until one is
+given in Settings), and an agent asks by `debug_step`'s `changed`. It is answered for a field of an object a recorded
+call was given (`this.total`, `order.Customer.Name`, an auto-property by its name), an argument and what a call
+returned. A field's answer is the last moment that saw another value, so the change was made between it and the next
+one, which the line over the values names with both values; an argument's is the first call given the present one.
+Asked again there, it goes to the change before. Where the recording can't tell, it goes nowhere and the status bar
+says why: the value was the same in every call recorded, older calls were let go to make room, a garbage collection
+moved the object and no open frame holds it as its `this`, the value lies deeper than a recording copies, or it is a
+local, a static or an expression that computes, which no recording keeps.
+
 While a program records, the Debug window's Timeline (Run | Timeline) stands in the right half of the Debugger tab, beside
 the stop's thread, frames and values on the left, or under them where the tab is narrower than 900 pixels, as a call's
 columns need the width, unless it is too short there for a row under them and at least 760 wide (a 1000 by 700 window's);

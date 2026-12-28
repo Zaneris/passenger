@@ -1564,6 +1564,13 @@ public sealed class DebugSession
         return moment with { Frames = [.. moment.Frames.Select(f => f with { Frame = Named(f.Frame) })] };
     }
 
+    /// <summary>Where a value shown at a stop last changed, as the recording tells it.</summary>
+    public async Task<WhenChangedResponse> WhenChangedAsync(WhenChangedArguments of)
+    {
+        WhenChangedResponse found = await connection.RequestAsync<WhenChangedResponse>(DapCommands.WhenChanged, of).ConfigureAwait(false);
+        return found.Moment is { } moment ? found with { Moment = moment with { Place = Named(moment.Place) } } : found;
+    }
+
     public async Task<IReadOnlyList<DapScope>> ScopesAsync(LiveFrame frame) =>
         (await connection.RequestAsync<ScopesResponse>(DapCommands.Scopes, new ScopesArguments(frame.Id))).Scopes;
 

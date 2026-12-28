@@ -213,6 +213,11 @@ public sealed class DebugAdapter
         connection.Handle<MomentArguments, SnapshotEvent>(DapCommands.Moment, async arguments =>
             await Read(() => debugger.MomentAt(arguments.Index)) is { } moment ? ToProtocol(moment)
                 : throw new DapException(DapCommands.Moment, DebuggerWords.MomentLetGo(arguments.Index.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        connection.Handle<WhenChangedArguments, WhenChangedResponse>(DapCommands.WhenChanged, async arguments =>
+        {
+            ChangeFound found = await Read(() => debugger.WhenChanged(arguments.Expression, arguments.FrameId, arguments.Moment, arguments.MomentFrame));
+            return new WhenChangedResponse(found.Place is { } place ? ToProtocol(place) : null, found.Said);
+        });
         connection.Handle<EvaluateArguments, EvaluateResponse>(DapCommands.Evaluate, async arguments =>
         {
             // A hover, or a value the client shows of itself, is an implicit evaluation.

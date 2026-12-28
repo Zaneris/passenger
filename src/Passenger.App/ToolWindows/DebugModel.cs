@@ -243,6 +243,12 @@ public sealed class DebugModel
     /// <summary>Why the chosen session's debugger marks no object, where it cannot.</summary>
     public Func<Words?> MarksWhyNot { get; set; } = () => null;
 
+    /// <summary>When Did This Change? on a row's value, by what a recording is asked of it (<see cref="VariableNode.Recorded"/>).</summary>
+    public Action<string> WhenChanged { get; set; } = _ => { };
+
+    /// <summary>Why the chosen program's recording says of no value when it changed.</summary>
+    public Func<Words?> WhyNotWhenChanged { get; set; } = () => null;
+
     /// <summary>The steps through a recording, each an action with its icon and title: back, then forward.</summary>
     public static readonly IReadOnlyList<(string Action, string Icon, Words Title)> StepsInTime =
     [

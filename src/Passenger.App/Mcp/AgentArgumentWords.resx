@@ -40,6 +40,10 @@
     <value>Expressions to capture</value>
     <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what a snapshot breakpoint writes down at each hit.</comment>
   </data>
+  <data name="ChangedValue" xml:space="preserve">
+    <value>Changed value</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the expression whose last change a debugger's step goes back to.</comment>
+  </data>
   <data name="Choice" xml:space="preserve">
     <value>Choice</value>
     <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: one of a fix's choices.</comment>

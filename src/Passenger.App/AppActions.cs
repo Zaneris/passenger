@@ -726,6 +726,8 @@ public static class AppActions
     public const string StepBack = "app.debug.stepBack";
     public const string StepForward = "app.debug.stepForward";
     public const string ShowLiveStop = "app.debug.showLiveStop";
+    // Back to where the chosen row's value, or the expression at the caret, last changed.
+    public const string WhenChanged = "app.debug.whenDidThisChange";
     public const string MuteBreakpoints = "app.debug.muteBreakpoints";
 
     // Just My Code on or off, the setting's, from the Debug window or Find Action, which Rider's keymaps give no keys.

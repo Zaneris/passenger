@@ -73,6 +73,7 @@ public static class ToolsInWords
         ["branch"] = Vcs.VcsWords.BranchLabel,
         ["button"] = AgentArgumentWords.MouseButton,
         ["capture"] = AgentArgumentWords.Capture,
+        ["changed"] = AgentArgumentWords.ChangedValue,
         ["changes"] = AgentArgumentWords.UncommittedChanges,
         ["choice"] = AgentArgumentWords.Choice,
         ["column"] = AgentArgumentWords.Column,

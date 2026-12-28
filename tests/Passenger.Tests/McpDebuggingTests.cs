@@ -332,6 +332,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         // An expression is read at the moment shown, never at the live stop, whose i is 2 and total is 2.
         JsonElement given = await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "value" });
         Assert.True(given.GetProperty("value").GetString() == "1", $"debug_evaluate of value with Twice(1) shown answered {given}, where the call was given 1");
+        CallToolResult unchanged = await Result(client, McpTools.DebugStep, new() { ["changed"] = "value" });
+        string first = DebuggerWords.NoOtherValue(Words.Verbatim("value"), Words.Verbatim("1"), Words.Verbatim("Twice(1)")).English;
+        Assert.True(unchanged.IsError == true && Text(unchanged).Contains(first, StringComparison.Ordinal), $"debug_step to where value changed answered {Text(unchanged)}, where Twice was called once: {first}");
         foreach ((string what, Dictionary<string, object?> asked) in new (string, Dictionary<string, object?>)[]
         {
             ("a name of the live stop's", new() { ["expression"] = "i" }), ("a value set", new() { ["expression"] = "value", ["value"] = "9" }), ("a mark", new() { ["expression"] = "value", ["mark"] = true }),
@@ -389,6 +392,16 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "out" });
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:5" && (Local(stop, "i"), Local(stop, "total")) == ("2", "2") && !stop.TryGetProperty("past", out _),
             $"debug_step out from Main's start answered {stop}, where it goes on through the recording to the live stop, i and total still 2");
+        // On to Twice(2): the call before was given another value, which is where this one's changed.
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Helper.cs", ["line"] = 5 });
+        stop = await Call(client, McpTools.DebugContinue);
+        Assert.Equal(("Helper.cs:5:9", "2"), (stop.GetProperty("location").GetString(), Local(stop, "value")));
+        foreach (string was in new[] { "2", "1" })
+        {
+            JsonElement changed = await Call(client, McpTools.DebugStep, new() { ["changed"] = "value" });
+            Assert.True(changed.GetProperty("kind").GetString() == DapMomentKinds.Call && Valued(changed, "value") == was && At(changed).EndsWith("Helper.cs:4", StringComparison.Ordinal),
+                $"debug_step to where value changed answered {changed}, where Twice was given {was} at its start");
+        }
         await Call(client, McpTools.Stop);
 
         static string? Recording(JsonElement stop) => stop.TryGetProperty("recording", out JsonElement said) ? said.GetString() : null;

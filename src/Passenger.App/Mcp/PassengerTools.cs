@@ -3633,17 +3633,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.DebugState, Title = "Where the debugger is", ReadOnly = true), Description(
         "The debugger's state and, while paused, the stop: its reason, the thread's frames and the chosen frame's variables, " +
         "and in an Avalonia app the binding values of the .axaml files open in the editor. With several programs debugged, " +
-        "sessions names them. With reference (a variable's, debug_evaluate's or an earlier answer's), the members, elements " +
+        "sessions names them. With reference (from any answer), the members, elements " +
         "or locals behind it. of breakpoints: every breakpoint, each with whether the debugger took it (none stops while " +
-        "ide_action app.debug.muteBreakpoints is on). of modules: the program's, each with its version, symbols and Just My " +
+        "ide_action app.debug.muteBreakpoints is on). of modules: each one's version, symbols and Just My " +
         "Code's verdict (userCode). of processes: the .NET programs here and in running containers the " +
-        "debugger can attach to, program being the .dll the dotnet host runs (a container's id 0 until debug_attach puts " +
-        "Passenger's tools in). of snapshots: the snapshot points' captures, newest first, each with its frames, top frame's " +
-        "locals and how long it held the program. of timeline: what the stopped run recorded (debug_start's), oldest first: " +
+        "debugger can attach to, program the .dll dotnet runs (a container's id 0 until debug_attach puts " +
+        "Passenger's tools in). of snapshots: the snapshot points' captures, newest first: frames, the top one's " +
+        "locals, how long it held the program. of timeline: what the stopped run recorded (debug_start's), oldest first: " +
         "calls with their arguments, returns with their values, exceptions thrown and caught, breakpoints gone on. " +
         "of calls: the recorded calls of the stop's method, or of the one at a line (calls Helper.cs:3), oldest first: " +
         "each one's moment, caller, arguments, end (returned, threw, running), result and time, " +
-        "the program's own (held: the debugger's hold of it meanwhile, left out).")]
+        "less what the debugger held it (held).")]
     public async Task<object> GetDebugState(string? session = null, string? of = null, int? reference = null, CancellationToken cancel = default) => (of, reference) switch
     {
         (null or "stop", int members) => await DebugVariables(members, session, cancel),
@@ -3673,13 +3673,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         };
 
     [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
-        "Steps (kind) over, into or out of the current line. back and forward step through the calls " +
-        "recorded before the stop on the shown method's own lines (a call it made, its start, the line that called it), their " +
-        "frames and values as they were, forward from the newest to the live stop; over, into and out from there go forward, " +
-        "into the call at the line, out to its caller's; moment, from debug_state of timeline, goes to one.")]
+        "Steps (kind) over, into or out of the current line; back and forward through the calls recorded before the stop, on " +
+        "the shown method's own lines (a call it made, its start, the line that called it), frames and values as they were, " +
+        "forward past the newest to the live stop; from there over, into and out go on through them. moment, from debug_state " +
+        "of timeline, goes to one; changed (this.total, an argument, $ReturnValue) to the call it last changed in, again to the change before.")]
     public async Task<object> DebugStep(string kind = "over", int waitSeconds = 30, string? session = null, int? moment = null,
-        CancellationToken cancel = default)
+        string? changed = null, CancellationToken cancel = default)
     {
+        if (changed is { Length: > 0 })
+        {
+            return await Recalled(debugger => debugger.WhenChangedAsync(changed), session, cancel);
+        }
         if (moment is int number)
         {
             return await Recalled(number, session, cancel);

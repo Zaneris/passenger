@@ -80,7 +80,7 @@ public partial class MainWindow
         PinnedValue[] pinned = [.. pins.In(active.Path).Where(p => p.Line == editor.CaretPosition.Line)];
         if (paused)
         {
-            Add(Item(A.RunToCursor), Item(A.SetNextStatement), Item(A.Evaluate), Item(A.AddToWatches), Item(A.PinToLine));
+            Add(Item(A.RunToCursor), Item(A.SetNextStatement), Item(A.Evaluate), Item(A.AddToWatches), Item(A.PinToLine), Item(A.WhenChanged));
         }
         // A pin is taken away from its line whether or not anything is debugged, one the line's own words don't spell too; the caret's own by the item above.
         items.AddRange(pinned.Where(pin => !paused || pin.Expression != context.Symbol).Select(pin => ToolWindows.ListMenus.Item(DebuggingWords.UnpinNamed(pin.Expression), () => pins.Remove(pin))));

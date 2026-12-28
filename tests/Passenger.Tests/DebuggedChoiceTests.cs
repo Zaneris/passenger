@@ -101,6 +101,32 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
 
         Assert.True(window.Perform(AppActions.ShowLiveStop), $"The live stop was not shown again: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown is null && Pinned(window) is ["pair.A: 7", "sum: 8"], () => $"the pins read at the live stop again, not {string.Join(" | ", Pinned(window))}");
+        // When Did This Change? of the pair: this call was given it, the one before another; asked there again, that one; then none.
+        VariablesList values = window.DebugWindow.VariablesList;
+        foreach ((string given, string? said) in new[] { ("7", nameof(DebuggerWords.GivenAnother)), ("2", nameof(DebuggerWords.ChangedBetween)), ("2", null) })
+        {
+            int shown = window.Debugger.MomentShown?.Index ?? 0;
+            values.SelectedItem = Row(window, "pair");
+            Ui.ChooseFromMenu(values, ActionTitles.WhenChanged.English);
+            Ui.WaitFor(() => said is null ? window.Status == DebuggerWords.NoOtherValue(Words.Verbatim("pair"), Words.Verbatim(Row(window, "pair")!.Value), first.Said.Said).Shown
+                    : window.Debugger.MomentShown is { } gone && gone.Index != shown && Row(window, "pair") is not null,
+                () => $"the pair's change before, where moment {window.Debugger.MomentShown?.Index} is shown ({Ui.Said(window)})");
+            VariableNode changed = Row(window, "pair")!;
+            Ui.Await(view.Tree.Expand(changed), "the pair's members at the moment gone to");
+            Assert.True(window.Debugger.MomentShown!.Said.Format.StartsWith("Twice(", StringComparison.Ordinal)
+                && view.Tree.Rows.FirstOrDefault(r => r.Parent == changed && r.Name == "A")?.Value == given && (said is null || window.Debugger.ShownPast?.Note?.Key == said),
+                $"When Did This Change? went to {window.Debugger.MomentShown.Said.Format}, its pair {string.Join(", ", view.Tree.Rows.Where(r => r.Parent == changed).Select(r => $"{r.Name} = {r.Value}"))}, "
+                + $"said {window.Debugger.ShownPast?.Note?.Key}, where the pair's A is {given} there ({said ?? "nowhere before it"})");
+        }
+        // By the action, of the expression at the caret: a local alone, which no recording keeps, says so and goes nowhere.
+        Assert.True(window.Perform(AppActions.ShowLiveStop), $"The live stop was not shown again: {Ui.Said(window)}");
+        Ui.WaitFor(() => window.Debugger.MomentShown is null && Row(window, "pair") is not null, "the live stop's values again");
+        int local = editor.Document.Snapshot.ToString().IndexOf("sum > 5", StringComparison.Ordinal);
+        editor.Selections = SelectionSet.Single(new Selection(local, local + 3));
+        editor.Focus();
+        Assert.True(window.Perform(AppActions.WhenChanged), $"When Did This Change? was refused at the code's caret: {Ui.Said(window)}");
+        Ui.WaitFor(() => window.Status == DebuggerWords.ChangeOfNoKind("sum").Shown && window.Debugger.MomentShown is null, () => $"why nothing says when sum changed ({Ui.Said(window)})");
+
         VariableNode live = Row(window, "pair")!;
         Ui.Await(view.Tree.Expand(live), "the live pair's members");
         Assert.True(view.Tree.Rows.FirstOrDefault(r => r.Parent == live && r.Name == "A")?.Value == "7",

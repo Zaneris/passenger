@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">कैप्चर करने के एक्सप्रेशन</target>
         <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what a snapshot breakpoint writes down at each hit.</note>
       </trans-unit>
+      <trans-unit id="ChangedValue">
+        <source>Changed value</source>
+        <target state="translated" state-qualifier="leveraged-mt">बदला हुआ मान</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the expression whose last change a debugger's step goes back to.</note>
+      </trans-unit>
       <trans-unit id="Choice">
         <source>Choice</source>
         <target state="translated" state-qualifier="leveraged-mt">चुनाव</target>

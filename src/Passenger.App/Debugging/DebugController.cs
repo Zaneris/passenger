@@ -228,6 +228,8 @@ public sealed partial class DebugController : IDisposable
         view.PinRequested += pinned;
         view.MarkRequested += marked;
         view.MarksWhyNot = () => Session is { } debugged ? debugged.MarksWhyNot : Refusals.NothingDebugged;
+        view.WhenChanged = expression => IdeErrors.Observe(SaidWhenChangedAsync(expression));
+        view.WhyNotWhenChanged = WhyNotWhenChanged;
         view.StepsInTimeWhyNot = action => action == AppActions.StepBack ? WhyNotStepBack() : WhyNotStepForward();
         view.DetachWhyNot = WhyNotDetach;
         view.RerunWhyNot = () => RerunWhyNot();
@@ -3292,7 +3294,7 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>Has a card's rows offer what Variables' do of any stop: Add to Watches, Inspect, a query's text opened, View
-    /// Memory, and to be pinned to a line, or unpinned there.</summary>
+    /// Memory, When Did This Change?, and to be pinned to a line, or unpinned there.</summary>
     private void OffersOf(VariablesList list, (string Path, int Line)? pinTo)
     {
         list.EvaluateRequested += (_, request) => IdeErrors.Observe(Evaluate(request.Expression, request.Watch));
@@ -3300,6 +3302,8 @@ public sealed partial class DebugController : IDisposable
         list.Refused += OnRefused;
         list.MemoryRequested += (_, request) => MemoryAsked?.Invoke(this, request);
         list.MemoryWhyNot = view.WhyNoMemory;
+        list.ChangeRequested += (_, node) => IdeErrors.Observe(SaidWhenChangedAsync(node.Recorded!));
+        list.ChangeWhyNot = WhyNotWhenChanged;
         if (pinTo is { } line)
         {
             list.PinRequested += (_, node) => Breakpoints.Pins.Toggle(line.Path, line.Line, node.Expression!);

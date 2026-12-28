@@ -917,6 +917,15 @@ public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMome
 /// <summary>Passenger's own request: a recorded moment, by its number, as a past stop.</summary>
 public sealed record MomentArguments(int Index);
 
+/// <summary>Passenger's own request: where the value an expression has at a stop last changed, as the recording tells it: in the
+/// live stop's frame <see cref="FrameId"/>, or in frame <see cref="MomentFrame"/> (0 its own) of the recorded
+/// <see cref="Moment"/>. What a step's call, or a recorded return, gave is asked about by its row's name for an expression.</summary>
+public sealed record WhenChangedArguments(string Expression, int? FrameId = null, int? Moment = null, int MomentFrame = 0);
+
+/// <summary>Where a value last changed: the moment to go to, none where the recording can't tell, and what is said of it there,
+/// or why it can't.</summary>
+public sealed record WhenChangedResponse(DapMoment? Moment, DapMessage Said);
+
 /// <summary>The method whose recorded calls a request asks after: the one recorded first between <see cref="Line"/> and
 /// <see cref="EndLine"/> (from one, the build's) of the file at <see cref="Path"/> outside <see cref="Apart"/>, the member a
 /// caret is in; or the one the moment numbered <see cref="Moment"/> is of (its own call's for a call or a return, else the

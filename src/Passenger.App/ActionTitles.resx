@@ -1780,6 +1780,10 @@
     <value>Unpin from Line</value>
     <comment>Pin to Line's title on an expression pinned to the caret's line already.</comment>
   </data>
+  <data name="WhenChanged" xml:space="preserve">
+    <value>When Did This Change?</value>
+    <comment>The title of the action app.debug.whenDidThisChange, and of the item of a value's menu, as the menus, Find Action and its tips show it: goes back through the program's recorded calls to where the value last changed.</comment>
+  </data>
   <data name="MarkObject" xml:space="preserve">
     <value>Mark Object</value>
     <comment>The title of the action app.debug.markObject, as the menus, Find Action and its tips show it: gives the chosen Variables row's object a name every expression may use.</comment>

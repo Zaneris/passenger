@@ -234,7 +234,7 @@ public partial class ManagedDebugger
             seen.Index = _momentsRecorded + 1;
             Keep(new KeptMoment(new RecordedMoment(seen.Index, seen.Kind, seen.ThreadId, seen.At, seen.Place, context.DepthOf(raw), seen.Said) { FirstThrown = seen.FirstThrown?.Index },
                 seen.ThreadName, callers, inside ? newest?.Parent : newest?.Moment.Index, seen.Capture.Values, seen.Top, seen.Capture.Values[seen.Top], seen.Capture.Said,
-                context.FlowOf((uint)seen.ThreadId)));
+                context.FlowOf((uint)seen.ThreadId)) { Call = inside ? newest?.Moment.Index : null });
         }
     }
 

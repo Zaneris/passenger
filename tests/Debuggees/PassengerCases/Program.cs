@@ -21,6 +21,16 @@ if (args is ["throws"])
 	Throws.Run();
 	return;
 }
+if (args is ["changes"])
+{
+	Changes.Run();
+	return;
+}
+if (args is ["changes", string seed])
+{
+	Changes.Random(int.Parse(seed));
+	return;
+}
 if (args is ["refreturns"])
 {
 	RefReturns.Run();
