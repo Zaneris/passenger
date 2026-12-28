@@ -1,17 +1,13 @@
 <Project>
-  <!-- The package graphs of the Aspire projects the tests write (an AppHost, Aspire's ServiceDefaults and the starter's API
-       service, as Aspire's templates make them) at the tests' own target, TestProjects.Framework, restored with the
-       solution so the package cache holds them: a test folder restores from the run's local feed alone, which finds the
-       rest there (AspireApp.UseFeed), never on nuget.org. The test project's own restore cannot hold them, since it prunes
-       the packages its frameworks bring (Microsoft.Extensions.*), which a net10.0 AppHost asks at versions above its
-       framework's. An AppHost's project references take no part in its restore, so an AppHost's graph is its package's
-       alone, and the starter's web frontend's is ServiceDefaults'. Built as empty libraries, never run, under none of the
-       repo's rules, which are for Passenger's code.
+  <!-- The package graphs of the Aspire projects the tests write, at the tests' own target, TestProjects.Framework, restored with
+       the solution so the package cache holds them: a test folder restores from the run's local feed alone, never from
+       nuget.org. The test project's own restore cannot hold them, since it prunes the packages its frameworks bring, which a
+       net10.0 AppHost asks at newer versions. A project reference takes no part in an AppHost's restore. Built as empty
+       libraries, never run, under none of the rules for Passenger's code.
 
-       A restore warns here that YamlDotNet 18.1.0 is vulnerable (NU1903, GHSA-r5w3-c3gf-w53h), as Aspire.Hosting names it.
-       No other version is pinned: the cache would then hold that one alone, and the AppHosts the tests write, which take
-       what Aspire names, would restore no longer (NU1101). The warning goes with an Aspire that names 18.1.2 or later;
-       Passenger carries no YamlDotNet. -->
+       A restore warns that YamlDotNet 18.1.0 is vulnerable (NU1903, GHSA-r5w3-c3gf-w53h), as Aspire.Hosting names it. No other
+       version is pinned: the cache would hold that one alone, and the tests' AppHosts restore no longer (NU1101). The warning
+       goes with an Aspire that names 18.1.2 or later; Passenger carries no YamlDotNet. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Library</OutputType>
