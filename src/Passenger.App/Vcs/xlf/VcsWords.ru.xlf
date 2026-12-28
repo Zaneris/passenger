@@ -562,6 +562,76 @@
         <target state="translated" state-qualifier="leveraged-mt">Удалена ветка {name}</target>
         <note>What Delete did.</note>
       </trans-unit>
+      <trans-unit id="DeletedBranches">
+        <source>{count, plural, one {Deleted # branch} other {Deleted # branches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Удалена # ветка} few {Удалены # ветки} many {Удалено # веток} other {Удалено # ветки}}</target>
+        <note>What Delete Local Branches Gone from Remote did.</note>
+      </trans-unit>
+      <trans-unit id="BranchesNotDeleted">
+        <source>{why}; {count, plural, one {# branch deleted} other {# branches deleted}} before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}; до этого {count, plural, one {удалена # ветка} few {удалены # ветки} many {удалено # веток} other {удалено # ветки}}</target>
+        <note>What Delete Local Branches Gone from Remote came to where git refused one: why, then how many had gone.</note>
+      </trans-unit>
+      <trans-unit id="DeletingBranches">
+        <source>Deleting branches…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удаление веток…</target>
+        <note>The status bar while Delete Local Branches Gone from Remote deletes them.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchNamed">
+        <source>Delete Branch {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удаление ветки {name}</target>
+        <note>The name Undo gives the delete of a branch.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchesNamed">
+        <source>{count, plural, one {Delete # Branch} other {Delete # Branches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Удаление # ветки} few {Удаление # веток} many {Удаление # веток} other {Удаление # ветки}}</target>
+        <note>The name Undo gives the delete of several branches at once.</note>
+      </trans-unit>
+      <trans-unit id="TheBranches">
+        <source>{count, plural, one {the branch {names}} other {the branches {names}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ветка {names}} few {ветки {names}} many {ветки {names}} other {ветки {names}}}</target>
+        <note>What else a branch's delete changes, as the question before its Undo names it.</note>
+      </trans-unit>
+      <trans-unit id="BranchNotPutBack">
+        <source>{branch} could not be brought back: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось вернуть {branch}: {why}</target>
+        <note>What the Undo of a branch's delete says where git refuses; {why} git's words or Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="GoneBranchesTitle">
+        <source>Delete Local Branches Gone from Remote</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удаление локальных веток, исчезнувших из удалённого репозитория</target>
+        <note>The title of the dialog that lists the local branches whose upstream is gone.</note>
+      </trans-unit>
+      <trans-unit id="GoneBranchesAbout">
+        <source>The remote no longer has the branch each of these tracks, as last fetched. The branches checked here are deleted; Undo brings them back while git keeps their commits.</source>
+        <target state="translated" state-qualifier="leveraged-mt">По данным последнего получения, в удалённом репозитории больше нет ветки, которую отслеживает каждая из этих. Отмеченные здесь ветки будут удалены; отмена вернёт их, пока Git хранит их коммиты.</target>
+        <note>What the dialog Delete Local Branches Gone from Remote says over its list.</note>
+      </trans-unit>
+      <trans-unit id="OwnCommits">
+        <source>has commits of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">есть собственные коммиты</target>
+        <note>Beside a branch in the dialog Delete Local Branches Gone from Remote: no other branch, remote or tag holds its commits. After its upstream's name and a comma or dot.</note>
+      </trans-unit>
+      <trans-unit id="OwnCommitsAbout">
+        <source>A branch with commits of its own isn't checked: no other branch, remote or tag has them. One merged as a single commit (a squash merge) still has them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ветка с собственными коммитами не отмечена: их нет ни в другой ветке, ни в удалённом репозитории, ни под тегом. У ветки, слитой одним коммитом (squash merge), они тоже остаются.</target>
+        <note>Under the list of the dialog Delete Local Branches Gone from Remote, where one there has commits of its own.</note>
+      </trans-unit>
+      <trans-unit id="GoneCheckedOut">
+        <source>{count, plural, one {{names} is checked out, so it is left out.} other {{names} are checked out, so they are left out.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} извлечена, поэтому пропущена.} few {{names} извлечены, поэтому пропущены.} many {{names} извлечены, поэтому пропущены.} other {{names} извлечены, поэтому пропущены.}}</target>
+        <note>Under the list of the dialog Delete Local Branches Gone from Remote: the branches gone from their remote that are checked out here or in another worktree.</note>
+      </trans-unit>
+      <trans-unit id="NoGoneBranches">
+        <source>No local branch tracks one that is gone from its remote, as last fetched</source>
+        <target state="translated" state-qualifier="leveraged-mt">По данным последнего получения, ни одна локальная ветка не отслеживает исчезнувшую из удалённого репозитория</target>
+        <note>Delete Local Branches Gone from Remote with none to list, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="NoBranchChecked">
+        <source>No branch is checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ни одна ветка не отмечена</target>
+        <note>Why Delete in the dialog Delete Local Branches Gone from Remote is greyed.</note>
+      </trans-unit>
       <trans-unit id="DeletedTagHere">
         <source>Deleted tag {name} here: a remote that has it keeps it until it is deleted there (Delete on Remote…)</source>
         <target state="translated" state-qualifier="leveraged-mt">Тег {name} удалён локально. В удалённом репозитории он останется, пока вы не удалите его и там («Удалить из удалённого репозитория…»)</target>
@@ -3301,6 +3371,16 @@ What you changed since in {edited} is put back to how it was before the {operati
         <target state="translated" state-qualifier="leveraged-mt">Удалить тег {tag} здесь? Восстановить его здесь будет нельзя, как и сообщение аннотированного тега. В удалённом репозитории, где он есть, тег останется.</target>
         <note>The question before a tag is deleted in this repository.</note>
       </trans-unit>
+      <trans-unit id="DeleteBranchTitle">
+        <source>Delete Branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удаление ветки</target>
+        <note>The title of the question before a branch with commits of its own is deleted.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchAsked">
+        <source>Delete {branch}? It has commits of its own, on no other branch, remote or tag. Undo brings it back while git keeps them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить {branch}? В ней есть собственные коммиты, которых нет ни в другой ветке, ни в удалённом репозитории, ни под тегом. Отмена вернёт её, пока Git их хранит.</target>
+        <note>The question before a local branch whose commits nothing else holds is deleted.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">Удалить тег в удалённом репозитории</target>
@@ -3325,16 +3405,6 @@ What you changed since in {edited} is put back to how it was before the {operati
         <source>Rename Branch {branch}</source>
         <target state="translated" state-qualifier="leveraged-mt">Переименовать ветку {branch}</target>
         <note>The title of the box renaming a local branch.</note>
-      </trans-unit>
-      <trans-unit id="NotFullyMergedTitle">
-        <source>Delete Unmerged Branch</source>
-        <target state="translated" state-qualifier="leveraged-mt">Удалить неслитую ветку</target>
-        <note>The title of the question before a branch with commits HEAD lacks is deleted.</note>
-      </trans-unit>
-      <trans-unit id="NotFullyMergedAsked">
-        <source>The branch {branch} was not fully merged to {head}. Delete it and its unmerged commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ветка {branch} не была полностью слита в {head}. Удалить её и её неслитые коммиты?</target>
-        <note>The question before a branch with commits HEAD lacks is deleted; {head} is the branch checked out, or HEAD.</note>
       </trans-unit>
       <trans-unit id="DeleteRemoteBranchTitle">
         <source>Delete Remote Branch</source>

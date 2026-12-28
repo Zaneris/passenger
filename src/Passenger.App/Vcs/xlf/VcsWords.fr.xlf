@@ -562,6 +562,76 @@
         <target state="translated" state-qualifier="leveraged-mt">Branche {name} supprimée</target>
         <note>What Delete did.</note>
       </trans-unit>
+      <trans-unit id="DeletedBranches">
+        <source>{count, plural, one {Deleted # branch} other {Deleted # branches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# branche supprimée} other {# branches supprimées}}</target>
+        <note>What Delete Local Branches Gone from Remote did.</note>
+      </trans-unit>
+      <trans-unit id="BranchesNotDeleted">
+        <source>{why}; {count, plural, one {# branch deleted} other {# branches deleted}} before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why} ; {count, plural, one {# branche supprimée} other {# branches supprimées}} avant celle-ci</target>
+        <note>What Delete Local Branches Gone from Remote came to where git refused one: why, then how many had gone.</note>
+      </trans-unit>
+      <trans-unit id="DeletingBranches">
+        <source>Deleting branches…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Suppression des branches…</target>
+        <note>The status bar while Delete Local Branches Gone from Remote deletes them.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchNamed">
+        <source>Delete Branch {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer la branche {name}</target>
+        <note>The name Undo gives the delete of a branch.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchesNamed">
+        <source>{count, plural, one {Delete # Branch} other {Delete # Branches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Supprimer # branche} other {Supprimer # branches}}</target>
+        <note>The name Undo gives the delete of several branches at once.</note>
+      </trans-unit>
+      <trans-unit id="TheBranches">
+        <source>{count, plural, one {the branch {names}} other {the branches {names}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {la branche {names}} other {les branches {names}}}</target>
+        <note>What else a branch's delete changes, as the question before its Undo names it.</note>
+      </trans-unit>
+      <trans-unit id="BranchNotPutBack">
+        <source>{branch} could not be brought back: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de faire revenir {branch} : {why}</target>
+        <note>What the Undo of a branch's delete says where git refuses; {why} git's words or Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="GoneBranchesTitle">
+        <source>Delete Local Branches Gone from Remote</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer les branches locales disparues du dépôt distant</target>
+        <note>The title of the dialog that lists the local branches whose upstream is gone.</note>
+      </trans-unit>
+      <trans-unit id="GoneBranchesAbout">
+        <source>The remote no longer has the branch each of these tracks, as last fetched. The branches checked here are deleted; Undo brings them back while git keeps their commits.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le dépôt distant n’a plus la branche que suit chacune de celles-ci, d’après la dernière récupération. Les branches cochées ici sont supprimées ; Annuler les fait revenir tant que Git conserve leurs commits.</target>
+        <note>What the dialog Delete Local Branches Gone from Remote says over its list.</note>
+      </trans-unit>
+      <trans-unit id="OwnCommits">
+        <source>has commits of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">a des commits qui lui sont propres</target>
+        <note>Beside a branch in the dialog Delete Local Branches Gone from Remote: no other branch, remote or tag holds its commits. After its upstream's name and a comma or dot.</note>
+      </trans-unit>
+      <trans-unit id="OwnCommitsAbout">
+        <source>A branch with commits of its own isn't checked: no other branch, remote or tag has them. One merged as a single commit (a squash merge) still has them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Une branche avec des commits qui lui sont propres n’est pas cochée : aucune autre branche, aucun dépôt distant ni aucune étiquette ne les a. Une branche fusionnée en un seul commit (squash merge) les a encore.</target>
+        <note>Under the list of the dialog Delete Local Branches Gone from Remote, where one there has commits of its own.</note>
+      </trans-unit>
+      <trans-unit id="GoneCheckedOut">
+        <source>{count, plural, one {{names} is checked out, so it is left out.} other {{names} are checked out, so they are left out.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} est extraite, elle est donc laissée de côté.} other {{names} sont extraites, elles sont donc laissées de côté.}}</target>
+        <note>Under the list of the dialog Delete Local Branches Gone from Remote: the branches gone from their remote that are checked out here or in another worktree.</note>
+      </trans-unit>
+      <trans-unit id="NoGoneBranches">
+        <source>No local branch tracks one that is gone from its remote, as last fetched</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune branche locale n’en suit une disparue du dépôt distant, d’après la dernière récupération</target>
+        <note>Delete Local Branches Gone from Remote with none to list, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="NoBranchChecked">
+        <source>No branch is checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune branche n’est cochée</target>
+        <note>Why Delete in the dialog Delete Local Branches Gone from Remote is greyed.</note>
+      </trans-unit>
       <trans-unit id="DeletedTagHere">
         <source>Deleted tag {name} here: a remote that has it keeps it until it is deleted there (Delete on Remote…)</source>
         <target state="translated" state-qualifier="leveraged-mt">Étiquette {name} supprimée ici : un dépôt distant qui l’a la conserve jusqu’à ce qu’elle y soit supprimée (Supprimer sur le dépôt distant…)</target>
@@ -3301,6 +3371,16 @@ Ce que vous avez modifié depuis dans {edited} est remis dans l’état d’{ope
         <target state="translated" state-qualifier="leveraged-mt">Supprimer l’étiquette {tag} ici ? Rien ici ne la ramène, ni le message d’une étiquette annotée. Un dépôt distant qui l’a la garde.</target>
         <note>The question before a tag is deleted in this repository.</note>
       </trans-unit>
+      <trans-unit id="DeleteBranchTitle">
+        <source>Delete Branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer la branche</target>
+        <note>The title of the question before a branch with commits of its own is deleted.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchAsked">
+        <source>Delete {branch}? It has commits of its own, on no other branch, remote or tag. Undo brings it back while git keeps them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer {branch} ? Elle a des commits qui lui sont propres, sur aucune autre branche, aucun dépôt distant ni aucune étiquette. Annuler la fait revenir tant que Git les conserve.</target>
+        <note>The question before a local branch whose commits nothing else holds is deleted.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">Supprimer l’étiquette sur le dépôt distant</target>
@@ -3325,16 +3405,6 @@ Ce que vous avez modifié depuis dans {edited} est remis dans l’état d’{ope
         <source>Rename Branch {branch}</source>
         <target state="translated" state-qualifier="leveraged-mt">Renommer la branche {branch}</target>
         <note>The title of the box renaming a local branch.</note>
-      </trans-unit>
-      <trans-unit id="NotFullyMergedTitle">
-        <source>Delete Unmerged Branch</source>
-        <target state="translated" state-qualifier="leveraged-mt">Supprimer la branche non fusionnée</target>
-        <note>The title of the question before a branch with commits HEAD lacks is deleted.</note>
-      </trans-unit>
-      <trans-unit id="NotFullyMergedAsked">
-        <source>The branch {branch} was not fully merged to {head}. Delete it and its unmerged commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">La branche {branch} n’a pas été entièrement fusionnée dans {head}. La supprimer avec ses commits non fusionnés ?</target>
-        <note>The question before a branch with commits HEAD lacks is deleted; {head} is the branch checked out, or HEAD.</note>
       </trans-unit>
       <trans-unit id="DeleteRemoteBranchTitle">
         <source>Delete Remote Branch</source>

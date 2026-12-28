@@ -132,6 +132,16 @@
         <target state="translated" state-qualifier="leveraged-mt">储藏“{stash}”已不在列表中：自读取列表以来它已被弹出或删除</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</note>
       </trans-unit>
+      <trans-unit id="BranchMoved">
+        <source>{branch} names another commit than when the branches were read, so it was not deleted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} 指向的提交与读取分支时不同，因此未被删除</target>
+        <note>Why a branch was not deleted, as a sentence the status bar shows: another program committed on it since.</note>
+      </trans-unit>
+      <trans-unit id="BranchThereAgain">
+        <source>a branch {branch} is there again</source>
+        <target state="translated" state-qualifier="leveraged-mt">分支 {branch} 又已存在</target>
+        <note>Why an Undo could not bring a deleted branch back: one of its name was made since. After a colon.</note>
+      </trans-unit>
       <trans-unit id="SubmoduleLeft">
         <source>{name} was left as it is: a submodule's own changes are rolled back in it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 保持原样：子模块自己的更改在子模块中回滚</target>

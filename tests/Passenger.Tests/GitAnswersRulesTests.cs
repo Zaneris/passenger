@@ -69,7 +69,7 @@ public sealed class GitAnswersRulesTests
         ["Git.cs: CommitNamedAsync"] = Shown,
         ["Git.cs: HistoriesAsync"] = Asked,
         ["Git.cs: LostMovesAsync"] = Shown,
-        ["Git.cs: IsMergedAsync"] = "a branch not known to be merged is asked about before it is deleted",
+        ["Git.cs: IsMergedAsync"] = "a commit not known to be on the head is cherry-picked, which git finds empty",
         ["Git.cs: OnHeadAsync"] = Shown,
         ["Git.cs: AsStoredAsync"] = Shown,
         ["GitIgnores.cs: IgnoringAsync"] = Shown,

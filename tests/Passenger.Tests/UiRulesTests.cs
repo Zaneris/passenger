@@ -8583,7 +8583,7 @@ public sealed class UiRulesTestsSource
     public void Every_question_says_whether_what_it_agrees_to_lasts_past_Undo()
     {
         string[] lastingWords = ["VcsWords.DeleteRemoteBranchTitle", "VcsWords.DeleteRemoteTagTitle", "VcsWords.ReplaceRemoteTagTitle", "VcsWords.ForcePushTitle",
-            "VcsWords.ResetToHereTitle", "VcsWords.RemoveRemoteTitle", "VcsWords.NotFullyMergedTitle", "VcsWords.AbortAnswer", "ContainerWords.PruneTitle",
+            "VcsWords.ResetToHereTitle", "VcsWords.RemoveRemoteTitle", "VcsWords.AbortAnswer", "ContainerWords.PruneTitle",
             "ContainerWords.RemoveTitle", "ContainerWords.NotMadeTitle", "DatabaseWords.RemoveConnectionTitle", "WindowWords.ReplacingForGoodAsked", "GodotWording.WriteOverAsked"];
         List<string> found = [];
         HashSet<string> seen = [];

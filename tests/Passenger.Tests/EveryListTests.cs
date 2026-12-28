@@ -254,8 +254,8 @@ public sealed class EveryListTests : IDisposable
             window.Perform(AppActions.ShowGit);
             Ui.Landed(() => window.GitBranches.Select("ahead"), "the branches");
             (Hearing heard, VcsOutcome? came) = Ui.Await(HeardAsync("ahead"), "the branch with a commit of its own, asked to go");
-            Assert.True(came is null && heard.Refused?.Why == Refusals.NobodyToAgree, $"Deleting a branch whose commit nothing else has, nobody there to agree, came to {came?.Succeeded}, refused as {heard.Refused?.Why.English}");
-            Assert.Contains("ahead", TestGit.Run(folder, "branch"), StringComparison.Ordinal);
+            Assert.True(came?.Succeeded == true && heard.Refused is null, $"Deleting a branch, which Undo brings back, nobody there to agree, came to {came?.Succeeded}, refused as {heard.Refused?.Why.English}");
+            Assert.DoesNotContain("ahead", TestGit.Run(folder, "branch"), StringComparison.Ordinal);
             (heard, came) = Ui.Await(HeardAsync("merged"), "the merged branch deleted");
             Assert.True(came?.Succeeded == true && heard.Refused is null, $"Deleting a merged branch, which loses nothing, was refused as {heard.Refused?.Why.English}");
             foreach ((bool lasting, Words? persons, Words? why) in ((bool, Words?, Words?)[])[(false, null, null), (true, null, Refusals.NobodyToAgree), (false, Refusals.QuitIsThePersons, Refusals.QuitIsThePersons)])

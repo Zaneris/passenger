@@ -132,6 +132,16 @@
         <target state="translated" state-qualifier="leveraged-mt">L’accantonamento "{stash}" non è più nell’elenco: è stato ripristinato o eliminato dopo la lettura dell’elenco</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</note>
       </trans-unit>
+      <trans-unit id="BranchMoved">
+        <source>{branch} names another commit than when the branches were read, so it was not deleted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} indica un commit diverso da quando sono stati letti i rami, quindi non è stato eliminato</target>
+        <note>Why a branch was not deleted, as a sentence the status bar shows: another program committed on it since.</note>
+      </trans-unit>
+      <trans-unit id="BranchThereAgain">
+        <source>a branch {branch} is there again</source>
+        <target state="translated" state-qualifier="leveraged-mt">esiste di nuovo un ramo {branch}</target>
+        <note>Why an Undo could not bring a deleted branch back: one of its name was made since. After a colon.</note>
+      </trans-unit>
       <trans-unit id="SubmoduleLeft">
         <source>{name} was left as it is: a submodule's own changes are rolled back in it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} è stato lasciato com’è: le modifiche di un sottomodulo vengono ripristinate al suo interno</target>

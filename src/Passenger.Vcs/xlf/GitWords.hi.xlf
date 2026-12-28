@@ -132,6 +132,16 @@
         <target state="translated" state-qualifier="leveraged-mt">स्टैश "{stash}" अब सूची में नहीं है: सूची पढ़े जाने के बाद यह पॉप या ड्रॉप हो गया</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</note>
       </trans-unit>
+      <trans-unit id="BranchMoved">
+        <source>{branch} names another commit than when the branches were read, so it was not deleted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} अब उस कमिट पर नहीं है जिस पर ब्रांच पढ़ते समय थी, इसलिए इसे हटाया नहीं गया</target>
+        <note>Why a branch was not deleted, as a sentence the status bar shows: another program committed on it since.</note>
+      </trans-unit>
+      <trans-unit id="BranchThereAgain">
+        <source>a branch {branch} is there again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रांच {branch} फिर से मौजूद है</target>
+        <note>Why an Undo could not bring a deleted branch back: one of its name was made since. After a colon.</note>
+      </trans-unit>
       <trans-unit id="SubmoduleLeft">
         <source>{name} was left as it is: a submodule's own changes are rolled back in it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} जैसा था वैसा छोड़ा गया: सबमॉड्यूल के अपने बदलाव उसी में रोलबैक होते हैं</target>

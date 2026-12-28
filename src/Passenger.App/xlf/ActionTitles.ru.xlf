@@ -2857,6 +2857,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ветки…</target>
         <note>The title of the action app.vcs.branches, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DeleteGoneBranches">
+        <source>Delete Local Branches Gone from Remote…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить локальные ветки, исчезнувшие из удалённого репозитория…</target>
+        <note>The title of the action app.vcs.deleteGoneBranches, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="NextChange">
         <source>Next Change</source>
         <target state="translated" state-qualifier="leveraged-mt">Следующее изменение</target>

@@ -152,6 +152,7 @@ public sealed class BranchesPanel : DockPanel
             { Branch: { } branch } => Menu(branch),
             { Worktree: { } worktree } => WorktreeMenu(worktree),
             { Kind: BranchNodeKind.Remote } remote => RemoteMenu(remote.Title),
+            { Kind: BranchNodeKind.Group, Key: "local" } => [ListMenus.Item(ActionTitles.DeleteGoneBranches, () => DeleteGoneRequested?.Invoke(this, EventArgs.Empty))],
             { Kind: BranchNodeKind.Group, Key: "remote" } =>
             [
                 ListMenus.Item(ToolWindowWords.AddRemote, () => AddRemoteRequested?.Invoke(this, EventArgs.Empty)),
@@ -242,6 +243,9 @@ public sealed class BranchesPanel : DockPanel
     public event EventHandler<BranchInfo>? PushRequested;
 
     public event EventHandler<BranchInfo>? DeleteRequested;
+
+    /// <summary>The local branches whose upstream is gone from its remote, to list and delete.</summary>
+    public event EventHandler? DeleteGoneRequested;
 
     public event EventHandler<BranchInfo>? CompareRequested;
 
@@ -832,6 +836,7 @@ public sealed class BranchesPanel : DockPanel
     private Words? WhyNotUpdate(BranchInfo? branch) => branch switch
     {
         { Kind: RefKind.Local, Upstream: null } => Refusals.Untracked(branch.Name),
+        { Kind: RefKind.Local, UpstreamGone: true, Upstream: { } gone } => ToolWindowWords.UpstreamGone(gone),
         { Kind: RefKind.Local } => vcs.WhyNotRemote,
         { Kind: RefKind.Remote } => Refusals.FetchedNotUpdated(branch.Name),
         _ => Refusals.NoLocalBranchChosen,
@@ -888,7 +893,7 @@ public sealed class BranchesPanel : DockPanel
 
     /// <summary>A row for whichever group, branch or tag the list hands its container: a group's chevron, a branch's or
     /// tag's mark (a favourite's star; the current branch's in the chosen mark's colour, which reads on every ground a row
-    /// stands on, the chosen row's too), its name, and where a local branch pushes.</summary>
+    /// stands on, the chosen row's too), its name, where a local branch pushes, and a tag where that is gone.</summary>
     private Control Row()
     {
         RowExpander chevron = RowExpander.Of<BranchNode>(Toggle);
@@ -897,7 +902,11 @@ public sealed class BranchesPanel : DockPanel
         // Where it pushes and pulls, muted after its name.
         TextBlock tracked = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         tracked.Classes.Add(StyleClasses.Muted);
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, mark, name, tracked } };
+        // Before what it tracks, which gives way to it.
+        Border gone = Tags.Said(ToolWindowWords.UpstreamGoneTag, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
+        gone.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
+        ShrinkingRow.SetKeepsWidth(gone, true);
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, mark, name, gone, tracked } };
         return row.Showing<BranchNode>(node =>
         {
             row.Margin = ListRow.Indent(node.Depth);
@@ -913,7 +922,8 @@ public sealed class BranchesPanel : DockPanel
             Words? detail = Detail(node);
             ShownWords.Set(tracked, TextBlock.TextProperty, detail);
             tracked.IsVisible = detail is not null;
-            ShownWords.Set(row, ToolTip.TipProperty, node.Removal?.Stayed);
+            gone.IsVisible = node.Branch?.UpstreamGone == true;
+            ShownWords.Set(row, ToolTip.TipProperty, node.Branch is { UpstreamGone: true, Upstream: { } was } ? ToolWindowWords.UpstreamGone(was) : node.Removal?.Stayed);
         });
     }
 }

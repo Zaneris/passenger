@@ -395,7 +395,8 @@ public partial class MainWindow
 
         /// <summary>A branch, shown as <paramref name="shown"/>, opening its own menu; a local one saying what it tracks.</summary>
         private MenuItem Item(BranchInfo branch, string shown) =>
-            MenuChoice.Holding(shown, branch.IsCurrent, () => window.GitBranches.Menu(branch, all), branch.Kind == RefKind.Local ? branch.Upstream : null);
+            MenuChoice.Holding(shown, branch.IsCurrent, () => window.GitBranches.Menu(branch, all), branch is not { Kind: RefKind.Local, Upstream: { } tracked } ? null
+                : branch.UpstreamGone ? ToolWindows.ToolWindowWords.UpstreamGoneBeside(tracked) : Words.Verbatim(tracked));
     }
 
     /// <summary>How many local branches the branch popup lists at most, whatever the repository holds, and how many of a
@@ -1181,6 +1182,7 @@ public partial class MainWindow
             }
         }, new("Git", 0, 8));
         Add(AppActions.Branches, ActionTitles.Branches, _ => ShowBranches(Standing(BranchButton, BranchButton)), new("Git", 0, 9));
+        Add(AppActions.DeleteGoneBranches, ActionTitles.DeleteGoneBranches, _ => ObserveGit(ShowGoneBranchesAsync()), new("Git", 0, 10));
         actions!.Add(new IdeAction(AppActions.VcsOperations, ActionTitles.VcsOperations, ActionGroups.Git, context => ShowVcsOperations(context))
         {
             WhyNot = NeedsFolder,
@@ -1188,12 +1190,12 @@ public partial class MainWindow
         });
         // At the commit chosen in the Git log where the log has the keys, else at HEAD; the dialog takes any other.
         Add(AppActions.NewTag, ActionTitles.NewTag, context => ObserveGit(ShowNewTagAsync(
-            (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true)?.Selected?.Hash ?? "HEAD")), new("Git", 0, 10));
-        Add(AppActions.NewWorktree, ActionTitles.NewWorktree, _ => ObserveGit(ShowNewWorktreeAsync(null)), new("Git", 0, 11), whyNot: () => session.Vcs.WhyNotNewWorktree);
+            (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true)?.Selected?.Hash ?? "HEAD")), new("Git", 0, 11));
+        Add(AppActions.NewWorktree, ActionTitles.NewWorktree, _ => ObserveGit(ShowNewWorktreeAsync(null)), new("Git", 0, 12), whyNot: () => session.Vcs.WhyNotNewWorktree);
         actions!.Add(new IdeAction(AppActions.Worktrees, ActionTitles.Worktrees, ActionGroups.Git, _ => ObserveGit(ShowWorktreesAsync()))
         {
             WhyNot = _ => WhyNotOpenWorktree(),
-            Menus = [new MenuPlace("Git", 0, 12)],
+            Menus = [new MenuPlace("Git", 0, 13)],
         });
         AddRemoteActions();
         Add(AppActions.Stash, ActionTitles.Stash, _ => ShowStash(), new("Git", 1, 0), whyNot: () => session.Vcs.WhyNotStash);

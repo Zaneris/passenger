@@ -91,6 +91,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Flow.StepApart("a cherry-pick with changes in its way asks to stash them and put them back and an agents is refused naming the files", () => new BranchesTests(template), t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_them_and_put_them_back_and_an_agents_is_refused_naming_the_files());
         Flow.StepApart("a rebase and an update with changes in their way ask as a checkout does and carry any others along", () => new BranchesTests(template), t => t.A_rebase_and_an_update_with_changes_in_their_way_ask_as_a_checkout_does_and_carry_any_others_along());
         Flow.StepApart("the branch menu lists each remotes branches searches them with the locals and checks one out tracking it", () => new BranchesTests(template), t => t.The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it());
+        Flow.StepApart("branches whose upstream is gone are marked and those checked in a list of them go as one undo", () => new BranchesTests(template), t => t.Branches_whose_upstream_is_gone_are_marked_and_those_checked_in_a_list_of_them_go_as_one_undo());
         Flow.StepApart("a commits menu in the log checks out the branches at it", () => new BranchesTests(template), t => t.A_commits_menu_in_the_log_checks_out_the_branches_at_it());
     }
 
@@ -145,6 +146,78 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         finally
         {
             TestFolders.Delete(elsewhere);
+        }
+    }
+
+    /// <summary>Branches whose upstream the remote deleted, as last fetched: each marked in the panel, one tracking none or one
+    /// still there not; Delete Local Branches Gone from Remote… lists them but the one in another worktree, those with commits
+    /// nothing else holds saying so and unchecked, two holding the same ones both; nothing goes before Delete, and what goes comes
+    /// back by one Undo, upstreams too.</summary>
+    private void Branches_whose_upstream_is_gone_are_marked_and_those_checked_in_a_list_of_them_go_as_one_undo()
+    {
+        string beside = TestFolders.Create("branches-gone-worktree-");
+        string tree = Path.Combine(beside, "elsewhere");
+        Git("branch", "done", "main");
+        Git("branch", "elsewhere", "main");
+        Git("switch", "-q", "-c", "squashed", "main");
+        Commit("Squashed.cs", "class Squashed { }\n", "Squashed");
+        Git("branch", "twin");
+        Git("switch", "-q", "main");
+        Git("push", "-q", "-u", "origin", "done", "elsewhere", "squashed", "twin");
+        Git("worktree", "add", "-q", tree, "elsewhere");
+        foreach (string gone in (string[])["done", "elsewhere", "squashed", "twin"])
+        {
+            TestGit.Run(origin, "branch", "-q", "-D", gone);
+        }
+        Git("fetch", "-q", "--prune");
+        MainWindow window = Open();
+        BranchesPanel panel = window.GitBranches;
+        ListBox rows = List(panel);
+        Assert.Equal(["done", "elsewhere", "squashed", "twin"], panel.Branches.Where(b => b.UpstreamGone).Select(b => b.Name).Order(StringComparer.Ordinal));
+        foreach ((string name, bool marked) in (ReadOnlySpan<(string, bool)>)[("done", true), ("feature", false)])
+        {
+            Assert.True(panel.Select(name), $"The branches panel has no {name}");
+            Ui.Settle();
+            TextBlock[] said = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(rows, panel.Selected!)).OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
+            Assert.True(said.Any(t => t.Text == ToolWindowWords.UpstreamGoneTag.Shown) == marked, $"{name}'s row says {string.Join(", ", said.Select(t => t.Text))}");
+        }
+        string[] before = LocalBranches();
+        string squashed = Git("rev-parse", "squashed").Trim();
+
+        GoneBranchesDialog dialog = Listed();
+        Assert.Equal([("done", true), ("squashed", false), ("twin", false)], dialog.Choices.Select(c => (c.Name, c.IsChosen)));
+        Ui.Press(dialog, "ESCAPE");
+        Ui.Settle();
+        Assert.Equal(before, LocalBranches());
+
+        dialog = Listed();
+        dialog.Choices[0].IsChosen = false;
+        Assert.False(dialog.DeleteButton.IsEnabled, "Delete is offered with no branch checked");
+        dialog.Choices[0].IsChosen = true;
+        dialog.Choices[1].IsChosen = true;
+        Ui.Click(dialog.DeleteButton);
+        Ui.Landed(() => !window.Vcs.IsBusy && window.GoneBranchesWindow is null && LocalBranches().Length == before.Length - 2, "the two checked to go");
+        Assert.Equal(before.Except(["done", "squashed"]), LocalBranches());
+        window.Perform(AppActions.ShowGit);
+        panel.FocusRows();
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+        Ui.WaitFor(() => LocalBranches().SequenceEqual(before), () => $"one Undo to bring both back: {string.Join(", ", LocalBranches())}; {window.Status}");
+        Assert.Equal((squashed, "refs/heads/squashed"), (Git("rev-parse", "squashed").Trim(), Git("config", "branch.squashed.merge").Trim()));
+
+        // One committed on since the list was read stays, saying so.
+        dialog = Listed();
+        Git("update-ref", "refs/heads/done", "feature");
+        Ui.Click(dialog.DeleteButton);
+        Ui.Landed(() => !window.Vcs.IsBusy && window.GoneBranchesWindow is null, "the refusal");
+        Assert.Contains("done", LocalBranches());
+        Assert.Equal(GitWords.BranchMoved("done").Shown, window.Status);
+
+        GoneBranchesDialog Listed()
+        {
+            Assert.True(window.Perform(AppActions.DeleteGoneBranches), window.Status);
+            Ui.WaitFor(() => window.GoneBranchesWindow is { IsVisible: true }, () => $"the list of branches gone from their remote: {window.Status}");
+            return DialogButtonsTests.Check(window.GoneBranchesWindow!);
         }
     }
 
@@ -592,7 +665,20 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Assert.Empty(asked);
         Assert.DoesNotContain("main", LocalBranches());
         Choose(panel, rows, "signin", "Delete");
-        Assert.Equal(["Delete Unmerged Branch: The branch signin was not fully merged to hotfix. Delete it and its unmerged commits?"], asked);
+        Assert.Equal([$"{VcsWords.DeleteBranchTitle.Shown}: {VcsWords.DeleteBranchAsked("signin").Shown}"], asked);
+        Assert.Equal(["feature", "hotfix"], LocalBranches());
+        // Each a step of Undo's, what a branch tracked with it.
+        panel.FocusRows();
+        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+        Ui.WaitFor(() => LocalBranches() is ["feature", "hotfix", "signin"], () => $"Undo to bring signin back: {string.Join(", ", LocalBranches())}; {window.Status}");
+        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+        Ui.WaitFor(() => LocalBranches() is ["feature", "hotfix", "main", "signin"], () => $"Undo to bring main back: {string.Join(", ", LocalBranches())}; {window.Status}");
+        Assert.Equal("origin/main", Git("rev-parse", "--abbrev-ref", "main@{upstream}").Trim());
+        for (int redone = 0; redone < 2; redone++)
+        {
+            Ui.Run(window, Passenger.Editor.EditorActions.Redo);
+            Ui.Landed(() => !window.Vcs.IsBusy, "Redo's delete");
+        }
         Assert.Equal(["feature", "hotfix"], LocalBranches());
 
         panel.Toggle(panel.Rows.Single(r => r.Title == "Tags"));

@@ -2857,6 +2857,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Rami…</target>
         <note>The title of the action app.vcs.branches, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DeleteGoneBranches">
+        <source>Delete Local Branches Gone from Remote…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elimina rami locali non più presenti nel remoto…</target>
+        <note>The title of the action app.vcs.deleteGoneBranches, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="NextChange">
         <source>Next Change</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifica successiva</target>

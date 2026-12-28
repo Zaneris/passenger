@@ -19,18 +19,18 @@ public partial class MainWindow
 
     private void AddMergeConflicts()
     {
-        Add(AppActions.ResolveConflicts, ActionTitles.ResolveConflicts, _ => ShowConflicts(), 13,
+        Add(AppActions.ResolveConflicts, ActionTitles.ResolveConflicts, _ => ShowConflicts(), 14,
             _ => session.Vcs.Conflicts.Count == 0 ? VcsWords.NoConflictsFound : null);
-        Add(AppActions.ReopenConflict, ActionTitles.ReopenConflict, context => IdeErrors.Observe(ReopenConflictAsync(SolvedOf(context)!)), 14, WhyNotReopen);
-        Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(session.Vcs.ContinueRebaseAsync()), 15,
+        Add(AppActions.ReopenConflict, ActionTitles.ReopenConflict, context => IdeErrors.Observe(ReopenConflictAsync(SolvedOf(context)!)), 15, WhyNotReopen);
+        Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(session.Vcs.ContinueRebaseAsync()), 16,
             _ => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null));
-        Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(session.Vcs.SkipRebaseAsync()), 16, _ => session.Vcs.WhyNotSkip);
-        Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(AppActions.AbortRebase, VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(session.Vcs.Repository?.Root) ?? string.Empty))), 17, _ => NoRebase());
-        Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(AppActions.AbortMerge, VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 18,
+        Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(session.Vcs.SkipRebaseAsync()), 17, _ => session.Vcs.WhyNotSkip);
+        Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(AppActions.AbortRebase, VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(session.Vcs.Repository?.Root) ?? string.Empty))), 18, _ => NoRebase());
+        Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(AppActions.AbortMerge, VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 19,
             _ => session.Vcs.Merge.Operation is MergeOperation.Merge ? null : VcsWords.NoMergeInProgress);
-        Add(AppActions.AbortCherryPick, ActionTitles.AbortCherryPick, context => IdeErrors.Observe(AbortAsync(AppActions.AbortCherryPick, VcsWords.AbortCherryPickTitle, VcsWords.AbortCherryPickAsked)), 19,
+        Add(AppActions.AbortCherryPick, ActionTitles.AbortCherryPick, context => IdeErrors.Observe(AbortAsync(AppActions.AbortCherryPick, VcsWords.AbortCherryPickTitle, VcsWords.AbortCherryPickAsked)), 20,
             _ => session.Vcs.Merge.Operation is MergeOperation.CherryPick ? null : VcsWords.NoCherryPickInProgress);
-        Add(AppActions.AbortRevert, ActionTitles.AbortRevert, context => IdeErrors.Observe(AbortAsync(AppActions.AbortRevert, VcsWords.AbortRevertTitle, VcsWords.AbortRevertAsked)), 20,
+        Add(AppActions.AbortRevert, ActionTitles.AbortRevert, context => IdeErrors.Observe(AbortAsync(AppActions.AbortRevert, VcsWords.AbortRevertTitle, VcsWords.AbortRevertAsked)), 21,
             _ => session.Vcs.Merge.Operation is MergeOperation.Revert ? null : VcsWords.NoRevertInProgress);
 
         // The file shown or chosen; in none of them, the only one there is.

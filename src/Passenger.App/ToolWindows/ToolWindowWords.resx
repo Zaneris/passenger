@@ -1541,6 +1541,18 @@
     <value>in worktree {worktree}</value>
     <comment>Muted after a local branch's name, where another working tree has it checked out.</comment>
   </data>
+  <data name="UpstreamGoneTag" xml:space="preserve">
+    <value>gone</value>
+    <comment>The tag of a local branch in the Git log's branches whose upstream the remote no longer has, beside the upstream's name.</comment>
+  </data>
+  <data name="UpstreamGone" xml:space="preserve">
+    <value>{upstream} is gone from the remote, as last fetched</value>
+    <comment>A branch's tip in the Git log's branches where the remote no longer has its upstream, and why Update is greyed there.</comment>
+  </data>
+  <data name="UpstreamGoneBeside" xml:space="preserve">
+    <value>{upstream} (gone)</value>
+    <comment>What a branch tracks, beside its name in the branch menu, where the remote no longer has it.</comment>
+  </data>
   <data name="PassedTests" xml:space="preserve">
     <value>Passed Tests</value>
     <comment>The Tests window's filter of the tests that passed, named in its tip.</comment>

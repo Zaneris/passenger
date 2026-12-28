@@ -562,6 +562,76 @@
         <target state="translated" state-qualifier="leveraged-mt">已删除分支 {name}</target>
         <note>What Delete did.</note>
       </trans-unit>
+      <trans-unit id="DeletedBranches">
+        <source>{count, plural, one {Deleted # branch} other {Deleted # branches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {已删除 # 个分支}}</target>
+        <note>What Delete Local Branches Gone from Remote did.</note>
+      </trans-unit>
+      <trans-unit id="BranchesNotDeleted">
+        <source>{why}; {count, plural, one {# branch deleted} other {# branches deleted}} before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}；在此之前{count, plural, other {已删除 # 个分支}}</target>
+        <note>What Delete Local Branches Gone from Remote came to where git refused one: why, then how many had gone.</note>
+      </trans-unit>
+      <trans-unit id="DeletingBranches">
+        <source>Deleting branches…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在删除分支…</target>
+        <note>The status bar while Delete Local Branches Gone from Remote deletes them.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchNamed">
+        <source>Delete Branch {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除分支 {name}</target>
+        <note>The name Undo gives the delete of a branch.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchesNamed">
+        <source>{count, plural, one {Delete # Branch} other {Delete # Branches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {删除 # 个分支}}</target>
+        <note>The name Undo gives the delete of several branches at once.</note>
+      </trans-unit>
+      <trans-unit id="TheBranches">
+        <source>{count, plural, one {the branch {names}} other {the branches {names}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {分支 {names}}}</target>
+        <note>What else a branch's delete changes, as the question before its Undo names it.</note>
+      </trans-unit>
+      <trans-unit id="BranchNotPutBack">
+        <source>{branch} could not be brought back: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法恢复 {branch}：{why}</target>
+        <note>What the Undo of a branch's delete says where git refuses; {why} git's words or Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="GoneBranchesTitle">
+        <source>Delete Local Branches Gone from Remote</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除远程上已不存在的本地分支</target>
+        <note>The title of the dialog that lists the local branches whose upstream is gone.</note>
+      </trans-unit>
+      <trans-unit id="GoneBranchesAbout">
+        <source>The remote no longer has the branch each of these tracks, as last fetched. The branches checked here are deleted; Undo brings them back while git keeps their commits.</source>
+        <target state="translated" state-qualifier="leveraged-mt">根据上次提取，这些分支各自跟踪的分支在远程上已不存在。此处选中的分支将被删除；只要 Git 还保留其提交，撤消即可恢复它们。</target>
+        <note>What the dialog Delete Local Branches Gone from Remote says over its list.</note>
+      </trans-unit>
+      <trans-unit id="OwnCommits">
+        <source>has commits of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">有自己的提交</target>
+        <note>Beside a branch in the dialog Delete Local Branches Gone from Remote: no other branch, remote or tag holds its commits. After its upstream's name and a comma or dot.</note>
+      </trans-unit>
+      <trans-unit id="OwnCommitsAbout">
+        <source>A branch with commits of its own isn't checked: no other branch, remote or tag has them. One merged as a single commit (a squash merge) still has them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">有自己提交的分支不会被选中：任何其他分支、远程或标签上都没有这些提交。合并为单个提交的分支（压缩合并）仍保留这些提交。</target>
+        <note>Under the list of the dialog Delete Local Branches Gone from Remote, where one there has commits of its own.</note>
+      </trans-unit>
+      <trans-unit id="GoneCheckedOut">
+        <source>{count, plural, one {{names} is checked out, so it is left out.} other {{names} are checked out, so they are left out.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{names} 已签出，因此未列出。}}</target>
+        <note>Under the list of the dialog Delete Local Branches Gone from Remote: the branches gone from their remote that are checked out here or in another worktree.</note>
+      </trans-unit>
+      <trans-unit id="NoGoneBranches">
+        <source>No local branch tracks one that is gone from its remote, as last fetched</source>
+        <target state="translated" state-qualifier="leveraged-mt">根据上次提取，没有本地分支跟踪远程上已不存在的分支</target>
+        <note>Delete Local Branches Gone from Remote with none to list, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="NoBranchChecked">
+        <source>No branch is checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">未选中任何分支</target>
+        <note>Why Delete in the dialog Delete Local Branches Gone from Remote is greyed.</note>
+      </trans-unit>
       <trans-unit id="DeletedTagHere">
         <source>Deleted tag {name} here: a remote that has it keeps it until it is deleted there (Delete on Remote…)</source>
         <target state="translated" state-qualifier="leveraged-mt">已在此处删除标记 {name}：拥有它的远程会保留它，直到在那里将其删除（在远程删除…）</target>
@@ -3301,6 +3371,16 @@ What you changed since in {edited} is put back to how it was before the {operati
         <target state="translated" state-qualifier="leveraged-mt">要在此处删除标记 {tag} 吗？此处没有任何方式可以恢复它，附注标记的消息也无法恢复。拥有该标记的远程仓库会保留它。</target>
         <note>The question before a tag is deleted in this repository.</note>
       </trans-unit>
+      <trans-unit id="DeleteBranchTitle">
+        <source>Delete Branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除分支</target>
+        <note>The title of the question before a branch with commits of its own is deleted.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranchAsked">
+        <source>Delete {branch}? It has commits of its own, on no other branch, remote or tag. Undo brings it back while git keeps them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除 {branch}？它有自己的提交，不在任何其他分支、远程或标签上。只要 Git 还保留这些提交，撤消即可恢复它。</target>
+        <note>The question before a local branch whose commits nothing else holds is deleted.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">在远程删除标记</target>
@@ -3325,16 +3405,6 @@ What you changed since in {edited} is put back to how it was before the {operati
         <source>Rename Branch {branch}</source>
         <target state="translated" state-qualifier="leveraged-mt">重命名分支 {branch}</target>
         <note>The title of the box renaming a local branch.</note>
-      </trans-unit>
-      <trans-unit id="NotFullyMergedTitle">
-        <source>Delete Unmerged Branch</source>
-        <target state="translated" state-qualifier="leveraged-mt">删除未合并的分支</target>
-        <note>The title of the question before a branch with commits HEAD lacks is deleted.</note>
-      </trans-unit>
-      <trans-unit id="NotFullyMergedAsked">
-        <source>The branch {branch} was not fully merged to {head}. Delete it and its unmerged commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">分支 {branch} 未完全合并到 {head}。是否删除它及其未合并的提交？</target>
-        <note>The question before a branch with commits HEAD lacks is deleted; {head} is the branch checked out, or HEAD.</note>
       </trans-unit>
       <trans-unit id="DeleteRemoteBranchTitle">
         <source>Delete Remote Branch</source>

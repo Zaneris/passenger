@@ -132,6 +132,16 @@
         <target state="translated" state-qualifier="leveraged-mt">スタッシュ "{stash}" はもう一覧にありません: 一覧の読み込み後にポップまたは破棄されました</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</note>
       </trans-unit>
+      <trans-unit id="BranchMoved">
+        <source>{branch} names another commit than when the branches were read, so it was not deleted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} はブランチの読み取り時とは別のコミットを指しているため、削除されませんでした</target>
+        <note>Why a branch was not deleted, as a sentence the status bar shows: another program committed on it since.</note>
+      </trans-unit>
+      <trans-unit id="BranchThereAgain">
+        <source>a branch {branch} is there again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ブランチ {branch} が再び存在します</target>
+        <note>Why an Undo could not bring a deleted branch back: one of its name was made since. After a colon.</note>
+      </trans-unit>
       <trans-unit id="SubmoduleLeft">
         <source>{name} was left as it is: a submodule's own changes are rolled back in it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} はそのままにしました: サブモジュール自体の変更はその中でロールバックします</target>

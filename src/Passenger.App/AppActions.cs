@@ -1086,6 +1086,7 @@ public static class AppActions
     public const string Commit = "app.vcs.commit";
     public const string Push = "app.vcs.push";
     public const string Branches = "app.vcs.branches";
+    public const string DeleteGoneBranches = "app.vcs.deleteGoneBranches";
     public const string NextChange = "app.vcs.nextChange";
     public const string PreviousChange = "app.vcs.previousChange";
     public const string RollbackLines = "app.vcs.rollbackLines";

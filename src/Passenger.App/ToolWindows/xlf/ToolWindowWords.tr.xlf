@@ -1917,6 +1917,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{worktree} worktree’sinde</target>
         <note>Muted after a local branch's name, where another working tree has it checked out.</note>
       </trans-unit>
+      <trans-unit id="UpstreamGoneTag">
+        <source>gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">yok</target>
+        <note>The tag of a local branch in the Git log's branches whose upstream the remote no longer has, beside the upstream's name.</note>
+      </trans-unit>
+      <trans-unit id="UpstreamGone">
+        <source>{upstream} is gone from the remote, as last fetched</source>
+        <target state="translated" state-qualifier="leveraged-mt">Son getirmeye göre {upstream} uzak depoda artık yok</target>
+        <note>A branch's tip in the Git log's branches where the remote no longer has its upstream, and why Update is greyed there.</note>
+      </trans-unit>
+      <trans-unit id="UpstreamGoneBeside">
+        <source>{upstream} (gone)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{upstream} (yok)</target>
+        <note>What a branch tracks, beside its name in the branch menu, where the remote no longer has it.</note>
+      </trans-unit>
       <trans-unit id="PassedTests">
         <source>Passed Tests</source>
         <target state="translated" state-qualifier="leveraged-mt">Başarılı Testler</target>

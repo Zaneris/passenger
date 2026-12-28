@@ -2217,17 +2217,57 @@ public sealed class VcsController : IDisposable
     public Task<VcsOutcome> RenameBranchAsync(BranchInfo branch, string name) =>
         SwitchAsync(repository => repository.RenameBranchAsync(branch.Name, name), VcsWords.BranchRenamed(Words.Verbatim(branch.Name), Words.Verbatim(name)), VcsWords.GitBranch);
 
-    /// <summary>Whether a local branch's commits are all in HEAD's history, so deleting it loses none.</summary>
-    public async Task<bool> IsMergedAsync(BranchInfo branch) => git is { } repository && await repository.IsMergedAsync(branch.Ref.FullName);
+    /// <summary>Those of some local branches with commits nothing else holds, by their full names (<see cref="Git.WithOwnCommitsAsync"/>).</summary>
+    public async Task<IReadOnlySet<string>> WithOwnCommitsAsync(IReadOnlyList<BranchInfo> branches) =>
+        git is { } repository ? await repository.WithOwnCommitsAsync(branches) : new HashSet<string>(StringComparer.Ordinal);
 
-    /// <summary>Delete: a local branch (one not merged only when <paramref name="force"/>), a remote's branch on the
-    /// remote, or a tag.</summary>
-    public Task<VcsOutcome> DeleteRefAsync(BranchInfo branch, bool force = false, IReadOnlyList<string>? remotes = null)
+    /// <summary>Local branches deleted one after another, whatever they hold, until git refuses one: what came of it, and those
+    /// that went, as <see cref="RestoreBranchesAsync"/> brings them back.</summary>
+    public async Task<(VcsOutcome Outcome, IReadOnlyList<DeletedBranch> Deleted)> DeleteBranchesAsync(IReadOnlyList<BranchInfo> branches)
+    {
+        List<DeletedBranch> gone = [];
+        VcsOutcome outcome = await SwitchAsync(async repository =>
+        {
+            GitResult last = new(0, string.Empty, string.Empty);
+            foreach (BranchInfo branch in branches)
+            {
+                (last, DeletedBranch? was) = await repository.DeleteBranchAsync(branch.Name, branch.Hash);
+                if (was is null)
+                {
+                    Words why = VcsWords.BranchesNotDeleted(why: last.Said, count: gone.Count);
+                    return gone.Count == 0 ? last : last with { Why = why, Error = why.English };
+                }
+                gone.Add(was);
+            }
+            return last;
+        }, branches is [var only] ? VcsWords.DeletedBranch(Words.Verbatim(only.Name)) : VcsWords.DeletedBranches(branches.Count), VcsWords.GitBranch);
+        return (outcome, gone);
+    }
+
+    /// <summary>Deleted branches brought back, those there still passed over: null once each is, else why the first that could
+    /// not be was not.</summary>
+    public async Task<Words?> RestoreBranchesAsync(IReadOnlyList<DeletedBranch> deleted)
+    {
+        UiThread.Check();
+        if (git is not { } repository)
+        {
+            return NoRepository;
+        }
+        Words? why = null;
+        foreach (DeletedBranch was in deleted)
+        {
+            GitResult made = await repository.RestoreBranchAsync(was);
+            why ??= made.Succeeded ? null : VcsWords.BranchNotPutBack(Words.Verbatim(was.Name), made.Said);
+        }
+        await RefreshAsync();
+        return why;
+    }
+
+    /// <summary>Delete of a remote's branch, on the remote, or of a tag.</summary>
+    public Task<VcsOutcome> DeleteRefAsync(BranchInfo branch, IReadOnlyList<string>? remotes = null)
     {
         switch (branch.Kind)
         {
-            case RefKind.Local:
-                return SwitchAsync(repository => repository.DeleteBranchAsync(branch.Name, force), VcsWords.DeletedBranch(Words.Verbatim(branch.Name)), VcsWords.GitBranch);
             case RefKind.Tag:
                 return SwitchAsync(repository => repository.DeleteTagAsync(branch.Name),
                     VcsWords.DeletedTagHere(Words.Verbatim(branch.Name)), VcsWords.GitTag);

@@ -2296,6 +2296,10 @@
     <value>Branches…</value>
     <comment>The title of the action app.vcs.branches, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DeleteGoneBranches" xml:space="preserve">
+    <value>Delete Local Branches Gone from Remote…</value>
+    <comment>The title of the action app.vcs.deleteGoneBranches, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="NextChange" xml:space="preserve">
     <value>Next Change</value>
     <comment>The title of the action app.vcs.nextChange, as the menus, Find Action and its tips show it.</comment>

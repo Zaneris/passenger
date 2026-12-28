@@ -1,11 +1,13 @@
+using Passenger.App.Editors;
 using Passenger.App.ToolWindows;
 using Passenger.App.Vcs;
+using Passenger.Core;
 using Passenger.Vcs;
 
 namespace Passenger.App;
 
 /// <summary>The Git log's branches panel's actions that ask the person something or open something: New Branch from and
-/// Rename (a name), Delete (asked first for a branch not merged or a remote's), Compare with Current and Show Diff with
+/// Rename (a name), Delete (asked first for a branch with commits of its own or a remote's), Compare with Current and Show Diff with
 /// Working Tree (each a tab of the Git window); and the favourites, kept with the folder.</summary>
 public partial class MainWindow
 {
@@ -28,6 +30,7 @@ public partial class MainWindow
         panel.RenameRequested += (_, branch) => ShowRenameBranch(branch);
         panel.PushRequested += (_, branch) => ObserveGit(ShowPushAsync(branch, elsewhere: false));
         panel.DeleteRequested += (_, branch) => ObserveGit(DeleteBranchAsync(branch));
+        panel.DeleteGoneRequested += (_, _) => Request(AppActions.DeleteGoneBranches);
         panel.CompareRequested += (_, branch) => CompareWithCurrent(branch);
         panel.WorkingTreeDiffRequested += (_, branch) => ShowWorkingTreeDiff(WorkingTreeComparison.Of(branch));
         panel.NewTagRequested += (_, branch) => ObserveGit(ShowNewTagAsync(branch.Ref.GitName ?? branch.Ref.FullName));
@@ -86,28 +89,82 @@ public partial class MainWindow
         return popup;
     }
 
-    /// <summary>Delete: a local branch at once when its commits are all in HEAD's history, else once the person agrees
-    /// to lose them; a remote's branch, on the remote, or a tag, once they agree.</summary>
+    /// <summary>Delete: a local branch at once where another branch, a remote or a tag holds its commits, else once the person
+    /// agrees, either way one command of global Undo (<see cref="DeleteBranchesAsync"/>); a remote's branch, on the remote, or
+    /// a tag, once they agree.</summary>
     public async Task<VcsOutcome?> DeleteBranchAsync(BranchInfo branch)
     {
-        bool force = false;
-        if (branch.Kind == RefKind.Local && !await session.Vcs.IsMergedAsync(branch))
+        if (branch.Kind == RefKind.Local)
         {
-            if (!await ConfirmAsync(VcsWords.NotFullyMergedTitle, VcsWords.NotFullyMergedAsked(branch.Name, session.Vcs.Branch ?? Head), VcsWords.DeleteAnswer, null, lasting: true))
+            return (await session.Vcs.WithOwnCommitsAsync([branch])).Count == 0
+                || await ConfirmAsync(VcsWords.DeleteBranchTitle, VcsWords.DeleteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: false)
+                ? await DeleteBranchesAsync([branch]) : null;
+        }
+        if (branch.Kind == RefKind.Remote && !await ConfirmAsync(VcsWords.DeleteRemoteBranchTitle, VcsWords.DeleteRemoteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
+        {
+            return null;
+        }
+        if (branch.Kind == RefKind.Tag && !await ConfirmAsync(VcsWords.DeleteTagTitle, VcsWords.DeleteTagAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
+        {
+            return null;
+        }
+        return await session.Vcs.DeleteRefAsync(branch, GitBranches.Remotes);
+    }
+
+    /// <summary>Local branches deleted, those that went one command of global Undo, whose Undo makes each again at its commit
+    /// with its upstream, and whose Redo deletes them again.</summary>
+    private async Task<VcsOutcome> DeleteBranchesAsync(IReadOnlyList<BranchInfo> branches)
+    {
+        VcsController vcs = session.Vcs;
+        (VcsOutcome outcome, IReadOnlyList<DeletedBranch> deleted) = await vcs.DeleteBranchesAsync(branches);
+        if (deleted.Count == 0 || vcs != session.Vcs)
+        {
+            return outcome;
+        }
+        BranchInfo[] gone = [.. branches.Take(deleted.Count)];
+        using CommandHistory.Recording made = Editors.Commands.Record(gone is [var only] ? VcsWords.DeleteBranchNamed(only.Name) : VcsWords.DeleteBranchesNamed(gone.Length));
+        made.Also(new CommandHistory.Part(VcsWords.TheBranches(count: gone.Length, names: FewNames.Of([.. gone.Select(b => b.Name)])), _ => null, async redo => redo
+            ? (await vcs.DeleteBranchesAsync(gone)).Outcome.Problem
+            : await vcs.RestoreBranchesAsync(deleted)));
+        return outcome;
+    }
+
+    /// <summary>The dialog of <see cref="ShowGoneBranchesAsync"/> while it is open.</summary>
+    public GoneBranchesDialog? GoneBranchesWindow { get; private set; }
+
+    /// <summary>Delete Local Branches Gone from Remote…: the branches whose upstream is gone listed, but those checked out here
+    /// or in another worktree, and the ones the person leaves checked deleted once they agree to the list; with none, said.</summary>
+    public async Task ShowGoneBranchesAsync()
+    {
+        VcsController vcs = session.Vcs;
+        GoneBranchesDialog dialog;
+        using (Working? reading = BeginWork(AppActions.DeleteGoneBranches, VcsWords.ReadingBranches))
+        {
+            if (reading is null)
             {
-                return null;
+                return;
             }
-            force = true;
+            BranchInfo[] gone = [.. (await vcs.BranchTreeAsync()).Branches.Where(b => b.UpstreamGone).OrderBy(b => b.Name, NameOrder.Instance)];
+            BranchInfo[] free = [.. gone.Where(b => b is { IsCurrent: false, CheckedOutElsewhere: null })];
+            string[] checkedOut = [.. gone.Except(free).Select(b => b.Name)];
+            if (free.Length == 0)
+            {
+                reading.Tell(false, checkedOut.Length == 0 ? VcsWords.NoGoneBranches : VcsWords.GoneCheckedOut(count: checkedOut.Length, names: FewNames.Of(checkedOut)));
+                return;
+            }
+            dialog = new GoneBranchesDialog(free, await vcs.WithOwnCommitsAsync(free), checkedOut);
         }
-        else if (branch.Kind == RefKind.Remote && !await ConfirmAsync(VcsWords.DeleteRemoteBranchTitle, VcsWords.DeleteRemoteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
+        GoneBranchesWindow = dialog;
+        dialog.Closed += (_, _) => GoneBranchesWindow = GoneBranchesWindow == dialog ? null : GoneBranchesWindow;
+        if (await dialog.ShowDialog<IReadOnlyList<BranchInfo>?>(this) is not { Count: > 0 } chosen || vcs != session.Vcs)
         {
-            return null;
+            return;
         }
-        else if (branch.Kind == RefKind.Tag && !await ConfirmAsync(VcsWords.DeleteTagTitle, VcsWords.DeleteTagAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
+        using Working? deleting = BeginWork(AppActions.DeleteGoneBranches, VcsWords.DeletingBranches);
+        if (deleting is not null)
         {
-            return null;
+            await DeleteBranchesAsync(chosen);
         }
-        return await session.Vcs.DeleteRefAsync(branch, force, GitBranches.Remotes);
     }
 
     /// <summary>Compare with Current: a tab of the Git window with the commits the branch has that the current one
