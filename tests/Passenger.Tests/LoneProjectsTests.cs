@@ -60,9 +60,9 @@ public sealed class LoneProjectsTests
         Opened(project, project, window => Flow.Step("opened by its own file it is debugged", () =>
         {
             Assert.Null(window.OpenFile(file));
-            window.Debugger.Breakpoints.Toggle(file, DebuggerTests.LineIn(file, "' stop"));
-            DebuggerTests.StartDebugging(window);
-            DebuggerTests.WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Tree.Rows.Any(r => r is { Name: "amount", Value: "4" }), "the stop in Add");
+            window.Debugger.Breakpoints.Toggle(file, DebuggerRig.LineIn(file, "' stop"));
+            DebuggerRig.StartDebugging(window);
+            DebuggerRig.WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Tree.Rows.Any(r => r is { Name: "amount", Value: "4" }), "the stop in Add");
         }));
     }
 

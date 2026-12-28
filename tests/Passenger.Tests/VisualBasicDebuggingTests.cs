@@ -53,19 +53,19 @@ public sealed class VisualBasicDebuggingTests
             string file = Path.Combine(folder, "Program.vb");
             Assert.Null(window.OpenFile(file));
             Ui.Settle();
-            int stop = DebuggerTests.LineIn(file, "Return amounts.Count");
+            int stop = DebuggerRig.LineIn(file, "Return amounts.Count");
             window.Debugger.Breakpoints.Toggle(file, stop);
             Assert.True(window.Actions.WhyNot(AppActions.FormDesignOnly, window.Actions.Context()) == Refusals.NoVisualBasicDesign, "A Visual Basic file's form is refused for want of a form, where its language is why");
-            DebuggerTests.StartDebugging(window);
+            DebuggerRig.StartDebugging(window);
             DebugModel debug = window.BottomPanel.Debug;
-            DebuggerTests.WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Tree.Rows.Any(r => r.Name == "note"), "the stop in AddLine");
+            DebuggerRig.WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Tree.Rows.Any(r => r.Name == "note"), "the stop in AddLine");
             Assert.Equal(["Till.AddLine", "Program.Main"], debug.Frames.Take(2).Select(f => FrameRow.NameOf(f).Shown));
             Assert.EndsWith("Till.AddLine(amount As Integer, note As String)", FrameRow.WholeNameOf(debug.Frames[0]).Shown, StringComparison.Ordinal);
             string Row(string name) => debug.Tree.Rows.First(r => r.Name == name) is var row ? $"{row.NameShown}: {row.TypeLabel}{row.Shown}" : string.Empty;
             Assert.Equal(["Me: {Till}", "amount: {Integer} 3", "note: {String} Nothing", "known: {Boolean} False"], new[] { "this", "amount", "note", "known" }.Select(Row));
             PinnedValues pins = window.Debugger.Breakpoints.Pins;
-            pins.Pin(file, DebuggerTests.LineIn(file, "Dim take As Action"), "known");
-            pins.Pin(file, DebuggerTests.LineIn(file, "Return Not known"), "known");
+            pins.Pin(file, DebuggerRig.LineIn(file, "Dim take As Action"), "known");
+            pins.Pin(file, DebuggerRig.LineIn(file, "Return Not known"), "known");
             List<string> Pinned() => [.. window.EditorArea.Active!.PinnedValues.OrderBy(p => p.Line).Select(p => p.Text.English)];
             Ui.WaitFor(() => Pinned() is [var line, var holds] && line == InlineValues.Said("known", "False") && holds == InlineValues.Said("known", DebuggingWords.PinOutOfReach).English,
                 () => $"AddLine's known read in its frame and Holds', which no frame runs, in none, as Variables writes it, where the pins show {string.Join(" | ", Pinned())}");
@@ -79,7 +79,7 @@ public sealed class VisualBasicDebuggingTests
             DebugView view = window.DebugWindow;
             Ui.Click(view.TimelineViews[TimelineShows.Calls]);
             window.EditorArea.CodeEditor.GoTo(new TextPosition(stop, 8));
-            DebuggerTests.WaitDebugging(window, () => view.CallsList.Items.OfType<CallRow>().Count(r => r.Call is not null) == 1, "the one call of AddLine recorded by its first stop");
+            DebuggerRig.WaitDebugging(window, () => view.CallsList.Items.OfType<CallRow>().Count(r => r.Call is not null) == 1, "the one call of AddLine recorded by its first stop");
         }
         finally
         {
@@ -170,12 +170,12 @@ public sealed class VisualBasicDebuggingTests
             string[] stops = ["' stop in With", "' stop in the inner lambda", "' stop in the iterator", "' stop in the async method"];
             foreach (string stop in stops)
             {
-                window.Debugger.Breakpoints.Toggle(file, DebuggerTests.LineIn(file, stop));
+                window.Debugger.Breakpoints.Toggle(file, DebuggerRig.LineIn(file, stop));
             }
             Assert.Null(window.OpenFile(file));
-            window.EditorArea.CodeEditor.GoTo(new TextPosition(DebuggerTests.LineIn(file, "' kept in the lambda"), 42));
+            window.EditorArea.CodeEditor.GoTo(new TextPosition(DebuggerRig.LineIn(file, "' kept in the lambda"), 42));
             Assert.True(window.Perform(AppActions.ToggleSnapshotPoint), Ui.Said(window));
-            DebuggerTests.StartDebugging(window);
+            DebuggerRig.StartDebugging(window);
             Flow.Step("a method's captured parameter stands once, as its lambda left it, beside its Static local, with neither closure nor With's own local", () =>
             {
                 Stopped(window, file, stops[0], "raise");
@@ -221,15 +221,15 @@ public sealed class VisualBasicDebuggingTests
             {
                 DebugView view = window.DebugWindow;
                 Ui.Click(view.TimelineViews[TimelineShows.Calls]);
-                window.EditorArea.CodeEditor.GoTo(new TextPosition(DebuggerTests.LineIn(file, stops[1]), 0));
-                DebuggerTests.WaitDebugging(window, () => view.CallsList.Items.OfType<CallRow>().Any(r => r.Call is not null), "the calls recorded in Nest");
+                window.EditorArea.CodeEditor.GoTo(new TextPosition(DebuggerRig.LineIn(file, stops[1]), 0));
+                DebuggerRig.WaitDebugging(window, () => view.CallsList.Items.OfType<CallRow>().Any(r => r.Call is not null), "the calls recorded in Nest");
                 Assert.All(view.CallsList.Items.OfType<CallRow>().Where(r => r.Call is not null), r => Assert.DoesNotContain('$', r.Call!.Moment.Place.Name));
             });
             Flow.Step("no recorded moment has a frame or a value named by the compiler, a parameter by its own name", () =>
             {
                 DebugView view = window.DebugWindow;
                 Ui.Click(view.TimelineViews[TimelineShows.Moments]);
-                DebuggerTests.WaitDebugging(window, () => view.MomentsList.Items.OfType<TimelineRow>().Any(r => r.Moment is not null), "the moments recorded");
+                DebuggerRig.WaitDebugging(window, () => view.MomentsList.Items.OfType<TimelineRow>().Any(r => r.Moment is not null), "the moments recorded");
                 HashSet<string> named = [];
                 foreach (TimelineRow row in view.MomentsList.Items.OfType<TimelineRow>().Where(r => r.Moment is not null).ToArray())
                 {
@@ -265,8 +265,8 @@ public sealed class VisualBasicDebuggingTests
         Stopped(window, file, at, variable);
     }
 
-    private static void Stopped(MainWindow window, string file, string at, string variable) => DebuggerTests.WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused
-        && window.BottomPanel.Debug.Frames is [{ } top, ..] && top.Line == DebuggerTests.LineIn(file, at) + 1 && window.BottomPanel.Debug.Tree.Rows.Any(r => r.Name == variable), $"the stop at \"{at}\"");
+    private static void Stopped(MainWindow window, string file, string at, string variable) => DebuggerRig.WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused
+        && window.BottomPanel.Debug.Frames is [{ } top, ..] && top.Line == DebuggerRig.LineIn(file, at) + 1 && window.BottomPanel.Debug.Tree.Rows.Any(r => r.Name == variable), $"the stop at \"{at}\"");
 
     /// <summary>The frame's variables by name, each of a number or a string with its value.</summary>
     private static string[] Rows(MainWindow window) => [.. window.BottomPanel.Debug.Tree.Rows.Where(r => r.Depth == 0)

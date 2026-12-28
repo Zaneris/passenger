@@ -134,7 +134,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   (Windows report shard 1): "allocated 708 KB on its way into Go to File, against 563 KB among 2,000". **The test**,
   nothing of the folder's size: Windows tells twice of a file written in place, and each telling may start a git, some
   156 KB (20 of 45 files on the Windows VM, none of 45 moved in whole). The file is moved in whole (58baa2ee9, #3507).
-- `DebuggerTests`' `A_debug_session_ends_whole_however_it_ends_leaving_nothing_running`, the same run (Linux report
+- `DebuggerSessionTests`' `A_debug_session_ends_whole_however_it_ends_leaving_nothing_running`, the same run (Linux report
   shard 6) and 49009087803: "left programs' runtime files in the run's temporary folder". **A race in the IDE**: Linux
   shows no environment of a process for a moment as it execs, so 74 of 1,500 children on the Ubuntu VM were not followed
   from their start, and the debugger killed 848 ms after its own had its files taken by nobody (51812cedb, #3015).
@@ -143,7 +143,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   49568749716: "The process cannot access the file '….png' because it is being used by another process" (MAUIR0005,
   MAUIR0001). **A race in the IDE**: its question of what an app's heads need had MAUI's Resizetizer draw the app's
   images into obj beside the build that drew them (215b1d491, #3016).
-- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
+- `DebuggerBreakpointTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
   49016381573 and 49635237319 (macOS report shard 2): "The file '…/Tools/obj/Tools.csproj.nuget.g.props' already
   exists". **The test**: it restored its projects by their folder's /var spelling, a link to /private/var, one of them
   reached by its real path too. The folder is canonical since 18f9496b7 (#3017).
@@ -179,7 +179,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   the click handler's test failed on purpose CI's Mac died with the same stack in every round, before fce794da1 (CI
   51224082748, 51226659760) and after it (CI 51278749232). **Likely**: that the two first runs died of it, which kept no
   crash report, but in each of which the click handler's test had failed shortly before.
-- `DebuggerTests`' `Stop_and_the_windows_close_on_a_program_the_debugger_cannot_end_leave_no_failed_request_once_the_windows_loop_is_gone`,
+- `DebuggerSessionTests`' `Stop_and_the_windows_close_on_a_program_the_debugger_cannot_end_leave_no_failed_request_once_the_windows_loop_is_gone`,
   CI 51193032695 at 466e6dce2 (macOS report shard 2): exit code 139 too, no crash report kept. **Open**: no test of its
   process had failed before it, and 23 rounds of the class on CI's Mac lived. fce794da1, found on the way, mends a
   real fault only the tests' process could die of, held by a step of `RetainedRowsTests` (an editor whose window had
@@ -481,7 +481,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   48909155019 (Linux report), at a87705673: Go to Symbol's first "Twice" row's detail "Documented" where "Helper" was
   meant. **The test**: 9db35728e (#2963) gave the shared project a Documented.Twice beside Helper.Twice, two rows of
   equal rank whose order Linux put the other way; the documented one is named Doubled (af1944711).
-- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 20, CI
+- `DebuggerBreakpointTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 20, CI
   48909155019 (Linux gate shard 1, its report classes; Windows report), at a87705673: "At 1200 wide the Evaluate field
   says "Evaluate expression (Enter)" with the tip …". **The test**: b4be6e47d (#2954) held the field's whole words at the
   test's 1200 wide, where macOS's keys (⇧⌘↩) fit; a probe on the Ubuntu VM measured the room 297 and the words with
@@ -718,7 +718,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   after its await to the line after the loop; on the Mac that run always ended first, so the step stopped at the
   consumer's await at once. The end now stops on that await too, and PASSENGER_ENGINE_STEP_ALONE holds CI's order in the
   test (64a3c3b5a).
-- `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
+- `DebuggerBreakpointTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
   step 1, the Mac at a load above 20 (another agent's builds beside it): "The first stop's line said \"ran 231.6 ms since
   debugging began, held 244.1 ms by the debugger\" at line 4". **The test** took only a line ending at the run, where the
   IDE names the debugger's hold after it wherever the hold outlasted the run, as a loaded machine's may; it takes either
@@ -853,12 +853,12 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-04
 
-- `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
+- `DebuggerBreakpointTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
   step 1, the lead's Mac after CI 47411511400: "A list of the 300 px Debug window is 265 px wide, ending at 1161 where
   the window ends at 1160". **The IDE**: a PaneSplit's grid rounds each share to a whole pixel on its own, so the Debug
   window's frames and values over its Timeline (#2635's "*,1,*" split, 264 wide) laid out two halves of 131.5 at 132
   each and every pane a pixel past the window; a pane split now holds its panes within its bounds (30adb7218).
-- `DebuggerTests`' `A_value_set_or_evaluated_at_a_stop_is_the_one_the_program_goes_on_with`, step 10, CI 47411511400
+- `DebuggerValueTests`' `A_value_set_or_evaluated_at_a_stop_is_the_one_the_program_goes_on_with`, step 10, CI 47411511400
   (macOS report shard 2), at cc795b991: "CodeEditor is outside its window (1225.7, 151.5 in 1200, 800)". **The IDE**: a
   value pinned to a line came after what a stop says there, so line 4's "ran 83.2 ms since debugging began, held 113.3
   ms by the debugger", which names the hold only where it outlasted the run, pushed the pin past the editor's edge; with
@@ -951,11 +951,11 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 - `SelfDebuggingTests`, CI 47411511400 (Linux gate shard 1's report lane, Windows gate shard 1's report lane), at
   cc795b991: "Expected: ""Nothing is being debugged"" Actual: "Nothing is being debugged"". **The test**: the refusal it
   reads at the stop has been Words since 7e6591b6d, which the debugger shows by their ToString, unquoted (f9d9f75be).
-- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
+- `DebuggerBreakpointTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
   47411511400 (macOS report shard 2), at cc795b991: "The card's link … opened /private/var/…/Program.cs at line 4, where
   the frame names /var/…/Program.cs". **The test**: it compared the canonical path the window opens with its own path
   through TMPDIR's /var link; both are now canonical (f9d9f75be).
-- `DebuggerTests`' `Stepping_goes_where_it_is_asked_…` step 5 and `A_breakpoint_stops_at_its_statement_…` step 5, CI
+- `DebuggerStepTests`' `Stepping_goes_where_it_is_asked_…` step 5 and `A_breakpoint_stops_at_its_statement_…` step 5, CI
   47411511400 (macOS report shard 2), at cc795b991: "Waited 180 s for the card's first action to step back …" and
   "Waited 180 s for the Timeline's live stop …". **Passenger's build on the runner**: the macOS shards' build carried no
   recorder, cargo unfound (see the Debug relay's line), so nothing was recorded (0a79b9ffb).
@@ -1008,7 +1008,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-03
 
-- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, its step "a long
+- `DebuggerBreakpointTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, its step "a long
   recording's timeline reads what it shows and a step back costs what a short one's does", 2 of 7 runs on the lead's Mac
   at a load of 15 to 25 and 4 of 8 rounds on the Ubuntu VM under load: "A step back among 5,601 moments allocated 1135 KB
   on the window's thread, where one among a few allocated 855 KB". **The IDE**: what the Timeline reads at a stop (a
@@ -1458,7 +1458,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   orchestrator ends the starter's services as their AppHost goes, after that test's own check, leaving their sockets for
   the next test's: #2095's batch 6 takes the runtime files DCP leaves (#2092).
 - `UnitTestsDebuggingTests`' `Debug_tests_stops_at_a_breakpoint_…` and `Stop_unit_tests_ends_a_debugged_run_…`, CI
-  44968934038 to 44995132904 (macOS and Linux), `DebuggerTests`'
+  44968934038 to 44995132904 (macOS and Linux), `DebuggerSessionTests`'
   `Debugged_in_the_terminal_a_program_stops_on_Mains_first_line_…`, CI 44968934038, 44970786971 and 44984656678 (macOS
   gate, Linux report), and `HotReloadTests`' `An_edit_applied_while_paused_runs_from_the_next_call_…`, CI 44989932645
   (macOS report shard 2): "left programs' runtime files … dotnet-diagnostic-…-socket". **The IDE**: Stop of a program
@@ -1487,7 +1487,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   **The IDE**: a terminal kills its shell as it closes, and PowerShell, a .NET program, killed takes none of its runtime
   files away. The terminal now takes them as it ends its shell (f89230392, #2103); neither the Mac nor the Linux VM has
   PowerShell, so the case is left to CI.
-- `DebuggerTests`' `A_debugger_killed_while_its_program_is_paused_takes_the_program_with_it`, CI 44989932645 and
+- `DebuggerSessionTests`' `A_debugger_killed_while_its_program_is_paused_takes_the_program_with_it`, CI 44989932645 and
   44995132904 (Linux report shard 2, macOS report shard 3): "left programs' runtime files … dotnet-diagnostic-…-socket,
   clr-debug-pipe-…-in, -out". **A race in the IDE**: the files were the debug adapter's, which the test kills a moment
   after the program stops, as a crash would; Lifeline followed a child group's runtime files only as it looked through
@@ -2370,7 +2370,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-11-11
 
-- `DebuggerTests`' `Run_to_cursor_stops_at_a_line_holding_a_false_condition_or_a_tracepoint_each_as_it_was_after`, the
+- `DebuggerBreakpointTests`' `Run_to_cursor_stops_at_a_line_holding_a_false_condition_or_a_tracepoint_each_as_it_was_after`, the
   Ubuntu VM in two agents' runs: `i` and `total` were null where 1 and 0 were expected. **A test waited wrong**: it read
   Variables as soon as the session counted the stop, before the stop's locals were listed; it waits for them at both
   stops (60236921b).
@@ -2691,7 +2691,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-11-07
 
-- `DebuggerTests`' `A_watch_waiting_on_a_lock_another_thread_holds_runs_again_…`, CI's Linux runner at 4004896c7 (run
+- `DebuggerValueTests`' `A_watch_waiting_on_a_lock_another_thread_holds_runs_again_…`, CI's Linux runner at 4004896c7 (run
   42400907211): "Locked.LetGo never showed true as a watch". **A race in the test's program**: it set `LetGo` after
   leaving the lock, and the watch's end, the lock taken, can stop it before that line; it is set inside the lock now
   (dc8b33690, #1366).
