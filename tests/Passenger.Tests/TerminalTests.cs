@@ -647,6 +647,20 @@ public sealed class TerminalTests
             Ui.Press(window, "ESCAPE");
             Ui.WaitFor(() => !find.IsVisible && view.IsFocused, "the Terminal's Find to close, the keys back in the Terminal");
 
+            // #3803: Paste from History there types what is chosen into the shell, the file shown left as it is.
+            Ui.Await(view.CopyAsync(), "n.o copied");
+            Assert.Null(window.Actions.Run(AppActions.PasteFromHistory)?.Shown);
+            Ui.WaitFor(() => window.Popup is Passenger.App.Vcs.ChoicePopup, "Paste from History's list over the Terminal");
+            Ui.Press(window, "ENTER");
+            WaitForScreen(window, shell, s => s.Lines[s.CursorRow].Text().EndsWith("n.o", StringComparison.Ordinal), "n.o typed at the shell's prompt");
+            Assert.Equal(wrapped + "\n", window.EditorArea.Active!.Text.Snapshot.ToString());
+            Ui.WaitFor(() => view.IsFocused, "the keys back in the Terminal");
+            foreach (string back in (string[])["BACK", "BACK", "BACK"])
+            {
+                Ui.Press(window, back);
+            }
+            WaitForScreen(window, shell, s => !s.Lines[s.CursorRow].Text().EndsWith("n.o", StringComparison.Ordinal), "n.o taken back");
+
             // #2806: Replace greys in the Terminal, whose text its programs write, opening nothing; off the Mac its Ctrl+H is the shell's.
             Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, view, pressed: OperatingSystem.IsMacOS(), "Edit", "Find");
             Assert.False(find.IsVisible || window.EditorArea.FindBar.IsVisible, "Replace asked in the Terminal opened a find bar");

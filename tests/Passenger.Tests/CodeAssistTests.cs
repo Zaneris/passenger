@@ -1627,6 +1627,29 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal("    /* Read */ int Read();\n", window.Copied[0].Text);
         Ui.Press(window, Ui.Command("Z"));
         Assert.Equal(before, editor.Document.Snapshot.ToString());
+
+        // #3803: asked for in a field, what is chosen goes there, never into the code; on a list's row, which takes none, it greys.
+        Ui.Press(window, Ui.Shortcut(AppActions.IncrementalSearch));
+        TextBox query = window.EditorArea.FindBar.FindControl<TextBox>("Query")!;
+        Ui.WaitFor(() => query.IsKeyboardFocusWithin, "the find bar's field to have the keys");
+        window.KeyTextInput("a");
+        Ui.Press(window, Ui.Shortcut(AppActions.PasteFromHistory));
+        Ui.Landed(() => window.Popup is Passenger.App.Vcs.ChoicePopup, "Paste from History's list over the find bar");
+        string first = window.Copied[0].Text.Trim();
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Assert.True(editor.Document.Snapshot.ToString() == before, $"Paste from History asked for in the find bar's field wrote the code:\n{editor.Document.Snapshot}");
+        Assert.True(query.Text!.StartsWith('a') && query.Text.Contains(first, StringComparison.Ordinal), $"Paste from History left '{query.Text}' in the field it was asked for in, without '{first}'");
+        Ui.Press(window, "ESCAPE");
+        Ui.ClickRow(window, window.ExplorerView.Tree.Rows[0]);
+        Assert.True(window.Actions.WhyNot(AppActions.PasteFromHistory, window.Actions.Context()) is not null, "Paste from History is offered on a row of the Explorer, where it would write the code");
+        editor.Focus();
+
+        // What a tool window's row copies is in the history too.
+        string row = window.ExplorerView.Selected!.Path!;
+        Ui.Await(ClipboardText.CopyAsync(window.ExplorerView, row), "a row's path copied");
+        Ui.Settle();
+        Assert.True(window.Copied[0].Text == row, $"Copied from a tool window's row, {row} is not in Paste from History, which starts [{window.Copied[0].Text}]");
     }
 
     /// <summary>Copy Reference on Dial's Read puts Dial.Read on the clipboard, as C# names it whole, and on an extension method

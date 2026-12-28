@@ -10,6 +10,9 @@ namespace Passenger.Editor;
 /// clipboard reached any other way.</summary>
 public static class ClipboardText
 {
+    /// <summary>A text was put on the clipboard, by which control.</summary>
+    public static event Action<Visual, string>? Copied;
+
     /// <summary>Puts <paramref name="text"/> on the clipboard of the window <paramref name="from"/> is shown in; whether it
     /// had one to put it on.</summary>
     public static async Task<bool> CopyAsync(Visual from, string text)
@@ -19,6 +22,7 @@ public static class ClipboardText
             return false;
         }
         await clipboard.SetTextAsync(text);
+        Copied?.Invoke(from, text);
         return true;
     }
 

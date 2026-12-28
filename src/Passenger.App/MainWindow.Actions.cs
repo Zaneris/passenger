@@ -389,7 +389,7 @@ public partial class MainWindow
             words: ["Type of Expression"]);
         Add(A.CollapseSelection, ActionTitles.CollapseSelection, ActionGroups.Editor, _ => CollapseSelection(), Refusals.NeedsFile, words: ["Fold Selection", "Folding"]);
         Add(A.CollapseBlock, ActionTitles.CollapseBlock, ActionGroups.Editor, _ => CollapseBlock(), Refusals.NeedsFile, words: ["Fold Block", "Folding"]);
-        Add(A.PasteFromHistory, ActionTitles.PasteFromHistory, ActionGroups.Editor, _ => IdeErrors.Observe(ShowPasteHistoryAsync()), c => Refusals.NeedsFile(c) ?? c.ReadOnlyWhy,
+        Add(A.PasteFromHistory, ActionTitles.PasteFromHistory, ActionGroups.Editor, c => IdeErrors.Observe(ShowPasteHistoryAsync(c)), c => HistoryPaste(c).WhyNot,
             words: ["Clipboard History", "Paste Multiple"]);
         Add(A.CopyReference, ActionTitles.CopyReference, ActionGroups.Editor, _ => IdeErrors.Observe(CopyReferenceAsync()), Refusals.NeedsFile,
             words: ["Copy Qualified Name", "Copy Fully Qualified Name"]);
