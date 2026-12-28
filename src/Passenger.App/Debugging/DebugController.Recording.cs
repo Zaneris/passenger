@@ -579,9 +579,13 @@ public sealed partial class DebugController
     private Words? WhyNotRunToInTime(string path, int line) =>
         ReadAtStop is { } read && RunsTo(read, path, line) is null ? Refusals.NoMomentAhead((line + 1).ToString(CultureInfo.InvariantCulture)) : null;
 
+    /// <summary>Run to a line (from zero, the editor's) from the recorded moment shown, as Run to Cursor goes, once the steps
+    /// before it have shown where they went; refused, says why.</summary>
+    public Task<Words?> RunToInTimeAsync(string path, int line) => InTurnAsync(() => RanToInTimeAsync(path, line));
+
     /// <summary>Run to Cursor from a recorded moment shown, in its turn: the next moment ahead in the recording at the caret's
     /// line, running nothing, or the live stop where it stands there; refused, says why.</summary>
-    private async Task<Words?> RunToInTimeAsync(string path, int line)
+    private async Task<Words?> RanToInTimeAsync(string path, int line)
     {
         UiThread.Check();
         if (WhyNotStepForward() is { } why)

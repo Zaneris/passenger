@@ -3637,11 +3637,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.DebugContinue, Title = "Resume", Destructive = false), Description(
         "Resumes the program; with path and line, runs to that line as Run to Cursor " +
         "does, stopping sooner at a breakpoint. A debugged test run that ends answers its tally and failures too (tests).")]
-    public Task<DebugSnapshot> DebugContinue(int waitSeconds = 30, string? session = null, string? path = null, int? line = null, CancellationToken cancel = default) =>
+    public async Task<object> DebugContinue(int waitSeconds = 30, string? session = null, string? path = null, int? line = null, CancellationToken cancel = default) =>
         (path, line) switch
         {
-            (null, null) => Resume(s => s.ContinueAsync(), waitSeconds, session, cancel),
-            ({ } file, int to) => Resume(debugged => debugged.RunToWhyNot(Named(file)) is { } why ? throw new ModelContextProtocol.McpException(why.English) : debugged.RunToCursorAsync(Named(file), to - 1),
+            (null, null) => await Resume(s => s.ContinueAsync(), waitSeconds, session, cancel),
+            // From a recorded moment the window shows, through the recording, as Run to Cursor goes.
+            ({ } file, int to) when await ShowsMomentAsync(session, cancel) => await Recalled(debugger => debugger.RunToInTimeAsync(Named(file), to - 1), session, cancel),
+            ({ } file, int to) => await Resume(debugged => debugged.RunToWhyNot(Named(file)) is { } why ? throw new ModelContextProtocol.McpException(why.English) : debugged.RunToCursorAsync(Named(file), to - 1),
                 waitSeconds, session, cancel),
             _ => throw new ModelContextProtocol.McpException("Run to a line takes both path and line"),
         };
@@ -3660,9 +3662,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         (bool inTime, MomentStep step) = StepOf(kind);
         // From a recorded moment the window shows, a step goes on through the recording, as the Step actions do.
-        if (inTime || await OnUi(cancel, async () => await Paused(session, choose: true) is not null && Session.Debug.MomentShown is not null))
+        if (inTime || await ShowsMomentAsync(session, cancel))
         {
-            return await Recalled(step, session, cancel);
+            return await Recalled(debugger => debugger.StepInTimeAsync(step), session, cancel);
         }
         return await Resume(step switch
         {
@@ -3684,13 +3686,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         _ => throw new ArgumentException($"A step is over, into, out, back or forward, not '{kind}'"),
     };
 
-    /// <summary>Where a step through the recording goes from what the window shows, as the steps through the recording show
-    /// it; past the newest, the live stop.</summary>
-    private Task<object> Recalled(MomentStep step, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
+    /// <summary>Whether the window shows a recorded moment of the paused program meant, its tab chosen.</summary>
+    private Task<bool> ShowsMomentAsync(string? session, CancellationToken cancel) =>
+        OnUi(cancel, async () => await Paused(session, choose: true) is not null && Session.Debug.MomentShown is not null);
+
+    /// <summary>Where <paramref name="go"/> goes through the recording from what the window shows, as the steps through the
+    /// recording show it; past the newest, the live stop.</summary>
+    private Task<object> Recalled(Func<DebugController, Task<Words?>> go, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: true);
         DebugController debugger = Session.Debug;
-        if (await debugger.StepInTimeAsync(step) is { } why)
+        if (await go(debugger) is { } why)
         {
             throw new InvalidOperationException(why.English);
         }

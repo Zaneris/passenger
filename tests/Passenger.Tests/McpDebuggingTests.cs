@@ -340,6 +340,16 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             CallToolResult unread = await Result(client, McpTools.DebugEvaluate, asked);
             Assert.True(unread.IsError == true, $"debug_evaluate of {what} with a recorded moment shown answered {Text(unread)}, where the moment holds none and nothing reaches the program");
         }
+        // To a line from a moment shown, through the recording as Run to Cursor goes: the live stop stands there, nothing run.
+        JsonElement ran = await Call(client, McpTools.DebugContinue, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        while (ran.TryGetProperty("moment", out _))
+        {
+            ran = await Call(client, McpTools.DebugContinue, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        }
+        Assert.True(ran.GetProperty("location").GetString() == "Program.cs:4:5" && (Local(ran, "i"), Local(ran, "total")) == ("2", "2"),
+            $"debug_continue to Program.cs:4 from a recorded moment answered {ran}, where it goes through the recording to the live stop, i and total still 2");
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "back" });
+        back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "into" });
         JsonElement live = await Call(client, McpTools.DebugState);
         Assert.True(live.GetProperty("location").GetString() == "Program.cs:4:5" && live.TryGetProperty("past", out JsonElement past)
             && past.GetString()?.Contains($"recorded moment {back.GetProperty("moment").GetInt32()} ", StringComparison.Ordinal) == true,

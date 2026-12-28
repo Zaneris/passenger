@@ -2905,7 +2905,7 @@ public sealed partial class DebugController : IDisposable
     /// through the recording, running nothing.</summary>
     private Task RunToCursorAsync(ActionContext context, bool force) => LiveOrPastAsync(
         () => ResumeAsync((session, _) => session.RunToCursorAsync(context.File!.Path, context.Caret.Line, force), DebuggingWords.RunToCursorVerb),
-        () => RunToInTimeAsync(context.File!.Path, context.Caret.Line));
+        () => RanToInTimeAsync(context.File!.Path, context.Caret.Line));
 
     /// <summary>Set Next Statement: a paused thread (<paramref name="on"/>, the one stopped where none is given) goes on from a line
     /// (from zero) of the method it is in, skipping or repeating what lies between; null when it went, else why not.</summary>
