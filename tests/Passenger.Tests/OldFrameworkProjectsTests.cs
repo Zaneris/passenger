@@ -198,7 +198,11 @@ public sealed class OldFrameworkProjectsTests
         Tests("Second", string.Format(CultureInfo.InvariantCulture, nunit, "Second"), [("NUnit", second), ("NUnitTestAdapter", TestPackages.NUnitTwoAdapter)],
             Library("NUnit", second, string.Empty, "nunit.framework"));
         Tests("Third", string.Format(CultureInfo.InvariantCulture, nunit, "Third"), [("NUnit", third), ("NUnit3TestAdapter", TestPackages.NUnitThreeAdapter)], Library("NUnit", third, "net45\\", "nunit.framework"));
-        string[] projects = ["Units", "Alone", "Facts", "Methods", "Early", "Second", "Third"];
+        TestFolders.Write(folder, "Lib/Lib.csproj", Project("Lib", "Library", ["System"], "<Compile Include=\"Calc.cs\" />"));
+        TestFolders.Write(folder, "Lib/Calc.cs", "public static class Calc\n{\n    public static int Add(int a, int b)\n    {\n        return a + b;\n    }\n\n    public static int Never()\n    {\n        return 1;\n    }\n}\n");
+        Tests("Covers", string.Format(CultureInfo.InvariantCulture, nunit, "Covers").Replace("1 + 1", "Calc.Add(1, 1)", StringComparison.Ordinal), [("NUnit", four), ("NUnit3TestAdapter", adapter)],
+            Library("NUnit", four, "net462\\", "nunit.framework"), "<ProjectReference Include=\"..\\Lib\\Lib.csproj\" />");
+        string[] projects = ["Units", "Alone", "Facts", "Methods", "Early", "Second", "Third", "Covers"];
         TestFolders.Write(folder, "Tests.sln", "\nMicrosoft Visual Studio Solution File, Format Version 12.00\n"
             + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{{0E7A1D55-1111-4222-8333-44445555671{i}}}\"\nEndProject\n"))
             + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|Any CPU = Debug|Any CPU\n\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"
@@ -217,6 +221,12 @@ public sealed class OldFrameworkProjectsTests
             Assert.All(window.Tests.Tree.Methods.Where(m => m.Name != "AloneAdds"), m => Assert.True(m.State == TestState.Passed, $"{m.Name} is {m.State}: {m.Details}\n{said?.English}\n{Ui.Said(window)}"));
             Words lacking = TestingWords.NoRunnerListed(project: "Alone", framework: $"NUnit {four}", list: "packages.config", adapter: "NUnit3TestAdapter");
             Assert.Contains(lacking.English, window.Tests.Summary?.English ?? said?.English ?? string.Empty, StringComparison.Ordinal);
+
+            // Coverage is measured in .NET Framework's test host as in .NET's, line by line.
+            Assert.Null(Ui.Await(window.Tests.RunMatchingAsync(window.Folder!, n => n.Name == "CoversAdds", _ => lacking, cover: true), "the covered run", TimeSpan.FromMinutes(6)));
+            KeyValuePair<string, IReadOnlyList<CoveredLine>> measured = Assert.Single(window.Tests.Coverage!.Files);
+            Assert.Equal("Calc.cs", Path.GetFileName(measured.Key));
+            Assert.Equal([(5, 1), (10, 0)], measured.Value.Where(l => l.Line is 5 or 10).Select(l => (l.Line, l.Hits)));
         }
         finally
         {
