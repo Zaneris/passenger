@@ -673,7 +673,7 @@ public sealed partial class DebugController
     /// <summary>A step from the stop: from a recorded moment shown, through the recording, Step Over as Step Forward, Step
     /// Into into the call made at the line shown, Step Out to the line that called the method shown (the live stop for one
     /// running still); else the program's own.</summary>
-    private Task StepAsync(MomentStep step, Func<DebugSession, Task> live, Words verb) => LiveOrPastAsync(() => ResumeAsync(live, verb), () => SteppedInTimeAsync(step));
+    private Task StepAsync(MomentStep step, Func<DebugSession, int?, Task> live, Words verb) => LiveOrPastAsync(() => ResumeAsync(live, verb), () => SteppedInTimeAsync(step));
 
     /// <summary>An action whose meaning a recorded moment shown changes, its meaning taken once the steps through the recording
     /// asked before it have shown where they went, so a key pressed as one goes on means what it would after it: from the

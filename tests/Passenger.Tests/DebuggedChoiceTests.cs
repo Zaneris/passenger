@@ -14,7 +14,8 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>What is shown and what is acted on is what the person chose at a stop: with a recorded moment shown, every value
-/// is that moment's or said not to be recorded, and nothing reaches the program. The steps share one program (<see cref="Turning"/>). Debugged, so run alone.</summary>
+/// is that moment's or said not to be recorded, and nothing reaches the program; with another thread chosen, a step and Set
+/// Next Statement move that thread. The steps share one program (<see cref="Turning"/>). Debugged, so run alone.</summary>
 [Collection(ProcessAlone.Name)]
 public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : IClassFixture<DebuggedChoiceTests.Turning>
 {
@@ -28,6 +29,8 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
         {
             Flow.Step("over a recorded moment a hover Quick Evaluate and pins read the moment and change nothing in the program",
                 () => Over_a_recorded_moment_a_hover_quick_evaluate_and_pins_read_the_moment_and_change_nothing(window));
+            Flow.Step("a step and Set Next Statement move the thread chosen in the Debug window",
+                () => A_step_and_set_next_statement_move_the_thread_chosen(window));
         }
         finally
         {
@@ -94,6 +97,44 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
             $"The live stop's pair opens into {string.Join(", ", view.Tree.Rows.Where(r => r.Parent == live).Select(r => $"{r.Name} = {r.Value}"))}, where its A is 7");
         pins.Clear();
         End(window);
+    }
+
+    /// <summary>Stopped on the main thread, Set Next Statement moves the thread that spins once it is chosen, and a step the
+    /// worker once that is, which was asleep: the stop is then that thread's, shown and marked as its own.</summary>
+    private void A_step_and_set_next_statement_move_the_thread_chosen(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        DebugModel view = window.BottomPanel.Debug;
+        DebugSession session = StopAt(window, "Console.WriteLine(first + second);");
+        int main = session.StoppedThread!.Value;
+
+        int spinner = Choose(window, "Spinner", "Turns.Spin");
+        Ui.WaitFor(() => editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line >= Line(editor, "long spins = 0;") && m.Line <= Line(editor, "spins++;") + 1),
+            () => $"the execution point marked where the chosen thread goes on, not at {string.Join(", ", editor.LineMarks.Select(m => $"{m.Kind} {m.Line + 1}"))}");
+        editor.GoTo(new TextPosition(Line(editor, "long spins = 0;"), 0));
+        Ui.Run(window, AppActions.SetNextStatement);
+        Ui.WaitFor(() => session.StoppedThread == spinner && view.SelectedFrame?.Line == Line(editor, "long spins = 0;") + 1,
+            () => $"the spinning thread moved to its first line, where thread {session.StoppedThread} is at line {view.SelectedFrame?.Line} ({Ui.Said(window)})");
+
+        int worker = Choose(window, "Worker", "Turns.Work");
+        Assert.True(window.Perform(AppActions.StepOver), $"Step Over did not run: {Ui.Said(window)}");
+        Ui.WaitFor(() => session.State == DebugState.Paused && window.Debugger.HasRead(session) && session.StopReason == StopReasons.Step, () => $"the step's stop ({Ui.Said(window)})");
+        Assert.True(session.StoppedThread == worker && view.SelectedFrame?.Name.Contains("Work", StringComparison.Ordinal) == true,
+            $"A step with the worker {worker} chosen stopped thread {session.StoppedThread} in {view.SelectedFrame?.Name}, where the main thread is {main}");
+        End(window);
+    }
+
+    /// <summary>Chooses a thread by its name in the Debug window, its frames shown, the method it runs among them; its id.</summary>
+    private static int Choose(MainWindow window, string name, string method)
+    {
+        window.ShowToolWindow(ToolWindowIds.Debug);
+        Ui.Settle();
+        DebugModel view = window.BottomPanel.Debug;
+        ComboBox threads = window.DebugWindow.GetVisualDescendants().OfType<ComboBox>().First(c => ReferenceEquals(c.ItemsSource, view.Threads));
+        DapThread chosen = view.Threads.Single(t => t.Name == name);
+        threads.SelectedItem = chosen;
+        Ui.WaitFor(() => view.Frames.Any(f => f.Name.Contains(method, StringComparison.Ordinal)), $"{name}'s frames");
+        return chosen.Id;
     }
 
     /// <summary>The program debugged to a breakpoint on a line, its stop read.</summary>

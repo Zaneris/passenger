@@ -1821,6 +1821,10 @@ The databases its files name</value>
     <value>This is the live stop: the steps back go to the moments recorded before it</value>
     <comment>Step Forward at the live stop.</comment>
   </data>
+  <data name="StepsStoppedThreadAlone" xml:space="preserve">
+    <value>This program's debugger steps only the thread it stopped on: choose that thread to step</value>
+    <comment>A step asked with another thread chosen in the Debug window than the one stopped, of a program debugged by Godot's GDScript debugger, which steps no other.</comment>
+  </data>
   <data name="NextStatementAtLiveStop" xml:space="preserve">
     <value>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</value>
     <comment>Set Next Statement asked while a recorded moment of step back debugging is shown in place of the live stop.</comment>

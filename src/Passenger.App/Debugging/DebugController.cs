@@ -52,6 +52,20 @@ public sealed partial class DebugController : IDisposable
     /// the program runs, so nothing asks of a frame the debugger has let go.</summary>
     private DapStackFrame? frame;
 
+    /// <summary>The thread whose frames the live stop shows, the one stopped or one the person chose, and those frames; null until
+    /// they are listed.</summary>
+    private (int Id, IReadOnlyList<LiveFrame> Frames)? threadShown;
+
+    /// <summary>The thread a step and Set Next Statement move: the one chosen in the Debug window at the live stop shown, else the
+    /// one stopped, as over a past stop, from which the program goes on where it stopped.</summary>
+    public int? ThreadChosen => ShownPast is null && threadShown is { } chosenThread ? chosenThread.Id : Session?.StoppedThread;
+
+    /// <summary>The frames of <see cref="ThreadChosen"/>, once they are read.</summary>
+    private IReadOnlyList<LiveFrame>? FramesChosen => ShownPast is null && threadShown is { } chosenThread ? chosenThread.Frames : Stop?.Frames;
+
+    /// <summary>The thread the last step or resume was asked on, shown again where the debugger refused it.</summary>
+    private int? askedOn;
+
     /// <summary>The exception the program stopped on, as the debugger read it, as the status bar says it and as plain text,
     /// and the frame it was thrown in, at whose line it is shown.</summary>
     private (ExceptionInfoResponse Info, Words Said, string Text, int FrameId)? stopException;
@@ -1079,7 +1093,7 @@ public sealed partial class DebugController : IDisposable
         {
             try
             {
-                await ChooseThread(thread);
+                await ChooseThread(ThreadChosen ?? thread);
             }
             catch (DapException error)
             {
@@ -2185,6 +2199,7 @@ public sealed partial class DebugController : IDisposable
         view.TelemetryChanged();
         NextShown();
         frame = null;
+        threadShown = null;
         Stop = null;
         showing = null;
         executionPoint = null;
@@ -2480,15 +2495,15 @@ public sealed partial class DebugController : IDisposable
                 _ => null,
             }, new("Run", 1, 1));
         // From a recorded moment shown, each step goes through the recording, Step Over as Step Forward, to the live stop past the newest.
-        AddStep(AppActions.StepOver, ActionTitles.StepOver, MomentStep.Forward, session => session.StepOverAsync(), DebuggingWords.StepOverVerb, 2, force: false);
-        AddStep(AppActions.StepInto, ActionTitles.StepInto, MomentStep.Into, session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb, 3, force: false);
+        AddStep(AppActions.StepOver, ActionTitles.StepOver, MomentStep.Forward, (session, on) => session.StepOverAsync(on: on), DebuggingWords.StepOverVerb, 2, force: false);
+        AddStep(AppActions.StepInto, ActionTitles.StepInto, MomentStep.Into, (session, on) => session.StepIntoAsync(on: on), DebuggingWords.StepIntoVerb, 3, force: false);
         // From a recorded moment shown, the calls recorded at its line, offered as the program's own are.
         Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.LiveOrPastAsync(d.SmartStepIntoAsync, d.SmartStepInTimeAsync)),
             (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? null : d.WhyNotSmartStepInTime()), new("Run", 1, 4));
-        AddStep(AppActions.StepOut, ActionTitles.StepOut, MomentStep.Out, session => session.StepOutAsync(), DebuggingWords.StepOutVerb, 5, force: false);
+        AddStep(AppActions.StepOut, ActionTitles.StepOut, MomentStep.Out, (session, on) => session.StepOutAsync(on), DebuggingWords.StepOutVerb, 5, force: false);
         // From a recorded moment shown, to the caret line's next moment ahead in the recording, running nothing.
         AddRunTo(AppActions.RunToCursor, ActionTitles.RunToCursor, 13, force: false);
-        Add(AppActions.SetNextStatement, ActionTitles.SetNextStatement, (d, c) => IdeErrors.Observe(d.SetNextStatementAsync(d.Session!, c.File!.Path, c.Caret.Line)),
+        Add(AppActions.SetNextStatement, ActionTitles.SetNextStatement, (d, c) => IdeErrors.Observe(d.SetNextStatementAsync(d.Session!, c.File!.Path, c.Caret.Line, d.ThreadChosen)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.WhyNotNextStatement(d.Session!), new("Run", 1, 14));
         // From a recorded moment shown, the live stop shown again, where the program goes on from.
         Add(AppActions.ShowExecutionPoint, ActionTitles.ShowExecutionPoint, (d, _) =>
@@ -2517,8 +2532,8 @@ public sealed partial class DebugController : IDisposable
             Menus = [new("Run", 1, 18)],
         });
         // Past Just My Code and every breakpoint on the way, where the session's debugger forces steps.
-        AddStep(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Forward, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24, force: true);
-        AddStep(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25, force: true);
+        AddStep(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Forward, (session, on) => session.StepOverAsync(force: true, on), DebuggingWords.StepOverVerb, 24, force: true);
+        AddStep(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, (session, on) => session.StepIntoAsync(force: true, on), DebuggingWords.StepIntoVerb, 25, force: true);
         AddRunTo(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, 26, force: true);
         // One step back and one forward on the shown method's own lines, as the Debug window's toolbar has them.
         Add(AppActions.StepBack, ActionTitles.StepBack, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Back))), (d, _) => d.WhyNotStepBack(), new("Run", 1, 7));
@@ -2549,7 +2564,7 @@ public sealed partial class DebugController : IDisposable
             actions.Add(new IdeAction(id, title, ActionGroups.Debug, c => run(current(), c)) { WhyNot = c => whyNot(current(), c), Menus = menu is null ? [] : [menu] });
 
         // A step and its forced kin, one way: a forced one refused, live, where the session's debugger forces none.
-        void AddStep(string id, Words title, MomentStep step, Func<DebugSession, Task> live, Words verb, int place, bool force) =>
+        void AddStep(string id, Words title, MomentStep step, Func<DebugSession, int?, Task> live, Words verb, int place, bool force) =>
             Add(id, title, (d, _) => IdeErrors.Observe(d.StepAsync(step, live, verb)),
                 (d, _) => d.WhyNotStep() ?? (force && d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, place));
 
@@ -2688,9 +2703,10 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Why a step cannot go now: nothing is being debugged, or the program runs.</summary>
     private Words? NotPaused() => view.NotPaused();
 
-    /// <summary>Why no step goes on from the stop now: the program is not paused, or its debugger steps on from no stop of the
-    /// kind it is at (a Godot script error's).</summary>
-    private Words? NotSteppable() => NotPaused() ?? Session!.NoSteps;
+    /// <summary>Why no step goes on from the stop now: the program is not paused, its debugger steps on from no stop of the
+    /// kind it is at (a Godot script error's), or it steps the thread stopped alone and another is chosen.</summary>
+    private Words? NotSteppable() => NotPaused() ?? Session!.NoSteps
+        ?? (Session.Engine != DebugEngine.Managed && ThreadChosen != Session.StoppedThread ? Refusals.StepsStoppedThreadAlone : null);
 
     /// <summary>Why the chosen session takes no action now: nothing is being debugged, or the tab chosen is one that ended.</summary>
     private Words? NotLive() => view.NotLive();
@@ -2732,7 +2748,7 @@ public sealed partial class DebugController : IDisposable
     {
         bool persons = !asker.ByAgent && !AgentAsks.Inputting;
         DebugSession? going = Session;
-        await ResumeAsync(session => session.ContinueAsync(), DebuggingWords.ResumeVerb);
+        await ResumeAsync((session, _) => session.ContinueAsync(), DebuggingWords.ResumeVerb);
         if (persons && going is { State: DebugState.Running } && !going.AgentDrives)
         {
             Resumed?.Invoke(this, going);
@@ -2742,10 +2758,12 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Sets the paused program going as an action asks, shown running at once, from its stop whatever past stop is
     /// shown (which it says); one the debugger refuses shows the stop again, and the reason in the status bar. Edits made
     /// while it was paused are applied first: one that needs a restart restarts it (or asks, as Settings says); one that
-    /// does not compile is left, and the program goes on in the code it has, never stranded.</summary>
-    private async Task ResumeAsync(Func<DebugSession, Task> resume, Words action)
+    /// does not compile is left, and the program goes on in the code it has, never stranded. <paramref name="resume"/> is
+    /// given the thread chosen as it was asked (<see cref="ThreadChosen"/>), which a step moves.</summary>
+    private async Task ResumeAsync(Func<DebugSession, int?, Task> resume, Words action)
     {
         SayGoingOnFromLive();
+        int? on = askedOn = ThreadChosen;
         asked = (action.English, System.Diagnostics.Stopwatch.GetTimestamp());
         if (Session is not { } session || !await ApplyBeforeResumingAsync(session))
         {
@@ -2753,7 +2771,7 @@ public sealed partial class DebugController : IDisposable
         }
         try
         {
-            await resume(session);
+            await resume(session, on);
         }
         catch (DapException error) when (session == Session && session.State != DebugState.Ended)
         {
@@ -2765,17 +2783,17 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    /// <summary>Smart Step Into: the calls of the line the program is paused at, in the order they run, offered in
+    /// <summary>Smart Step Into: the calls of the line the chosen thread is paused at, in the order they run, offered in
     /// its editor (each filled, the chosen one boxed, in the colour scheme's colours) to step straight into: the arrow keys
     /// or Tab move the choice, Enter or a click takes it, Escape leaves it. One call is stepped into at once; with none, it
     /// is Step Into, as on a .feature file's step, whose one call is its step definition.</summary>
     private async Task SmartStepIntoAsync()
     {
         UiThread.Check();
-        if (Session is not { State: DebugState.Paused } session || Stop is not { Frames: [var top, ..] } || top.Source?.Path is not { } source
+        if (Session is not { State: DebugState.Paused } session || FramesChosen is not [var top, ..] || top.Source?.Path is not { } source
             || Bdd.FeatureChecks.IsFeature(source))
         {
-            await ResumeAsync(session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb);
+            await ResumeAsync((session, on) => session.StepIntoAsync(on: on), DebuggingWords.StepIntoVerb);
             return;
         }
         int stop = shown;
@@ -2800,7 +2818,7 @@ public sealed partial class DebugController : IDisposable
         if (placed.Count <= 1)
         {
             // Nothing to choose between: the one call there is, else Step Into.
-            await ResumeAsync(session => placed.Count == 1 ? session.StepIntoTargetAsync(placed[0].Target.Id) : session.StepIntoAsync(), DebuggingWords.StepIntoVerb);
+            await ResumeAsync((session, on) => placed.Count == 1 ? session.StepIntoTargetAsync(placed[0].Target.Id, on) : session.StepIntoAsync(on: on), DebuggingWords.StepIntoVerb);
             return;
         }
         editor.Focus();
@@ -2808,7 +2826,7 @@ public sealed partial class DebugController : IDisposable
         {
             if (chosen is int index && Session == session && session.State == DebugState.Paused && stop == shown)
             {
-                IdeErrors.Observe(ResumeAsync(paused => paused.StepIntoTargetAsync(placed[index].Target.Id), DebuggingWords.SmartStepIntoVerb));
+                IdeErrors.Observe(ResumeAsync((paused, on) => paused.StepIntoTargetAsync(placed[index].Target.Id, on), DebuggingWords.SmartStepIntoVerb));
             }
         });
         // The editor's keys of a choice (CodeEditor.Choices), as the keymap in force gives them, or their names where it gives none.
@@ -2852,12 +2870,12 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Run to Cursor, or Force Run to Cursor: from the live stop the program's own; from a recorded moment shown,
     /// through the recording, running nothing.</summary>
     private Task RunToCursorAsync(ActionContext context, bool force) => LiveOrPastAsync(
-        () => ResumeAsync(session => session.RunToCursorAsync(context.File!.Path, context.Caret.Line, force), DebuggingWords.RunToCursorVerb),
+        () => ResumeAsync((session, _) => session.RunToCursorAsync(context.File!.Path, context.Caret.Line, force), DebuggingWords.RunToCursorVerb),
         () => RunToInTimeAsync(context.File!.Path, context.Caret.Line));
 
-    /// <summary>Set Next Statement: the paused thread goes on from a line (from zero) of the method it is
-    /// in, skipping or repeating what lies between; null when it went, else why not.</summary>
-    public async Task<Words?> SetNextStatementAsync(DebugSession session, string path, int line)
+    /// <summary>Set Next Statement: a paused thread (<paramref name="on"/>, the one stopped where none is given) goes on from a line
+    /// (from zero) of the method it is in, skipping or repeating what lies between; null when it went, else why not.</summary>
+    public async Task<Words?> SetNextStatementAsync(DebugSession session, string path, int line, int? on = null)
     {
         UiThread.Check();
         Words? problem = null;
@@ -2867,7 +2885,7 @@ public sealed partial class DebugController : IDisposable
             {
                 problem = Refusals.NextStatementAtLiveStop;
             }
-            else if (session.StoppedThread is not int thread)
+            else if ((on ?? session.StoppedThread) is not int thread)
             {
                 problem = DebuggingWords.NoThreadPaused;
             }
@@ -2875,7 +2893,7 @@ public sealed partial class DebugController : IDisposable
             {
                 problem = Refusals.NoNextStatement;
             }
-            else if (await session.GotoTargetAsync(path, line) is not { } target)
+            else if (await session.GotoTargetAsync(thread, path, line) is not { } target)
             {
                 problem = DebuggingWords.LineNotInPausedMethod((line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
@@ -3539,6 +3557,7 @@ public sealed partial class DebugController : IDisposable
         NextShown();
         view.SayMoved(null);
         frame = null;
+        threadShown = null;
         Stop = null;
         // A stop keeps a moment's wait begun as the program went on, so an earlier stop's frames and values never stand as its own.
         if (session.State != DebugState.Paused)
@@ -3781,6 +3800,11 @@ public sealed partial class DebugController : IDisposable
         try
         {
             await ChooseThread(thread, placing);
+            // Shown again as a step was refused, on the thread it was asked on.
+            if (session.StoppedAgain && askedOn is int again && again != thread && stop == shown && view.Threads.Any(t => t.Id == again))
+            {
+                await ChooseThread(again);
+            }
         }
         catch (DapException error)
         {
@@ -3875,7 +3899,7 @@ public sealed partial class DebugController : IDisposable
             ? literal.Token.ValueText
             : null;
 
-    /// <summary>Shows a thread's frames, the top one chosen and gone to; <paramref name="placed"/> is let go once it has been,
+    /// <summary>Shows a thread's frames, the top one chosen and gone to, its line the execution point; <paramref name="placed"/> is let go once it has been,
     /// before the frame's values are read.</summary>
     private async Task ChooseThread(int thread, IDisposable? placed = null)
     {
@@ -3908,7 +3932,8 @@ public sealed partial class DebugController : IDisposable
             (user, top) = (user == top ? local : user, local);
         }
         bool shows = !inspected || top == user;
-        executionPoint = thread == session.StoppedThread && shows && top?.Source?.Path is { } path ? (path, top.Line - 1) : executionPoint;
+        // Where the thread chosen goes on from, which a step and Set Next Statement move.
+        executionPoint = shows && top?.Source?.Path is { } path ? (path, top.Line - 1) : thread == session.StoppedThread ? executionPoint : null;
         if (thread == session.StoppedThread)
         {
             stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadNames.Of(on) : null;
@@ -3923,6 +3948,7 @@ public sealed partial class DebugController : IDisposable
             // A past stop came to be shown as this one was read.
             return;
         }
+        threadShown = (thread, stack);
         ListFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, top);
         if (thread == session.StoppedThread)
         {
@@ -4103,6 +4129,7 @@ public sealed partial class DebugController : IDisposable
         }
         view.ShowSnapshot(null);
         frame = null;
+        threadShown = null;
         LetGoOfCards();
         IdeErrors.Observe(ShowPinsAsync());
         PastChanged?.Invoke(this, EventArgs.Empty);
@@ -4679,6 +4706,7 @@ public sealed partial class DebugController : IDisposable
         {
             return;
         }
+        threadShown = (thread, stack);
         if (frame is { } current && stack.FirstOrDefault(f => f.Id == current.Id && f.Name == current.Name && f.Line == current.Line && f.Column == current.Column) is { } kept)
         {
             frame = kept;
@@ -4688,6 +4716,8 @@ public sealed partial class DebugController : IDisposable
         }
         // Its thread moved under an evaluation on another: shown where it is now, its editor left where it was.
         LiveFrame? top = stack.FirstOrDefault(f => f.Source?.Path is not null) ?? stack.FirstOrDefault();
+        executionPoint = top?.Source?.Path is { } path ? (path, top.Line - 1) : null;
+        UpdateAllMarks();
         ListFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, top);
         if (top is not null)
         {

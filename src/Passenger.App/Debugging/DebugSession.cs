@@ -377,6 +377,9 @@ public sealed class DebugSession
 
     public DebugState State { get; private set; } = DebugState.Starting;
 
+    /// <summary>Whether the stop paused at is the one before it shown again, as the continue or step that left it was refused.</summary>
+    public bool StoppedAgain { get; private set; }
+
     /// <summary>The thread that stopped, while paused.</summary>
     public int? StoppedThread { get; private set; }
 
@@ -805,14 +808,15 @@ public sealed class DebugSession
 
     public Task ContinueAsync() => Resume(DapCommands.Continue);
 
-    /// <summary>Step Over; forced, past every breakpoint in what it steps over (Force Step Over).</summary>
-    public Task StepOverAsync(bool force = false) => Resume(DapCommands.Next, thread => new GoingArguments(thread, force ? true : null));
+    /// <summary>Step Over; forced, past every breakpoint in what it steps over (Force Step Over). It and the steps beside it step
+    /// <paramref name="on"/>, the thread stopped where none is given, every other running on meanwhile.</summary>
+    public Task StepOverAsync(bool force = false, int? on = null) => Resume(DapCommands.Next, thread => new GoingArguments(thread, force ? true : null), on: on);
 
     /// <summary>Step Into; forced, into code Just My Code passes by and past every breakpoint (Force Step Into).</summary>
-    public Task StepIntoAsync(bool force = false) => Resume(DapCommands.StepIn, thread => new StepInArguments(thread, Force: force ? true : null));
+    public Task StepIntoAsync(bool force = false, int? on = null) => Resume(DapCommands.StepIn, thread => new StepInArguments(thread, Force: force ? true : null), on: on);
 
     /// <summary>Smart Step Into's step: straight into one of the calls <see cref="StepInTargetsAsync"/> gave.</summary>
-    public Task StepIntoTargetAsync(int target) => Resume(DapCommands.StepIn, thread => new StepInArguments(thread, target));
+    public Task StepIntoTargetAsync(int target, int? on = null) => Resume(DapCommands.StepIn, thread => new StepInArguments(thread, target), on: on);
 
     /// <summary>The calls a frame's statement can step into, in the order they run, each placed where it is written (lines
     /// and columns from one, at the built lines), its source read as <paramref name="parsing"/> says its project compiles it.</summary>
@@ -820,7 +824,7 @@ public sealed class DebugSession
         (await connection.RequestAsync<StepInTargetsResponse>(DapCommands.StepInTargets,
             new StepInTargetsArguments(frame.Id, [.. parsing.PreprocessorSymbolNames], parsing.LanguageVersion.ToDisplayString()))).Targets;
 
-    public Task StepOutAsync() => Resume(DapCommands.StepOut);
+    public Task StepOutAsync(int? on = null) => Resume(DapCommands.StepOut, on: on);
 
     /// <summary>Why Run to Cursor can't run to a file's line: one of XAML the program reads as it runs, whose breakpoints are
     /// sent as the code that loads it; null where it can.</summary>
@@ -1580,13 +1584,13 @@ public sealed class DebugSession
     internal Task<ResolveMemoryResponse> ResolveMemoryAsync(string expression, LiveFrame frame) =>
         connection.RequestAsync<ResolveMemoryResponse>(DapCommands.ResolveMemory, new ResolveMemoryArguments(expression, frame.Id));
 
-    /// <summary>Where the paused thread could go on from at a line of a file (from zero, the editor's), if the line is in its
+    /// <summary>Where a paused thread could go on from at a line of a file (from zero, the editor's), if the line is in its
     /// method.</summary>
-    public async Task<GotoTarget?> GotoTargetAsync(string path, int line)
+    public async Task<GotoTarget?> GotoTargetAsync(int thread, string path, int line)
     {
         DapSourceBreakpoint at = Asked(path, line, null);
         return (await connection.RequestAsync<GotoTargetsResponse>(DapCommands.GotoTargets,
-            new GotoTargetsArguments(new DapSource { Path = ToProgram(path) }, at.Line, at.Column))).Targets.FirstOrDefault();
+            new GotoTargetsArguments(new DapSource { Path = ToProgram(path) }, at.Line, at.Column, thread))).Targets.FirstOrDefault();
     }
 
     /// <summary>Set Next Statement: the paused thread goes on from a target; it stops there anew.</summary>
@@ -1641,8 +1645,9 @@ public sealed class DebugSession
     /// <summary>Sets the paused program going (a continue or a step), saying it runs at once, as the adapter takes it ahead
     /// of what the stop still reads: a request it refuses throws its reason, and the stop is shown again as it was, the
     /// program still paused there. A stop that comes before the answer (a step that ends at once) stands.
-    /// <paramref name="before"/> is sent first, the stop still there (Run to Cursor's place).</summary>
-    private async Task Resume(string command, Func<int, object>? arguments = null, Func<Task>? before = null)
+    /// <paramref name="before"/> is sent first, the stop still there (Run to Cursor's place); <paramref name="on"/> is the thread a
+    /// step moves, the one stopped where none is given.</summary>
+    private async Task Resume(string command, Func<int, object>? arguments = null, Func<Task>? before = null, int? on = null)
     {
         UiThread.Check();
         if (State != DebugState.Paused || disconnected is not null || StoppedThread is not int thread || stoppedAt is not { } at)
@@ -1659,7 +1664,7 @@ public sealed class DebugSession
         setGoing = Stopwatch.GetTimestamp();
         try
         {
-            await connection.RequestAsync(command, arguments?.Invoke(thread) ?? new ThreadArguments(thread));
+            await connection.RequestAsync(command, arguments?.Invoke(on ?? thread) ?? new ThreadArguments(on ?? thread));
         }
         catch (DapException) when (stops == stop && State == DebugState.Running && disconnected is null)
         {
@@ -2258,6 +2263,7 @@ public sealed class DebugSession
                 : new StopRan(Stopwatch.GetElapsedTime(from, at), stops == 0, null)
             : ranBefore;
         setGoing = null;
+        StoppedAgain = heard is null;
         stops++;
         stoppedAt = stopped;
         StoppedThread = stopped.ThreadId;

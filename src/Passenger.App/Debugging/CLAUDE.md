@@ -6,7 +6,8 @@ The engine is src/Passenger.Debugger.
   `CodeBreakpoint.Stops`, never `Suspend`; one Passenger sets for a while is its session's (`LineBreakpoint.Session`),
   so it is kept nowhere and goes with it; a toggle `DebugController.ToggleAt`; a Debug window tab is shown only
   through `MainWindow.ShowDebugTab`; only a `LiveFrame` is asked of the program, a past stop's frame is read by
-  `TakenSnapshot.Read`, and what an await brings back is dropped once `DebugController.Showing` changed; a hover evaluates only inside the stopped frame's method (`MethodBounds`),
+  `TakenSnapshot.Read`, and what an await brings back is dropped once `DebugController.Showing` changed; what moves a
+  thread moves `ThreadChosen`; a hover evaluates only inside the stopped frame's method (`MethodBounds`),
   nothing that needs code to run. A row's expression is the debugger's `evaluateName`; a type is written through
   `TypeNames.Short`, a frame `FrameNames` (`FrameRow.IsOwn`, `NameOf`), both in a Visual Basic file by
   `VisualBasicNames`, a place `DebugModel.PlaceShown`, a thread `ThreadNames`, a value's text

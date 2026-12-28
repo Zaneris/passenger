@@ -2272,6 +2272,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">これはライブ停止位置です: ステップ バックでは、その前に記録された時点へ移動します</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepsStoppedThreadAlone">
+        <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
+        <target state="translated" state-qualifier="leveraged-mt">このプログラムのデバッガーがステップ実行できるのは停止したスレッドのみです: ステップ実行するには、そのスレッドを選択してください</target>
+        <note>A step asked with another thread chosen in the Debug window than the one stopped, of a program debugged by Godot's GDScript debugger, which steps no other.</note>
+      </trans-unit>
       <trans-unit id="NextStatementAtLiveStop">
         <source>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</source>
         <target state="translated" state-qualifier="leveraged-mt">次のステートメントの設定ができるのはライブ停止位置のみです: 記録された時点は過ぎており、プログラムは停止した場所から続行します</target>

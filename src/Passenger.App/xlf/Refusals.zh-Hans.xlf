@@ -2272,6 +2272,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">这是当前停止点：各项后退操作会转到之前录制的时刻</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepsStoppedThreadAlone">
+        <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
+        <target state="translated" state-qualifier="leveraged-mt">此程序的调试器只能单步执行其停止所在的线程：请选择该线程以单步执行</target>
+        <note>A step asked with another thread chosen in the Debug window than the one stopped, of a program debugged by Godot's GDScript debugger, which steps no other.</note>
+      </trans-unit>
       <trans-unit id="NextStatementAtLiveStop">
         <source>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</source>
         <target state="translated" state-qualifier="leveraged-mt">只有当前停止点可以“设置下一语句”：录制的时刻已经过去，程序将从它停止的位置继续</target>

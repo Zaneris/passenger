@@ -555,8 +555,9 @@ public sealed record EvaluateResponse
     public string? Mark { get; init; }
 }
 
-/// <summary>Where a paused thread could go on from in a source at a line (Set Next Statement's question).</summary>
-public sealed record GotoTargetsArguments(DapSource Source, int Line, int? Column = null);
+/// <summary>Where a paused thread could go on from in a source at a line (Set Next Statement's question): Passenger's own
+/// <paramref name="ThreadId"/>, by default the thread stopped last.</summary>
+public sealed record GotoTargetsArguments(DapSource Source, int Line, int? Column = null, int? ThreadId = null);
 
 public sealed record GotoTarget(int Id, string Label, int Line, int? Column = null);
 

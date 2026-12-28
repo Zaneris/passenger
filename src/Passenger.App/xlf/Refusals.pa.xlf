@@ -2272,6 +2272,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਲਾਈਵ ਠਹਿਰਾਅ ਹੈ: ਸਟੈੱਪ ਬੈਕ ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਰਿਕਾਰਡ ਕੀਤੇ ਪਲਾਂ ’ਤੇ ਜਾਂਦੇ ਹਨ</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepsStoppedThreadAlone">
+        <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਪ੍ਰੋਗਰਾਮ ਦਾ ਡੀਬੱਗਰ ਸਿਰਫ਼ ਉਸੇ ਥ੍ਰੈੱਡ ਵਿੱਚ ਸਟੈੱਪ ਕਰਦਾ ਹੈ ਜਿਸ ’ਤੇ ਉਹ ਰੁਕਿਆ: ਸਟੈੱਪ ਕਰਨ ਲਈ ਉਹ ਥ੍ਰੈੱਡ ਚੁਣੋ</target>
+        <note>A step asked with another thread chosen in the Debug window than the one stopped, of a program debugged by Godot's GDScript debugger, which steps no other.</note>
+      </trans-unit>
       <trans-unit id="NextStatementAtLiveStop">
         <source>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</source>
         <target state="translated" state-qualifier="leveraged-mt">ਅਗਲੀ ਸਟੇਟਮੈਂਟ ਸੈੱਟ ਕਰੋ ਸਿਰਫ਼ ਲਾਈਵ ਠਹਿਰਾਅ ’ਤੇ ਹੁੰਦਾ ਹੈ: ਰਿਕਾਰਡ ਕੀਤਾ ਪਲ ਬੀਤ ਚੁੱਕਾ ਹੈ, ਅਤੇ ਪ੍ਰੋਗਰਾਮ ਉੱਥੋਂ ਹੀ ਅੱਗੇ ਚੱਲਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਰੁਕਿਆ</target>

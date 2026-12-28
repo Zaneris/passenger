@@ -232,7 +232,7 @@ public partial class MainWindow : IdeWindow
             {
                 if (Editors.Active is { } active && session.Debug.Session is { State: DebugState.Paused } paused)
                 {
-                    IdeErrors.Observe(session.Debug.SetNextStatementAsync(paused, active.Path, line));
+                    IdeErrors.Observe(session.Debug.SetNextStatementAsync(paused, active.Path, line, session.Debug.ThreadChosen));
                 }
             };
             gutter.Marks.Pressed = click => Editors.Active is { } active && PressMark(editor, active, click);

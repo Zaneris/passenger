@@ -231,10 +231,10 @@ public sealed class DebugAdapter
                 Mark = value.Mark,
             };
         });
-        // Set Next Statement: a target per line (or column), in the last stopped thread's method, its id the IL offset goto takes.
+        // Set Next Statement: a target per line (or column), in the thread's method, its id the IL offset goto takes.
         connection.Handle<GotoTargetsArguments, GotoTargetsResponse>(DapCommands.GotoTargets, async arguments =>
         {
-            if (stoppedThread is not int thread || arguments.Source.Path is not { } path)
+            if ((arguments.ThreadId ?? stoppedThread) is not int thread || arguments.Source.Path is not { } path)
             {
                 return new GotoTargetsResponse();
             }

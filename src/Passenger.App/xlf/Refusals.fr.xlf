@@ -2272,6 +2272,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Ceci est l’arrêt actuel : reculer mène aux moments enregistrés avant lui</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepsStoppedThreadAlone">
+        <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le débogueur de ce programme n’exécute pas à pas que le thread sur lequel il s’est arrêté : choisissez ce thread pour avancer d’un pas</target>
+        <note>A step asked with another thread chosen in the Debug window than the one stopped, of a program debugged by Godot's GDScript debugger, which steps no other.</note>
+      </trans-unit>
       <trans-unit id="NextStatementAtLiveStop">
         <source>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</source>
         <target state="translated" state-qualifier="leveraged-mt">Seul l’arrêt actuel accepte Définir l’instruction suivante : un moment enregistré est passé, et le programme reprend là où il s’est arrêté</target>
