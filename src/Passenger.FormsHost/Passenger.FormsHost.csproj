@@ -20,7 +20,6 @@
     <FormsTriple Condition="'$(FormsRuntime)' == 'linux-x64'">x86_64-unknown-linux-gnu</FormsTriple>
     <FormsLibrary Condition="$(FormsRuntime.StartsWith('osx'))">libpassenger_win32.dylib</FormsLibrary>
     <FormsLibrary Condition="$(FormsRuntime.StartsWith('linux'))">libpassenger_win32.so</FormsLibrary>
-    <FormsIdentityFile>System.Security.Principal.Windows.dll</FormsIdentityFile>
     <!-- A Mac's library says its own name, which is the path it was built at unless it is told another. -->
     <FormsLibraryFlags Condition="$(FormsRuntime.StartsWith('osx'))">-C link-arg=-Wl,-install_name,@rpath/$(FormsLibrary)</FormsLibraryFlags>
     <FormsEntries>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))obj/Passenger.Win32.Entries/entries.rs</FormsEntries>
@@ -35,7 +34,7 @@
     <ProjectReference Include="../Passenger.WindowsForms/Passenger.WindowsForms.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsHelpers" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- Internet Explorer's objects as Windows Forms' WebBrowser holds them, over the system's own web view. -->
-    <ProjectReference Include="../Passenger.FormsBrowser/Passenger.FormsBrowser.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsBrowser" SkipGetTargetFrameworkProperties="true"
+    <ProjectReference Include="../Passenger.FormsBrowser/Passenger.FormsBrowser.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsBrowser" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=$(TargetFramework)"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- Windows Management as a program asks it, in the place of the package's assembly, which answers on Windows alone. -->
     <ProjectReference Include="../Passenger.Management/Passenger.Management.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsManagement" SkipGetTargetFrameworkProperties="true"
@@ -50,15 +49,6 @@
     <FormsPack Include="$(FormsPackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="$(FormsPackHash)" />
     <FormsPack Include="$(FormsRuntimePackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="$(FormsRuntimePackHash)" />
     <RustCrate Include="../Passenger.Win32.Entries/" Triple="$(FormsTriple)" File="$(FormsLibrary)" RustFlags="$(FormsLibraryFlags)" Environment="PASSENGER_WIN32_ENTRIES=$(FormsEntries)" Sources="$(FormsEntries);$(MSBuildProjectFullPath)" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(FormsTriple)' != ''">
-    <!-- What a Windows Forms app has beside it on Windows but for WPF's; and the two .NET has another build of on Windows: its
-         system colors, and its registry. -->
-    <FormsAssembly Include="Accessibility;Microsoft.VisualBasic;Microsoft.VisualBasic.Forms;Microsoft.Win32.SystemEvents;System.CodeDom;System.Configuration.ConfigurationManager;System.Design;System.Diagnostics.EventLog;System.Diagnostics.PerformanceCounter" />
-    <FormsAssembly Include="System.Drawing;System.Drawing.Common;System.Drawing.Design;System.Formats.Nrbf;System.Private.Windows.Core;System.Private.Windows.GdiPlus;System.Resources.Extensions" />
-    <FormsAssembly Include="System.Security.Cryptography.ProtectedData;System.Security.Permissions;System.Windows.Extensions;System.Windows.Forms;System.Windows.Forms.Design;System.Windows.Forms.Design.Editors;System.Windows.Forms.Primitives" />
-    <FormsRuntimeAssembly Include="Microsoft.Win32.Registry;System.Drawing.Primitives" />
   </ItemGroup>
 
   <Import Project="../Cargo.targets" />

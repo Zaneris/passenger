@@ -691,7 +691,7 @@ public sealed record ProjectModel(
         {
             if (running is null || string.Equals(name, running, StringComparison.OrdinalIgnoreCase))
             {
-                return desktop == FormsAlone ? ProjectWords.FormsForDotnet(FormsPackage.Dotnet, FormsPackage.Id) : ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", _ => "both" });
+                return desktop == FormsAlone ? ProjectWords.FormsForDotnet(oldest: FormsPackage.Oldest, newest: FormsPackage.Newest, package: FormsPackage.Id) : ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", _ => "both" });
             }
         }
         return null;

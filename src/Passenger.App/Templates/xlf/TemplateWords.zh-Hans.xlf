@@ -498,9 +498,9 @@
         <note>A checkbox among a Windows Forms template's options in New Project, on from the start: the app runs, and a control library builds, on macOS and Linux as well as on Windows.</note>
       </trans-unit>
       <trans-unit id="FormsElsewhereServes">
-        <source>{package} runs apps there for .NET {dotnet} alone</source>
-        <target state="translated" state-qualifier="leveraged-mt">{package} 在这些系统上只运行面向 .NET {dotnet} 的应用</target>
-        <note>Under that checkbox, greyed, where the target framework chosen is another; {package} is Passenger.WindowsForms, {dotnet} as 11.0, there: macOS and Linux.</note>
+        <source>{package} runs apps there for .NET {oldest} and {newest} alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} 在这些系统上只运行面向 .NET {oldest} 和 {newest} 的应用</target>
+        <note>Under that checkbox, greyed, where the target framework chosen is another; {package} is Passenger.WindowsForms, {oldest} and {newest} as 10 and 11, there: macOS and Linux.</note>
       </trans-unit>
       <trans-unit id="FormsAlone">
         <source>Without the package {package} this app runs only on Windows</source>

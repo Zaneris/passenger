@@ -8,8 +8,8 @@
         <note>The title of the question a start of a Windows Forms app asks on macOS or Linux, where its project lacks the package it runs with there; {package} is Passenger.WindowsForms.</note>
       </trans-unit>
       <trans-unit id="AddFormsPackageAsked">
-        <source>{project} is a Windows Forms app, which runs on macOS and Linux with the package {package}. Its build for Windows stays as it is. The package is about 45 MB to download, and Undo takes it out of the project again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} é um aplicativo Windows Forms, que roda no macOS e no Linux com o pacote {package}. A compilação dele para Windows fica como está. O pacote tem cerca de 45 MB para baixar, e Desfazer o tira do projeto de novo.</target>
+        <source>{project} is a Windows Forms app, which runs on macOS and Linux with the package {package}. Its build for Windows stays as it is. The package is about 47 MB to download, and Undo takes it out of the project again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} é um aplicativo Windows Forms, que roda no macOS e no Linux com o pacote {package}. A compilação dele para Windows fica como está. O pacote tem cerca de 47 MB para baixar, e Desfazer o tira do projeto de novo.</target>
         <note>The question itself; its answers are Add and Cancel.</note>
       </trans-unit>
       <trans-unit id="AddPackageAnswer">

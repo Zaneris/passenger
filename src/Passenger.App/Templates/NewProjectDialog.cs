@@ -1907,7 +1907,7 @@ public sealed class NewProjectDialog : IdeWindow
         }
         Words? note = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
             : template.IsForms && FormsTemplates.IsApp(Variant()) && !OperatingSystem.IsWindows() && !IsElsewhere
-                ? FormsPackage.Serves(Framework ?? string.Empty) ? TemplateWords.FormsAlone(FormsPackage.Id) : TemplateWords.FormsElsewhereServes(FormsPackage.Id, FormsPackage.Dotnet)
+                ? FormsPackage.Serves(Framework ?? string.Empty) ? TemplateWords.FormsAlone(FormsPackage.Id) : TemplateWords.FormsElsewhereServes(package: FormsPackage.Id, oldest: FormsPackage.Oldest, newest: FormsPackage.Newest)
             : GodotWhyNot() ?? UnityWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null)
                 ?? (template.UnityProject && unityFound.IsCompletedSuccessfully && UnityArchive() is null ? TemplateWords.UnityDrawsNothing : null);
         ShownWords.Set(windowsNote, TextBlock.TextProperty, note);

@@ -18,6 +18,9 @@ internal sealed class FormsAppRun : IAsyncDisposable
     /// <summary>Whether the apps a test starts take the X server for one below a Wayland desktop.</summary>
     public static readonly AsyncLocal<bool> IsWayland = new();
 
+    /// <summary>FormsApp as somebody else has it, built with the package Passenger.WindowsForms and started by its own file, in the place of the one passenger-forms runs.</summary>
+    public static readonly AsyncLocal<string?> Packaged = new();
+
     private readonly Process process;
     private readonly ConcurrentQueue<string> said = new();
     private readonly ConcurrentQueue<string> errors = new();
@@ -35,7 +38,18 @@ internal sealed class FormsAppRun : IAsyncDisposable
     public static string Built(string name) => Path.Combine(Debuggees.Root, "artifacts", "bin", name, Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), name + ".dll");
 
     /// <summary>The app with nothing that shows its windows.</summary>
-    public static ProcessStartInfo Command(params string[] arguments) => ChildProcesses.FormsCommand(Built("FormsApp"), arguments);
+    public static ProcessStartInfo Command(params string[] arguments) => Packaged.Value is { } own ? Unseen(ChildProcesses.Command(own, arguments), Pipe()) : ChildProcesses.FormsCommand(Built("FormsApp"), arguments);
+
+    /// <summary>An app that shows its windows itself, shown to nobody: .NET's hook for what runs before a program gives it the off-screen platform.</summary>
+    public static ProcessStartInfo Unseen(ProcessStartInfo app, string pipe)
+    {
+        (app.Environment[RuntimeVariables.StartupHooks], app.Environment[PipeVariable]) = (Built("FormsUnseen"), pipe);
+        return app;
+    }
+
+    private const string PipeVariable = "PASSENGER_UNSEEN_PIPE";
+
+    private static string Pipe() => $"unseen-{Guid.NewGuid():N}"[..20];
 
     /// <summary>Gives a start a home of the test's, where the app's own drives and data are. A Mac names those folders by the account, whatever
     /// HOME says, unless Core Foundation is told of another.</summary>
@@ -52,19 +66,28 @@ internal sealed class FormsAppRun : IAsyncDisposable
     /// <summary>One whose person has a home of the test's, where the app's own drives are; another app than FormsApp where one is named.</summary>
     public static async Task<FormsAppRun?> StartAsync(bool seen, string? home, string[] arguments, string? printServer = null, string? app = null)
     {
-        app ??= Built("FormsApp");
-        const string PipeVariable = "PASSENGER_UNSEEN_PIPE", DisplayVariable = "DISPLAY";
+        const string DisplayVariable = "DISPLAY";
         string? display = seen ? await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken) : null;
         if (seen && display is null)
         {
             return null;
         }
-        ProcessStartInfo start = ChildProcesses.FormsCommand(app, arguments);
-        int program = start.ArgumentList.IndexOf(app);
-        start.ArgumentList.Insert(program, Built(seen ? "Passenger.FormsWindows" : "FormsUnseen"));
-        start.ArgumentList.Insert(program, "--windows");
+        string pipe = Pipe();
+        ProcessStartInfo start;
+        if (app is null && Packaged.Value is { } own)
+        {
+            start = ChildProcesses.Command(own, arguments);
+            start = seen ? start : Unseen(start, pipe);
+        }
+        else
+        {
+            app ??= Built("FormsApp");
+            start = ChildProcesses.FormsCommand(app, arguments);
+            int program = start.ArgumentList.IndexOf(app);
+            start.ArgumentList.Insert(program, Built(seen ? "Passenger.FormsWindows" : "FormsUnseen"));
+            start.ArgumentList.Insert(program, "--windows");
+        }
         (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);
-        string pipe = $"unseen-{Guid.NewGuid():N}"[..20];
         start.Environment[seen ? DisplayVariable : PipeVariable] = seen ? display : pipe;
         if (seen && IsWayland.Value)
         {

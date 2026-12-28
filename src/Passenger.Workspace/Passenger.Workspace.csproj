@@ -9,9 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The package that has a Windows Forms app run off Windows, and the .NET it serves: its build's own (WinForms/FormsPackage). -->
+    <!-- The package that has a Windows Forms app run off Windows, and the .NETs it serves, as its FormsPackage.csproj gathers them (WinForms/FormsPackage). -->
     <AssemblyMetadata Include="FormsPackageVersion" Value="$(FormsPackageVersion)" />
-    <AssemblyMetadata Include="FormsPackageDotnet" Value="$(BundledNETCoreAppTargetFrameworkVersion)" />
+    <AssemblyMetadata Include="FormsPackageDotnets" Value="10.0 $(BundledNETCoreAppTargetFrameworkVersion)" />
   </ItemGroup>
 
   <ItemGroup>

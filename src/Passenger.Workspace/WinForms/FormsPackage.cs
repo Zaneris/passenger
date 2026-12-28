@@ -1,4 +1,5 @@
 using System.Reflection;
+using Passenger.Core;
 
 namespace Passenger.Workspace.WinForms;
 
@@ -12,11 +13,17 @@ public static class FormsPackage
     /// <summary>The version this build of Passenger goes with.</summary>
     public static readonly string Version = Said("FormsPackageVersion");
 
-    /// <summary>The .NET whose Windows Forms it has ("11.0"): an app for another runs on Windows alone.</summary>
-    public static readonly string Dotnet = Said("FormsPackageDotnet");
+    /// <summary>The .NETs whose Windows Forms it has ("10.0"), the oldest first: an app for another runs on Windows alone.</summary>
+    public static readonly IReadOnlyList<string> Dotnets = Said("FormsPackageDotnets").Split(' ');
+
+    /// <summary>The oldest of them as a person says it ("10").</summary>
+    public static string Oldest => Dotnets[0].Split('.')[0];
+
+    /// <summary>The newest.</summary>
+    public static string Newest => Dotnets[^1].Split('.')[0];
 
     /// <summary>Whether it runs apps built for a target framework, a template's ("net11.0") or a project's ("net11.0-windows").</summary>
-    public static bool Serves(string framework) => framework.Split('-')[0].Equals($"net{Dotnet}", StringComparison.OrdinalIgnoreCase);
+    public static bool Serves(string framework) => Dotnets.Contains(FrameworkNames.VersionOf(framework)?.ToString(2));
 
     public static bool Is(string id) => id.Equals(Id, StringComparison.OrdinalIgnoreCase);
 

@@ -38,6 +38,12 @@
       "line": "5.0"
     },
     {
+      "pin": "nuget:Microsoft.WindowsDesktop.App.Runtime.win-arm64 (WindowsForms10Version)",
+      "why": "Windows Forms of .NET 10, which the package Passenger.WindowsForms carries for apps of it",
+      "reasoned": "2026-12-28",
+      "line": "10.0"
+    },
+    {
       "pin": "nuget:Microsoft.EntityFrameworkCore.Design (EfCoreVersion)",
       "why": "EF Core of the tests' net10.0 target",
       "reasoned": "2026-12-12",

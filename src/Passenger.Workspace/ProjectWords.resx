@@ -21,8 +21,8 @@
     <comment>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, other: both), after its name and "cannot run here:".</comment>
   </data>
   <data name="FormsForDotnet" xml:space="preserve">
-    <value>on macOS and Linux Windows Forms runs for .NET {dotnet} alone, with the package {package}</value>
-    <comment>Why a Windows Forms app cannot run here, on macOS or Linux: it targets another .NET than the one the package runs apps of ({dotnet}, as 11.0); after its name and "cannot run here:".</comment>
+    <value>on macOS and Linux Windows Forms runs for .NET {oldest} and {newest} alone, with the package {package}</value>
+    <comment>Why a Windows Forms app cannot run here, on macOS or Linux: it targets another .NET than those the package runs apps of ({oldest} and {newest}, as 10 and 11); after its name and "cannot run here:".</comment>
   </data>
   <data name="FormsLacksPackage" xml:space="preserve">
     <value>on macOS and Linux Windows Forms runs with the package {package}, which the project doesn't have yet</value>

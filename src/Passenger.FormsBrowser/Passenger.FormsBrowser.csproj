@@ -6,10 +6,15 @@
   <Import Project="../Passenger.FormsPack.props" />
 
   <PropertyGroup>
+    <!-- For each .NET whose Windows Forms the package Passenger.WindowsForms has. -->
+    <TargetFramework />
+    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <FormsHere Condition="!$([MSBuild]::IsOSPlatform('Windows'))">true</FormsHere>
     <EnableDefaultCompileItems Condition="'$(FormsHere)' != 'true'">false</EnableDefaultCompileItems>
-    <FormsFolder>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsPackageId.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/win-arm64/lib/net11.0/</FormsFolder>
+    <FormsVersion>$(BundledNETCoreAppPackageVersion)</FormsVersion>
+    <FormsVersion Condition="'$(TargetFramework)' == 'net10.0'">$(WindowsForms10Version)</FormsVersion>
+    <FormsFolder>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsPackageId.ToLowerInvariant())/$(FormsVersion)/runtimes/win-arm64/lib/$(TargetFramework)/</FormsFolder>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(FormsHere)' == 'true'">
-    <FormsDownload Include="$(FormsPackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" />
+    <FormsDownload Include="$(FormsPackageId)" Version="[$(FormsVersion)]" />
     <FormsUsed Include="System.Private.Windows.Core;System.Windows.Forms;System.Windows.Forms.Primitives" />
     <Reference Include="@(FormsUsed)" HintPath="$(FormsFolder)%(Identity).dll" Private="false" />
     <Publicize Include="@(FormsUsed)" IncludeCompilerGeneratedMembers="false" />

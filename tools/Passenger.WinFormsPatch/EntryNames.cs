@@ -16,12 +16,7 @@ public static class EntryNames
     public static void Write(string answers, string file, IReadOnlyList<string> callers)
     {
         using ModuleDefinition module = ModuleDefinition.ReadModule(answers);
-        TypeDefinition type = module.GetType(Entries) ?? throw new PatchException($"{answers} has no {Entries}: its answers' entries were not written");
-        string[] names = [.. type.Methods.Where(method => method.CustomAttributes.Any(attribute => attribute.AttributeType.Name == "UnmanagedCallersOnlyAttribute")).Select(method => method.Name).Order(StringComparer.Ordinal)];
-        if (names.Length == 0 || names.Length != (int)type.Fields.Single(field => field.Name == "Count").Constant)
-        {
-            throw new PatchException($"{answers} says it answers another number of functions than it has entries for");
-        }
+        string[] names = Answered(module);
         StringBuilder text = new($"entries! {{ {names.Length}:\n");
         for (int i = 0; i < names.Length; i++)
         {
@@ -35,6 +30,28 @@ public static class EntryNames
         }
         Hold(module, lost.Keys);
         Program.Put(file, text.Append("}\n").ToString());
+    }
+
+    /// <summary>Holds another release's assemblies to the names written for the newest: each function they call is answered, or listed as one nobody answers. The list may
+    /// name what only the newest calls.</summary>
+    public static void HoldAnother(string answers, IReadOnlyList<string> callers)
+    {
+        using ModuleDefinition module = ModuleDefinition.ReadModule(answers);
+        string[] unknown = [.. Lost(callers, [.. Answered(module)]).Keys.Except(Listed(module))];
+        if (unknown.Length > 0)
+        {
+            throw new PatchException(string.Join('\n', unknown.Select(name => $"{Path.GetDirectoryName(callers[0])}'s Windows Forms calls {name}, which is neither answered nor called by the newest release, whose names the library has: answer it")));
+        }
+    }
+
+    /// <summary>The functions answered, in the order of the table.</summary>
+    private static string[] Answered(ModuleDefinition module)
+    {
+        TypeDefinition type = module.GetType(Entries) ?? throw new PatchException($"{module.Name} has no {Entries}: its answers' entries were not written");
+        string[] names = [.. type.Methods.Where(method => method.CustomAttributes.Any(attribute => attribute.AttributeType.Name == "UnmanagedCallersOnlyAttribute")).Select(method => method.Name).Order(StringComparer.Ordinal)];
+        return names.Length > 0 && names.Length == (int)type.Fields.Single(field => field.Name == "Count").Constant
+            ? names
+            : throw new PatchException($"{module.Name} says it answers another number of functions than it has entries for");
     }
 
     /// <summary>The functions the assemblies call that are not among the answers, with how each fails.</summary>
@@ -72,8 +89,7 @@ public static class EntryNames
     /// <summary>Holds the list of what each function nobody answers is for to those there are.</summary>
     private static void Hold(ModuleDefinition module, IReadOnlyCollection<string> lost)
     {
-        EmbeddedResource list = module.Resources.OfType<EmbeddedResource>().Single(resource => resource.Name == Purposes);
-        string[] listed = [.. Encoding.UTF8.GetString(list.GetResourceData()).Split('\n').Where(line => !line.StartsWith('#') && line.Contains(':', StringComparison.Ordinal)).SelectMany(line => line.Split(':', 2)[1].Split(' ', StringSplitOptions.RemoveEmptyEntries))];
+        string[] listed = Listed(module);
         string[] wrong =
         [
             .. lost.Except(listed).Select(name => $"Windows Forms calls {name}, which is neither answered nor in {Purposes}: answer it, or say there what it is for"),
@@ -84,5 +100,12 @@ public static class EntryNames
         {
             throw new PatchException(string.Join('\n', wrong));
         }
+    }
+
+    /// <summary>The functions the list names, over all it says they are for.</summary>
+    private static string[] Listed(ModuleDefinition module)
+    {
+        EmbeddedResource list = module.Resources.OfType<EmbeddedResource>().Single(resource => resource.Name == Purposes);
+        return [.. Encoding.UTF8.GetString(list.GetResourceData()).Split('\n').Where(line => !line.StartsWith('#') && line.Contains(':', StringComparison.Ordinal)).SelectMany(line => line.Split(':', 2)[1].Split(' ', StringSplitOptions.RemoveEmptyEntries))];
     }
 }

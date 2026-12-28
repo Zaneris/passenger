@@ -89,6 +89,9 @@ public sealed class TemplateFamiliesTests : IDisposable
         CheckBox elsewhere = Assert.IsType<CheckBox>(dialog.OptionEditor(FormsTemplates.Elsewhere));
         Assert.Equal((true, true), (elsewhere.IsChecked, elsewhere.IsEnabled));
         string own = dialog.Framework!;
+        dialog.Framework = $"net{Passenger.Workspace.WinForms.FormsPackage.Dotnets[0]}";
+        Ui.Settle();
+        Assert.True(Assert.IsType<CheckBox>(dialog.OptionEditor(FormsTemplates.Elsewhere)).IsEnabled, "An app of the oldest .NET the package serves is not offered for every system");
         dialog.Framework = dialog.Chosen!.Frameworks("C#").First(f => !Passenger.Workspace.WinForms.FormsPackage.Serves(f));
         Ui.Settle();
         elsewhere = Assert.IsType<CheckBox>(dialog.OptionEditor(FormsTemplates.Elsewhere));

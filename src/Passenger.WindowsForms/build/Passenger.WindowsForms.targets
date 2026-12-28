@@ -334,7 +334,7 @@
       <PassengerFormsSystemNames Remove="osx" />
       <PassengerFormsWpf Include="@(FrameworkReference);@(TransitiveFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.WindowsDesktop.App.WPF' Or '%(Identity)' == 'Microsoft.WindowsDesktop.App'" />
     </ItemGroup>
-    <Error Code="PWF0005" Condition="!Exists('$(PassengerFormsRelease)forms.txt')" Text="$(MSBuildProjectName) is built for $(TargetFramework), and this version of Passenger.WindowsForms runs apps off Windows that are built for one of these: @(PassengerFormsServes, ', ')" />
+    <Error Code="PWF0005" Condition="!Exists('$(PassengerFormsRelease)forms.txt')" Text="$(MSBuildProjectName) is built for $(TargetFramework), and this version of Passenger.WindowsForms runs apps off Windows that are built for one of these: @(PassengerFormsServes, ', '). Move its TargetFramework to the nearest of them, or build it for Windows alone with -r win-x64" />
     <Error Code="PWF0006" Condition="'$(UseWPF)' == 'true' Or ('@(PassengerFormsWpf)' != '' And '$(PassengerFormsOfTests)' != 'true')" Text="$(MSBuildProjectName), or a project or package it references, uses WPF beside Windows Forms (UseWPF, ElementHost, WindowsBase). WPF runs on Windows alone, so this app can only be built for Windows: add -r win-x64, or take WPF out of it" />
     <Error Code="PWF0008" Condition="!Exists('$(PassengerFormsNatives)$(PassengerFormsMachine)')" Text="$(MSBuildProjectName) is built for $(PassengerFormsMachine), and this version of Passenger.WindowsForms runs apps off Windows on one of these: @(PassengerFormsSystemNames, ', ')" />
   </Target>

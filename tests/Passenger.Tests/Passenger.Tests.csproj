@@ -236,7 +236,7 @@
   <!-- WPF's reference pack, likewise, for the WPF app WpfXamlTests make (WpfApp.Feed), with the target they make it for
        and the version the SDK's own WPF needs there, which the tests check against the one pinned. -->
   <ItemGroup>
-    <PackageDownload Include="Microsoft.WindowsDesktop.App.Ref" Version="[$(WindowsDesktopRefVersion)]" />
+    <PackageDownload Include="Microsoft.WindowsDesktop.App.Ref" Version="[$(WindowsDesktopRefVersion)];[@(KnownILLinkPack->WithMetadataValue('TargetFramework', 'net10.0')->'%(ILLinkPackVersion)')]" />
     <AssemblyMetadata Include="WindowsDesktopRefVersion" Value="$(WindowsDesktopRefVersion)" />
     <AssemblyMetadata Include="MauiVersion" Value="$(MauiVersion)" />
     <AssemblyMetadata Include="TargetFramework" Value="$(TargetFramework)" />
@@ -244,15 +244,16 @@
   <!-- This machine's .NET runtime pack at the SDK's own version, for the self-contained app PublishTests publish for this
        system at the tests' own target, ASP.NET Core's and on Windows WindowsDesktop's, which a restore for a runtime takes
        beside it whether or not the app references either, and the trimmer's tasks, which a single file's publish takes: its
-       restore finds them in the package cache, never reaching nuget.org. -->
+       restore finds them in the package cache, never reaching nuget.org. Those of .NET 10 beside them, at the SDK's version of each, are for the
+       apps of it that the package Passenger.WindowsForms is tried with (FormsPackageTests). -->
   <ItemGroup>
-    <PackageDownload Include="Microsoft.NETCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)" Version="[$(BundledNETCoreAppPackageVersion)]" />
+    <PackageDownload Include="Microsoft.NETCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)" Version="[$(BundledNETCoreAppPackageVersion)];[@(KnownILLinkPack->WithMetadataValue('TargetFramework', 'net10.0')->'%(ILLinkPackVersion)')]" />
     <PackageDownload Include="Microsoft.AspNetCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)"
                      Version="[@(KnownFrameworkReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.App')->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(LatestRuntimeFrameworkVersion)')]" />
     <PackageDownload Include="Microsoft.WindowsDesktop.App.Runtime.$(NETCoreSdkRuntimeIdentifier)" Condition="$([MSBuild]::IsOSPlatform('Windows'))"
                      Version="[@(KnownFrameworkReference->WithMetadataValue('Identity', 'Microsoft.WindowsDesktop.App')->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(LatestRuntimeFrameworkVersion)')]" />
     <PackageDownload Include="Microsoft.NET.ILLink.Tasks"
-                     Version="[@(KnownILLinkPack->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(ILLinkPackVersion)')]" />
+                     Version="[@(KnownILLinkPack->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(ILLinkPackVersion)')];[@(KnownILLinkPack->WithMetadataValue('TargetFramework', 'net10.0')->'%(ILLinkPackVersion)')]" />
   </ItemGroup>
   <Target Name="SdkWindowsDesktopRefVersion" BeforeTargets="GetAssemblyAttributes">
     <ItemGroup>

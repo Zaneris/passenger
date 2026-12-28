@@ -10,8 +10,11 @@ internal static class FormsPackage
 {
     public const string Id = "Passenger.WindowsForms";
 
-    /// <summary>The .NET whose Windows Forms the package has so far (#3537).</summary>
+    /// <summary>The newest .NET whose Windows Forms the package has (#3537), which these tests run on.</summary>
     public static string Framework => $"net{Environment.Version.Major}.0-windows";
+
+    /// <summary>The oldest.</summary>
+    public const string Oldest = "net10.0-windows";
 
     private static string Configuration => Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
 

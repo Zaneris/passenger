@@ -13,9 +13,9 @@
         <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, other: both), after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="FormsForDotnet">
-        <source>on macOS and Linux Windows Forms runs for .NET {dotnet} alone, with the package {package}</source>
-        <target state="translated" state-qualifier="leveraged-mt">unter macOS und Linux läuft Windows Forms nur für .NET {dotnet}, mit dem Paket {package}</target>
-        <note>Why a Windows Forms app cannot run here, on macOS or Linux: it targets another .NET than the one the package runs apps of ({dotnet}, as 11.0); after its name and "cannot run here:".</note>
+        <source>on macOS and Linux Windows Forms runs for .NET {oldest} and {newest} alone, with the package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">unter macOS und Linux läuft Windows Forms nur für .NET {oldest} und {newest}, mit dem Paket {package}</target>
+        <note>Why a Windows Forms app cannot run here, on macOS or Linux: it targets another .NET than those the package runs apps of ({oldest} and {newest}, as 10 and 11); after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="FormsLacksPackage">
         <source>on macOS and Linux Windows Forms runs with the package {package}, which the project doesn't have yet</source>

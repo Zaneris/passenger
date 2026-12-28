@@ -29,7 +29,7 @@ public static class FormsTemplates
 
     /// <summary>Why the question can't be answered yes: an app for a .NET the package doesn't serve; null where it can.</summary>
     public static Words? WhyNot(TemplateOption option, TemplateVariant variant, string? framework) =>
-        option.Name == Elsewhere && IsApp(variant) && framework is not null && !FormsPackage.Serves(framework) ? TemplateWords.FormsElsewhereServes(FormsPackage.Id, FormsPackage.Dotnet) : null;
+        option.Name == Elsewhere && IsApp(variant) && framework is not null && !FormsPackage.Serves(framework) ? TemplateWords.FormsElsewhereServes(package: FormsPackage.Id, oldest: FormsPackage.Oldest, newest: FormsPackage.Newest) : null;
 
     /// <summary>Has a project be for macOS and Linux too: null once written, else why not.</summary>
     public static Words? Write(string project, TemplateVariant variant) =>

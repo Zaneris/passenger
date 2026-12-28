@@ -3,6 +3,7 @@
        own: `dotnet pack` gathers what the projects of the layer make, Microsoft's Windows Forms as passenger-forms has them, and the systems' own libraries.
        A pack on one system has the entries of those it can build (EntriesFor); the workflow gives it the others' in EntriesFolder. -->
   <Import Project="../Passenger.FormsPack.props" />
+
   <PropertyGroup>
     <PackageId>Passenger.WindowsForms</PackageId>
     <Version>$(FormsPackageVersion)</Version>
@@ -12,7 +13,7 @@
     <IsPackable>true</IsPackable>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <Authors>Zaneris</Authors>
-    <Description>Runs a Windows Forms app on macOS and Linux: reference it in the app's own project, set EnableWindowsTargeting there, and dotnet build, run and publish make an app for each system. A build for Windows stays as it is. For .NET $(BundledNETCoreAppPackageVersion).</Description>
+    <Description>Runs a Windows Forms app on macOS and Linux: reference it in the app's own project, set EnableWindowsTargeting there, and dotnet build, run and publish make an app for each system. A build for Windows stays as it is. For apps of .NET 10 and .NET 11.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://passenger-ide.net</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Zaneris/passenger</RepositoryUrl>
@@ -31,6 +32,14 @@
   <ItemGroup>
     <ProjectReference Include="../Passenger.FormsHost/Passenger.FormsHost.csproj;../Passenger.FormsWindows/Passenger.FormsWindows.csproj;../Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj;../Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj;../Passenger.WindowsForms.Fixes/Passenger.WindowsForms.Fixes.csproj;../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj;../../tools/Passenger.Notices/Passenger.Notices.csproj"
                       ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Passenger.FormsBrowser/Passenger.FormsBrowser.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="Forms10Browser" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net10.0" />
+  </ItemGroup>
+
+  <!-- .NET 10's Windows Forms, beside the SDK's own that passenger-forms has. -->
+  <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <Forms10Pack Include="Microsoft.WindowsDesktop.App.Runtime.win-arm64" Version="[$(WindowsForms10Version)]" ContentHash="$(Forms10PackHash)" />
+    <Forms10Pack Include="Microsoft.NETCore.App.Runtime.win-arm64" Version="[$(WindowsForms10Version)]" ContentHash="$(Forms10RuntimePackHash)" />
+    <PackageDownload Include="@(Forms10Pack)" />
   </ItemGroup>
 
   <!-- What the parts are compiled with has their paths begin at the repository, and not where it lies on the machine that packs: a package is for everybody to look into. -->
@@ -38,7 +47,32 @@
     <Error Condition="'$(ContinuousIntegrationBuild)' != 'true'" Text="The package would carry this machine's paths: pack it by `just pack-forms`, which gives -p:ContinuousIntegrationBuild=true" />
   </Target>
 
-  <Target Name="GatherPackage" DependsOnTargets="HoldPathsBack;GatherEntries;WritePackageNotices">
+  <!-- Written as the host's are, over the same answers: what they call is held to those, and to the list of what nobody answers, as one library of entries serves every release. -->
+  <Target Name="WriteForms10" DependsOnTargets="ResolveProjectReferences" Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <ItemGroup>
+      <Forms10PackHeld Include="@(Forms10Pack)">
+        <Folder>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$([System.String]::Copy('%(Forms10Pack.Identity)').ToLowerInvariant())/$(WindowsForms10Version)/</Folder>
+      </Forms10PackHeld>
+    </ItemGroup>
+    <Error Condition="!$([System.IO.File]::ReadAllText('%(Forms10PackHeld.Folder).nupkg.metadata').Contains('&quot;%(Forms10PackHeld.ContentHash)&quot;'))"
+           Text="%(Forms10PackHeld.Identity) $(WindowsForms10Version) is not the package its hash names: the contentHash in %(Forms10PackHeld.Folder).nupkg.metadata is another. Where WindowsForms10Version moved, check the package's signature (dotnet nuget verify) and write its hash in Passenger.FormsPack.props" />
+    <PropertyGroup>
+      <Forms10Library>runtimes/win-arm64/lib/net10.0/</Forms10Library>
+      <Forms10Package>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsPackageId.ToLowerInvariant())/$(WindowsForms10Version)/$(Forms10Library)</Forms10Package>
+      <Forms10RuntimePackage>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsRuntimePackageId.ToLowerInvariant())/$(WindowsForms10Version)/$(Forms10Library)</Forms10RuntimePackage>
+      <Forms10Folder>$(GatheredIn)net10.0/winforms/</Forms10Folder>
+      <FormsPatch>&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(Made)Passenger.WinFormsPatch/$(As)/Passenger.WinFormsPatch.dll&quot;</FormsPatch>
+    </PropertyGroup>
+    <ItemGroup>
+      <Forms10Source Include="@(FormsAssembly->'$(Forms10Package)%(Identity).dll');@(FormsRuntimeAssembly->'$(Forms10RuntimePackage)%(Identity).dll')" />
+      <Forms10Written Include="@(Forms10Source->'$(Forms10Folder)%(Filename).dll')" />
+    </ItemGroup>
+    <Exec Command="$(FormsPatch) assemblies &quot;$(Forms10Folder)&quot; &quot;$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.dll&quot; @(Forms10Source->'&quot;%(Identity)&quot;', ' ')" />
+    <Exec Command="$(FormsPatch) calls &quot;$(Made)Passenger.Win32/$(As)/Passenger.Win32.dll&quot; @(Forms10Written->'&quot;%(Identity)&quot;', ' ')" />
+    <WriteLinesToFile File="$(GatheredIn)net10.0/forms.txt" Lines="$(FormsPackageId)/$(WindowsForms10Version)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="GatherPackage" DependsOnTargets="HoldPathsBack;GatherEntries;WriteForms10;WritePackageNotices">
     <PropertyGroup>
       <Layer>$(Made)Passenger.FormsWindows/$(As)/</Layer>
       <Host>$(Made)Passenger.FormsHost/$(As)/</Host>
@@ -48,7 +82,7 @@
       <Step>$(Made)Passenger.WindowsForms.Build/$(As)/Passenger.WindowsForms.Build</Step>
       <Release>net$(BundledNETCoreAppTargetFrameworkVersion)</Release>
     </PropertyGroup>
-    <WriteLinesToFile File="$(GatheredIn)forms.txt" Lines="Microsoft.WindowsDesktop.App.Runtime.win-arm64/$(BundledNETCoreAppPackageVersion)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(GatheredIn)forms.txt" Lines="$(FormsPackageId)/$(BundledNETCoreAppPackageVersion)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Part Include="../Passenger.WindowsForms/build/Passenger.WindowsForms.targets" To="build/" />
       <Part Include="../Passenger.WindowsForms/buildTransitive/Passenger.WindowsForms.targets" To="buildTransitive/" />
@@ -66,6 +100,8 @@
       <Part Include="$(Host)Passenger.FormsBrowser.dll;$(GatheredIn)forms.txt" To="tools/$(Release)/" />
       <FormsPart Include="$(Host)winforms/*.dll" Exclude="$(Host)winforms/System.Management.dll" />
       <Part Include="@(FormsPart)" To="tools/$(Release)/winforms/" />
+      <Part Include="@(Forms10Browser);$(GatheredIn)net10.0/forms.txt" To="tools/net10.0/" />
+      <Part Include="@(Forms10Written);$(Host)winforms/$(FormsIdentityFile)" To="tools/net10.0/winforms/" />
       <!-- The Mac's are of both processors in one file each. -->
       <Part Include="$(Layer)runtimes/osx/native/*.dylib" To="tools/runtimes/osx/native/" />
       <Part Include="$(Layer)runtimes/linux-x64/native/*.so" To="tools/runtimes/linux-x64/native/" Condition="Exists('$(EntriesGathered)linux-x64')" />

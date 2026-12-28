@@ -19,11 +19,17 @@ public sealed class FormsPackageTests
     /// <summary>The folder beside an app that has all of ours.</summary>
     private const string Ours = Id;
 
+    /// <summary>What the test's apps are built for.</summary>
+    private string framework = FormsPackage.Framework;
+
     private readonly string folder = PathNames.Canonical(TestFolders.Create("forms-package-"));
 
-    [Fact]
-    public async Task An_app_builds_runs_and_publishes_with_the_package_alone_and_is_for_windows_what_it_was()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(FormsPackage.Oldest)]
+    public async Task An_app_builds_runs_and_publishes_with_the_package_alone_and_is_for_windows_what_it_was(string? older)
     {
+        framework = older ?? framework;
         string version = await FormsPackage.PackAsync(folder);
         MakeApp(version);
 
@@ -49,7 +55,7 @@ public sealed class FormsPackageTests
 
         // Here, after a build for Windows in the same folder, and again with nothing changed.
         Assert.Contains("warning PWF1001", await DotnetAsync("App", "build", "-p:RunAnalyzers=true"), StringComparison.Ordinal);
-        string built = Path.Combine(folder, "App", "bin", "Debug", FormsPackage.Framework);
+        string built = Path.Combine(folder, "App", "bin", "Debug", framework);
         Assert.Equal(["made before Main", "1 of the database", "of the library: True", "arguments one,two", "its own file: True", "one it names alone: False", "ended"], await RunAsync(Path.Combine(built, "App"), "one", "two"));
         Assert.All(Directory.EnumerateFiles(built, "Passenger.*.resources.dll", SearchOption.AllDirectories), each => Assert.StartsWith(Ours, PathNames.Relative(each, built), StringComparison.Ordinal));
         await DotnetAsync("App", "build", "-r", "win-x64");
@@ -107,7 +113,7 @@ public sealed class FormsPackageTests
 
         // As one file, with what the app itself keeps beside it where it looks for that on Windows.
         string alone = Path.Combine(folder, "alone");
-        await DotnetAsync("App", "publish", "-o", alone, "-r", FormsPackage.Machine, "--no-self-contained", "-p:PublishSingleFile=true");
+        await DotnetAsync("App", "publish", "-o", alone, "-r", FormsPackage.Machine, "--no-self-contained", "-p:PublishSingleFile=true", "-p:DisableTransitiveFrameworkReferenceDownloads=true");
         Assert.Equal(["App", "App.pdb", "Library.pdb", "note.txt"], Directory.EnumerateFileSystemEntries(alone).Select(each => Path.GetFileName(each)).Order(StringComparer.Ordinal));
         string[] said = await RunAsync(Path.Combine(alone, "App"));
         Assert.EndsWith("of the database", said[1], StringComparison.Ordinal);
@@ -116,7 +122,7 @@ public sealed class FormsPackageTests
         // Visual Basic's own start, as its template writes it, which asks for the Windows account.
         MakeVisualBasicApp(version);
         await DotnetAsync("Basic", "build");
-        Assert.Equal(["its Startup came", "signed in: True"], await RunAsync(Path.Combine(folder, "Basic", "bin", "Debug", FormsPackage.Framework, "Basic")));
+        Assert.Equal(["its Startup came", "signed in: True"], await RunAsync(Path.Combine(folder, "Basic", "bin", "Debug", framework, "Basic")));
 
         await TestedAsync();
     }
@@ -176,13 +182,13 @@ public sealed class FormsPackageTests
     [InlineData("PWF0005", "net9.0-windows", "", "")]
     [InlineData("PWF0006", "", "<UseWPF>true</UseWPF>", "")]
     [InlineData("PWF0008", "", "", "linux-musl-x64")]
-    public async Task What_cannot_run_here_ends_its_build_by_name(string code, string framework, string property, string system)
+    public async Task What_cannot_run_here_ends_its_build_by_name(string code, string other, string property, string system)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "a build on Windows is for Windows");
         string version = await FormsPackage.PackAsync(folder);
         string project = Path.Combine(folder, "App");
         Directory.CreateDirectory(project);
-        File.WriteAllText(Path.Combine(project, "App.csproj"), FormsPackage.Project(version, framework.Length == 0 ? FormsPackage.Framework : framework, property, string.Empty));
+        File.WriteAllText(Path.Combine(project, "App.csproj"), FormsPackage.Project(version, other.Length == 0 ? framework : other, property, string.Empty));
         File.WriteAllText(Path.Combine(project, "Program.cs"), "System.Windows.Forms.Application.Run(new System.Windows.Forms.Form());");
         // Asked of the targets alone, as no reference pack of another .NET need be on this machine.
         ChildResult told = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["msbuild", Path.Combine(project, "App.csproj"), "-nologo", "-t:HoldToServedOffWindows", .. await RestoredAsync(version), .. system.Length == 0 ? Array.Empty<string>() : [$"-p:RuntimeIdentifier={system}"]], project), cancel: TestContext.Current.CancellationToken);
@@ -247,13 +253,13 @@ public sealed class FormsPackageTests
         // The client's version is the repository's, whose restore has it already.
         XDocument central = XDocument.Load(Path.Combine(Debuggees.Root, "Directory.Packages.props"));
         string Of(string package) => $"<PackageReference Include=\"{package}\" Version=\"{central.Descendants("PackageVersion").Single(each => each.Attribute("Include")?.Value == package).Attribute("Version")!.Value}\" />";
-        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, FormsPackage.Framework, "<AssemblyTitle>Shop Till</AssemblyTitle><ApplicationIcon>till.ico</ApplicationIcon>", Of("Microsoft.Data.SqlClient") + Of("Microsoft.Bcl.Cryptography") + "<Content Include=\"note.txt\" CopyToOutputDirectory=\"PreserveNewest\" /><ProjectReference Include=\"../Library/Library.csproj\" />"));
+        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, framework, "<AssemblyTitle>Shop Till</AssemblyTitle><ApplicationIcon>till.ico</ApplicationIcon>", Of("Microsoft.Data.SqlClient") + Of("Microsoft.Bcl.Cryptography") + "<Content Include=\"note.txt\" CopyToOutputDirectory=\"PreserveNewest\" /><ProjectReference Include=\"../Library/Library.csproj\" />"));
         File.WriteAllText(Path.Combine(app, "note.txt"), "a note");
         File.Copy(Path.Combine(Debuggees.Root, "src", "Passenger.App", "Assets", "Passenger.ico"), Path.Combine(app, "till.ico"));
         File.WriteAllText(Path.Combine(library, "Library.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
-                <TargetFramework>{FormsPackage.Framework}</TargetFramework>
+                <TargetFramework>{framework}</TargetFramework>
                 <UseWindowsForms>true</UseWindowsForms>
                 <EnableWindowsTargeting>true</EnableWindowsTargeting>
                 <ImplicitUsings>enable</ImplicitUsings>
@@ -321,7 +327,7 @@ public sealed class FormsPackageTests
         File.WriteAllText(Path.Combine(tests, "Tests.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
-                <TargetFramework>{FormsPackage.Framework}</TargetFramework>
+                <TargetFramework>{framework}</TargetFramework>
                 <UseWindowsForms>true</UseWindowsForms>
                 <EnableWindowsTargeting>true</EnableWindowsTargeting>
                 <ImplicitUsings>enable</ImplicitUsings>
@@ -365,7 +371,7 @@ public sealed class FormsPackageTests
     {
         string app = Path.Combine(folder, "Basic");
         Directory.CreateDirectory(app);
-        File.WriteAllText(Path.Combine(app, "Basic.vbproj"), FormsPackage.Project(version, FormsPackage.Framework, "<StartupObject>Sub Main</StartupObject><MyType>WindowsForms</MyType>", "<Import Include=\"System.Windows.Forms\" />"));
+        File.WriteAllText(Path.Combine(app, "Basic.vbproj"), FormsPackage.Project(version, framework, "<StartupObject>Sub Main</StartupObject><MyType>WindowsForms</MyType>", "<Import Include=\"System.Windows.Forms\" />"));
         File.WriteAllText(Path.Combine(app, "App.vb"), """
             Namespace My
                 Partial Friend Class MyApplication
@@ -427,8 +433,7 @@ public sealed class FormsPackageTests
         Directory.CreateDirectory(Path.Combine(folder, "home"));
         if (display is null)
         {
-            start.Environment[RuntimeVariables.StartupHooks] = FormsAppRun.Built("FormsUnseen");
-            start.Environment["PASSENGER_UNSEEN_PIPE"] = $"nobody-{Guid.NewGuid():N}"[..20];
+            FormsAppRun.Unseen(start, $"nobody-{Guid.NewGuid():N}"[..20]);
         }
         else
         {

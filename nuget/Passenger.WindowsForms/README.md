@@ -7,7 +7,7 @@ Runs a Windows Forms app on macOS and Linux, with its forms, its code and its Wi
   <EnableWindowsTargeting>true</EnableWindowsTargeting>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.2" />
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.3" />
 </ItemGroup>
 ```
 
@@ -25,7 +25,7 @@ Publish for each system on that system where you can: only a Mac can seal an app
 
 **This is an early preview**, for trying your app and telling us what doesn't work yet:
 
-- It is for .NET 11. An app for another version builds for Windows as before; for macOS and Linux its build says that it can't.
+- It is for .NET 10 and .NET 11. An app for .NET 9 or older builds for Windows as before; for macOS and Linux its build says that it has to move to .NET 10 first.
 - Not every control and not every function of Windows is there. The build warns where your code calls one it knows to be missing.
 - Emoji are blank on macOS.
 

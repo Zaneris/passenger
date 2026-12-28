@@ -1,15 +1,27 @@
 <Project>
   <!-- Windows Forms' own assemblies as its runtime package has them (Microsoft.WindowsDesktop.App, MIT), of the release the build's SDK carries: what
-       Passenger.FormsHost writes again to run off Windows, and what Passenger.FormsBrowser is compiled with. Each package with its content's hash, as nuget.org's
+       Passenger.FormsHost writes again to run off Windows, and what Passenger.FormsBrowser is compiled with. The package Passenger.WindowsForms has those of .NET 10 beside them. Each package with its content's hash, as nuget.org's
        copy has it: no lock file holds a package a project only downloads, so HoldForms does, and a new release of .NET's gives new ones. The package for either
        processor has the same assemblies once they are IL alone. -->
   <PropertyGroup>
     <FormsPackageId>Microsoft.WindowsDesktop.App.Runtime.win-arm64</FormsPackageId>
     <FormsRuntimePackageId>Microsoft.NETCore.App.Runtime.win-arm64</FormsRuntimePackageId>
+    <FormsIdentityFile>System.Security.Principal.Windows.dll</FormsIdentityFile>
     <FormsPackHash>82eMFpZ1TPC80uVdKkGDUtjTi9E6Cw6TWbUSKGPhDUh1HHjwmBi/ceybNjBgq2jMnXhEMS8DMLRYIHMelU25kA==</FormsPackHash>
+    <Forms10PackHash>tkGZ39DwHwS4iD9h93QE2mG9doERkx6egoZkZLYpQMTTVgPcpW2SiQkTEGCD33xUa49mp5mgdHE6FwbysQa7SA==</Forms10PackHash>
     <FormsRuntimePackHash>Pci2S0JSteHXsaK/wUfnE8J+oUaaxrz0an49yo1synsR0bSPONh5hapV+j+vHERFus00K9Y1GZ7tO5BAWCzIKw==</FormsRuntimePackHash>
+    <Forms10RuntimePackHash>g8mXWxxmGZm2Wk2qmjth+R0VWR6NxJpq+9UXjegSIjJS43uXv5fdshHbDZrq9ykZi0d54mqMQCIXHZf1g/vZPA==</Forms10RuntimePackHash>
     <!-- The version of the package Passenger.WindowsForms, which a project made in Passenger names and Run offers: its own, the last number for .NET's
          servicing and what is mended, the middle one for what is new. -->
-    <FormsPackageVersion>1.0.0-preview.2</FormsPackageVersion>
+    <FormsPackageVersion>1.0.0-preview.3</FormsPackageVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- What a Windows Forms app has beside it on Windows but for WPF's; and the two .NET has another build of on Windows: its
+         system colors, and its registry. -->
+    <FormsAssembly Include="Accessibility;Microsoft.VisualBasic;Microsoft.VisualBasic.Forms;Microsoft.Win32.SystemEvents;System.CodeDom;System.Configuration.ConfigurationManager;System.Design;System.Diagnostics.EventLog;System.Diagnostics.PerformanceCounter" />
+    <FormsAssembly Include="System.Drawing;System.Drawing.Common;System.Drawing.Design;System.Formats.Nrbf;System.Private.Windows.Core;System.Private.Windows.GdiPlus;System.Resources.Extensions" />
+    <FormsAssembly Include="System.Security.Cryptography.ProtectedData;System.Security.Permissions;System.Windows.Extensions;System.Windows.Forms;System.Windows.Forms.Design;System.Windows.Forms.Design.Editors;System.Windows.Forms.Primitives" />
+    <FormsRuntimeAssembly Include="Microsoft.Win32.Registry;System.Drawing.Primitives" />
+  </ItemGroup>
 </Project>
