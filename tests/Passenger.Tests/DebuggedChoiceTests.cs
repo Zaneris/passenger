@@ -29,6 +29,8 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
         {
             Flow.Step("over a recorded moment a hover Quick Evaluate and pins read the moment and change nothing in the program",
                 () => Over_a_recorded_moment_a_hover_quick_evaluate_and_pins_read_the_moment_and_change_nothing(window));
+            Flow.Step("a pin is read in the frame of the method it stands in and another method's value is never shown as its own",
+                () => A_pin_is_read_in_the_frame_of_the_method_it_stands_in(window));
             Flow.Step("a step and Set Next Statement move the thread chosen in the Debug window",
                 () => A_step_and_set_next_statement_move_the_thread_chosen(window));
         }
@@ -95,6 +97,22 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
         Ui.Await(view.Tree.Expand(live), "the live pair's members");
         Assert.True(view.Tree.Rows.FirstOrDefault(r => r.Parent == live && r.Name == "A")?.Value == "7",
             $"The live stop's pair opens into {string.Join(", ", view.Tree.Rows.Where(r => r.Parent == live).Select(r => $"{r.Name} = {r.Value}"))}, where its A is 7");
+        pins.Clear();
+        End(window);
+    }
+
+    /// <summary>Stopped in Twice, whose sum is 8: a pin of Thrice's own sum, which no frame of the stop runs, shows no value, and one
+    /// of Main's first, whose frame is below the one chosen, Main's.</summary>
+    private void A_pin_is_read_in_the_frame_of_the_method_it_stands_in(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        PinnedValues pins = window.Debugger.Breakpoints.Pins;
+        pins.Pin(Program, Line(editor, "Console.WriteLine(first + second);"), "first");
+        pins.Pin(Program, Line(editor, "int sum = "), "sum");
+        pins.Pin(Program, Line(editor, "return sum + pair.A;"), "sum");
+        StopAt(window, "sum++;");
+        Ui.WaitFor(() => Pinned(window) is ["first: 10", "sum: 8", var thrice] && thrice == InlineValues.Said("sum", DebuggingWords.PinOutOfReach).English,
+            () => $"first read in Main's frame, Twice's sum in its own and Thrice's in none, where the pins show {string.Join(" | ", Pinned(window))}");
         pins.Clear();
         End(window);
     }
@@ -193,6 +211,12 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
                         sum++;
                     }
                     return sum * 2;
+                }
+
+                static int Thrice(Pair pair)
+                {
+                    int sum = pair.A * 2;
+                    return sum + pair.A;
                 }
 
                 sealed record Pair(int A, int B);

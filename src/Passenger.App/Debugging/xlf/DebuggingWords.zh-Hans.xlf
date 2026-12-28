@@ -623,8 +623,8 @@
         <note>The status bar while the debugged program restarts for edits Hot Reload could not apply.</note>
       </trans-unit>
       <trans-unit id="PinCard">
-        <source>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">已固定到此行：每次停止时，只要有帧位于 {file} 中，就会重新读取。将光标放在此处的表达式上再次执行“{action}”即可取消固定。</target>
+        <source>Pinned to this line: read again at each stop in the method this line is in. {action} with the caret on the expression here again unpins it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">已固定到此行：每次在此行所在的方法中停止时都会重新读取。将光标放在此处的表达式上再次执行“{action}”即可取消固定。</target>
         <note>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</note>
       </trans-unit>
       <trans-unit id="HeldApply">
@@ -1493,6 +1493,11 @@
         <source>A recording reads the values of each call's own frame alone</source>
         <target state="translated" state-qualifier="leveraged-mt">录制只读取每个调用自身帧中的值</target>
         <note>Why a recorded moment's frame below its top shows no values.</note>
+      </trans-unit>
+      <trans-unit id="PinOutOfReach">
+        <source>Not in reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">不在可读取范围内</target>
+        <note>In a pinned expression's value's place, after its name (total: Not in reach), at a stop with no frame of the method its line is in, where that name may be another method's.</note>
       </trans-unit>
       <trans-unit id="PastDoesNotHold">
         <source>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</source>

@@ -4425,9 +4425,9 @@ public sealed partial class DebugController : IDisposable
     private int pinsShown;
 
     /// <summary>The values pinned to the open files' lines (or <paramref name="only"/>'s), as their editors show them: at a
-    /// stop, each read again in the stop's frame in its file (the one chosen, else the first of the chosen thread's frames
-    /// there), a past stop's from what it holds; without one, or while the program runs, its expression alone, never a value
-    /// read before.</summary>
+    /// stop, each read again in the stop's frame of the method it stands in (<see cref="FrameOfAsync"/>), a past stop's from what
+    /// it holds, or said to be out of reach where there is none; while the program runs, its expression alone, never a value read
+    /// before.</summary>
     private async Task ShowPinsAsync(IReadOnlyList<OpenDocument>? only = null)
     {
         UiThread.Check();
@@ -4445,13 +4445,13 @@ public sealed partial class DebugController : IDisposable
         foreach (OpenDocument document in only ?? [.. editors.Documents])
         {
             IReadOnlyList<PinnedValue> pins = Breakpoints.Pins.In(document.Path);
-            DapStackFrame? at = paused is null || pins.Count == 0 ? null : FrameIn(document.Path);
             List<LineAnnotation> chips = [];
             foreach (PinnedValue pin in pins)
             {
-                if (at is not null)
+                if (paused is not null)
                 {
-                    (Words Value, bool Failed) read = await ReadPinAsync(paused!, at, asked.Past, pin.Expression);
+                    (Words Value, bool Failed) read = await FrameOfAsync(document, pin) is { } at ? await ReadPinAsync(paused, at, asked.Past, pin.Expression)
+                        : (DebuggingWords.PinOutOfReach, false);
                     if (showing != pinsShown || asked != Showing || disposed)
                     {
                         return;
@@ -4494,10 +4494,19 @@ public sealed partial class DebugController : IDisposable
         ? InlineValues.Said(pin.Expression, read.Value)
         : pin.Expression;
 
-    /// <summary>The frame of the stop shown whose code is in a file: the one chosen, else the first of the chosen thread's.</summary>
-    private DapStackFrame? FrameIn(string path) =>
-        frame is { Source.Path: { } chosenIn } && PathNames.Same(chosenIn, path) ? frame
-            : view.Frames.FirstOrDefault(f => f.Source?.Path is { } file && PathNames.Same(file, path));
+    /// <summary>The frame of the stop shown a pin is read in: the one chosen where the pin's line is its method's, else the first of
+    /// the chosen thread's whose it is (<see cref="MethodBounds.Reads"/>), so no other method's value of that name is taken for
+    /// it; by the file alone where no C# parse tells its methods apart. Null where the stop has none.</summary>
+    private async Task<DapStackFrame?> FrameOfAsync(OpenDocument document, PinnedValue pin)
+    {
+        List<DapStackFrame> frames = [.. (frame is { } first ? view.Frames.Prepend(first) : view.Frames).Where(f => f.Source?.Path is { } file && PathNames.Same(file, document.Path))];
+        if (frames.Count == 0 || document.Syntax is not { } syntax)
+        {
+            return frames.FirstOrDefault();
+        }
+        ParsedText parsed = await syntax.CurrentAsync();
+        return frames.FirstOrDefault(f => MethodBounds.Reads(parsed, Current(document.Path, f), pin.Line, pin.Expression));
+    }
 
     /// <summary>The hover card of a pin's chip: its expression and its whole value, or what went wrong, then how it is read
     /// and taken away; false for a chip no pin of the file shows.</summary>
@@ -4514,7 +4523,7 @@ public sealed partial class DebugController : IDisposable
         {
             card.AddText(was.Value);
         }
-        card.AddText(DebuggingWords.PinCard(Words.Verbatim(Path.GetFileName(document.Path)), ActionTitles.PinToLine));
+        card.AddText(DebuggingWords.PinCard(ActionTitles.PinToLine));
         return true;
     }
 

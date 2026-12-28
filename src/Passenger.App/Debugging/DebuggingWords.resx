@@ -509,7 +509,7 @@
     <comment>The status bar while the debugged program restarts for edits Hot Reload could not apply.</comment>
   </data>
   <data name="PinCard" xml:space="preserve">
-    <value>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</value>
+    <value>Pinned to this line: read again at each stop in the method this line is in. {action} with the caret on the expression here again unpins it.</value>
     <comment>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</comment>
   </data>
   <data name="HeldApply" xml:space="preserve">
@@ -1204,6 +1204,10 @@
   <data name="RecordingReadsOwnFrame" xml:space="preserve">
     <value>A recording reads the values of each call's own frame alone</value>
     <comment>Why a recorded moment's frame below its top shows no values.</comment>
+  </data>
+  <data name="PinOutOfReach" xml:space="preserve">
+    <value>Not in reach</value>
+    <comment>In a pinned expression's value's place, after its name (total: Not in reach), at a stop with no frame of the method its line is in, where that name may be another method's.</comment>
   </data>
   <data name="PastDoesNotHold" xml:space="preserve">
     <value>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</value>

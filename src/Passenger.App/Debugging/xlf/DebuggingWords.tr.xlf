@@ -623,8 +623,8 @@
         <note>The status bar while the debugged program restarts for edits Hot Reload could not apply.</note>
       </trans-unit>
       <trans-unit id="PinCard">
-        <source>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bu satıra sabitlendi: {file} içinde çerçevesi olan her durmada yeniden okunur. İmleç buradaki ifadenin üzerindeyken {action} sabitlemeyi yeniden kaldırır.</target>
+        <source>Pinned to this line: read again at each stop in the method this line is in. {action} with the caret on the expression here again unpins it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu satıra sabitlendi: bu satırın yöntemindeki her durmada yeniden okunur. İmleç buradaki ifadenin üzerindeyken {action} sabitlemeyi yeniden kaldırır.</target>
         <note>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</note>
       </trans-unit>
       <trans-unit id="HeldApply">
@@ -1493,6 +1493,11 @@
         <source>A recording reads the values of each call's own frame alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir kayıt yalnızca her çağrının kendi çerçevesinin değerlerini okur</target>
         <note>Why a recorded moment's frame below its top shows no values.</note>
+      </trans-unit>
+      <trans-unit id="PinOutOfReach">
+        <source>Not in reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">Erişilemez</target>
+        <note>In a pinned expression's value's place, after its name (total: Not in reach), at a stop with no frame of the method its line is in, where that name may be another method's.</note>
       </trans-unit>
       <trans-unit id="PastDoesNotHold">
         <source>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</source>

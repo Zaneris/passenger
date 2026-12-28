@@ -112,6 +112,29 @@ public sealed class MethodBoundsTests
             Assert.True(declares.Split(' ').All(names.Contains) && !not.Split(' ').Any(names.Contains),
                 $"At {code} the names declared are {string.Join(" ", names)}, where {declares} are and {not} are not");
         })),
+        ("a frame reads what an expression on a line names only where that line is its method's", () => Cases.Each(
+        [
+            // Where the frame stopped, the line the expression is written on, the expression, whether the frame reads it there.
+            ("Console.WriteLine(Local", "var total", "total", true),
+            ("Console.WriteLine(Local", "int Local(int value)", "value", false),
+            ("Console.WriteLine(Local", "int Local(int value)", "total", true),
+            ("Console.WriteLine(Local", "Func<int, int> twice", "x", false),
+            ("Console.WriteLine(Local", "count += more;", "more", false),
+            ("value + total", "var total", "total", false),
+            ("Action add", "void Again()", "count", true),
+            ("add();", "public void Other(int more)", "more", false),
+            ("add();", "private int count", "count", true),
+            ("return_missing", "var total", "total", false),
+            ("Action add", "private int count", "more", false),
+        ], row =>
+        {
+            (string stopped, string line, string expression, bool reads) = row;
+            ParsedText parsed = new(CSharpParsing.Parse(Code), TextSnapshot.From(Code));
+            int at = Code.IndexOf(stopped, StringComparison.Ordinal);
+            TextPosition stop = at < 0 ? new TextPosition(-1, 0) : parsed.Text.GetPosition(at);
+            Assert.True(MethodBounds.Reads(parsed, stop, parsed.Text.GetLineFromOffset(Code.IndexOf(line, StringComparison.Ordinal)), expression) == reads,
+                $"A frame stopped at {stopped} would {(reads ? "not read" : "read")} {expression} for the line of {line}");
+        })),
         ("a place in no code that runs is in no method", () =>
         {
             ParsedText parsed = new(CSharpParsing.Parse(Code), TextSnapshot.From(Code));

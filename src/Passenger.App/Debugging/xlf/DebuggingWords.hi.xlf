@@ -623,8 +623,8 @@
         <note>The status bar while the debugged program restarts for edits Hot Reload could not apply.</note>
       </trans-unit>
       <trans-unit id="PinCard">
-        <source>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">इस पंक्ति पर पिन किया गया: {file} में फ़्रेम वाले हर ठहराव पर फिर से पढ़ा जाता है। यहाँ एक्सप्रेशन पर कर्सर रखकर फिर से {action} करने पर यह अनपिन होता है।</target>
+        <source>Pinned to this line: read again at each stop in the method this line is in. {action} with the caret on the expression here again unpins it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस पंक्ति पर पिन किया गया: इस पंक्ति की मेथड में हर ठहराव पर फिर से पढ़ा जाता है। यहाँ एक्सप्रेशन पर कर्सर रखकर फिर से {action} करने पर यह अनपिन होता है।</target>
         <note>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</note>
       </trans-unit>
       <trans-unit id="HeldApply">
@@ -1493,6 +1493,11 @@
         <source>A recording reads the values of each call's own frame alone</source>
         <target state="translated" state-qualifier="leveraged-mt">रिकॉर्डिंग केवल हर कॉल के अपने फ़्रेम के मान पढ़ती है</target>
         <note>Why a recorded moment's frame below its top shows no values.</note>
+      </trans-unit>
+      <trans-unit id="PinOutOfReach">
+        <source>Not in reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहुँच में नहीं</target>
+        <note>In a pinned expression's value's place, after its name (total: Not in reach), at a stop with no frame of the method its line is in, where that name may be another method's.</note>
       </trans-unit>
       <trans-unit id="PastDoesNotHold">
         <source>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</source>
