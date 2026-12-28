@@ -8,7 +8,7 @@ namespace Passenger.App.Mcp;
 
 public sealed partial class PassengerTools
 {
-    private const string UpgradeFramework = "upgrade_net_framework";
+    private const string UpgradeFramework = "upgrade_net_framework", RunFormsAnywhere = "forms_anywhere";
 
     /// <summary>Upgrade .NET Framework Projects for an agent, by the window's own look and writes (MainWindow.SolutionSteps.cs): what
     /// it would change in each project and why, what a person has to look at and what stays, or, once the person let the
@@ -20,8 +20,24 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException(refused.English);
         }
-        IReadOnlyList<ProjectModel> scope = window.UpgradeScope(project);
-        FrameworkUpgrade step = new();
+        return await StepAsync(UpgradeFramework, new FrameworkUpgrade(), window.UpgradeScope(project), MainWindow.UpgradeWording, options, describe, cancel);
+    }
+
+    /// <summary>Run Windows Forms Apps on macOS and Linux for an agent, the same way: described, it is the list of what works on Windows alone, which an agent then sees to by its
+    /// own changes.</summary>
+    private async Task<RefactorAnswer> FormsAnywhereAsync(string? path, JsonElement? options, bool describe, CancellationToken cancel)
+    {
+        string? project = path is null ? null : NamedProject(path);
+        if (window.WhyNotFormsAnywhere(project) is { } refused)
+        {
+            throw new InvalidOperationException(refused.English);
+        }
+        return await StepAsync(RunFormsAnywhere, window.FormsStep(project), window.FormsScope(project), MainWindow.FormsWording, options, describe, cancel);
+    }
+
+    /// <summary>A step of the window's looked at, and made where it isn't only to be described.</summary>
+    private async Task<RefactorAnswer> StepAsync(string kind, ISolutionStep step, IReadOnlyList<ProjectModel> scope, StepWording wording, JsonElement? options, bool describe, CancellationToken cancel)
+    {
         PlanChoices choices = LeftOut(options, scope);
         SolutionPlan looked = await window.LookAsync(step, scope, choices, cancel);
         IReadOnlyList<ProjectPlan> plans = looked.Projects;
@@ -33,12 +49,12 @@ public sealed partial class PassengerTools
             at == 0 ? string.Join("; ", p.Changes.Select(Said)) : write.After is null ? "deleted" : null)))];
         if (describe || agreed.Count == 0)
         {
-            return new RefactorAnswer(UpgradeFramework, $"{StepWords.UpgradeCommand.English} would upgrade {Plural.Of(agreed.Count, "project")} as one command of Undo, then build", files, stays);
+            return new RefactorAnswer(kind, $"{wording.Command.English} would change {Plural.Of(agreed.Count, "project")} as one command of Undo, then build", files, stays);
         }
         window.KeepNotes(plans);
-        Words? said = await window.MakeStepAsync(agreed, StepWords.UpgradeCommand);
-        bool written = said != null && agreed.All(p => window.TextNow(p.Project) == p.Writes[0].After);
-        return new RefactorAnswer(UpgradeFramework, said?.English ?? string.Empty, written ? files : [], stays);
+        Words? said = await window.MakeStepAsync(agreed, wording);
+        bool written = said != null && agreed.SelectMany(p => p.Writes).All(write => window.TextNow(write.Path) == write.After);
+        return new RefactorAnswer(kind, said?.English ?? string.Empty, written ? files : [], stays);
 
         static string Said(PlannedChange change) => change.What.English + (change.Why is { } why ? $" ({why.English})" : string.Empty)
             + (change.Optional ? $" [{change.Id}{(change.Chosen ? string.Empty : ", left out")}]" : string.Empty);

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Passenger.App.Conversion;
+using Passenger.App.CSharp;
 using Passenger.App.Editors;
 using Passenger.App.Explorer;
 using Passenger.App.Run;
@@ -7,9 +8,12 @@ using Passenger.App.State;
 using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Lsp;
+using Passenger.Roslyn.Extension;
 using Passenger.Text;
 using Passenger.Vcs;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App;
 
@@ -36,6 +40,12 @@ public partial class MainWindow
             WhyNot = c => WhyNotUpgrade(UpgradedFrom(c)),
             Menus = [new MenuPlace("Tools", 1, 3)],
             Words = ["SDK-style", ".NET Framework", "csproj", "packages.config", "Upgrade Project", "Migrate"],
+        });
+        actions.Add(new IdeAction(AppActions.FormsAnywhere, ActionTitles.FormsAnywhere, ActionGroups.Explorer, c => ShowFormsAnywhere(UpgradedFrom(c)))
+        {
+            WhyNot = c => WhyNotFormsAnywhere(UpgradedFrom(c)),
+            Menus = [new MenuPlace("Tools", 1, 4)],
+            Words = ["WinForms", "cross-platform", FormsPackage.Id, MSBuildNames.EnableWindowsTargeting, "Port", "Migrate"],
         });
         ClassicBanner.Link(ActionTitles.UpgradeFramework, () => Request(AppActions.UpgradeFramework));
         upgradeNotes.Changed += (_, _) => Bottom.Problems.ShowUpgrade(upgradeNotes.Problems);
@@ -121,18 +131,109 @@ public partial class MainWindow
             Refuse(refused);
             return null;
         }
-        StepWording wording = new(ActionTitles.UpgradeFramework.TrimmedEnd('…'), StepWords.Upgrade,
-            looked => looked.Projects.Count(p => p.Writes.Count > 0) is > 0 and int projects ? StepWords.UpgradeAbout(projects: projects, left: looked.Projects.Count(p => p.Left is not null)) : StepWords.UpgradeNone);
-        return ShowStep(new FrameworkUpgrade(), UpgradeScope(project), wording, StepWords.UpgradeCommand);
+        return ShowStep(new FrameworkUpgrade(), UpgradeScope(project), UpgradeWording);
     }
+
+    internal static StepWording UpgradeWording { get; } = new(ActionTitles.UpgradeFramework.TrimmedEnd('…'), StepWords.Upgrade,
+            looked => looked.Projects.Count(p => p.Writes.Count > 0) is > 0 and int projects ? StepWords.UpgradeAbout(projects: projects, left: looked.Projects.Count(p => p.Left is not null)) : StepWords.UpgradeNone);
 
     /// <summary>The projects an upgrade takes: a project's with those it references, or all the solution's.</summary>
     internal IReadOnlyList<ProjectModel> UpgradeScope(string? project) =>
         project is null ? session.Projects : ClassicProjects.With(session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) ?? ProjectModel.Unevaluated(project), session.Projects);
 
-    private SolutionStepDialog ShowStep(ISolutionStep step, IReadOnlyList<ProjectModel> projects, StepWording wording, Words command)
+    public Words? WhyNotFormsAnywhere(string? project) => Folder is null ? Refusals.NoFolder
+        : Untrusted() ?? (FormsScope(project).Count == 0 ? project is null ? Gone(null) ?? StepWords.FormsNoApp : StepWords.FormsNoApp : project is null ? null : Refusals.ReadOnlyProject(project));
+
+    /// <summary>The Windows Forms apps the step takes: one, or all the solution's.</summary>
+    internal IReadOnlyList<ProjectModel> FormsScope(string? project) => [.. session.Projects.Where(p => FormsAnywhere.Takes(p) && (project is null || PathNames.Same(p.Path, project)))];
+
+    /// <summary>Run Windows Forms Apps on macOS and Linux, on one app or on every one of the solution's: the look, then what is agreed to. Null, saying why, where there is none.</summary>
+    public SolutionStepDialog? ShowFormsAnywhere(string? project)
     {
-        SolutionStepDialog dialog = new(wording, (choices, cancel) => LookAsync(step, projects, choices, cancel), ShowWrite);
+        if (WhyNotFormsAnywhere(project) is { } refused)
+        {
+            Refuse(refused);
+            return null;
+        }
+        return ShowStep(FormsStep(project), FormsScope(project), FormsWording);
+    }
+
+    internal static StepWording FormsWording { get; } = new(ActionTitles.FormsAnywhere.TrimmedEnd('…'), StepWords.FormsMake, looked =>
+    {
+        int places = looked.Projects.Sum(p => p.Notes.Count(n => n.Line > 0)), changed = looked.Projects.Count(p => p.Writes.Count > 0);
+        return changed > 0 ? StepWords.FormsAbout(projects: changed, places: places) : StepWords.FormsNone(places);
+    })
+    {
+        Command = StepWords.FormsCommand, Made = count => StepWords.FormsMade(count), Built = count => StepWords.FormsBuilt(count), NotBuilt = count => StepWords.FormsNotBuilt(count),
+        Proves = (window, agreed) => window.BuildsEverywhereAsync(agreed), NotMade = why => StepWords.FormsNotMade(why), DiffTitle = file => StepWords.FormsDiffTitle(file), Then = StepWords.FormsDiffThen,
+    };
+
+    /// <summary>What the last step's proof came to, a line for each thing it tried.</summary>
+    private IReadOnlyList<Words> proven = [];
+
+    /// <summary>Each app changed built for each of the three systems, one after another, and that said of each; the first that doesn't build ends it, its output left to be read, and is
+    /// what is said.</summary>
+    private async Task<Words?> BuildsEverywhereAsync(IReadOnlyList<ProjectPlan> agreed)
+    {
+        List<Words> said = [];
+        foreach (string app in agreed.Select(p => p.Project).Where(p => session.Projects.Any(project => PathNames.Same(project.Path, p) && FormsAnywhere.Takes(project))))
+        {
+            foreach ((string system, string runtime) in ((string, string)[])[("Windows", "win-x64"), ("macOS", "osx-arm64"), ("Linux", "linux-x64")])
+            {
+                BuildOutcome built = await buildRun.BuildForAsync(new BuildStep(app, null) { Properties = [PropertySwitch.Of(MSBuildNames.RuntimeIdentifier, runtime)] }, CancellationToken.None);
+                string name = Path.GetFileNameWithoutExtension(app);
+                if (!built.Succeeded)
+                {
+                    said.Add(StepWords.FormsBuildsNotFor(project: name, system: system));
+                    Bottom.Build.Say(said);
+                    return said[^1];
+                }
+                said.Add(StepWords.FormsBuildsFor(project: name, system: system));
+            }
+        }
+        proven = said;
+        return null;
+    }
+
+    internal FormsAnywhere FormsStep(string? project) => new((projects, cancel) => UiThread.InvokeAsync(() => WindowsPlacesAsync(projects, cancel)), () => UiThread.InvokeAsync(WorkflowPlaceAsync), Solution?.Path, isWhole: project is null);
+
+    /// <summary>The places of projects' code that work on Windows alone, as the C# server finds them once it has loaded; every project unread where it doesn't run.</summary>
+    private async Task<WindowsPlaces> WindowsPlacesAsync(IReadOnlyList<string> projects, CancellationToken cancel)
+    {
+        if (session.CSharp is not { } csharp || !await ReadyAsync(csharp, cancel) || csharp.Session is not { } server)
+        {
+            return new WindowsPlaces([], projects);
+        }
+        OffWindowsFound found;
+        try
+        {
+            found = await server.ExtensionAsync<OffWindowsFound>(Handlers.OffWindowsPlaces, new OffWindowsAsked(projects, UiLanguage.InForce.Tag), cancel);
+        }
+        catch (LanguageServerFailed)
+        {
+            return new WindowsPlaces([], projects);
+        }
+        Func<string, TextSnapshot?> texts = ServerPlaces.Texts(Editors);
+        return new WindowsPlaces([.. found.Places.Select(p => (p.Project, Noted(p, ServerPlaces.PositionOf(texts(p.Path), new LspPosition(p.At.Line, p.At.Character)))))], found.Unread);
+
+        static PlannedNote Noted(OffWindowsPlace place, TextPosition at) => new(place.Path, at.Line + 1, Words.Verbatim(place.Message).InEnglishAs(place.English)) { Column = at.Column + 1, Named = place.Code };
+    }
+
+    /// <summary>Where the solution's GitHub workflow goes, in a repository that is on GitHub and has none; null elsewhere.</summary>
+    private async Task<string?> WorkflowPlaceAsync()
+    {
+        const string GitHub = "github.com";
+        if (session.Vcs.Repository?.Root is not { } repository || !(await session.Vcs.RemoteUrlsAsync()).Any(remote => remote.Url.Contains(GitHub, StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+        string workflows = Path.Combine(repository, ".github", "workflows");
+        return await BackgroundWork.Run(() => Directory.Exists(workflows) && Directory.EnumerateFiles(workflows).Any()) ? null : Path.Combine(workflows, "build.yml");
+    }
+
+    private SolutionStepDialog ShowStep(ISolutionStep step, IReadOnlyList<ProjectModel> projects, StepWording wording)
+    {
+        SolutionStepDialog dialog = new(wording, (choices, cancel) => LookAsync(step, projects, choices, cancel), (over, write) => ShowWrite(over, write, wording));
         IdeErrors.Observe(ApplyAsync());
         return dialog;
 
@@ -143,7 +244,7 @@ public partial class MainWindow
             upgradeNotes.Keep(dialog.Plans);
             if (agreed is { Count: > 0 })
             {
-                StepResult = MakeStepAsync(agreed, command);
+                StepResult = MakeStepAsync(agreed, wording);
                 await StepResult;
             }
         }
@@ -179,26 +280,26 @@ public partial class MainWindow
     }
 
     /// <summary>A file as it is beside the file a step would write, in a window over the look.</summary>
-    private void ShowWrite(Window over, PlannedWrite write) => IdeErrors.Observe(ShowWriteAsync(over, write));
+    private void ShowWrite(Window over, PlannedWrite write, StepWording wording) => IdeErrors.Observe(ShowWriteAsync(over, write, wording));
 
-    private async Task ShowWriteAsync(Window over, PlannedWrite write)
+    private async Task ShowWriteAsync(Window over, PlannedWrite write, StepWording wording)
     {
         TextDocument then = new(write.After!);
         FileDiff diff = await ComparedAsync(write.Before ?? string.Empty, then.Snapshot);
-        Words title = StepWords.DiffTitle(Path.GetFileName(write.Path));
+        Words title = wording.DiffTitle(Path.GetFileName(write.Path));
         DiffWindow window = new(Editors, new DiffContent(title, $"step\n{write.Path}", write.Path, null,
-            () => Diffs.ForFile(title, diff, then, null, (StepWords.DiffNow, StepWords.DiffThen), write.Path, write.Path, (null, null))), WireDiff);
+            () => Diffs.ForFile(title, diff, then, null, (StepWords.DiffNow, wording.Then), write.Path, write.Path, (null, null))), WireDiff);
         windowKeys.Attach(window);
         window.Show(over);
     }
 
     /// <summary>What was agreed to, written as one command Undo takes back whole, only over files still as they were looked
     /// at, then its projects built: what came of it, which the status bar says too.</summary>
-    internal async Task<Words?> MakeStepAsync(IReadOnlyList<ProjectPlan> agreed, Words command)
+    internal async Task<Words?> MakeStepAsync(IReadOnlyList<ProjectPlan> agreed, StepWording wording)
     {
         List<PlannedWrite> writes = [.. agreed.SelectMany(p => p.Writes)];
         List<PlannedWrite> texts = [.. writes.Where(w => w.After is not null)];
-        using (CommandHistory.Recording recording = Editors.Commands.RecordWrites(command))
+        using (CommandHistory.Recording recording = Editors.Commands.RecordWrites(wording.Command))
         {
             Words? refused = await ChangeFileAsync([.. writes.Select(w => w.Path)], () =>
             {
@@ -226,16 +327,23 @@ public partial class MainWindow
             }
             if (refused is not null)
             {
-                return status.Text = StepWords.NotConverted(await recording.TakenBackAsync(refused));
+                return status.Text = wording.NotMade(await recording.TakenBackAsync(refused));
             }
         }
         ReloadSolution();
         upgradeNotes.Add(agreed);
         IdeErrors.Observe(upgradeNotes.LocateAsync(TextOnDisk));
-        status.Text = StepWords.Converted(agreed.Count);
+        status.Text = wording.Made(agreed.Count);
+        if (wording.Proves is { } proves && await proves(this, agreed) is { } not)
+        {
+            return status.Text = not;
+        }
         TaskCompletionSource<BuildOutcome> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Build(BuildKind.Build, [.. agreed.Select(p => p.Project)], ended.SetResult);
         BuildOutcome built = await ended.Task;
-        return status.Text = built.Succeeded ? StepWords.ConvertedBuilt(agreed.Count) : StepWords.ConvertedNotBuilt(agreed.Count);
+        // Under the build's own output, which each of the builds before it had cleared.
+        Bottom.Build.Say(built.Succeeded ? proven : []);
+        proven = [];
+        return status.Text = built.Succeeded ? wording.Built(agreed.Count) : wording.NotBuilt(agreed.Count);
     }
 }

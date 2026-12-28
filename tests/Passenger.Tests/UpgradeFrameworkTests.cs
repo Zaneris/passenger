@@ -359,17 +359,17 @@ public sealed class UpgradeFrameworkTests
     private static string SolutionFile(params string[] projects) => "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n"
         + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{Guid(i + 1)}\"\nEndProject\n")) + "Global\nEndGlobal\n";
 
-    private static void Tick(SolutionStepDialog dialog, string project, string? change, bool ticked)
+    internal static void Tick(SolutionStepDialog dialog, string project, string? change, bool ticked)
     {
         CheckBox box = dialog.BoxOf(dialog.Plans.Single(p => p.Name == project).Project, change) ?? throw new InvalidOperationException($"{project} has no box for {change ?? "itself"}");
         Assert.NotEqual(ticked, box.IsChecked);
         Ui.Click(box);
     }
 
-    private static Dictionary<string, byte[]> Files(string folder) => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+    internal static Dictionary<string, byte[]> Files(string folder) => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
         .Where(f => !Path.GetRelativePath(folder, f).Split(Path.DirectorySeparatorChar).Any(p => p is "bin" or "obj")).ToDictionary(f => f, File.ReadAllBytes, StringComparer.Ordinal);
 
-    private static void Same(Dictionary<string, byte[]> before, string folder, string consequence)
+    internal static void Same(Dictionary<string, byte[]> before, string folder, string consequence)
     {
         Dictionary<string, byte[]> now = Files(folder);
         Assert.True(before.Keys.Order(StringComparer.Ordinal).SequenceEqual(now.Keys.Order(StringComparer.Ordinal)), $"{consequence} which files there are: {string.Join(", ", before.Keys.Except(now.Keys).Concat(now.Keys.Except(before.Keys)))}");

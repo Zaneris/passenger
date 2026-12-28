@@ -747,6 +747,8 @@
        its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Run/PublishOptions.cs" Link="App/PublishOptions.cs" />
+    <!-- The GitHub workflow Passenger writes for a Windows Forms app, which its guide shows. -->
+    <Compile Include="../../src/Passenger.App/Conversion/FormsWorkflow.cs" Link="App/FormsWorkflow.cs" />
     <Compile Include="../../src/Passenger.App/Run/PublishedFolder.cs" Link="App/PublishedFolder.cs" />
   </ItemGroup>
 

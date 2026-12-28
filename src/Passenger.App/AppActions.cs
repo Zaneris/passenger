@@ -441,6 +441,7 @@ public static class AppActions
     public const string AddReference = "app.explorer.addReference";
     public const string AddDockerSupport = "app.explorer.addDockerSupport";
     public const string UpgradeFramework = "app.explorer.upgradeFramework";
+    public const string FormsAnywhere = "app.explorer.formsAnywhere";
     public const string AddDockerCompose = "app.explorer.addDockerCompose";
     public const string AddAspireOrchestration = "app.explorer.addAspireOrchestration";
     public const string ManageNuGet = "app.explorer.manageNuGet";

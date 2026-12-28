@@ -16,6 +16,10 @@ It is for apps of .NET 10 and .NET 11. One for .NET 9 or older moves to .NET 10 
 
 Both go in the app's own project; its libraries need only `EnableWindowsTargeting`, which a `Directory.Build.props` can say for all.
 
+In Passenger, **Tools › Run Windows Forms Apps on macOS and Linux…** does it for a whole solution. It looks first and writes nothing: each project shows what would
+change in it, with its diff, and each place in the code that works only on Windows is listed with its line. What you agree to is one step, which one Undo takes back; the
+places stay in Problems until you have seen to them.
+
 ## What a publish makes
 
 | `dotnet publish` with | makes |
@@ -43,8 +47,8 @@ NUnit's tests marked `[Apartment(ApartmentState.STA)]` run too, which NUnit alon
 
 ## GitHub Actions
 
-Builds, tests and publishes the app for the three systems, each on its own. Put it in `.github/workflows/build.yml`, with your app's folder in place of `App`,
-and `10.0.x` in place of `11.0.x` where the app is for .NET 10:
+Builds, tests and publishes the app for the three systems, each on its own. Put it in `.github/workflows/build.yml`, with your app's project in place of
+`App/App.csproj`, and `10.0.x` in place of `11.0.x` where the app is for .NET 10:
 
 ```yaml
 name: Build
@@ -67,7 +71,7 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - run: dotnet test
-      - run: dotnet publish App -c Release -r ${{ matrix.for }} --self-contained -o out
+      - run: dotnet publish App/App.csproj -c Release -r ${{ matrix.for }} --self-contained -o out
       # A zip made by upload-artifact forgets which files are programs; a .tar.gz doesn't.
       - run: tar -czf App-${{ matrix.for }}.tar.gz -C out .
       - uses: actions/upload-artifact@v7

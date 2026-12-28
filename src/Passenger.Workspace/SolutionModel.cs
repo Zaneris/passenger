@@ -639,7 +639,7 @@ public sealed record ProjectModel(
     }
 
     /// <summary>Whether what Windows Forms runs over elsewhere goes with its app: it names the package, restored or not, or has it by way of a library, as its evaluation then says.</summary>
-    private bool TakesFormsAlong(FrameworkDependencies framework) => framework.Packages.Any(each => FormsPackage.Is(each.Name))
+    private bool TakesFormsAlong(FrameworkDependencies framework) => NamesFormsPackageFor(framework)
         || string.Equals(Property(CarriedProperties.PassengerFormsOwnProgram), "true", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether its program is a Windows Forms app that runs here, off Windows, once it is given the package for it
@@ -675,6 +675,11 @@ public sealed record ProjectModel(
 
     /// <summary>Whether it is a Windows Forms app that takes with it what it runs over on macOS and Linux.</summary>
     public bool HasFormsPackage => Evaluated?.Dependencies.Any(framework => Desktop(framework.FrameworkReferences) == FormsAlone && TakesFormsAlong(framework)) == true;
+
+    /// <summary>Whether the project itself names that package, as its files stand: what its last restore left in obj has no word in it.</summary>
+    public bool NamesFormsPackage => Evaluated?.Dependencies.Any(NamesFormsPackageFor) == true;
+
+    private static bool NamesFormsPackageFor(FrameworkDependencies framework) => framework.Packages.Any(each => FormsPackage.Is(each.Name));
 
     private const string FormsAlone = "Windows Forms";
 

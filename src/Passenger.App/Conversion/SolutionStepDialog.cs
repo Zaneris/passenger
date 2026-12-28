@@ -9,8 +9,28 @@ using Passenger.Workspace;
 
 namespace Passenger.App.Conversion;
 
-/// <summary>What a step's dialog says beside its look: its title, its button, and how a look sums up.</summary>
-public sealed record StepWording(Words Title, Words Make, Func<SolutionPlan, Words> About);
+/// <summary>What a step's dialog says beside its look: its title, its button, and how a look sums up; and what is said as it is made, an upgrade's where a step says no other.</summary>
+public sealed record StepWording(Words Title, Words Make, Func<SolutionPlan, Words> About)
+{
+    /// <summary>What it is as Undo names it.</summary>
+    public Words Command { get; init; } = StepWords.UpgradeCommand;
+
+    public Func<int, Words> Made { get; init; } = count => StepWords.Converted(count);
+
+    public Func<int, Words> Built { get; init; } = count => StepWords.ConvertedBuilt(count);
+
+    public Func<int, Words> NotBuilt { get; init; } = count => StepWords.ConvertedNotBuilt(count);
+
+    public Func<Words, Words> NotMade { get; init; } = why => StepWords.NotConverted(why);
+
+    /// <summary>What proves the change once it is written, before its projects are built as always: null where it held, else what is said of where it didn't; null for a step with none.</summary>
+    public Func<MainWindow, IReadOnlyList<ProjectPlan>, Task<Words?>>? Proves { get; init; }
+
+    /// <summary>The title of a file's comparison, and what stands over the side it will be.</summary>
+    public Func<string, Words> DiffTitle { get; init; } = file => StepWords.DiffTitle(file);
+
+    public Words Then { get; init; } = StepWords.DiffThen;
+}
 
 /// <summary>The look at a step of moving a solution on (<see cref="ISolutionStep"/>), before anything is written: each project
 /// with a box to leave it out, under it what would change and why, with a box where a change may be left out, and what a
@@ -138,7 +158,8 @@ public sealed class SolutionStepDialog : IdeWindow
     /// <summary>A project's name with its box and its files, and what is said of it under them, in from the name.</summary>
     private StackPanel Row(ProjectPlan plan)
     {
-        bool stays = plan.Left is not null;
+        // A box only where something would be written.
+        bool stays = plan.Left is not null || plan.Writes.Count == 0;
         Control name = stays && !leftOut.Contains(plan.Project)
             ? new TextBlock { [ShownWords.TextProperty] = Words.Verbatim(plan.Name), Classes = { StyleClasses.PaneTitle }, VerticalAlignment = VerticalAlignment.Center }
             : Box(plan.Project, null, Words.Verbatim(plan.Name), !leftOut.Contains(plan.Project));

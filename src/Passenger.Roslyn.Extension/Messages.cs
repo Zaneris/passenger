@@ -99,6 +99,7 @@ public static class Handlers
     public const string ExtractClones = "Passenger.Roslyn.Extension.ExtractClones";
     public const string Dependencies = "Passenger.Roslyn.Extension.Dependencies";
     public const string CodeMetrics = "Passenger.Roslyn.Extension.CodeMetrics";
+    public const string OffWindowsPlaces = "Passenger.Roslyn.Extension.OffWindowsPlaces";
     public const string DependencyAt = "Passenger.Roslyn.Extension.DependencyAt";
     public const string ClassDiagram = "Passenger.Roslyn.Extension.ClassDiagram";
     public const string LayerChecks = "Passenger.Roslyn.Extension.LayerChecks";

@@ -74,10 +74,27 @@ public static class ProjectEdits
         {
             return ProjectWords.AlreadyReferences(Path.GetFileNameWithoutExtension(project), id);
         }
-        string include = XmlEntities.Encode(id, '"');
-        Referenced(xml, references, version is null ? $"<PackageReference Include=\"{include}\" />" : $"<PackageReference Include=\"{include}\" Version=\"{XmlEntities.Encode(version, '"')}\" />");
+        Referenced(xml, references, Reference(id, version));
         return null;
     });
+
+    /// <summary>A project file's text with a package referenced as <see cref="AddPackage"/> references it, where it isn't yet; null for text that does not read as XML.</summary>
+    public static string? WithPackage(string text, string id, string? version)
+    {
+        if (Read(text) is not { } xml)
+        {
+            return null;
+        }
+        List<XElement> references = PackageReferences(xml);
+        if (!references.Any(r => Names(r, id)))
+        {
+            Referenced(xml, references, Reference(id, version));
+        }
+        return xml.Text;
+    }
+
+    private static string Reference(string id, string? version) => version is null ? $"<PackageReference Include=\"{XmlEntities.Encode(id, '"')}\" />"
+        : $"<PackageReference Include=\"{XmlEntities.Encode(id, '"')}\" Version=\"{XmlEntities.Encode(version, '"')}\" />";
 
     /// <summary>A project file's text with a package at a version under central package management, as dotnet add package
     /// leaves it: a reference with no version added where it has none (<see cref="AddPackage"/>'s place), the version left

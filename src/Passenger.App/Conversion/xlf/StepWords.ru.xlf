@@ -117,6 +117,141 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Проект {project} — в формате} few {# проекта — в формате} many {# проектов — в формате} other {# проекта — в формате}}, который был до .NET SDK. Здесь он собирается как есть.</target>
         <note>A banner over the editor on a solution with such projects, which need no converting; a link after it converts them.</note>
       </trans-unit>
+      <trans-unit id="FormsMake">
+        <source>Change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Изменить</target>
+        <note>The button that writes what the look at running Windows Forms apps on macOS and Linux shows.</note>
+      </trans-unit>
+      <trans-unit id="FormsCommand">
+        <source>Run Windows Forms on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуск Windows Forms в macOS и Linux</target>
+        <note>The name of the change, as Undo says it, that has the solution's Windows Forms apps run on macOS and Linux too.</note>
+      </trans-unit>
+      <trans-unit id="FormsAbout">
+        <source>{projects, plural, one {# project file changes} other {# project files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, one {Изменится # файл проекта} few {Изменятся # файла проектов} many {Изменятся # файлов проектов} other {Изменятся # файла проектов}}, код останется прежним.{places, plural, =0 {} one { # место в коде работает только в Windows, оно указано ниже.} few { # места в коде работают только в Windows, они указаны ниже.} many { # мест в коде работают только в Windows, они указаны ниже.} other { # места в коде работают только в Windows, они указаны ниже.}} Ничего не записывается, пока вы не выберете «Изменить», а одна отмена вернёт всё назад.</target>
+        <note>What the look comes to, under its title: how many project files change, and how many places of their code work only on Windows.</note>
+      </trans-unit>
+      <trans-unit id="FormsNone">
+        <source>{places, plural, =0 {These apps run on macOS and Linux as they are, or say why not.} one {Nothing to change; # place in the code works only on Windows.} other {Nothing to change; # places in the code work only on Windows.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{places, plural, =0 {Эти приложения работают в macOS и Linux как есть или говорят, почему нет.} one {Менять нечего; # место в коде работает только в Windows.} few {Менять нечего; # места в коде работают только в Windows.} many {Менять нечего; # мест в коде работают только в Windows.} other {Менять нечего; # места в коде работают только в Windows.}}</target>
+        <note>The same where no project file has to change.</note>
+      </trans-unit>
+      <trans-unit id="FormsNoApp">
+        <source>No Windows Forms app of modern .NET is in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">В решении нет приложения Windows Forms для современного .NET</target>
+        <note>Why the command is greyed: none of the solution's projects is a Windows Forms app on modern .NET.</note>
+      </trans-unit>
+      <trans-unit id="FormsPackage">
+        <source>{package} {version} added</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавлен {package} {version}</target>
+        <note>A change to an app's project: the package that has it run on macOS and Linux; {package} is Passenger.WindowsForms.</note>
+      </trans-unit>
+      <trans-unit id="FormsPackageWhy">
+        <source>It brings what Windows Forms runs over on macOS and Linux; the build for Windows stays as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Он приносит то, на чём Windows Forms работает в macOS и Linux; сборка для Windows остаётся прежней</target>
+        <note>Why that package is added.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargeting">
+        <source>{property} set</source>
+        <target state="translated" state-qualifier="leveraged-mt">Задано свойство {property}</target>
+        <note>A change to a project: an MSBuild property; {property} is EnableWindowsTargeting.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargetingShared">
+        <source>{property} set for all projects, in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Свойство {property} задано для всех проектов в {file}</target>
+        <note>The same change made once for every project of the solution; {file} is Directory.Build.props.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargetingWhy">
+        <source>.NET builds a project for Windows on macOS and Linux only where it says so</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET собирает проект для Windows в macOS и Linux, только если это указано в проекте</target>
+        <note>Why that property is set.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargetingOwn">
+        <source>{project} says no to it itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} сам отключает это</target>
+        <note>Why one project is changed although a file sets the property for all: its own file sets it to false.</note>
+      </trans-unit>
+      <trans-unit id="FormsTargetingEach">
+        <source>.NET builds a project for Windows on macOS and Linux only where it says so; these projects share no one file that could say it for all</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET собирает проект для Windows в macOS и Linux, только если это указано в проекте; у этих проектов нет общего файла, где это можно указать для всех</target>
+        <note>Why the property is set in each project: the solution's projects take different Directory.Build.props files, or don't all lie below the solution.</note>
+      </trans-unit>
+      <trans-unit id="FormsWorkflow">
+        <source>A GitHub workflow that builds, tests and publishes for Windows, macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Рабочий процесс GitHub, который собирает, тестирует и публикует для Windows, macOS и Linux</target>
+        <note>A change that may be left out: a file .github/workflows/build.yml.</note>
+      </trans-unit>
+      <trans-unit id="FormsWorkflowWhy">
+        <source>GitHub runs it on each push once you commit it</source>
+        <target state="translated" state-qualifier="leveraged-mt">GitHub запускает его при каждой отправке, как только вы его закоммитите</target>
+        <note>What that file does.</note>
+      </trans-unit>
+      <trans-unit id="FormsServes">
+        <source>On macOS and Linux Windows Forms runs for .NET {oldest} and {newest}, and this app is for {framework}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В macOS и Linux Windows Forms работает для .NET {oldest} и {newest}, а это приложение — для {framework}</target>
+        <note>Why an app stays for Windows alone: {oldest} and {newest} are 10 and 11, {framework} its target framework, as net8.0-windows.</note>
+      </trans-unit>
+      <trans-unit id="FormsWithWpf">
+        <source>{project} uses WPF, which runs only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} использует WPF, который работает только в Windows</target>
+        <note>Why an app stays for Windows alone: it, or a library it is built with, uses WPF beside Windows Forms.</note>
+      </trans-unit>
+      <trans-unit id="FormsHeldBy">
+        <source>{project}, which it is built with, is left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, с которым оно собирается, исключён</target>
+        <note>Why an app stays as it is: a library of the solution it is built with was left out of the change, by its box in the same dialog.</note>
+      </trans-unit>
+      <trans-unit id="FormsUnread">
+        <source>Its project file couldn''t be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать файл проекта</target>
+        <note>Why a project stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="FormsNotLookedAt">
+        <source>Its code wasn''t looked at, as C# support isn''t running for it: its build says what works only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Код не просмотрен, так как поддержка C# для него не запущена: сборка скажет, что работает только в Windows</target>
+        <note>A note on a project whose code the look at Windows-only code couldn't read.</note>
+      </trans-unit>
+      <trans-unit id="FormsDiffTitle">
+        <source>{file} as it will be</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, каким он станет</target>
+        <note>The title of a window comparing a file with what the change makes of it.</note>
+      </trans-unit>
+      <trans-unit id="FormsDiffThen">
+        <source>After</source>
+        <target state="translated" state-qualifier="leveraged-mt">После</target>
+        <note>Over the side of that comparison that shows the file as the change leaves it; the other is Now.</note>
+      </trans-unit>
+      <trans-unit id="FormsNotMade">
+        <source>Nothing was changed: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не изменено: {problem}</target>
+        <note>What is said where the change couldn't be written.</note>
+      </trans-unit>
+      <trans-unit id="FormsMade">
+        <source>{count, plural, one {# project} other {# projects}} changed, building…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Изменён # проект} few {Изменено # проекта} many {Изменено # проектов} other {Изменено # проекта}}, идёт сборка…</target>
+        <note>What the status bar says as the change is written and its projects are built.</note>
+      </trans-unit>
+      <trans-unit id="FormsBuilt">
+        <source>{count, plural, one {# project} other {# projects}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Изменён # проект} few {Изменено # проекта} many {Изменено # проектов} other {Изменено # проекта}}. Сборка проходит для Windows, macOS и Linux, а «Запустить» откроет приложение здесь</target>
+        <note>What the status bar says once the change is written and every app has built for the three systems.</note>
+      </trans-unit>
+      <trans-unit id="FormsBuildsFor">
+        <source>{project} builds for {system}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} собирается для {system}</target>
+        <note>A line of the Build window after the change: {system} is Windows, macOS or Linux.</note>
+      </trans-unit>
+      <trans-unit id="FormsBuildsNotFor">
+        <source>{project} doesn''t build for {system}: see above, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} не собирается для {system}: посмотрите выше или отмените, чтобы вернуться назад</target>
+        <note>The same line where that build failed, and what the status bar then says.</note>
+      </trans-unit>
+      <trans-unit id="FormsNotBuilt">
+        <source>{count, plural, one {# project} other {# projects}} changed, but the build failed: see the Build window, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Изменён # проект} few {Изменено # проекта} many {Изменено # проектов} other {Изменено # проекта}}, но сборка не удалась: посмотрите окно сборки или отмените, чтобы вернуться назад</target>
+        <note>What it says where the build failed.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

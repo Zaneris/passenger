@@ -1067,6 +1067,11 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET Framework Projelerini Yükselt…</target>
         <note>The title of the action app.explorer.upgradeFramework, as the menus, Find Action and its tips show it: .NET Framework projects written in today's project format and, where the person wants it, moved to modern .NET.</note>
       </trans-unit>
+      <trans-unit id="FormsAnywhere">
+        <source>Run Windows Forms Apps on macOS and Linux…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms Uygulamalarını macOS ve Linux’ta Çalıştır…</target>
+        <note>The title of the action app.explorer.formsAnywhere, as the menus, Find Action and its tips show it: the solution's Windows Forms apps are changed to run on macOS and Linux too.</note>
+      </trans-unit>
       <trans-unit id="AddDockerCompose">
         <source>Add Docker Compose…</source>
         <target state="translated" state-qualifier="leveraged-mt">Docker Compose Ekle…</target>

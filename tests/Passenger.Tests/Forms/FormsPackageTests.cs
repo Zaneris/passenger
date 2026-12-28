@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Xml.Linq;
 using Passenger.App.Godot;
 using Passenger.Core;
@@ -36,7 +35,7 @@ public sealed class FormsPackageTests
         // For Windows, on whichever system: the very files, with the package and without it.
         foreach (string[] asked in (string[][])[["build", "-r", "win-x64"], ["publish", "-r", "win-x64", "--no-self-contained", "-c", "Release"]])
         {
-            IReadOnlyList<string> having = await WindowsFilesAsync(asked), lacking = await WindowsFilesAsync([.. asked, "-p:Without=true"]);
+            IReadOnlyList<string> having = await FormsPackage.WindowsFilesAsync(Path.Combine(folder, "App"), asked), lacking = await FormsPackage.WindowsFilesAsync(Path.Combine(folder, "App"), [.. asked, "-p:Without=true"]);
             Assert.NotEmpty(having);
             Assert.Equal(lacking, having);
         }
@@ -404,22 +403,6 @@ public sealed class FormsPackageTests
         ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand([asked[0], Path.Combine(folder, project), "-nologo", .. asked[1..]], folder), cancel: TestContext.Current.CancellationToken);
         Assert.True(ran.ExitCode == 0, ran.Output + ran.Error);
         return ran.Output;
-    }
-
-    /// <summary>What a build or a publish for Windows makes: each file and the sum of what is in it. Both ways have the app in the same folder, whose path the symbols hold.</summary>
-    private async Task<IReadOnlyList<string>> WindowsFilesAsync(string[] asked)
-    {
-        string app = Path.Combine(folder, "App");
-        foreach (string made in (string[])["bin", "obj"])
-        {
-            if (Directory.Exists(Path.Combine(app, made)))
-            {
-                Directory.Delete(Path.Combine(app, made), recursive: true);
-            }
-        }
-        await DotnetAsync("App", asked);
-        string bin = Path.Combine(app, "bin");
-        return [.. Directory.EnumerateFiles(bin, "*", SearchOption.AllDirectories).Select(file => $"{PathNames.Relative(file, bin)} {Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))}").Order(StringComparer.Ordinal)];
     }
 
     /// <summary>The app started as a person starts it, by its own file, its windows shown to nobody by .NET's hook for what runs before a program; what it says.</summary>

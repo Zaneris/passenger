@@ -41,6 +41,9 @@
          project as an analyzer (ProjectLoader.cs). -->
     <ProjectReference Include="../Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <!-- Carried there too: what tells of code that works on Windows alone, for a Windows Forms app before it has the package it is in (OffWindowsPlaces.cs). -->
+    <ProjectReference Include="../Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- The extension's messages, one definition for both ends. -->
     <Compile Include="../Passenger.Roslyn.Extension/Messages.cs" Link="RefactoringMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/ProjectMessages.cs" Link="ProjectMessages.cs" />
@@ -49,6 +52,7 @@
     <Compile Include="../Passenger.Roslyn.Extension/RazorMessages.cs" Link="RazorMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/DependencyMessages.cs" Link="DependencyMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/CodeMetricsMessages.cs" Link="CodeMetricsMessages.cs" />
+    <Compile Include="../Passenger.Roslyn.Extension/OffWindowsMessages.cs" Link="OffWindowsMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/TestDoubleMessages.cs" Link="TestDoubleMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/LayerRules.cs" Link="LayerRules.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/CompletionPriorities.cs" Link="CompletionPriorities.cs" />
@@ -153,17 +157,27 @@
     </MSBuild>
   </Target>
 
-  <!-- Passenger's own extension to the server, and the analyzers it gives Unity's projects, become this project's output
+  <!-- Passenger's own extension to the server, the analyzers it gives Unity's projects and those it runs over Windows Forms apps, become this project's output
        under roslyn-extension/: a folder of its own, since the server loads an extension's folder into a context of its own
        and Roslyn's assemblies must come from the server's. -->
   <Target Name="IncludeRoslynExtension" BeforeTargets="AssignTargetPaths">
-    <MSBuild Projects="../Passenger.Roslyn.Extension/Passenger.Roslyn.Extension.csproj;../Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj"
+    <MSBuild Projects="../Passenger.Roslyn.Extension/Passenger.Roslyn.Extension.csproj;../Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj;../Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj"
              Targets="GetTargetPath" RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="RoslynExtensionAssembly" />
     </MSBuild>
     <ItemGroup>
       <RoslynExtensionFile Include="@(RoslynExtensionAssembly);@(RoslynExtensionAssembly->'%(RootDir)%(Directory)%(Filename).pdb')" />
       <None Include="@(RoslynExtensionFile)" Link="roslyn-extension/%(RoslynExtensionFile.Filename)%(RoslynExtensionFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <!-- What the analyzers of Windows Forms apps say, in each language. -->
+      <RoslynExtensionSaying Include="@(RoslynExtensionAssembly)" Condition="'%(Filename)' == 'Passenger.WindowsForms.Analyzers'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <RoslynExtensionSays>@(RoslynExtensionSaying->'%(RootDir)%(Directory)')</RoslynExtensionSays>
+    </PropertyGroup>
+    <ItemGroup>
+      <RoslynExtensionWords Include="$(RoslynExtensionSays)*/Passenger.WindowsForms.Analyzers.resources.dll" />
+      <None Include="@(RoslynExtensionWords)" Link="roslyn-extension/$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(RoslynExtensionWords.FullPath)'))))/%(RoslynExtensionWords.Filename)%(RoslynExtensionWords.Extension)"
             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>
