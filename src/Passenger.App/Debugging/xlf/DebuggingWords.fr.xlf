@@ -1659,6 +1659,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ne contenait aucun point d’arrêt qui ne soit pas déjà défini</target>
         <note>Import Breakpoints added nothing.</note>
       </trans-unit>
+      <trans-unit id="BreakpointsPart">
+        <source>{count, plural, one {# breakpoint} other {# breakpoints}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# point d’arrêt} many {# de points d’arrêt} other {# points d’arrêt}}</target>
+        <note>What Undo of Remove All Breakpoints sets again, in the question before it, listed as a file it changes is.</note>
+      </trans-unit>
       <trans-unit id="BreakpointsImported">
         <source>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# point d’arrêt importé} many {# de points d’arrêt importés} other {# points d’arrêt importés}} depuis {file}</target>

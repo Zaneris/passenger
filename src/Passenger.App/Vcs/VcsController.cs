@@ -220,6 +220,9 @@ public sealed class VcsController : IDisposable
     /// as its own output (<see cref="IgnoredFolders.InToolOutput"/>).</summary>
     public IReadOnlyList<FileChange> Changes { get; private set; } = [];
 
+    /// <summary>Why git could not say what changed as it was last asked, the changes then those it said before; null once it has.</summary>
+    public Words? Unread { get; private set; }
+
     /// <summary>The top of the working tree whose status <see cref="Changes"/> are, read whole; null before one is read.</summary>
     public string? ChangesOf { get; private set; }
 
@@ -727,6 +730,7 @@ public sealed class VcsController : IDisposable
             Divergence = null;
             Changes = [];
             ChangesOf = null;
+            Unread = null;
             Submodules = [];
             Conflicts = [];
             Merge = MergeState.Idle;
@@ -808,6 +812,7 @@ public sealed class VcsController : IDisposable
             await ReadOnceAsync(history: true, again: false, looked: true);
             return;
         }
+        Unread = failure;
         if (failure is not null)
         {
             Message?.Invoke(this, failure);

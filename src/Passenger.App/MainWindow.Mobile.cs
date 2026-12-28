@@ -703,7 +703,7 @@ public partial class MainWindow
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             Height = 260,
         };
-        return new ConfirmDialog(title, text, MobileWords.AcceptAndInstall, MobileWords.Decline, shown) { Lasting = false, EnterAgrees = false, PersonsAlone = Refusals.AgentInstallsMobile }.ShowDialog<bool>(this);
+        return new ConfirmDialog(title, text, MobileWords.AcceptAndInstall, MobileWords.Decline, shown) { Lasting = false, EnterAgrees = false, PersonsAlone = Refusals.AgentInstallsMobile }.AskAsync(this);
     }
 
     /// <summary>An install's program run, each line it writes <paramref name="heard"/> on the window's thread, ended once

@@ -772,7 +772,7 @@ public partial class MainWindow
         Add(A.ViewBreakpoints, ActionTitles.ViewBreakpoints, ActionGroups.Debug, _ => ShowBreakpoints(null), menu: ("Run", 2, 6));
         Add(A.ExceptionSettings, ActionTitles.ExceptionSettings, ActionGroups.Debug, _ => ShowBreakpoints(session.Debug.Breakpoints.Exceptions.FirstOrDefault()), menu: ("Run", 2, 11),
             words: ["Exception Breakpoints", "Break on Exceptions"]);
-        Add(A.RemoveAllBreakpoints, ActionTitles.RemoveAllBreakpoints, ActionGroups.Debug, _ => session.Debug.Breakpoints.RemoveAllInCode(),
+        Add(A.RemoveAllBreakpoints, ActionTitles.RemoveAllBreakpoints, ActionGroups.Debug, _ => RemoveAllBreakpoints(),
             _ => session.Debug.Breakpoints.All.Any() || session.Debug.Breakpoints.Methods.Count > 0 ? null : Refusals.NoBreakpointsInCode, ("Run", 2, 10));
         Add(A.ExportBreakpoints, ActionTitles.ExportBreakpoints, ActionGroups.Debug, _ => IdeErrors.Observe(ExportBreakpointsAsync()), NeedsFolder, ("Run", 2, 8));
         Add(A.ImportBreakpoints, ActionTitles.ImportBreakpoints, ActionGroups.Debug, _ => IdeErrors.Observe(ImportBreakpointsAsync()), NeedsFolder, ("Run", 2, 9));

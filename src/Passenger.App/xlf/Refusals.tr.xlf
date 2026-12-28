@@ -1457,6 +1457,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Bu, kod üzerinde çalışır; tuşlar ise başka bir yerde</target>
         <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
       </trans-unit>
+      <trans-unit id="NobodyToAgree">
+        <source>Undo can't take it back, and nobody is at this Passenger to agree to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geri Al bunu geri getiremez ve bu Passenger'ın başında onaylayacak kimse yok</target>
+        <note>Why an action an agent runs in a Passenger of its own, with nobody there, is not agreed to: a volume removed, a branch with commits of its own deleted.</note>
+      </trans-unit>
       <trans-unit id="OneRowAlone">
         <source>Choose one row: this takes one at a time</source>
         <target state="translated" state-qualifier="leveraged-mt">Tek satır seçin: bu, her seferinde yalnızca birini alır</target>

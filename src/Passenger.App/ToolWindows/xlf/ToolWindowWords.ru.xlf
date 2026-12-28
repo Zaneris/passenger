@@ -272,6 +272,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ничего не проверялось: проект этого файла {project} не загрузился, а причина указана в разделе «{toolset}»</target>
         <note>Problems' File tab's words for a C# file whose project's load failed, so the C# language server checked nothing in it; {project} is the project's name, {toolset} the title of Problems' tab listing what its load met.</note>
       </trans-unit>
+      <trans-unit id="LookingForProblems">
+        <source>Looking through the solution for problems…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поиск проблем в решении…</target>
+        <note>Problems' Solution tab while the analysis is in its first round and has found none yet, in place of NoProblemsInSolution.</note>
+      </trans-unit>
       <trans-unit id="NoProblemsInSolution">
         <source>No problems in the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">В решении нет проблем</target>

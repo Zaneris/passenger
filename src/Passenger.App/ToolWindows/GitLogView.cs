@@ -513,12 +513,10 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         readFor = filterRead;
         Filter();
         string name = Scope is null ? string.Empty : Path.GetFileName(Path.TrimEndingDirectorySeparator(Scope.Path));
-        placeholder.Say(repository is null ? vcs.NoRepository
-            : unread is not null ? unread
-            : Range is { } compared ? ToolWindowWords.ContainsAll(compared.From, compared.To)
+        placeholder.SayNone(Range is { } compared ? ToolWindowWords.ContainsAll(compared.From, compared.To)
             : Scope is null ? ToolWindowWords.NoCommitsYet
             : Scope.IsLines ? ToolWindowWords.NoCommitChangedLines(name)
-            : ToolWindowWords.NoHistoryOf(name));
+            : ToolWindowWords.NoHistoryOf(name), repository is null ? vcs.NoRepository : unread);
         bool creates = repository is null && Scope is null && Range is null && vcs.WhyNotCreate is null;
         placeholder.Offer(creates ? AppActions.CreateRepository : null, ActionTitles.CreateRepository);
         placeholder.IsVisible = rows.Count == 0;

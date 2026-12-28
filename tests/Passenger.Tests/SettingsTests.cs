@@ -658,8 +658,8 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             ComboBox factor = Editor<ComboBox>(dialog, "Display scale");
-            Assert.Equal("100%", factor.SelectedItem);
-            factor.SelectedItem = "150%";
+            Assert.Equal("100%", Chosen(factor));
+            Choose(factor, "150%");
             Ui.Settle();
             Assert.Equal(1, window.Settings.DisplayScale);
             Assert.True(Scale(window.EditorArea.CodeEditor) == 1.5, "Settings did not show the display scale chosen before Apply");
@@ -720,9 +720,9 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             factor = Editor<ComboBox>(dialog, "Display scale");
-            Assert.Equal("150%", factor.SelectedItem);
+            Assert.Equal("150%", Chosen(factor));
             Assert.Equal(1.5, Scale(factor));
-            factor.SelectedItem = "200%";
+            Choose(factor, "200%");
             Ui.Settle();
             Assert.Equal(2, Scale(window.EditorArea.CodeEditor));
             dialog.Close();
@@ -732,12 +732,12 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             factor = Editor<ComboBox>(dialog, "Display scale");
-            factor.SelectedItem = "125%";
+            Choose(factor, "125%");
             dialog.Apply();
             Ui.Settle();
             Assert.Equal(1.25, Scale(factor));
             Assert.Equal(1.25, Scale(window.EditorArea.CodeEditor));
-            factor.SelectedItem = "100%";
+            Choose(factor, "100%");
             dialog.Ok();
             Ui.Settle();
             Assert.Equal(1, Scale(window.EditorArea.CodeEditor));
@@ -766,7 +766,7 @@ public sealed class SettingsTests : IDisposable
             SettingsDialog dialog = window.ShowSettings();
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
-            Assert.Equal(["75%", "80%", "90%", "100%", "125%", "150%", "175%", "200%", "250%", "300%"], (string[])Editor<ComboBox>(dialog, "Display scale").ItemsSource!);
+            Assert.Equal(["75%", "80%", "90%", "100%", "125%", "150%", "175%", "200%", "250%", "300%"], Choices(Editor<ComboBox>(dialog, "Display scale")).AsEnumerable());
             string least = SettingsWords.DisplayScaleLeast(Numbers.Percent(Declared.LeastDisplayScale * 100, 0)).English;
             Assert.True(dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains($"It {least}.", StringComparison.Ordinal) == true),
                 $"Settings' note under Display scale does not say it {least}");
@@ -787,12 +787,12 @@ public sealed class SettingsTests : IDisposable
                 ComboBox box = Editor<ComboBox>(dialog, "Display scale");
                 Ui.Click(box);
                 Assert.True(box.IsDropDownOpen, "A click on the display scale's box did not open its list");
-                ComboBoxItem item = Assert.IsType<ComboBoxItem>(box.ContainerFromIndex(Array.IndexOf((string[])box.ItemsSource!, chosen)));
-                Assert.True(Scale(item) == shown && Scale(box) == shown, $"At {SizeSetting.Percent(shown)} the list's popup was drawn at {Scale(item)} and the dialog at {Scale(box)}");
+                ComboBoxItem item = Assert.IsType<ComboBoxItem>(box.Items[Array.IndexOf(Choices(box), chosen)]);
+                Assert.True(Scale(item) == shown && Scale(box) == shown, $"At {SizeSetting.Percent(shown).English} the list's popup was drawn at {Scale(item)} and the dialog at {Scale(box)}");
                 Ui.Click(item);
                 Assert.False(box.IsDropDownOpen, $"The list stayed open under the pointer after {chosen} was chosen");
                 Assert.Equal(size, Scale(window.EditorArea.CodeEditor));
-                Assert.Equal(chosen, Editor<ComboBox>(dialog, "Display scale").SelectedItem);
+                Assert.Equal(chosen, Chosen(Editor<ComboBox>(dialog, "Display scale")));
                 shown = size;
 
                 Assert.True(window.MinWidth == Math.Min(MainWindow.SmallestWidth * size, area.Width) && window.MinHeight == Math.Min(MainWindow.SmallestHeight * size, area.Height),
@@ -870,7 +870,7 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             Assert.Equal(expected, window.Settings.DisplayScale);
-            Assert.Equal(SizeSetting.Percent(expected), Editor<ComboBox>(dialog, "Display scale").SelectedItem);
+            Assert.Equal(SizeSetting.Percent(expected).Shown, Chosen(Editor<ComboBox>(dialog, "Display scale")));
             dialog.Close();
         }
         finally

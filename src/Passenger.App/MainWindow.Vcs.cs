@@ -60,13 +60,13 @@ public partial class MainWindow
 
     /// <summary>Asks as <see cref="Confirm"/> does, with what it applies to under the question (Rollback's files), whether
     /// what it agrees to lasts past Undo (<see cref="ConfirmDialog.Lasting"/>), one only the person answers saying why
-    /// (<see cref="ConfirmDialog.PersonsAlone"/>). In an agent's own IDE nobody is there: an action the agent ran is its asking
-    /// (<see cref="ActionWork.Hear"/>), so what it asks is agreed to, but for what only the person answers. The window in front
-    /// owns the question (<see cref="Frontmost"/>), so one asked from a dialog holds that dialog until answered.</summary>
-    private Task<bool> ConfirmAsync(Words title, Words text, Words yes, Control? detail, bool lasting, Words? personsAlone = null) =>
+    /// (<see cref="ConfirmDialog.PersonsAlone"/>). The window in front owns the question (<see cref="Frontmost"/>), so one asked
+    /// from a dialog holds that dialog until answered. <paramref name="loses"/>: whether it loses anything for good, where that
+    /// is known beside <paramref name="lasting"/> (<see cref="ConfirmDialog.WithNobody"/>).</summary>
+    private Task<bool> ConfirmAsync(Words title, Words text, Words yes, Control? detail, bool lasting, Words? personsAlone = null, bool? loses = null) =>
         confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown)
-        : AgentsOwn && ActionWork.Heard is not null && personsAlone is null ? Task.FromResult(true)
-        : new ConfirmDialog(title, text, yes, detail: detail) { Lasting = lasting, PersonsAlone = personsAlone }.ShowDialog<bool>(Frontmost);
+        : ConfirmDialog.WithNobody(title, loses ?? lasting, personsAlone) is { } agreed ? Task.FromResult(agreed)
+        : new ConfirmDialog(title, text, yes, detail: detail) { Lasting = lasting, PersonsAlone = personsAlone }.AskAsync(Frontmost);
 
     /// <summary>Asks the person for a value a fix sets (an AppHost parameter's), as <see cref="Confirm"/> asks, with a box for
     /// it under the question, its characters masked for a secret; null when they cancel or give none.</summary>

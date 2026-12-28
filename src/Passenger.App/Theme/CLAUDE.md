@@ -24,7 +24,7 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   it opens, as by Tab: what it names, its default button where its fields come filled as most people take them, its
   Cancel where Enter must not agree, else its first field, its default button, its first tab stop, never an answer
   that agrees; following the rule until the person acts; never a `Focus` of its own; a popup's the same, `KeysRule`),
-  `ConfirmDialog` (`Lasting`), `FormRows` (`Read`, `Asked`), `CheckRows` (a list's
+  `ConfirmDialog` (`Lasting`, asked by `AskAsync`, which answers where nobody is there), `FormRows` (`Read`, `Asked`), `CheckRows` (a list's
   rows broken alike, `FlowsAlike`); menus `MenuChoice`, `ListMenus`,
   `RowMenuItem`, `FilterMenu`, `MenuRows` (a menu's width), `MenuTrimming` (a name in it by `Words.NameIn`, never its
   quotes), `ChoicePopup`; tabs `ToolTabs` (a Strip lays its tabs in `ToolTabs.Row` wherever it stands, a window's
@@ -39,8 +39,8 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   and `RowGlyphs` (never `PathIcon`), `ChangedFileRow`, `ChangedFileList`, `LinesText`
   ("+12 −3"), `RunRows`, `MarkedCode`, `FoundName` (a name in a list a query narrows, what found it bold), `FilePlace.Of`,
   `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; a bar's or popup's search with its replacement `ReplaceBoxes`
-  (`Lead`, Tab's way through them, as a part docked at the right is made, and met by Tab, before the field); lists `ListKeys` (`Move`, `Act`, `Removes`, `Change`), `LettersTyped`
-  (letters typed on a list or menu with no field narrow it), `ListFilter.Over`,
+  (`Lead`, Tab's way through them, as a part docked at the right is made, and met by Tab, before the field); lists `ListKeys` (`Move`, `Act`, `Removes`, `Change`; Copy, the last of every row's menu, takes `ListActs.Copied`), `LettersTyped`
+  (letters typed on a list or menu with no field narrow it), `ListFilter.Over`, Expand All `TreeList.ExpandAll` as far as its `Reach`,
   `ColumnTitles`, a tool window's table `CellGrid.Under` its titles over a `ListedTable` of `TableColumn`s, never a
   ListBox under titles (`ListsKeptUnderTitles` says why one keeps its own), `EditableTable` (`Adder`, `Remover`), `ListTable`,
   `DetailsTables`, `MeasuredTree`, `TablePage` in a `GridPlace`; a chart a `ValueChart` on a `ValueScale` (Charts/), a
@@ -49,7 +49,7 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   buttons and bars `ToolButtons` (`Of`, `Toggle`, `Tip`, `Grey`, `Word`), `RowKeys.Step` (arrows along a row of
   buttons), `ToolBars` (`Filter` for one alone in its bar), `ToolFlow`, `ToolColumn`, `CopyButton`, `Banner`,
   `GroupByButton`; fields `SearchBox`, `DropDown` (`FormDropDown`, `ToolDropDown`, `CellDropDown`, `DropDownSearch`),
-  `BrowseRow`; words `TypeRamp` (every size), `MutedText`, `EmptyState`, `Plural`, `FewNames.Of`, `WrappingWords`,
+  `BrowseRow`; words `TypeRamp` (every size), `MutedText`, `EmptyState` (`SayNone`: failed, looking, then none), `Plural`, `FewNames.Of`, `WrappingWords`,
   `SelectableWords` (a name broken only at its parts, `SelectableWords(breaksAtParts)`), an exception out of a program's words `ThrownView`; panes `PaneSplit`; pictures
   `ZoomedPicture`, `ZoomBar`, `FileIcons`, `AppIcon`; `ControlThemes.axaml`, `FocusRing`, `ElementOutline`,
   `FoldPlaceholder`, `Border.box`, `Border.framed`, `Passenger.Separator`, `Passenger.Divider`.

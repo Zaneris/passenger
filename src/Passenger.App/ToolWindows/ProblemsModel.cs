@@ -690,6 +690,23 @@ public sealed class ProblemsModel
         return true;
     }
 
+    /// <summary>Whether the analysis is in its first round, before which the solution having no problem listed says nothing of it.</summary>
+    private bool solutionLooking;
+
+    /// <summary>Says whether the solution is looked through for the first time still.</summary>
+    public void LookThroughSolution(bool looking)
+    {
+        if (looking == solutionLooking)
+        {
+            return;
+        }
+        solutionLooking = looking;
+        if (Shown == ProblemsTab.Solution && Rows.Count == 0)
+        {
+            Refresh();
+        }
+    }
+
     /// <summary>The solution's problems, or null to take the tab away when solution-wide analysis goes off.</summary>
     public void ShowSolution(IReadOnlyList<Problem>? problems)
     {
@@ -1128,7 +1145,7 @@ public sealed class ProblemsModel
                 break;
             case ProblemsTab.Solution:
                 Grouped(made, (SolutionProblems ?? []).Where(Filter.Passes));
-                EmptyText = ToolWindowWords.NoProblemsInSolution;
+                EmptyText = EmptyState.NoneSaid(ToolWindowWords.NoProblemsInSolution, null, solutionLooking ? ToolWindowWords.LookingForProblems : null);
                 break;
             case ProblemsTab.Toolset:
                 foreach (IGrouping<string, Problem> project in toolset.Where(Filter.Passes).GroupBy(p => p.Project ?? string.Empty).OrderBy(g => g.Key, StringComparer.Ordinal))

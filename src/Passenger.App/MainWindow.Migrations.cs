@@ -519,7 +519,7 @@ public partial class MainWindow
         {
             detail = new StackPanel { Spacing = FormRows.Between, Children = { rows, offer } };
         }
-        bool agreed = await new ConfirmDialog(question.Title, question.Text, question.Yes, detail: detail) { Lasting = question.Lasting }.ShowDialog<bool>(this);
+        bool agreed = await new ConfirmDialog(question.Title, question.Text, question.Yes, detail: detail) { Lasting = question.Lasting }.AskAsync(this);
         return new EfAnswer(agreed, agreed && offer?.IsChecked == true);
     }
 

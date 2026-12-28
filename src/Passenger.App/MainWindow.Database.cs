@@ -687,7 +687,7 @@ public partial class MainWindow
             DatabaseWords.SendSignIn, detail: FormRows.Asked(rows))
         {
             Lasting = true, EnterAgrees = false, PersonsAlone = Refusals.SignInServerByThePerson,
-        }.ShowDialog<bool>(Frontmost);
+        }.AskAsync(Frontmost);
     }
 
     private async Task EditDatabaseConnectionAsync(DatabaseSource? original)
@@ -749,7 +749,7 @@ public partial class MainWindow
             return;
         }
         Words asked = source.Found is null ? DatabaseWords.RemoveMadeAsked(source.Named) : DatabaseWords.RemoveFoundAsked(source.Named);
-        if (await new ConfirmDialog(DatabaseWords.RemoveConnectionTitle, asked, DatabaseWords.Remove) { Lasting = true }.ShowDialog<bool>(this))
+        if (await new ConfirmDialog(DatabaseWords.RemoveConnectionTitle, asked, DatabaseWords.Remove) { Lasting = true }.AskAsync(this))
         {
             database!.Remove(source);
         }

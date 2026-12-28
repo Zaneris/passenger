@@ -1,5 +1,6 @@
 using Avalonia.Platform.Storage;
 using Passenger.App.Debugging;
+using Passenger.App.Editors;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -26,6 +27,35 @@ public partial class MainWindow
 
     private Func<Task<string?>>? pickBreakpointsExport;
     private Func<Task<string?>>? pickBreakpointsImport;
+
+    /// <summary>Remove All Breakpoints, as one command of global Undo, which sets them again.</summary>
+    private void RemoveAllBreakpoints()
+    {
+        BreakpointStore breakpoints = session.Debug.Breakpoints;
+        BreakpointStore.RemovedBreakpoints removed = breakpoints.RemoveAllInCode();
+        if (removed.IsEmpty)
+        {
+            return;
+        }
+        using CommandHistory.Recording made = Editors.Commands.Record(ActionTitles.RemoveAllBreakpoints);
+        made.Also(new CommandHistory.Part(DebuggingWords.BreakpointsPart(removed.Count), _ => null, redo =>
+        {
+            if (redo)
+            {
+                BreakpointStore.RemovedBreakpoints before = removed;
+                removed = breakpoints.RemoveAgain(before);
+                before.LetGo();
+            }
+            else
+            {
+                breakpoints.PutBack(removed);
+            }
+            return Task.FromResult<Words?>(null);
+        })
+        {
+            Dropped = () => removed.LetGo(),
+        });
+    }
 
     /// <summary>Export Breakpoints: every line, method and exception breakpoint written where the person names, as one step
     /// of Undo where that is the folder's.</summary>

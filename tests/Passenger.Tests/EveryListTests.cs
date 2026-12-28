@@ -4,11 +4,15 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Debugging;
 using Passenger.App.Docking;
+using Passenger.App.Editors;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
+using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 using Passenger.Vcs;
 
 namespace Passenger.Tests;
@@ -27,6 +31,9 @@ public sealed class EveryListTests : IDisposable
         Flow.StepApart<EveryListTests>("the Commit window's files in the alphabet's order, several deleted, ignored and copied at once", t => t.What_several_files_chosen_in_the_Commit_window_are_asked_takes_them_all_or_says_why_not());
         Flow.StepApart<EveryListTests>("Expand All and Collapse All in the Commit window, Branches and Stashes", t => t.Expand_all_and_collapse_all_open_and_close_whole_trees());
         Flow.StepApart<EveryListTests>("Escape in Settings' search", t => t.Escape_empties_the_settings_search_and_then_closes_settings());
+        Flow.StepApart<EveryListTests>("what a list with no rows says", t => t.A_list_that_could_not_be_read_or_is_still_read_never_says_there_is_nothing());
+        Flow.StepApart<EveryListTests>("Remove All Breakpoints taken back by one Undo", t => t.Undo_sets_every_breakpoint_again_that_Remove_All_took());
+        Flow.StepApart<EveryListTests>("what an agent's own Passenger agrees to with nobody at it", t => t.Where_nobody_can_answer_what_is_lost_for_good_is_refused_with_why());
         Flow.StepApart<EveryListTests>("what the NuGet window keeps of a folder", t => t.The_NuGet_windows_order_and_filters_come_back_with_the_folder());
     }
 
@@ -158,6 +165,122 @@ public sealed class EveryListTests : IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    private void A_list_that_could_not_be_read_or_is_still_read_never_says_there_is_nothing()
+    {
+        TestFolders.Write(folder, "Notes.txt", "notes\n");
+        TestGit.Init(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Perform(AppActions.ShowCommit);
+            EmptyState commit = window.CommitView.GetVisualDescendants().OfType<EmptyState>().First();
+            Ui.Landed(() => commit.IsVisible && commit.Text == ToolWindowWords.NoChanges.Shown, () => $"a commit with nothing to go in to say so, where it says {commit.Text}");
+            TestFolders.Write(folder, ".git/index", "no index\n");
+            Ui.Await(window.Vcs.RefreshAsync(), "git asked again");
+            Ui.Settle();
+            Assert.True(window.Vcs.Unread is { } why && commit.Text == ToolWindowWords.GitCouldNotRead(why).Shown, $"With git unable to read its index the Commit window says {commit.Text}");
+
+            window.Perform(AppActions.ShowProblems);
+            Ui.Settle();
+            ProblemsModel problems = window.BottomPanel.Problems;
+            problems.ShowSolution([]);
+            problems.Shown = ProblemsTab.Solution;
+            EmptyState none = window.DockHost[ToolWindowIds.Problems].Content.GetVisualDescendants().OfType<EmptyState>().First();
+            foreach (bool looking in (bool[])[true, false])
+            {
+                problems.LookThroughSolution(looking);
+                Ui.Settle();
+                Assert.Equal((looking ? ToolWindowWords.LookingForProblems : ToolWindowWords.NoProblemsInSolution).Shown, none.Text);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void Undo_sets_every_breakpoint_again_that_Remove_All_took()
+    {
+        string code = TestFolders.Write(folder, "Shop.cs", "class Shop\n{\n    int one = 1;\n    int two = 2;\n    int three = 3;\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(code);
+            Ui.Settle();
+            BreakpointStore breakpoints = window.Debugger.Breakpoints;
+            LineBreakpoint first = breakpoints.Set(PathNames.Canonical(code), 2);
+            LineBreakpoint second = breakpoints.Set(PathNames.Canonical(code), 4);
+            breakpoints.SetCondition(second, "three > 2", null);
+            breakpoints.Arrange(second, temporary: false, first);
+            window.Perform(AppActions.RemoveAllBreakpoints);
+            Assert.Empty(breakpoints.All);
+            // A line typed above since: each comes back on the line its text went to.
+            window.EditorArea.CodeEditor.GoTo(new TextPosition(1, 1));
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+            CommandHistory.Command removed = window.EditorArea.Commands.ToUndo(null) ?? throw new Xunit.Sdk.XunitException("Remove All Breakpoints left Undo no command");
+            Put(redo: false);
+            Assert.Equal([(3, null), (5, "three > 2")], breakpoints.All.Select(b => (b.Line, b.Condition)));
+            Assert.Same(breakpoints.All.First(), breakpoints.All.Last().WaitsFor);
+            Put(redo: true);
+            Assert.Empty(breakpoints.All);
+            Put(redo: false);
+            Assert.Equal(2, breakpoints.All.Count());
+
+            void Put(bool redo) => Assert.Null(Ui.Await(window.EditorArea.Commands.PutAsync(removed, redo, put => put()), redo ? "Redo" : "Undo").Why?.English);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void Where_nobody_can_answer_what_is_lost_for_good_is_refused_with_why()
+    {
+        TestFolders.Write(folder, "Notes.txt", "notes\n");
+        TestGit.Init(folder);
+        TestGit.Run(folder, "switch", "-q", "-c", "ahead");
+        TestFolders.Write(folder, "Notes.txt", "notes, more\n");
+        TestGit.Run(folder, "commit", "-q", "-am", "More");
+        TestGit.Run(folder, "switch", "-q", "main");
+        TestGit.Run(folder, "branch", "merged");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Perform(AppActions.ShowGit);
+            Ui.Landed(() => window.GitBranches.Select("ahead"), "the branches");
+            (Hearing heard, VcsOutcome? came) = Ui.Await(HeardAsync("ahead"), "the branch with a commit of its own, asked to go");
+            Assert.True(came is null && heard.Refused?.Why == Refusals.NobodyToAgree, $"Deleting a branch whose commit nothing else has, nobody there to agree, came to {came?.Succeeded}, refused as {heard.Refused?.Why.English}");
+            Assert.Contains("ahead", TestGit.Run(folder, "branch"), StringComparison.Ordinal);
+            (heard, came) = Ui.Await(HeardAsync("merged"), "the merged branch deleted");
+            Assert.True(came?.Succeeded == true && heard.Refused is null, $"Deleting a merged branch, which loses nothing, was refused as {heard.Refused?.Why.English}");
+            foreach ((bool lasting, Words? persons, Words? why) in ((bool, Words?, Words?)[])[(false, null, null), (true, null, Refusals.NobodyToAgree), (false, Refusals.QuitIsThePersons, Refusals.QuitIsThePersons)])
+            {
+                (bool agreed, Words? said) = Ui.Await(AskedAsync(lasting, persons), "a question nobody is there to answer");
+                Assert.Equal((why is null, why?.English), (agreed, said?.English));
+            }
+            Assert.DoesNotContain(window.OwnedWindows, w => w is ConfirmDialog);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        async Task<(Hearing, VcsOutcome?)> HeardAsync(string branch)
+        {
+            Hearing heard = ActionWork.Hear(nobody: true);
+            return (heard, await window.DeleteBranchAsync(window.GitBranches.Branches.Single(b => b.Name == branch)));
+        }
+
+        async Task<(bool, Words?)> AskedAsync(bool lasting, Words? persons)
+        {
+            Hearing heard = ActionWork.Hear(nobody: true);
+            bool agreed = await new ConfirmDialog(SharedWords.Ok, SharedWords.Ok, SharedWords.Ok) { Lasting = lasting, PersonsAlone = persons }.AskAsync(window);
+            return (agreed, heard.Refused?.Why);
         }
     }
 

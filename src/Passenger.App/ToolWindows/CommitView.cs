@@ -1345,7 +1345,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 list.Selection.Select(i);
             }
         }
-        placeholder.Say(vcs.Repository is null ? vcs.NoRepository : ToolWindowWords.NoChanges);
+        placeholder.SayNone(ToolWindowWords.NoChanges, vcs.Repository is null ? vcs.NoRepository : vcs.Unread is { } why ? ToolWindowWords.GitCouldNotRead(why) : null);
         bool creates = vcs.Repository is null && vcs.WhyNotCreate is null;
         placeholder.Offer(creates ? AppActions.CreateRepository : null, ActionTitles.CreateRepository);
         placeholder.IsVisible = rows.Count == 0;

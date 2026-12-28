@@ -108,7 +108,7 @@ public sealed class WorkingTreeDiffView : DockPanel, IOwnKeys
         }
         bool first = !read;
         read = true;
-        placeholder.Say(vcs.Repository is null ? vcs.NoRepository : unread ?? ToolWindowWords.NoDifferences);
+        placeholder.SayNone(ToolWindowWords.NoDifferences, vcs.Repository is null ? vcs.NoRepository : unread);
         placeholder.IsVisible = changed.Count == 0;
         // The same files again leave the rows, their choice and their keys as they are.
         if (!changed.SequenceEqual(files.Files))

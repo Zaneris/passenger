@@ -4182,7 +4182,7 @@
       <trans-unit id="Downloads">
         <source>{count} downloads</source>
         <target state="translated" state-qualifier="leveraged-mt">скачиваний: {count}</target>
-        <note>Settings | VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</note>
+        <note>Settings | VS Code themes: a theme's row, how many times its extension was downloaded (12,345).</note>
       </trans-unit>
       <trans-unit id="Rated">
         <source>rated {rating}</source>

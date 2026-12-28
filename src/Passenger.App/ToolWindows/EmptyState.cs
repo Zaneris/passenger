@@ -44,6 +44,14 @@ public sealed class EmptyState : StackPanel
     /// <summary>Has it say <paramref name="said"/>, again in place as the language changes.</summary>
     public void Say(Words? said) => ShownWords.Set(words, TextBlock.TextProperty, said);
 
+    /// <summary>Has it say why a list has no row: what went wrong as it was read (<paramref name="failed"/>), else that it is looked
+    /// through still (<paramref name="looking"/>), and only else that there is nothing (<paramref name="none"/>), so no list says
+    /// there is nothing while it doesn't know.</summary>
+    public void SayNone(Words none, Words? failed, Words? looking = null) => Say(NoneSaid(none, failed, looking));
+
+    /// <summary>What <see cref="SayNone"/> says, for a model that keeps the words.</summary>
+    public static Words NoneSaid(Words none, Words? failed, Words? looking = null) => failed ?? looking ?? none;
+
     /// <summary>The action its link asks for, by its id and its title in the registry, the link naming its keys; none with null.</summary>
     public void Offer(string? action, Words? title) => Offer(action is null ? [] : [(action, title ?? Words.Verbatim(action))]);
 

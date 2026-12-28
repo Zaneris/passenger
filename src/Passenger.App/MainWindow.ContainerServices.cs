@@ -45,7 +45,7 @@ public partial class MainWindow
                 question.Close(false);
             }
         }));
-        return await question.ShowDialog<bool>(this);
+        return question is ConfirmDialog asked ? await asked.AskAsync(this) : await question.ShowDialog<bool>(this);
     }
 
     /// <summary>The Containers or Aspire window, whichever had a row chosen last: the service actions take their service from

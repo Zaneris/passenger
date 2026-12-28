@@ -212,7 +212,7 @@ public partial class MainWindow
     /// <summary>Asks as <see cref="Confirm"/> does, over the window asking, with its own answer for no, its default as
     /// <paramref name="lasting"/> says (<see cref="ConfirmDialog.Lasting"/>).</summary>
     private Task<bool> AskAsync(Window over, Words title, Words text, Words yes, Words no, bool lasting) =>
-        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes, no) { Lasting = lasting }.ShowDialog<bool>(over);
+        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes, no) { Lasting = lasting }.AskAsync(over);
 
     /// <summary>The question before an abort with what goes with it: the conflicts solved, and what was changed since of the files
     /// the operation staged, saved or not, and what keeps it (<see cref="KeptAsync"/>).</summary>
@@ -245,7 +245,8 @@ public partial class MainWindow
         // Held until the question is open, so an agent's ide_action hears it asked.
         using (actions!.Work.Unseen(id))
         {
-            asked = ConfirmAsync(title, await AbortLosesAsync(question), VcsWords.AbortAnswer, null, lasting: true);
+            Words said = await AbortLosesAsync(question);
+            asked = ConfirmAsync(title, said, VcsWords.AbortAnswer, null, lasting: true, loses: !ReferenceEquals(said, question));
         }
         if (await asked)
         {

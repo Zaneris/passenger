@@ -255,7 +255,7 @@ public sealed class StashesView : DockPanel
         rows.Show([.. TreeRows<StashNode>.Shown(roots, r => r.IsExpanded ? r.Files : null)]);
         list.SelectedItem = rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit && r.File?.Path == chosen.File)
             ?? rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit) ?? rows.FirstOrDefault();
-        empty.Say(vcs.Repository is null ? vcs.NoRepository : unread ?? ToolWindowWords.NothingStashed);
+        empty.SayNone(ToolWindowWords.NothingStashed, vcs.Repository is null ? vcs.NoRepository : unread);
         empty.Offer(vcs.Repository is null || unread is not null ? null : AppActions.Stash, ActionTitles.Stash);
         empty.IsVisible = roots.Count == 0;
         Lay();

@@ -422,6 +422,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Modifier et envoyer…</target>
         <note>A request's or a route's row menu item and button, which opens the request in a window to be changed before it is sent.</note>
       </trans-unit>
+      <trans-unit id="LookingForRequests">
+        <source>Looking for requests and routes…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recherche de requêtes et de routes…</target>
+        <note>The Endpoints window's words while the folder's files, or its web projects' code, are still read, in place of NoRequests.</note>
+      </trans-unit>
       <trans-unit id="NoRequests">
         <source>No requests: add an .http file (GET https://…)</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucune requête : ajoutez un fichier .http (GET https://…)</target>

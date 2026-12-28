@@ -537,32 +537,8 @@ public sealed class BreakpointStore
     /// <summary>Every breakpoint as the folder keeps it.</summary>
     public BreakpointsState Capture() => new()
     {
-        Breakpoints = [.. All.Where(b => b.Session is null).Select(b => new KeptBreakpoint(b.Path, b.Line)
-        {
-            Attribute = b.Attribute,
-            Column = b.At.Column,
-            Enabled = b.Enabled,
-            Suspend = b.Suspend,
-            Condition = b.Condition,
-            HitCondition = b.HitCondition,
-            LogMessage = b.LogMessage,
-            Temporary = b.Temporary,
-            WaitsFor = Kept(b.WaitsFor),
-            Snapshot = b.Snapshot,
-        })],
-        Methods = [.. methods.Select(m => new KeptMethodBreakpoint(m.Name)
-        {
-            Path = m.Path,
-            Line = m.Line,
-            Enabled = m.Enabled,
-            Suspend = m.Suspend,
-            Condition = m.Condition,
-            HitCondition = m.HitCondition,
-            LogMessage = m.LogMessage,
-            Temporary = m.Temporary,
-            WaitsFor = Kept(m.WaitsFor),
-            Snapshot = m.Snapshot,
-        })],
+        Breakpoints = [.. All.Where(b => b.Session is null).Select(b => Kept(b, b.WaitsFor))],
+        Methods = [.. methods.Select(m => Kept(m, m.WaitsFor))],
         Exceptions = [.. exceptions.Select(e => new KeptExceptionBreakpoint(e.Type)
         {
             Enabled = e.Enabled,
@@ -593,6 +569,34 @@ public sealed class BreakpointStore
             LogMessage = ScriptErrors.LogMessage,
         },
         Pins = Pins.Capture(),
+    };
+
+    private static KeptBreakpoint Kept(LineBreakpoint b, CodeBreakpoint? waited) => new(b.Path, b.Line)
+    {
+        Attribute = b.Attribute,
+        Column = b.At.Column,
+        Enabled = b.Enabled,
+        Suspend = b.Suspend,
+        Condition = b.Condition,
+        HitCondition = b.HitCondition,
+        LogMessage = b.LogMessage,
+        Temporary = b.Temporary,
+        WaitsFor = Kept(waited),
+        Snapshot = b.Snapshot,
+    };
+
+    private static KeptMethodBreakpoint Kept(MethodBreakpoint m, CodeBreakpoint? waited) => new(m.Name)
+    {
+        Path = m.Path,
+        Line = m.Line,
+        Enabled = m.Enabled,
+        Suspend = m.Suspend,
+        Condition = m.Condition,
+        HitCondition = m.HitCondition,
+        LogMessage = m.LogMessage,
+        Temporary = m.Temporary,
+        WaitsFor = Kept(waited),
+        Snapshot = m.Snapshot,
     };
 
     /// <summary>The breakpoint one waits for as it is kept.</summary>
@@ -1252,16 +1256,71 @@ public sealed class BreakpointStore
     }
 
     /// <summary>Remove All Breakpoints: every breakpoint in the code taken away, on a line (a lambda's and an attribute's among
-    /// them) or a method; the exceptions', data and property breakpoints stay, set in their own window.</summary>
-    public void RemoveAllInCode()
+    /// them) or a method; the exceptions', data and property breakpoints stay, set in their own window. What went, but those of
+    /// one session alone, for <see cref="PutBack"/>.</summary>
+    public RemovedBreakpoints RemoveAllInCode() => TakeAway([.. All, .. methods]);
+
+    /// <summary>Sets again what <see cref="RemoveAllInCode"/> took away, each on the line its text went to since and waiting for
+    /// what it waited for; a line or method with one since keeps its own.</summary>
+    public void PutBack(RemovedBreakpoints removed)
     {
-        foreach (LineBreakpoint line in All.ToList())
+        foreach ((CodeBreakpoint breakpoint, _) in removed.Gone)
         {
-            Remove(line);
+            AtOf(breakpoint).Follow();
         }
-        foreach (MethodBreakpoint method in methods.ToList())
+        Restore(new BreakpointsState
         {
-            Remove(method);
+            Breakpoints = [.. removed.Gone.Select(g => g.Breakpoint is LineBreakpoint line ? Kept(line, g.WaitsFor) : null).OfType<KeptBreakpoint>()],
+            Methods = [.. removed.Gone.Select(g => g.Breakpoint is MethodBreakpoint method ? Kept(method, g.WaitsFor) : null).OfType<KeptMethodBreakpoint>()],
+        });
+    }
+
+    /// <summary>Takes away again what <see cref="PutBack"/> set, those set since left.</summary>
+    public RemovedBreakpoints RemoveAgain(RemovedBreakpoints removed) =>
+        TakeAway([.. removed.Gone.Select(g => Found(Kept(g.Breakpoint))).OfType<CodeBreakpoint>().Distinct()]);
+
+    private RemovedBreakpoints TakeAway(IReadOnlyList<CodeBreakpoint> gone)
+    {
+        // What each waits for, before the first one goes, as those waiting for it wait no more then.
+        RemovedBreakpoints removed = new([.. gone.Where(b => b is not LineBreakpoint { Session: not null }).Select(b => (b, b.WaitsFor))]);
+        foreach (CodeBreakpoint breakpoint in gone)
+        {
+            Remove(breakpoint);
+        }
+        foreach ((CodeBreakpoint breakpoint, _) in removed.Gone)
+        {
+            if (breakpoint is LineBreakpoint line)
+            {
+                Anchored(line);
+            }
+            else if (breakpoint is MethodBreakpoint method)
+            {
+                Anchored(method);
+            }
+        }
+        return removed;
+    }
+
+    private static AnchoredLine AtOf(CodeBreakpoint breakpoint) => breakpoint is MethodBreakpoint method ? method.At : ((LineBreakpoint)breakpoint).At;
+
+    /// <summary>The breakpoints one command took away, their lines carried with their files' text until it is let go of
+    /// (<see cref="LetGo"/>).</summary>
+    public sealed class RemovedBreakpoints
+    {
+        internal RemovedBreakpoints(IReadOnlyList<(CodeBreakpoint Breakpoint, CodeBreakpoint? WaitsFor)> gone) => Gone = gone;
+
+        internal IReadOnlyList<(CodeBreakpoint Breakpoint, CodeBreakpoint? WaitsFor)> Gone { get; }
+
+        public int Count => Gone.Count;
+
+        public bool IsEmpty => Gone.Count == 0;
+
+        public void LetGo()
+        {
+            foreach ((CodeBreakpoint breakpoint, _) in Gone)
+            {
+                AtOf(breakpoint).Detach();
+            }
         }
     }
 

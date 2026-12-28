@@ -85,7 +85,7 @@ public sealed class UnityRegistriesView : Panel
             .Select(to => new AskedRow(ToolWindowWords.PackagesNowFrom(listing.NameOf(to.Key)), FewNames.Of([.. to.Select(p => p.Name)])))];
         ConfirmDialog confirm = new(UnityPackagesWords.RemovingRegistry, UnityPackagesWords.RemoveRegistryQuestion(Words.Verbatim(registry.Name)), UnityPackagesWords.RemoveRegistry,
             detail: moved.Length == 0 ? null : FormRows.Asked(moved)) { Lasting = false };
-        if (await confirm.ShowDialog<bool>(window))
+        if (await confirm.AskAsync(window))
         {
             await ChangeAsync(registry, null);
         }

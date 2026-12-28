@@ -214,7 +214,7 @@ public sealed class SizeSetting(Func<AppSettings, double> get, Func<AppSettings,
         double[] offered = sizes.Contains(value) ? [.. sizes] : [.. sizes.Append(value).Order()];
         FormDropDown box = new()
         {
-            ItemsSource = offered.Select(Percent).ToArray(),
+            ItemsSource = DropDown.Choices(offered.Select(Percent)),
             SelectedIndex = Array.IndexOf(offered, value),
         };
         box.SelectionChanged += (_, _) =>
@@ -228,13 +228,13 @@ public sealed class SizeSetting(Func<AppSettings, double> get, Func<AppSettings,
     }
 
     /// <summary>A size as the list shows it: 1.25 as 125%.</summary>
-    public static string Percent(double size) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{size * 100:0.#}%");
+    public static Words Percent(double size) => Numbers.PercentAtMost(size * 100, 1);
 
     public override AppSettings Clamp(AppSettings settings) => set(settings, Math.Clamp(get(settings), sizes[0], sizes[^1]));
 
     public override string? Refused(AppSettings was, AppSettings now) =>
         get(now) != get(was) && RefusalOf(now) is { } why
-            ? $"{Row!.Label.English} {Percent(get(now))} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why.English}"
+            ? $"{Row!.Label.English} {Percent(get(now)).English} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why.English}"
             : null;
 
     public override Words? RefusalOf(AppSettings settings) => get(settings) < sizes[0] ? belowLeast : null;

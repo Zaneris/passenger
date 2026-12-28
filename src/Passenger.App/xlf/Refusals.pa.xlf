@@ -1457,6 +1457,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਕੋਡ ’ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ, ਅਤੇ ਫੋਕਸ ਕਿਤੇ ਹੋਰ ਹੈ</target>
         <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
       </trans-unit>
+      <trans-unit id="NobodyToAgree">
+        <source>Undo can't take it back, and nobody is at this Passenger to agree to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਾਪਸ ਕਰੋ ਇਸਨੂੰ ਮੁੜ ਨਹੀਂ ਲਿਆ ਸਕਦਾ, ਅਤੇ ਇਸ Passenger 'ਤੇ ਸਹਿਮਤੀ ਦੇਣ ਵਾਲਾ ਕੋਈ ਨਹੀਂ ਹੈ</target>
+        <note>Why an action an agent runs in a Passenger of its own, with nobody there, is not agreed to: a volume removed, a branch with commits of its own deleted.</note>
+      </trans-unit>
       <trans-unit id="OneRowAlone">
         <source>Choose one row: this takes one at a time</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਕਤਾਰ ਚੁਣੋ: ਇਹ ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕੋ ਲੈਂਦਾ ਹੈ</target>

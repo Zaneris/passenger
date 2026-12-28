@@ -1659,6 +1659,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} 中没有尚未设置的断点</target>
         <note>Import Breakpoints added nothing.</note>
       </trans-unit>
+      <trans-unit id="BreakpointsPart">
+        <source>{count, plural, one {# breakpoint} other {# breakpoints}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个断点}}</target>
+        <note>What Undo of Remove All Breakpoints sets again, in the question before it, listed as a file it changes is.</note>
+      </trans-unit>
       <trans-unit id="BreakpointsImported">
         <source>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">已从 {file} 导入 {count, plural, other {# 个断点}}</target>

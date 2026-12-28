@@ -1337,6 +1337,10 @@
     <value>{file} held no breakpoint that is not set already</value>
     <comment>Import Breakpoints added nothing.</comment>
   </data>
+  <data name="BreakpointsPart" xml:space="preserve">
+    <value>{count, plural, one {# breakpoint} other {# breakpoints}}</value>
+    <comment>What Undo of Remove All Breakpoints sets again, in the question before it, listed as a file it changes is.</comment>
+  </data>
   <data name="BreakpointsImported" xml:space="preserve">
     <value>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</value>
     <comment>Import Breakpoints done.</comment>

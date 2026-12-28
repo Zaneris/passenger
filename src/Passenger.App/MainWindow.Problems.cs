@@ -574,6 +574,7 @@ public partial class MainWindow
     /// found so far, then green, or red with the solution's error count; Problems' Refresh turns its ring then too.</summary>
     private void ShowAnalysis()
     {
+        Bottom.Problems.LookThroughSolution(settings.SolutionWideAnalysis && session.CSharp is { IsAnalysing: true });
         int errors = Bottom.Problems.ListsSolution ? Bottom.Problems.SolutionErrors : 0;
         bool analysing = settings.SolutionWideAnalysis && (session.CSharp is { IsAnalysing: true } || (checkingShown && session.CSharp is { IsChecking: true }));
         if (Dock.Windows.FirstOrDefault(w => w.Id == ToolWindowIds.Problems) is { IsBuilt: true } && !ActionButtons.IsWorking(ProblemsWindow.Refresh))

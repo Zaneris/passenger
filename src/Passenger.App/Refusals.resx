@@ -1169,6 +1169,10 @@ The databases its files name</value>
     <value>This acts on the code, and the keys are elsewhere</value>
     <comment>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</comment>
   </data>
+  <data name="NobodyToAgree" xml:space="preserve">
+    <value>Undo can't take it back, and nobody is at this Passenger to agree to it</value>
+    <comment>Why an action an agent runs in a Passenger of its own, with nobody there, is not agreed to: a volume removed, a branch with commits of its own deleted.</comment>
+  </data>
   <data name="OneRowAlone" xml:space="preserve">
     <value>Choose one row: this takes one at a time</value>
     <comment>What shows one file (Show Diff, Go to Source, Merge) asked for with several rows of a list chosen, such as the Commit window's.</comment>

@@ -213,7 +213,7 @@ public sealed class NuGetSourcesView : Panel
         }
         ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed,
             detail: moved.Count == 0 ? null : FormRows.Asked(moved)) { Lasting = false };
-        if (await confirm.ShowDialog<bool>(window))
+        if (await confirm.AskAsync(window))
         {
             await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);
         }

@@ -18,7 +18,9 @@ public sealed class ActionWork
 
     /// <summary>Hears the action about to run in this flow (an agent's ide_action), for the rest of the caller's flow: the
     /// works it begins as it runs (until <see cref="Hearing.Ran"/>) and what its operations come to.</summary>
-    public static Hearing Hear() => hearing.Value = new Hearing();
+    /// <param name="nobody">Whether nobody is at this Passenger, an agent's own: its questions are then answered by
+    /// <see cref="ConfirmDialog.WithNobody"/>, none shown.</param>
+    public static Hearing Hear(bool nobody = false) => hearing.Value = new Hearing { Nobody = nobody };
 
     /// <summary>The action heard in this flow, or null.</summary>
     public static Hearing? Heard => hearing.Value;
@@ -152,6 +154,15 @@ public sealed class Hearing
     /// <summary>What the action came to as its operation told it, and whether that failed; null while none has told.</summary>
     public (bool Failed, Words Said)? Outcome { get; private set; }
 
+    /// <summary>Whether nobody is there to answer what the action asks.</summary>
+    public bool Nobody { get; init; }
+
+    /// <summary>The question that was not agreed to, nobody being there, and why; null with none.</summary>
+    public (Words Question, Words Why)? Refused { get; private set; }
+
+    /// <summary>Keeps the question the action asked that nobody could agree to.</summary>
+    internal void Refuse(Words question, Words why) => Refused ??= (question, why);
+
     /// <summary>The action has run: a work begun from here is not its own.</summary>
     public void Ran() => running = false;
 
@@ -170,9 +181,11 @@ public sealed class Hearing
         return running;
     }
 
+    /// <summary>One of its works ended: handed over once every one has, though not while the action runs, which may begin the
+    /// next (the abort after its question).</summary>
     internal void Ended()
     {
-        if (begun.All(w => w.HasEnded))
+        if (!running && begun.All(w => w.HasEnded))
         {
             handedOver.TrySetResult();
         }

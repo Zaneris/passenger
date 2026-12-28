@@ -3355,7 +3355,7 @@
   </data>
   <data name="Downloads" xml:space="preserve">
     <value>{count} downloads</value>
-    <comment>Settings | VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</comment>
+    <comment>Settings | VS Code themes: a theme's row, how many times its extension was downloaded (12,345).</comment>
   </data>
   <data name="Rated" xml:space="preserve">
     <value>rated {rating}</value>

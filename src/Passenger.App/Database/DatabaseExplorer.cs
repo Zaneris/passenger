@@ -566,7 +566,7 @@ public sealed class DatabaseExplorer : DockPanel
     private void SayEmpty()
     {
         bool narrowed = roots.Count > 0 && rows.Count == 0;
-        empty.Say(narrowed ? DatabaseWords.NothingReadFits : controller.Discovered ? DatabaseWords.NoConnections : DatabaseWords.FindingFolderConnections);
+        empty.SayNone(DatabaseWords.NoConnections, narrowed ? DatabaseWords.NothingReadFits : null, controller.Discovered ? null : DatabaseWords.FindingFolderConnections);
         empty.Offer(!narrowed && controller.Discovered ? AppActions.DatabaseAdd : null, ActionTitles.DatabaseAdd);
         empty.IsVisible = roots.Count == 0 || narrowed;
     }

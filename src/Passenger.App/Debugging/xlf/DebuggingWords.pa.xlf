@@ -1659,6 +1659,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਅਜਿਹਾ ਕੋਈ ਬ੍ਰੇਕਪੁਆਇੰਟ ਨਹੀਂ ਸੀ ਜੋ ਪਹਿਲਾਂ ਤੋਂ ਸੈੱਟ ਨਾ ਹੋਵੇ</target>
         <note>Import Breakpoints added nothing.</note>
       </trans-unit>
+      <trans-unit id="BreakpointsPart">
+        <source>{count, plural, one {# breakpoint} other {# breakpoints}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ਬ੍ਰੇਕਪੁਆਇੰਟ} other {# ਬ੍ਰੇਕਪੁਆਇੰਟ}}</target>
+        <note>What Undo of Remove All Breakpoints sets again, in the question before it, listed as a file it changes is.</note>
+      </trans-unit>
       <trans-unit id="BreakpointsImported">
         <source>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਤੋਂ {count, plural, one {# ਬ੍ਰੇਕਪੁਆਇੰਟ} other {# ਬ੍ਰੇਕਪੁਆਇੰਟ}} ਇੰਪੋਰਟ ਹੋਏ</target>

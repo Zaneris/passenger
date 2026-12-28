@@ -348,6 +348,10 @@
     <value>Edit and Send…</value>
     <comment>A request's or a route's row menu item and button, which opens the request in a window to be changed before it is sent.</comment>
   </data>
+  <data name="LookingForRequests" xml:space="preserve">
+    <value>Looking for requests and routes…</value>
+    <comment>The Endpoints window's words while the folder's files, or its web projects' code, are still read, in place of NoRequests.</comment>
+  </data>
   <data name="NoRequests" xml:space="preserve">
     <value>No requests: add an .http file (GET https://…)</value>
     <comment>The Endpoints window's words where the folder has no requests.</comment>

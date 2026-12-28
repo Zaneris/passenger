@@ -1457,6 +1457,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">これはコードに対する操作ですが、キー入力は別の場所が受け取っています</target>
         <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
       </trans-unit>
+      <trans-unit id="NobodyToAgree">
+        <source>Undo can't take it back, and nobody is at this Passenger to agree to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">元に戻せない操作ですが、この Passenger には同意できる人がいません</target>
+        <note>Why an action an agent runs in a Passenger of its own, with nobody there, is not agreed to: a volume removed, a branch with commits of its own deleted.</note>
+      </trans-unit>
       <trans-unit id="OneRowAlone">
         <source>Choose one row: this takes one at a time</source>
         <target state="translated" state-qualifier="leveraged-mt">行を 1 つ選択してください: 一度に 1 行だけです</target>

@@ -315,7 +315,7 @@ public partial class MainWindow
             ConfirmDialog asked = new(ContainerWords.PruneTitle, ContainerWords.PruneAsks(pruning.what), ContainerWords.Prune) { Lasting = true };
             Asked = asked;
             // The work ends as the dialog asks: the prune after it is begun again under the same id.
-            answer = asked.ShowDialog<bool>(this);
+            answer = asked.AskAsync(this);
         }
         IReadOnlyList<string> words = pruning.words;
         if (!await answer)
@@ -334,7 +334,7 @@ public partial class MainWindow
         {
             ConfirmDialog asked = new(ContainerWords.RemoveVolumeTitle, ContainerWords.RemoveVolumeAsks(volume.Name), ContainerWords.Remove) { Lasting = true };
             Asked = asked;
-            if (!await asked.ShowDialog<bool>(this))
+            if (!await asked.AskAsync(this))
             {
                 return ContainerWords.NotRemoved;
             }

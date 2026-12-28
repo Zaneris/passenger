@@ -170,6 +170,12 @@ public sealed class EndpointsView : DockPanel
     /// <summary>The web projects' routes listed, as their code declares them.</summary>
     public IReadOnlyList<WebRoute> Routes => routes;
 
+    /// <summary>Whether the folder's files are still to be read for requests, or being read.</summary>
+    private bool looking;
+
+    /// <summary>Whether the web projects' code is still to be read for routes, asked as the list has none to show.</summary>
+    public Func<bool>? LooksForRoutes { get; set; }
+
     /// <summary>Lists the web projects' routes, over the .http files' requests.</summary>
     public void ShowRoutes(IReadOnlyList<WebRoute> found)
     {
@@ -213,6 +219,7 @@ public sealed class EndpointsView : DockPanel
             Refresh();
         }
         root = folder;
+        looking = folder is not null;
         int read = ++reads;
         stale = folder is not null && !shown;
         if (folder is null || !shown)
@@ -252,6 +259,7 @@ public sealed class EndpointsView : DockPanel
         {
             return;
         }
+        looking = false;
         files = found;
         string? chosen = Environment;
         environments.ItemsSource = (object[])[.. DropDown.Choices([EndpointWords.NoEnvironment]), .. names];
@@ -319,7 +327,7 @@ public sealed class EndpointsView : DockPanel
                 && r.Template == chosen.Template && r.Query == chosen.Query && r.Handler == chosen.Handler
                 && r.Kind == chosen.Kind && r.Methods.SequenceEqual(chosen.Methods))
             : null;
-        placeholder.Say(allRows.Count == 0 ? EndpointWords.NoRequests : SharedWords.NothingMatches);
+        placeholder.SayNone(EndpointWords.NoRequests, allRows.Count > 0 ? SharedWords.NothingMatches : null, looking || LooksForRoutes?.Invoke() == true ? EndpointWords.LookingForRequests : null);
         placeholder.IsVisible = rows.Count == 0;
     }
 

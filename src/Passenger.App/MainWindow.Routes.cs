@@ -75,6 +75,7 @@ public partial class MainWindow
         view.RouteSaveRequested += (_, route) => IdeErrors.Observe(SaveRouteAsync(route));
         view.RouteGoToRequested += (_, route) => GoToRoute(route);
         view.AttachedToVisualTree += (_, _) => WantRoutes();
+        view.LooksForRoutes = () => !routesFailed && session is { Routes.HasRead: false, CSharp: { IsStopped: false, IsUnavailable: false } };
     }
 
     /// <summary>Files whose text can declare a route.</summary>
@@ -159,6 +160,9 @@ public partial class MainWindow
         return routesRead;
     }
 
+    /// <summary>Whether the last read of the routes was not answered, so the list waits for none until one is asked for again.</summary>
+    private bool routesFailed;
+
     private async Task ReadRoutesCoreAsync()
     {
         ProjectSession current = session;
@@ -198,8 +202,14 @@ public partial class MainWindow
                 return null;
             }
         });
-        if (session != current || current.IsEnded || found is null)
+        if (session != current || current.IsEnded)
         {
+            return;
+        }
+        routesFailed = found is null;
+        if (found is null)
+        {
+            endpoints?.ShowRoutes(current.Routes.All);
             return;
         }
         current.Routes.Took(found, asked);

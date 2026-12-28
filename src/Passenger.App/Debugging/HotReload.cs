@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
 using Passenger.App.Run;
@@ -339,7 +338,7 @@ public sealed class HotReload
         if (outcome.Result == HotReloadResult.Applied && whole.Count > 0)
         {
             Words applied = took.Pages > 0 && kept.Count + waits.Count == 0 ? outcome.Said
-                : DebuggingWords.CSharpAppliedTo(outcome.Took.TotalMilliseconds.ToString("0", CultureInfo.InvariantCulture), Named(whole), outcome.Methods - outcome.BrowserMethods);
+                : DebuggingWords.CSharpAppliedTo(Numbers.Words(outcome.Took.TotalMilliseconds, 0), Named(whole), outcome.Methods - outcome.BrowserMethods);
             said.Add(took.Pages > 0 ? DebuggingWords.AppliedInPagesToo(applied, took.Pages) : applied);
         }
         if (starts.Count > 0)
@@ -468,7 +467,7 @@ public sealed class HotReload
         Updated = true;
         int methods = emitted.Updates.Sum(u => u.UpdatedMethods.Count);
         List<string> files = [.. emitted.ChangedDocuments];
-        string ms = took.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture);
+        Words ms = Numbers.Words(took.ElapsedMilliseconds);
         IReadOnlyList<ProjectModel> inBrowser = programBuild?.InBrowser() ?? [];
         List<HotReloadModuleUpdate> halves = [.. emitted.Updates.Where(u => u.Project is { } project && inBrowser.Any(p => PathNames.Same(p.Path, PathNames.Canonical(project))) && ChangesCode(u))];
         if (halves.Count > 0)

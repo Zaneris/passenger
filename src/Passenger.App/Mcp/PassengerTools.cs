@@ -4029,7 +4029,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             AgentCall.Follow(window.Actions.Work, named.WorkId);
         }
-        Hearing heard = ActionWork.Hear();
+        Hearing heard = ActionWork.Hear(nobody: window.AgentsOwn);
         List<string> unanswered = [];
         // An agent's own IDE has nobody to answer a dialog its action opens: closed unanswered, and said.
         using IDisposable? asking = Beside ? null : Avalonia.Controls.Window.WindowOpenedEvent.AddClassHandler<Avalonia.Controls.Window>((opened, _) =>
@@ -4054,6 +4054,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             throw new InvalidOperationException($"{action} did not run: {why.English}");
         }
         await heard.DoneAsync(cancel);
+        if (heard.Refused is { } refused)
+        {
+            throw new InvalidOperationException($"{action} asked \"{refused.Question.English}\" and was not agreed to: {refused.Why.English}");
+        }
         if (unanswered.Count > 0)
         {
             throw new InvalidOperationException($"{action} asked in {string.Join(", ", unanswered)}, which nobody is at this IDE to answer: it was closed unanswered"

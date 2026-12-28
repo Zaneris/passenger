@@ -272,6 +272,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未检查此文件：其项目 {project} 未加载，原因见 {toolset}</target>
         <note>Problems' File tab's words for a C# file whose project's load failed, so the C# language server checked nothing in it; {project} is the project's name, {toolset} the title of Problems' tab listing what its load met.</note>
       </trans-unit>
+      <trans-unit id="LookingForProblems">
+        <source>Looking through the solution for problems…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在解决方案中查找问题…</target>
+        <note>Problems' Solution tab while the analysis is in its first round and has found none yet, in place of NoProblemsInSolution.</note>
+      </trans-unit>
       <trans-unit id="NoProblemsInSolution">
         <source>No problems in the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">解决方案中没有问题</target>
