@@ -40,6 +40,14 @@
     <value>Trace span hierarchy</value>
     <comment>The accessible name of the list of a trace's spans.</comment>
   </data>
+  <data name="FilterLogs" xml:space="preserve">
+    <value>Filter Logs</value>
+    <comment>The name of the field that narrows the structured logs listed as it is typed in.</comment>
+  </data>
+  <data name="FilterTraces" xml:space="preserve">
+    <value>Filter Traces</value>
+    <comment>The name of the field that narrows the traces listed as it is typed in.</comment>
+  </data>
   <data name="ShowLogTrace" xml:space="preserve">
     <value>Show the structured log's trace and span</value>
     <comment>The logs page's button going to the chosen log's trace.</comment>

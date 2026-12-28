@@ -664,6 +664,27 @@ public sealed partial class CodeEditor
         TellRowsMoved();
     }
 
+    /// <summary>Changes the text with the line at the view's top kept there (a console dropping its oldest lines while it is
+    /// read further down), or the text after it where that line goes.</summary>
+    public void HoldTop(Action change)
+    {
+        if (Bounds.Height <= 0 || scroll.Y <= 0)
+        {
+            change();
+            return;
+        }
+        TextSnapshot text = document.Snapshot;
+        RowMap before = Rows;
+        int top = RowAtY(0);
+        (int line, int sub) = before.LineOfRow(top);
+        double within = scroll.Y - (top * metrics.LineHeight);
+        Anchor held = document.AnchorAt(line >= text.LineCount ? text.Length : RowSpan.Of(text.GetLine(line), before.Wraps?[line], Math.Max(0, sub)).Start, AnchorGravity.Before);
+        change();
+        int row = RowOfOffset(document.Snapshot, held.Offset, beforeWrap: false).Row;
+        held.Remove();
+        ScrollTo(new Vector(scroll.X, (row * metrics.LineHeight) + Math.Min(within, metrics.LineHeight - 1)));
+    }
+
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);

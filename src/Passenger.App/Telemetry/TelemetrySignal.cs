@@ -20,12 +20,15 @@ internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? 
     public string? Level { get; private init; }
     public string Title { get; } = title;
 
+    /// <summary>The service that wrote it and the resource it ran as, as its record names them; null for a metric's.</summary>
+    public (string? Service, string? Resource) From { get; private init; }
+
     /// <summary>The file and line (from one) its program says it was written at, as its attributes name them.</summary>
     public (string Path, int Line)? Written { get; private init; }
 
     public Words Label => Words.Verbatim(TextCuts.To(Title.ReplaceLineEndings(" "), 96));
 
-    public static TelemetrySignal From(AspireStructuredLog log)
+    public static TelemetrySignal Of(AspireStructuredLog log)
     {
         Dictionary<string, string> attributes = Attributes(log.Data);
         string? format = attributes.GetValueOrDefault("{OriginalFormat}") ?? attributes.GetValueOrDefault("OriginalFormat");
@@ -43,12 +46,14 @@ internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? 
                 _ => null,
             },
             Written = Place(log.Data),
+            From = (log.ServiceName, log.ResourceName),
         };
     }
 
-    public static TelemetrySignal From(AspireSpan span) => new(TelemetryKind.Span, span.Name, span.ActivitySource, span.Name ?? string.Empty)
+    public static TelemetrySignal Of(AspireSpan span) => new(TelemetryKind.Span, span.Name, span.ActivitySource, span.Name ?? string.Empty)
     {
         Written = Place(span.Data),
+        From = (span.Service, span.Source),
     };
 
     private static Dictionary<string, string> Attributes(JsonElement data)

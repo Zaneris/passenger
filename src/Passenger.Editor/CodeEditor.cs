@@ -528,6 +528,9 @@ public sealed partial class CodeEditor : Control
         ScrollTo(new Vector(0, LastAtFoot));
     }
 
+    /// <summary>Whether the last line is in the view, or the view isn't laid out yet.</summary>
+    public bool StandsAtEnd => Bounds.Height <= 0 || pendingEnd || scroll.Y > LastAtFoot - metrics.LineHeight;
+
     /// <summary>The view's top that puts the last line at the bottom, clear of the sideways bar drawn over the view's foot;
     /// zero where the text fits.</summary>
     private double LastAtFoot => Math.Max(0, (RowCount * metrics.LineHeight) - Viewport.Height + horizontal.DesiredSize.Height);

@@ -2116,6 +2116,10 @@
     <value>Rename Terminal Tab…</value>
     <comment>The title of the action app.terminal.renameTab, as Find Action and its tips show it.</comment>
   </data>
+  <data name="ClearConsole" xml:space="preserve">
+    <value>Clear Console</value>
+    <comment>The title of the action app.console.clear, as Find Action, a console's button and its menu show it: empties the console with the keys, or the terminal's buffer.</comment>
+  </data>
   <data name="NewTerminalSession" xml:space="preserve">
     <value>New Terminal Session</value>
     <comment>The title of the action app.terminal.newSession, as the menus, Find Action and its tips show it.</comment>

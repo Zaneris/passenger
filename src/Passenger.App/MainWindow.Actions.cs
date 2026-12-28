@@ -191,19 +191,27 @@ public partial class MainWindow
     /// <summary>The database table shown among the editors, whose filter Find's keys go to while no tool window has them.</summary>
     private static Database.DatabaseTableTab? FilteredTable(ActionContext context) => context.ToolWindow is null ? context.Shown?.DatabaseTable : null;
 
-    /// <summary>Find over the console with the keys wherever it stands (a run's part's, the Debug window's), else over the
-    /// console of the tool window with them: the Run and Build windows', the Containers' and Aspire's logs', the Terminal's
-    /// scrollback and screen.</summary>
-    private Editors.FindBar? ConsoleFind(ActionContext context) => (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.OutputView>(includeSelf: true)?.Find
-        ?? context.ToolWindow?.Id switch
-    {
-        ToolWindowIds.Terminal => TerminalPanel.Find,
-        ToolWindowIds.Run => Bottom.Run.Find,
-        ToolWindowIds.Build => Bottom.Build.Find,
-        ToolWindowIds.Containers => ContainersWindow.Log.Find,
-        ToolWindowIds.Aspire => aspireView?.Find,
-        _ => null,
-    };
+    /// <summary>Find over the text with the keys wherever it stands (a console, a log, a test's output), else over the console the
+    /// tool window with them shows (<see cref="ConsoleIn"/>), never one it doesn't, or the Terminal's scrollback and screen.</summary>
+    private Editors.FindBar? ConsoleFind(ActionContext context) => TextWithKeys(context)?.Find
+        ?? (context.ToolWindow?.Id == ToolWindowIds.Terminal ? TerminalPanel.Find : ConsoleIn(context.ToolWindow)?.Find);
+
+    /// <summary>The text its own Find looks through that has the keys (<see cref="Editors.IFindsText"/>); null for none.</summary>
+    private static Editors.IFindsText? TextWithKeys(ActionContext context) =>
+        (context.Focused as Visual)?.GetSelfAndVisualAncestors().OfType<Editors.IFindsText>().FirstOrDefault();
+
+    /// <summary>The console a tool window shows now; null while it shows none (its Telemetry, a container's files).</summary>
+    private static ToolWindows.OutputView? ConsoleIn(Docking.ToolWindow? window) => window is not { IsBuilt: true, IsShown: true } ? null
+        : window.Content.GetSelfAndVisualDescendants().OfType<ToolWindows.OutputView>().FirstOrDefault(console => console.IsEffectivelyVisible);
+
+    /// <summary>The console Clear Console empties: the one with the keys, else the one the tool window with them shows, else, with the
+    /// keys in none, the one the tool window that last had them shows; null where none is shown.</summary>
+    private ToolWindows.OutputView? ConsoleToClear(ActionContext context) =>
+        TextWithKeys(context) as ToolWindows.OutputView ?? ConsoleIn(context.ToolWindow ?? Dock.Active);
+
+    /// <summary>Whether Clear Console is the Terminal's Clear Buffer there: it has the keys, or had them last.</summary>
+    private bool ClearsTerminal(ActionContext context) => TextWithKeys(context) is null && terminal is not null
+        && (context.ToolWindow ?? Dock.Active) is { Id: ToolWindowIds.Terminal, IsShown: true };
 
     /// <summary>The find bar Find Next and Find Previous, Find Word at Caret, Find in Selection and Incremental Search go on
     /// in: a console's with the keys, a diff window's, else the editors'.</summary>
@@ -337,7 +345,11 @@ public partial class MainWindow
         // A tool window's filter takes Find's keys, a database table's too, a console or the Terminal its text.
         Add(A.Find, ActionTitles.Find, ActionGroups.Ide, c =>
         {
-            if (FilterOf(c) is { } filter)
+            if (TextWithKeys(c) is { } text)
+            {
+                text.Find.Open(replace: false);
+            }
+            else if (FilterOf(c) is { } filter)
             {
                 SearchBox.TakeKeys(filter);
             }
@@ -345,7 +357,7 @@ public partial class MainWindow
             {
                 table.ToFilter();
             }
-            else if (c.ToolWindow?.Id == ToolWindowIds.Aspire)
+            else if (c.ToolWindow?.Id == ToolWindowIds.Aspire && ConsoleIn(c.ToolWindow) is null)
             {
                 actions!.Run(A.AspireLogFind, c);
             }
@@ -361,7 +373,7 @@ public partial class MainWindow
             {
                 Editors.ShowFind(replace: false);
             }
-        }, c => FilterOf(c) is not null || ConsoleFind(c) is not null || DiffWindowOf(c) is not null ? null : FilteredTable(c) is { } table ? table.WhyNotFilter : NeedsFindBar(c), ("Edit/Find", 0, 0));
+        }, c => FilterOf(c) is not null || ConsoleFind(c) is not null || c.ToolWindow?.Id == ToolWindowIds.Aspire && aspireView is not null || DiffWindowOf(c) is not null ? null : FilteredTable(c) is { } table ? table.WhyNotFilter : NeedsFindBar(c), ("Edit/Find", 0, 0));
         Add(A.Replace, ActionTitles.Replace, ActionGroups.Ide, c => (DiffWindowOf(c) is { } window ? (Action<bool>)window.ShowFind : Editors.ShowFind)(true),
             WhyNotReplace, ("Edit/Find", 0, 1));
         Add(A.FindNext, ActionTitles.FindNext, ActionGroups.Ide, c => FindGoesOn(c).Next(), WhyFindGoesNowhere, ("Edit/Find", 0, 2));
@@ -430,6 +442,22 @@ public partial class MainWindow
         AddSoundCues();
         AddFrameActions();
 
+        actions.Add(new IdeAction(A.ClearConsole, ActionTitles.ClearConsole, ActionGroups.ToolWindows, c =>
+        {
+            if (ClearsTerminal(c))
+            {
+                TerminalPanel.View.ClearBuffer();
+            }
+            else
+            {
+                ConsoleToClear(c)!.ClearByPerson();
+            }
+        })
+        {
+            FromTerminal = true,
+            WhyNot = c => ClearsTerminal(c) || ConsoleToClear(c) is not null ? null : Refusals.NoConsoleShown,
+            Words = ["Clear Output", "Clear All", "Clear Buffer", "Clear Terminal"],
+        });
         // The tool windows' frame, run from the terminal too.
         actions.Add(new IdeAction(A.MaximizeToolWindow, ActionTitles.MaximizeToolWindow, ActionGroups.ToolWindows, _ => Dock.ToggleMaximize())
         {

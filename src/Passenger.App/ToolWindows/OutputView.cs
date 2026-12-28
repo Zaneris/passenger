@@ -14,8 +14,8 @@ using Passenger.Text;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A program's or a build's console: the code editor, read-only, its long lines wrapped, following the end while
-/// the output grows, with the run toolbar down its left side (rerun, stop, clear) and Find over its text. Output comes
+/// <summary>A program's or a build's console: the code editor, read-only, its long lines wrapped, following its end while it
+/// stands there (<see cref="Follows"/>), with the run toolbar down its left side (rerun, stop, clear) and Find over its text. Output comes
 /// through its <see cref="Sink"/> from any thread; standard error is drawn in the error colour, a program's own colours and
 /// styles as it set them (in the theme's terminal colours, as the terminal draws them), a build's error and warning lines
 /// in their severities' colours, and what a person types goes to the program's <see cref="Input"/> a line at a time, in
@@ -23,7 +23,7 @@ namespace Passenger.App.ToolWindows;
 /// and the folder a publish landed in are links (<see cref="Links"/>), a compiler's message and a stack frame naming its
 /// file from the open folder. The IDE's own lines are in the person's language, an agent reading them in English
 /// (<see cref="Say"/>, <see cref="ForAgents"/>).</summary>
-public sealed class OutputView : DockPanel, IOwnKeys
+public sealed class OutputView : DockPanel, IOwnKeys, Editors.IFindsText
 {
     /// <summary>The cycle buffer a console keeps by default: 1024 KB of text.</summary>
     public const int DefaultLimitKb = 1024;
@@ -34,6 +34,22 @@ public sealed class OutputView : DockPanel, IOwnKeys
 
     /// <summary>Puts a text size in force for every console's text.</summary>
     public static void UseSize(Application app, double size) => app.Resources[SizeKey] = size;
+
+    /// <summary>The cycle buffer every console keeps, in force (<see cref="UseLimit"/>), and the consoles alive, each of which
+    /// takes another as it is chosen: one made anywhere has it from the start.</summary>
+    private static int limitInForce = DefaultLimitKb * 1024;
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OutputView, object?> consoles = [];
+
+    /// <summary>Puts a cycle buffer, in kilobytes of text, in force for every console.</summary>
+    public static void UseLimit(int kilobytes)
+    {
+        UiThread.Check();
+        limitInForce = kilobytes * 1024;
+        foreach ((OutputView console, _) in consoles)
+        {
+            console.Limit = limitInForce;
+        }
+    }
 
     /// <summary>An editor showing a console's text (a program's output, a log, a test's details), each made alike: read-only,
     /// in the consoles' size in force, its long lines wrapped short of what is said after a line (a folded run of frames,
@@ -70,7 +86,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// <summary>What the console says while it is empty and nothing runs in it, once given words (<see cref="OfferWhenEmpty"/>).</summary>
     private readonly EmptyState empty = new() { IsVisible = false };
 
-    private int limit = DefaultLimitKb * 1024;
+    private int limit = limitInForce;
     private ConsoleInput? input;
     private bool running;
     private bool saysEmpty;
@@ -81,9 +97,15 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// <summary>The console's own edits under way, which are never a Clear.</summary>
     private bool editing;
 
-    /// <summary>Whether the console stands where it was put (<see cref="StandAtFirstError"/>) rather than following its end,
-    /// until it is emptied.</summary>
-    private bool standing;
+    /// <summary>The place the console was put at (<see cref="StandAtFirstError"/>), which it stands at though its end shows too,
+    /// until it is emptied or scrolled past it to its end.</summary>
+    private Anchor? standing;
+
+    /// <summary>The console's own scrolling under way, which says nothing of where the person wants it.</summary>
+    private bool moving;
+
+    /// <summary>Whether text was selected as the selection last changed.</summary>
+    private bool selecting;
 
     /// <summary>Its editor, made the first time the console is shown or asked for (<see cref="Editor"/>): a console a run
     /// writes to while its window is hidden keeps its text and colours alone until then, as a window's start makes none.</summary>
@@ -94,6 +116,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// in a window whose own toolbar has them for its program (the Debug window's), so one program's are never two of each.</param>
     public OutputView(bool toolbar = true, ConsoleRuns? runs = null)
     {
+        consoles.Add(this, null);
         Document = new TextDocument();
         Document.HoldToThread();
         Sink = new ConsoleSink(Flush, limit);
@@ -103,7 +126,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         stop = runs is null ? null : ToolButtons.Of(runs.Stop, IconKeys.Stop, runs.StopTitle, Ask);
         hotReload = ToolButtons.Waits(ToolButtons.Coloured(AppActions.ApplyHotReloadChanges, IconKeys.HotReload, TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, Ask));
         hotReload.IsVisible = false;
-        Button clear = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.ClearConsole, () => Clear());
+        Button clear = ToolButtons.Of(AppActions.ClearConsole, IconKeys.Clear, ActionTitles.ClearConsole, _ => ClearByPerson());
         foldFilter = ToolButtons.Toggle(IconKeys.Problems, ToolWindowWords.GodotErrorsOnly);
         foldFilter.IsVisible = false;
         foldFilter.Click += (_, _) => ShowFiltered(foldFilter.IsChecked == true);
@@ -125,16 +148,77 @@ public sealed class OutputView : DockPanel, IOwnKeys
                 {
                     colours.Clear();
                     ForgetSaid(all: true);
-                    standing = false;
+                    Follow();
                 }
                 typedFrom = Document.Snapshot.Length;
             }
-            if (!standing)
-            {
-                editor?.ScrollToEnd();
-            }
+            KeepAtEnd();
             ShowEmpty();
         };
+    }
+
+    /// <summary>Whether the console follows its end as output comes: while it stands there. Scrolled up, or with text selected (a
+    /// match found) where it stood at its end, it stays; scrolled back down, typed into or emptied, it follows again.</summary>
+    public bool Follows { get; private set; } = true;
+
+    /// <summary>Follows the end from now on, and goes there.</summary>
+    private void Follow()
+    {
+        standing?.Remove();
+        standing = null;
+        Follows = true;
+        KeepAtEnd();
+    }
+
+    /// <summary>Goes to the end while it follows it.</summary>
+    private void KeepAtEnd()
+    {
+        if (Follows && editor is not null)
+        {
+            Moving(editor.ScrollToEnd);
+        }
+    }
+
+    /// <summary>Scrolls of the console's own, which <see cref="OnScrolled"/> passes over.</summary>
+    private void Moving(Action move)
+    {
+        bool was = moving;
+        moving = true;
+        try
+        {
+            move();
+        }
+        finally
+        {
+            moving = was;
+        }
+    }
+
+    /// <summary>The view was scrolled (the wheel, a key, a match gone to): it follows where that left its end in sight.</summary>
+    private void OnScrolled(object? sender, EventArgs e)
+    {
+        if (moving || editor is not { RowsMoved: false } shown)
+        {
+            return;
+        }
+        bool stands = standing is { } at && shown.PointOf(at.Offset).Y >= 0;
+        Follows = shown.StandsAtEnd && !stands;
+        if (Follows)
+        {
+            standing?.Remove();
+            standing = null;
+        }
+    }
+
+    /// <summary>Text selected holds the console where it is; let go of, it follows again where it stands at its end.</summary>
+    private void OnSelected(object? sender, EventArgs e)
+    {
+        bool now = editor is { Selections: { } carets } && (carets.HasMultiple || !carets.Primary.IsEmpty);
+        if (now != selecting)
+        {
+            selecting = now;
+            Follows = !now && standing is null && editor!.StandsAtEnd;
+        }
     }
 
     /// <summary>Whether its editor has been made, as the console was shown or asked for.</summary>
@@ -162,6 +246,8 @@ public sealed class OutputView : DockPanel, IOwnKeys
         made.MarksCaretLine = !empty.IsVisible;
         made.Selections = SelectionSet.Single(typedFrom);
         made.ScrollToEnd();
+        made.ScrollChanged += OnScrolled;
+        made.SelectionChanged += OnSelected;
         return made;
     }
 
@@ -397,7 +483,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
                 ListMenus.Keyed(SharedWords.Copy, EditorActions.Copy, () => Editor.TryExecute(EditorActions.Copy), Editor.Selections.Primary.IsEmpty ? Refusals.NothingSelected : null),
                 ListMenus.Keyed(ToolWindowWords.SelectAll, EditorActions.SelectAll, () => Editor.TryExecute(EditorActions.SelectAll)),
                 new Separator(),
-                ListMenus.Item(ToolWindowWords.ClearAll, () => Clear(sameProgram: true)),
+                ListMenus.Keyed(ActionTitles.ClearConsole, AppActions.ClearConsole, ClearByPerson),
             },
         };
         if (at is null)
@@ -522,7 +608,10 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// output.</summary>
     public void Clear() => Clear(sameProgram: false);
 
-    /// <summary>Empties the console, for another program's output or, by Clear All, the same program's, whose containers' paths
+    /// <summary>Clear Console: empties it of what its program has written so far, by its button, its menu or the action.</summary>
+    public void ClearByPerson() => Clear(sameProgram: true);
+
+    /// <summary>Empties the console, for another program's output or, by Clear Console, the same program's, whose containers' paths
     /// and addresses its links keep (<see cref="ConsoleLinks.Forget"/>).</summary>
     private void Clear(bool sameProgram)
     {
@@ -559,8 +648,10 @@ public sealed class OutputView : DockPanel, IOwnKeys
                 text.CopyTo(span.Start, reading.AsSpan(0, span.Length));
                 if (Run.BuildOutput.SaysError(reading.AsSpan(0, span.Length)))
                 {
-                    standing = true;
-                    Editor.GoTo(new TextPosition(line, 0));
+                    standing?.Remove();
+                    standing = Document.AnchorAt(span.Start, AnchorGravity.After);
+                    Follows = false;
+                    Moving(() => Editor.GoTo(new TextPosition(line, 0)));
                     return true;
                 }
             }
@@ -793,11 +884,8 @@ public sealed class OutputView : DockPanel, IOwnKeys
         notes.Sort((a, b) => a.Line.CompareTo(b.Line));
         foldNotes = notes;
         editor?.Decorations.SetLineAnnotations(notes);
-        if (!standing)
-        {
-            // The rows may have wrapped again short of the counts' room, the line at the top kept there.
-            editor?.ScrollToEnd();
-        }
+        // The rows may have wrapped again short of the counts' room, the line at the top kept there.
+        KeepAtEnd();
         if (filtered is not null)
         {
             ShowFiltered(true, rebuild);
@@ -992,8 +1080,16 @@ public sealed class OutputView : DockPanel, IOwnKeys
         Trim();
         if (following)
         {
-            // A caret at the end, or in the line being typed, stays where it was in that line.
-            editor!.Selections = SelectionSet.Single(typedFrom + typedCaret);
+            // A caret at the end, or in the line being typed, stays where it was in that line, which is never scrolled to.
+            Moving(() =>
+            {
+                Vector at = editor!.ScrollOffset;
+                editor.Selections = SelectionSet.Single(typedFrom + typedCaret);
+                if (!Follows)
+                {
+                    editor.ScrollTo(at);
+                }
+            });
         }
     }
 
@@ -1031,7 +1127,14 @@ public sealed class OutputView : DockPanel, IOwnKeys
         {
             return;
         }
-        Edit(0, cut, string.Empty);
+        if (Follows || editor is null)
+        {
+            Edit(0, cut, string.Empty);
+        }
+        else
+        {
+            Moving(() => editor.HoldTop(() => Edit(0, cut, string.Empty)));
+        }
         colours.Trim(cut);
         typedFrom -= cut;
         ForgetSaid(all: false);
@@ -1129,6 +1232,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             return;
         }
         int end = Document.Snapshot.Length;
+        Follow();
         Edit(end, 0, text);
         colours.Insert(end, text.Length, [new SyntaxSpan(end, text.Length, TokenKind.UserInput)]);
         Editor.Selections = SelectionSet.Single(Document.Snapshot.Length);
@@ -1138,6 +1242,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     {
         TextSnapshot text = Document.Snapshot;
         string line = text.GetText(typedFrom, text.Length - typedFrom);
+        Follow();
         Edit(text.Length, 0, "\n");
         typedFrom = Document.Snapshot.Length;
         Editor.Selections = SelectionSet.Single(typedFrom);
@@ -1151,6 +1256,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         {
             return;
         }
+        Follow();
         int length = end - typedFrom >= 2 && char.IsLowSurrogate(Document.Snapshot[end - 1]) && char.IsHighSurrogate(Document.Snapshot[end - 2]) ? 2 : 1;
         Edit(end - length, length, string.Empty);
         colours.Remove(end - length);
@@ -1170,6 +1276,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             ending.Send(text.GetText(typedFrom, text.Length - typedFrom));
         }
         typedFrom = text.Length;
+        Follow();
         Input = null;
         InputEnded = true;
         Put("^D\n", error: false, ownLine: false);

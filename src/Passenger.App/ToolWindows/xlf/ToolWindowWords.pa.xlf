@@ -72,11 +72,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਰੂਪਰੇਖਾ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ</target>
         <note>The Structure window's words over a file with no types, members or parts; {file} is its name.</note>
       </trans-unit>
-      <trans-unit id="ClearConsole">
-        <source>Clear</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਾਫ਼ ਕਰੋ</target>
-        <note>The tip of a console's toolbar button that clears what it shows.</note>
-      </trans-unit>
       <trans-unit id="GodotErrorsOnly">
         <source>Show only Godot's errors and warnings, each once with how many times it came</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ Godot ਦੀਆਂ ਗਲਤੀਆਂ ਅਤੇ ਚਿਤਾਵਨੀਆਂ ਦਿਖਾਓ, ਹਰ ਇੱਕ ਇੱਕ ਵਾਰ, ਕਿੰਨੀ ਵਾਰ ਆਈ ਉਸ ਸਮੇਤ</target>
@@ -86,11 +81,6 @@
         <source>Select All</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਾਰਾ ਚੁਣੋ</target>
         <note>A console's menu item selecting all its text.</note>
-      </trans-unit>
-      <trans-unit id="ClearAll">
-        <source>Clear All</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਸਾਫ਼ ਕਰੋ</target>
-        <note>A console's menu item clearing all it shows, as its toolbar's Clear does.</note>
       </trans-unit>
       <trans-unit id="CameAgain">
         <source>×{count, number} · last at {last, time, medium}</source>

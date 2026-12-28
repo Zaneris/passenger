@@ -1008,6 +1008,9 @@ public static class AppActions
     public const string NewTerminalSession = "app.terminal.newSession";
     public const string RenameTerminalTab = "app.terminal.renameTab";
 
+    // Rider's Clear All of a console, its terminal's Clear Buffer: no keys in its keymaps (the terminal's own Cmd+K on the Mac).
+    public const string ClearConsole = "app.console.clear";
+
     // The tool windows' frame, and a tree's Expand All and Collapse All in its header: no keys of Rider's there.
     public const string MaximizeToolWindow = "app.window.maximize";
     public const string HideAllToolWindows = "app.window.hideAll";

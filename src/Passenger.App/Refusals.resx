@@ -1173,6 +1173,10 @@ The databases its files name</value>
     <value>{name} is no longer where this list was asked for: ask for the list again</value>
     <comment>Rename, Safe Delete, Move, Change Signature or Find Usages asked for in a list of a symbol's usages or callers, where the code has changed since so the symbol ({name}) can't be found at its place. "the list" is the one the keys are in (Find, Hierarchy).</comment>
   </data>
+  <data name="NoConsoleShown" xml:space="preserve">
+    <value>No console is shown: click in the one to clear</value>
+    <comment>Why Clear Console greys: the tool window in use shows no program's output, log or terminal.</comment>
+  </data>
   <data name="KeysInWindow" xml:space="preserve">
     <value>This acts on the code, and the keys are in {window}</value>
     <comment>An action on the code at the caret (Cut, Paste, Duplicate Line, Safe Delete) asked for while a tool window ({window}, its title, such as Problems) has the keys, on a row or a field that can't do it: it is refused, and the code stays as it is.</comment>

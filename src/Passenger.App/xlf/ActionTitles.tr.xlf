@@ -2632,6 +2632,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Terminal Sekmesini Yeniden Adlandır…</target>
         <note>The title of the action app.terminal.renameTab, as Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="ClearConsole">
+        <source>Clear Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Konsolu Temizle</target>
+        <note>The title of the action app.console.clear, as Find Action, a console's button and its menu show it: empties the console with the keys, or the terminal's buffer.</note>
+      </trans-unit>
       <trans-unit id="NewTerminalSession">
         <source>New Terminal Session</source>
         <target state="translated" state-qualifier="leveraged-mt">Yeni Terminal Oturumu</target>

@@ -146,6 +146,9 @@ public partial class MainWindow
         view.LinkClicked += (_, link) => OpenLink(link);
         view.Log.Console.Links.Follow(() => session, () => null);
         view.Telemetry.FollowLinks(() => session, () => null);
+        // A project's row is a container run's, whose services each have a project, or the dashboard of one program's run.
+        BindTelemetry(view.Telemetry, ToolWindowIds.Containers, () => session.ContainerRun is { } run && run.Plan.ProjectName == view.ChosenProject ? run : null,
+            () => session.Dashboards.FirstOrDefault(dashboard => dashboard.ProjectName == view.ChosenProject)?.Project);
         view.TelemetryOf = project => session.ContainerRun is { } run && run.Plan.ProjectName == project ? run.Telemetry
             : session.Dashboards.FirstOrDefault(dashboard => dashboard.ProjectName == project)?.Telemetry;
         view.UnstartedOf = project => buildRun.Containers is { } run && run.Plan.ProjectName == project ? run.Unstarted : [];

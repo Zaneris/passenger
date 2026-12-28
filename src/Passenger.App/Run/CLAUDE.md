@@ -16,7 +16,7 @@ MSBuild itself is src/Passenger.Host.
   (`ProjectSession.ProjectsAsWrittenAsync`, `WorkspaceOfAsync`), never `session.Workspace`; a program's runtime
   configuration is read only through `RuntimeConfig` (its `.dev.json` laid over it), a start's
   `LaunchPlan.Configured`, and what a build turned off is turned on only in a `ConfigurationCopy`, never for Run or
-  Debug (#3547). Every console goes through `ConsoleSink.PumpAsync` and `OutputView.ConsoleEditor`, its links
+  Debug (#3547). Every console goes through `ConsoleSink.PumpAsync` and `OutputView.ConsoleEditor`, its settings in force for every one by `OutputView.UseLimit`/`UseSize`, following its end only while it stands there (`OutputView.Follows`), its text searched where it stands (`IFindsText`), its links
   `ConsoleLinks`; a Node script runs by its own package manager (`ScriptRuns`), never npm for another's package; a
   configuration's working folder `RunConfiguration.WorkingFolderOf`; a program's need of a terminal `TerminalNeeds`,
   Run with Hot Reload there attached quietly, never under dotnet watch; a Passenger it launches keeps its state in

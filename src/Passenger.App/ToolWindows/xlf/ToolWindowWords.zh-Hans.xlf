@@ -72,11 +72,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} 没有可列出的大纲内容</target>
         <note>The Structure window's words over a file with no types, members or parts; {file} is its name.</note>
       </trans-unit>
-      <trans-unit id="ClearConsole">
-        <source>Clear</source>
-        <target state="translated" state-qualifier="leveraged-mt">清除</target>
-        <note>The tip of a console's toolbar button that clears what it shows.</note>
-      </trans-unit>
       <trans-unit id="GodotErrorsOnly">
         <source>Show only Godot's errors and warnings, each once with how many times it came</source>
         <target state="translated" state-qualifier="leveraged-mt">仅显示 Godot 的错误和警告，每条只显示一次并注明出现次数</target>
@@ -86,11 +81,6 @@
         <source>Select All</source>
         <target state="translated" state-qualifier="leveraged-mt">全选</target>
         <note>A console's menu item selecting all its text.</note>
-      </trans-unit>
-      <trans-unit id="ClearAll">
-        <source>Clear All</source>
-        <target state="translated" state-qualifier="leveraged-mt">全部清除</target>
-        <note>A console's menu item clearing all it shows, as its toolbar's Clear does.</note>
       </trans-unit>
       <trans-unit id="CameAgain">
         <source>×{count, number} · last at {last, time, medium}</source>

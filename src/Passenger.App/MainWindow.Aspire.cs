@@ -92,6 +92,7 @@ public partial class MainWindow
         view.Browse = BrowsePage;
         view.LinkClicked += (_, link) => GoToAspireSource(link);
         view.FollowLinks(() => session);
+        BindTelemetry(view.Telemetry, ToolWindowIds.Aspire, () => view.ShownAppHost is { } path ? session.Aspire.FindApp(path) : null);
         view.AttachedToVisualTree += (_, _) => aspireDisplayChanged?.Invoke(this, EventArgs.Empty);
         view.DetachedFromVisualTree += (_, _) => aspireDisplayChanged?.Invoke(this, EventArgs.Empty);
         return view;

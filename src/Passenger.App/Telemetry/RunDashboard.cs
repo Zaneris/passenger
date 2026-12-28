@@ -49,6 +49,9 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
     /// <summary>The name its program's records go by: the program's own, where it sets one.</summary>
     public string Records { get; private set; } = string.Empty;
 
+    /// <summary>The project its program is run from; null for a program of none.</summary>
+    public string? Project { get; private set; }
+
     /// <summary>The signals whose own endpoints the program did not set.</summary>
     public IReadOnlyList<string> Sent { get; private set; } = [];
 
@@ -126,6 +129,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         OtlpEnvironment told = OtlpEnvironment.Of(dashboard.Grpc!, dashboard.Http!, dashboard.OtlpKey!, named, own)!;
         dashboard.Records = OtlpEnvironment.NameOf(named, own);
         dashboard.Sent = told.Sent;
+        dashboard.Project = plan.Project;
         Dictionary<string, string> environment = new(plan.Environment);
         foreach ((string variable, string value) in told.Told)
         {

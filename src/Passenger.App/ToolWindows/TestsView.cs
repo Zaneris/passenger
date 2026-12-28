@@ -171,7 +171,7 @@ public sealed class TestsView : DockPanel
 
         DockPanel.SetDock(Frames, Dock.Top);
         detailsPane = new Panel { Children = { noDetails } };
-        result = new() { Children = { Frames, detailsPane } };
+        result = new() { Children = { Frames, new OutputPane(this, detailsPane) } };
         result.SizeChanged += (_, e) => Frames.Fit(e.NewSize.Height);
         PaneSplit split = new(new Panel { Children = { tree, placeholder } }, result, "2*,1,3*", "3*,1,2*");
 
@@ -327,6 +327,34 @@ public sealed class TestsView : DockPanel
         detailsPane.Children.Insert(0, details);
         ShowStack();
         return details;
+    }
+
+    /// <summary>The details with Find over them, as a console's (<see cref="Editors.IFindsText"/>): its bar at the top, made as it is
+    /// first asked for.</summary>
+    private sealed class OutputPane : DockPanel, Editors.IFindsText
+    {
+        private readonly TestsView view;
+        private Editors.FindBar? find;
+
+        public OutputPane(TestsView view, Panel text)
+        {
+            this.view = view;
+            Children.Add(text);
+        }
+
+        public Editors.FindBar Find
+        {
+            get
+            {
+                if (find is null)
+                {
+                    find = new Editors.FindBar { [DockProperty] = Dock.Top };
+                    Children.Insert(0, find);
+                    find.Attach(view.Details);
+                }
+                return find;
+            }
+        }
     }
 
     /// <summary>The lines whose runs of frames under them the person opened in the details shown.</summary>

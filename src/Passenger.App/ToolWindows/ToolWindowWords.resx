@@ -68,10 +68,6 @@
     <value>{file} has nothing to outline</value>
     <comment>The Structure window's words over a file with no types, members or parts; {file} is its name.</comment>
   </data>
-  <data name="ClearConsole" xml:space="preserve">
-    <value>Clear</value>
-    <comment>The tip of a console's toolbar button that clears what it shows.</comment>
-  </data>
   <data name="GodotErrorsOnly" xml:space="preserve">
     <value>Show only Godot's errors and warnings, each once with how many times it came</value>
     <comment>The tip of a console's toggle, while a Godot game runs, that shows only the game's errors and warnings, each folded once.</comment>
@@ -79,10 +75,6 @@
   <data name="SelectAll" xml:space="preserve">
     <value>Select All</value>
     <comment>A console's menu item selecting all its text.</comment>
-  </data>
-  <data name="ClearAll" xml:space="preserve">
-    <value>Clear All</value>
-    <comment>A console's menu item clearing all it shows, as its toolbar's Clear does.</comment>
   </data>
   <data name="CameAgain" xml:space="preserve">
     <value>×{count, number} · last at {last, time, medium}</value>

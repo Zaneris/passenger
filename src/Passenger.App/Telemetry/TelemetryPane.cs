@@ -92,7 +92,7 @@ public sealed class TelemetryPane : Panel
         {
             if (view is null)
             {
-                view = new TelemetryView(Navigation)
+                view = new TelemetryView(Navigation, ofOneProgram: true)
                 {
                     MetricsPage = forRun ? new MetricsPane
                     {

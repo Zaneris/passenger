@@ -216,7 +216,7 @@ public partial class MainWindow
     }
 
     /// <summary>Opens what a link names: a file at its line and column in the editor, a folder in the person's file
-    /// manager, an address in the browser, or a breakpoint in the Breakpoints window.</summary>
+    /// manager, an address a program serves on this machine in the browser Settings names and any other in the system's, or a breakpoint in the Breakpoints window.</summary>
     public void OpenLink(LinkTarget target)
     {
         UiThread.Check();
@@ -243,6 +243,10 @@ public partial class MainWindow
             case WebLink web when session.Aspire.Apps.FirstOrDefault(app => app.Dashboard?.Opens(web.Address) == true) is { } signedIn:
                 // A run's dashboard login as its AppHost writes it, opened signed in, its token on no command line.
                 OpenDashboard(signedIn);
+                break;
+            case WebLink web when WebAddress.OnItsOwnMachine(web.Address):
+                // What a program serves here, opened as its page is from Requests, Containers and Aspire.
+                BrowsePage(web.Address);
                 break;
             case WebLink web:
                 Browse(web.Address);

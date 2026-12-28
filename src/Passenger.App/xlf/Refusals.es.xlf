@@ -1462,6 +1462,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} ya no está donde se pidió esta lista: vuelve a pedir la lista</target>
         <note>Rename, Safe Delete, Move, Change Signature or Find Usages asked for in a list of a symbol's usages or callers, where the code has changed since so the symbol ({name}) can't be found at its place. "the list" is the one the keys are in (Find, Hierarchy).</note>
       </trans-unit>
+      <trans-unit id="NoConsoleShown">
+        <source>No console is shown: click in the one to clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se muestra ninguna consola: haz clic en la que quieras limpiar</target>
+        <note>Why Clear Console greys: the tool window in use shows no program's output, log or terminal.</note>
+      </trans-unit>
       <trans-unit id="KeysInWindow">
         <source>This acts on the code, and the keys are in {window}</source>
         <target state="translated" state-qualifier="leveraged-mt">Esto actúa sobre el código, y el foco del teclado está en {window}</target>

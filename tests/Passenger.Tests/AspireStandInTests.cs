@@ -904,6 +904,23 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => telemetry.Logs.Any(log => log.Message == "order failed"), "the log to land in the Telemetry tab");
             telemetry.StructuredLogs.SelectedItem = telemetry.ItemOf(telemetry.Logs.Single(log => log.Message == "order failed"));
             Ui.Settle();
+            // The filter finds each word typed on its own, and F4 on the row goes to the line its record names.
+            telemetry.LogFilter.Text = "FAILED apiservice";
+            Ui.Settle();
+            Assert.Single(telemetry.Logs);
+            telemetry.LogFilter.Text = "failed elsewhere";
+            Ui.Settle();
+            Assert.True(telemetry.Logs.Count == 0 && telemetry.LogsStatus == SharedWords.NothingMatches.Shown, $"A filter nothing fits lists {telemetry.Logs.Count} logs, saying {telemetry.LogsStatus}");
+            telemetry.LogFilter.Text = string.Empty;
+            Ui.Settle();
+            telemetry.StructuredLogs.SelectedItem = telemetry.ItemOf(telemetry.Logs.Single());
+            ListKeys.Hold(telemetry.StructuredLogs);
+            Assert.Equal("order failed", ListKeys.Copied(telemetry.StructuredLogs));
+            Ui.Press(window, "F4");
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path is { } shown && PathNames.Same(shown, project.Program) && window.EditorArea.CodeEditor.CaretPosition.Line == 2,
+                () => $"F4 on the log to go to the line its record names ({window.Status})");
+            window.ShowToolWindow(ToolWindowIds.Aspire);
+            Ui.Settle();
             Assert.Empty(telemetry.LogsPage.GetVisualDescendants().OfType<OutputView>());
             Assert.Contains(TelemetryWords.MessageField.Shown, Shown(telemetry.LogDetails));
             Assert.Contains("order failed", Shown(telemetry.LogDetails));

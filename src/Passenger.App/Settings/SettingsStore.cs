@@ -297,6 +297,10 @@ public sealed class SettingsStore : IDisposable
         {
             AppActions.Choose(after.Keymap, after.OwnShortcuts());
         }
+        if (before?.ConsoleBufferKb != after.ConsoleBufferKb)
+        {
+            ToolWindows.OutputView.UseLimit(after.ConsoleBufferKb);
+        }
         LogsInForce(before, after);
         if (before is null || before.ContainerEngine != after.ContainerEngine)
         {

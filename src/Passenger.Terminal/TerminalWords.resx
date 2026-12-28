@@ -20,6 +20,10 @@
     <value>Paste</value>
     <comment>The terminal's menu: paste the clipboard into the program.</comment>
   </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Select All</value>
+    <comment>The terminal's menu: select the screen and its scrollback.</comment>
+  </data>
   <data name="ClearBuffer" xml:space="preserve">
     <value>Clear Buffer</value>
     <comment>The terminal's menu: clear the screen and its scrollback.</comment>

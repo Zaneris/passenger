@@ -371,6 +371,9 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
     private void AppHostAsked(object? sender, string action) => Request(action);
 
 
+    /// <summary>The project of the AppHost whose resources are shown; null with none.</summary>
+    public string? ShownAppHost => model.SelectedApp?.AppHostPath;
+
     private string? AppHostFolder() => model.SelectedApp is { } app ? Path.GetDirectoryName(app.AppHostPath) : null;
 
     /// <summary>Has the resources' console find and name the paths their programs name as every program's console does, from

@@ -525,14 +525,13 @@ public sealed class DebugModel
     /// <summary><see cref="EngineWork"/> changed.</summary>
     internal event EventHandler? EngineWorkChanged;
 
-    /// <summary>A console for another session's program, set up as the first is: its links, the folders they are looked
-    /// for in, and its buffer; Rerun and Stop the Debug window's own, never the console's.</summary>
+    /// <summary>A console for another session's program, set up as the first is: its links and the folders they are looked
+    /// for in; Rerun and Stop the Debug window's own, never the console's.</summary>
     public OutputView NewConsole()
     {
         OutputView console = new();
         if (consoles.Count > 0)
         {
-            console.Limit = first.Limit;
             console.Links.Folders = first.Links.Folders;
             console.Links.NamedFrom = first.Links.NamedFrom;
         }

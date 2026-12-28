@@ -1731,9 +1731,9 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             // On a row in view, the long first line wrapped above them.
             Ui.RightClick(run.Editor, run.Editor.PointOf(text.ToString().IndexOf("before red after", StringComparison.Ordinal) + 2) + new Avalonia.Vector(1, run.Editor.LineHeight / 2));
             ContextMenu menu = Assert.IsType<ContextMenu>(run.Menu);
-            Assert.Equal(["Copy", "Select All", "Clear All"], menu.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
+            Assert.Equal(["Copy", "Select All", ActionTitles.ClearConsole.English], menu.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
             Assert.False(menu.Items.OfType<MenuItem>().First().IsEnabled, "Copy is offered with nothing chosen");
-            Ui.Choose(menu, "Clear All");
+            Ui.Choose(menu, ActionTitles.ClearConsole.English);
             menu.Close();
             text = run.Document.Snapshot;
             Assert.Equal(string.Empty, text.ToString());

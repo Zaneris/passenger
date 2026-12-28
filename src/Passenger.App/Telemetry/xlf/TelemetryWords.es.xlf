@@ -37,6 +37,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Jerarquía de intervalos de la traza</target>
         <note>The accessible name of the list of a trace's spans.</note>
       </trans-unit>
+      <trans-unit id="FilterLogs">
+        <source>Filter Logs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Filtrar registros</target>
+        <note>The name of the field that narrows the structured logs listed as it is typed in.</note>
+      </trans-unit>
+      <trans-unit id="FilterTraces">
+        <source>Filter Traces</source>
+        <target state="translated" state-qualifier="leveraged-mt">Filtrar trazas</target>
+        <note>The name of the field that narrows the traces listed as it is typed in.</note>
+      </trans-unit>
       <trans-unit id="ShowLogTrace">
         <source>Show the structured log's trace and span</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar la traza y el intervalo del registro estructurado</target>

@@ -37,6 +37,16 @@
         <target state="translated" state-qualifier="leveraged-mt">跟踪的跨度层次结构</target>
         <note>The accessible name of the list of a trace's spans.</note>
       </trans-unit>
+      <trans-unit id="FilterLogs">
+        <source>Filter Logs</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选日志</target>
+        <note>The name of the field that narrows the structured logs listed as it is typed in.</note>
+      </trans-unit>
+      <trans-unit id="FilterTraces">
+        <source>Filter Traces</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选跟踪</target>
+        <note>The name of the field that narrows the traces listed as it is typed in.</note>
+      </trans-unit>
       <trans-unit id="ShowLogTrace">
         <source>Show the structured log's trace and span</source>
         <target state="translated" state-qualifier="leveraged-mt">显示结构化日志的跟踪和跨度</target>

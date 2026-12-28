@@ -276,10 +276,6 @@ public partial class MainWindow
         {
             FollowTerminalSettings(panel, next, before);
         }
-        foreach (ToolWindows.OutputView console in (ToolWindows.OutputView[])[Bottom.Run, Bottom.Build, .. Bottom.Debug.Consoles])
-        {
-            console.Limit = next.ConsoleBufferKb * 1024;
-        }
         ApplyAnalysis();
         if (!next.AnalyzeForAot)
         {
