@@ -103,8 +103,52 @@ internal sealed class JsonContexts
     /// <summary>The name of the context a call would take its type from.</summary>
     public string NameFor(JsonCall call) => Planned(call).Name;
 
-    /// <summary>The project's contexts' names and the types each has been told of.</summary>
-    public IEnumerable<(INamedTypeSymbol Context, IReadOnlyCollection<ITypeSymbol> Known)> Own => own.Select(p => (p.Own!, (IReadOnlyCollection<ITypeSymbol>)p.Known.Keys));
+    /// <summary>The project's contexts and the types each knows: those it was told of, and those their values are made of.</summary>
+    public IEnumerable<(INamedTypeSymbol Context, IReadOnlyCollection<ITypeSymbol> Known)> Own => own.Select(p => (p.Own!, (IReadOnlyCollection<ITypeSymbol>)Reached(p.Own!, p.Known.Keys)));
+
+    /// <summary>The types a context has something generated for, as System.Text.Json's generator goes from each type told of to its
+    /// elements and properties: as generated, and as read here where the generator hasn't run since.</summary>
+    private static HashSet<ITypeSymbol> Reached(INamedTypeSymbol context, IEnumerable<ITypeSymbol> told)
+    {
+        HashSet<ITypeSymbol> reached = new(SymbolEqualityComparer.Default);
+        Queue<(ITypeSymbol Type, int Steps)> left = new(told.Select(t => (t, 0)));
+        while (left.TryDequeue(out (ITypeSymbol Type, int Steps) next))
+        {
+            // A generic type can hold itself of itself without end, which the generator refuses.
+            if (next.Steps < MostSteps && reached.Add(next.Type))
+            {
+                foreach (ITypeSymbol inner in Within(next.Type))
+                {
+                    left.Enqueue((inner, next.Steps + 1));
+                }
+            }
+        }
+        reached.UnionWith(context.GetMembers().OfType<IPropertySymbol>().Select(p => p.Type).OfType<INamedTypeSymbol>().Where(t => t is { Name: "JsonTypeInfo", TypeArguments.Length: 1 }).Select(t => t.TypeArguments[0]));
+        return reached;
+    }
+
+    private const int MostSteps = 40;
+
+    private static IEnumerable<ITypeSymbol> Within(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => [array.ElementType],
+        // .NET's own are read and written by converters: only what they hold is generated for.
+        INamedTypeSymbol named when named.ContainingNamespace?.ToDisplayString() is { } space && (space == "System" || space.StartsWith("System.", StringComparison.Ordinal)) => named.TypeArguments,
+        INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct or TypeKind.Interface } named => Properties(named).Select(p => p.Type),
+        _ => [],
+    };
+
+    private static IEnumerable<IPropertySymbol> Properties(INamedTypeSymbol type)
+    {
+        for (INamedTypeSymbol? at = type; at is not null; at = at.BaseType)
+        {
+            foreach (IPropertySymbol property in at.GetMembers().OfType<IPropertySymbol>().Where(p => p is { DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsIndexer: false, GetMethod: not null }
+                && !p.GetAttributes().Any(a => a.AttributeClass?.Name == "JsonIgnoreAttribute")))
+            {
+                yield return property;
+            }
+        }
+    }
 
     /// <summary>Has a call of a document take its type from a context.</summary>
     public void Take(DocumentId document, JsonCall call)

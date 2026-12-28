@@ -121,6 +121,32 @@ public sealed class AotFixesTests
             Assert.Equal(Contexts, contexts);
         }));
 
+    /// <summary>As its generator makes it: an endpoint that answers with one element of a list told of has all it needs.</summary>
+    [Fact]
+    public async Task A_context_knows_what_the_types_it_is_told_of_are_made_of()
+    {
+        const string Contexts = """
+            using System.Text.Json.Serialization;
+
+            namespace Shop;
+
+            public record Line(int Count, Unit? Unit);
+            public enum Unit { Piece, Box }
+            public class Order { public Person Buyer { get; set; } = null!; public Dictionary<string, List<Line>> Lines { get; } = []; [JsonIgnore] public Bag? Bag { get; set; } }
+            public class Again<T> { public Again<Again<T>>? Inner { get; set; } }
+
+            [JsonSerializable(typeof(Order[]))]
+            [JsonSerializable(typeof(Again<int>))]
+            public partial class Written : JsonSerializerContext;
+            """;
+        using AdhocWorkspace workspace = Workspace(Code.Replace("CALL", "null", StringComparison.Ordinal), out DocumentId till);
+        workspace.AddDocument(till.ProjectId, "Contexts.cs", SourceText.From(Contexts));
+        (_, IReadOnlyCollection<ITypeSymbol> known) = Assert.Single((await JsonContexts.OfAsync(workspace.CurrentSolution.GetProject(till.ProjectId)!, Cancel))!.Own);
+        string[] names = [.. known.Select(t => t.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))];
+        Assert.All((string[])["Order[]", "Order", "Person", "Line", "Unit", "Again<int>"], name => Assert.Contains(name, names));
+        Assert.DoesNotContain("Bag", names);
+    }
+
     /// <summary>A line, what of it is told of (all of it where none is named), and what it becomes.</summary>
     private static readonly (string Written, string? Told, string? Becomes)[] Others =
     [

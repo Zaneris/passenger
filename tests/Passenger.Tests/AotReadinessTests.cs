@@ -246,7 +246,7 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
         .SelectMany(o => Directory.EnumerateFiles(o, "*", SearchOption.AllDirectories)).ToDictionary(f => f, File.GetLastWriteTimeUtc);
 
     /// <summary>The two apps, and one that has a package written of by nobody bring in what native AOT can't do.</summary>
-    public sealed class Apps : AotFixTests.Apps
+    public class Apps : AotFixTests.Apps
     {
         public Apps()
         {
