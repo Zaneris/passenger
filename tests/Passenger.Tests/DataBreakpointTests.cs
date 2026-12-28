@@ -316,7 +316,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         ContextMenu menu = window.DebugWindow.VariablesList.ContextMenu ?? throw new InvalidOperationException("The row has no menu");
         window.DebugWindow.VariablesList.RaiseEvent(new ContextRequestedEventArgs());
         Ui.Settle();
-        MenuItem item = menu.Items.OfType<MenuItem>().Last();
+        MenuItem item = menu.Items.OfType<MenuItem>().Single(i => i.Header as string == DataWatchOffer.Set || i.Header as string == DataWatchOffer.Remove);
         menu.Close();
         Ui.Settle();
         return (item, ToolTip.GetTip(item) as string);
