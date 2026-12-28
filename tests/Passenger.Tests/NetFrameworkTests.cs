@@ -878,7 +878,9 @@ public sealed class NetFrameworkTests
             {
                 Ui.WaitFor(() => window.SelectConfiguration("Form"), "the app's configuration");
                 Snapshot snapshot = Profiled("Form");
-                Assert.True(snapshot.CutShort is null && snapshot.Methods.Any(m => m.Name.StartsWith("Busy.Work(", StringComparison.Ordinal) && m.Total > 10),
+                TestContext.Current.TestOutputHelper?.WriteLine($"form: {snapshot.Samples} samples, held {snapshot.HeldShare:P1}, unwalked {snapshot.Unwalked}, {string.Join(", ", snapshot.Methods.Where(m => m.Name.Contains("Work", StringComparison.Ordinal) || m.Self > 5).Select(m => $"{m.Name} {m.Self} {m.Total}"))}");
+                Assert.True(snapshot.CutShort is null && snapshot.Methods.Any(m => m.Name.StartsWith("Busy.Work(", StringComparison.Ordinal) && m.Total > 0
+                    && m.Total > snapshot.Methods.Where(o => o.Name.Contains("DispatchMessage", StringComparison.Ordinal)).Sum(o => o.Self)),
                     $"{snapshot.Samples} samples, {snapshot.CutShort}: {string.Join(", ", snapshot.Methods.Take(20).Select(m => $"{m.Name} {m.Total}"))}");
             });
             Flow.Step("a program in the terminal is profiled there", () =>

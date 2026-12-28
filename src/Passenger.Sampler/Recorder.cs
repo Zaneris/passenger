@@ -23,6 +23,11 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
     /// however many threads it has or slow the machine is.</summary>
     private const int RunsAfter = 4;
 
+    /// <summary>The runtime's frames, as it names them, of a call out of .NET code. A thread in .NET's mode is in none: where its walk
+    /// begins at one, it was caught in the runtime's own code, called by .NET code the walk doesn't find, as a window's
+    /// handler that asks the time is, whose time would go to what called the window.</summary>
+    private static readonly string[] LeavesDotnet = ["InlinedCallFrame", "NDirectMethodFrame", "ComPlusMethodFrame"];
+
     /// <summary>The look at which a test's fault comes.</summary>
     private const int FaultAt = 10;
 
@@ -244,15 +249,21 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
             {
                 List<(ClrMethod, ulong)> frames = [];
                 ulong first = 0;
+                bool inDotnet = thread.GCMode == GCMode.Cooperative, begun = false, astray = false;
                 foreach (ClrStackFrame frame in thread.EnumerateStackTrace(includeContext: false, Deepest))
                 {
+                    if (!begun)
+                    {
+                        begun = true;
+                        astray = inDotnet && frame.FrameName is { } kind && LeavesDotnet.Any(leaves => kind.StartsWith(leaves, StringComparison.Ordinal));
+                    }
                     if (frame.Method is { } method)
                     {
                         frames.Add((method, frame.InstructionPointer));
                         first = frame.StackPointer;
                     }
                 }
-                if (frames.Count > 0)
+                if (frames.Count > 0 && !astray)
                 {
                     caught.Add((thread.OSThreadId, thread.IsFinalizer, thread.State.HasFlag(ClrThreadState.TS_TPWorkerThread), frames, first));
                     // Named while it is held: a method's code may be let go of after.
@@ -261,9 +272,9 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
                         Number(method);
                     }
                 }
-                else if (thread.GCMode == GCMode.Cooperative)
+                else if (inDotnet)
                 {
-                    // In .NET code, or it would be in the other mode, and not one frame of it found.
+                    // In .NET code, or it would be in the other mode, and not one frame of it found, or none of its innermost.
                     unwalked++;
                 }
             }
