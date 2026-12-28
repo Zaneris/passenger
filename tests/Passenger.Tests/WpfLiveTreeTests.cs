@@ -34,20 +34,28 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
     private readonly string folder = string.Empty;
     private readonly string? traceBefore = Environment.GetEnvironmentVariable(Wire.TraceVariable);
 
-    public WpfLiveTreeTests(RestoredFolders folders)
+    /// <summary>Whether the apps run on .NET Framework, where the debugger has them load the same inspectors.</summary>
+    private readonly bool onFramework;
+
+    public WpfLiveTreeTests(RestoredFolders folders) : this(folders, onFramework: false)
+    {
+    }
+
+    private WpfLiveTreeTests(RestoredFolders folders, bool onFramework)
     {
         this.folders = folders;
+        this.onFramework = onFramework;
         if (!OperatingSystem.IsWindows())
         {
             return;
         }
-        folder = PathNames.Canonical(folders.Take("wpftree-", made =>
+        folder = PathNames.Canonical(folders.Take(onFramework ? "wpftree48-" : "wpftree-", made =>
         {
             foreach (string file in Directory.GetFiles(Debuggees.Source("WpfTreeApp")))
             {
                 File.Copy(file, Path.Combine(made, Path.GetFileName(file)));
             }
-            return WpfApp.Project(made, "WpfTreeApp");
+            return onFramework ? WpfApp.FrameworkProject(made, "WpfTreeApp") : WpfApp.Project(made, "WpfTreeApp");
         }));
         // What the inspector did as the app started, quoted by a failure's message; the app launched inherits it.
         Environment.SetEnvironmentVariable(Wire.TraceVariable, Trace);
@@ -84,6 +92,24 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
             () => new WpfLiveTreeTests(folders), t => t.A_breakpoint_on_a_wpf_pages_element_and_one_on_an_attribute_each_stop_at_its_xaml_as_the_element_joins_the_window());
         Flow.StepApart("a debugged Windows Forms app shows its controls, where each value comes from in its designer code, and Select Element chooses the one clicked", () => new WpfLiveTreeTests(folders), t => t.A_debugged_windows_forms_app_shows_its_controls_where_each_value_comes_from_in_its_designer_code_and_select_element_chooses_the_one_clicked());
         Flow.StepApart("a debugged Windows Forms app takes an edit of its form's design without being started again", () => new WpfLiveTreeTests(folders), t => t.A_debugged_windows_forms_app_takes_an_edit_of_its_forms_design_without_being_started_again());
+    }
+
+    /// <summary>The same two apps built for .NET Framework, looked into as they are debugged: the same elements, values, places,
+    /// failed bindings, stops and clicks.</summary>
+    [AvaloniaFact]
+    public void Apps_debugged_on_net_framework_are_looked_into_as_dotnets_are()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        using IDisposable hang = Limits.BeginHang();
+        WpfLiveTreeTests New() => new(folders, onFramework: true);
+        Flow.StepApart("a WPF app shows its elements, where each value comes from, and goes to their XAML", New, t => t.A_debugged_wpf_app_shows_its_elements_where_each_value_comes_from_and_goes_to_their_xaml());
+        Flow.StepApart("a WPF app's misspelt binding shows in the debug console linked to its line and in Problems", New, t => t.A_debugged_wpf_apps_misspelt_binding_shows_in_the_debug_console_linked_to_its_line_and_in_problems());
+        Flow.StepApart("XAML Binding Errors stops a WPF app where its binding fails", New, t => t.Xaml_binding_errors_stops_a_debugged_wpf_app_where_its_binding_fails());
+        Flow.StepApart("Select Element chooses the element clicked in a WPF app", New, t => t.Select_element_chooses_the_element_clicked_in_a_wpf_app());
+        Flow.StepApart("a breakpoint on a WPF page's element and one on an attribute each stop at its XAML", New,
+            t => t.A_breakpoint_on_a_wpf_pages_element_and_one_on_an_attribute_each_stop_at_its_xaml_as_the_element_joins_the_window());
+        Flow.StepApart("a Windows Forms app shows its controls, where each value comes from in its designer code, and Select Element chooses the one clicked", New,
+            t => t.A_debugged_windows_forms_app_shows_its_controls_where_each_value_comes_from_in_its_designer_code_and_select_element_chooses_the_one_clicked());
     }
 
     private void A_debugged_wpf_app_shows_its_elements_where_each_value_comes_from_and_goes_to_their_xaml()
@@ -336,13 +362,13 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
     }
 
     /// <summary>FormsTreeApp's project, written once for every step that runs it.</summary>
-    private string FormsFolder() => PathNames.Canonical(folders.Take("formstree-", made =>
+    private string FormsFolder() => PathNames.Canonical(folders.Take(onFramework ? "formstree48-" : "formstree-", made =>
     {
         foreach (string file in Directory.GetFiles(Debuggees.Source("FormsTreeApp")))
         {
             File.Copy(file, Path.Combine(made, Path.GetFileName(file)));
         }
-        return WpfApp.Project(made, "FormsTreeApp", forms: true);
+        return onFramework ? WpfApp.FrameworkProject(made, "FormsTreeApp", forms: true) : WpfApp.Project(made, "FormsTreeApp", forms: true);
     }));
 
     /// <summary>Under Debug, a breakpoint on the line of a WPF page's element, and one on another element's attribute, each

@@ -645,7 +645,7 @@ public sealed partial class BuildRunController
                     configuration = configuration with { Telemetry = current.Telemetry, Environment = current.Environment };
                 }
                 BuiltEdits? edits = null;
-                bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects) && configuration.OnlyDebugged(session.Projects) is null;
+                bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects) && !configuration.OnNetFramework(session.Projects);
                 (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(configuration, null, work, reading: hotReload ? () =>
                 {
                     edits?.Dispose();

@@ -433,8 +433,10 @@ public sealed record BindingFailure(int Id, string Level, string Control, string
 }
 
 /// <summary>The app's top-level windows (popups among them), each with the visual tree under it, carried flat
-/// (<see cref="AppTreeJson"/>).</summary>
+/// (<see cref="AppTree.Walk"/>'s order, then how many each holds).</summary>
+#if !NETFRAMEWORK
 [JsonConverter(typeof(AppTreeJson))]
+#endif
 public sealed record AppTree(IReadOnlyList<Element> Roots)
 {
     /// <summary>With an agent's look, each type the tree names by the types it derives from directly (more than one where
@@ -443,7 +445,36 @@ public sealed record AppTree(IReadOnlyList<Element> Roots)
 
     /// <summary>A tree carried flat, as <see cref="Walk"/> lists it: its elements in tree order, each without what it holds,
     /// and how many each holds; a <see cref="JsonException"/> where the counts and the elements disagree.</summary>
-    public static AppTree Flat(IReadOnlyList<Element> elements, IReadOnlyList<int> held) => new(AppTreeJson.Assembled(elements, held));
+    public static AppTree Flat(IReadOnlyList<Element> elements, IReadOnlyList<int> held) => new(Assembled(elements, held));
+
+    /// <summary>The trees of elements in tree order, each followed by as many as it holds and all they hold.</summary>
+    private static List<Element> Assembled(IReadOnlyList<Element> elements, IReadOnlyList<int> held)
+    {
+        if (held.Count != elements.Count)
+        {
+            throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree said what {held.Count} of its {elements.Count} elements held"));
+        }
+        List<Element> roots = [];
+        // The elements whose children are still to come, outermost first, with how many are left.
+        List<(Element Element, int Left, List<Element> Children)> open = [];
+        for (int i = 0; i < elements.Count; i++)
+        {
+            open.Add((elements[i], held[i], []));
+            while (open.Count > 0 && open[^1].Left == 0)
+            {
+                Element done = open[^1].Element with { Children = open[^1].Children };
+                open.RemoveAt(open.Count - 1);
+                if (open.Count == 0)
+                {
+                    roots.Add(done);
+                    continue;
+                }
+                open[^1] = open[^1] with { Left = open[^1].Left - 1 };
+                open[^1].Children.Add(done);
+            }
+        }
+        return open.Count == 0 ? roots : throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree ended with {open.Count} of its elements short of what they held"));
+    }
 
     /// <summary>The elements of <paramref name="level"/> and all they hold, each before what it holds, in tree order, with
     /// its depth (<paramref name="depth"/> for the level's own) and whether what it holds is walked: where it holds any and
@@ -656,6 +687,7 @@ public sealed partial record InspectorSaid(
 /// written.</summary>
 public sealed record InspectorSaidArgument(string Name, string? Text = null, double? Number = null, InspectorSaid? Words = null);
 
+#if !NETFRAMEWORK
 /// <summary>An app's tree as the wire carries it, flat: its elements in tree order (<see cref="AppTree.Walk"/>), each
 /// without what it holds, then how many each holds, read back into the tree with a stack of its own. So neither end's
 /// System.Text.Json, which walks what it reads and writes on its thread's stack, goes deeper than an element, however deep
@@ -737,7 +769,7 @@ internal sealed class AppTreeJson : JsonConverter<AppTree>
             }
         }
         Expect(ref reader, JsonTokenType.EndObject);
-        return new AppTree(Assembled(elements, held)) { Bases = bases };
+        return AppTree.Flat(elements, held) with { Bases = bases };
     }
 
     /// <summary>Each type a tree names with the names of the types it derives from directly.</summary>
@@ -768,36 +800,8 @@ internal sealed class AppTreeJson : JsonConverter<AppTree>
             throw new JsonException($"An app's tree had {reader.TokenType} where {token} belonged");
         }
     }
-
-    /// <summary>The trees of elements in tree order, each followed by as many as it holds and all they hold.</summary>
-    internal static List<Element> Assembled(IReadOnlyList<Element> elements, IReadOnlyList<int> held)
-    {
-        if (held.Count != elements.Count)
-        {
-            throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree said what {held.Count} of its {elements.Count} elements held"));
-        }
-        List<Element> roots = [];
-        // The elements whose children are still to come, outermost first, with how many are left.
-        List<(Element Element, int Left, List<Element> Children)> open = [];
-        for (int i = 0; i < elements.Count; i++)
-        {
-            open.Add((elements[i], held[i], []));
-            while (open.Count > 0 && open[^1].Left == 0)
-            {
-                Element done = open[^1].Element with { Children = open[^1].Children };
-                open.RemoveAt(open.Count - 1);
-                if (open.Count == 0)
-                {
-                    roots.Add(done);
-                    continue;
-                }
-                open[^1] = open[^1] with { Left = open[^1].Left - 1 };
-                open[^1].Children.Add(done);
-            }
-        }
-        return open.Count == 0 ? roots : throw new JsonException(string.Create(CultureInfo.InvariantCulture, $"An app's tree ended with {open.Count} of its elements short of what they held"));
-    }
 }
+#endif
 
 /// <summary>How the messages are written: camel case, nulls left out, generated for both ends (an app may turn reflection
 /// off for System.Text.Json).</summary>

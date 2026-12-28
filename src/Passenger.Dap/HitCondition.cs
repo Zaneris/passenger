@@ -44,7 +44,7 @@ public readonly record struct HitCondition(HitConditionMode Mode, int Count)
     /// <summary>Reads a hit count ("==5", ">= 10", "%2", "3"), or says why it cannot be read.</summary>
     public static bool TryParse(string text, out HitCondition condition, [NotNullWhen(false)] out string? problem)
     {
-        ReadOnlySpan<char> rest = text.AsSpan().Trim();
+        string rest = text.Trim();
         HitConditionMode mode = HitConditionMode.EqualTo;
         foreach ((string written, HitConditionMode named) in Modes)
         {

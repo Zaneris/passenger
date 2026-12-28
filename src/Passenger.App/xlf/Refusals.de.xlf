@@ -812,11 +812,6 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Kein Programm im Fenster „{window, select, run {Ausführen} debug {Debuggen} other {Profiler}}“ hat angegeben, dass es ein Terminal braucht</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
-      <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests, debugs and profiles, but does not record or look into as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} läuft auf .NET Framework ({framework}), das Passenger erstellt, ausführt, testet, debuggt und profiliert, aber weder aufzeichnet noch im laufenden Betrieb untersucht: Dafür ist .NET nötig</target>
-        <note>Recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
-      </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} läuft auf .NET Framework ({framework}), das Passenger hier kompiliert und nur unter Windows ausführt, testet und debuggt</target>
@@ -3701,6 +3696,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
         <target state="translated" state-qualifier="leveraged-mt">Das Kennwort des Zertifikats, das es signiert, gibt nur die Person ein: Veröffentlichen Sie es einmal im Fenster und behalten Sie dabei das Kennwort</target>
         <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkInspectedDebugged">
+        <source>{name} runs on .NET Framework ({framework}), whose apps Passenger looks into only while it debugs them: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} läuft unter .NET Framework ({framework}), dessen Apps Passenger nur beim Debuggen untersucht: Starten Sie es mit Debuggen</target>
+        <note>Why the Live Visual Tree shows nothing of a WPF or Windows Forms app on .NET Framework that Run started; Debug is the action's name.</note>
       </trans-unit>
     </body>
   </file>

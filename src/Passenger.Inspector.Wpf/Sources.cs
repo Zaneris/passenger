@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Reflection;
+#if !NETFRAMEWORK
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+#endif
 using System.Resources;
 using System.Windows.Diagnostics;
 using Passenger.Core;
@@ -147,7 +149,8 @@ internal static class Sources
         return names;
     }
 
-    /// <summary>The XAML files an assembly's portable symbols (beside it or embedded) name.</summary>
+    /// <summary>The XAML files an assembly's portable symbols (beside it or embedded) name; none on .NET Framework, which reads no
+    /// symbols itself.</summary>
     private static List<string> XamlDocuments(Assembly assembly)
     {
         List<string> documents = [];
@@ -155,6 +158,7 @@ internal static class Sources
         {
             return documents;
         }
+#if !NETFRAMEWORK
         try
         {
             using FileStream stream = File.OpenRead(location);
@@ -180,6 +184,7 @@ internal static class Sources
         {
             // Symbols it cannot read: the project's folder alone finds the app's own XAML.
         }
+#endif
         return documents;
     }
 

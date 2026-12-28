@@ -812,11 +812,6 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Ningún programa de la ventana {window, select, run {Ejecución} debug {Depuración} other {Generador de perfiles}} dijo que necesitara un terminal</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
-      <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests, debugs and profiles, but does not record or look into as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila, ejecuta, prueba, depura y perfila, pero no graba ni inspecciona mientras se ejecuta: para eso hace falta .NET</target>
-        <note>Recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
-      </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila aquí y solo ejecuta, prueba y depura en Windows</target>
@@ -3701,6 +3696,11 @@ Las bases de datos que designan sus archivos</target>
         <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
         <target state="translated" state-qualifier="leveraged-mt">La contraseña del certificado que lo firma solo la da la persona: publíquelo una vez en la ventana y guarde la contraseña</target>
         <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkInspectedDebugged">
+        <source>{name} runs on .NET Framework ({framework}), whose apps Passenger looks into only while it debugs them: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), cuyas aplicaciones Passenger solo inspecciona mientras las depura: inícielo con Depurar</target>
+        <note>Why the Live Visual Tree shows nothing of a WPF or Windows Forms app on .NET Framework that Run started; Debug is the action's name.</note>
       </trans-unit>
     </body>
   </file>

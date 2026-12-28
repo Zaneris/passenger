@@ -567,6 +567,7 @@ public sealed class DebugSession
     /// <summary>What Passenger carries into a program it debugs, by assembly name: its inspectors and its Hot Reload and
     /// test hooks, which the debugger never takes for the user's code, however they were built.</summary>
     private static IReadOnlyList<string> Carried { get; } = [.. ((string[])[LiveTree.LiveApp.InspectorPath, LiveTree.LiveApp.WpfInspectorPath,
+        LiveTree.LiveApp.FrameworkInspectorPath(LiveTree.LiveAppKind.Wpf), LiveTree.LiveApp.FrameworkInspectorPath(LiveTree.LiveAppKind.WinForms),
         LiveTree.LiveApp.MauiInspectorPath, UpdateHandlerHook.HookPath, Testing.TestFrames.HookPath]).Select(path => Path.GetFileNameWithoutExtension(path))];
 
     /// <summary>Where the adapter keeps symbols it decompiles for assemblies that ship none, and prunes them as it starts:

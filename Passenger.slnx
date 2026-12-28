@@ -21,6 +21,8 @@
     <Project Path="src/Passenger.Identity/Passenger.Identity.csproj" />
     <Project Path="src/Passenger.Inspector/Passenger.Inspector.csproj" />
     <Project Path="src/Passenger.Inspector.Maui/Passenger.Inspector.Maui.csproj" />
+    <Project Path="src/Passenger.Inspector.NetFramework.WinForms/Passenger.Inspector.NetFramework.WinForms.csproj" />
+    <Project Path="src/Passenger.Inspector.NetFramework.Wpf/Passenger.Inspector.NetFramework.Wpf.csproj" />
     <Project Path="src/Passenger.Inspector.WinForms/Passenger.Inspector.WinForms.csproj" />
     <Project Path="src/Passenger.Inspector.WinUI/Passenger.Inspector.WinUI.csproj" />
     <Project Path="src/Passenger.Inspector.Wpf/Passenger.Inspector.Wpf.csproj" />

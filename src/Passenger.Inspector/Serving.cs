@@ -735,7 +735,7 @@ internal static class Words
     public static string? Shows(string? text) => text is null ? null : Cut(text, LongestShown);
 
     /// <summary>Text as one line of words, its breaks and runs of spaces a space each; null where it says nothing.</summary>
-    public static string? Line(string? text) => string.IsNullOrWhiteSpace(text) ? null : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    public static string? Line(string? text) => text is null || string.IsNullOrWhiteSpace(text) ? null : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>A property as XAML and the window name it: its own name, one attached from another type its owner's first.</summary>
     public static string PropertyName(Type owner, string name, bool attached) => attached ? $"{TypeName(owner)}.{name}" : name;

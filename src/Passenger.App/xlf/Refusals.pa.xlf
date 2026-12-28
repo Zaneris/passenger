@@ -812,11 +812,6 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{window, select, run {ਰਨ} debug {ਡੀਬੱਗ} other {ਪ੍ਰੋਫਾਈਲਰ}} ਵਿੰਡੋ ਦੇ ਕਿਸੇ ਪ੍ਰੋਗਰਾਮ ਨੇ ਨਹੀਂ ਕਿਹਾ ਕਿ ਉਸ ਨੂੰ ਟਰਮੀਨਲ ਚਾਹੀਦਾ ਹੈ</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
-      <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests, debugs and profiles, but does not record or look into as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) ਉੱਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਬਿਲਡ, ਰਨ, ਟੈਸਟ, ਡੀਬੱਗ ਅਤੇ ਪ੍ਰੋਫ਼ਾਈਲ ਕਰਦਾ ਹੈ, ਪਰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ ਅਤੇ ਚੱਲਦੇ ਸਮੇਂ ਉਸਦੇ ਅੰਦਰ ਨਹੀਂ ਵੇਖਦਾ: ਇਨ੍ਹਾਂ ਲਈ .NET ਚਾਹੀਦਾ ਹੈ</target>
-        <note>Recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
-      </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) ਉੱਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਇੱਥੇ ਕੰਪਾਈਲ ਕਰਦਾ ਹੈ ਅਤੇ ਸਿਰਫ਼ Windows ਉੱਤੇ ਰਨ, ਟੈਸਟ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ</target>
@@ -3701,6 +3696,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਉੱਤੇ ਦਸਤਖਤ ਕਰਨ ਵਾਲੇ ਸਰਟੀਫਿਕੇਟ ਦਾ ਪਾਸਵਰਡ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਦਿੰਦਾ ਹੈ: ਇਸਨੂੰ ਵਿੰਡੋ ਵਿੱਚ ਇੱਕ ਵਾਰ ਪਾਸਵਰਡ ਰੱਖਦੇ ਹੋਏ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰੋ</target>
         <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkInspectedDebugged">
+        <source>{name} runs on .NET Framework ({framework}), whose apps Passenger looks into only while it debugs them: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) ਉੱਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸਦੀਆਂ ਐਪਾਂ ਦੇ ਅੰਦਰ Passenger ਸਿਰਫ਼ ਡੀਬੱਗ ਕਰਦੇ ਸਮੇਂ ਵੇਖਦਾ ਹੈ: ਇਸਨੂੰ ਡੀਬੱਗ ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <note>Why the Live Visual Tree shows nothing of a WPF or Windows Forms app on .NET Framework that Run started; Debug is the action's name.</note>
       </trans-unit>
     </body>
   </file>

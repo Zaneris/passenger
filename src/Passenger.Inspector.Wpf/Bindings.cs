@@ -19,12 +19,16 @@ internal static partial class Bindings
     private static readonly Dictionary<string, Type?> Types = [];
     private static Connection? connection;
     private static Listener? listener;
+#if !NETFRAMEWORK
     private static bool diagnosed;
+#endif
     private static volatile bool stopped;
 
+#if !NETFRAMEWORK
     /// <summary>The line WPF's trace wrote last on this thread, which BindingFailed, raised right after it, names by its code.</summary>
     [ThreadStatic]
     private static (int Code, string Text)? written;
+#endif
 
     /// <summary>Turns WPF's binding trace and diagnostics on now, before the app's Main, and listens to them from then on.</summary>
     public static void Start(Connection to)
@@ -39,11 +43,15 @@ internal static partial class Bindings
             source.Switch.Level |= SourceLevels.Warning;
             listener = new Listener();
             source.Listeners.Add(listener);
+#if NETFRAMEWORK
+            FailingBinding.Follow();
+#else
             diagnosed = typeof(BindingDiagnostics).GetProperty("IsEnabled", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) is true;
             if (diagnosed)
             {
                 BindingDiagnostics.BindingFailed += OnFailed;
             }
+#endif
         }
         catch (Exception error) when (error is InvalidOperationException or TypeLoadException or MissingMemberException or TargetInvocationException)
         {
@@ -55,16 +63,21 @@ internal static partial class Bindings
     public static void Stop()
     {
         stopped = true;
+#if NETFRAMEWORK
+        FailingBinding.Leave();
+#else
         if (diagnosed)
         {
             BindingDiagnostics.BindingFailed -= OnFailed;
         }
+#endif
         if (listener is not null)
         {
             PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
         }
     }
 
+#if !NETFRAMEWORK
     private static void OnFailed(object? sender, BindingFailedEventArgs e)
     {
         try
@@ -80,23 +93,31 @@ internal static partial class Bindings
             connection?.Send(new Reply { Event = Wire.BindingFailed, Error = $"The inspector could not read a binding error: {error.Message}" });
         }
     }
+#endif
 
     /// <summary>A line of WPF's binding trace: kept for the BindingFailed that follows it, or, without WPF's diagnostics (the
-    /// app's environment lost ENABLE_XAML_DIAGNOSTICS_SOURCE_INFO), recorded from its words alone.</summary>
+    /// app's environment lost ENABLE_XAML_DIAGNOSTICS_SOURCE_INFO), recorded from its words alone; on .NET Framework, which has
+    /// none, with the binding its trace named.</summary>
     private static void Traced(TraceEventType type, int code, string text)
     {
         if (stopped)
         {
             return;
         }
+#if !NETFRAMEWORK
         if (diagnosed)
         {
             written = (code, text);
             return;
         }
+#endif
         try
         {
+#if NETFRAMEWORK
+            Record(type, code, text, FailingBinding.Taken());
+#else
             Record(type, code, text, null);
+#endif
         }
         catch (Exception error)
         {
@@ -272,19 +293,25 @@ internal static partial class Bindings
     }
 
     /// <summary>WPF's words for a path naming a property its source's type does not have (its error 40).</summary>
-    [GeneratedRegex(@"'(?<member>[^']+)' property not found on '[^']*' ''(?<type>[^']+)'")]
+    private const string NoPropertyWords = @"'(?<member>[^']+)' property not found on '[^']*' ''(?<type>[^']+)'";
+    private const string TargetElementWords = @"target element is '(?<type>[^']+)' \(Name='(?<name>[^']*)'\)";
+    private const string TargetPropertyWords = @"target property is '(?<property>[^']+)'";
+    private const string PathWords = @"BindingExpression:Path=(?<path>[^;]*);";
+    private const string HashCodeWords = @" \(HashCode=-?\d+\)";
+
+    [GeneratedRegex(NoPropertyWords)]
     private static partial Regex NoProperty();
 
-    [GeneratedRegex(@"target element is '(?<type>[^']+)' \(Name='(?<name>[^']*)'\)")]
+    [GeneratedRegex(TargetElementWords)]
     private static partial Regex TargetElement();
 
-    [GeneratedRegex(@"target property is '(?<property>[^']+)'")]
+    [GeneratedRegex(TargetPropertyWords)]
     private static partial Regex TargetProperty();
 
-    [GeneratedRegex(@"BindingExpression:Path=(?<path>[^;]*);")]
+    [GeneratedRegex(PathWords)]
     private static partial Regex PathWritten();
 
-    [GeneratedRegex(@" \(HashCode=-?\d+\)")]
+    [GeneratedRegex(HashCodeWords)]
     private static partial Regex HashCode();
 
     /// <summary>The inspector's listener on WPF's binding trace: each line as WPF formats it.</summary>

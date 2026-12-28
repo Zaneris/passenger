@@ -1537,7 +1537,7 @@ public sealed partial class BuildRunController
             bool functions = chosen.RunsFunctions(session.Projects);
             // A Unity player takes no edits as it runs: the Unity Editor reloads the project's code itself.
             bool wanted = (hotReload ?? parts.Settings().HotReload) && chosen.NamesNoOtherProgram(session.Projects) && !functions && !chosen.UnityPlayer
-                && chosen.OnlyDebugged(session.Projects) is null;
+                && !chosen.OnNetFramework(session.Projects);
             bool godot = chosen.RunsGodot(session.Projects);
             // An app on a device, or a Mac Catalyst app, takes its edits through Passenger's relay in it, which holds its start until the debugger attaches.
             bool elsewhere = RunsOnDevice(chosen) || RunsOnMacCatalyst(chosen);
@@ -3122,7 +3122,7 @@ public sealed partial class BuildRunController
     /// nor Godot's editor, which loads its builds itself, nor a Functions app's, which func runs).</summary>
     public bool ReachesHotReload(RunConfiguration chosen) =>
         chosen.OnlyRuns is null && !chosen.GodotEditor && chosen.NamesNoOtherProgram(session.Projects) && !chosen.RunsFunctions(session.Projects)
-        && chosen.OnlyDebugged(session.Projects) is null;
+        && !chosen.OnNetFramework(session.Projects);
 
     /// <summary>Resolves and builds the chosen configuration, then launches its plan under the debugger, with these arguments
     /// in place of its own if given; the Debug window opens on its Console until the program stops somewhere. Null once its

@@ -1162,8 +1162,8 @@ public sealed partial class DebugController : IDisposable
         {
             plan = plan with { Environment = UpdateHandlerHook.Placing(plan, plan.Environment) };
         }
-        // A Godot game runs no startup hook, nor a program built without: the debugger has the hook place that entry as its .NET is first called into.
-        DapFirstCall? firstCall = elsewhere || place is not null || !hooks ? null
+        // A Godot game, .NET Framework and a program built without run no startup hook: the debugger does its work as their .NET is first called into.
+        DapFirstCall? firstCall = elsewhere || place is not null ? null : !hooks ? app?.FirstCall
             : plan.Godot is not null ? hook is not null || RecordsStarts ? Godot.GodotDebugging.ThreadStarts : null
             : hotReloadOn || RecordsStarts ? UpdateHandlerHook.PlacingIn(plan) : null;
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.

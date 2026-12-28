@@ -51,7 +51,7 @@ public partial class MainForm : Form
         }
         Point local = Control.FromHandle(window)?.PointToClient(screen) ?? point;
         IntPtr where = (IntPtr)((local.Y << 16) | (local.X & 0xFFFF));
-        PostMessage(window, LeftDown, 1, where);
+        PostMessage(window, LeftDown, new IntPtr(1), where);
         PostMessage(window, LeftUp, IntPtr.Zero, where);
         Console.WriteLine($"Posted a click at {local.X},{local.Y} in {Control.FromHandle(window)?.Name}");
     }

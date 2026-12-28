@@ -65,6 +65,59 @@ internal static class WpfApp
         return project;
     }
 
+    /// <summary><see cref="Project"/> for .NET Framework: the same app's sources, compiled by the same C#, with what they call that
+    /// .NET Framework lacks beside them.</summary>
+    public static string FrameworkProject(string folder, string name, bool forms = false)
+    {
+        string project = Path.Combine(folder, name + ".csproj");
+        File.WriteAllText(project, $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>WinExe</OutputType>
+                <TargetFramework>net48</TargetFramework>
+                <{(forms ? "UseWindowsForms" : "UseWPF")}>true</{(forms ? "UseWindowsForms" : "UseWPF")}>
+                <LangVersion>latest</LangVersion>
+                <Nullable>enable</Nullable>
+                <ImplicitUsings>enable</ImplicitUsings>
+              </PropertyGroup>
+              <ItemGroup>
+                <Reference Include="System.Net.Http" />
+              </ItemGroup>
+            </Project>
+
+            """);
+        File.WriteAllText(Path.Combine(folder, "Missing.cs"), """
+            using System.Globalization;
+
+            namespace System
+            {
+                internal readonly struct Index(int value, bool fromEnd = false)
+                {
+                    public int GetOffset(int length) => fromEnd ? length - value : value;
+                }
+            }
+
+            /// <summary>What the app calls of .NET's that .NET Framework lacks.</summary>
+            internal static class Missing
+            {
+                extension(string)
+                {
+                    public static string Create(IFormatProvider provider, FormattableString text) => text.ToString(provider);
+                }
+
+                public static string[] Split(this string text, char apart, int most) => text.Split([apart], most);
+            }
+
+            """ + (forms ? """
+            internal static class ApplicationConfiguration
+            {
+                public static void Initialize() => System.Windows.Forms.Application.EnableVisualStyles();
+            }
+
+            """ : string.Empty));
+        return project;
+    }
+
     /// <summary>The reference pack's version Directory.Packages.props pins, checked against the one this SDK's WPF takes.</summary>
     private static string Pinned()
     {

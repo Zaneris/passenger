@@ -653,10 +653,6 @@ The databases its files name</value>
     <value>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</value>
     <comment>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</comment>
   </data>
-  <data name="NetFrameworkDebuggedAlone" xml:space="preserve">
-    <value>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests, debugs and profiles, but does not record or look into as it runs: those need .NET</value>
-    <comment>Recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
-  </data>
   <data name="NetFrameworkDebuggedOnWindows" xml:space="preserve">
     <value>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</value>
     <comment>Debug, Profile, Hot Reload or a test's debugging asked on macOS or Linux of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's, which compiles there but runs on Windows alone.</comment>
@@ -2964,5 +2960,9 @@ The databases its files name</value>
   <data name="SigningPasswordByThePerson" xml:space="preserve">
     <value>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</value>
     <comment>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</comment>
+  </data>
+  <data name="NetFrameworkInspectedDebugged" xml:space="preserve">
+    <value>{name} runs on .NET Framework ({framework}), whose apps Passenger looks into only while it debugs them: start it with Debug</value>
+    <comment>Why the Live Visual Tree shows nothing of a WPF or Windows Forms app on .NET Framework that Run started; Debug is the action's name.</comment>
   </data>
 </root>

@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The WPF inspector (src/Passenger.Inspector.Wpf) for an app on .NET Framework, from the same sources: what .NET has and .NET
+       Framework lacks stands in src/Passenger.Inspector.NetFramework, the wire's JSON among it, as an app may carry a
+       System.Text.Json of its own that another would meet. .NET Framework runs no startup hook: the debugger has the app load it
+       as its Main is first called. Carried under inspector/netframework/wpf/ by Passenger's Windows builds. -->
+  <PropertyGroup>
+    <!-- The oldest .NET Framework Passenger takes an app on. -->
+    <TargetFramework>net47</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Passenger.Inspector.Wpf</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <!-- Never optimized, as the other: the debugger reads a binding error's argument where the app stops. -->
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <Using Remove="System.Net.Http" />
+    <Using Include="System.IO" />
+    <Using Include="System.Windows.DependencyObject" Alias="InspectedObject" />
+    <Using Include="System.Windows.DependencyProperty" Alias="InspectedProperty" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Passenger.Inspector.Wpf/*.cs" Exclude="../Passenger.Inspector.Wpf/StartupHook.cs" LinkBase="Wpf" />
+    <Compile Include="../Passenger.Inspector.NetFramework/*.cs" LinkBase="NetFramework" />
+    <Compile Include="../Passenger.Inspector/FrameworkTypes.cs" Link="FrameworkTypes.cs" />
+    <Compile Include="../Passenger.Inspector/Protocol.cs" Link="Protocol.cs" />
+    <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
+    <Compile Include="../Passenger.Inspector/InspectorSays.cs" Link="InspectorSays.cs" />
+    <Compile Include="../Passenger.Inspector/Connection.cs" Link="Connection.cs" />
+    <Compile Include="../Passenger.Core/ApartThreads.cs" Link="ApartThreads.cs" />
+    <Compile Include="../Passenger.Inspector/Serving.cs" Link="Serving.cs" />
+    <Compile Include="../Passenger.Inspector/ElementTrees.cs" Link="ElementTrees.cs" />
+    <Compile Include="../Passenger.Inspector/XamlRoot.cs" Link="XamlRoot.cs" />
+    <Compile Include="../Passenger.Inspector/XamlReloading.cs" Link="XamlReloading.cs" />
+    <Compile Include="../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
+    <Compile Include="../Passenger.Inspector/XamlPlaces.cs" Link="XamlPlaces.cs" />
+    <Compile Include="../Passenger.Inspector/Breaks.cs" Link="Breaks.cs" />
+    <Compile Include="../Passenger.Inspector/BindingFailures.cs" Link="BindingFailures.cs" />
+    <Compile Include="../Passenger.Core/Spelling.cs" Link="Spelling.cs" />
+    <Compile Include="../Passenger.Core/SocketFolders.Limit.cs" Link="SocketFolders.Limit.cs" />
+    <Compile Include="../Passenger.Core/Deadline.cs" Link="Deadline.cs" />
+    <Compile Include="../Passenger.Inspector/Looking.cs" Link="Looking.cs" />
+    <Compile Include="../Passenger.Dap/HitCondition.cs" Link="HitCondition.cs" />
+  </ItemGroup>
+</Project>

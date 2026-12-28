@@ -9,6 +9,7 @@ using Passenger.App;
 using Passenger.App.CSharp;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
+using Passenger.App.LiveTree;
 using Passenger.App.Mcp;
 using Passenger.App.Profiling;
 using Passenger.App.Run;
@@ -386,6 +387,9 @@ public sealed class NetFrameworkTests
                 Assert.True(window.SelectConfiguration("Forms48"));
                 Ui.Launched(window, window.RunAsync(), "Run of the net48 Windows Forms app", TimeSpan.FromMinutes(2));
                 int id = Assert.IsType<int>(window.Runner.ProcessId);
+                Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
+                Ui.WaitFor(() => window.LiveTree.PlaceholderText == Refusals.NetFrameworkInspectedDebugged(name: "Forms48", framework: "net48").Shown,
+                    () => $"the Live Visual Tree to say to debug the app, where it says {window.LiveTree.PlaceholderText}");
                 DotnetProcess? listed = null;
                 Ui.WaitFor(() => (listed = Ui.Await(window.AttachableAsync(), "the programs to attach to").FirstOrDefault(p => p.Id == id)) is not null, "the app to be listed for Attach to Process");
                 Assert.NotNull(listed!.FrameworkVersion);
@@ -703,22 +707,34 @@ public sealed class NetFrameworkTests
         }
     }
 
-    /// <summary>Debugs a net48 app to its window's loading: its window is read as this, the Live Visual Tree says why it shows
-    /// nothing, and the local the step makes holds the bits it runs with.</summary>
+    /// <summary>Debugs a net48 app to its window's loading: its window is read as this, the local the step makes holds the bits it
+    /// runs with, and once it goes on the Live Visual Tree shows its button, going to where its code or XAML made it. Run
+    /// alone, the tree says to start it with Debug.</summary>
     private static void AppStops(MainWindow window, string app, int bits)
     {
-        Stopped(window, app, app == "Forms48" ? "Forms48/Program.cs" : "Wpf48/MainWindow.xaml.cs", "int loaded = ");
+        string code = app == "Forms48" ? "Forms48/Program.cs" : "Wpf48/MainWindow.xaml.cs";
+        Stopped(window, app, code, "int loaded = ");
         Ui.WaitFor(() => Row(window, "this") is not null, () => $"the window as this: {window.Debugger.Output()}");
         string type = app == "Forms48" ? "System.Windows.Forms.Form" : "System.Windows.Window";
         foreach ((string asked, string answer) in ((string, string)[])[($"typeof({type}).FullName", $"\"{type}\""), ($"(({type})(object)this).Name", "\"\"")])
         {
             Assert.Equal(answer, Ui.Await(window.Debugger.Session!.EvaluateAsync(asked, (LiveFrame)window.BottomPanel.Debug.SelectedFrame!, EvaluateContexts.Watch), asked).Result);
         }
-        Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
-        Ui.WaitFor(() => window.LiveTree.PlaceholderText == Refusals.NetFrameworkDebuggedAlone(app, "net48").Shown,
-            () => $"the Live Visual Tree to say why it shows nothing of {app}, where it says {window.LiveTree.PlaceholderText}");
         Ui.Run(window, AppActions.StepOver);
         Ui.WaitFor(() => Row(window, "loaded")?.Value == $"{bits}", () => $"{app} to run with {bits} bits, where Variables shows {Row(window, "loaded")?.Value ?? "none"}");
+        Ui.Run(window, AppActions.Resume);
+        LiveTreeView tree = window.LiveTree;
+        Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
+        Ui.WaitFor(() => tree.Rows.Any(r => r.Element is { Type: "Button", Name: "Go" }),
+            () => $"the Live Visual Tree to show {app}'s button, where it says {tree.PlaceholderText} over {string.Join(", ", tree.Rows.Select(r => $"{r.Element.Type}#{r.Element.Name}"))}; the app is {window.LiveApp?.State} ({window.LiveApp?.Problem?.English})\n{window.Debugger.Output()}", TimeSpan.FromMinutes(1));
+        tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Go");
+        Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Go", "the button's details");
+        Assert.Contains(window.LiveDetails.Details!.Properties, p => p.Name == (app == "Forms48" ? "Text" : "Content") && p.Value.Contains("Press", StringComparison.Ordinal));
+        if (app == "Wpf48")
+        {
+            Ui.Click(window.LiveDetails.GoToSource!);
+            Assert.Equal(PathNames.Canonical(Path.Combine(window.Folder!, "Wpf48", "MainWindow.xaml")), window.EditorArea.Active?.Path);
+        }
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, $"{app} to end at Stop");
     }
@@ -793,6 +809,7 @@ public sealed class NetFrameworkTests
             {
                 protected override void OnLoad(EventArgs e)
                 {
+                    Controls.Add(new Button { Name = "Go", Text = "Press" });
                     int loaded = IntPtr.Size * 8;
                     Text = "net" + loaded;
                     base.OnLoad(e);
@@ -812,7 +829,9 @@ public sealed class NetFrameworkTests
         TestFolders.Write(folder, "Wpf48/App.xaml.cs", "namespace Wpf48\n{\n    public partial class App : System.Windows.Application\n    {\n    }\n}\n");
         TestFolders.Write(folder, "Wpf48/MainWindow.xaml", """
             <Window x:Class="Wpf48.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Wpf48" Width="300" Height="200" Loaded="OnLoaded" />
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Wpf48" Width="300" Height="200" Loaded="OnLoaded">
+                <Button x:Name="Go" Content="Press" />
+            </Window>
 
             """);
         TestFolders.Write(folder, "Wpf48/MainWindow.xaml.cs", """

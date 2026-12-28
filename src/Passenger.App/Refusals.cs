@@ -370,11 +370,6 @@ public static partial class Refusals
     public static Words? NetFrameworkUndebugged(string name, string framework) =>
         OperatingSystem.IsWindows() ? null : NetFrameworkDebuggedOnWindows(name, framework);
 
-    /// <summary>Why the debugger's tools beside Debug take no .NET Framework program, on any system
-    /// (<see cref="Run.RunConfiguration.OnlyDebugged"/>).</summary>
-    public static Words NetFrameworkUntooled(string name, string framework) =>
-        NetFrameworkUndebugged(name, framework) ?? NetFrameworkDebuggedAlone(name, framework);
-
     /// <summary>A file of a package Unity fetched into a project's Library (<see cref="Unity.UnityPackageCache"/>), which
     /// Unity keeps as fetched.</summary>
     public static Words OfUnityPackage(string name, string package) => NamedOfUnityPackage(name, package);

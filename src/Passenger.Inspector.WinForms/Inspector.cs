@@ -19,7 +19,7 @@ internal sealed class Inspector : Inspecting<Component>
     private readonly Driver driver;
 
     /// <summary>The controls whose coming and going the inspector hears, each once.</summary>
-    private readonly ConditionalWeakTable<Control, object> heard = [];
+    private readonly ConditionalWeakTable<Control, object> heard = new();
     private readonly System.Windows.Forms.Timer tops = new() { Interval = (int)TopsLook.TotalMilliseconds };
     private IReadOnlyList<Control> lastTops = [];
 
@@ -166,7 +166,12 @@ internal sealed class Inspector : Inspecting<Component>
 
     protected override XamlReloaded Reload(XamlChange change) => new([], "A Windows Forms app has no XAML to reload", []);
 
+    /// <summary>A design's edits reach a running app through Hot Reload on .NET alone.</summary>
+#if NETFRAMEWORK
+    protected override XamlReloaded Designed(DesignedChange change) => throw new Refusal("A form's edits reach no app running on .NET Framework");
+#else
     protected override XamlReloaded Designed(DesignedChange change) => WinForms.Designed.Apply(change);
+#endif
 
     protected override void Later(TimeSpan delay, Action action)
     {

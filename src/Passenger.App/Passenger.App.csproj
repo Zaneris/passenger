@@ -242,6 +242,10 @@
          one is. -->
     <ProjectReference Include="../Passenger.Inspector.WinForms/Passenger.Inspector.WinForms.csproj" ReferenceOutputAssembly="false" Private="false"
                       SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" />
+    <!-- Both again for an app on .NET Framework, carried under inspector/netframework/. -->
+    <ProjectReference Include="../Passenger.Inspector.NetFramework.Wpf/Passenger.Inspector.NetFramework.Wpf.csproj;../Passenger.Inspector.NetFramework.WinForms/Passenger.Inspector.NetFramework.WinForms.csproj"
+                      ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" />
     <!-- Built first on every system and carried under inspector/winui/ by a Windows build alone, never linked: a WinUI app
          Passenger runs or debugs loads it (LiveTree/LiveApp.cs). It is built for its own framework and processor, its COM
          host being one processor's. -->
@@ -485,6 +489,24 @@
     <ItemGroup>
       <WinFormsInspectorFile Include="@(WinFormsInspectorAssembly->'%(RootDir)%(Directory)%(Filename).dll');@(WinFormsInspectorAssembly->'%(RootDir)%(Directory)%(Filename).pdb')" />
       <None Include="@(WinFormsInspectorFile)" Link="inspector/winforms/%(WinFormsInspectorFile.Filename)%(WinFormsInspectorFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- And both for .NET Framework under inspector/netframework/, which brings the WPF and Windows Forms they use. -->
+  <Target Name="IncludeFrameworkInspectors" BeforeTargets="AssignTargetPaths" Condition="'$(CommandFor)' == 'windows'">
+    <MSBuild Projects="../Passenger.Inspector.NetFramework.Wpf/Passenger.Inspector.NetFramework.Wpf.csproj" Targets="GetTargetPath"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="FrameworkWpfInspector" />
+    </MSBuild>
+    <MSBuild Projects="../Passenger.Inspector.NetFramework.WinForms/Passenger.Inspector.NetFramework.WinForms.csproj" Targets="GetTargetPath"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="FrameworkFormsInspector" />
+    </MSBuild>
+    <ItemGroup>
+      <FrameworkInspectorFile Include="@(FrameworkWpfInspector);@(FrameworkWpfInspector->'%(RootDir)%(Directory)%(Filename).pdb')" Of="wpf" />
+      <FrameworkInspectorFile Include="@(FrameworkFormsInspector);@(FrameworkFormsInspector->'%(RootDir)%(Directory)%(Filename).pdb')" Of="winforms" />
+      <None Include="@(FrameworkInspectorFile)" Link="inspector/netframework/%(FrameworkInspectorFile.Of)/%(FrameworkInspectorFile.Filename)%(FrameworkInspectorFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>

@@ -29,20 +29,24 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
 
     private readonly string folder = string.Empty;
 
-    public WpfXamlHotReloadTests(RestoredFolders folders)
+    public WpfXamlHotReloadTests(RestoredFolders folders) : this(folders, onFramework: false)
+    {
+    }
+
+    private WpfXamlHotReloadTests(RestoredFolders folders, bool onFramework)
     {
         this.folders = folders;
         if (!OperatingSystem.IsWindows())
         {
             return;
         }
-        folder = PathNames.Canonical(folders.Take("wpfreload-", made =>
+        folder = PathNames.Canonical(folders.Take(onFramework ? "wpfreload48-" : "wpfreload-", made =>
         {
             foreach (string file in Directory.GetFiles(Debuggees.Source("WpfTreeApp")))
             {
                 File.Copy(file, Path.Combine(made, Path.GetFileName(file)));
             }
-            return WpfApp.Project(made, "WpfTreeApp");
+            return onFramework ? WpfApp.FrameworkProject(made, "WpfTreeApp") : WpfApp.Project(made, "WpfTreeApp");
         }));
     }
 
@@ -64,10 +68,11 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
     public void A_wpf_apps_saved_xaml_applies_running_or_debugged_keeping_what_it_added_and_its_own_elements()
     {
         Flow.StepApart("a debugged WPF app's saved XAML shows in its window, and an element WPF has not is refused at its line", () => new WpfXamlHotReloadTests(folders), t => t.A_debugged_wpf_apps_saved_xaml_shows_in_its_window_and_an_element_wpf_has_not_is_refused_at_its_line());
-        foreach ((string app, bool debugged) in ((string, bool)[])[("debugged", true), ("running", false)])
+        Flow.StepApart("so does a WPF app's debugged on .NET Framework", () => new WpfXamlHotReloadTests(folders, onFramework: true), t => t.A_debugged_wpf_apps_saved_xaml_shows_in_its_window_and_an_element_wpf_has_not_is_refused_at_its_line());
+        foreach ((string app, bool framework, bool debugged) in ((string, bool, bool)[])[("debugged", false, true), ("running", false, false), ("debugged .NET Framework", true, true)])
         {
             Flow.StepApart($"a control a {app} WPF app adds shows in the tree, and one it makes after its XAML was saved is as saved",
-                () => new WpfXamlHotReloadTests(folders), t => t.A_control_a_wpf_app_adds_shows_in_the_tree_and_one_made_after_its_xaml_was_saved_is_as_saved(debugged));
+                () => new WpfXamlHotReloadTests(folders, framework), t => t.A_control_a_wpf_app_adds_shows_in_the_tree_and_one_made_after_its_xaml_was_saved_is_as_saved(debugged));
         }
         Flow.StepApart("a running WPF app's saved XAML shows in its window, and its new button runs the window's handler", () => new WpfXamlHotReloadTests(folders), t => t.A_running_wpf_apps_saved_xaml_shows_in_its_window_and_its_new_button_runs_the_windows_handler());
         Flow.StepApart("a running WPF app's saved resource dictionary reaches what uses its resources", () => new WpfXamlHotReloadTests(folders), t => t.A_running_wpf_apps_saved_resource_dictionary_reaches_what_uses_its_resources());

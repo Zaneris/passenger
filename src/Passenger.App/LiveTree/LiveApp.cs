@@ -5,9 +5,11 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Text.Json;
+using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Inspector;
 
 namespace Passenger.App.LiveTree;
@@ -87,7 +89,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
         }
         else if (plan is not null)
         {
-            string inspector = kind switch
+            string inspector = plan.OnNetFramework is not null ? FrameworkInspectorPath(kind) : kind switch
             {
                 LiveAppKind.Wpf => WpfInspectorPath,
                 LiveAppKind.WinUI => WinUIInspectorPath(plan.Program) ?? InspectorPath,
@@ -96,11 +98,17 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             };
             // An Avalonia app nobody is to see may be started by its inspector, after every other hook, in place of its Main.
             bool unseen = plan.Unseen && kind == LiveAppKind.Avalonia;
-            Dictionary<string, string> environment = new(plan.Environment)
+            Dictionary<string, string> environment = new(plan.Environment) { [Wire.SocketVariable] = socket };
+            if (plan.OnNetFramework is null)
             {
-                [Wire.SocketVariable] = socket,
-                [RuntimeVariables.StartupHooks] = unseen ? StartupHooks.Last(plan.Environment, inspector) : StartupHooks.First(plan.Environment, inspector),
-            };
+                environment[RuntimeVariables.StartupHooks] = unseen ? StartupHooks.Last(plan.Environment, inspector) : StartupHooks.First(plan.Environment, inspector);
+            }
+            else if (plan.Built is { } built && AssemblyFacts.EntryOf(built) is { } entry)
+            {
+                FirstCall = new DapFirstCall(Path.GetFileNameWithoutExtension(built), entry.Type, entry.Method,
+                    $"System.Reflection.Assembly.LoadFrom({SymbolDisplay.FormatLiteral(inspector, quote: true)}).GetType(\"Passenger.Inspector.NetFramework.Begin\").GetMethod(\"Now\").Invoke(null, null)",
+                    [FrameworkRuntime]);
+            }
             if (unseen)
             {
                 environment[Wire.UnseenVariable] = plan.OnOwnDesktop ? Wire.UnseenRuns : Wire.UnseenEnds;
@@ -150,6 +158,18 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
 
     /// <summary>A Windows Forms app's inspector, which only a Windows build carries.</summary>
     public static string WinFormsInspectorPath => Path.Combine(AppContext.BaseDirectory, "inspector", "winforms", "Passenger.Inspector.WinForms.dll");
+
+    /// <summary>The inspector of an app of a kind (WPF's or Windows Forms') on .NET Framework, which only a Windows build carries.</summary>
+    public static string FrameworkInspectorPath(LiveAppKind kind) => kind == LiveAppKind.Wpf
+        ? Path.Combine(AppContext.BaseDirectory, "inspector", "netframework", "wpf", "Passenger.Inspector.NetFramework.Wpf.dll")
+        : Path.Combine(AppContext.BaseDirectory, "inspector", "netframework", "winforms", "Passenger.Inspector.NetFramework.WinForms.dll");
+
+    /// <summary>.NET Framework's runtime by its core library's major version, the same for every 4.x.</summary>
+    private const int FrameworkRuntime = 4;
+
+    /// <summary>What the debugger evaluates as an app on .NET Framework first calls its Main, which loads its inspector where .NET would
+    /// run it as a startup hook; null for every other app.</summary>
+    public DapFirstCall? FirstCall { get; }
 
     /// <summary>A WinUI app's inspector, for the processor the program a start runs runs on (its apphost, or the dotnet that
     /// runs its assembly; inspector/winui/x64/, arm64/, x86/, each with the COM host WinUI's diagnostics load it through), which
@@ -315,11 +335,11 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     public bool MakesNoCode { get; private init; }
 
     /// <summary>The live app for a plan whose program on this machine takes an inspector (<see cref="Inspected"/>), or that runs
-    /// an Avalonia or MAUI app on a device (<see cref="OnDevice"/>), showing these renderer debug overlays from its first window; null
-    /// for any other plan. One whose build calls no startup hook, or a WPF or Windows Forms app on .NET Framework, is refused,
-    /// saying so; one whose socket could not be made too, its plan carrying the inspector all the same, which lets the app
-    /// run on without it.</summary>
-    public static LiveApp? For(LaunchPlan plan, IReadOnlyList<string>? overlays = null, bool wpf = true)
+    /// an Avalonia or MAUI app on a device (<see cref="OnDevice"/>), showing these renderer debug overlays from its first
+    /// window; null for any other plan. Refused, saying why, where its build calls no startup hook and where it is on .NET
+    /// Framework and not <paramref name="debugged"/>, as the debugger has it load its inspector; refused too where its socket
+    /// could not be made, its plan carrying the inspector all the same, which lets the app run on without it.</summary>
+    public static LiveApp? For(LaunchPlan plan, IReadOnlyList<string>? overlays = null, bool wpf = true, bool debugged = false)
     {
         if (plan.Device is not null)
         {
@@ -331,7 +351,16 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
         }
         if (plan.OnNetFramework is { } framework)
         {
-            return plan.Built is { } assembly && DesktopKindOf(assembly) is { } desktop ? new LiveApp(plan, desktop, Refusals.NetFrameworkUntooled(plan.Name, framework)) : null;
+            if (plan.Built is not { } assembly || DesktopKindOf(assembly) is not { } desktop)
+            {
+                return null;
+            }
+            if (!debugged || !File.Exists(FrameworkInspectorPath(desktop)))
+            {
+                return new LiveApp(plan, desktop, Refusals.NetFrameworkUndebugged(plan.Name, framework) ?? Refusals.NetFrameworkInspectedDebugged(name: plan.Name, framework: framework));
+            }
+            (string at, Socket? waits, Words? unheard) = Listen(plan.Name);
+            return new LiveApp(plan.Name, at, waits, plan, [], desktop, unheard);
         }
         if (Served(plan, wpf) is not { App: var started, Kind: var kind } || started is { PastHooks: not null, BuiltWithout: false })
         {

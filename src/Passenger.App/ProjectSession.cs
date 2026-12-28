@@ -1802,7 +1802,7 @@ public sealed class ProjectSession : IAsyncDisposable
     public (LaunchPlan Plan, LiveApp? App) Inspected(LaunchPlan plan)
     {
         UiThread.Check();
-        LiveApp? app = Reloaded(LiveTree.LiveApp.For(plan, Overlays));
+        LiveApp? app = Reloaded(LiveTree.LiveApp.For(plan, Overlays, debugged: true));
         return (app?.Plan ?? plan, app);
     }
 
