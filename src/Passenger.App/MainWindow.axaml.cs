@@ -85,6 +85,20 @@ public partial class MainWindow : IdeWindow
         announcer = new Announcer(this, Root);
         status = new StatusBar(StatusMessage, StatusText, StatusIcon, StatusWorking, VimModeText, CaretButton, CaretText, IndentButton, IndentText, LanguageText, LineSeparatorButton,
             LineEndingText, EncodingButton, EncodingText, TargetFrameworkButton, TargetFrameworkText, announcer);
+        StatusText.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBlock.TextProperty && work.Background is not null)
+            {
+                ShowStopWork();
+            }
+        };
+        StopWorkButton.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsPointerOverProperty)
+            {
+                HoldStopWork();
+            }
+        };
         // A search popup (Go to File, Find Action) stands just under the toolbar and the editor tabs, as tall as the theme draws them.
         popups = new PopupHost(Overlay, OverlayHost, Editors, () => session.Debug.Breakpoints,
             () => Toolbar.Height + (ToolRow.IsVisible ? ToolRow.Bounds.Height : 0) + (OverlayHost.TryFindResource(TokenKeys.TabStripHeight, ActualThemeVariant, out object? tabs) && tabs is double strip ? strip : 0) + Gaps.Small);
@@ -883,14 +897,22 @@ public partial class MainWindow : IdeWindow
         ShowTrust();
     }
 
-    /// <summary>The status bar's own Stop, there while work is under way that Stop leaves alone (<see
-    /// cref="ActionWork.Background"/>), its tip saying what it ends.</summary>
+    /// <summary>The status bar's own Stop after its words, there while work is under way that Stop leaves alone (<see
+    /// cref="ActionWork.Background"/>), its tip saying what it ends; not after another work's stage (a build's), which would
+    /// read as what it stops.</summary>
     private void ShowStopWork()
     {
-        Working? background = work.Background;
+        Working? background = work.Background is { } stops && (work.Latest == stops || !status.Says(work.Latest!)) ? work.Background : null;
         StopWorkButton.IsVisible = background is not null;
+        if (background is null)
+        {
+            StatusMessage.Width = double.NaN;
+        }
         ActionTips.Set(StopWorkButton, AppActions.StopWork, ActionTitles.StopWork, background?.Stage);
     }
+
+    /// <summary>The words' width held while the pointer is on the Stop after them, so a next stage moves it from under none.</summary>
+    private void HoldStopWork() => StatusMessage.Width = StopWorkButton.IsPointerOver ? StatusMessage.Bounds.Width : double.NaN;
 
     private void OnStopWorkClicked(object? sender, RoutedEventArgs e) => Request(AppActions.StopWork);
 

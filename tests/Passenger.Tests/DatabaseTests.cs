@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -1079,6 +1080,25 @@ public sealed partial class DatabaseTests
                 Assert.True(asked is [var title] && title == DatabaseWords.WorkUnderWay.Shown && !exporting.IsStopped && window.Folder is not null, $"Closing the solution over an export asked [{string.Join(", ", asked)}]");
                 Button stop = window.FindControl<Button>("StopWorkButton")!;
                 Ui.PumpUntil(() => stop.IsEffectivelyVisible && stop.Bounds.Width > 0, "the status bar's Stop for the export it says is under way");
+                // Right after the words it is for, and there still where those are cut in the narrowest window; gone while they are a build's.
+                Button words = window.FindControl<Button>("StatusMessage")!;
+                (double wide, Words stage) = (window.Width, exporting.Stage);
+                foreach ((double width, Words said) in ((double, Words)[])[(wide, stage), (MainWindow.SmallestWidth, stage), (MainWindow.SmallestWidth, Words.Verbatim(new string('w', 300)))])
+                {
+                    window.Width = width;
+                    exporting.Say(said);
+                    Ui.PumpUntil(() => stop.TranslatePoint(default, window) is { } at && words.TranslatePoint(new Point(words.Bounds.Width, 0), window) is { } end
+                        && words.Bounds.Width > 0 && Math.Abs(at.X - end.X) < 1 && stop.Bounds.Width >= 20
+                        && window.InputHitTest(at + new Point(stop.Bounds.Width / 2, stop.Bounds.Height / 2)) is Visual hit && (hit == stop || stop.IsVisualAncestorOf(hit)),
+                        $"the status bar's Stop right after the words of its work, {width} wide");
+                }
+                window.Width = wide;
+                exporting.Say(stage);
+                using (Working building = window.Actions.Work.Begin(AppActions.Build, "Building")!)
+                {
+                    Assert.False(stop.IsVisible, "The status bar's Stop, which ends the export, stands after a build's words");
+                }
+                Ui.PumpUntil(() => stop.IsEffectivelyVisible && stop.Bounds.Width > 0, "the status bar's Stop again once the build is over");
                 Ui.Click(stop, settle: false);
                 Ui.PumpUntil(() => exporting.IsStopped, "the status bar's Stop to end the export");
                 again.SetResult();

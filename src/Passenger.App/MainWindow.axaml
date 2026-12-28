@@ -201,20 +201,22 @@
                     <Panel Name="BreadcrumbHost" VerticalAlignment="Center" ClipToBounds="True" />
                     <!-- What the status bar says, with whether it is an error or a warning (a project's load) while it says it;
                          a link to where it has more to see while it has a place (StatusBar.Say), its whole text on hover. -->
-                    <Button Name="StatusMessage" Classes="statusMessage">
-                        <DockPanel>
-                            <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:WorkingRing Name="StatusWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                    </Button>
+                    <app:ShrinkingRow VerticalAlignment="Center">
+                        <Button Name="StatusMessage" Classes="statusMessage">
+                            <DockPanel>
+                                <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                                <app:WorkingRing Name="StatusWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                                <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Button>
+                        <!-- Stops the work those words say is under way (an import, a push), where the toolbar's Stop is for
+                             programs and builds: right after them, whole however they are cut. -->
+                        <Button Name="StopWorkButton" Classes="statusItem" app:ShrinkingRow.KeepsWidth="True" IsVisible="False" Click="OnStopWorkClicked">
+                            <PathIcon Data="{DynamicResource Icon.Stop}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="12" Height="12" />
+                        </Button>
+                    </app:ShrinkingRow>
                 </app:StatusLine>
                 <app:ShrinkingRow Classes="statusWidgets" DockPanel.Dock="Right" Spacing="{x:Static app:Gaps.Group}" VerticalAlignment="Center">
-                    <!-- Stops the work the message says is under way (an import, a push), where the toolbar's Stop is for
-                         programs and builds: first, so nothing beside it moves as it comes and goes. -->
-                    <Button Name="StopWorkButton" Classes="statusItem" IsVisible="False" Click="OnStopWorkClicked">
-                        <PathIcon Data="{DynamicResource Icon.Stop}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="12" Height="12" />
-                    </Button>
                     <!-- Git, in a working tree: the branch checked out, a click opening the branches as the toolbar's Git
                          widget does; the commits the branch's upstream has that it lacks and those it has that the
                          upstream lacks, as last fetched (while it tracks one), a click comparing the two in the Git window;

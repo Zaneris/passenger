@@ -235,6 +235,9 @@ public sealed class StatusBar
         }
     }
 
+    /// <summary>Whether what it says now is the stage a work under way said last.</summary>
+    public bool Says(Working work) => standing is { } stood && ReferenceEquals(stood.Said, work.Stage);
+
     /// <summary>The file shown, or none: with none the message line names the open folder as the window names it
     /// (<paramref name="named"/>, its solution's name), or says there is no solution; with one, its path names it, so the
     /// message line is left for messages. Only another file or name shown changes the message line: the same one shown again

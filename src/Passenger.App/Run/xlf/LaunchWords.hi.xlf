@@ -17,6 +17,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} अपनी लॉन्च प्रोफ़ाइल के बिना चलता है: {why}</target>
         <note>The tip of a person's own run configuration that names a launch profile that cannot run here, in every list of them and on the toolbar, and what its run says first; {name} its name, with (running) or (paused) after it while it runs, {why} why the profile cannot run.</note>
       </trans-unit>
+      <trans-unit id="RerunNamed">
+        <source>Rerun {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} पुनः चलाएँ</target>
+        <note>What the button that starts a program again says, its tip and to a screen reader, its keys after it: the Run window's, the Debug window's and the toolbar's. {program} is the run configuration's or part's name.</note>
+      </trans-unit>
+      <trans-unit id="StopNamed">
+        <source>Stop {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} रोकें</target>
+        <note>What the button that ends a program says, its tip and to a screen reader, its keys after it: the Run window's and the Debug window's. {program} is the run configuration's or part's name.</note>
+      </trans-unit>
       <trans-unit id="CannotRunService">
         <source>{configuration} cannot run {service}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{configuration} {service} नहीं चला सकता: {why}</target>

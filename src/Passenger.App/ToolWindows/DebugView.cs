@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.App.Debugging;
+using Passenger.App.Run;
 using Passenger.App.Telemetry;
 using Passenger.Core;
 using Passenger.Dap;
@@ -491,10 +492,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
 
         Border leftBar = ToolBars.Side(
-            Tool(AppActions.DebugWindowRerun, IconKeys.Rerun, ActionTitles.DebugWindowRerun),
+            Tool(AppActions.DebugWindowRerun, IconKeys.Rerun, ActionTitles.Rerun),
             Tool(AppActions.Resume, IconKeys.Resume, ActionTitles.Resume),
             Tool(AppActions.Pause, IconKeys.Pause, ActionTitles.Pause),
-            Tool(AppActions.DebugWindowStop, IconKeys.Stop, ActionTitles.DebugWindowStop),
+            Tool(AppActions.DebugWindowStop, IconKeys.Stop, ActionTitles.Stop),
             Tool(AppActions.Detach, IconKeys.Detach, ActionTitles.Detach),
             HotReloadTool(),
             ToolBars.Gap(),
@@ -1085,11 +1086,11 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             DebugState.Starting => DebuggingWords.StillTakingHold,
             _ => null,
         });
-        // Each says which program it is for.
-        foreach ((string action, Words? why) in (ReadOnlySpan<(string, Words?)>)[(AppActions.DebugWindowStop, model.NotLive()), (AppActions.DebugWindowRerun, model.RerunWhyNot())])
+        foreach ((ProgramButton button, Words? why) in (ReadOnlySpan<(ProgramButton, Words?)>)
+            [(ProgramButton.Stop(AppActions.DebugWindowStop, model.ShownProgram), model.NotLive()), (ProgramButton.Rerun(AppActions.DebugWindowRerun, model.ShownProgram), model.RerunWhyNot())])
         {
-            ActionTips.About(tools[action], model.ShownProgram);
-            Grey(action, why);
+            ActionTips.Rename(tools[button.Action], button.Said);
+            Grey(button.Action, why);
         }
     }
 

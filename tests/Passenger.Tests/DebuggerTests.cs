@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -8,6 +9,7 @@ using Avalonia.VisualTree;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Debugging;
+using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
@@ -2756,7 +2758,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         string[] during = Icons();
         Assert.True(Named(during, ToolWindowIds.Modules) && Named(during, ToolWindowIds.Profiler) && !before.Except(during).Any(),
             $"While a program is debugged the stripe has {string.Join(", ", during)}, where it had {string.Join(", ", before)}: Modules or Performance Profiler is missing, or another icon moved");
-        Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DebugWindowStop));
+        Button stop = window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DebugWindowStop);
+        Words says = LaunchWords.StopNamed(window.Debugger.Chosen!.Name);
+        Assert.Equal((says.Shown, ActionTips.Named(says, ActionTips.Keys(AppActions.DebugWindowStop)).Shown), (AutomationProperties.GetName(stop), ActionTips.Of(stop)));
+        Ui.Click(stop);
         WaitDebugging(window, () => !window.Debugger.IsDebugging, "the session to end");
         Ui.WaitFor(() => !window.DockHost.IsShown(ToolWindowIds.Debug), () => $"the Debug window, which came by itself and has nothing to read, to go, its console saying \"{window.BottomPanel.Debug.Console.Document.Snapshot}\"");
         Ui.WaitFor(() => Icons().SequenceEqual(before), () => $"the stripe as it was once nothing is debugged, where it has {string.Join(", ", Icons())}, not {string.Join(", ", before)}");

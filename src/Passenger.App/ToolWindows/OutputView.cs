@@ -7,6 +7,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Terminal;
@@ -122,7 +123,7 @@ public sealed class OutputView : DockPanel, IOwnKeys, Editors.IFindsText
         Sink = new ConsoleSink(Flush, limit);
         colours.Links = Links;
         this.runs = runs;
-        rerun = runs?.Rerun is { } again ? ToolButtons.Of(again, IconKeys.Rerun, runs.RerunTitle ?? ActionTitles.Rerun, Ask) : null;
+        rerun = runs?.Rerun is { } again ? ToolButtons.Of(again, IconKeys.Rerun, runs.RerunTitle!, Ask) : null;
         stop = runs is null ? null : ToolButtons.Of(runs.Stop, IconKeys.Stop, runs.StopTitle, Ask);
         hotReload = ToolButtons.Waits(ToolButtons.Coloured(AppActions.ApplyHotReloadChanges, IconKeys.HotReload, TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, Ask));
         hotReload.IsVisible = false;
@@ -1023,7 +1024,7 @@ public sealed class OutputView : DockPanel, IOwnKeys, Editors.IFindsText
 
     private Words? rerunRefused;
 
-    /// <summary>The name of the program it shows, which its Rerun's and Stop's tips say; null for none.</summary>
+    /// <summary>The name of the program it shows, which its Rerun and Stop name (<see cref="ProgramButton"/>); null for none.</summary>
     public string? Program
     {
         get => program?.English;
@@ -1044,8 +1045,9 @@ public sealed class OutputView : DockPanel, IOwnKeys, Editors.IFindsText
         {
             return;
         }
+        ActionTips.Rename(rerun, program is null ? runs!.RerunTitle! : ProgramButton.Rerun(runs!.Rerun!, program).Said);
         // Under the action's name and keys, which the keymap in force says again as it changes.
-        ActionTips.About(rerun, rerunRefused ?? program);
+        ActionTips.About(rerun, rerunRefused);
         rerun.IsEnabled = rerunRefused is null && (!running || RerunsWhileRunning);
     }
 
@@ -1056,7 +1058,8 @@ public sealed class OutputView : DockPanel, IOwnKeys, Editors.IFindsText
     {
         if (stop is not null)
         {
-            ActionTips.About(stop, WhyNotStop ?? program);
+            ActionTips.Rename(stop, program is null ? runs!.StopTitle : ProgramButton.Stop(runs!.Stop, program).Said);
+            ActionTips.About(stop, WhyNotStop);
             stop.IsEnabled = WhyNotStop is null;
         }
     }
@@ -1468,12 +1471,12 @@ public sealed class OutputView : DockPanel, IOwnKeys, Editors.IFindsText
     }
 }
 
-/// <summary>The window's actions a console's Rerun and Stop ask for, with their titles, which their buttons name them by:
+/// <summary>The window's actions a console's Rerun and Stop ask for, with what their buttons say while it shows no program:
 /// those of the window it stands in, which act on what it shows, Rerun none where nothing there starts its program again.</summary>
 public sealed record ConsoleRuns(string? Rerun, Words? RerunTitle, string Stop, Words StopTitle)
 {
     /// <summary>The Run window's, each of its tabs' (a part's, a copy's), on the program it shows.</summary>
-    public static ConsoleRuns RunWindow { get; } = new(AppActions.RunWindowRerun, ActionTitles.RunWindowRerun, AppActions.RunWindowStop, ActionTitles.RunWindowStop);
+    public static ConsoleRuns RunWindow { get; } = new(AppActions.RunWindowRerun, ActionTitles.Rerun, AppActions.RunWindowStop, ActionTitles.Stop);
 
     /// <summary>The Build window's: its last build again, and Cancel Build.</summary>
     public static ConsoleRuns BuildWindow { get; } = new(AppActions.RerunBuild, ActionTitles.RerunBuild, AppActions.CancelBuild, ActionTitles.CancelBuild);

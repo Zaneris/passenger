@@ -44,6 +44,18 @@ public static class ActionTips
         }
     }
 
+    /// <summary>Gives a control with an action's tip other words for the action, its tip's and its name, the keys named and
+    /// what is said under them as they were: a button that says what a press comes to now (Stop's program).</summary>
+    public static void Rename(Control control, Words words)
+    {
+        if (control.GetValue(TipProperty) is { Text: null } tip && !Equals(tip.Words, words))
+        {
+            ShownWords.Set(control, AutomationProperties.NameProperty, words);
+            control.SetValue(TipProperty, tip with { Words = words });
+            Show(control);
+        }
+    }
+
     /// <summary>Gives a block, a box's placeholder or a link's words naming an action's keys, made from the keys' display,
     /// null while nothing runs it.</summary>
     public static void SetWords(Control control, string action, Func<Words?, Words> words) => Say(control, action, keys => words(keys(action)));

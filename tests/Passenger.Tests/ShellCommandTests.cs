@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -177,6 +178,12 @@ public sealed class ShellCommandTests : IDisposable
             Start("Stays");
             Ui.WaitFor(() => record.Lines().Length == 4, "Stays to run");
             Assert.True(window.BottomPanel.RunWindow.ShownPart?.Name == "Stays" && window.Listed(window.Configuration!).Runs.Running == 1, "The Run window does not show what was just started");
+            // Its buttons name the program they are for, a screen reader's name and the tip before its keys alike.
+            foreach ((string action, Words says) in (ReadOnlySpan<(string, Words)>)[(AppActions.RunWindowRerun, LaunchWords.RerunNamed("Stays")), (AppActions.RunWindowStop, LaunchWords.StopNamed("Stays"))])
+            {
+                Button button = window.BottomPanel.RunWindow.ShownPart!.Console.GetVisualDescendants().OfType<Button>().Single(b => b.Name == action);
+                Assert.Equal((says.Shown, ActionTips.Named(says, ActionTips.Keys(action)).Shown), (AutomationProperties.GetName(button), ActionTips.Of(button)));
+            }
             int? stays = Tab("Stays").ProcessId;
             window.Perform(AppActions.RunWindowRerun);
             Ui.WaitFor(() => record.Lines().Length == 5 && Tab("Stays") is { State: PartState.Running, ProcessId: { } now } && now != stays, "Stays to run again in its tab");

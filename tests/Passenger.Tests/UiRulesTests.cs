@@ -2368,11 +2368,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             .Where(name => name.IsVerbatim).Select(name => name.English).Distinct(StringComparer.Ordinal),
     ];
 
-    /// <summary>Every button that runs one of the window's actions, the toolbar's and every tool window's, names in its tip
-    /// (a link offering one, in its words) the keys the keymap in force gives that action (<see cref="ActionTips"/>), and
-    /// every tool window's Hide names Hide Tool Window's keys or none: under every keymap Settings offers, each chosen in
-    /// turn, so no tip names a key that does not run what it says. Each names its action by the registry's title, as Find
-    /// Action or the menu where the window stands does (<see cref="IdeAction.TitleWhere"/>, its ellipsis left out), never words of its own.</summary>
+    /// <summary>Every button that runs one of the window's actions (a link, in its words) names in its tip the keys the keymap in
+    /// force gives that action (<see cref="ActionTips"/>), and every tool window's Hide its own or none: under every keymap
+    /// Settings offers, each chosen in turn. Each names its action by the registry's title, as Find Action or the menu where the
+    /// window stands does (<see cref="IdeAction.TitleWhere"/>, its ellipsis left out), or, one that starts, ends or holds a
+    /// program, as <see cref="Passenger.App.Run.ProgramButton"/> has it say, never words of its own.</summary>
     private static void Every_action_buttons_tip_names_the_keys_the_keymap_in_force_gives_its_action(MainWindow window)
     {
         try
@@ -2419,7 +2419,13 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                             if (preset == SettingsDialog.KeymapChoices[0] && window.Actions[action] is { } named && said.Length > 0 && button.Name != AppActions.CloseToolWindow
                                 && button is not Avalonia.Controls.Primitives.ToggleButton { IsChecked: true }
                                 && named.TitleWhere(window.Actions.Context()).Shown.TrimEnd('…') is string title && !said.StartsWith(title, StringComparison.Ordinal)
-                                && !said.StartsWith(named.Title.Shown.TrimEnd('…'), StringComparison.Ordinal))
+                                && !said.StartsWith(named.Title.Shown.TrimEnd('…'), StringComparison.Ordinal)
+                                && !(action switch
+                                {
+                                    AppActions.RunWindowRerun or AppActions.DebugWindowRerun => Passenger.App.Run.ProgramButton.Rerun(action, null),
+                                    AppActions.RunWindowStop or AppActions.DebugWindowStop => Passenger.App.Run.ProgramButton.Stop(action, null),
+                                    _ => null,
+                                } is { } shows && said.StartsWith(shows.Said.Shown, StringComparison.Ordinal)))
                             {
                                 ownWords.Add($"{tool.Title}'s button for {action} says \"{said}\", where the action is {title}");
                             }
