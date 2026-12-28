@@ -256,7 +256,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
         session = started;
         Tsserver = tsserver;
         this.native = native;
-        Lsp = started.Open(document.Path, document.Text, LanguageId);
+        Lsp = started.Open(document.Path, document.Text, LanguageId, document.Language == Language.WebForms ? PageCode.Blanked : null);
         Lsp.DiagnosticsPushed += OnPushed;
         Lsp.Analyzed += OnAnalyzed;
         if (native is not null)

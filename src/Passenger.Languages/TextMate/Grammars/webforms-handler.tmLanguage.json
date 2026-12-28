@@ -1,0 +1,35 @@
+{
+  "name": "Web Forms Handler",
+  "scopeName": "source.webforms-handler",
+  "patterns": [
+    {
+      "include": "#vb"
+    },
+    {
+      "include": "text.html.webforms#comment"
+    },
+    {
+      "include": "text.html.webforms#directive"
+    },
+    {
+      "include": "source.cs"
+    }
+  ],
+  "repository": {
+    "vb": {
+      "begin": "(?=<%\\s*@[^%]*\\b(?i:language)\\s*=\\s*[\"']?(?i:vb)\\b)",
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "text.html.webforms#comment"
+        },
+        {
+          "include": "text.html.webforms#directive"
+        },
+        {
+          "include": "source.asp.vb.net"
+        }
+      ]
+    }
+  }
+}

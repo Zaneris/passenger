@@ -1130,6 +1130,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return done;
         }
+        if (document.Language == Languages.Language.WebForms)
+        {
+            // Its server holds it with its code blanked out, and would write it so.
+            return Reformatted.Refused(what, Refusals.PageNotLaidOut);
+        }
         return await server() is { } lsp ? await ServerFormatAsync(lsp, document, what, asked.MapRange(within), cancel) : null;
     }
 
@@ -1144,6 +1149,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// why it was left as it was, in the status bar's words, the save going on regardless.</summary>
     internal async Task<Words?> ReformatOnSaveAsync(OpenDocument document)
     {
+        if (document.Language == Languages.Language.WebForms)
+        {
+            return null;
+        }
         Words what = Settings.SettingsWords.ReformatOnSaveLabel;
         Words? unready = null;
         LspDocument? ServerOf()

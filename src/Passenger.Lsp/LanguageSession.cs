@@ -29,8 +29,9 @@ public sealed class LanguageSession : IAsyncDisposable, IDocumentHost
         new(await LanguageServer.StartAsync(start, cancel).ConfigureAwait(false), start.Pushes);
 
     /// <summary>Starts following a document open in an editor, in a language the server answers for: it is sent its text,
-    /// then every change to it, in order.</summary>
-    public LspDocument Open(string path, TextDocument text, string languageId)
+    /// then every change to it, in order; or, with <paramref name="told"/>, what that makes of its text, as long and in the
+    /// same lines.</summary>
+    public LspDocument Open(string path, TextDocument text, string languageId, Func<TextSnapshot, string>? told = null)
     {
         string canonical = PathNames.Canonical(path);
         lock (documents)
@@ -40,7 +41,7 @@ public sealed class LanguageSession : IAsyncDisposable, IDocumentHost
                 return open;
             }
         }
-        LspDocument document = new(this, DocumentUris.FromPath(canonical), text, languageId);
+        LspDocument document = new(this, DocumentUris.FromPath(canonical), text, languageId, told: told);
         lock (documents)
         {
             documents[canonical] = document;

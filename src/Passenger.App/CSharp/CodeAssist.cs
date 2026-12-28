@@ -1108,7 +1108,8 @@ public sealed class CodeAssist
             new("Code", 0, 2), writes: true);
         Code(AppActions.SurroundWith, ActionTitles.SurroundWith, _ => completion.ShowSurround(), new("Code", 0, 3), server: false, syntax: true, markup: true, writes: true);
         // A file the folder's formatter lays out (Prettier, Oxfmt, Biome), a GDScript, a .feature, a SQL and an XML file need no language server.
-        Words? WhyNotLaidOut(ActionContext context) => (context.File is { } file && (web.FolderReformats(file) || Godot.GodotScriptTypes.IsScript(file.Path) || Passenger.App.Bdd.FeatureChecks.IsFeature(file.Path)
+        Words? WhyNotLaidOut(ActionContext context) => context.File?.Language == Passenger.Languages.Language.WebForms ? Refusals.PageNotLaidOut
+            : (context.File is { } file && (web.FolderReformats(file) || Godot.GodotScriptTypes.IsScript(file.Path) || Passenger.App.Bdd.FeatureChecks.IsFeature(file.Path)
             || file.Language == Passenger.Languages.Language.Sql || XamlAssist.LaysOut(file.Path))
             ? null : WhyNot(context, server: true, markup: true)) ?? context.ReadOnlyWhy;
         registry.Add(OverChosen(Tidying.Reformat, new IdeAction(AppActions.Reformat, ActionTitles.Reformat, ActionGroups.Code, context => IdeErrors.Observe(actions.Reformat()))

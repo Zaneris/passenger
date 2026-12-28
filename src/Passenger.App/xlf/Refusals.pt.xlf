@@ -967,6 +967,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Não é possível encontrar uma declaração para onde ir</target>
         <note>Go to Declaration found nothing to go to where it was asked.</note>
       </trans-unit>
+      <trans-unit id="PageNotLaidOut">
+        <source>Passenger doesn't lay out Web Forms pages, whose code stands within their markup</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger não formata páginas do Web Forms, cujo código fica dentro da marcação</target>
+        <note>Why Reformat Code and Code Cleanup are greyed on an .aspx, .ascx, .master or .asax file.</note>
+      </trans-unit>
       <trans-unit id="NoReqnrollProject">
         <source>No Reqnroll or SpecFlow project's step definitions are read: open its .feature files, or wait for C# to load</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhuma definição de etapa de projeto Reqnroll ou SpecFlow foi lida: abra os arquivos .feature dele ou aguarde o C# carregar</target>

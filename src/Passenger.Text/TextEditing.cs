@@ -220,7 +220,7 @@ public static class TextEditing
         {
             return null;
         }
-        return (markup == MarkupKind.Html && MarkupNames.IsVoid(name)) || MarkupIndent.ClosedAfter(text, caret, name, markup) ? null : $"</{name}>";
+        return (MarkupIndent.IsHtml(markup) && MarkupNames.IsVoid(name)) || MarkupIndent.ClosedAfter(text, caret, name, markup) ? null : $"</{name}>";
     }
 
     /// <summary>The name an end tag begun just before <paramref name="caret"/> closes (<see cref="CloseTag"/>): the innermost

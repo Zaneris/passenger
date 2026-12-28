@@ -94,7 +94,7 @@ internal sealed partial class CodeActions
     {
         bool csharp = path.EndsWith(".cs", PathNames.Comparison);
         return csharp || kind != Tidying.OptimizeImports && (XamlAssist.LaysOut(path) || GodotScriptTypes.IsScript(path) || FeatureChecks.IsFeature(path)
-            || Language.ForPath(path).Service is LanguageService.CSharp or LanguageService.TypeScript or LanguageService.Html or LanguageService.Css
+            || Language.ForPath(path) is var language && language != Language.WebForms && language.Service is LanguageService.CSharp or LanguageService.TypeScript or LanguageService.Html or LanguageService.Css
                 or LanguageService.Json or LanguageService.Yaml or LanguageService.FSharp);
     }
 

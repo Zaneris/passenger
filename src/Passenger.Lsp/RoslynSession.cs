@@ -814,9 +814,11 @@ public sealed class LspDocument : IDisposable
     /// <summary>The last pull of each part (<see cref="DiagnosticPull"/>, by its value).</summary>
     private readonly Pulled?[] pulled = new Pulled?[3];
 
-    internal LspDocument(IDocumentHost session, string uri, TextDocument text, [IdentifierOf(typeof(LanguageIds))] string? languageId = null, bool opened = true)
+    internal LspDocument(IDocumentHost session, string uri, TextDocument text, [IdentifierOf(typeof(LanguageIds))] string? languageId = null, bool opened = true,
+        Func<TextSnapshot, string>? told = null)
     {
         this.session = session;
+        this.told = told;
         Uri = uri;
         Text = text;
         IsRazor = languageId is null && RazorFiles.Is(uri);
@@ -829,10 +831,16 @@ public sealed class LspDocument : IDisposable
             TextSnapshot snapshot = text.Snapshot;
             Sent(version, changed: true);
             // The text as it stands, copied and written off this thread: every change and question after it goes after it.
-            session.Server.NotifyApart(LspMethods.DidOpen, () => new DidOpenTextDocumentParams(new TextDocumentItem(uri, LanguageId, version, snapshot.ToString())));
+            session.Server.NotifyApart(LspMethods.DidOpen, () => new DidOpenTextDocumentParams(new TextDocumentItem(uri, LanguageId, version, Told(snapshot))));
             text.Changed += OnChanged;
         }
     }
+
+    /// <summary>What the server is told of a text, each character at its own place in it, where that isn't the text itself: a Web
+    /// Forms page's markup, its code blanked out.</summary>
+    private readonly Func<TextSnapshot, string>? told;
+
+    private string Told(TextSnapshot text) => told is null ? text.ToString() : told(text);
 
     /// <summary>A text sent, before it goes, so a push that answers it, however soon it comes, is told so.</summary>
     private void Sent(int version, bool changed)
@@ -1803,9 +1811,9 @@ public sealed class LspDocument : IDisposable
     {
         ServerLines before = ServerLines.Of(e.Before);
         ServerLines.After(e);
-        if (Server.TakesWholeTexts || session.Pushes.SaysWhenDone)
+        if (Server.TakesWholeTexts || session.Pushes.SaysWhenDone || told is not null)
         {
-            // A server that takes only whole texts (Godot's) reads a change's text as the document's; one that may lose a change (F#'s) has it all in the next.
+            // Told whole: to a server that takes nothing else (Godot's) or may lose a change (F#'s), and a text told otherwise than it stands.
             Sent(e.Version, changed: !session.Pushes.EachText || Changes(e));
             TellWhole(e.Version, e.After);
             if (session.Pushes.SaysWhenDone)
@@ -1844,7 +1852,7 @@ public sealed class LspDocument : IDisposable
     }
 
     private void TellWhole(int version, TextSnapshot text) =>
-        Server.NotifyApart(LspMethods.DidChange, () => new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, version), [new(null, text.ToString())]));
+        Server.NotifyApart(LspMethods.DidChange, () => new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, version), [new(null, Told(text))]));
 
     /// <summary>How long a server rests before a text it said nothing of is told again, and how many times at most.</summary>
     private static readonly TimeSpan ToldAgainAfter = TimeSpan.FromSeconds(1);

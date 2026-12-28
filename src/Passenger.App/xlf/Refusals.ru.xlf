@@ -967,6 +967,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Не удалось найти объявление для перехода</target>
         <note>Go to Declaration found nothing to go to where it was asked.</note>
       </trans-unit>
+      <trans-unit id="PageNotLaidOut">
+        <source>Passenger doesn't lay out Web Forms pages, whose code stands within their markup</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger не форматирует страницы Web Forms: их код находится внутри разметки</target>
+        <note>Why Reformat Code and Code Cleanup are greyed on an .aspx, .ascx, .master or .asax file.</note>
+      </trans-unit>
       <trans-unit id="NoReqnrollProject">
         <source>No Reqnroll or SpecFlow project's step definitions are read: open its .feature files, or wait for C# to load</source>
         <target state="translated" state-qualifier="leveraged-mt">Определения шагов ни одного проекта Reqnroll или SpecFlow не прочитаны: откройте его файлы .feature или дождитесь загрузки C#</target>

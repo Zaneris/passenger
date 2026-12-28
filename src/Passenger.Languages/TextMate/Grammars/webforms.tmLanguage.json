@@ -1,0 +1,686 @@
+{
+  "name": "Web Forms",
+  "scopeName": "text.html.webforms",
+  "injections": {
+    "L:meta.page.vb.webforms - (meta.embedded.webforms, comment.block.webforms, meta.directive.webforms)": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#directive"
+        },
+        {
+          "include": "#builder"
+        },
+        {
+          "include": "#code-vb"
+        }
+      ]
+    },
+    "L:text.html.webforms - (meta.page.vb.webforms, meta.embedded.webforms, comment.block.webforms, meta.directive.webforms)": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#directive-not-vb"
+        },
+        {
+          "include": "#builder"
+        },
+        {
+          "include": "#code"
+        }
+      ]
+    }
+  },
+  "patterns": [
+    {
+      "include": "#page-vb"
+    },
+    {
+      "include": "#script-said-vb"
+    },
+    {
+      "include": "#script"
+    },
+    {
+      "include": "#control"
+    },
+    {
+      "include": "text.html.basic"
+    }
+  ],
+  "repository": {
+    "page-vb": {
+      "comment": "A page whose directive says it is Visual Basic's, to its end.",
+      "name": "meta.page.vb.webforms",
+      "begin": "(?=<%\\s*@[^%]*\\b(?i:language)\\s*=\\s*[\"']?(?i:vb)\\b)",
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#script-said-cs"
+        },
+        {
+          "include": "#script-vb"
+        },
+        {
+          "include": "#control"
+        },
+        {
+          "include": "text.html.basic"
+        }
+      ]
+    },
+    "control": {
+      "comment": "A server control, by its prefix, or an element of one's own (Columns, ItemTemplate), which HTML's grammar knows as none of its own.",
+      "name": "meta.tag.other.webforms",
+      "begin": "(</?)([A-Za-z_][\\w.-]*:[A-Za-z_][\\w.-]*|(?!(?i:script|style)\\b)[A-Z]\\w*[a-z]\\w*(?![\\w:.-]))",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        }
+      },
+      "end": "/?>",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.end.html"
+        }
+      },
+      "patterns": [
+        {
+          "include": "text.html.basic#attribute"
+        }
+      ]
+    },
+    "comment": {
+      "name": "comment.block.webforms",
+      "begin": "<%--",
+      "end": "--%>"
+    },
+    "directive": {
+      "name": "meta.directive.webforms",
+      "begin": "(<%)\\s*(@)\\s*([A-Za-z]+)?",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.delimiter.webforms"
+        },
+        "2": {
+          "name": "keyword.other.delimiter.webforms"
+        },
+        "3": {
+          "name": "keyword.other.directive.webforms"
+        }
+      },
+      "end": "%>",
+      "endCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "patterns": [
+        {
+          "match": "\"[^\"]*\"",
+          "name": "string.quoted.double.html"
+        },
+        {
+          "match": "'[^']*'",
+          "name": "string.quoted.single.html"
+        },
+        {
+          "match": "[A-Za-z_][\\w:.-]*",
+          "name": "entity.other.attribute-name.html"
+        }
+      ]
+    },
+    "directive-not-vb": {
+      "comment": "One that says Visual Basic is left to begin the page of it.",
+      "name": "meta.directive.webforms",
+      "begin": "(?!<%\\s*@[^%]*\\b(?i:language)\\s*=\\s*[\"']?(?i:vb)\\b)(<%)\\s*(@)\\s*([A-Za-z]+)?",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.delimiter.webforms"
+        },
+        "2": {
+          "name": "keyword.other.delimiter.webforms"
+        },
+        "3": {
+          "name": "keyword.other.directive.webforms"
+        }
+      },
+      "end": "%>",
+      "endCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "patterns": [
+        {
+          "match": "\"[^\"]*\"",
+          "name": "string.quoted.double.html"
+        },
+        {
+          "match": "'[^']*'",
+          "name": "string.quoted.single.html"
+        },
+        {
+          "match": "[A-Za-z_][\\w:.-]*",
+          "name": "entity.other.attribute-name.html"
+        }
+      ]
+    },
+    "builder": {
+      "name": "meta.embedded.webforms",
+      "begin": "<%\\$",
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "end": "%>",
+      "endCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "contentName": "string.unquoted.webforms"
+    },
+    "code": {
+      "comment": "What the code opens, a brace of a loop say, ends with it: the markup after it is the page's.",
+      "name": "meta.embedded.webforms",
+      "begin": "<%(?!\\s*@)(?:#:|[=:#])?",
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "end": "%>",
+      "endCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "patterns": [
+        {
+          "match": "\\G(.*?)(?=%>)",
+          "captures": {
+            "1": {
+              "name": "meta.embedded.expression.webforms",
+              "patterns": [
+                {
+                  "include": "source.cs"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "begin": "\\G(?!.*%>)",
+          "while": "^(?!.*%>)",
+          "contentName": "meta.embedded.expression.webforms",
+          "patterns": [
+            {
+              "include": "source.cs"
+            }
+          ]
+        },
+        {
+          "match": "^(.*?)(?=%>)",
+          "captures": {
+            "1": {
+              "name": "meta.embedded.expression.webforms",
+              "patterns": [
+                {
+                  "include": "source.cs"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "code-vb": {
+      "name": "meta.embedded.webforms",
+      "begin": "<%(?!\\s*@)(?:#:|[=:#])?",
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "end": "%>",
+      "endCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
+      "patterns": [
+        {
+          "match": "\\G(.*?)(?=%>)",
+          "captures": {
+            "1": {
+              "name": "meta.embedded.expression.webforms",
+              "patterns": [
+                {
+                  "include": "source.asp.vb.net"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "begin": "\\G(?!.*%>)",
+          "while": "^(?!.*%>)",
+          "contentName": "meta.embedded.expression.webforms",
+          "patterns": [
+            {
+              "include": "source.asp.vb.net"
+            }
+          ]
+        },
+        {
+          "match": "^(.*?)(?=%>)",
+          "captures": {
+            "1": {
+              "name": "meta.embedded.expression.webforms",
+              "patterns": [
+                {
+                  "include": "source.asp.vb.net"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "script": {
+      "begin": "(?i)(?:^[ \\t]+)?(<)(script)(?=\\s[^>]*\\brunat\\s*=\\s*[\"']?server\\b)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        }
+      },
+      "end": "(?i)(</)(script)\\s*(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        },
+        "3": {
+          "name": "punctuation.definition.tag.end.html"
+        }
+      },
+      "patterns": [
+        {
+          "begin": "\\G",
+          "end": "(/?>)",
+          "name": "meta.tag.webforms",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.html"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\"[^\"]*\"",
+              "name": "string.quoted.double.html"
+            },
+            {
+              "match": "'[^']*'",
+              "name": "string.quoted.single.html"
+            },
+            {
+              "match": "[A-Za-z_][\\w:.-]*",
+              "name": "entity.other.attribute-name.html"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.webforms",
+          "begin": "(?<=>)",
+          "end": "(?i)(?=</script)",
+          "patterns": [
+            {
+              "match": "\\G(.*?)(?=(?i:</script))",
+              "captures": {
+                "1": {
+                  "name": "meta.embedded.expression.webforms",
+                  "patterns": [
+                    {
+                      "include": "source.cs#class-or-struct-members"
+                    },
+                    {
+                      "include": "source.cs"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "begin": "\\G(?!.*(?i:</script))",
+              "while": "^(?!.*(?i:</script))",
+              "contentName": "meta.embedded.expression.webforms",
+              "patterns": [
+                {
+                  "include": "source.cs#class-or-struct-members"
+                },
+                {
+                  "include": "source.cs"
+                }
+              ]
+            },
+            {
+              "match": "^(.*?)(?=(?i:</script))",
+              "captures": {
+                "1": {
+                  "name": "meta.embedded.expression.webforms",
+                  "patterns": [
+                    {
+                      "include": "source.cs#class-or-struct-members"
+                    },
+                    {
+                      "include": "source.cs"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "script-vb": {
+      "begin": "(?i)(?:^[ \\t]+)?(<)(script)(?=\\s[^>]*\\brunat\\s*=\\s*[\"']?server\\b)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        }
+      },
+      "end": "(?i)(</)(script)\\s*(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        },
+        "3": {
+          "name": "punctuation.definition.tag.end.html"
+        }
+      },
+      "patterns": [
+        {
+          "begin": "\\G",
+          "end": "(/?>)",
+          "name": "meta.tag.webforms",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.html"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\"[^\"]*\"",
+              "name": "string.quoted.double.html"
+            },
+            {
+              "match": "'[^']*'",
+              "name": "string.quoted.single.html"
+            },
+            {
+              "match": "[A-Za-z_][\\w:.-]*",
+              "name": "entity.other.attribute-name.html"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.webforms",
+          "begin": "(?<=>)",
+          "end": "(?i)(?=</script)",
+          "patterns": [
+            {
+              "match": "\\G(.*?)(?=(?i:</script))",
+              "captures": {
+                "1": {
+                  "name": "meta.embedded.expression.webforms",
+                  "patterns": [
+                    {
+                      "include": "source.asp.vb.net"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "begin": "\\G(?!.*(?i:</script))",
+              "while": "^(?!.*(?i:</script))",
+              "contentName": "meta.embedded.expression.webforms",
+              "patterns": [
+                {
+                  "include": "source.asp.vb.net"
+                }
+              ]
+            },
+            {
+              "match": "^(.*?)(?=(?i:</script))",
+              "captures": {
+                "1": {
+                  "name": "meta.embedded.expression.webforms",
+                  "patterns": [
+                    {
+                      "include": "source.asp.vb.net"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "script-said-vb": {
+      "begin": "(?i)(?:^[ \\t]+)?(<)(script)(?=\\s[^>]*\\blanguage\\s*=\\s*[\"']?vb(?![\\w#]))(?=\\s[^>]*\\brunat\\s*=\\s*[\"']?server\\b)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        }
+      },
+      "end": "(?i)(</)(script)\\s*(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        },
+        "3": {
+          "name": "punctuation.definition.tag.end.html"
+        }
+      },
+      "patterns": [
+        {
+          "begin": "\\G",
+          "end": "(/?>)",
+          "name": "meta.tag.webforms",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.html"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\"[^\"]*\"",
+              "name": "string.quoted.double.html"
+            },
+            {
+              "match": "'[^']*'",
+              "name": "string.quoted.single.html"
+            },
+            {
+              "match": "[A-Za-z_][\\w:.-]*",
+              "name": "entity.other.attribute-name.html"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.webforms",
+          "begin": "(?<=>)",
+          "end": "(?i)(?=</script)",
+          "patterns": [
+            {
+              "match": "\\G(.*?)(?=(?i:</script))",
+              "captures": {
+                "1": {
+                  "name": "meta.embedded.expression.webforms",
+                  "patterns": [
+                    {
+                      "include": "source.asp.vb.net"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "begin": "\\G(?!.*(?i:</script))",
+              "while": "^(?!.*(?i:</script))",
+              "contentName": "meta.embedded.expression.webforms",
+              "patterns": [
+                {
+                  "include": "source.asp.vb.net"
+                }
+              ]
+            },
+            {
+              "match": "^(.*?)(?=(?i:</script))",
+              "captures": {
+                "1": {
+                  "name": "meta.embedded.expression.webforms",
+                  "patterns": [
+                    {
+                      "include": "source.asp.vb.net"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "script-said-cs": {
+      "begin": "(?i)(?:^[ \\t]+)?(<)(script)(?=\\s[^>]*\\blanguage\\s*=\\s*[\"']?(?:c#|cs|csharp)(?![\\w#]))(?=\\s[^>]*\\brunat\\s*=\\s*[\"']?server\\b)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        }
+      },
+      "end": "(?i)(</)(script)\\s*(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        },
+        "3": {
+          "name": "punctuation.definition.tag.end.html"
+        }
+      },
+      "patterns": [
+        {
+          "begin": "\\G",
+          "end": "(/?>)",
+          "name": "meta.tag.webforms",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.html"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\"[^\"]*\"",
+              "name": "string.quoted.double.html"
+            },
+            {
+              "match": "'[^']*'",
+              "name": "string.quoted.single.html"
+            },
+            {
+              "match": "[A-Za-z_][\\w:.-]*",
+              "name": "entity.other.attribute-name.html"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.webforms",
+          "begin": "(?<=>)",
+          "end": "(?i)(?=</script)",
+          "patterns": [
+            {
+              "match": "\\G(.*?)(?=(?i:</script))",
+              "captures": {
+                "1": {
+                  "name": "meta.embedded.expression.webforms",
+                  "patterns": [
+                    {
+                      "include": "source.cs#class-or-struct-members"
+                    },
+                    {
+                      "include": "source.cs"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "begin": "\\G(?!.*(?i:</script))",
+              "while": "^(?!.*(?i:</script))",
+              "contentName": "meta.embedded.expression.webforms",
+              "patterns": [
+                {
+                  "include": "source.cs#class-or-struct-members"
+                },
+                {
+                  "include": "source.cs"
+                }
+              ]
+            },
+            {
+              "match": "^(.*?)(?=(?i:</script))",
+              "captures": {
+                "1": {
+                  "name": "meta.embedded.expression.webforms",
+                  "patterns": [
+                    {
+                      "include": "source.cs#class-or-struct-members"
+                    },
+                    {
+                      "include": "source.cs"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

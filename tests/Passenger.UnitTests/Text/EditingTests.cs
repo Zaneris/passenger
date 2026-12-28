@@ -141,6 +141,9 @@ public class EditingTests
         ("<ul>\n    <li>|\n    <li>Two</li>\n</ul>", ">", MarkupKind.Html, "<ul>\n    <li>|</li>\n    <li>Two</li>\n</ul>"),
         ("<Grid><Button /></|>", "/", MarkupKind.Xml, "<Grid><Button /></Grid>|"),
         ("<div><p>One</|", "/", MarkupKind.Html, "<div><p>One</p>|"),
+        // What a Web Forms page's code names in angle brackets is no element.
+        ("<div><% List<string> all = Read(); %><asp:Panel runat=\"server\">|</div>", ">", MarkupKind.WebForms, "<div><% List<string> all = Read(); %><asp:Panel runat=\"server\">|</asp:Panel></div>"),
+        ("<div><% List<string> all = Read(); %></|", "/", MarkupKind.WebForms, "<div><% List<string> all = Read(); %></div>|"),
     ], row =>
     {
         (string before, string typed, MarkupKind markup, string after) = row;
@@ -156,6 +159,9 @@ public class EditingTests
         ("<br>|", ">", MarkupKind.Html),
         ("<div>|<p>Text</div>", ">", MarkupKind.Html),
         ("<Grid>|", "x", MarkupKind.Xml),
+        ("<br>|", ">", MarkupKind.WebForms),
+        ("<div><% if (a <b>|", ">", MarkupKind.WebForms),
+        ("<asp:Panel>|<% if (a < b) { %></asp:Panel>", ">", MarkupKind.WebForms),
     ], row =>
     {
         (string before, string typed, MarkupKind markup) = row;

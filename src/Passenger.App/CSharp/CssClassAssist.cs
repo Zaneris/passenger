@@ -135,7 +135,7 @@ internal sealed partial class CssClassAssist(AssistContext context, PopupPlaceme
     /// <summary>Whether a file writes its classes as Razor does, as HTML does, or is neither (null).</summary>
     private static bool? Razor(OpenDocument document) =>
         RazorFiles.Is(document.Path) ? true
-        : document.Language == Languages.Language.Html ? false
+        : document.Language == Languages.Language.Html || document.Language == Languages.Language.WebForms ? false
         : null;
 
     /// <summary>Where the class written at an offset begins and ends, read from the text near it.</summary>

@@ -252,6 +252,18 @@ public sealed class Language
         grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html, markup: MarkupKind.Html,
         literals: LiteralLines.Preformatted, blocks: BlockReading.Elements, stops: true);
 
+    /// <summary>A Web Forms page, control, master page or Global.asax, told to HTML's server as HTML with its code blanked out
+    /// (<see cref="PageCode"/>), which Passenger's own grammar colours: C#, or Visual Basic where its
+    /// directive or a script says so.</summary>
+    public static readonly Language WebForms = new("webforms", "Web Forms",
+        [.. ((string[])["*.aspx", "*.ascx", "*.master", "*.asax"]).Select(glob => new FilePattern(glob, Html.Id))], block: ("<%--", "--%>"),
+        grammar: new("text.html.webforms", "webforms.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html, markup: MarkupKind.WebForms,
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements);
+
+    /// <summary>A handler or a service of .NET Framework's: a directive that names its class, and the class where it is written there.</summary>
+    public static readonly Language WebHandler = new("webhandler", "ASP.NET Handler", ["*.ashx", "*.asmx", "*.svc"], line: "//", block: ("/*", "*/"),
+        grammar: new("source.webforms-handler", "webforms-handler.tmLanguage.json"), blocks: BlockReading.Brackets);
+
     /// <summary>CSS, folded as its server answers (<see cref="ServerFolds"/>): its rules, comments and regions.</summary>
     public static readonly Language Css = new("css", "CSS", ["*.css"], block: ("/*", "*/"),
         grammar: new("source.css", "css.tmLanguage.json"), serverFolds: true, service: LanguageService.Css, blocks: BlockReading.Brackets);
