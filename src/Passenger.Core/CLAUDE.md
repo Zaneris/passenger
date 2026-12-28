@@ -25,7 +25,8 @@ Each name is the one way for its thing.
   Framework's older projects lacks `NetFrameworkBuilds` (the files in src/Passenger.NetFramework/build, which a project
   of the SDK takes nothing of), a property switch `PropertySwitch.Of`, never
   a `-p:` by hand (PropertySwitchTests); another program's JSON `JsonMembers`, never a bare `TryGetProperty`
-  (PSG0008); a compiler-made name `CompilerNames`; a path in a project file `ItemPaths`, its items `ProjectItems`;
+  (PSG0008); a compiler-made name `CompilerNames`; a path in a project file `ItemPaths`, its items `ProjectItems`; a database project
+  `DatabaseProjects.Is`, the frameworks a project is shown with `ProjectModel.ShownFrameworks`, never `TargetFrameworks`;
   work begun once however many ask `SharedWork`; the command key `CommandKey`, never `OperatingSystem.IsMacOS()` for
   it; a walk up parents `FoldersUp.From`/`Found`; a shell's kind `ShellKinds.Of` (`QuotedAsSh`), the login shell's
   environment `ShellEnvironment.OfAsync` (what it is asked to run is one line PowerShell and Nushell read as sh does: no
