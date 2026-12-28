@@ -73,7 +73,7 @@ jobs:
           path: App-${{ matrix.for }}.tar.gz
 ```
 
-What it does has run on GitHub's Windows and Ubuntu machines; on GitHub's Macs it hasn't been tried yet, only on a Mac of ours.
+It has run so, word for word, on GitHub's Windows, Ubuntu and macOS machines, with an app, its library and its tests.
 
 An app for Macs is best made on a Mac, as only a Mac seals it: one that isn't sealed is called damaged by the Mac that downloads it. Made on Windows, an app for
 Macs or Linux has also lost which of its files are programs.

@@ -307,12 +307,13 @@
       <PassengerFormsByName Remove="@(ResolvedFileToPublish->'%(RelativePath)')" />
       <ResolvedFileToPublish Include="@(PassengerFormsByName->'%(From)')" RelativePath="%(PassengerFormsByName.Identity)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
-    <!-- An app of an earlier publish here goes first, with whatever it wrote beside itself as it was tried. -->
-    <RemoveDir Directories="$(PublishDir)$(PassengerFormsBundle)" Condition="'$(PassengerFormsGiven)' == 'mac' And Exists('$(PublishDir)$(PassengerFormsBundle)Contents/Resources/app/Passenger.WindowsForms')" />
+    <!-- An app of an earlier publish here goes first, all but what it wrote beside itself as it was tried. -->
+    <Exec Condition="'$(PassengerFormsGiven)' == 'mac' And Exists('$(PublishDir)$(PassengerFormsBundle)')" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; clear &quot;$(PublishDir)$(PassengerFormsBundle.TrimEnd('/'))&quot;" StandardOutputImportance="high" />
   </Target>
 
   <!-- Sealed by nobody's name, as Apple Silicon wants of any code, a Mac offers whoever downloads it to open it anyway; not sealed whole, it calls it damaged. -->
   <Target Name="SealOffWindows" AfterTargets="CopyFilesToPublishDirectory" Condition="'$(PassengerFormsGiven)' == 'mac'">
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; listed &quot;$(PublishDir)$(PassengerFormsBundle.TrimEnd('/'))&quot;" />
     <Exec Condition="Exists('/usr/bin/codesign')" Command="/usr/bin/codesign --force --sign - &quot;$(PublishDir)$(PassengerFormsBundle.TrimEnd('/'))&quot;" StandardErrorImportance="low" ContinueOnError="WarnAndContinue" />
     <Warning Condition="!Exists('/usr/bin/codesign')" Code="PWF0011" Text="$(PassengerFormsBundle.TrimEnd('/')) isn't sealed, which only a Mac does, so one that downloads it calls it damaged: publish it on a Mac, or run codesign --force --sign - on it there" />
   </Target>

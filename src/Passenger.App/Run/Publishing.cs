@@ -170,6 +170,12 @@ public static partial class PublishProfiles
     public static IReadOnlyList<string> CommonRuntimes { get; } =
         [RuntimeInformation.RuntimeIdentifier, "win-x64", "win-arm64", "osx-arm64", "osx-x64", "linux-x64", "linux-arm64", "linux-musl-x64", "linux-musl-arm64"];
 
+    /// <summary>Those of them a project's app runs on: of a Windows Forms app with the package it runs with elsewhere, the systems that serves, and of any other for Windows' desktop, Windows' own.</summary>
+    public static IReadOnlyList<string> RuntimesOf(ProjectModel project) =>
+        project.HasFormsPackage ? [.. CommonRuntimes.Where(runtime => !runtime.Contains("-musl-", StringComparison.Ordinal))]
+            : project.Evaluated?.Dependencies is { Count: > 0 } each && each.All(d => FrameworkNames.UsesWpf(d.FrameworkReferences) || FrameworkNames.UsesWindowsForms(d.FrameworkReferences))
+                ? [.. CommonRuntimes.Where(runtime => runtime.StartsWith("win-", StringComparison.Ordinal))] : CommonRuntimes;
+
     /// <summary>The runtime identifier of the image the SDK makes where a publish names none: Linux on this machine's processor.</summary>
     public static string ImageRuntime { get; } = $"linux-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}";
 

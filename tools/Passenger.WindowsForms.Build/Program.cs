@@ -12,8 +12,8 @@ namespace Passenger.WindowsForms.Build;
 /// changed all the helpers stand in for by name, for code edited while the app runs. Apart from them, <c>scripts PROJECT SOLUTION INTO</c> gathers the
 /// scripts the app's database is made by (<see cref="ScriptFiles"/>), and <c>published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...</c> says which of them a
 /// publish leaves out, and writes that to a file for the app (<see cref="PublishedScripts"/>); <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names
-/// Microsoft's Windows Forms in the app's .deps.json (<see cref="Dependencies"/>); <c>given SYSTEM ASSEMBLY ICON IDENTIFIER INTO [HOST LANGUAGE...]</c> writes what macOS or
-/// Linux wants beside a published app to a folder (<see cref="MacBundle"/>, <see cref="LinuxEntry"/>).</summary>
+/// Microsoft's Windows Forms in the app's .deps.json (<see cref="Dependencies"/>). For a publish, <c>given</c> writes what macOS or Linux wants beside the app
+/// (<see cref="MacBundle"/>, <see cref="LinuxEntry"/>), and <c>clear</c> and <c>listed</c> see to one published there before (<see cref="EarlierBundle"/>).</summary>
 public static class Program
 {
     private const string By = "Passenger.WindowsForms", Stays = "its calls stay as they are, and those only Windows takes fail elsewhere";
@@ -79,6 +79,11 @@ public static class Program
                 case ["given", ("mac" or "linux") and { } system, { } assembly, { } icon, { } identifier, { } into, .. string[] rest]:
                     Give(system, assembly, icon, identifier, into, rest);
                     return 0;
+                case ["clear", { } bundle]:
+                    return Clear(bundle);
+                case ["listed", { } bundle]:
+                    EarlierBundle.Write(bundle);
+                    return 0;
                 default:
                     Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO, published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE..., or packages ANSWERS ASSETS LIST FILE...");
                     return 1;
@@ -102,6 +107,26 @@ public static class Program
         catch (EditException e)
         {
             Console.Error.WriteLine($"{By} : error PWF0009: {e.Message}");
+            return 1;
+        }
+    }
+
+    /// <summary>A publish ends where the files of the app before it can't be set aside, none of them lost.</summary>
+    private static int Clear(string bundle)
+    {
+        const int Shown = 5;
+        try
+        {
+            (IReadOnlyList<string> files, string folder) = EarlierBundle.Clear(bundle, DateTime.Now);
+            if (files.Count > 0)
+            {
+                Console.WriteLine($"{By}: {string.Join(", ", files.Take(Shown))}{(files.Count > Shown ? $" and {files.Count - Shown} more" : string.Empty)}, written or changed in the earlier {Path.GetFileName(bundle)} since it was published, set aside in {folder}: neither lost nor given to others");
+            }
+            return 0;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"{By} : error PWF0012: {Path.GetFileName(bundle)} of an earlier publish is in the way, and what the app wrote in it can't be set aside: {e.Message}");
             return 1;
         }
     }

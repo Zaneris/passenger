@@ -68,6 +68,13 @@ public sealed class FormsPackageTests
         {
             // From the disk's top folder, where the Finder starts every app.
             Assert.Contains("one it names alone: True", await RunAsync(started, display: null, [], from: "/"));
+
+            // Published again after it was tried: what it wrote beside itself is not lost, and not in the new one, which is sealed whole again.
+            File.WriteAllText(Path.Combine(one, "entered.db"), "entered");
+            await DotnetAsync("App", "publish", "-o", given, "-r", FormsPackage.Machine, "--self-contained", "-p:DisableTransitiveFrameworkReferenceDownloads=true");
+            Assert.False(File.Exists(Path.Combine(one, "entered.db")));
+            Assert.Equal("entered", File.ReadAllText(Assert.Single(Directory.GetFiles(given, "entered.db", SearchOption.AllDirectories))));
+            Assert.Equal(started, (await BundledAsync(given)).Program);
         }
         Assert.False(Directory.Exists(Path.Combine(one, Ours, "runtimes")), "A publish for one system carries the others' libraries");
         Assert.True(File.Exists(Path.Combine(one, Ours, "THIRD-PARTY-NOTICES.txt")), "Whoever is given the app isn't given the licences of what it carries");
@@ -130,7 +137,7 @@ public sealed class FormsPackageTests
     /// <summary>An app for a Mac is one a Mac takes whole, by its own word; where its files are, and its program.</summary>
     private async Task<(string Files, string Program)> BundledAsync(string published)
     {
-        string bundle = Assert.Single(Directory.GetFileSystemEntries(published)), contents = Path.Combine(bundle, "Contents"), program = Path.Combine(contents, "MacOS", "App");
+        string bundle = Assert.Single(Directory.GetDirectories(published, "*.app")), contents = Path.Combine(bundle, "Contents"), program = Path.Combine(contents, "MacOS", "App");
         Assert.Equal("Shop Till.app", Path.GetFileName(bundle));
         ChildResult sealedWhole = await ChildProcesses.RunAsync(ChildProcesses.Command("codesign", ["--verify", "--strict", "--deep", bundle]), cancel: TestContext.Current.CancellationToken);
         Assert.True(sealedWhole.Succeeded, sealedWhole.Error);

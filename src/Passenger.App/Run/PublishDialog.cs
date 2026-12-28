@@ -643,7 +643,7 @@ public sealed class PublishDialog : IdeWindow
             frameworkBox.SelectedItem = options.Framework;
             List<string> runtimes = [];
             foreach (string runtime in (answer.Values.GetValueOrDefault(MSBuildNames.RuntimeIdentifiers) ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Concat(PublishProfiles.CommonRuntimes).Concat(options.Runtime is { } own ? [own] : []))
+                .Concat(PublishProfiles.RuntimesOf(project)).Concat(options.Runtime is { } own ? [own] : []))
             {
                 if (!runtimes.Contains(runtime, StringComparer.OrdinalIgnoreCase))
                 {

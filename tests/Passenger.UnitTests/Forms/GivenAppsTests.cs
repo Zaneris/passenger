@@ -99,6 +99,59 @@ public sealed class GivenAppsTests
         Assert.True(File.Exists(Path.Combine(folder, values["CFBundleIconFile"].Value)));
     }
 
+    [Fact]
+    public void An_earlier_app_goes_but_what_it_wrote_or_changed_is_set_aside_each_time_in_a_folder_of_its_own()
+    {
+        const string Own = "Contents/Resources/app/";
+        string published = Path.Combine(folder, "out"), bundle = Path.Combine(published, "Till.app");
+        DateTime now = new(2026, 12, 28, 16, 5, 9);
+        Publish();
+        Put(Own + "orders.db", "entered");
+        Put(Own + "data/of/mine.txt", "mine");
+        // Shipped with the app, and written to since; the seal and the program it is on are nobody's data.
+        Put(Own + "shop.db", "shipped, and sold from");
+        Put("Contents/MacOS/Till", "sealed since");
+        Put("Contents/_CodeSignature/CodeResources", "seal");
+        (IReadOnlyList<string> files, string aside) = EarlierBundle.Clear(bundle, now);
+        Assert.Equal(["data/of/mine.txt", "orders.db", "shop.db"], files.Order(StringComparer.Ordinal));
+        Assert.Equal(("entered", "mine", "shipped, and sold from"), (Read(aside, "orders.db"), Read(aside, "data/of/mine.txt"), Read(aside, "shop.db")));
+        Assert.Equal(published, Path.GetDirectoryName(Path.GetDirectoryName(aside)));
+        Assert.False(Directory.Exists(bundle));
+
+        // Nothing written: nothing set aside, and no folder made.
+        Publish();
+        Assert.Empty(EarlierBundle.Clear(bundle, now).Files);
+        Assert.False(Directory.Exists(bundle));
+        Assert.Single(Directory.GetDirectories(Path.GetDirectoryName(aside)!));
+
+        // One that says nothing of a publish is somebody's, whole; within the same second too, it takes no other's place.
+        Put(Own + "theirs.txt", "theirs");
+        (files, string whole) = EarlierBundle.Clear(bundle, now);
+        Assert.Equal(["Till.app"], files);
+        Assert.NotEqual(aside, whole);
+        Assert.Equal("theirs", Read(whole, "Till.app", Own + "theirs.txt"));
+        Assert.Equal("entered", Read(aside, "orders.db"));
+
+        void Publish()
+        {
+            Put("Contents/Info.plist", "plist");
+            Put("Contents/MacOS/Till", "program");
+            Put(Own + "Passenger.WindowsForms/Layer.dll", "layer");
+            Put(Own + "shop.db", "shipped");
+            Put(Own + "with a space.txt", "text");
+            EarlierBundle.Write(bundle);
+        }
+
+        void Put(string name, string text)
+        {
+            string file = Path.Combine(bundle, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+        }
+
+        static string Read(params string[] at) => File.ReadAllText(Path.Combine(at));
+    }
+
     private AppFacts Facts(string says)
     {
         string path = Path.Combine(folder, "Till.App.dll");
