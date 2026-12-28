@@ -1132,6 +1132,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">実行中のデータベース操作はありません</target>
         <note>Stop Database Operation with none running.</note>
       </trans-unit>
+      <trans-unit id="NoBackgroundWork">
+        <source>No background work that can be stopped is under way</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止できるバックグラウンド作業は実行されていません</target>
+        <note>Stop Background Work with nothing for it to end.</note>
+      </trans-unit>
       <trans-unit id="NoSqlFile">
         <source>Open a SQL file or console first</source>
         <target state="translated" state-qualifier="leveraged-mt">先に SQL ファイルまたはコンソールを開いてください</target>

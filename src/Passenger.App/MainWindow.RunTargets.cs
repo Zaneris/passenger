@@ -82,7 +82,7 @@ public partial class MainWindow
         }
         if (!session.Targets.WasListed(project))
         {
-            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Name));
+            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Name), stoppable: false);
             await ListRunTargetsAsync(project);
         }
         else
@@ -167,7 +167,7 @@ public partial class MainWindow
 
         async Task LookAgainAsync()
         {
-            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Name));
+            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Name), stoppable: false);
             await ListRunTargetsAsync(project);
             if (StillTargeted(project) is { } now)
             {

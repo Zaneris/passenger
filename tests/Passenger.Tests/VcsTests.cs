@@ -1720,8 +1720,9 @@ public sealed partial class VcsTests : IDisposable
         {
             Assert.True(window.Perform(AppActions.UpdateProject), window.Status);
             Ui.PumpUntil(() => File.Exists(fetching), "the update's fetch to reach the remote");
-            Assert.True(window.Actions.Work.Of(AppActions.UpdateProject)?.Stoppable == true, "Update Project's work is not one Stop ends");
-            Assert.True(window.Perform(AppActions.Stop), "Stop was not offered while Update Project waited on the remote");
+            Assert.True(window.Actions.Work.Of(AppActions.UpdateProject)?.Stoppable == true, "Update Project's work can't be stopped");
+            Assert.False(window.Perform(AppActions.Stop), "Stop, which ends programs and builds, was offered for Update Project");
+            Assert.True(window.Perform(AppActions.StopWork), "Stop Background Work was not offered while Update Project waited on the remote");
             Ui.WaitFor(() => window.Actions.Work.Of(AppActions.UpdateProject) is null && !window.Vcs.IsBusy, "the update to end once stopped");
             Assert.Equal("Update stopped", window.Status);
             Assert.Equal(before, TestGit.Run(clone, "rev-parse", "origin/main").Trim());

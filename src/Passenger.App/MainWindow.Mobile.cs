@@ -292,7 +292,7 @@ public partial class MainWindow
             return (false, Refusals.NoMobileEdits);
         }
         begun?.Say(MobileWords.MakingMobileEdits);
-        if ((begun ?? work.Begin(AppActions.MakeMobileEdits, MobileWords.MakingMobileEdits)) is not { } making)
+        if ((begun ?? work.Begin(AppActions.MakeMobileEdits, MobileWords.MakingMobileEdits, stoppable: false)) is not { } making)
         {
             return (false, work.Busy(AppActions.MakeMobileEdits));
         }
@@ -371,7 +371,7 @@ public partial class MainWindow
             return (false, Refusals.NothingTrimmed);
         }
         begun?.Say(MobileWords.KeepingWhole(model.Name));
-        if ((begun ?? work.Begin(AppActions.KeepAssembliesWhole, MobileWords.KeepingWhole(model.Name))) is not { } keeping)
+        if ((begun ?? work.Begin(AppActions.KeepAssembliesWhole, MobileWords.KeepingWhole(model.Name), stoppable: false)) is not { } keeping)
         {
             return (false, work.Busy(AppActions.KeepAssembliesWhole));
         }

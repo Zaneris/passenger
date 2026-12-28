@@ -1062,7 +1062,25 @@ public sealed partial class DatabaseTests
                 Field<TextBox>(dialog, "ExportFile").Text = big;
                 ExportUnsettled(dialog);
                 Ui.AwaitPumped(held, "the second export held");
-                Assert.True(window.Perform(AppActions.Stop), "Stop did not run while the export worked");
+                // Stop is for programs and builds (#3809), an agent's too: an export is ended by the status bar's own, or by leaving, which asks.
+                Working exporting = window.Actions.Work.Of(AppActions.DatabaseExport)!;
+                Assert.True(!window.Perform(AppActions.Stop) && window.Builds.WhyNotStop() is not null, "Stop is offered while nothing but an export is under way");
+                Ui.AwaitPumped(window.Builds.StopAllAsync(), "an agent's stop");
+                Assert.False(exporting.IsStopped, "An agent's stop ended the export");
+                List<string> asked = [];
+                bool agrees = false;
+                window.Confirm = (title, _, _) =>
+                {
+                    asked.Add(title);
+                    return Task.FromResult(agrees);
+                };
+                Assert.Equal(WindowWords.ClosesOnceDatabaseAnswered.English, window.CloseSolution()?.English);
+                agrees = true;
+                Assert.True(asked is [var title] && title == DatabaseWords.WorkUnderWay.Shown && !exporting.IsStopped && window.Folder is not null, $"Closing the solution over an export asked [{string.Join(", ", asked)}]");
+                Button stop = window.FindControl<Button>("StopWorkButton")!;
+                Ui.PumpUntil(() => stop.IsEffectivelyVisible && stop.Bounds.Width > 0, "the status bar's Stop for the export it says is under way");
+                Ui.Click(stop, settle: false);
+                Ui.PumpUntil(() => exporting.IsStopped, "the status bar's Stop to end the export");
                 again.SetResult();
                 Ui.WaitFor(() => told.Contains("Export stopped: big.csv is as it was"), () => string.Join("; ", told));
                 Assert.Equal(written, new FileInfo(big).Length);

@@ -500,6 +500,8 @@ public static class AppActions
     public const string ProfileHere = "app.profile.here";
     public const string Stop = "app.stop";
     public const string StopAll = "app.stopAll";
+    // What the status bar says is under way that is no program and no build, ended by the bar's own Stop: no key of Rider's.
+    public const string StopWork = "app.stopWork";
     public const string Rerun = "app.rerun";
     // The Run window's own Rerun and Stop, of the program it shows (the part whose tab is chosen, else its console's), as its
     // console's buttons run them, beside Rerun and Stop of every run: no keys of Rider's.

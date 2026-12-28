@@ -6,9 +6,19 @@ namespace Passenger.App;
 /// or handed over (a program running, a session open): a <see cref="Working"/> under the id of the action that starts it,
 /// saying its stage. While one works, its action starts nothing more (<see cref="ActionRegistry"/> says what is under way),
 /// a button that runs it shows it busy (<see cref="ActionButtons"/>), and the status bar says its stage beside a spinner.
-/// Stop ends the starts it can. UI thread only.</summary>
+/// Stop ends the starts and builds among them (<see cref="Starts"/>), Stop Background Work any other that can be stopped.
+/// UI thread only.</summary>
 public sealed class ActionWork
 {
+    /// <summary>The actions whose works start a program or build, which Stop ends as it ends programs: no other's, as what an
+    /// import, a push or a migration does is not a program's.</summary>
+    private static readonly HashSet<string> Starts = new(StringComparer.Ordinal)
+    {
+        AppActions.RunProgram, AppActions.Debug, AppActions.Profile, AppActions.AttachToProcess, AppActions.AttachProfiler, AppActions.MemorySnapshot,
+        AppActions.ServiceRun, AppActions.ServiceDebug, AppActions.ServiceAttach, AppActions.ServiceProfile, AppActions.ContainerRestart,
+        AppActions.Build, AppActions.BuildForPreview, AppActions.Publish, AppActions.GodotAddon, AppActions.RunTests, Testing.ContinuousTests.RoundWork,
+    };
+
     private static readonly AsyncLocal<Hearing?> hearing = new();
 
     private readonly List<Working> under = [];
@@ -37,8 +47,12 @@ public sealed class ActionWork
     /// <summary>The work under way that said its stage last, which the status bar shows; null with none under way.</summary>
     public Working? Latest => under.Count > 0 ? under[^1] : null;
 
-    /// <summary>Whether Stop has a start under way to end.</summary>
-    public bool CanStop => under.Any(w => w.Stoppable);
+    /// <summary>Whether Stop has a start or a build under way to end.</summary>
+    public bool CanStop => under.Any(w => w.Stoppable && Starts.Contains(w.Id));
+
+    /// <summary>The work under way that said its stage last of those Stop leaves alone and that can be stopped, which Stop
+    /// Background Work ends; null for none.</summary>
+    public Working? Background => under.FindLast(w => w.Stoppable && !Starts.Contains(w.Id));
 
     /// <summary>Begins an action's work, saying its first stage; null when that action's work is under way already, which
     /// <see cref="Of"/> then gives.</summary>
@@ -106,10 +120,10 @@ public sealed class ActionWork
     /// refused one.</summary>
     public Words Busy(string id) => Busy(Of(id)!);
 
-    /// <summary>Ends every start that Stop can end: each sees its <see cref="Working.Stopping"/> and ends itself.</summary>
+    /// <summary>Ends every start and build under way that can be: each sees its <see cref="Working.Stopping"/> and ends itself.</summary>
     public void Stop()
     {
-        foreach (Working work in under.Where(w => w.Stoppable).ToList())
+        foreach (Working work in under.Where(w => w.Stoppable && Starts.Contains(w.Id)).ToList())
         {
             work.Cancel();
         }
@@ -239,7 +253,7 @@ public sealed class Working : IDisposable
     /// <summary>What it is doing now, as the status bar says it ("Building Hello…").</summary>
     public Words Stage { get; private set; }
 
-    /// <summary>Whether Stop ends it as it starts.</summary>
+    /// <summary>Whether it can be stopped: by Stop as a start or a build, else by Stop Background Work.</summary>
     public bool Stoppable { get; }
 
     /// <summary>Canceled when Stop asks the start to end.</summary>

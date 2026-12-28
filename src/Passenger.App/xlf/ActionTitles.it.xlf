@@ -1302,6 +1302,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Arresta tutto</target>
         <note>The title of the action app.stopAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="StopWork">
+        <source>Stop Background Work</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arresta lavoro in background</target>
+        <note>The title of the action app.stopWork, as the menus, Find Action and its tips show it: it ends what the status bar says is under way that is no program and no build (an import, a push).</note>
+      </trans-unit>
       <trans-unit id="Rerun">
         <source>Rerun</source>
         <target state="translated" state-qualifier="leveraged-mt">Esegui di nuovo</target>

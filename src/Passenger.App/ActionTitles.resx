@@ -1052,6 +1052,10 @@
     <value>Stop All</value>
     <comment>The title of the action app.stopAll, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="StopWork" xml:space="preserve">
+    <value>Stop Background Work</value>
+    <comment>The title of the action app.stopWork, as the menus, Find Action and its tips show it: it ends what the status bar says is under way that is no program and no build (an import, a push).</comment>
+  </data>
   <data name="Rerun" xml:space="preserve">
     <value>Rerun</value>
     <comment>The title of the action app.rerun, as the menus, Find Action and its tips show it.</comment>

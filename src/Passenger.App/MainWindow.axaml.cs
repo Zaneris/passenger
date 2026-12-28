@@ -883,6 +883,17 @@ public partial class MainWindow : IdeWindow
         ShowTrust();
     }
 
+    /// <summary>The status bar's own Stop, there while work is under way that Stop leaves alone (<see
+    /// cref="ActionWork.Background"/>), its tip saying what it ends.</summary>
+    private void ShowStopWork()
+    {
+        Working? background = work.Background;
+        StopWorkButton.IsVisible = background is not null;
+        ActionTips.Set(StopWorkButton, AppActions.StopWork, ActionTitles.StopWork, background?.Stage);
+    }
+
+    private void OnStopWorkClicked(object? sender, RoutedEventArgs e) => Request(AppActions.StopWork);
+
     private void OnDebugStateChanged()
     {
         ShowStop();

@@ -43,6 +43,13 @@ public partial class MainWindow
                 id => actions!.WhyNot(id, DatabaseContext()));
             view.ActionRequested += (_, action) => Request(action, DatabaseContext());
             ActionButtons.ShowMarked(view, actions!);
+            work.Changed += (_, change) =>
+            {
+                if (change.Work.Id is AppActions.DatabaseImport or AppActions.DatabaseExport)
+                {
+                    view.GreyStop();
+                }
+            };
             return view;
         }, Docking.ToolAnchor.RightTop)
         {
@@ -146,7 +153,7 @@ public partial class MainWindow
         Closed += (_, _) => controller.Stop();
         actions!.Add(new IdeAction(AppActions.DatabaseCancel, ActionTitles.DatabaseCancel, ActionGroups.Database, _ => controller.CancelOperation())
         {
-            WhyNot = _ => controller.Busy ? null : Refusals.NoDatabaseOperation,
+            WhyNot = _ => controller.CanCancel ? null : Refusals.NoDatabaseOperation,
         });
         Add(AppActions.DatabaseAdd, ActionTitles.DatabaseAdd, () => EditDatabaseConnectionAsync(null), () => Folder is null ? Refusals.NoFolder : PersonsOwn(), menu: new MenuPlace("Tools/Database", 0, 0));
         Add(AppActions.DatabaseConnectionEdit, ActionTitles.DatabaseConnectionEdit, () => EditDatabaseConnectionAsync(ChosenConnection()),
@@ -1431,16 +1438,49 @@ public partial class MainWindow
         !AgentsOwn && Mcp.AgentCall.Current is null && await new ConfirmDialog(title, question, yes) { Lasting = true }.ShowDialog<bool>(this);
 
     /// <summary>Whether leaving the folder asks first about what it holds of its databases unwritten: a table's changes not
-    /// submitted, a console's transaction open, and a person there to answer.</summary>
-    private bool AsksOfDatabase => !Unseen && !AgentsOwn && database is { } controller && (PendingTables().Count > 0 || controller.OpenTransactions.Count > 0);
+    /// submitted, a console's transaction open, an import, an export or a migration's update under way, and a person there
+    /// to answer.</summary>
+    private bool AsksOfDatabase => !Unseen && !AgentsOwn
+        && (DatabaseWork.Any() || database is { } controller && (PendingTables().Count > 0 || controller.OpenTransactions.Count > 0));
+
+    /// <summary>The import, the export and the migration's update of the database under way, each with the words that name it.</summary>
+    private IEnumerable<(Working Work, Words Named)> DatabaseWork =>
+        from named in ((string Id, string What)[])[(AppActions.DatabaseImport, "import"), (AppActions.DatabaseExport, "export"), (AppActions.UpdateDatabase, "update"),
+            (AppActions.UpdateDatabaseTo, "update")]
+        let under = work.Of(named.Id)
+        where under is not null
+        select (under, DatabaseWords.WorkNamed(named.What));
+
+    /// <summary>Asks, <paramref name="leaving"/> the folder, whether to stop its database's work under way, and waits for its
+    /// end: true to go on, false for Cancel, which is the default.</summary>
+    private async Task<bool> DatabaseWorkAskedAsync(Words leaving)
+    {
+        ProjectSession asked = session;
+        List<(Working Work, Words Named)> under = [.. DatabaseWork];
+        if (under.Count == 0)
+        {
+            return true;
+        }
+        if (!await ConfirmAsync(DatabaseWords.WorkUnderWay, DatabaseWords.WorkWouldStop(work: Plural.Listed([.. under.Select(u => u.Named)]), leaving: leaving), DatabaseWords.StopAndGoOn, null, lasting: true))
+        {
+            return false;
+        }
+        under.ForEach(u => u.Work.Cancel());
+        await Task.WhenAll(under.Select(u => u.Work.Ended));
+        return session == asked;
+    }
 
     private List<DatabaseTableTab> PendingTables() => [.. Editors.TabDocuments.Select(d => d.DatabaseTable).OfType<DatabaseTableTab>().Where(t => !t.Edits.IsEmpty)];
 
     /// <summary>Asks, <paramref name="leaving"/> the folder, whether to submit its tables' changes and commit its consoles'
     /// transactions, or discard and roll them back: true to go on once that is done, false for Cancel or a write refused
-    /// (said where it was refused).</summary>
+    /// (said where it was refused); what is under way is asked about first (<see cref="DatabaseWorkAskedAsync"/>).</summary>
     private async Task<bool> DatabaseAskedAsync(Words leaving)
     {
+        if (!await DatabaseWorkAskedAsync(leaving))
+        {
+            return false;
+        }
         ProjectSession asked = session;
         List<DatabaseTableTab> tables = PendingTables();
         IReadOnlyList<SqlConsole> consoles = database?.OpenTransactions ?? [];

@@ -326,6 +326,22 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>as {folder} opens here</value>
     <comment>When changes would be lost, in the question before another folder opens in the window.</comment>
   </data>
+  <data name="WorkUnderWay" xml:space="preserve">
+    <value>Database Work Under Way</value>
+    <comment>The title of the question before a window, folder or Passenger closes while an import, an export or a migration's update of the database runs.</comment>
+  </data>
+  <data name="WorkNamed" xml:space="preserve">
+    <value>{what, select, import {the import} export {the export} other {the database update}}</value>
+    <comment>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</comment>
+  </data>
+  <data name="WorkWouldStop" xml:space="preserve">
+    <value>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</value>
+    <comment>Asked before the folder is left: {work} lists what is under way (WorkNamed), {leaving} is how it is left (AsWindowCloses and its kin).</comment>
+  </data>
+  <data name="StopAndGoOn" xml:space="preserve">
+    <value>Stop It</value>
+    <comment>The answer that stops the import, export or update under way and leaves the folder.</comment>
+  </data>
   <data name="ShownAsDiagram" xml:space="preserve">
     <value>a database schema's diagram</value>
     <comment>What a schema diagram's tab among the editors is, after its title, to a screen reader.</comment>

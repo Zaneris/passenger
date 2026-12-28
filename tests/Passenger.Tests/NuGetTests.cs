@@ -1473,7 +1473,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         {
             Ui.PumpUntil(() => reached.IsCompleted, "Update All waiting before its first command");
             Assert.False(all.IsEnabled);
-            window.Perform(AppActions.Stop);
+            window.Perform(AppActions.StopWork);
         }
         finally
         {

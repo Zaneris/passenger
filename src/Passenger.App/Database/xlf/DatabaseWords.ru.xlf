@@ -396,6 +396,26 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">при открытии здесь папки {folder}</target>
         <note>When changes would be lost, in the question before another folder opens in the window.</note>
       </trans-unit>
+      <trans-unit id="WorkUnderWay">
+        <source>Database Work Under Way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Идёт работа с базой данных</target>
+        <note>The title of the question before a window, folder or Passenger closes while an import, an export or a migration's update of the database runs.</note>
+      </trans-unit>
+      <trans-unit id="WorkNamed">
+        <source>{what, select, import {the import} export {the export} other {the database update}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, import {импорт} export {экспорт} other {обновление базы данных}}</target>
+        <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="WorkWouldStop">
+        <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ещё выполняется: {work}. Остановится {leaving}. Импорт или экспорт тогда не оставит ничего, а обновление может оставить базу данных между двумя миграциями.</target>
+        <note>Asked before the folder is left: {work} lists what is under way (WorkNamed), {leaving} is how it is left (AsWindowCloses and its kin).</note>
+      </trans-unit>
+      <trans-unit id="StopAndGoOn">
+        <source>Stop It</source>
+        <target state="translated" state-qualifier="leveraged-mt">Остановить</target>
+        <note>The answer that stops the import, export or update under way and leaves the folder.</note>
+      </trans-unit>
       <trans-unit id="ShownAsDiagram">
         <source>a database schema's diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">диаграмма схемы базы данных</target>

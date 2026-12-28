@@ -83,7 +83,7 @@ public partial class MainWindow
         {
             throw new RefusedException(Refusals.NoFolderTo("build"));
         }
-        using Working? work = actions!.Work.Begin(A.ChooseBuildConfiguration, WindowWords.ReadingBuildsAs(Path.GetFileName(workspace.Solution?.Path ?? folder), configuration.Shown(session.BuildChoices.Offered)));
+        using Working? work = actions!.Work.Begin(A.ChooseBuildConfiguration, WindowWords.ReadingBuildsAs(Path.GetFileName(workspace.Solution?.Path ?? folder), configuration.Shown(session.BuildChoices.Offered)), stoppable: false);
         if (await session.BuildChoices.ChooseAsync(folder, workspace, configuration) is { } why)
         {
             work?.Tell(false, why);

@@ -1180,7 +1180,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         {
             return true;
         }
-        if (console.Running || work.Begin(action, commit ? DatabaseWords.Committing : DatabaseWords.RollingBack) is not { } started)
+        if (console.Running || work.Begin(action, commit ? DatabaseWords.Committing : DatabaseWords.RollingBack, stoppable: false) is not { } started)
         {
             return false;
         }
@@ -1451,10 +1451,21 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>The import and the export under way, each a work of its own beside the explorer's reads.</summary>
+    private IEnumerable<Working> Moving => new[] { work.Of(AppActions.DatabaseImport), work.Of(AppActions.DatabaseExport) }.OfType<Working>();
+
+    /// <summary>Whether there is a database operation for Stop Database Operation to end.</summary>
+    public bool CanCancel => Busy || Moving.Any();
+
+    /// <summary>Stop Database Operation: the explorer's read, an import and an export ended.</summary>
     public void CancelOperation()
     {
         UiThread.Check();
         running?.Cancel();
+        foreach (Working moving in Moving.ToList())
+        {
+            moving.Cancel();
+        }
     }
 
     /// <summary>Finds the folder's connections again, in its settings, run environments and running services, opening none.</summary>

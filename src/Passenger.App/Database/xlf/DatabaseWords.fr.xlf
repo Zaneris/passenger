@@ -396,6 +396,26 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">à l’ouverture de {folder} ici</target>
         <note>When changes would be lost, in the question before another folder opens in the window.</note>
       </trans-unit>
+      <trans-unit id="WorkUnderWay">
+        <source>Database Work Under Way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Travail de base de données en cours</target>
+        <note>The title of the question before a window, folder or Passenger closes while an import, an export or a migration's update of the database runs.</note>
+      </trans-unit>
+      <trans-unit id="WorkNamed">
+        <source>{what, select, import {the import} export {the export} other {the database update}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, import {l’importation} export {l’exportation} other {la mise à jour de la base de données}}</target>
+        <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="WorkWouldStop">
+        <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Toujours en cours : {work}. Arrêt {leaving}. Une importation ou une exportation ne laisse alors rien d’elle-même, et une mise à jour peut laisser la base de données entre deux migrations.</target>
+        <note>Asked before the folder is left: {work} lists what is under way (WorkNamed), {leaving} is how it is left (AsWindowCloses and its kin).</note>
+      </trans-unit>
+      <trans-unit id="StopAndGoOn">
+        <source>Stop It</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arrêter</target>
+        <note>The answer that stops the import, export or update under way and leaves the folder.</note>
+      </trans-unit>
       <trans-unit id="ShownAsDiagram">
         <source>a database schema's diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">un diagramme de schéma de base de données</target>

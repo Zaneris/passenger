@@ -298,6 +298,7 @@ public partial class MainWindow
         work.Changed += (_, change) =>
         {
             status.ShowWork(change, work.Latest);
+            ShowStopWork();
             ShowStop();
         };
         work.Told += (_, told) => announcer.Tell(told.Said, told.Succeeded ? Urgency.Polite : Urgency.Assertive);
@@ -749,6 +750,7 @@ public partial class MainWindow
         Add(A.RunWindowStop, ActionTitles.RunWindowStop, ActionGroups.Run, _ => buildRun.StopShown(), _ => buildRun.ShownConsole.WhyNotStop);
         // Every program debugged, where Stop ends the one chosen in the Debug window.
         Add(A.StopAll, ActionTitles.StopAll, ActionGroups.Run, context => IdeErrors.Observe(buildRun.StopAllAsync()), _ => buildRun.WhyNotStop(), ("Run", 0, 14));
+        Add(A.StopWork, ActionTitles.StopWork, ActionGroups.Window, _ => work.Background?.Cancel(), _ => work.Background is null ? Refusals.NoBackgroundWork : null);
         Add(A.EditBreakpoint, ActionTitles.EditBreakpoint, ActionGroups.Debug, c =>
         {
             (string Name, Passenger.Text.TextPosition At)? attribute = Debugging.DebugController.AttributeAtCaret(c);

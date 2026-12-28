@@ -909,6 +909,10 @@ The databases its files name</value>
     <value>No database operation is running</value>
     <comment>Stop Database Operation with none running.</comment>
   </data>
+  <data name="NoBackgroundWork" xml:space="preserve">
+    <value>No background work that can be stopped is under way</value>
+    <comment>Stop Background Work with nothing for it to end.</comment>
+  </data>
   <data name="NoSqlFile" xml:space="preserve">
     <value>Open a SQL file or console first</value>
     <comment>Run Statement with no SQL file shown.</comment>

@@ -216,8 +216,8 @@ public sealed class DatabaseExplorer : DockPanel
         }
     }
 
-    /// <summary>Stop greyed with why while no operation runs, as its action is.</summary>
-    private void GreyStop() => ToolButtons.Grey(stop, whyNot(AppActions.DatabaseCancel), ActionTips.Of(stop));
+    /// <summary>Stop greyed with why while nothing runs for it to end, as its action is: an import and an export too.</summary>
+    public void GreyStop() => ToolButtons.Grey(stop, whyNot(AppActions.DatabaseCancel), ActionTips.Of(stop));
 
     /// <summary>Shows what a sign-in in the browser asks of the person over the tree, with its code to copy, while it waits
     /// for them; null takes it away.</summary>

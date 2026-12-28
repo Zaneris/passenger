@@ -524,7 +524,7 @@ public partial class MainWindow
             return;
         }
         string named = told.Name.Length > 0 ? told.Name : told.Source;
-        if (actions!.Work.Begin(AppActions.RequestsCommandConsole, WindowWords.OpeningCommandConsole(named)) is not { } work)
+        if (actions!.Work.Begin(AppActions.RequestsCommandConsole, WindowWords.OpeningCommandConsole(named), stoppable: false) is not { } work)
         {
             return;
         }

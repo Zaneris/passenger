@@ -1132,6 +1132,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Nenhuma operação de banco de dados está em execução</target>
         <note>Stop Database Operation with none running.</note>
       </trans-unit>
+      <trans-unit id="NoBackgroundWork">
+        <source>No background work that can be stopped is under way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum trabalho em segundo plano que possa ser parado está em andamento</target>
+        <note>Stop Background Work with nothing for it to end.</note>
+      </trans-unit>
       <trans-unit id="NoSqlFile">
         <source>Open a SQL file or console first</source>
         <target state="translated" state-qualifier="leveraged-mt">Abra primeiro um arquivo ou console SQL</target>

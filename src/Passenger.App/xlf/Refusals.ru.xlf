@@ -1132,6 +1132,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Операция с базой данных не выполняется</target>
         <note>Stop Database Operation with none running.</note>
       </trans-unit>
+      <trans-unit id="NoBackgroundWork">
+        <source>No background work that can be stopped is under way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет фоновой работы, которую можно остановить</target>
+        <note>Stop Background Work with nothing for it to end.</note>
+      </trans-unit>
       <trans-unit id="NoSqlFile">
         <source>Open a SQL file or console first</source>
         <target state="translated" state-qualifier="leveraged-mt">Сначала откройте файл SQL или консоль</target>

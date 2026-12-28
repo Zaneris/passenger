@@ -430,7 +430,7 @@ public partial class MainWindow
         {
             return;
         }
-        using Working? work = actions!.Work.Begin(action, MapWords.Reading);
+        using Working? work = actions!.Work.Begin(action, MapWords.Reading, stoppable: false);
         if (work is null)
         {
             Refuse(actions.Work.Busy(action));

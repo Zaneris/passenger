@@ -1132,6 +1132,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Çalışan veritabanı işlemi yok</target>
         <note>Stop Database Operation with none running.</note>
       </trans-unit>
+      <trans-unit id="NoBackgroundWork">
+        <source>No background work that can be stopped is under way</source>
+        <target state="translated" state-qualifier="leveraged-mt">Durdurulabilecek bir arka plan işi yürümüyor</target>
+        <note>Stop Background Work with nothing for it to end.</note>
+      </trans-unit>
       <trans-unit id="NoSqlFile">
         <source>Open a SQL file or console first</source>
         <target state="translated" state-qualifier="leveraged-mt">Önce bir SQL dosyası veya konsolu açın</target>
