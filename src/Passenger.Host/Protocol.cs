@@ -167,7 +167,8 @@ public sealed record EvaluatedProject
     /// static web assets are the files of the wwwroot at its top.</summary>
     public bool IsWeb { get; init; }
 
-    /// <summary>Whether it is a .NET Framework project of the format from before the SDK, whose build is Visual Studio's.</summary>
+    /// <summary>Whether it is a .NET Framework project, or a database project, of the format from before the SDK, whose build
+    /// is Visual Studio's.</summary>
     public bool IsClassic { get; init; }
 
     /// <summary>The packages its packages.config lists, for one of the format from before the SDK (<see cref="IsClassic"/>).</summary>

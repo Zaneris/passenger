@@ -1096,10 +1096,11 @@ public sealed class ExplorerTree
     }
 
     /// <summary>What hovering a project's row says: where its file was looked for, for one not there; why the folder has no
-    /// SDK, or MSBuild could not read it; else, for a Windows-only one, why, and what Passenger still does with it here.</summary>
+    /// SDK, or MSBuild could not read it; why a database project of the older format isn't built; else, for a Windows-only
+    /// one, why, and what Passenger still does with it here.</summary>
     private Words? TipOf(ProjectModel project) => SharedProjects.Is(project.Path) ? SharedTip(project)
         : !project.Exists ? ExplorerWords.NotFoundTip(Words.Verbatim(project.Path))
-        : noSdk ?? (project.Problem is { } failed ? Passenger.App.Run.LaunchWords.PublishDidNotLoad(project.Shown, failed) : project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
+        : noSdk ?? (project.Problem is { } failed ? Passenger.App.Run.LaunchWords.PublishDidNotLoad(project.Shown, failed) : project.DataToolsUnbuilt is { } unbuilt ? unbuilt : project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
             ? ExplorerWords.WindowsOnlyTip(why, Words.Verbatim(project.Name))
             : null);
 

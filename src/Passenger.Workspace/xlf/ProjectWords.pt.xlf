@@ -272,6 +272,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Os testes de {project} precisam de {library}, que só vem com o Visual Studio. Os pacotes {framework} e {adapter} contêm os mesmos tipos e executam os testes</target>
         <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
       </trans-unit>
+      <trans-unit id="DataToolsUnbuilt">
+        <source>{project} is a database project of the format from before the SDK Microsoft.Build.Sql, which only Visual Studio's SQL Server Data Tools builds, on Windows, so Passenger doesn't build it. One that uses that SDK is built on Windows, macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} é um projeto de banco de dados no formato anterior ao SDK Microsoft.Build.Sql, que só o SQL Server Data Tools do Visual Studio compila, no Windows, então o Passenger não o compila. Um que usa esse SDK é compilado no Windows, no macOS e no Linux</target>
+        <note>A row of Problems, an error, what a build says, and what its row in the Explorer says under the pointer, for an old database project (.sqlproj); {project} is its name. SQL Server Data Tools is a part of Visual Studio, Microsoft.Build.Sql the name of an MSBuild SDK.</note>
+      </trans-unit>
       <trans-unit id="WorkflowsUnbuilt">
         <source>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} contém fluxos de trabalho do Workflow 3 (.xoml), que o .NET Framework só compila com o próprio compilador de 2012, junto com todo o código do projeto; por isso, o Passenger não o compila. Fluxos de trabalho do Workflow 4 (.xaml) são compilados</target>

@@ -176,7 +176,7 @@ internal static class Evaluation
             .Distinct(PathNames.Comparer)];
         bool unity = first.GetItems(MSBuildNames.ProjectCapability).Any(c => c.EvaluatedInclude.Equals(UnityArguments.Capability, StringComparison.OrdinalIgnoreCase));
         string? definition = unity ? UnityAssemblyDefinitions.Of(items) : null;
-        bool classic = !UsesSdk(first) && NoSdkFramework(first) is not null;
+        bool classic = !UsesSdk(first) && (NoSdkFramework(first) is not null || DatabaseProjects.Is(path));
         return new EvaluatedProject
         {
             Path = path,

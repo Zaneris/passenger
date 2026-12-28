@@ -11,8 +11,8 @@ using Passenger.Workspace;
 namespace Passenger.Tests;
 
 /// <summary>A database project (.sqlproj) opened by its solution, one naming each of its files and one whose SDK takes its
-/// SQL in by itself (#3819). Microsoft.Build.Sql is stood in for by the lines of its 2.3.0 props and targets that say which
-/// files a project holds, and by a build saying what it is given to say, so neither is proven against the SDK itself.</summary>
+/// SQL in by itself (#3819), and one of the older format. Microsoft.Build.Sql is stood in for by the lines of its 2.3.0 props
+/// and targets that say which files a project holds, and by a build saying lines the SDK's own said.</summary>
 public sealed class DatabaseProjectTests : IDisposable
 {
     private const string Props = """
@@ -23,7 +23,6 @@ public sealed class DatabaseProjectTests : IDisposable
             <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
             <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
             <TargetFramework>netstandard2.1</TargetFramework>
-            <OutputType>Database</OutputType>
           </PropertyGroup>
           <ItemGroup>
             <Build Condition="'$(EnableDefaultSqlItems)' == 'true'" Include="**/*.sql" Exclude="$(DefaultSqlItemExcludes)" />
@@ -46,6 +45,30 @@ public sealed class DatabaseProjectTests : IDisposable
             <Exec Command="cat said.txt" Condition="'$(OS)' != 'Windows_NT'" />
             <Exec Command="type said.txt" Condition="'$(OS)' == 'Windows_NT'" />
           </Target>
+        </Project>
+        """;
+
+    /// <summary>As SQL Server Data Tools wrote one, its build imported from Visual Studio's folder.</summary>
+    private const string Older = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+          <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+          <PropertyGroup>
+            <Name>Older</Name>
+            <DSP>Microsoft.Data.Tools.Schema.Sql.Sql130DatabaseSchemaProvider</DSP>
+            <OutputType>Database</OutputType>
+            <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+          </PropertyGroup>
+          <PropertyGroup>
+            <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">11.0</VisualStudioVersion>
+          </PropertyGroup>
+          <Import Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+          <ItemGroup>
+            <Folder Include="dbo" />
+          </ItemGroup>
+          <ItemGroup>
+            <Build Include="dbo\Order.sql" />
+          </ItemGroup>
         </Project>
         """;
 
@@ -103,10 +126,14 @@ public sealed class DatabaseProjectTests : IDisposable
             TestFolders.Write(folder, $"{name}/Scripts/Before.sql", "PRINT 'before';\n");
             TestFolders.Write(folder, $"{name}/Scripts/After.sql", "PRINT 'after';\n");
             TestFolders.Write(folder, $"{name}/Shop.refactorlog", "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Operations Version=\"1.0\" />\n");
+            string table = Path.Combine(folder, name, "Tables", "Order.sql");
             string procedure = Path.Combine(folder, name, "Stored Procedures", "GetOrder.sql");
-            TestFolders.Write(folder, $"{name}/said.txt", $"{procedure}(2,24,2,24): Build error SQL71501: Procedure: [dbo].[GetOrder] has an unresolved reference to object [dbo].[Order].\n"
-                + $"{procedure}(2,5,2,5): StaticCodeAnalysis warning SR0001: Microsoft.Rules.Data : The shape of the result set is not known.\n");
+            TestFolders.Write(folder, $"{name}/said.txt", $"{table}(2,31): Build error SQL46010: Incorrect syntax near 'KEEY'.\n"
+                + $"{procedure}(3,22): Build warning SQL71502: Procedure: [dbo].[GetOrder] has an unresolved reference to object [dbo].[NoTable].\n"
+                + $"{procedure}(2,12): StaticCodeAnalysis warning SR0001: Microsoft.Rules.Data : The shape of the result set produced by a SELECT * statement will change if the underlying table or view structure changes.\n");
         }
+        TestFolders.Write(folder, "Older/Older.sqlproj", Older);
+        TestFolders.Write(folder, "Older/dbo/Order.sql", "CREATE TABLE [dbo].[Order] ([Id] INT);\n");
         File.WriteAllText(Path.Combine(folder, "Shop.sln"), Solution);
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.Confirm = (_, _, _) => Task.FromResult(true);
@@ -120,7 +147,20 @@ public sealed class DatabaseProjectTests : IDisposable
             Flow.Step($"{name}'s items follow a file made, copied in, renamed, moved and deleted, each one step of Undo", () => Items_follow_its_files(window, name));
             Flow.Step($"{name}'s build says SQL's error and warning in Problems at their place", () => Problems_lists_what_its_build_said(window, name));
         }
+        Flow.Step("one of the older format shows its files and says why nothing here builds it", () => The_older_format_shows_its_files_and_says_why_it_is_not_built(window));
         window.Close();
+    }
+
+    private void The_older_format_shows_its_files_and_says_why_it_is_not_built(MainWindow window)
+    {
+        Words why = ProjectWords.DataToolsUnbuilt("Older");
+        ExplorerNode row = Row(window, "Older/Older.sqlproj");
+        Assert.True(row is { ProjectKind: ProjectKind.Database, Detail: null } && row.Tip?.English == why.English, $"Older is shown as {row.ProjectKind}, '{row.Detail?.English}' beside it, its tip '{row.Tip?.English}'");
+        Assert.Equal(NodeKind.File, Row(window, "Older/dbo/Order.sql").Kind);
+        Problem told = Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Older");
+        Assert.Equal((ProblemSeverity.Error, why.English), (told.Severity, told.Message));
+        BuildOutcome unbuilt = Ui.Await(window.Builds.BuildTestsAsync([At("Older/Older.sqlproj")], TestContext.Current.CancellationToken), "the older project's build", TimeSpan.FromMinutes(2));
+        Assert.Equal([why.English], unbuilt.Problems.Select(p => p.Message));
     }
 
     private void Is_shown_as_a_database_project(MainWindow window, string name)
@@ -189,13 +229,17 @@ public sealed class DatabaseProjectTests : IDisposable
     {
         Ui.ClickRow(window, Row(window, $"{name}/{name}.sqlproj"));
         Ui.Run(window, AppActions.Build);
+        string table = At($"{name}/Tables/Order.sql");
         string procedure = At($"{name}/Stored Procedures/GetOrder.sql");
-        Ui.WaitFor(() => !window.IsBuilding && Said("SQL71501") is not null, () => $"{name}'s build to end and its error to be listed: {window.Status}, "
+        Ui.WaitFor(() => !window.IsBuilding && Said("SQL46010") is not null, () => $"{name}'s build to end and its error to be listed: {window.Status}, "
             + string.Join("; ", window.BottomPanel.Problems.Problems.Select(p => $"{p.Code} {p.Path}")), TimeSpan.FromMinutes(2));
-        Assert.Equal((ProblemSeverity.Error, new TextPosition(1, 23)), (Said("SQL71501")!.Severity, Said("SQL71501")!.Position));
-        Assert.Equal((ProblemSeverity.Warning, new TextPosition(1, 4)), (Said("SR0001")?.Severity, Said("SR0001")?.Position));
+        Assert.Equal((ProblemSeverity.Error, table, new TextPosition(1, 30)), Said("SQL46010"));
+        Assert.Equal((ProblemSeverity.Warning, procedure, new TextPosition(2, 21)), Said("SQL71502"));
+        Assert.Equal((ProblemSeverity.Warning, procedure, new TextPosition(1, 11)), Said("SR0001"));
 
-        Problem? Said(string code) => window.BottomPanel.Problems.Problems.FirstOrDefault(p => p.Code == code && p.Path is { } path && PathNames.Same(path, procedure));
+        // The whole solution is built, so another project's are there too.
+        (ProblemSeverity, string, TextPosition)? Said(string code) => window.BottomPanel.Problems.Problems.Where(p => p.Code == code && p.Path is not null)
+            .Select(p => ((ProblemSeverity, string, TextPosition)?)(p.Severity, PathNames.Canonical(p.Path!), p.Position)).FirstOrDefault(p => PathNames.IsUnder(p!.Value.Item2, At(name)));
     }
 
     private string At(string name) => PathNames.Canonical(Path.Combine(folder, name.Replace('/', Path.DirectorySeparatorChar)));
@@ -216,12 +260,13 @@ public sealed class DatabaseProjectTests : IDisposable
 
     /// <summary>The solution as dotnet sln and Visual Studio write one: a database project by its own type.</summary>
     private static string Solution => "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio Version 17\n"
-        + Listed("Naming", First) + Listed("Taking", Second)
+        + Listed("Naming", First) + Listed("Taking", Second) + Listed("Older", Third)
         + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|Any CPU = Debug|Any CPU\n\t\tRelease|Any CPU = Release|Any CPU\n\tEndGlobalSection\n"
-        + "\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n" + Configured(First) + Configured(Second) + "\tEndGlobalSection\nEndGlobal\n";
+        + "\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n" + Configured(First) + Configured(Second) + Configured(Third) + "\tEndGlobalSection\nEndGlobal\n";
 
     private const string First = "{6B1F2C0E-5D0B-4C55-9C0C-0A8B6E0C1A01}";
     private const string Second = "{6B1F2C0E-5D0B-4C55-9C0C-0A8B6E0C1A02}";
+    private const string Third = "{6B1F2C0E-5D0B-4C55-9C0C-0A8B6E0C1A03}";
 
     private static string Listed(string name, string id) =>
         $"Project(\"{{42EA0DBD-9CF1-443E-919E-BE9C484E4577}}\") = \"{name}\", \"{name}\\{name}.sqlproj\", \"{id}\"\nEndProject\n";

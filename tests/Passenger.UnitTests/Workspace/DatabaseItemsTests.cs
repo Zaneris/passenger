@@ -24,7 +24,7 @@ public class DatabaseItemsTests
         ProjectModel shop = ProjectModel.From(path, new EvaluatedProject
         {
             Path = path,
-            OutputType = "Database",
+            OutputType = "Library",
             TargetFrameworks = ["netstandard2.1"],
             // More scripts than SQL built, which must not make the next one a script.
             Items = [new(MSBuildNames.PreDeploy, $"{Folder}/Scripts/Before.sql"), new(MSBuildNames.PostDeploy, $"{Folder}/Scripts/After.sql"), new(MSBuildNames.Build, $"{Folder}/Tables/B.sql")],

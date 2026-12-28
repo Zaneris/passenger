@@ -235,7 +235,8 @@ public partial class MainWindow
     }
 
     /// <summary>Problems' Toolset rows of the projects built for a .NET Framework older than is supported, for information alone,
-    /// and of those that don't build, their tests of a framework only Visual Studio brings or their workflows of Workflow 3.</summary>
+    /// and of those that don't build, their tests of a framework only Visual Studio brings, their workflows of
+    /// Workflow 3 or their database's of the format only Visual Studio builds.</summary>
     private IEnumerable<Problem> UnsupportedFrameworkProblems()
     {
         foreach (ProjectModel project in Projects)
@@ -244,7 +245,7 @@ public partial class MainWindow
             {
                 yield return Row(ProblemSeverity.Message, said, project);
             }
-            if ((project.TestsOfVisualStudio ?? project.WorkflowsUnbuilt) is { } lacking)
+            if ((project.TestsOfVisualStudio ?? project.WorkflowsUnbuilt ?? project.DataToolsUnbuilt) is { } lacking)
             {
                 yield return Row(ProblemSeverity.Error, lacking, project);
             }

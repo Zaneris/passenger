@@ -41,7 +41,7 @@ public class ProjectKindsTests
         Assert.Equal(ProjectKind.Compose, ProjectKinds.Of(ProjectModel.Unevaluated("/work/docker-compose.dcproj")));
         Assert.Equal(ProjectKind.Shared, ProjectKinds.Of(ProjectModel.Unevaluated("/work/Shop.Shared/Shop.Shared.shproj")));
         const string database = "/work/Shop.Database/Shop.Database.sqlproj";
-        ProjectModel read = ProjectModel.From(database, Plain("Database", ["netstandard2.1"]) with { Path = database });
+        ProjectModel read = ProjectModel.From(database, Plain("Library", ["netstandard2.1"]) with { Path = database });
         Assert.Equal((ProjectKind.Database, ProjectKind.Database), (ProjectKinds.Of(ProjectModel.Unevaluated(database)), ProjectKinds.Of(read)));
         Assert.Empty(read.ShownFrameworks);
     }
