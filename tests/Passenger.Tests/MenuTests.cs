@@ -497,6 +497,7 @@ public sealed class MenuTests : MenuRig
             foreach (bool seeThrough in (bool[])[true, false])
             {
                 Control menu = frame();
+                (menu.HorizontalAlignment, menu.VerticalAlignment) = (Avalonia.Layout.HorizontalAlignment.Left, Avalonia.Layout.VerticalAlignment.Top);
                 Window window = new() { Width = 300, Height = 200, Content = menu, TransparencyLevelHint = [seeThrough ? WindowTransparencyLevel.Transparent : WindowTransparencyLevel.None] };
                 window.Show();
                 Ui.Settle();
@@ -504,6 +505,14 @@ public sealed class MenuTests : MenuRig
                 {
                     Border drawn = menu.GetVisualDescendants().OfType<Border>().First();
                     bool shadowed = Enumerable.Range(0, drawn.BoxShadow.Count).Any(i => drawn.BoxShadow[i].Color.A > 0);
+                    if (seeThrough)
+                    {
+                        // Drawn, not cut off at the menu's bounds, as a control that clips would.
+                        Rect at = Placed(window, drawn);
+                        Color under = Ui.Pixel(window, new Point(at.Center.X, at.Bottom + 4));
+                        Color far = Ui.Pixel(window, new Point(at.Center.X, at.Bottom + 60));
+                        Assert.True(under != far, $"A {menu.GetType().Name}'s shadow is not drawn under its frame at {at}: {under} there, {far} far from it");
+                    }
                     Assert.True(window.ActualTransparencyLevel == (seeThrough ? WindowTransparencyLevel.Transparent : WindowTransparencyLevel.None), $"The window drew {window.ActualTransparencyLevel}");
                     Assert.True(seeThrough ? menu.Margin == room && shadowed : menu.Margin == default && !shadowed,
                         $"A {menu.GetType().Name} in a window {(seeThrough ? "drawn see-through" : "drawn on no see-through ground")} has room {menu.Margin} round its frame and {(shadowed ? "a" : "no")} shadow, "

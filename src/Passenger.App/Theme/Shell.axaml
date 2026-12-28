@@ -154,8 +154,9 @@
     <!-- A menu's frame: its rounded edge and a soft shadow, drawn in room round the frame inside the menu's popup, the
          margin of what the popup holds (the menu, the menu button's list, a submenu's frame), by which the popup places
          the frame where it would open without that room, at the pointer, under a widget or beside an item, on whichever
-         side it has room. -->
+         side it has room. The menu doesn't clip, as a templated control does, or its frame's shadow would end at the frame. -->
     <Style Selector="ContextMenu">
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="Margin" Value="{DynamicResource Passenger.MenuShadowRoom}" />
     </Style>
     <Style Selector="ContextMenu /template/ Border">
@@ -164,6 +165,7 @@
     <!-- A menu flyout framed as a context menu, its items laid out in its width as every other menu's are, so their words
          give way inside it rather than running on past its edge, where no bar scrolls them sideways. -->
     <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="Margin" Value="{DynamicResource Passenger.MenuShadowRoom}" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
