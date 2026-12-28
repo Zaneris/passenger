@@ -642,7 +642,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   from the window (CodeEditor.aboveSlots → RowAbove.Words → Signposts.KeptRow → Kept → OpenDocument, as a walk from the
   window over every field found it). A slot let go lets go of its row, and the editor of them all as it takes other
   decorations (a4e8541eb).
-- `ExplorerFilesTests`' `Add_Existing_Item_takes_files_into_a_project_copied_linked_or_in_place`, step 1, CI 48178885249
+- `ExplorerProjectsTests`' `Add_Existing_Item_takes_files_into_a_project_copied_linked_or_in_place`, step 1, CI 48178885249
   (macOS report shard 2), at c4ad0bf12: "Waited 180 s for Lib to hold Extra.cs copied into Models: Added Extra.cs to
   Lib". **The test**, new in 4cca442f5, looked for the copy by a path made from the temporary folder as the runner
   spells it, /var/folders/…, a link to /private/var, where the evaluation names the file by its real path; `just test`
@@ -1833,7 +1833,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   the IDE**: on .NET 11 the engine held the runtime's tiering worker through evaluations, as .NET 11 names it ".NET
   Tiered JIT" and only the earlier name was known; both are now (a15f372d7, #1999).
 
-- `ExplorerFilesTests`' `Typing_in_a_file_while_its_folders_delete_waits_for_a_design_time_build_goes_to_the_Trash_with_it`,
+- `ExplorerWaitsTests`' `Typing_in_a_file_while_its_folders_delete_waits_for_a_design_time_build_goes_to_the_Trash_with_it`,
   CI 44625900224 (Windows report shard 4): "Lib could not be deleted: Access to the path … is denied". **A bug in the
   IDE**: the folder watcher's look at the file saved just before the move (`File.Exists`, its write time) raced the
   folder's move, and Windows refuses to move a folder while any file under it is open, even for that look (626 of 20,000
