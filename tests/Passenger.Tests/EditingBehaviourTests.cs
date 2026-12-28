@@ -65,6 +65,7 @@ public sealed class EditingBehaviourTests
         Flow.StepApart<EditingBehaviourTests>("cyclic expand word finishes a word begun as the nearest above then steps on and back below and undoes at once", t => t.Cyclic_expand_word_finishes_a_word_begun_as_the_nearest_above_then_steps_on_and_back_below_and_undoes_at_once());
         Flow.StepApart<EditingBehaviourTests>("paste as plain text pastes the clipboard as it is where paste reindents it", t => t.Paste_as_plain_text_pastes_the_clipboard_as_it_is_where_paste_reindents_it());
         Flow.StepApart<EditingBehaviourTests>("statements and elements move by the syntax and unwrap takes a body out each one step of undo", t => t.Statements_and_elements_move_by_the_syntax_and_unwrap_takes_a_body_out_each_one_step_of_undo());
+        Flow.StepApart<EditingBehaviourTests>("a live template's Tab needs no language server", t => t.A_live_templates_tab_needs_no_language_server());
         Flow.StepApart<EditingBehaviourTests>("extend selection in xaml grows through the markup around the caret never a line and shrink takes it back", t => t.Extend_selection_in_xaml_grows_through_the_markup_around_the_caret_never_a_line_and_shrink_takes_it_back());
         Flow.StepApart<EditingBehaviourTests>("a xaml file's elements outline in structure and file structure by what names them and follow its typing", t => t.A_xaml_files_elements_outline_in_structure_and_file_structure_by_what_names_them_and_follow_its_typing());
         Flow.StepApart<EditingBehaviourTests>("split line transpose delete to line ends overwrite and column mode act on their keys", t => t.Split_line_transpose_delete_to_line_ends_overwrite_and_column_mode_act_on_their_keys());
@@ -706,6 +707,31 @@ public sealed class EditingBehaviourTests
                 "Insert turned overwrite on in the editor with the keys alone, where it is the window's");
             Ui.Run(window, Passenger.Editor.EditorActions.ToggleOverwrite);
             Assert.True(window.EditorArea.Groups.All(g => !g.Editor.Overwrite), "Insert again left overwrite on in an editor of the window");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>#3803: a live template's name and Tab become the template in a C# file whose language server isn't there, as Surround
+    /// With and Complete Statement work there, from the file's own syntax.</summary>
+    private void A_live_templates_tab_needs_no_language_server()
+    {
+        string folder = TestFolders.Create("template-");
+        File.WriteAllText(Path.Combine(folder, "Tea.cs"), "class Tea\n{\n    prop\n}\n");
+        Passenger.App.MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile("Tea.cs");
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.Focus();
+            Ui.PlaceAfter(editor, "    prop");
+            Ui.Press(window, "TAB");
+            Ui.Settle();
+            Assert.True(editor.IsInSnippet && editor.Document.Snapshot.ToString().Contains("{ get; set; }", StringComparison.Ordinal),
+                $"prop and Tab with no language server left:\n{editor.Document.Snapshot}");
         }
         finally
         {

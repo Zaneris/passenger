@@ -20,7 +20,8 @@ internal sealed partial class CodeCompletion
     /// may go here, becomes the template. Whether one did.</summary>
     private bool TryExpandTemplate()
     {
-        if (context.Current is null || context.WebCurrent is not null || Editor.Selections.HasMultiple || !Editor.Selections.Primary.IsEmpty)
+        // A C# file's own syntax says what may go here, its language server there or not.
+        if (context.Syntax is null && context.Current is null || context.WebCurrent is not null || Editor.Selections.HasMultiple || !Editor.Selections.Primary.IsEmpty)
         {
             return false;
         }
