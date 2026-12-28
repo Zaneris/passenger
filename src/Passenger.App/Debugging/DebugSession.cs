@@ -1444,16 +1444,20 @@ public sealed class DebugSession
         Unrecorded ??= read.Unrecorded?.Said;
     }
 
-    /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's, an
-    /// app reached through the relay (whose runtime loads the relay where the recorder would load), a Functions app's worker
-    /// (<see cref="FunctionsWorker"/>), one attached to as it ran (whose runtime started without the recorder), one on
-    /// another machine, or one loading a profiler of its own (<see cref="ProfilesItself"/>); null for a program Passenger
-    /// starts here under its .NET debugger, or starts held for it to attach to (<see cref="HeldForDebugger"/>).</summary>
+    /// <summary>Why this session's program can record none of its calls, whatever Settings says: another debugger's, one its
+    /// debugger says so of as it takes hold (.NET Framework's), an app reached through the relay, a Functions app's worker
+    /// (<see cref="FunctionsWorker"/>), one attached to as it ran, one on another machine, or one loading a profiler of its
+    /// own (<see cref="ProfilesItself"/>); null for a program Passenger starts here under its .NET debugger, or starts held
+    /// for it to attach to (<see cref="HeldForDebugger"/>).</summary>
     public Words? Recordable => Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
+        : neverRecorded is not null ? neverRecorded
         : Relayed ? Refusals.RecordsNoDeviceApp
         : FunctionsWorker ? Refusals.RecordsNoFunctionsWorker
         : Attached && !HeldForDebugger || Elsewhere || Place is not null ? Refusals.RecordsStartedHere
         : ProfilesItself ? Refusals.RecordsBesideProfiler : null;
+
+    /// <summary>Why the debugger said, as it took hold of the program, that none of its calls are recorded.</summary>
+    private Words? neverRecorded;
 
     /// <summary>Whether the program's environment loads a .NET profiler of its own, which its runtime loads in the recorder's
     /// place (<see cref="RecorderRegion.ProfilerNamedStarting"/>).</summary>
@@ -2412,7 +2416,7 @@ public sealed class DebugSession
                 break;
             case DapEvents.Process:
                 ProcessEvent started = body.Read<ProcessEvent>();
-                Unrecorded ??= started.Unrecorded?.Said;
+                neverRecorded ??= started.Unrecorded?.Said;
                 if (started.SystemProcessId is int processId)
                 {
                     processLocal = started.IsLocalProcess != false;

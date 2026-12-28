@@ -14,6 +14,7 @@ using Passenger.App.Mcp;
 using Passenger.App.Profiling;
 using Passenger.App.Run;
 using Passenger.App.Testing;
+using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Dap;
@@ -361,6 +362,32 @@ public sealed class NetFrameworkTests
                 Ui.WaitFor(() => Lines(run).Contains("hello Ada"), () => $"the answer on the terminal's screen, which shows:\n{string.Join("\n", Lines(run))}");
                 Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end with it");
             });
+            Flow.Step("its line's calls are offered to step into, a snapshot point takes its values, and its memory is read", () =>
+            {
+                window.Debugger.Breakpoints.Clear();
+                string program = Path.Combine(window.Folder!, "Ask48", "Program.cs");
+                window.Debugger.Breakpoints.ToggleSnapshot(program, LineOf(program, "Trace.WriteLine("));
+                Stopped(window, "Ask48", "Ask48/Program.cs", "int sum = ");
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                editor.Focus();
+                Ui.Run(window, AppActions.SmartStepInto);
+                Ui.WaitFor(() => editor.IsChoosing, () => $"the line's calls to be offered: {Ui.Said(window)}");
+                Ui.Press(window, "Right");
+                Ui.Press(window, "Enter");
+                Ui.WaitFor(() => Row(window, "given") is { Value: "5" }, () => $"the stop in Twice, given what Once returned, where Variables shows {Row(window, "given")?.Value ?? "none"}");
+                Ui.Run(window, AppActions.StepOut);
+                Ui.WaitFor(() => Row(window, "asked")?.MemoryReference is not null, "the text's address, back in Main");
+                VariablesList variables = window.DebugWindow.VariablesList;
+                variables.SelectedItem = Row(window, "asked");
+                Ui.ChooseFromMenu(variables, VariablesList.ViewMemory.English);
+                DebugMemoryView memory = window.DebugWindow.GetVisualDescendants().OfType<DebugMemoryView>().Single();
+                Ui.WaitFor(() => memory.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && string.Concat(t.Inlines?.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text) ?? []).Contains("n.a.m.e.", StringComparison.Ordinal)),
+                    () => $"the text's bytes, where Memory says {memory.GetVisualDescendants().OfType<EmptyState>().Single().Text}");
+                window.Debugger.Breakpoints.Clear();
+                Ui.Run(window, AppActions.Resume);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end");
+                Assert.Single(window.BottomPanel.Debug.Snapshots);
+            });
             foreach (string app in (string[])["Forms48", "Wpf48"])
             {
                 Flow.Step($"{app} stops as its window loads, its window read as this", () => AppStops(window, app, 64));
@@ -395,6 +422,7 @@ public sealed class NetFrameworkTests
                 Ui.WaitFor(() => (listed = Ui.Await(window.AttachableAsync(), "the programs to attach to").FirstOrDefault(p => p.Id == id)) is not null, "the app to be listed for Attach to Process");
                 Assert.NotNull(listed!.FrameworkVersion);
                 Assert.Null(Ui.Await(window.AttachAsync(listed), "the debugger to attach to the app", TimeSpan.FromMinutes(1))?.English);
+                Assert.Equal(DebuggerWords.RecorderNetFramework.Shown, window.BottomPanel.Debug.TimelineEmpty().Shown);
                 Ui.Run(window, AppActions.Pause);
                 Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, () => $"the app attached to, to pause: {window.Debugger.Output()}");
                 Ui.Await(window.Debugger.DetachAsync(), "the debugger to let the app go");
@@ -750,6 +778,8 @@ public sealed class NetFrameworkTests
         Ui.Run(window, AppActions.StepOver);
         Ui.WaitFor(() => Row(window, "loaded")?.Value == $"{bits}", () => $"{app} to run with {bits} bits, where Variables shows {Row(window, "loaded")?.Value ?? "none"}");
         Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Running, $"{app} to go on");
+        Assert.Equal(DebuggerWords.RecorderNetFramework.Shown, window.BottomPanel.Debug.TimelineEmpty().Shown);
         LiveTreeView tree = window.LiveTree;
         Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
         Ui.WaitFor(() => tree.Rows.Any(r => r.Element is { Type: "Button", Name: "Go" }),
@@ -816,13 +846,24 @@ public sealed class NetFrameworkTests
                 {
                     string asked = "name";
                     System.Diagnostics.Trace.WriteLine("traced " + asked);
+                    int sum = Twice(Once(asked.Length));
                     if (args.Length == 0)
                     {
                         return 0;
                     }
                     System.Console.WriteLine(asked + "?");
                     System.Console.WriteLine("hello " + System.Console.ReadLine());
-                    return 3;
+                    return sum - 7;
+                }
+
+                private static int Once(int given)
+                {
+                    return given + 1;
+                }
+
+                private static int Twice(int given)
+                {
+                    return given * 2;
                 }
             }
 

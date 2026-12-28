@@ -406,7 +406,7 @@ public sealed class DebugAdapter
         debugger.OnModuleChanged += module => connection.SendEvent(DapEvents.Module, new ModuleEvent(EventReasons.Changed, module));
         debugger.OnModuleUnloaded += module => connection.SendEvent(DapEvents.Module, new ModuleEvent(EventReasons.Removed, module));
         debugger.OnProcessStarted += (processId, name) => connection.SendEvent(DapEvents.Process, new ProcessEvent(name, processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Launch) { Unrecorded = debugger.RecordsNothing });
-        debugger.OnAttached += processId => connection.SendEvent(DapEvents.Process, new ProcessEvent(string.Create(CultureInfo.InvariantCulture, $"process {processId}"), processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Attach));
+        debugger.OnAttached += processId => connection.SendEvent(DapEvents.Process, new ProcessEvent(string.Create(CultureInfo.InvariantCulture, $"process {processId}"), processId, IsLocalProcess: !Remote, StartMethod: DapCommands.Attach) { Unrecorded = debugger.RecordsNothing });
         debugger.OnOutput += (output, isStdError) => connection.SendEvent(DapEvents.Output, new OutputEvent(output, isStdError ? DapOutputCategories.Stderr : DapOutputCategories.Stdout));
         debugger.OnConsole += message => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console));
         debugger.OnLogged += (message, breakpoint) => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console) { LoggedBy = breakpoint });

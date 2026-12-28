@@ -801,6 +801,7 @@ public partial class ManagedDebugger
             if (OperatingSystem.IsWindows() && await FrameworkDebugging.AttachableAsync(process, _ending.Token) is { } framework)
             {
                 Runtime = framework;
+                _unrecorded = framework.RecordsNoCalls;
                 ICorDebug corDebug = FrameworkDebugging.Debugging(framework, _callbacks);
                 (_corDebug, _process) = (corDebug, TakeProcess(corDebug));
                 Interlocked.CompareExchange(ref _heldTarget, 0, processId);
