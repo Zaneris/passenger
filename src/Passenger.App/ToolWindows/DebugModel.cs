@@ -16,8 +16,18 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
     private bool isChosen;
     private bool hasEnded;
     private bool hasUnseenFailure;
+    private string called = name;
 
-    public string Name { get; } = name;
+    /// <summary>The name it is found by, no other live tab's. One Attach to Process opened takes its process' id into it once
+    /// another program of its name is debugged beside it (<see cref="DebugController.TellApart"/>).</summary>
+    public string Name
+    {
+        get => called;
+        internal set => Set(ref called, value);
+    }
+
+    /// <summary>The program's name Attach to Process attached to it by; null for a program started here, whose tab keeps its name.</summary>
+    internal string? AttachedAs { get; init; }
 
     /// <summary>What its program wrote, and the debugger's words on it.</summary>
     public OutputView Console { get; } = console;

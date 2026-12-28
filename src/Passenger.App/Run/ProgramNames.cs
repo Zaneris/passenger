@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.App.Run;
 
 /// <summary>What a program is called where another of its name may run beside it: by the run or the container it is in too.
@@ -10,4 +12,7 @@ internal static class ProgramNames
 
     /// <summary>A program by the container it runs in ("Shop.Api in shop-api-1").</summary>
     public static string In(string program, string container) => $"{program} in {container}";
+
+    /// <summary>A program by its process where another of its name is debugged beside it ("Shop.Api (4321)").</summary>
+    public static string WithId(string program, int process) => string.Create(CultureInfo.InvariantCulture, $"{program} ({process})");
 }

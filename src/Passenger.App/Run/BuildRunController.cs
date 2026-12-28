@@ -2299,6 +2299,8 @@ public sealed partial class BuildRunController
     /// meanwhile, or a debugged program the debugger cannot let go).</summary>
     public async Task<Words?> EndRunningAsync(RunConfiguration chosen, Working work, string doing)
     {
+        // A process of its name the person attached to is another program, which this start leaves as it is.
+        session.Debug.TellApart(chosen.Name);
         starts.RemoveAll(s => s.Work.HasEnded);
         Working[] under = [.. starts.Where(s => s.Configuration == chosen.Name && s.Work != work).Select(s => s.Work)];
         starts.Add((chosen.Name, work));

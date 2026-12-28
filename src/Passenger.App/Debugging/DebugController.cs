@@ -1219,7 +1219,7 @@ public sealed partial class DebugController : IDisposable
     public async Task<Words?> AttachAsync(int processId, string name, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null, string? group = null,
         LiveApp? app = null, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null, Words? startedElsewhere = null,
         ProgramBuild? builds = null, Working? work = null, OwnCode? own = null, bool kept = false, bool heldForDebugger = false, RecorderRegion? recorder = null,
-        bool functionsWorker = false, DapFirstCall? firstCall = null)
+        bool functionsWorker = false, DapFirstCall? firstCall = null, string? attachedAs = null)
     {
         string? adapterHost = null;
         Words? unattached;
@@ -1255,7 +1255,37 @@ public sealed partial class DebugController : IDisposable
                 profilesItself: heldForDebugger && ProfilesItself(recorder), functionsWorker: functionsWorker, firstCall: hotReloadOn || recorder is not null ? firstCall : null);
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
-            browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds), recorder);
+            browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds, attachedAs: attachedAs), recorder);
+    }
+
+    /// <summary>What Attach to Process calls the program of a process (<paramref name="container"/>'s, by its id there): its name,
+    /// with its id where another process of that name is debugged, whose own tab then says its id too; the tab's own where the
+    /// process is debugged already, whose place the attach takes.</summary>
+    public string NameAttached(string program, int process, string? container)
+    {
+        UiThread.Check();
+        List<DebugTab> met = [.. view.Sessions.Where(t => t.IsLive && (t.Name == program || t.AttachedAs == program))];
+        if (Debugging(process, container) is { } same && met.FirstOrDefault(t => t.AttachedAs is not null && t.Session == same) is { } again)
+        {
+            return again.Name;
+        }
+        TellApart(program);
+        return met.Count == 0 ? program : Run.ProgramNames.WithId(program, process);
+    }
+
+    /// <summary>Names a live tab Attach to Process opened by its process too, where its name is one another program is to be
+    /// debugged by, which then neither takes its place nor lets it go.</summary>
+    public void TellApart(string name)
+    {
+        UiThread.Check();
+        foreach (DebugTab tab in view.Sessions.Where(t => t.IsLive && t.AttachedAs is not null && t.Name == name).ToList())
+        {
+            if (tab.Session is { ProcessStarted: { IsCompletedSuccessfully: true } started })
+            {
+                tab.Name = Run.ProgramNames.WithId(name, started.Result);
+                TabsChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     /// <summary>An attach stopped before the debugger had its program is let go of; one it has stays, as a session of its own.</summary>
@@ -1603,7 +1633,7 @@ public sealed partial class DebugController : IDisposable
         Run.LaunchPlan? plan = null, BuiltEdits? edits = null, UpdateHandlerHook? hook = null, DebugTab? companion = null, Words? attachedWords = null,
         BrowserRefresh? browser = null, Words? unkept = null, (IReadOnlyList<string> Projects, string Program)? inBrowser = null, bool copy = false,
         bool stopLetsGo = false, (Func<System.Diagnostics.ProcessStartInfo> Start, Action<System.Diagnostics.Process> Started)? starts = null,
-        ProgramBuild? builds = null, Words? inputFrom = null)
+        ProgramBuild? builds = null, Words? inputFrom = null, string? attachedAs = null)
     {
         UiThread.Check();
         // A start that opens no session lets go of its update handlers' hook and its pages' refresh with it.
@@ -1621,6 +1651,10 @@ public sealed partial class DebugController : IDisposable
         if (ending)
         {
             return Unopened(Refusals.WorkspaceEnding);
+        }
+        if (tab is null && attachedAs is null)
+        {
+            TellApart(name);
         }
         // A program debugged again takes its last session's place, which is let go first.
         if (tab is null && view.Sessions.FirstOrDefault(t => t.Name == name && t.IsLive) is { } again)
@@ -1640,7 +1674,7 @@ public sealed partial class DebugController : IDisposable
         {
             return Unopened(DebuggingWords.EndedDuringLaunch);
         }
-        tab ??= Place(name);
+        tab ??= Place(name, attachedAs: attachedAs);
         tab.Companion = companion;
         tab.Group = group ?? tab.Group;
         tab.Copy = copy;
@@ -2150,7 +2184,7 @@ public sealed partial class DebugController : IDisposable
     /// <summary>The tab a new session takes: with no other program debugged, the place of every tab there is (each has
     /// ended), its console the window's first; else the ended tab of its own program, in its place; else a new one at the
     /// end. A tab taken lets its console go, but the console the new one keeps.</summary>
-    private DebugTab Place(string name, bool replace = true)
+    private DebugTab Place(string name, bool replace = true, string? attachedAs = null)
     {
         List<DebugTab> tabs = [.. view.Sessions];
         bool alone = !tabs.Any(t => t.IsLive);
@@ -2170,7 +2204,7 @@ public sealed partial class DebugController : IDisposable
         }
         console.Input = null;
         console.Clear();
-        DebugTab tab = new(name, console);
+        DebugTab tab = new(name, console) { AttachedAs = attachedAs };
         view.Sessions.Insert(Math.Min(at, view.Sessions.Count), tab);
         placed.Add(tab);
         TabsChanged?.Invoke(this, EventArgs.Empty);

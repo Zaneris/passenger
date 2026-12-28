@@ -79,6 +79,9 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             ResetWindow(looping);
             Flow.Step("a failed start ends the output it followed and a place that stopped is said as the program's end",
                 () => A_failed_start_ends_the_output_it_followed_and_a_place_that_stopped_is_said_as_the_programs_end(looping));
+            ResetWindow(looping);
+            Flow.Step("two processes of one program attached to are debugged side by side their tabs told apart",
+                () => Two_processes_of_one_program_attached_to_are_debugged_side_by_side_their_tabs_told_apart(looping));
         }
         finally
         {
@@ -895,6 +898,43 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             {
                 ChildProcesses.Kill(looping);
                 looping.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Two processes of one program attached to, one after the other: each keeps its session and a tab of its own,
+    /// told apart by its process id; one attached to again keeps its one tab, the other's left as it is.</summary>
+    private static void Two_processes_of_one_program_attached_to_are_debugged_side_by_side_their_tabs_told_apart(MainWindow window)
+    {
+        List<Process> programs = [];
+        try
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                ProcessStartInfo start = ChildProcesses.DotnetCommand([Debugging.Helpers.Debuggees.Program("LoopingConsoleApp"), "sleep"]);
+                start.RedirectStandardOutput = true;
+                programs.Add(ChildProcesses.Start(start));
+            }
+            foreach (Process program in (Process[])[.. programs, programs[0]])
+            {
+                DotnetProcess? listed = null;
+                Ui.WaitFor(() => (listed = Ui.Await(window.AttachableAsync(inContainers: false), "the programs to attach to").FirstOrDefault(p => p.Id == program.Id)) is not null,
+                    $"process {program.Id} to be listed for Attach to Process");
+                Assert.Null(Ui.Await(window.AttachAsync(listed!), "the debugger to attach"));
+            }
+            DebugSession?[] sessions = [.. programs.Select(p => window.Debugger.SessionOfProcess(p.Id))];
+            Assert.True(sessions.All(s => s is { State: DebugState.Running }) && sessions[0] != sessions[1],
+                $"Of two processes of one program attached to, the debugger holds {string.Join(" and ", sessions.Select(s => s?.State.ToString() ?? "none"))}, where it holds both");
+            List<string> names = [.. Tabs(window).Select(t => t.Name)];
+            Assert.True(names.Count == 2 && programs.All(p => names.Count(n => n.Contains(p.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)) == 1),
+                $"The tabs of processes {programs[0].Id} and {programs[1].Id} are named {string.Join(" and ", names)}, where each names its own process");
+        }
+        finally
+        {
+            foreach (Process program in programs)
+            {
+                ChildProcesses.Kill(program);
+                program.Dispose();
             }
         }
     }

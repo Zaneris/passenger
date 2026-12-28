@@ -97,7 +97,7 @@ public partial class MainWindow
     }
 
     /// <summary>Attaches the debugger to a .NET program, its session named <paramref name="named"/> (else for the program),
-    /// the Debug window open on its frames, beside any other program debugged: null once open, else why not, as the status
+    /// the Debug window open on its frames, beside any other program debugged, another process of its name among them: null once open, else why not, as the status
     /// bar says. Its last session, still attached (Reattach), is let go of first. A container's program is attached to inside
     /// its container, Passenger's tools copied in first where they are not; a program of another processor by the debugger's
     /// host for it, downloaded first where this build has none (<see cref="DebugController.HostAsync"/>). One is under way at a time, one given up let end first.</summary>
@@ -155,7 +155,10 @@ public partial class MainWindow
         attachedTo.Add(target);
         ShowToolWindow(ToolWindowIds.Debug);
         Bottom.Debug.ShowTab(console: false);
-        Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held, own: own, kept: kept);
+        string program = name;
+        name = session.Debug.NameAttached(program, target.Id, target.Container);
+        Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held, own: own, kept: kept,
+            attachedAs: program);
         attachSession = session.Debug.SessionNamed(name);
         if (refused is not null && target.Note is { } note && place is not null)
         {
