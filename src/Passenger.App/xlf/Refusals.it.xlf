@@ -2992,6 +2992,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Non è stato eseguito nulla: la console è in {held} e il suo elenco indicava altro. Ora indica {held}</target>
         <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
       </trans-unit>
+      <trans-unit id="ConnectionMoved">
+        <source>Nothing ran: {connection} changed since this was asked. Check it, then run again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Non è stato eseguito nulla: {connection} è cambiata da quando è stato chiesto. Controlla la connessione ed esegui di nuovo</target>
+        <note>A query console's run stopped because its connection opens another database, or is marked otherwise, than as the run was asked, its question answered meanwhile; {connection} is the connection's name.</note>
+      </trans-unit>
       <trans-unit id="DatabaseShownOtherwise">
         <source>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</source>
         <target state="translated" state-qualifier="leveraged-mt">Non è stato eseguito nulla: la console lavora nel database {held} e il suo elenco ne indicava un altro. Ora indica {held}</target>

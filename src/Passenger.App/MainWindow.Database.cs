@@ -80,6 +80,7 @@ public partial class MainWindow
             definitions.Remove(document);
         };
         controller.Changed += (_, _) => checks.SchemaChanged();
+        Editors.ConnectionOf = document => ConsoleNames(controller, document);
         Editors.MarkOf = document => document.DatabaseTab is { } table ? controller.Find(table.Connection)?.Mark ?? DatabaseMark.None
             : SqlConsole.Speaks(document.Language) && controller.ConsoleOf(document.Path) is { Connection: { } id } ? controller.Find(id)?.Mark ?? DatabaseMark.None
             : DatabaseMark.None;
@@ -137,10 +138,10 @@ public partial class MainWindow
             foreach (Editors.EditorGroup group in Editors.Groups)
             {
                 group.Console?.Refresh();
-                if (group.Active is { } sql && SqlConsole.Speaks(sql.Language) && controller.ConsoleOf(sql.Path) is not null)
-                {
-                    sql.TitleChanged();
-                }
+            }
+            foreach (OpenDocument sql in Editors.TabDocuments.Where(d => SqlConsole.Speaks(d.Language) && controller.ConsoleOf(d.Path) is not null).ToList())
+            {
+                sql.TitleChanged();
             }
         };
         shown.PropertyChanged += (_, change) =>
@@ -419,6 +420,12 @@ public partial class MainWindow
 
         Words? PersonsOwn() => AgentsOwn || Mcp.AgentCall.Current is not null ? Refusals.AsksThePerson : null;
     }
+
+    /// <summary>What a console DB Deck made says of its connection beside its file's name: what tells that apart from another of
+    /// its name, or its name where the file is called otherwise, as one renamed since; null where the file's name says it.</summary>
+    private static Words? ConsoleNames(DatabaseController controller, OpenDocument document) =>
+        SqlConsole.Speaks(document.Language) && controller.IsOwnConsole(document.Path) && controller.ConsoleOf(document.Path)?.Connection is { } id && controller.Find(id) is { } source
+            ? source.Apart ?? (SqlConsole.IsNamedFor(document.Path, source) ? null : source.Named) : null;
 
     /// <summary>The action of a table's data whose keys (<see cref="AppActions.KeysIn"/>) a key the keymap read as
     /// <paramref name="action"/> presses, or null.</summary>
@@ -978,7 +985,7 @@ public partial class MainWindow
         }
         string key = DatabaseController.DiagramKey(source, within, shape.Schema);
         SchemaDiagramTab tab = new(source, within, shape, read, table => IdeErrors.Observe(OpenTableAsync(source, within, new DatabaseTable(shape.Schema, table.Name))),
-            () => controller.DiagramPlaces(key), places => controller.KeepDiagramPlaces(key, places), action => Request(action));
+            () => controller.DiagramPlaces(source, within, shape.Schema), places => controller.KeepDiagramPlaces(key, places), action => Request(action));
         Editors.Activate(tab.Document);
     }
 
@@ -998,8 +1005,8 @@ public partial class MainWindow
         {
             return;
         }
-        string from = schema.Length > 0 && schema != within ? $"{within}.{schema} of {source.Name}" : $"{within} of {source.Name}";
-        string to = answer.Schema.Length > 0 && answer.Schema != answer.Database ? $"{answer.Database}.{answer.Schema} of {answer.Target.Name}" : $"{answer.Database} of {answer.Target.Name}";
+        string from = $"{(schema.Length > 0 && schema != within ? $"{within}.{schema}" : within)} of {source.Named.English}";
+        string to = $"{(answer.Schema.Length > 0 && answer.Schema != answer.Database ? $"{answer.Database}.{answer.Schema}" : answer.Database)} of {answer.Target.Named.English}";
         await IntoConsoleAsync(answer.Target, answer.Database, SchemaCompare.Script(source.Kind, differences, from, to));
     }
 
@@ -1074,6 +1081,14 @@ public partial class MainWindow
             // What a person reads there decides whether a statement can be taken back: nothing runs while it is not so.
             otherwise.Refresh();
             Words why = Refusals.CommitShownOtherwise(console.Manual ? DatabaseWords.ManualCommit : DatabaseWords.AutoCommit);
+            console.Ran(console.Results, why);
+            Refuse(why);
+            return;
+        }
+        if (Editors.Groups.Select(g => g.Console).OfType<SqlConsoleView>().FirstOrDefault(v => v.Console == console && !v.SaysConnection) is { } another)
+        {
+            another.Refresh();
+            Words why = Refusals.ConnectionMoved(source.Named);
             console.Ran(console.Results, why);
             Refuse(why);
             return;
@@ -1175,10 +1190,9 @@ public partial class MainWindow
     private async Task<IReadOnlyDictionary<string, string>?> ValuesAsync(SqlConsole console, IReadOnlyList<string> runs, DatabaseKind kind) =>
         SqlParameters.Asked(SqlParameters.Of(runs, kind)) is { Count: > 0 } asked ? await AskParametersAsync(console, asked, runs.Count) : new Dictionary<string, string>();
 
-    /// <summary>Why a file may not run against a connection: MongoDB's shell runs on MongoDB alone, Redis's commands on Redis
-    /// alone, and SQL on every other.</summary>
+    /// <summary>Why a file may not run against a connection (<see cref="SqlConsole.RunsOn"/>).</summary>
     private static Words? WhyNotConsoleOf(string path, DatabaseSource source) =>
-        Languages.Language.ForPath(path) == SqlConsole.LanguageOf(source.Kind) ? null
+        SqlConsole.RunsOn(path, source.Kind) ? null
             : Refusals.ConsoleOfAnother(Languages.Language.ForPath(path).Name, source.Engine.Title);
 
     /// <summary>The SQL file shown as a console and its connection, asking which connection where it has none yet, with the
@@ -1198,10 +1212,18 @@ public partial class MainWindow
                 Refuse(Refusals.NoDatabaseConnection);
                 return null;
             }
-            // Each choice is told apart by where its connection was found, and found again by its place, never its words.
-            Words[] labels = [.. DatabaseController.NamesApart(sources).Select((name, at) => DatabaseWords.ConnectionChoice(name, sources[at].Engine.Title))];
+            Words[] labels = [.. sources.Select(s => s.Choice)];
             Words? name = await new ChoiceDialog(DatabaseWords.RunStatement, DatabaseWords.WhichConnectionAsked(file.Name), labels, null).ShowDialog<Words?>(this);
-            if (name is null || Array.IndexOf(labels, name) is not (>= 0 and int at) || controller.Bind(file.Path, sources[at]) is not { } picked)
+            if (name is null || Array.IndexOf(labels, name) is not (>= 0 and int at))
+            {
+                return null;
+            }
+            if (controller.Find(sources[at].Id) is not { } chosen || !chosen.GoesAs(sources[at]))
+            {
+                Refuse(Refusals.ConnectionMoved(sources[at].Named));
+                return null;
+            }
+            if (controller.Bind(file.Path, chosen) is not { } picked)
             {
                 return null;
             }
@@ -1279,7 +1301,7 @@ public partial class MainWindow
             : table.Exported() is null ? Refusals.DatabaseBusy : null,
         { Node: { } node } => !node.Source.Engine.SpeaksSql ? Refusals.NotSql(node.Source.Engine.Title)
             : WhyNotOpened(node.Source) ?? (database?.Busy == true ? Refusals.DatabaseBusy : null),
-        { Console.Console.Connection: { } id } => database?.Find(id) is { } source ? WhyNotOpened(source) : Refusals.NoDatabaseConnection,
+        { Console.Console.RanOn: { } ranOn } => database?.Find(ranOn.Id) is { } source ? WhyNotOpened(source) : Refusals.NoDatabaseConnection,
         _ => null,
     };
 
@@ -1305,7 +1327,7 @@ public partial class MainWindow
             {
                 Sql = sql,
                 Parameters = parameters,
-                Said = DatabaseWords.ExportsTable(table.ToString(), within.Name),
+                Said = DatabaseWords.ExportsTable(table.ToString(), within.Named),
             };
             stem = table.Name;
         }
@@ -1314,10 +1336,9 @@ public partial class MainWindow
             source = shown.Exported();
             stem = shown.Table.Name;
         }
-        else if (from.Console is { ChosenResult: { } result, Console: { Connection: { } id } console } && controller.Find(id) is { } connection)
+        else if (from.Console is { ChosenResult: { } result, Console: { RanOn: { } ranOn } console })
         {
-            // Run again, it is read where it was, whatever the console has chosen since.
-            source = Exported(console, DatabaseController.Within(console.RanWithin, connection), result.Result, result.Rows, result.Title);
+            source = Exported(console, ranOn, result.Result, result.Rows, result.Title);
             stem = source.Into.Table == "result" ? "result" : string.Concat(source.Into.Table.Where(c => c is not ('"' or '`' or '[' or ']')));
         }
         if (source is null)
@@ -1331,10 +1352,11 @@ public partial class MainWindow
         lastExport = choice;
         await controller.ExportAsync(source, choice, fill => ExportAsync(DatabaseWords.ExportCommand, choice.Path, RowExport.Encoding, fill));
 
-        // A result read whole is written as held; one cut short is run again where its statement only reads.
+        // A result read whole is written as held; one cut short is run again where its statement only reads and its connection opens what it did.
         ExportSource Exported(SqlConsole console, DatabaseSource connection, SqlResult run, DatabaseRows rows, Words title)
         {
-            bool again = rows.More && SqlText.EffectOf(run.Statement, connection.Kind) == SqlEffect.Reads;
+            bool again = rows.More && SqlText.EffectOf(run.Statement, connection.Kind) == SqlEffect.Reads
+                && controller.Find(connection.Id) is { } now && DatabaseController.Within(connection.Chosen, now).GoesAs(connection);
             bool asks = SqlParameters.Of([run.Statement], connection.Kind)[0].Count > 0;
             Words said = !rows.More ? DatabaseWords.ExportsResult(rows.RowCount, title)
                 : again ? DatabaseWords.ExportsRunAgain(connection.Named, Containers.ContainerSecrets.InSaid(Shortened(run.Statement)))

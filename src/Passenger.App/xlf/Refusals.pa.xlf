@@ -2992,6 +2992,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਚਲਾਇਆ ਗਿਆ: ਕੰਸੋਲ {held} ਵਿੱਚ ਹੈ ਅਤੇ ਇਸ ਦੀ ਸੂਚੀ ਕੁਝ ਹੋਰ ਦਿਖਾ ਰਹੀ ਸੀ। ਹੁਣ ਇਹ {held} ਦਿਖਾਉਂਦੀ ਹੈ</target>
         <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
       </trans-unit>
+      <trans-unit id="ConnectionMoved">
+        <source>Nothing ran: {connection} changed since this was asked. Check it, then run again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਚਲਾਇਆ ਗਿਆ: ਪੁੱਛੇ ਜਾਣ ਤੋਂ ਬਾਅਦ {connection} ਬਦਲ ਗਿਆ। ਕਨੈਕਸ਼ਨ ਵੇਖੋ, ਫਿਰ ਦੁਬਾਰਾ ਚਲਾਓ</target>
+        <note>A query console's run stopped because its connection opens another database, or is marked otherwise, than as the run was asked, its question answered meanwhile; {connection} is the connection's name.</note>
+      </trans-unit>
       <trans-unit id="DatabaseShownOtherwise">
         <source>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਚਲਾਇਆ ਗਿਆ: ਕੰਸੋਲ ਡਾਟਾਬੇਸ {held} ਵਿੱਚ ਚੱਲਦਾ ਹੈ ਅਤੇ ਇਸ ਦੀ ਸੂਚੀ ਕੁਝ ਹੋਰ ਦਿਖਾ ਰਹੀ ਸੀ। ਹੁਣ ਇਹ {held} ਦਿਖਾਉਂਦੀ ਹੈ</target>

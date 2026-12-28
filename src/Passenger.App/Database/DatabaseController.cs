@@ -86,20 +86,26 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
 
     public event EventHandler? Changed;
 
-    /// <summary>Every connection: those made by hand, then those found.</summary>
-    public IReadOnlyList<DatabaseSource> Sources => [.. made, .. found];
+    /// <summary>Every connection: those made by hand, then those found, each told apart from the others of its name.</summary>
+    public IReadOnlyList<DatabaseSource> Sources
+    {
+        get
+        {
+            DatabaseSource[] listed = [.. made, .. found];
+            if (told.Listed.Length != listed.Length || told.Listed.Zip(listed).Any(both => !ReferenceEquals(both.First, both.Second)))
+            {
+                told = (listed, ConnectionNames.ToldApart(listed));
+            }
+            return told.Apart;
+        }
+    }
+
+    /// <summary>The connections as last listed, and each told apart (<see cref="Sources"/>).</summary>
+    private (DatabaseSource[] Listed, IReadOnlyList<DatabaseSource> Apart) told = ([], []);
 
     public Words Said { get; private set; } = DatabaseWords.RefreshToFind;
     public bool Busy => running is not null;
     public bool Discovered { get; private set; }
-
-    /// <summary>Each connection's name told apart from the others': its own where none of them shares it, else with where it
-    /// was found (or made by hand), else numbered in turn, so a choice of one by its name finds it alone.</summary>
-    public static IReadOnlyList<Words> NamesApart(IReadOnlyList<DatabaseSource> sources)
-    {
-        Words[] names = [.. sources.Select(s => sources.Count(o => o.Name == s.Name) > 1 ? DatabaseWords.NameFoundWhere(s.Named, s.FoundWhere ?? DatabaseWords.MadeByHand) : s.Named)];
-        return [.. names.Select((name, at) => names.Count(n => n == name) > 1 ? DatabaseWords.NameNumbered(name, names.Take(at + 1).Count(n => n == name)) : name)];
-    }
 
     /// <summary>Whether a connection has been opened this session, its explorer read.</summary>
     public bool IsConnected(DatabaseSource source) => connected.Contains(source.Id);
@@ -492,7 +498,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 catch (Exception failed) when (failed is DbException or IOException or InvalidOperationException or OperationCanceledException or TimeoutException
                     or System.Net.Sockets.SocketException)
                 {
-                    IdeErrors.Write($"Database: {source.Name}'s tables were not read for completion: {ContainerSecrets.InSaid(RefusedException.Of(failed).English, known: [source.ConnectionString])}");
+                    IdeErrors.Write($"Database: {source.Named.English}'s tables were not read for completion: {ContainerSecrets.InSaid(RefusedException.Of(failed).English, known: [source.ConnectionString])}");
                     return null;
                 }
             });
@@ -570,7 +576,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         catch (Exception failed) when (failed is DbException or IOException or InvalidOperationException or OperationCanceledException or TimeoutException
             or System.Net.Sockets.SocketException)
         {
-            IdeErrors.Write($"Database: {source.Name}'s databases were not read for a console: {ContainerSecrets.InSaid(RefusedException.Of(failed).English, known: [source.ConnectionString])}");
+            IdeErrors.Write($"Database: {source.Named.English}'s databases were not read for a console: {ContainerSecrets.InSaid(RefusedException.Of(failed).English, known: [source.ConnectionString])}");
             return null;
         }
     }
@@ -613,9 +619,11 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             return;
         }
         ILookup<string, DatabaseSource> byKey = found.ToLookup(s => s.HistoryKey);
+        ILookup<string, DatabaseSource> before = found.ToLookup(s => s.SharedKey);
         foreach (ConsoleUse use in State.RecentConsoles)
         {
-            if (byKey[use.Connection].FirstOrDefault() is not { } source || Path.GetExtension(use.File) != SqlConsole.ExtensionOf(source.Kind))
+            // One whose key several have now asks which as it runs, never taking the first of them.
+            if ((byKey.Contains(use.Connection) ? byKey : before)[use.Connection].ToArray() is not [var source] || Path.GetExtension(use.File) != SqlConsole.ExtensionOf(source.Kind))
             {
                 continue;
             }
@@ -623,12 +631,26 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         }
     }
 
+    /// <summary>Whether a console's file is another connection's than <paramref name="source"/>: one listed, or the one it was
+    /// last used on, listed or while the folder's are still to be found.</summary>
+    private bool IsAnothers(string path, DatabaseSource source)
+    {
+        if (ConsoleOf(path)?.Connection is { } id && (id == source.Id || Find(id) is not null))
+        {
+            return id != source.Id;
+        }
+        return State.RecentConsoles.FirstOrDefault(c => PathNames.Same(c.File, Path.GetFileName(path))) is { Connection: var key }
+            && key != source.HistoryKey && key != source.SharedKey && (!Discovered || Sources.Any(s => s.HistoryKey == key || s.SharedKey == key));
+    }
+
+    /// <summary>Whether a file lies where the folder's consoles are made, named for their connections.</summary>
+    public bool IsOwnConsole(string path) => ConsoleFolder is { } folder && PathNames.Same(Path.GetDirectoryName(path) ?? string.Empty, folder);
+
     /// <summary>Remembers a console when its tab comes to the front, leaving the person's own scripts out of Open Query Console.</summary>
     public void UsedConsole(string path)
     {
         UiThread.Check();
-        if (ConsoleFolder is not { } folder || ConsoleOf(path)?.Connection is not { } id || Find(id) is not { } source
-            || !PathNames.Same(Path.GetDirectoryName(path) ?? string.Empty, folder))
+        if (ConsoleFolder is not { } folder || ConsoleOf(path)?.Connection is not { } id || Find(id) is not { } source || !IsOwnConsole(path))
         {
             return;
         }
@@ -643,8 +665,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// kept before Passenger remembered the order.</summary>
     private string? LastConsoleOf(DatabaseSource source, string folder)
     {
-        string key = source.HistoryKey;
-        return State.RecentConsoles.Where(c => c.Connection == key).Select(c => Path.Combine(folder, c.File))
+        return State.RecentConsoles.Where(c => c.Connection == source.HistoryKey || c.Connection == source.SharedKey).Select(c => Path.Combine(folder, c.File))
             .FirstOrDefault(p => ConsoleOf(p)?.Connection == source.Id)
             ?? consoles.Values.FirstOrDefault(c => c.Connection == source.Id && PathNames.Same(Path.GetDirectoryName(c.Path) ?? string.Empty, folder))?.Path;
     }
@@ -661,7 +682,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         string extension = SqlConsole.ExtensionOf(source.Kind);
         string stem = FileNames.Safe(source.Name);
         string named = Path.Combine(folder, stem + extension);
-        if (ConsoleOf(named)?.Connection is { } other && other != source.Id && Find(other) is not null)
+        if (IsAnothers(named, source))
         {
             stem += "-" + FileNames.Hash(source.HistoryKey, 8);
             named = Path.Combine(folder, stem + extension);
@@ -729,7 +750,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     }
 
     /// <summary>What ran on a connection, newest first, as kept for the folder.</summary>
-    public IReadOnlyList<SqlRan> HistoryOf(DatabaseSource source) => State.History.GetValueOrDefault(source.HistoryKey) ?? [];
+    public IReadOnlyList<SqlRan> HistoryOf(DatabaseSource source) => DatabaseState.KeptOf(State.History, source) ?? [];
 
     /// <summary>The values a console's parameters were last given, by name.</summary>
     public IReadOnlyDictionary<string, string> ParametersOf(SqlConsole console) => State.Parameters.GetValueOrDefault(console.Path) ?? [];
@@ -752,7 +773,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         {
             return;
         }
-        List<SqlRan> history = [.. State.History.GetValueOrDefault(source.HistoryKey) ?? []];
+        List<SqlRan> history = [.. HistoryOf(source)];
         foreach (SqlResult result in results)
         {
             string statement = TextCuts.To(result.Statement, DatabaseState.LongestRun);
@@ -770,6 +791,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     public async Task<bool> RunAsync(SqlConsole console, DatabaseSource source, IReadOnlyList<string> runs, IReadOnlyDictionary<string, string>? values = null)
     {
         UiThread.Check();
+        DatabaseSource opening = source;
         source = Within(console, source);
         if (console.Manual && runs is [string alone] && SqlText.TransactionOf(alone, source.Kind) is { } transaction)
         {
@@ -838,7 +860,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                     ran = [.. results];
                 }
                 Remember(source, ran);
-                console.RanWithin = moved ?? source.Chosen;
+                console.RanOn = moved is null ? source : Within(moved, opening);
                 string? stands = moved == Find(source.Id)?.Database ? null : moved;
                 if (moved is not null && source.Engine.PicksDatabase && console.Database != stands)
                 {
@@ -878,7 +900,19 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     private async Task<bool> InConsoleAsync(SqlConsole console, DatabaseSource source, string id, Words stage, string failed, Func<Exception, bool> fails,
         Func<CancellationToken, Task<(bool Succeeded, Words Said)>> run, Action<Words> ended)
     {
-        if (console.Running || work.Begin(id, stage) is not { } started)
+        if (console.Running)
+        {
+            return false;
+        }
+        if (console.Connection != source.Id || Find(source.Id) is not { } now || !Within(console, now).OpensAs(source))
+        {
+            // What the person agreed to was said of the connection as it was.
+            Words moved = Refusals.ConnectionMoved(source.Named);
+            console.Ran(console.Results, moved);
+            refuse(moved);
+            return true;
+        }
+        if (work.Begin(id, stage) is not { } started)
         {
             return false;
         }
@@ -1073,21 +1107,42 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             Consoles = consoles.Values.Where(c => c.Connection is { } id && made.Any(m => m.Id == id)).ToDictionary(c => c.Path, c => c.Connection!.Value),
             ManualCommit = [.. consoles.Values.Where(c => c.Manual).Select(c => c.Path)],
             ConsoleDatabases = consoles.Values.Where(c => c.Database is { Length: > 0 }).ToDictionary(c => c.Path, c => c.Database!),
-            FoundMarks = new Dictionary<string, DatabaseMark>(State.FoundMarks.Where(m => !settled.Any(f => f.FoundKey == m.Key))
-                .Concat(settled.Where(f => f.Mark != DatabaseMark.None).Select(f => KeyValuePair.Create(f.FoundKey, f.Mark)))),
-            FoundSettings = new Dictionary<string, FoundSetting>(State.FoundSettings.Where(m => !settled.Any(f => f.FoundKey == m.Key))
-                .Concat(settled.Where(f => f.Over.Length > 0 || f.Tunnel is not null || f.SignIn is not null || f.NameThere is not null)
+            FoundMarks = MarksOf(settled),
+            // What an earlier Passenger kept for several of one name is each one's own from here on.
+            FoundSettings = new Dictionary<string, FoundSetting>(State.FoundSettings.Where(m => !settled.Any(f => f.FoundKey == m.Key || f.SharedKey == m.Key))
+                .Concat(settled.Where(f => f.Over.Length > 0 || f.Tunnel is not null || f.SignIn is not null || f.NameThere is not null).DistinctBy(f => f.FoundKey)
                     .Select(f => KeyValuePair.Create(f.FoundKey, new FoundSetting(f.Over, f.Tunnel, f.SignIn, f.NameThere is null ? null : f.Name))))),
         }).Clamped());
     }
 
-    /// <summary>A found connection with the mark, SSL, tunnel and name kept for it.</summary>
-    private DatabaseSource Marked(DatabaseSource source)
+    /// <summary>The marks of found connections as they stand, those of others kept: none said of one too, where it would take
+    /// the mark of another found by its name (<see cref="DatabaseState.MarkOf"/>).</summary>
+    private Dictionary<string, DatabaseMark> MarksOf(IReadOnlyList<DatabaseSource> settled)
     {
-        FoundSetting? laid = State.FoundSettings.GetValueOrDefault(source.FoundKey);
+        Dictionary<string, DatabaseMark> marks = new(State.FoundMarks.Where(m => !settled.Any(f => f.FoundKey == m.Key))
+            .Concat(settled.Where(f => f.Mark != DatabaseMark.None).OrderByDescending(f => f.Mark).DistinctBy(f => f.FoundKey).Select(f => KeyValuePair.Create(f.FoundKey, f.Mark))));
+        foreach (DatabaseSource unmarked in settled.Where(f => !marks.ContainsKey(f.FoundKey)).ToList())
+        {
+            if (marks.Any(m => m.Value != DatabaseMark.None && DatabaseState.Shares(m.Key, unmarked)))
+            {
+                marks[unmarked.FoundKey] = DatabaseMark.None;
+            }
+        }
+        return marks;
+    }
+
+    /// <summary>A found connection with its project's folder as its key says it, from the top the folder's state is kept at.</summary>
+    private DatabaseSource Placed(DatabaseSource source) =>
+        source with { Place = (session?.State?.Top ?? session?.Folder) is { } top ? PathNames.Route(source.Folder, top) : null };
+
+    /// <summary>A found connection with the mark, SSL, tunnel and name kept for it.</summary>
+    private DatabaseSource Marked(DatabaseSource unplaced)
+    {
+        DatabaseSource source = Placed(unplaced);
+        FoundSetting? laid = DatabaseState.KeptOf(State.FoundSettings, source);
         return Called(source, laid?.Name) with
         {
-            Mark = State.FoundMarks.GetValueOrDefault(source.FoundKey),
+            Mark = State.MarkOf(source),
             Over = laid?.Over ?? string.Empty,
             Tunnel = laid?.Tunnel,
             SignIn = laid?.SignIn,
@@ -1108,7 +1163,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// <summary>The connections listed and those <paramref name="keeping"/> holds that were made by hand, each with the mark
     /// kept there.</summary>
     internal IReadOnlyList<DatabaseSource> MarkedBy(DatabaseState keeping) => ReferenceEquals(keeping, State) ? Sources
-        : [.. keeping.Connections.Select(c => AsMade(c, session?.Folder ?? string.Empty)), .. found.Select(s => s with { Mark = keeping.FoundMarks.GetValueOrDefault(s.FoundKey) })];
+        : [.. keeping.Connections.Select(c => AsMade(c, session?.Folder ?? string.Empty)), .. found.Select(s => s with { Mark = keeping.MarkOf(s) })];
 
     /// <summary>Marks a connection read-only, production or neither, kept for the folder, found or made by hand.</summary>
     public void SetMark(DatabaseSource source, DatabaseMark mark)
@@ -1338,7 +1393,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     {
         (string rest, string secret) = KeptConnection.Split(source.Kind, source.ConnectionString);
         bool lasting = KeepSecret(source.Account, secret, keepsOld) & KeepTunnelSecret(source, keepsOld);
-        return (source with { ConnectionString = rest, SecretKept = true, TunnelSecret = null, AgreedAnew = false }, lasting);
+        return (source with { ConnectionString = rest, SecretKept = true, TunnelSecret = null, AgreedAnew = false, Place = null, Apart = null }, lasting);
     }
 
     /// <summary>A found connection's own settings as kept: the secret parts of its SSL and its tunnel's password or
@@ -1347,7 +1402,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     {
         (string rest, string secret) = source.Over.Length > 0 ? KeptConnection.Split(source.Kind, source.Over) : (string.Empty, string.Empty);
         bool lasting = KeepSecret(source.OverAccount, rest.Length > 0 ? secret : null, keepsOld: rest.Length > 0) & KeepTunnelSecret(source, keepsOld: true);
-        return (source with { Over = rest, TunnelSecret = null }, lasting);
+        return (source with { Over = rest, TunnelSecret = null, Apart = null }, lasting);
     }
 
     /// <summary>Stores secret parts under an account, laid over those stored where <paramref name="keepsOld"/>; none given
@@ -1526,7 +1581,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
 
     /// <summary>Reads the folder's connections and takes them in: one listed before keeps its id, by its name, kind and string,
     /// else by where it was found (<see cref="DatabaseSource.FoundKey"/>), so its consoles and tabs follow it written anew, as
-    /// opened anew (a console's session once its transaction ends). A <paramref name="quiet"/> finding leaves what was read
+    /// opened anew, one something works on as it was until that ends. A <paramref name="quiet"/> finding leaves what was read
     /// of each connection it kept as it was (<see cref="CatalogOf"/>) and says only what a finding said before.</summary>
     private async Task FindAsync(ProjectSession reading, bool quiet, CancellationToken cancel)
     {
@@ -1554,30 +1609,34 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         }
         IReadOnlyList<DatabaseSource> listed = found;
         List<DatabaseSource> before = [.. found];
-        DatabaseSource[] fresh = [.. read.Where(s => !made.Any(m => m.Kind == s.Kind && m.ConnectionString == s.ConnectionString))];
+        DatabaseSource[] fresh = [.. read.Where(s => !made.Any(m => m.Opens(s))).Select(Placed)];
         Guid?[] kept = new Guid?[fresh.Length];
         for (int at = 0; at < fresh.Length; at++)
         {
-            if (before.FirstOrDefault(old => old.NameFound == fresh[at].Name && old.Kind == fresh[at].Kind && old.ConnectionString == fresh[at].ConnectionString) is { } same)
+            if (before.Where(old => old.NameFound == fresh[at].NameFound && old.Kind == fresh[at].Kind && old.ConnectionString == fresh[at].ConnectionString)
+                .MaxBy(old => old.FoundKey == fresh[at].FoundKey) is { } same)
             {
                 kept[at] = same.Id;
                 before.Remove(same);
             }
         }
         HashSet<Guid> moved = [];
+        heldBack.Clear();
         for (int at = 0; at < fresh.Length; at++)
         {
             if (kept[at] is null && fresh[at].Found is not null && before.FirstOrDefault(old => old.FoundKey == fresh[at].FoundKey) is { } written)
             {
                 kept[at] = written.Id;
-                moved.Add(written.Id);
+                (Holds(written) ? heldBack : moved).Add(written.Id);
                 before.Remove(written);
             }
         }
-        IReadOnlyList<DatabaseSource> taken = [.. fresh.Select((s, at) => kept[at] is { } id ? s with { Id = id } : s)];
+        DatabaseSource[] unlisted = [.. before.Where(old => Holds(old) && !asked.Any(a => a.Id == old.Id))];
+        heldBack.UnionWith(unlisted.Select(u => u.Id));
+        DatabaseSource[] taken = [.. fresh.Select((s, at) => kept[at] is { } id ? s with { Id = id } : s).Select(s =>
+            heldBack.Contains(s.Id) || waitingFound.Contains(s.FoundKey) ? listed.FirstOrDefault(old => old.Id == s.Id) ?? Marked(s) : Marked(s)), .. unlisted];
         // A database file of the folder found again gives way to the connection asked for it, never the other way.
-        found = GiveWay([.. taken.Concat(asked.Where(a => !made.Concat(taken.Where(t => !t.IsFolderFile)).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString)))
-            .Select(Marked)]);
+        found = GiveWay([.. taken, .. asked.Select(Marked).Where(a => !made.Concat(taken.Where(t => !t.IsFolderFile)).Any(s => s.Opens(a)))]);
         RestoreConsoles();
         SeeMarks();
         IdeErrors.Observe(JudgeAsync());
@@ -1619,11 +1678,12 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// <summary>The connection reaching a database: one listed with its kind and connection string, else <paramref name="wanted"/>
     /// listed with those found, kept until the folder's end where <paramref name="lasting"/> (a running service's goes with
     /// its run at the next refresh), the folder's own connection to its file giving way (<see cref="GiveWay"/>), even one
-    /// listed with the same connection string.</summary>
+    /// listed with the same connection string. One a tunnel leads elsewhere is another database (<see cref="DatabaseSource.Opens"/>).</summary>
     public DatabaseSource Use(DatabaseSource wanted, bool lasting)
     {
         UiThread.Check();
-        if (Sources.FirstOrDefault(s => s.Kind == wanted.Kind && s.ConnectionString == wanted.ConnectionString && (wanted.IsFolderFile || !s.IsFolderFile)) is { } listed)
+        DatabaseSource added = Marked(wanted);
+        if (Sources.FirstOrDefault(s => (s.Opens(wanted) || s.Opens(added) && s.FoundKey == added.FoundKey) && (wanted.IsFolderFile || !s.IsFolderFile)) is { } listed)
         {
             return listed;
         }
@@ -1631,28 +1691,27 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         {
             asked.Add(wanted);
         }
-        DatabaseSource added = Marked(wanted);
         found = GiveWay([.. found, added]);
         Changed?.Invoke(this, EventArgs.Empty);
-        return added;
+        return Find(added.Id) ?? added;
     }
 
     /// <summary>The connection reaching the database a running program's command ran on, as its connection told it: one at
     /// its host and port (SQLite's at its file), else the one found for the program's project <paramref name="folder"/> that
     /// opens a database of that name (a container's program names its server as only the containers reach it); null with none.
-    /// A database file of the folder is none, giving way to one named for the program (<see cref="GiveWay"/>).</summary>
+    /// A database file of the folder is none, giving way to one named for the program (<see cref="GiveWay"/>), nor is one its
+    /// tunnel leads to another machine than the program ran on.</summary>
     public DatabaseSource? Reaching(DatabaseKind kind, string source, string database, string? folder)
     {
         UiThread.Check();
-        DatabaseSource[] kin = [.. Sources.Where(s => s.Kind == kind && !s.IsFolderFile)];
+        DatabaseSource[] kin = [.. Sources.Where(s => s.Kind == kind && !s.IsFolderFile && !s.LedAway)];
         if (kind.Engine.IsFile)
         {
             return kin.FirstOrDefault(s => PathNames.Same(kind.Engine.FileOf(s.ConnectionString), source));
         }
-        (string host, int? port) = kind.Engine.EndpointOfSource(source);
-        return kin.FirstOrDefault(s => kind.Engine.Endpoint(s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port)
-                && (s.Database.Length == 0 || s.Database.Equals(database, StringComparison.OrdinalIgnoreCase)))
-            ?? kin.FirstOrDefault(s => kind.Engine.Endpoint(s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port))
+        DatabaseSource[] there = [.. kin.Where(s => kind.Engine.IsAt(s.ConnectionString, source))];
+        return there.FirstOrDefault(s => s.Database.Length == 0 || s.Database.Equals(database, StringComparison.OrdinalIgnoreCase))
+            ?? there.FirstOrDefault()
             ?? (folder is null ? null : kin.Where(s => s.Found is not null && PathNames.Same(s.Folder, folder) && s.Database.Equals(database, StringComparison.OrdinalIgnoreCase))
                 .ToArray() is [var only] ? only : null);
     }
@@ -1688,8 +1747,8 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     public static string DiagramKey(DatabaseSource source, string database, string schema) => $"{source.HistoryKey}|{database}|{schema}";
 
     /// <summary>Where the person left a diagram's boxes, by table.</summary>
-    public IReadOnlyDictionary<string, (double X, double Y)> DiagramPlaces(string key) =>
-        State.Diagrams.GetValueOrDefault(key) is { } spots ? spots.ToDictionary(s => s.Key, s => (s.Value.X, s.Value.Y)) : new Dictionary<string, (double X, double Y)>();
+    public IReadOnlyDictionary<string, (double X, double Y)> DiagramPlaces(DatabaseSource source, string database, string schema) =>
+        DatabaseState.KeptOf(State.Diagrams, source, $"|{database}|{schema}") is { } spots ? spots.ToDictionary(s => s.Key, s => (s.Value.X, s.Value.Y)) : new Dictionary<string, (double X, double Y)>();
 
     /// <summary>Keeps where the person left a diagram's boxes, none forgetting the diagram's.</summary>
     public void KeepDiagramPlaces(string key, IReadOnlyDictionary<string, (double X, double Y)> places)
@@ -1723,7 +1782,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             connected.Add(target.Id);
             found = SchemaCompare.Differences(from, to);
             Said = found.Count == 0 ? DatabaseWords.SchemasSame(Named(target, targetSchema), Named(source, sourceSchema))
-                : DatabaseWords.SchemaDifferences(found.Count, Named(source, sourceSchema), target.Name, Named(target, targetSchema));
+                : DatabaseWords.SchemaDifferences(found.Count, Named(source, sourceSchema), target.Named, Named(target, targetSchema));
             return true;
         }, source) ?? Task.CompletedTask);
         return found;

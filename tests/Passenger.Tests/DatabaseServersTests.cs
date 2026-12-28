@@ -1614,7 +1614,7 @@ public sealed class DatabaseServersTests
                     // What is said of the run names the database chosen, in its history too.
                     Words nothing = Words.Verbatim(string.Empty);
                     Assert.EndsWith(DatabaseWords.RanWithin(nothing, database).English, console.Said.English, StringComparison.Ordinal);
-                    Assert.Equal(database, console.RanWithin);
+                    Assert.Equal(database, console.RanOn?.Chosen);
                     // Completion offers this database's table and not the other's, each read through a connection of its own.
                     Replace(window, "SELECT * FROM ");
                     window.KeyTextInput(database[..1]);

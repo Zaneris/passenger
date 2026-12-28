@@ -101,6 +101,9 @@ public sealed record EfConnection(string Name, string Value, Words Used, string 
 
     /// <summary>The files its value was read from, canonical (<see cref="Database.DatabaseSource.FoundAs"/>).</summary>
     public IReadOnlyList<string> FoundIn { get; init; } = [];
+
+    /// <summary>The environment whose settings gave it, as another's may name another database; null where a run or the code gives it.</summary>
+    public string? Environment { get; init; }
 }
 
 /// <summary>The Migrations window's model and commands over each session it binds: the folder's EF Core projects, the
@@ -1201,6 +1204,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 {
                     Assumed = true,
                     FoundIn = [PathNames.Canonical(factory.File)],
+                    Environment = EnvironmentOf(startup).Name,
                 };
             }
             if (found is null)
@@ -1252,6 +1256,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 {
                     Running = database is not null && database.Environment.Keys.Any(key => string.Equals(ConfigurationKeys.ConnectionStringOf(key), told.Name, StringComparison.OrdinalIgnoreCase)),
                     FoundIn = readFrom.GetValueOrDefault(told.Name) ?? [],
+                    Environment = database is null ? named : null,
                 }, (Words?)null);
             }
             return EfConnections.WrittenIn(context, code, options, running) is { } written

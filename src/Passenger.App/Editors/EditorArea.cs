@@ -335,6 +335,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>The mark of the database connection a tab works on (a table's data, a console), which its tab shows.</summary>
     public Func<OpenDocument, Database.DatabaseMark>? MarkOf { get; set; }
 
+    /// <summary>What tells which database connection a console's file runs on where its name alone doesn't; null for any other.</summary>
+    public Func<OpenDocument, Words?>? ConnectionOf { get; set; }
+
     /// <summary>The name of the project a file is in, as the window's session reads its projects; null for a file in none.</summary>
     public Func<string, string?>? ProjectNameOf { get; set; }
 
@@ -356,9 +359,10 @@ public sealed partial class EditorArea : UserControl
         ToldApart(document) is { } apart ? EditorWords.FileToldApart(document.Titled, Words.Verbatim(apart)).Shown : document.Title;
 
     /// <summary>What tells a file's tab apart from the other tabs of files of its name, as its tab, the window's title and an
-    /// editor window's name it (<see cref="NamesApart"/>). Null where no other tab shows a file of its name.</summary>
+    /// editor window's name it (<see cref="NamesApart"/>), and a console by its connection. Null where no other tab shows a file of its name.</summary>
     public string? ToldApart(OpenDocument document) => document.OfNoFile
         ? null
+        : ConnectionOf?.Invoke(document) is { } connection ? connection.Shown
         : document.Migration is { } migration
             ? NamesApart.Of(document.Path, TabDocuments.Where(d => !d.OfNoFile && d != document && d.Migration?.Name == migration.Name).Select(d => d.Path), ProjectNameOf, _ => migration.Name)
         : NamesApart.Of(document.Path, TabDocuments.Where(d => !d.OfNoFile && d != document).Select(d => d.Path), ProjectNameOf);

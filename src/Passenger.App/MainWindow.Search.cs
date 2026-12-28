@@ -470,9 +470,9 @@ public partial class MainWindow
         return popup;
     }
 
-    /// <summary>The name of the connection a query console runs against; null for any other file.</summary>
+    /// <summary>The name of the connection a query console runs against, told apart from another of its name; null for any other file.</summary>
     private string? ConnectionOfConsole(string path) =>
-        database?.ConsoleOf(path)?.Connection is { } id ? database.Find(id)?.Name : null;
+        database?.ConsoleOf(path)?.Connection is { } id ? database.Find(id)?.Named.Shown : null;
 
     /// <summary>Find in Files for an agent: a query's matches in a scope under its mask, as the popup searches them, at most
     /// the list's limit.</summary>

@@ -2992,6 +2992,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">未运行任何内容：控制台处于“{held}”模式，而其下拉列表显示的是另一种模式。现在显示为“{held}”</target>
         <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
       </trans-unit>
+      <trans-unit id="ConnectionMoved">
+        <source>Nothing ran: {connection} changed since this was asked. Check it, then run again</source>
+        <target state="translated" state-qualifier="leveraged-mt">未运行任何内容：提出请求后，连接“{connection}”已更改。请检查该连接，然后重新运行</target>
+        <note>A query console's run stopped because its connection opens another database, or is marked otherwise, than as the run was asked, its question answered meanwhile; {connection} is the connection's name.</note>
+      </trans-unit>
       <trans-unit id="DatabaseShownOtherwise">
         <source>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</source>
         <target state="translated" state-qualifier="leveraged-mt">未运行任何内容：控制台在数据库“{held}”中运行，而其下拉列表显示的是另一个。现在显示为“{held}”</target>

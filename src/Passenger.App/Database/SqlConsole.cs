@@ -31,8 +31,8 @@ public sealed class SqlConsole(string path)
     /// null for the one its connection opens.</summary>
     public string? Database { get; internal set; }
 
-    /// <summary>The database the results shown were read in, where the console had chosen one then: it may have chosen another since.</summary>
-    public string? RanWithin { get; internal set; }
+    /// <summary>The connection the results shown were read on, in the database they were read in: the console may run on another since.</summary>
+    public DatabaseSource? RanOn { get; internal set; }
 
     /// <summary>What the last run's statements came to, in turn.</summary>
     public IReadOnlyList<SqlResult> Results { get; internal set; } = [];
@@ -57,6 +57,14 @@ public sealed class SqlConsole(string path)
 
     /// <summary>Whether it runs in manual commit: its statements in a transaction left open until Commit or Rollback.</summary>
     public bool Manual { get; internal set; }
+
+    /// <summary>Whether a console's file is called as its connection is, whatever its number.</summary>
+    public static bool IsNamedFor(string path, DatabaseSource source) => System.IO.Path.GetFileNameWithoutExtension(path) is var stem && FileNames.Safe(source.Name) is var name
+        && (stem == name || stem.StartsWith(name + " ", StringComparison.Ordinal) && !stem.AsSpan(name.Length + 1).ContainsAnyExceptInRange('0', '9'));
+
+    /// <summary>Whether a file may run against a connection: MongoDB's shell runs on MongoDB alone, Redis's commands on Redis
+    /// alone, and SQL on every other.</summary>
+    public static bool RunsOn(string path, DatabaseKind kind) => Languages.Language.ForPath(path) == LanguageOf(kind);
 
     /// <summary>Whether the person agreed that its statements reaching every row of a table run unasked, until its file closes.</summary>
     public bool ReachesEveryRow { get; internal set; }
@@ -224,7 +232,7 @@ public sealed class SqlConsoleView : DockPanel
         ReusedRows.Use(connections, () =>
         {
             TextBlock text = new();
-            return text.Showing<DatabaseSource>(row => text.Text = ContainerSecrets.InSaid(row.Name));
+            return text.Showing<DatabaseSource>(row => ShownWords.Set(text, TextBlock.TextProperty, row.Choice));
         });
         connections.SelectionChanged += (_, _) =>
         {
@@ -449,6 +457,9 @@ public sealed class SqlConsoleView : DockPanel
             .. names.Where(name => name != own).Select(name => new DatabaseChoice(name, Words.Verbatim(name)))];
     }
 
+    /// <summary>Whether its connection drop-down says the connection the console shown runs on, as it must.</summary>
+    public bool SaysConnection => (connections.SelectedItem as DatabaseSource)?.Id == shown?.Connection;
+
     /// <summary>Whether its database drop-down says the database the console shown runs in, as it must.</summary>
     public bool SaysDatabase => !databases.IsVisible || connections.SelectedItem is not DatabaseSource source
         || ((databases.SelectedItem as DatabaseChoice)?.Name ?? source.Database) == (shown?.Database is { Length: > 0 } chosen ? chosen : source.Database);
@@ -507,10 +518,16 @@ public sealed class SqlConsoleView : DockPanel
         showing = true;
         try
         {
-            IReadOnlyList<DatabaseSource> listed = sources();
-            connections.ItemsSource = listed;
+            // Those its file's language runs on, and the one it has, whatever that is.
+            DatabaseSource[] listed = [.. sources().Where(s => s.Id == shown?.Connection || shown is not null && SqlConsole.RunsOn(shown.Path, s.Kind))];
+            if (connections.ItemsSource is not DatabaseSource[] offered || !offered.SequenceEqual(listed))
+            {
+                connections.ItemsSource = listed;
+            }
             DatabaseSource? source = listed.FirstOrDefault(s => s.Id == shown?.Connection);
             connections.SelectedItem = source;
+            // Two names may be cut alike in the closed box, so its tip begins with the whole.
+            connections.SetValue(ShownWords.TipProperty, source is null ? DatabaseWords.ConsoleConnectionTip : Words.Joined("\n", source.Choice, DatabaseWords.ConsoleConnectionTip));
             bool picks = source is not null && source.Engine.PicksDatabase;
             databases.IsVisible = picks;
             if (picks)
@@ -536,8 +553,8 @@ public sealed class SqlConsoleView : DockPanel
             transaction.IsVisible = shown?.InTransaction == true;
             marked.Say(source?.Mark switch
             {
-                DatabaseMark.Production => DatabaseWords.ConsoleProduction(ContainerSecrets.InSaid(source.Name)),
-                DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(ContainerSecrets.InSaid(source.Name)),
+                DatabaseMark.Production => DatabaseWords.ConsoleProduction(source.Named),
+                DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(source.Named),
                 _ => null,
             });
             markGone.Show(source);

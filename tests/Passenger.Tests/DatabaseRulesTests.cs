@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
@@ -11,7 +12,7 @@ namespace Passenger.Tests;
 /// <summary>DB Deck's engines, each one registration, and their catalog queries, including those several engines share.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
-public sealed class DatabaseRulesTests
+public sealed partial class DatabaseRulesTests
 {
     [Fact]
     public void Sql_Server_is_asked_for_INFORMATION_SCHEMA_views_by_their_exact_names()
@@ -69,6 +70,43 @@ public sealed class DatabaseRulesTests
         Assert.True(found.Count == 0, $"These branch on a kind of database outside its engine, so one more engine would need them changed too: read what differs "
             + $"off the kind's engine (DatabaseKind.Engine) in place of each:\n{string.Join('\n', found)}");
     }
+
+    /// <summary>Several connections may have one name, so a connection's bare name is read only where it is made, kept, changed or
+    /// looked for: anywhere else it is said by <see cref="DatabaseSource.Named"/>, told apart, chosen from a list by
+    /// <see cref="DatabaseSource.Choice"/>, with its engine, and found by its id or through <see cref="ConnectionNames.By"/>.</summary>
+    [Fact]
+    public void A_connection_is_named_told_apart_and_never_looked_for_by_its_name_alone()
+    {
+        MethodInfo name = typeof(DatabaseSource).GetProperty(nameof(DatabaseSource.Name))!.GetMethod!;
+        MethodInfo choice = typeof(DatabaseWords).GetMethod(nameof(DatabaseWords.ConnectionChoice))!;
+        HashSet<string> reads =
+        [
+            "ConnectionNames.By", "ConnectionNames.ToldApart", "DatabaseConnectionDialog..ctor", "DatabaseController.Keep", "DatabaseController.OpenConsoleAsync",
+            "DatabaseController.Replace", "DatabaseDdl.CopyOf", "DatabaseExplorer.Show", "MainWindow.RenameDatabaseConnectionAsync", "SqlConsole.IsNamedFor",
+        ];
+        List<string> found = [];
+        foreach (Type type in typeof(DatabaseSource).Assembly.GetTypes().Where(t => BuiltCalls.Outermost(t) != typeof(DatabaseSource)))
+        {
+            foreach (MethodBase method in BuiltCalls.Declared(type))
+            {
+                foreach (MethodBase called in BuiltCalls.Of(method).Select(c => c.Called).Where(c => c.Equals(name) || c.Equals(choice)))
+                {
+                    // A lambda's and a state machine's code is that of the method it is written in, which their names hold.
+                    string written = WrittenIn().Match(type.Name + "+" + method.Name) is { Success: true } of ? of.Groups[1].Value : method.Name;
+                    string member = $"{BuiltCalls.Outermost(type).Name}.{written}";
+                    if (called.Equals(choice) || !reads.Contains(member))
+                    {
+                        found.Add($"{member} calls {called.Name}");
+                    }
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"These say or look for a database connection by its bare name, which another may have, so a statement may reach another database than the one named: "
+            + $"say {nameof(DatabaseSource.Named)}, list {nameof(DatabaseSource.Choice)}, and find one by its id or {nameof(ConnectionNames)}.{nameof(ConnectionNames.By)}:\n{string.Join('\n', found.Distinct())}");
+    }
+
+    [GeneratedRegex(@"<(\.?\w+)>")]
+    private static partial Regex WrittenIn();
 
     /// <summary>A connection's kept secret is read only where <see cref="LoginServers.Check"/> let its login go, or by what keeps it.</summary>
     [Fact]

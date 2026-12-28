@@ -28,6 +28,7 @@ public sealed partial class DatabaseController
         }
         waitingMade.Clear();
         waitingFound.Clear();
+        heldBack.Clear();
         followedFile = followed;
         if (followed is not null)
         {
@@ -37,12 +38,21 @@ public sealed partial class DatabaseController
 
     private void OnFileChanged(object? sender, EventArgs e) => TakeIn();
 
-    /// <summary>Takes what waited of the file's changes, as what may have held it ends.</summary>
+    /// <summary>The found connections whose files say otherwise of them now, or no more, held as they were while something
+    /// works on them, so a transaction goes on where it began.</summary>
+    private readonly HashSet<Guid> heldBack = [];
+
+    /// <summary>Takes what waited of the file's changes, and of the folder's, as what may have held it ends.</summary>
     public void TakeFile()
     {
         if (waitingMade.Count > 0 || waitingFound.Count > 0)
         {
             TakeIn();
+        }
+        if (heldBack.Any(id => Find(id) is not { } held || !Holds(held)))
+        {
+            heldBack.Clear();
+            Follow();
         }
     }
 
@@ -64,7 +74,10 @@ public sealed partial class DatabaseController
 
     /// <summary>Whether something works on a connection now, which a change under it would break: a read of the explorer's, a
     /// console's run or open transaction, an export or import, a table's changes not written.</summary>
-    private bool Works(DatabaseSource source) => Busy || used.Contains(source.Id) || HoldsEdits(source.Id)
+    private bool Works(DatabaseSource source) => Busy || Holds(source);
+
+    /// <summary>Whether what works on a connection is more than a read of the explorer's.</summary>
+    private bool Holds(DatabaseSource source) => used.Contains(source.Id) || HoldsEdits(source.Id)
         || consoles.Values.Any(c => c.Connection == source.Id && (c.Running || c.InTransaction));
 
     /// <summary>Takes in the connections as their file has them now, in its order.</summary>

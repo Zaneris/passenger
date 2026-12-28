@@ -186,7 +186,7 @@ public partial class MainWindow
         }
         if (found.Columns.Count == 0)
         {
-            Refuse(MigrationsWords.NoSuchTable(database: used.Name, table: table.Place));
+            Refuse(MigrationsWords.NoSuchTable(database: used.Named, table: table.Place));
             return;
         }
         await OpenTableAsync(used, used.Database, found.Table);
@@ -211,9 +211,14 @@ public partial class MainWindow
         {
             wanted = wanted with { Name = wanted.Database };
         }
-        (Passenger.App.Database.DatabaseSource? used, Words? why) = await ShowDatabaseOfAsync(wanted with { FoundAs = new Passenger.App.Database.FoundString(connection.Value, connection.FoundIn) }, lasting: !connection.Running);
+        (Passenger.App.Database.DatabaseSource? used, Words? why) = await ShowDatabaseOfAsync(wanted with
+        {
+            FoundAs = new Passenger.App.Database.FoundString(connection.Value, connection.FoundIn),
+            FoundBefore = connection.Environment is null ? null : connection.Used.English,
+            FoundWhere = connection.Environment is { } environment ? DatabaseWords.Apart(connection.Used, environment) : connection.Used,
+        }, lasting: !connection.Running);
         return used is null ? (null, new EfDone(false, why!))
-            : (used, new EfDone(true, MigrationsWords.DatabaseShown(Migrations.Context ?? Migrations.Contexts.FirstOrDefault()?.Name ?? string.Empty, connection.Name, used.Name)));
+            : (used, new EfDone(true, MigrationsWords.DatabaseShown(Migrations.Context ?? Migrations.Contexts.FirstOrDefault()?.Name ?? string.Empty, connection.Name, used.Named)));
     }
 
     /// <summary>The session's projects as the Migrations window follows them, from the session's first moment: what they
@@ -542,9 +547,9 @@ public partial class MainWindow
         {
             return default;
         }
-        DatabaseSource[] kin = [.. deck.MarkedBy(deck.KeepsState ? deck.Holding : keeping).Where(s => s.Kind == opened.Kind)];
+        DatabaseSource[] kin = [.. deck.MarkedBy(deck.KeepsState ? deck.Holding : keeping).Where(s => s.Kind == opened.Kind && !s.LedAway)];
         DatabaseSource? source = await BackgroundWork.Run(() =>
-            kin.Where(s => EfOpened.Of(s, new ProjectPlace(s.Name, s.Folder), null).Same(opened)).MaxBy(s => s.Mark != DatabaseMark.None));
+            kin.Where(s => EfOpened.Of(s, new ProjectPlace(string.Empty, s.Folder), null).Same(opened)).MaxBy(s => s.Mark != DatabaseMark.None));
         DatabaseMark mark = source?.Mark ?? DatabaseMark.None;
         return new EfHeld(source, mark != DatabaseMark.None || context is null || opened.Kind is not { } kind ? mark
             : keeping.MarkOfFound(kind, MigrationsWords.UsedBy(context).English));

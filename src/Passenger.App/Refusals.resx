@@ -2397,6 +2397,10 @@ The databases its files name</value>
     <value>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</value>
     <comment>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</comment>
   </data>
+  <data name="ConnectionMoved" xml:space="preserve">
+    <value>Nothing ran: {connection} changed since this was asked. Check it, then run again</value>
+    <comment>A query console's run stopped because its connection opens another database, or is marked otherwise, than as the run was asked, its question answered meanwhile; {connection} is the connection's name.</comment>
+  </data>
   <data name="DatabaseShownOtherwise" xml:space="preserve">
     <value>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</value>
     <comment>A query console's run stopped because its database drop-down showed another database than the console was in; {held} is the one it is in.</comment>

@@ -307,7 +307,7 @@ internal static class DocumentClient
     {
         if (!ByMongo(source) && source.Database.Length == 0)
         {
-            told(new SqlResult(runs.FirstOrDefault() ?? string.Empty, [], -1, Refusals.NoCosmosDatabase(source.Name), TimeSpan.Zero));
+            told(new SqlResult(runs.FirstOrDefault() ?? string.Empty, [], -1, Refusals.NoCosmosDatabase(source.Named), TimeSpan.Zero));
             return;
         }
         using MongoClient? mongo = ByMongo(source) ? Mongo(source) : null;

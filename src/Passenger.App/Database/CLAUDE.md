@@ -22,5 +22,10 @@
   its SSL `DatabaseSsl.ForSignIn`, Azure SQL's token `SqlEntra.OpenAsync`; an IBM Netezza connection is made only by
   `NetezzaTransfers.Connection`, which refuses its server this machine's files, its driver moved only once
   NetezzaTransfersTests pass on every system.
+- A connection is meant by its id, as several may have one name: it is said through `DatabaseSource.Named`, listed as
+  `Choice`, and looked for by a name only through `ConnectionNames.By`, whose several are refused, never the first taken
+  (DatabaseRulesTests); one that opens what a string names is `DatabaseSource.Opens`, as a tunnel may lead the same address
+  elsewhere; what is kept of a found one goes by `FoundKey`, its project's place in it. What runs passes
+  `InConsoleAsync`, which refuses a connection changed since it was asked.
 - A console's statements in manual commit run only through its `SqlSession`, each held in a transaction open then, asked of the server where one may have ended it (`SettleAsync`). The database a console runs in is `DatabaseController.Within`'s, said of a run through `DatabaseSource.Named` alone; what its drop-downs say must be what is in force (`SaysManual`, `SaysDatabase`), or nothing runs.
 - A pass over many cells reads them through `Table.Cells`, which reads the secrets to mask once, never `Table.Cell` in a loop (#3732).

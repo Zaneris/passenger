@@ -1166,7 +1166,7 @@ public sealed class EditorGroup : DockPanel
             OpenDocument document = tab.Document;
             ShownWords.Set(name, TextBlock.TextProperty, document.Titled);
             // A migration's says when it was made where its name alone tells it apart.
-            Words? beside = area.ToldApart(document) is { } apart ? Words.Verbatim(apart) : document.Migration?.When;
+            Words? beside = area.ConnectionOf?.Invoke(document) ?? (area.ToldApart(document) is { } apart ? Words.Verbatim(apart) : document.Migration?.When);
             ShownWords.Set(told, TextBlock.TextProperty, beside);
             told.IsVisible = beside is not null;
             icon.DataKey = document.IconKey;

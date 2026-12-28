@@ -17,6 +17,13 @@ public sealed partial class SqlServerEngine
         return (parts[0].Split('\\')[0].Trim(), parts.Length == 2 && int.TryParse(parts[1].Trim(), out int number) ? number : Port);
     }
 
+    /// <summary>Two instances of one host are two servers, where no port says which.</summary>
+    public override bool IsAt(string connection, string source) => base.IsAt(connection, source)
+        && InstanceOf(new SqlConnectionStringBuilder(connection).DataSource).Equals(InstanceOf(source), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The instance an address names; empty for the host's own and for one that names a port, which is taken over it.</summary>
+    private static string InstanceOf(string address) => !address.Contains(',') && address.Split('\\') is [_, var named, ..] ? named.Trim() : string.Empty;
+
     /// <summary>Its certificate still checked against the name of the server the tunnel reaches.</summary>
     public override string AtLoopback(string connection, int port, string host)
     {

@@ -62,6 +62,13 @@ public abstract partial class DatabaseEngine
     /// no port.</summary>
     public virtual (string Host, int? Port) EndpointOfSource(string source) => (source.Split(',')[0].Trim(), null);
 
+    /// <summary>Whether a connection string's server is the one a data source names, as a connection's driver gives it.</summary>
+    public virtual bool IsAt(string connection, string source)
+    {
+        (string host, int? port) = EndpointOfSource(source);
+        return Endpoint(connection) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port);
+    }
+
     /// <summary>The database a connection string opens, as its driver reads it; throws an ArgumentException for a string
     /// its driver can't read.</summary>
     public abstract string DatabaseOf(string connection);

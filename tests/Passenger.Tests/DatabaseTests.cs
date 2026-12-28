@@ -2267,17 +2267,17 @@ public sealed partial class DatabaseTests
                 string? note = Scalar(folder, "SELECT Note FROM Products WHERE Id=3");
                 Run(window, "UPDATE Products SET Note='held anew' WHERE Id=3");
                 Assert.True(held.InTransaction, held.Said.English);
-                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Data Source=shop.db\"", "\"Data Source=shop.db;Cache=Shared\"", StringComparison.Ordinal));
-                Ui.WaitFor(() => !window.Database.IsConnected(shop), () => $"Shop written anew, found again: {window.Database.Said.English}");
-                Assert.True(window.Database.Sources.Single(s => s.Name == "Shop").Id == shop.Id && held.Connection == shop.Id && held.InTransaction,
-                    "Shop written anew in its file left its console's transaction, or the console, without it");
+                // Added goes in the same write, which says the files were read again.
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Data Source=shop.db\"", "\"Data Source=shop.db;Cache=Shared\"", StringComparison.Ordinal)
+                    .Replace("\"Added\":\"Data Source=renamed.db\",\n", string.Empty, StringComparison.Ordinal));
+                Ui.WaitFor(() => window.Database.Sources.All(s => s.Name != "Added"), () => $"Added, taken out of appsettings.json, gone from DB Deck's connections: {Named()}");
+                Assert.True(window.Database.Sources.Single(s => s.Name == "Shop") == shop && window.Database.IsConnected(shop) && held.Connection == shop.Id && held.InTransaction,
+                    "Shop written anew in its file was taken in under its console's open transaction, whose next statement goes on where that began");
                 Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
                 Ui.WaitFor(() => !held.InTransaction && !held.Running, () => held.Said.English);
+                Ui.WaitFor(() => window.Database.Find(shop.Id) is { } anew && anew != shop && !window.Database.IsConnected(anew), () => $"Shop written anew, taken in once the transaction ended: {window.Database.Said.English}");
                 Assert.Equal(note, Scalar(folder, "SELECT Note FROM Products WHERE Id=3"));
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
-
-                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Added\":\"Data Source=renamed.db\",\n", string.Empty, StringComparison.Ordinal));
-                Ui.WaitFor(() => window.Database.Sources.All(s => s.Name != "Added"), () => $"Added, taken out of appsettings.json, gone from DB Deck's connections: {Named()}");
 
                 // XPO's XpoProvider names the engine and is left out of the string; a keyword its driver refuses still lists.
                 string foundRows = "\"Legacy\":\"XpoProvider=MySql;Server=db.example.com;Database=legacy;User Id=app\",\n\"Reports\":\"Server=reports.example.com;Initial Catalog=sales;Retired=yes\",\n";

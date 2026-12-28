@@ -30,19 +30,19 @@ public sealed partial class PassengerTools
         // Looked at every 50 ms: the folder's database files are those its walk lists.
         await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
         await window.DatabasesFoundAsync().WaitAsync(cancel);
-        // Connections of one name are each listed, and found, by a name told apart from the others'.
         IReadOnlyList<DatabaseSource> sources = controller.Sources;
-        string[] names = [.. DatabaseController.NamesApart(sources).Select(n => n.English)];
         if (connection is null)
         {
             TellMarksGone(controller, sources);
-            return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), s.Engine.Title.English, Masked(s.Database),
+            return new DatabaseConnections([.. sources.Select(s => new DatabaseConnectionInfo(Masked(s.Named.English), s.Engine.Title.English, Masked(s.Database),
                 s.Found ?? "made by hand", s.Mark == DatabaseMark.None ? null : s.Mark.ToString()))]);
         }
-        int chosen = Array.IndexOf(names, connection) is >= 0 and int exact ? exact : Array.FindIndex(names, n => n.Equals(connection, StringComparison.OrdinalIgnoreCase));
-        DatabaseSource named = chosen >= 0 ? sources[chosen]
-            : sources.Where(s => s.Name == connection).ToArray() is [var only] ? only
-            : throw new InvalidOperationException($"No connection {connection} in DB Deck: {McpTools.Database} with no connection lists them, each by a name of its own");
+        DatabaseSource named = ConnectionNames.By(sources, connection) switch
+        {
+            [var only] => only,
+            [] => throw new InvalidOperationException($"No connection {connection} in DB Deck: {McpTools.Database} with no connection lists them, each by a name of its own"),
+            var several => throw new InvalidOperationException($"Several connections of DB Deck are named {connection}: {string.Join("; ", several.Select(s => Masked(s.Named.English)))}. Give one of these names whole"),
+        };
         TellMarksGone(controller, [named]);
         if (window.WhyNotOpened(named) is { } why)
         {
@@ -62,7 +62,7 @@ public sealed partial class PassengerTools
         DatabaseSource reading = (database is { Length: > 0 } other ? named.In(other) : named) with { Mark = DatabaseMark.ReadOnly };
         string? folder = Session.Folder;
         Func<string, string> mask = said => ContainerSecrets.InSaid(said, folder);
-        AgentCall.Say($"Reading {named.Name}");
+        AgentCall.Say($"Reading {named.Named.English}");
         controller.Hold(named);
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
         return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, folder, cancel), cancel)
@@ -74,7 +74,7 @@ public sealed partial class PassengerTools
     /// them, until they close the notice of it.</summary>
     private void TellMarksGone(DatabaseController controller, IEnumerable<DatabaseSource> sources)
     {
-        string[] gone = [.. sources.Where(s => controller.MarkGone(s) != DatabaseMark.None).Select(s => $"{Masked(s.Name)} was marked {controller.MarkGone(s)}")];
+        string[] gone = [.. sources.Where(s => controller.MarkGone(s) != DatabaseMark.None).Select(s => $"{Masked(s.Named.English)} was marked {controller.MarkGone(s)}")];
         if (gone.Length > 0 && AgentCall.Current is { } told)
         {
             told.ToldToo = $"{string.Join("; ", gone)} until the folder's shared connections took it off: ask the person before anything is written there.";

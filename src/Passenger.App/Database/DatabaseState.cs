@@ -54,7 +54,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>The database each console that chose one runs in, by its file.</summary>
     public Dictionary<string, string> ConsoleDatabases { get; init; } = [];
 
-    /// <summary>The marks of connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
+    /// <summary>The marks of connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>: none kept too, where
+    /// another kept by the same name has one (<see cref="MarkOf"/>).</summary>
     public Dictionary<string, DatabaseMark> FoundMarks { get; init; } = [];
 
     /// <summary>The SSL, tunnels and names given connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
@@ -114,6 +115,18 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     public DatabaseMark MarkOfFound(DatabaseKind kind, string found) =>
         FoundMarks.Where(m => m.Value != DatabaseMark.None && m.Key.StartsWith($"{kind}|{found}", StringComparison.Ordinal)).Select(m => m.Value).FirstOrDefault();
 
+    /// <summary>The mark kept for a found connection: its own, else the strictest kept for one found by the same name in a project
+    /// of the same name, as one an earlier Passenger kept or whose project moved, so none goes unsaid.</summary>
+    public DatabaseMark MarkOf(DatabaseSource source) => FoundMarks.TryGetValue(source.FoundKey, out DatabaseMark own) ? own
+        : FoundMarks.Where(m => Shares(m.Key, source)).Select(m => m.Value).DefaultIfEmpty(DatabaseMark.None).Max();
+
+    /// <summary>Whether something is kept by a key another connection of <paramref name="source"/>'s name may have.</summary>
+    public static bool Shares(string key, DatabaseSource source) => key == source.SharedKey || key.StartsWith(source.SharedKey + "|", StringComparison.Ordinal);
+
+    /// <summary>What is kept of a connection by its key, else what an earlier Passenger kept of it; null for nothing.</summary>
+    public static T? KeptOf<T>(Dictionary<string, T> kept, DatabaseSource source, string after = "")
+        where T : class => kept.GetValueOrDefault(source.HistoryKey + after) ?? (source.Found is null ? null : kept.GetValueOrDefault(source.SharedKey + after));
+
     /// <summary>What the folder's .passenger and the state folder keep, whole again: each tunnel given the host keys trusted
     /// for it and no other the .passenger holds, those an earlier Passenger kept inside the state folder's own tunnels among them.</summary>
     public static DatabaseState Joined(DatabaseState shared, DatabaseState apart)
@@ -170,7 +183,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
             .DistinctBy(c => c.File, PathNames.Comparer).Take(MostConsoles)],
         ManualCommit = [.. (ManualCommit ?? []).Where(p => p is { Length: > 0 }).Distinct().Take(MostConsoles)],
         ConsoleDatabases = (ConsoleDatabases ?? []).Where(c => c.Key.Length > 0 && c.Value is { Length: > 0 }).Take(MostConsoles).ToDictionary(),
-        FoundMarks = (FoundMarks ?? []).Where(m => m.Key.Length > 0 && m.Value != DatabaseMark.None && Enum.IsDefined(m.Value)).Take(500).ToDictionary(),
+        FoundMarks = (FoundMarks ?? []).Where(m => m.Key.Length > 0 && Enum.IsDefined(m.Value)).Take(500).ToDictionary(),
         FoundSettings = (FoundSettings ?? []).Where(f => f.Key.Length > 0 && f.Value is not null)
             .Select(f => KeyValuePair.Create(f.Key, f.Value with
             {

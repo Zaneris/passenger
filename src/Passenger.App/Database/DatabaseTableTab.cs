@@ -83,7 +83,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public Guid Connection => connection.Id;
     public DatabaseTable Table { get; }
     public string Database { get; }
-    public Words Title => Words.Verbatim(Containers.ContainerSecrets.InSaid($"{Table.Name} · {Now.Name}"));
+    public Words Title => DatabaseWords.Apart(ContainerSecrets.InSaid(Table.Name), Now.Named);
 
     public Words ShownAs => DatabaseWords.ShownAsTable;
 
@@ -144,7 +144,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private event EventHandler? Changed;
 
     /// <summary>Why the table takes no change: its connection marked read-only, or no primary key to find a row again by.</summary>
-    public Words? WhyNotEdited => Now.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(Now.Name)
+    public Words? WhyNotEdited => Now.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(Now.Named)
         : !Now.Engine.EditsRows ? Refusals.NoRowEdits(Now.Engine.Title)
         : schema is not null && !schema.Columns.Any(c => c.Primary) ? Refusals.NoPrimaryKey(Table.ToString()) : null;
 
@@ -340,10 +340,10 @@ public sealed class DatabaseTableTab : IDatabaseTab
     };
 
     /// <summary>The rows an export of the tab writes, every one of its table's as its filter and sort read them; null until
-    /// its columns are read.</summary>
+    /// its columns are read, and where its connection opens another database since.</summary>
     public ExportSource? Exported()
     {
-        if (schema is not { } read)
+        if (schema is not { } read || !Valid)
         {
             return null;
         }
@@ -1049,8 +1049,8 @@ public sealed class DatabaseTableTab : IDatabaseTab
             DatabaseSource now = Now;
             marked.Say(now.Mark switch
             {
-                DatabaseMark.Production => DatabaseWords.ProductionTable(now.Name),
-                DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(now.Name),
+                DatabaseMark.Production => DatabaseWords.ProductionTable(now.Named),
+                DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(now.Named),
                 _ => null,
             });
             markGone.Show(now);
