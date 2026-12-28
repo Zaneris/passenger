@@ -385,7 +385,7 @@ Beim nächsten Speichern wird daraus {asked}, wie die .editorconfig verlangt: {s
       </trans-unit>
       <trans-unit id="ProjectNotHere">
         <source>{project} is not among the projects here: choose another</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} ist hier nicht unter den Projekten: Wählen Sie ein anderes</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ist hier nicht unter den Projekten: Wähle ein anderes</target>
         <note>Why Find in Files cannot search its Project scope: the project it names is no project of the open folder any more. {project} is the project's name.</note>
       </trans-unit>
       <trans-unit id="SearchedByFolder">
