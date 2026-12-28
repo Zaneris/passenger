@@ -2609,17 +2609,17 @@ public sealed class VcsController : IDisposable
                 GitResult added = await repository.AddRemoteAsync(plan.Name, plan.Url);
                 if (!added.Succeeded)
                 {
-                    await RefreshAsync();
+                    await RemotesMovedAsync();
                     return Report(false, VcsWords.RemoteNotAdded(named, added.Said));
                 }
                 if (!plan.Fetch)
                 {
-                    await RefreshAsync();
+                    await RemotesMovedAsync();
                     return Report(true, VcsWords.RemoteAdded(named, url));
                 }
                 work?.Say(VcsWords.FetchingRemote(named));
                 GitResult? fetched = await RemoteAsync(work, (stopping, asker) => repository.FetchRemoteAsync(plan.Name, stopping, asker));
-                await RefreshAsync();
+                await RemotesMovedAsync();
                 return fetched is null ? Report(false, VcsWords.RemoteAddedFetchStopped(named, url))
                     : fetched.Succeeded ? Report(true, VcsWords.RemoteAddedFetched(named, url))
                     : Report(false, VcsWords.RemoteAddedNotFetched(named, url, fetched.Said));
@@ -2632,7 +2632,7 @@ public sealed class VcsController : IDisposable
                 GitResult renamed = await repository.RenameRemoteAsync(plan.Was, plan.Name);
                 if (!renamed.Succeeded)
                 {
-                    await RefreshAsync();
+                    await RemotesMovedAsync();
                     return Report(false, VcsWords.RemoteNotRenamed(was, renamed.Said));
                 }
                 name = plan.Name;
@@ -2645,18 +2645,18 @@ public sealed class VcsController : IDisposable
             }
             catch (GitUnreadException unread)
             {
-                await RefreshAsync();
+                await RemotesMovedAsync();
                 return Report(false, renaming ? VcsWords.RemoteRenamedUrlUnchanged(was, named, unread.Why) : VcsWords.RemoteUrlUnchanged(Words.Verbatim(name), unread.Why));
             }
             if (stands is not null && stands.Url != plan.Url)
             {
                 GitResult repointed = await repository.SetRemoteUrlAsync(name, plan.Url);
-                await RefreshAsync();
+                await RemotesMovedAsync();
                 return repointed.Succeeded
                     ? Report(true, renaming ? VcsWords.RemoteRenamedRepointed(was, named, url) : VcsWords.RemoteRepointed(Words.Verbatim(name), url))
                     : Report(false, renaming ? VcsWords.RemoteRenamedUrlUnchanged(was, named, repointed.Said) : VcsWords.RemoteUrlUnchanged(Words.Verbatim(name), repointed.Said));
             }
-            await RefreshAsync();
+            await RemotesMovedAsync();
             return Report(true, renaming ? VcsWords.RemoteRenamed(was, named) : VcsWords.RemoteAsItWas(Words.Verbatim(name)));
         }, refused => refused);
     }
@@ -2683,10 +2683,18 @@ public sealed class VcsController : IDisposable
         {
             IReadOnlyList<string> tracking = await TrackingAsync(name);
             GitResult removed = await repository.RemoveRemoteAsync(name);
-            await RefreshAsync();
+            await RemotesMovedAsync();
             return removed.Succeeded ? Report(true, VcsWords.RemovedRemote(name, tracking.Count, Plural.Listed(Words.Names(tracking))))
                 : Report(false, VcsWords.RemoteNotRemoved(Words.Verbatim(name), removed.Said));
         }, refused => refused);
+    }
+
+    /// <summary>Git read again after the remotes were changed, the lists that show them too: one with no branch fetched moves no
+    /// ref by which they would follow it.</summary>
+    private Task RemotesMovedAsync()
+    {
+        knownHistory = null;
+        return RefreshAsync();
     }
 
     /// <summary>What pushing a local branch to a remote's branch would send, as the remote was last fetched; none outside a

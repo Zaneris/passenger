@@ -2130,13 +2130,21 @@ public sealed partial class VcsTests : IDisposable
         };
         Ui.Landed(() => remotes.Rows.Any(r => r.Name == "mirror"), "the remotes read again after the rename");
         remotes.Chosen = remotes.Rows.Single(r => r.Name == "mirror");
-        Ui.Click(remotes.RemoveButton);
+        // Delete on its row, as Remove Remote… does.
+        ListKeys.Hold(remotes.GetVisualDescendants().OfType<ListBox>().Single());
+        Ui.Press(remotes, "DELETE");
         Ui.Landed(() => !window.Vcs.IsBusy && remotes.Rows.All(r => r.Name != "mirror"), "the remote removed and the list read again");
         Assert.Equal([$"Remove Remote: Remove the remote mirror? Its 1 branch here goes with it. The repository at {moved} keeps everything: "
             + "adding the remote again and fetching brings its branches back."], asked);
         Assert.Contains("Removed the remote mirror and its branches here: the repository it named keeps everything", said);
         Assert.Equal(["origin", "server"], Git("remote").Split('\n', StringSplitOptions.RemoveEmptyEntries));
         remotes.Close();
+        Ui.Settle();
+        ListBox rows = panel.GetVisualDescendants().OfType<ListBox>().Single();
+        Ui.Click(Ui.Row(rows, panel.Rows.Single(r => r.Title == "server")));
+        Ui.Press(window, "DELETE");
+        Ui.Landed(() => !window.Vcs.IsBusy && panel.Rows.All(r => r.Title != "server"), "the remote removed by Delete on its row in the branches panel");
+        Assert.True(asked.Count == 2, $"Delete on a remote in the branches panel removed it asking [{string.Join("; ", asked.Skip(1))}]");
     }
 
     /// <summary>Update Project is one of Git's changes to the tree: a checkout asked for while its pull waits on the remote
@@ -3296,7 +3304,7 @@ public sealed partial class VcsTests : IDisposable
             TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Task trashing = window.Vcs.HoldNextTrash(release.Task);
             BranchNode? chosen = panel.Selected;
-            Ui.ChooseFromMenu(rows, settle: false, "Remove Worktree…");
+            Ui.Press(window, "DELETE", settle: false);
             Ui.PumpUntil(() => trashing.IsCompleted, "the worktree's move to the Trash, held");
             Assert.Equal($"Removing the worktree {Path.GetFileName(beside)}…", window.Status);
             window.KeyPress(Avalonia.Input.Key.Up, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.None, null);

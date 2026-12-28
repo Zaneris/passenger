@@ -138,7 +138,7 @@ public sealed class BranchesPanel : DockPanel
             }
             Activate(node);
             return true;
-        }, new ListActs { Copied = row => (row as BranchNode)?.Branch?.Name, CopyTitle = SharedWords.CopyName, Keys = Take, Remove = () => Request(DeleteRequested, WhyNotDelete) });
+        }, new ListActs { Copied = row => (row as BranchNode)?.Branch?.Name, CopyTitle = SharedWords.CopyName, Keys = Take, Remove = RemoveChosen });
         // A listing again passes through no choice, which would grey every button for that moment and let go of one pressed.
         list.SelectionChanged += (_, _) =>
         {
@@ -169,7 +169,7 @@ public sealed class BranchesPanel : DockPanel
                 IdeErrors.Observe(vcs.UpdateBranchAsync(branch));
             }
         });
-        delete = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.DeleteBranch, () => Request(DeleteRequested, WhyNotDelete));
+        delete = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.DeleteBranch, RemoveChosen);
         favorite = ToolButtons.Of(IconKeys.Star, ToolWindowWords.ToggleFavorite, () =>
         {
             if (Selected?.Branch is { } branch && WhyNotFavorite(branch) is null)
@@ -455,6 +455,10 @@ public sealed class BranchesPanel : DockPanel
         {
             Worktrees = [.. Worktrees.Except(gone)];
             Show();
+        }
+        else
+        {
+            UpdateTools();
         }
     }
 
@@ -779,13 +783,43 @@ public sealed class BranchesPanel : DockPanel
         }
     }
 
+    /// <summary>Delete, by its button and its keys, of whatever row is chosen: what the row's own menu calls Delete of a branch or
+    /// tag, Remove… of a worktree or a remote, each with its question; said where it can't be.</summary>
+    private void RemoveChosen()
+    {
+        if (WhyNotRemoveChosen() is { } refused)
+        {
+            vcs.Refuse(refused);
+        }
+        else if (Selected is { Worktree: { } worktree })
+        {
+            RemoveWorktreeRequested?.Invoke(this, worktree);
+        }
+        else if (Selected is { Kind: BranchNodeKind.Remote } remote)
+        {
+            RemoveRemoteRequested?.Invoke(this, remote.Title);
+        }
+        else
+        {
+            Request(DeleteRequested, WhyNotDelete);
+        }
+    }
+
+    /// <summary>Why Delete can't act on the row chosen; null where it does.</summary>
+    private Words? WhyNotRemoveChosen() => Selected switch
+    {
+        { Worktree: { } worktree } => WhyNotRemove(worktree),
+        { Kind: BranchNodeKind.Remote } => null,
+        var other => WhyNotDelete(other?.Branch),
+    };
+
     /// <summary>Each button greyed where the row chosen gives it nothing to act on, saying why; its menu and keys agree.</summary>
     private void UpdateTools()
     {
         BranchInfo? chosen = Selected?.Branch;
         ToolButtons.Grey(newBranch, WhyNotFrom(chosen));
         ToolButtons.Grey(update, WhyNotUpdate(chosen));
-        ToolButtons.Grey(delete, WhyNotDelete(chosen));
+        ToolButtons.Grey(delete, WhyNotRemoveChosen());
         ToolButtons.Grey(favorite, WhyNotFavorite(chosen));
         ToolButtons.Grey(navigate, WhyNotFrom(chosen));
     }

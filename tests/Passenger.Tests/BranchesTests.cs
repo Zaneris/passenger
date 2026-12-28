@@ -623,7 +623,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
 
     /// <summary>The panel's side buttons act only where they can, each greyed elsewhere with a tip saying why after its name:
     /// Update Selected on a local branch tracking a remote's (which it updates), never a remote's branch (Fetch's), a tag,
-    /// HEAD or a group; Delete on any branch or tag but the one checked out; New Branch… and Navigate on any, Navigate in a
+    /// HEAD or a group; Delete on any branch or tag but the one checked out, and on a remote; New Branch… and Navigate on any, Navigate in a
     /// log filtered to a branch lacking the head too; Mark/Unmark As Favorite on a branch. The menu and Delete key agree.</summary>
     private void Each_side_button_is_greyed_with_why_where_the_chosen_row_gives_it_nothing_to_act_on()
     {
@@ -645,7 +645,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             ("refs/heads/team/login", [all[0], $"Update Selected: {Refusals.Untracked("team/login").Shown}", all[2], all[3], all[4]]),
             ("refs/heads/feature", all),
             ("remote", nothing),
-            ("remote/origin", nothing),
+            ("remote/origin", [nothing[0], nothing[1], all[2], nothing[3], nothing[4]]),
             ("refs/remotes/origin/main", [all[0], $"Update Selected: {Refusals.FetchedNotUpdated("origin/main").Shown}", all[2], all[3], all[4]]),
             ("tags", nothing),
             ("refs/tags/v1.0", [all[0], $"Update Selected: {Refusals.NoLocalBranchChosen.Shown}", all[2], $"Mark/Unmark As Favorite: {Refusals.NoBranchChosen.Shown}", all[4]])])
