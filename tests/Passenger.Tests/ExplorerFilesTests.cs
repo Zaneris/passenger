@@ -1609,7 +1609,7 @@ public sealed class ExplorerFilesTests : IDisposable
             Ui.ClickRow(window, Row(window, "Models"));
             Ui.Press(window, "DELETE", settle: false);
             Carried(holding, "the delete", "Moving Models to the Trash: copying it to another disk…", "a");
-            Ui.Run(window, AppActions.Stop, settle: false);
+            Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
             release.SetResult();
             Ui.WaitFor(() => window.Status == "Stopped moving Models to the Trash: it stays where it was", () => $"Stop of the delete's carry; the status says '{window.Status}'");
             Assert.True(Contents(models) == held, "Stop of the delete's carry left the folder otherwise than it was");

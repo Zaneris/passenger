@@ -668,7 +668,7 @@ public sealed class EndpointsTests : IDisposable
         // Sending is said as the request sets out: stopped before it reaches the server, it would never arrive.
         Ui.PumpUntil(() => api.Received.Any(r => r.Line == "GET /slow"), "the slow request to reach the server");
 
-        Ui.Run(window, AppActions.Stop);
+        Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
         Ui.WaitFor(() => window.Endpoints.Busy is null, "Stop to end the test");
         Assert.Equal("Stopped before an answer came", window.Endpoints.Response.Summary);
         Assert.False(ring.IsVisible, "The status bar's ring should stop once the test is stopped");
