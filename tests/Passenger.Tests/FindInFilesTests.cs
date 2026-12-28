@@ -300,7 +300,8 @@ public sealed class FindInFilesTests : IDisposable
     }
 
     /// <summary>#3802: a row of the Hierarchy window says where its place is now, as the Find window's do: an edit above
-    /// it moves it, a closed row's under it too, and so does its file's rename.</summary>
+    /// it moves it, a closed row's under it too, and so does its file's rename. A key costs nothing for the rows of other
+    /// files, however many a level holds.</summary>
     private void The_hierarchy_windows_places_go_with_an_edit_above_them_and_with_their_file_renamed(SharedScope scope)
     {
         MainWindow window = OpenOrSwitch(scope);
@@ -308,7 +309,9 @@ public sealed class FindInFilesTests : IDisposable
         Passenger.Lsp.HierarchyItem item = new() { Name = "count", Uri = Passenger.Lsp.DocumentUris.FromPath(alpha) };
         HierarchyNode top = new(item, alpha, new TextPosition(2, 8));
         HierarchyNode under = new(item, alpha, new TextPosition(3, 1));
-        HierarchyDirection way = new(ToolWindowWords.Callers, _ => Task.FromResult<IReadOnlyList<HierarchyNode>>([under]));
+        string beta = Path.Combine(window.Folder!, "Beta.cs");
+        HierarchyNode[] elsewhere = [.. Enumerable.Range(0, 3000).Select(_ => new HierarchyNode(item, beta, new TextPosition(3, 9)))];
+        HierarchyDirection way = new(ToolWindowWords.Callers, _ => Task.FromResult<IReadOnlyList<HierarchyNode>>([under, .. elsewhere]));
         Ui.Await(window.Hierarchy.ShowAsync(top.Name, top, way, way), "the hierarchy to show");
         window.Hierarchy.Collapse(window.Hierarchy.Rows[0]);
         window.OpenFile(alpha);
@@ -317,6 +320,11 @@ public sealed class FindInFilesTests : IDisposable
         Assert.Equal((new TextPosition(4, 8), new TextPosition(5, 1)), (top.Where, under.Where));
         Ui.Run(window, EditorActions.Undo);
         Assert.Equal((new TextPosition(2, 8), new TextPosition(3, 1)), (top.Where, under.Where));
+        window.Hierarchy.Follow(alpha);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        window.Hierarchy.Follow(alpha);
+        long cost = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(cost < 8 * 1024, $"A key in Alpha.cs allocated {cost:N0} bytes over a hierarchy of {elsewhere.Length:N0} rows in Beta.cs: it asked them all");
 
         string renamed = Path.Combine(window.Folder!, "Renamed.cs");
         window.EditorArea.MoveFile(alpha, renamed);

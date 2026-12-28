@@ -257,45 +257,73 @@ public sealed class HierarchyView : DockPanel
     /// <summary>Every symbol its rows name, in levels closed too.</summary>
     public IReadOnlyList<ListedSymbol> Symbols => rows.FirstOrDefault() is { } top ? [.. Every([top]).Select(r => r.Node.Symbol).OfType<ListedSymbol>()] : [];
 
-    /// <summary>A file opened: the places its rows show in it, in levels closed too, go with its text from now
-    /// on.</summary>
-    public void Attach(string path, TextDocument text) => Each(row => row.Node.Attach(path, text));
+    /// <summary>The rows with a place in each file, in levels closed too (a caller's call and its own declaration may be in two),
+    /// so an edit asks only its own file's.</summary>
+    private readonly Dictionary<string, HashSet<HierarchyRow>> placed = new(PathNames.Comparer);
+
+    private void Place(HierarchyRow row)
+    {
+        foreach (string? path in (ReadOnlySpan<string?>)[row.Node.Path, row.Node.Symbol?.Path])
+        {
+            if (path is null)
+            {
+                continue;
+            }
+            if (!placed.TryGetValue(path, out HashSet<HierarchyRow>? there))
+            {
+                placed[path] = there = [];
+            }
+            there.Add(row);
+        }
+    }
+
+    /// <summary>A file opened: the places its rows show in it go with its text from now on.</summary>
+    public void Attach(string path, TextDocument text)
+    {
+        foreach (HierarchyRow row in placed.GetValueOrDefault(path) ?? [])
+        {
+            row.Node.Attach(path, text);
+        }
+    }
 
     /// <summary>A file closed: the places in it stay where they were last read.</summary>
-    public void Detach(string path) => Each(row => row.Node.Detach(path));
+    public void Detach(string path)
+    {
+        foreach (HierarchyRow row in placed.GetValueOrDefault(path) ?? [])
+        {
+            row.Node.Detach(path);
+        }
+    }
 
     /// <summary>An open file was edited: each row whose place moved with it says where it is now.</summary>
-    public void Follow(string path) => Each(row =>
+    public void Follow(string path)
     {
-        if (PathNames.Same(row.Node.Path, path) && row.Node.Follow())
+        if (!placed.TryGetValue(path, out HashSet<HierarchyRow>? there))
         {
-            row.Moved();
+            return;
         }
-    });
+        foreach (HierarchyRow row in there)
+        {
+            if (PathNames.Same(row.Node.Path, path) && row.Node.Follow())
+            {
+                row.Moved();
+            }
+        }
+    }
 
     /// <summary>A file or folder moved: each row of a file among them says where it is now.</summary>
-    public void Move(string from, string to) => Each(row =>
+    public void Move(string from, string to)
     {
-        if (row.Node.Move(from, to))
+        List<string> gone = [.. placed.Keys.Where(p => PathNames.Within(p, from))];
+        HashSet<HierarchyRow> among = [.. gone.SelectMany(p => placed[p])];
+        gone.ForEach(p => placed.Remove(p));
+        foreach (HierarchyRow row in among)
         {
-            row.Moved();
-        }
-    });
-
-    private void Each(Action<HierarchyRow> act)
-    {
-        if (rows.FirstOrDefault() is { } top)
-        {
-            Down(top);
-        }
-
-        void Down(HierarchyRow row)
-        {
-            act(row);
-            foreach (HierarchyRow below in row.Below ?? [])
+            if (row.Node.Move(from, to))
             {
-                Down(below);
+                row.Moved();
             }
+            Place(row);
         }
     }
 
@@ -332,7 +360,18 @@ public sealed class HierarchyView : DockPanel
         static (int, string, int) PlaceOf(HierarchyRow row) => (row.Depth, row.Node.Path, row.Node.Where.Line);
     }
 
-    private void Unplace() => Each(row => row.Node.Detach());
+    /// <summary>Lets go of every row's place but the top symbol's, which its other direction starts from too, or of that as well.</summary>
+    private void Unplace(bool top = true)
+    {
+        foreach (HierarchyRow row in placed.Values.SelectMany(there => there))
+        {
+            if (top || row.Node != root)
+            {
+                row.Node.Detach();
+            }
+        }
+        placed.Clear();
+    }
 
     /// <summary>Lets go of the hierarchy shown: the folder its symbols are in is left.</summary>
     public void LetGo()
@@ -355,16 +394,10 @@ public sealed class HierarchyView : DockPanel
             return;
         }
         MutedText.Say(summary, directions is { } going ? (first ? going.First : going.Second).Without : null);
-        // The other direction's rows are let go of, the top one's place kept.
-        Each(row =>
-        {
-            if (row.Node != root)
-            {
-                row.Node.Detach();
-            }
-        });
+        Unplace(top: false);
         rows.Clear();
         HierarchyRow top = new(root, 0);
+        Place(top);
         rows.Add(top);
         list.SelectedIndex = 0;
         await ExpandAsync(top);
@@ -414,7 +447,16 @@ public sealed class HierarchyView : DockPanel
         }
         if (!rows.Contains(row))
         {
+            // Come for a hierarchy no longer shown: nothing is to follow it.
+            foreach (HierarchyNode late in row.Children)
+            {
+                late.Detach();
+            }
             return;
+        }
+        foreach (HierarchyRow below in row.Below ?? [])
+        {
+            Place(below);
         }
         row.IsExpanded = true;
         rows.Open(row, TreeRows<HierarchyRow>.Shown(row.Below ?? [], r => r.Below));
