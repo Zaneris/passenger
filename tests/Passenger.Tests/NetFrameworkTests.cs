@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -520,6 +521,7 @@ public sealed class NetFrameworkTests
                 Assert.Equal(ProfilerView.HeldSaid(snapshot)!.Shown, Assert.Single(window.ProfilerView.GetVisualDescendants().OfType<TextBlock>(), t => t is { Name: "ProfilerHeld", IsVisible: true }).Text);
                 Assert.All((ProfilerPage[])[ProfilerPage.Allocations, ProfilerPage.Collections, ProfilerPage.Async], page =>
                     Assert.False(window.ProfilerView.Pages.GetLogicalDescendants().OfType<ToggleButton>().Single(t => t.Name == $"Profiler{page}").IsEffectivelyEnabled, $"{page} is offered, though .NET Framework tells nothing for it"));
+                Assert.DoesNotContain(ProfilingWords.CollectionsRow.English, Enumerable.Range(0, window.ProfilerView.Timeline.Lanes.Count).Select(lane => window.ProfilerView.Timeline.Lanes.NameOf(lane).English));
                 Assert.Contains("done", window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
                 Assert.Equal(snapshot.Samples, Snapshot.Read(snapshot.TracePath).Samples);
                 Assert.Contains(window.ProfilerView.Kept, k => PathNames.Same(k.Path, snapshot.TracePath));
@@ -541,6 +543,163 @@ public sealed class NetFrameworkTests
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>Whatever goes wrong as a program on .NET Framework is profiled, the program is never left held: a sampler ended while it
+    /// holds it, or a look that never ends, lets it go on, and its snapshot holds what came before, saying it is cut short. One that
+    /// ends at once has a snapshot of nothing, each time. A Windows Forms app, and a program in the terminal, are profiled too.</summary>
+    [AvaloniaFact]
+    public void On_windows_a_profiled_net_framework_program_is_never_left_held()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs only on Windows");
+        using IDisposable hang = Limits.BeginHang();
+        string folder = PathNames.Canonical(TestFolders.Create("netfx-held-"));
+        Write("Gone", "Exe", "internal static class Program\n{\n    private static void Main()\n    {\n    }\n}\n");
+        Write("Ticks", "Exe", """
+            using System;
+            using System.Diagnostics;
+            using System.Threading;
+
+            internal static class Program
+            {
+                private static void Main()
+                {
+                    Stopwatch since = Stopwatch.StartNew();
+                    long longest = 0;
+                    for (int tick = 1; ; tick++)
+                    {
+                        Thread.Sleep(100);
+                        longest = Math.Max(longest, since.ElapsedMilliseconds);
+                        since.Restart();
+                        Console.WriteLine("tick " + tick + " longest " + longest);
+                    }
+                }
+            }
+
+            """);
+        Write("Form", "WinExe", """
+            using System;
+            using System.Windows.Forms;
+
+            internal sealed class Busy : Form
+            {
+                private readonly DateTime until = DateTime.UtcNow.AddSeconds(4);
+
+                protected override void OnLoad(EventArgs e)
+                {
+                    base.OnLoad(e);
+                    Timer timer = new Timer { Interval = 10 };
+                    timer.Tick += (s, a) => Work();
+                    timer.Start();
+                }
+
+                private void Work()
+                {
+                    for (DateTime now = DateTime.UtcNow, ends = now.AddMilliseconds(30); now < ends; now = DateTime.UtcNow)
+                    {
+                    }
+                    if (DateTime.UtcNow > until)
+                    {
+                        Close();
+                    }
+                }
+
+                [STAThread]
+                private static void Main()
+                {
+                    Application.Run(new Busy());
+                }
+            }
+
+            """, "<UseWindowsForms>true</UseWindowsForms>");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Flow.Step("a program that ends at once has a snapshot of nothing, ten times over", () =>
+            {
+                Ui.WaitFor(() => window.SelectConfiguration("Gone"), "Gone's configuration");
+                for (int run = 1; run <= 10; run++)
+                {
+                    Snapshot ended = Profiled("Gone");
+                    Assert.True(ended.CutShort is null && ended.Samples < 5, $"Run {run} of a program that ends at once: {ended.Samples} samples, {ended.CutShort}");
+                }
+            });
+            foreach ((string fault, bool attaches) in ((string, bool)[])[("ends", false), ("ends", true), ("stays", false)])
+            {
+                Flow.Step($"a sampler that {fault} while it holds the program{(attaches ? " attached to" : string.Empty)} leaves it running", () =>
+                {
+                    Ui.WaitFor(() => window.SelectConfiguration("Ticks"), "Ticks' configuration");
+                    ProfilingSession.SamplerFault = fault;
+                    try
+                    {
+                        if (attaches)
+                        {
+                            Ui.Launched(window, window.RunAsync(), "Run of Ticks", TimeSpan.FromMinutes(2));
+                        }
+                        Ui.Launched(window, attaches ? window.AttachProfilerAsync() : window.ProfileAsync(), "Ticks to be profiled", TimeSpan.FromMinutes(2));
+                    }
+                    finally
+                    {
+                        ProfilingSession.SamplerFault = null;
+                    }
+                    Ui.WaitFor(() => Ticks().Tick > 5, "the program's first ticks");
+                    // The fault comes half a second in; a look that never ends is let go of after five more.
+                    Ui.Hold(TimeSpan.FromSeconds(fault == "stays" ? 7 : 2), "the sampler to fail as it holds the program");
+                    int then = Ticks().Tick;
+                    Ui.WaitFor(() => Ticks().Tick > then + 20, () => $"the program to go on, where it stands at tick {Ticks().Tick} since {then}", TimeSpan.FromSeconds(60));
+                    Assert.True(fault == "ends" || Ticks().Longest > 4000, $"The program was never held for long: {Ticks().Longest} ms");
+                    Snapshot snapshot = Ui.Await(window.SnapshotAsync(), "the snapshot", TimeSpan.FromMinutes(1)).Snapshot!;
+                    Assert.True(snapshot is { CutShort: not null, RanWhole: not true, Samples: > 5 }, $"{snapshot.Samples} samples, cut short: {snapshot.CutShort}");
+                    TestContext.Current.TestOutputHelper?.WriteLine($"{fault}: {snapshot.Samples} samples, {snapshot.CutShort}; longest between ticks {Ticks().Longest} ms");
+                    Ui.Run(window, AppActions.Stop);
+                    Ui.WaitFor(() => !window.IsRunning && window.Session.Profiled is null, "the program to end at Stop");
+                });
+            }
+            Flow.Step("a Windows Forms app is profiled down to its own handler", () =>
+            {
+                Ui.WaitFor(() => window.SelectConfiguration("Form"), "the app's configuration");
+                Snapshot snapshot = Profiled("Form");
+                Assert.True(snapshot.CutShort is null && snapshot.Methods.Any(m => m.Name.StartsWith("Busy.Work(", StringComparison.Ordinal) && m.Total > 10),
+                    $"{snapshot.Samples} samples, {snapshot.CutShort}: {string.Join(", ", snapshot.Methods.Take(20).Select(m => $"{m.Name} {m.Total}"))}");
+            });
+            Flow.Step("a program in the terminal is profiled there", () =>
+            {
+                RunConfiguration ticks = Assert.Single(window.Configurations, c => c.Name == "Ticks");
+                window.SetConfigurations([new RunConfiguration { Name = "Ticks in the terminal", Project = ticks.Project, Console = ConsoleKind.Terminal }], "Ticks in the terminal");
+                Ui.Launched(window, window.ProfileAsync(), "Profile in the terminal", TimeSpan.FromMinutes(2));
+                Ui.Hold(TimeSpan.FromSeconds(3), "the run being sampled");
+                Snapshot snapshot = Ui.Await(window.SnapshotAsync(), "the snapshot", TimeSpan.FromMinutes(1)).Snapshot!;
+                Assert.True(snapshot.CutShort is null && snapshot.Methods.Any(m => m.Name.StartsWith("Program.Main(", StringComparison.Ordinal) && m.Total > 10), $"{snapshot.Samples} samples, {snapshot.CutShort}");
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => window.Session.Profiled is null, "the program to end at Stop");
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Write(string name, string output, string code, string more = "")
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n    <OutputType>{output}</OutputType>\n    {more}\n  </PropertyGroup>\n</Project>\n");
+            TestFolders.Write(folder, $"{name}/Program.cs", code);
+        }
+
+        Snapshot Profiled(string name)
+        {
+            Snapshot? before = window.ProfilerView.Snapshot;
+            Ui.Launched(window, window.ProfileAsync(), $"Profile of {name}", TimeSpan.FromMinutes(4));
+            Ui.WaitFor(() => window.ProfilerView.Snapshot is { } shown && shown != before, () => $"{name}'s end to show its snapshot: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => window.Session.Profiled is null, $"{name}'s run to be put away");
+            return window.ProfilerView.Snapshot!;
+        }
+
+        (int Tick, long Longest) Ticks()
+        {
+            string? last = window.BottomPanel.Run.Document.Snapshot.ToString().Split('\n').LastOrDefault(l => l.StartsWith("tick ", StringComparison.Ordinal) && l.Contains("longest ", StringComparison.Ordinal));
+            string[] words = last?.Trim().Split(' ') ?? ["tick", "0", "longest", "0"];
+            return words.Length == 4 ? (int.Parse(words[1], CultureInfo.InvariantCulture), long.Parse(words[3], CultureInfo.InvariantCulture)) : (0, 0);
         }
     }
 

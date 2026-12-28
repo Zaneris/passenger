@@ -17,13 +17,15 @@ internal sealed class HeldSampler : IAsyncDisposable
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
 
     private readonly Process process;
+    private readonly string trace;
     private readonly Task<string> errors;
     private Process? sampled;
     private int disposed;
 
-    private HeldSampler(Process process)
+    private HeldSampler(Process process, string trace)
     {
         this.process = process;
+        this.trace = trace;
         errors = ChildProcesses.Errors(process).ReadToEndAsync();
     }
 
@@ -40,9 +42,9 @@ internal sealed class HeldSampler : IAsyncDisposable
         HeldSampler? made = null;
         try
         {
-            ProcessStartInfo start = ChildProcesses.HelperCommand(Assembly, [Every.ToString(CultureInfo.InvariantCulture), trace], host: host);
+            ProcessStartInfo start = ChildProcesses.HelperCommand(Assembly, [Every.ToString(CultureInfo.InvariantCulture), trace, .. ProfilingSession.SamplerFault is { } fault ? (string[])[fault] : []], host: host);
             start.RedirectStandardInput = start.RedirectStandardOutput = start.RedirectStandardError = true;
-            made = new HeldSampler(await ChildProcesses.StartAsync(start));
+            made = new HeldSampler(await ChildProcesses.StartAsync(start), trace);
             using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             limit.CancelAfter(Limit);
             if (await ChildProcesses.Output(made.process).ReadLineAsync(limit.Token) is not null)
@@ -95,14 +97,26 @@ internal sealed class HeldSampler : IAsyncDisposable
         if (process.ExitCode != 0)
         {
             LetGo();
-            throw new ProfilingException(ProfilerWords.SamplerFailed(await WhyAsync()));
+            // What it recorded until then is a snapshot all the same, which says it is cut short.
+            if (new FileInfo(trace) is not { Exists: true, Length: > 0 })
+            {
+                throw new ProfilingException(ProfilerWords.SamplerFailed(await WhyAsync()));
+            }
         }
     }
 
-    /// <summary>The program let go where the sampler ended while it held it; one it had let go already is as it was.</summary>
+    /// <summary>The program let go where the sampler ended other than by itself and left every thread of it held; where one runs,
+    /// the sampler had let it go. What remains: a thread the program or a debugger had suspended itself keeps that, as the
+    /// sampler's hold came on top of it, but a program each of whose threads was suspended so, while the sampler held none,
+    /// would have them let go once.</summary>
     private void LetGo()
     {
-        if (OperatingSystem.IsWindows() && sampled is { } held && DotnetProcesses.Runs(held))
+        if (!OperatingSystem.IsWindows() || sampled is not { } held || !DotnetProcesses.Runs(held))
+        {
+            return;
+        }
+        using Process now = Process.GetProcessById(held.Id);
+        if (now.Threads.Cast<ProcessThread>().All(t => t is { ThreadState: System.Diagnostics.ThreadState.Wait, WaitReason: ThreadWaitReason.Suspended }))
         {
             _ = Kernel32.ResumeProcess(held.SafeHandle);
         }

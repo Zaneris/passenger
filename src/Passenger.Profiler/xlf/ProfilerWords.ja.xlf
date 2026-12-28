@@ -657,6 +657,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger は .NET Framework のプログラムのメモリ スナップショットを取得しません。ヒープは .NET のランタイムだけが持つ機能で読み取るためです</target>
         <note>Why Memory Snapshot is greyed or refused.</note>
       </trans-unit>
+      <trans-unit id="HeldTooLong">
+        <source>a look at the program's threads held it for more than 5 s, so the program was let go and not looked at again</source>
+        <target state="translated" state-qualifier="leveraged-mt">プログラムのスレッドの確認で 5 秒を超えて停止したため、プログラムを再開し、その後は確認していません</target>
+        <note>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

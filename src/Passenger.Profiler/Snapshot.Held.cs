@@ -36,6 +36,7 @@ public sealed partial class Snapshot
         Passes passes = default;
         double held = 0;
         double? end = null;
+        bool givenUp = false;
         int unwalked = 0;
         // An empty one is a program's that ended before its first line.
         if (lines.ReadLine() is { } heading && heading != HeldTraceWords.Heading)
@@ -74,7 +75,8 @@ public sealed partial class Snapshot
                             (threads.TryGetValue(id, out List<HeldStack>? taken) ? taken : threads[id] = []).Add(new HeldStack(at, Number(thread[1]), ulong.Parse(thread[2], NumberStyles.None, CultureInfo.InvariantCulture)));
                         }
                         break;
-                    case HeldTraceWords.End:
+                    case HeldTraceWords.End or HeldTraceWords.GivenUp:
+                        givenUp = fields[0] == HeldTraceWords.GivenUp;
                         end = Milliseconds(fields[1]);
                         break;
                 }
@@ -105,7 +107,7 @@ public sealed partial class Snapshot
         {
             heldShare = last > 0 ? Math.Min(1, held / last) : 0,
             unwalked = unwalked,
-            cutShort = end is null ? ProfilerWords.HeldCutShort.Shown : null,
+            cutShort = givenUp ? ProfilerWords.HeldTooLong.Shown : end is null ? ProfilerWords.HeldCutShort.Shown : null,
         };
     }
 

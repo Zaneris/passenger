@@ -1169,6 +1169,11 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET Framework non comunica a Passenger le sue garbage collection, allocazioni e operazioni asincrone</target>
         <note>Why the Profiler window's GC, Allocations and Async tabs are greyed over a snapshot of a program on .NET Framework.</note>
       </trans-unit>
+      <trans-unit id="TimelineSaidThreads">
+        <source>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sequenza temporale di {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} thread}}</target>
+        <note>What a screen reader hears the Profiler's timeline called over a program on .NET Framework, which tells of no garbage collections.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

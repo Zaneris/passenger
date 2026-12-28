@@ -27,4 +27,11 @@ internal static class HeldTraceWords
 
     /// <summary>The last line of a recording that came to its end, and when that was.</summary>
     public const string End = "end";
+
+    /// <summary>The last line of one given up, as a look at the program's threads held it too long, and when that was.</summary>
+    public const string GivenUp = "givenup";
+
+    /// <summary>What a test has the sampler do while it holds the program: end at once, or never let it go.</summary>
+    public const string Ends = "ends";
+    public const string Stays = "stays";
 }

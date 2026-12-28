@@ -536,4 +536,8 @@
     <value>Passenger takes no memory snapshot of a program on .NET Framework: its heap is read through what only .NET's runtime has</value>
     <comment>Why Memory Snapshot is greyed or refused.</comment>
   </data>
+  <data name="HeldTooLong" xml:space="preserve">
+    <value>a look at the program's threads held it for more than 5 s, so the program was let go and not looked at again</value>
+    <comment>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</comment>
+  </data>
 </root>

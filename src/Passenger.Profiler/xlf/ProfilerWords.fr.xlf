@@ -657,6 +657,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ne prend pas d’instantané mémoire d’un programme sur .NET Framework : son tas se lit par ce que seul le runtime de .NET possède</target>
         <note>Why Memory Snapshot is greyed or refused.</note>
       </trans-unit>
+      <trans-unit id="HeldTooLong">
+        <source>a look at the program's threads held it for more than 5 s, so the program was let go and not looked at again</source>
+        <target state="translated" state-qualifier="leveraged-mt">un regard sur les threads du programme l’a suspendu plus de 5 s, il a donc été relâché et n’a plus été regardé</target>
+        <note>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

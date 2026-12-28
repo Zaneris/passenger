@@ -35,8 +35,11 @@ public sealed class Timeline : Control, IOwnKeys
     /// <summary>The narrowest a frame is drawn apart from the next.</summary>
     private const double Apart = 4;
 
+    /// <summary>Whether the run tells of its collections, in the first lane: .NET Framework's tells of none, so it has no lane.</summary>
+    private bool Collects => whole?.HeldShare is null;
+
     /// <summary>The lane of a game's frames, under the collections' and above the threads'.</summary>
-    private const int FramesLane = 1;
+    private int FramesLane => Collects ? 1 : 0;
 
     /// <summary>The first thread's lane.</summary>
     private int ThreadsFrom => whole is { GameFrames.Count: > 0 } ? FramesLane + 1 : FramesLane;
@@ -123,7 +126,10 @@ public sealed class Timeline : Control, IOwnKeys
             lanes.Clear();
             if (whole is not null)
             {
-                lanes.Add(ProfilingWords.CollectionsRow, CollectionsRow);
+                if (Collects)
+                {
+                    lanes.Add(ProfilingWords.CollectionsRow, CollectionsRow);
+                }
                 if (whole.GameFrames.Count > 0)
                 {
                     lanes.Add(ProfilingWords.FramesTab, Row);
@@ -219,7 +225,10 @@ public sealed class Timeline : Control, IOwnKeys
         Drawn shown = Draw(width, colours);
 
         // The collections, each as long as it paused the program (at least a hairline), those in the stretch shown.
-        shown.Collections.Draw(context, new Point(6, 1));
+        if (Collects)
+        {
+            shown.Collections.Draw(context, new Point(6, 1));
+        }
         foreach (Collection collection in whole.Collections)
         {
             (double left, double wide) = CollectionAt(collection, width);
@@ -410,8 +419,9 @@ public sealed class Timeline : Control, IOwnKeys
         : axis.Chosen is { } chosen ? ProfilingWords.TimelineChosen(axis.Unit(chosen.From - whole.StartMs), axis.Unit(chosen.To - whole.StartMs))
         : ProfilingWords.TimelineWhole;
 
-    /// <summary>Names it for a screen reader: how long the run is, its threads and its collections.</summary>
+    /// <summary>Names it for a screen reader: how long the run is, its threads and, where it tells of them, its collections.</summary>
     private void Called() => ShownWords.Set(this, AutomationProperties.NameProperty, whole is null ? null
+        : !Collects ? ProfilingWords.TimelineSaidThreads(Durations.Words(whole.Duration), whole.Timeline.Count)
         : ProfilingWords.TimelineSaid(Durations.Words(whole.Duration), whole.Timeline.Count, whole.Collections.Count));
 
     /// <summary>The tip names the lane under the pointer: a lane's whole name at its label, a collection by what it was, else
@@ -425,7 +435,7 @@ public sealed class Timeline : Control, IOwnKeys
         double width = RowsWidth();
         int lane = lanes.At(at.Y);
         int column = at.X < Label ? -1 : (int)(at.X - Label);
-        Collection? collection = lane == 0 && column >= 0 ? CollectionUnder(column, width) : null;
+        Collection? collection = Collects && lane == 0 && column >= 0 ? CollectionUnder(column, width) : null;
         if (tipped == (lane, column, collection))
         {
             return;

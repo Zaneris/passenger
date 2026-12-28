@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
@@ -10,15 +11,19 @@ namespace Passenger.Sampler;
 
 /// <summary>A program's threads recorded as they are caught (<see cref="HeldTraceWords"/>): all of them held at once, each stack
 /// walked by .NET Framework's own debugging library, and let go, however a walk ends. A program held past
-/// <see cref="Longest"/> is let go by a thread that only watches for it, and the recording ends.</summary>
+/// <see cref="Longest"/> is let go by a thread that only watches for it, which ends the recording and this process, as the walk
+/// that took so long may never end.</summary>
 [SupportedOSPlatform("windows")]
-internal sealed class Recorder(Process program, TextWriter written) : IDisposable
+internal sealed class Recorder(Process program, TextWriter written, string? fault = null) : IDisposable
 {
     /// <summary>.NET Framework's debugging library, beside its runtime.</summary>
     private const string DebuggingLibrary = "mscordacwks.dll";
 
     /// <summary>The most frames a stack is walked to, which only endless recursion passes.</summary>
     private const int Deepest = 2000;
+
+    /// <summary>The look at which a test's fault comes.</summary>
+    private const int FaultAt = 25;
 
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(5);
 
@@ -35,12 +40,21 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
     private long held;
 
     private bool begun;
+    private bool closed;
+    private int looks;
 
     /// <summary>What a first hold would load meanwhile, loaded before any program is held.</summary>
     public static void Warm()
     {
         using DataTarget itself = DataTarget.CreateSnapshotAndAttach(Environment.ProcessId);
         _ = itself.ClrVersions.Length;
+    }
+
+    /// <summary>The recording of a program that ended before it could be looked at.</summary>
+    public static void Nothing(TextWriter written)
+    {
+        written.WriteLine(HeldTraceWords.Heading);
+        written.WriteLine($"{HeldTraceWords.End}\t0");
     }
 
     /// <summary>Whether the program has loaded .NET Framework, whose debugging library then reads it.</summary>
@@ -58,9 +72,9 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
             (target, found) = (found, null);
             return true;
         }
-        catch (Exception early) when (early is ClrDiagnosticsException or ArgumentException or InvalidOperationException or IOException && !program.HasExited)
+        catch (Exception early) when (early is ClrDiagnosticsException or ArgumentException or InvalidOperationException or IOException or Win32Exception)
         {
-            // Its runtime is still starting, whose tables are read half made.
+            // Its runtime is still starting, whose tables are read half made, or the program has ended, which the caller looks at.
             return false;
         }
         finally
@@ -73,7 +87,7 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
     {
         Begin();
         using CancellationTokenSource ended = CancellationTokenSource.CreateLinkedTokenSource(over);
-        Thread watching = new(() => Watch(ended)) { IsBackground = true, Name = "Lets a program held too long go", Priority = ThreadPriority.AboveNormal };
+        Thread watching = new(() => Watch(ended.Token)) { IsBackground = true, Name = "Lets a program held too long go", Priority = ThreadPriority.AboveNormal };
         watching.Start();
         double due = clock.Elapsed.TotalMilliseconds;
         while (!ended.IsCancellationRequested && !program.HasExited)
@@ -91,8 +105,29 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
     public void End()
     {
         Begin();
-        written.WriteLine($"{HeldTraceWords.End}\t{Said(clock.Elapsed.TotalMilliseconds)}");
-        written.Flush();
+        Close(HeldTraceWords.End);
+    }
+
+    /// <summary>The recording's last line, after which nothing is written: a walk let go of may yet come back.</summary>
+    private void Close(string how)
+    {
+        lock (told)
+        {
+            Tell($"{how}\t{Said(clock.Elapsed.TotalMilliseconds)}");
+            closed = true;
+            written.Flush();
+        }
+    }
+
+    private void Tell(string line)
+    {
+        lock (told)
+        {
+            if (!closed)
+            {
+                written.WriteLine(line);
+            }
+        }
     }
 
     private void Begin()
@@ -100,19 +135,20 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
         if (!begun)
         {
             begun = true;
-            written.WriteLine(HeldTraceWords.Heading);
+            Tell(HeldTraceWords.Heading);
             clock.Restart();
         }
     }
 
-    private void Watch(CancellationTokenSource ended)
+    private void Watch(CancellationToken ended)
     {
-        while (!ended.Token.WaitHandle.WaitOne(100))
+        while (!ended.WaitHandle.WaitOne(100))
         {
             if (Interlocked.Read(ref held) is > 0 and long since && Stopwatch.GetElapsedTime(since) > Longest && Interlocked.CompareExchange(ref held, 0, since) == since)
             {
                 Kernel32.ResumeProcess(program.SafeHandle);
-                ended.Cancel();
+                Close(HeldTraceWords.GivenUp);
+                Environment.Exit(0);
             }
         }
     }
@@ -132,6 +168,10 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
         Interlocked.Exchange(ref held, began);
         try
         {
+            if (fault is not null && ++looks == FaultAt)
+            {
+                Fail();
+            }
             runtime!.FlushCachedData();
             foreach (ClrThread thread in runtime.Threads.Where(t => t.IsAlive))
             {
@@ -179,11 +219,29 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
         {
             if (named.Add(thread) && (finalizer || pooled))
             {
-                written.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{HeldTraceWords.Thread}\t{thread}\t{(finalizer ? ".NET Finalizer" : ".NET TP Worker")}"));
+                Tell(string.Create(CultureInfo.InvariantCulture, $"{HeldTraceWords.Thread}\t{thread}\t{(finalizer ? ".NET Finalizer" : ".NET TP Worker")}"));
             }
             pass.Append(CultureInfo.InvariantCulture, $"\t{thread}:{Stack(frames)}:{first}");
         }
-        written.WriteLine(pass);
+        lock (told)
+        {
+            Tell(pass.ToString());
+            // Whole on the disk while the program runs, for a snapshot of it should this process end.
+            if (!closed)
+            {
+                written.Flush();
+            }
+        }
+    }
+
+    private void Fail()
+    {
+        if (fault == HeldTraceWords.Ends)
+        {
+            using Process own = Process.GetCurrentProcess();
+            Kernel32.TerminateProcess(own.SafeHandle, Kernel32.Killed);
+        }
+        Thread.Sleep(Timeout.Infinite);
     }
 
     private static string Said(double milliseconds) => milliseconds.ToString("0.###", CultureInfo.InvariantCulture);
@@ -194,7 +252,7 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
         {
             methods[method.MethodDesc] = number = methods.Count;
             ClrModule? module = method.Type?.Module;
-            written.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            Tell(string.Create(CultureInfo.InvariantCulture,
                 $"{HeldTraceWords.Method}\t{number}\t{method.MetadataToken}\t{module?.Pdb?.Guid ?? Guid.Empty}\t{module?.Name}\t{method.Signature ?? $"{method.Type?.Name}.{method.Name}()"}"));
         }
         return number;
@@ -211,7 +269,7 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
             if (!places.TryGetValue(place, out int number))
             {
                 places[place] = number = places.Count;
-                written.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{HeldTraceWords.Place}\t{number}\t{place.Item1}\t{place.Item2}"));
+                Tell(string.Create(CultureInfo.InvariantCulture, $"{HeldTraceWords.Place}\t{number}\t{place.Item1}\t{place.Item2}"));
             }
             told.Append(CultureInfo.InvariantCulture, $"\t{number}");
         }
@@ -219,7 +277,7 @@ internal sealed class Recorder(Process program, TextWriter written) : IDisposabl
         if (!stacks.TryGetValue(all, out int stack))
         {
             stacks[all] = stack = stacks.Count;
-            written.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{HeldTraceWords.Stack}\t{stack}{all}"));
+            Tell(string.Create(CultureInfo.InvariantCulture, $"{HeldTraceWords.Stack}\t{stack}{all}"));
         }
         return stack;
     }

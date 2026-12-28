@@ -8,6 +8,9 @@ public sealed partial class ProfilingSession
     /// <summary>What samples a program on .NET Framework; null for one its own runtime samples.</summary>
     private HeldSampler? sampler;
 
+    /// <summary>What a test has that sampler do wrong while it holds the program (<see cref="HeldTraceWords"/>); null always but there.</summary>
+    public static string? SamplerFault { get; set; }
+
     /// <summary>Starts a program that runs on .NET Framework, sampled by Passenger's own sampler from as its runtime loads: its
     /// output and errors read by <paramref name="pump"/>, its recording in <paramref name="folder"/>, the sampler run by the host
     /// in <paramref name="host"/> where the program is of another processor than Passenger. A start that fails is a

@@ -945,4 +945,8 @@
     <value>.NET Framework doesn't tell Passenger of its garbage collections, allocations and async operations</value>
     <comment>Why the Profiler window's GC, Allocations and Async tabs are greyed over a snapshot of a program on .NET Framework.</comment>
   </data>
+  <data name="TimelineSaidThreads" xml:space="preserve">
+    <value>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}</value>
+    <comment>What a screen reader hears the Profiler's timeline called over a program on .NET Framework, which tells of no garbage collections.</comment>
+  </data>
 </root>

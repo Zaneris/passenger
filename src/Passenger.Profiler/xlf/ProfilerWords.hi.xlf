@@ -657,6 +657,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger .NET Framework पर चलने वाले प्रोग्राम का मेमोरी स्नैपशॉट नहीं लेता: इसका हीप उससे पढ़ा जाता है जो केवल .NET के रनटाइम में है</target>
         <note>Why Memory Snapshot is greyed or refused.</note>
       </trans-unit>
+      <trans-unit id="HeldTooLong">
+        <source>a look at the program's threads held it for more than 5 s, so the program was let go and not looked at again</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के थ्रेड देखने में वह 5 सेकंड से ज़्यादा रुका रहा, इसलिए उसे छोड़ दिया गया और फिर नहीं देखा गया</target>
+        <note>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
