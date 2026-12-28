@@ -30,6 +30,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Hierarchy,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WhenShown,
+            Action = AppActions.ShowHierarchyWindow,
             Leaves = Docking.ToolWindowLeaves.Emptied(() =>
             {
                 hierarchyAsk = null;

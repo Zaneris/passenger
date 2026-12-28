@@ -1144,10 +1144,6 @@
     <value>Run Tool Window</value>
     <comment>The title of the action showing the Run tool window, where Run alone runs a program.</comment>
   </data>
-  <data name="ShowAspire" xml:space="preserve">
-    <value>Aspire Tool Window</value>
-    <comment>The title of the action showing the Aspire tool window.</comment>
-  </data>
   <data name="AspireRefresh" xml:space="preserve">
     <value>Refresh Aspire Resources</value>
     <comment>The title of the action app.aspire.refresh, as the menus, Find Action and its tips show it.</comment>

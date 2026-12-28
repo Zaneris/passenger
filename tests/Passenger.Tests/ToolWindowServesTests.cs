@@ -117,6 +117,15 @@ public sealed class ToolWindowServesTests
                     $"The {each.Title} window waits for its first use {each.Comes.Waits}, for {each.Comes.Holds}, where it was decided otherwise: decide it here");
                 Assert.True(each.Purpose.English.Length is > 0 and <= 40, $"The {each.Title} window says what it is for in {each.Purpose.English.Length} characters, where the lists have room for a few words");
             }
+            // Each has an action that opens it, so Find Action, Keymap and an agent have it (#3784), by the window's own name but where that is a command's.
+            string[] commands = [ToolWindowIds.Build, ToolWindowIds.Run, ToolWindowIds.Debug, ToolWindowIds.Commit, ToolWindowIds.Find];
+            foreach (ToolWindow each in window.DockHost.Windows)
+            {
+                Assert.True(each.Action is { } id && window.Actions[id] is not null, $"The {each.Title} window has no action that opens it");
+                string name = each.Title.English;
+                Assert.True((window.Actions[each.Action!]!.Title.English == name) != commands.Contains(each.Id),
+                    $"The {name} window's action is \"{window.Actions[each.Action!]!.Title}\", where a window has one name wherever no command has it");
+            }
             // A window of a kind of project says why in Refusals' words wherever it greys.
             Words[] words = [.. typeof(Refusals).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
                 .Where(p => p.PropertyType == typeof(Words)).Select(p => (Words)p.GetValue(null)!)];

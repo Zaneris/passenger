@@ -537,6 +537,10 @@ public static class AppActions
     public const string ShowBuild = "app.showBuild";
     public const string ShowRun = "app.showRun";
     public const string ShowAspire = "app.showAspire";
+
+    // The Hierarchy and Local History windows, by Rider's ActivateHierarchyToolWindow, which has no keys, and none of Rider's.
+    public const string ShowHierarchyWindow = "app.showHierarchy";
+    public const string ShowLocalHistoryWindow = "app.showLocalHistory";
     public const string AspireRefresh = "app.aspire.refresh";
     public const string AspireDiscover = "app.aspire.discover";
     public const string AspireCommand = "app.aspire.command";

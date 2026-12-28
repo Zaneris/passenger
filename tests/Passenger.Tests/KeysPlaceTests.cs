@@ -186,6 +186,73 @@ public sealed class KeysPlaceTests : IDisposable
             .First(b => b.Name == AppActions.HideToolWindow && b.IsEffectivelyVisible);
     }
 
+    /// <summary>The Terminal chosen where windows are listed, by the Switcher, More Tool Windows, View's list, Tools and Find
+    /// Action, shows with the keys though it had them (#3784): its shortcut and its icon alone hide it.</summary>
+    internal void The_terminal_chosen_in_a_list_shows_whatever_had_the_keys_and_its_shortcut_and_icon_alone_hide_it()
+    {
+        TestFolders.Write(folder, "Notes.txt", "one\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile("Notes.txt");
+        Func<bool> byHand = NativeMenus.ChosenByHand;
+        Passenger.App.Docking.DockHost dock = window.DockHost;
+        try
+        {
+            NativeMenus.ChosenByHand = () => true;
+            (string From, Action Choose)[] lists =
+            [
+                ("the Switcher", () =>
+                {
+                    Assert.True(window.Perform(AppActions.Switcher));
+                    Ui.Settle();
+                    Passenger.App.Navigation.SwitcherPopup switcher = Assert.IsType<Passenger.App.Navigation.SwitcherPopup>(window.Popup);
+                    switcher.Query = ToolWindowTitles.Terminal.Shown;
+                    Ui.Settle();
+                    Ui.Press(window, "ENTER");
+                }),
+                ("More Tool Windows", () => Passenger.App.Docking.ToolWindowRows.Of(dock).Single(r => r.Window.Id == ToolWindowIds.Terminal).Choose()),
+                ("macOS's View | Tool Windows", () => Native(Ui.Submenu(Ui.Submenu(window.MenuBar, "View"), MainMenu.ToolWindows), ToolWindowTitles.Terminal.Shown)),
+                ("macOS's Tools", () => Native(Ui.Submenu(window.MenuBar, "Tools"), ToolWindowTitles.Terminal.Shown)),
+                ("Find Action", () => Assert.True(window.Perform(AppActions.ShowTerminal))),
+            ];
+            foreach ((string from, Action choose) in lists)
+            {
+                foreach (bool inside in (bool[])[false, true])
+                {
+                    if (inside)
+                    {
+                        window.TerminalPanel.View.Focus();
+                    }
+                    else
+                    {
+                        dock.Hide(ToolWindowIds.Terminal);
+                        window.EditorArea.CodeEditor.Focus();
+                    }
+                    Ui.Settle();
+                    choose();
+                    Ui.Settle();
+                    Assert.True(dock.IsShown(ToolWindowIds.Terminal) && window.TerminalPanel.View.IsFocused,
+                        $"The Terminal chosen from {from} with the keys {(inside ? "in it" : "in the editor")} is {(dock.IsShown(ToolWindowIds.Terminal) ? "shown without them" : "hidden")}");
+                }
+            }
+            Ui.Run(window, AppActions.ShowTerminal);
+            Assert.False(dock.IsShown(ToolWindowIds.Terminal), "The Terminal's shortcut pressed in it left it shown");
+            Ui.Run(window, AppActions.ShowTerminal);
+            Assert.True(dock.IsShown(ToolWindowIds.Terminal), "The Terminal's shortcut did not show it again");
+            NativeMenus.ChosenByHand = () => false;
+            Native(Ui.Submenu(window.MenuBar, "Tools"), ToolWindowTitles.Terminal.Shown);
+            Ui.Settle();
+            Assert.False(dock.IsShown(ToolWindowIds.Terminal), "The Terminal's shortcut, which macOS's bar takes first, left it shown");
+        }
+        finally
+        {
+            NativeMenus.ChosenByHand = byHand;
+            window.Close();
+        }
+
+        static void Native(NativeMenu menu, string title) =>
+            menu.Items.OfType<NativeMenuItem>().Single(i => i.Header == title).Command!.Execute(null);
+    }
+
     /// <summary>A drag of any edge, the Explorer's, the Terminal's and the line between two editors, leaves the keys in the
     /// code or the shell they were in (#3573); the edge is still a stop of Tab the arrows move.</summary>
     internal void A_drag_of_a_panels_edge_leaves_the_keys_where_they_were()

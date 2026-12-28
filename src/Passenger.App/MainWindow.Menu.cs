@@ -670,18 +670,21 @@ public partial class MainWindow
     }
 
     /// <summary>A menu item chosen: its action run where its keys would have gone, in the context its menu opened in when
-    /// that is known. False when it cannot run there, which the status bar says.</summary>
+    /// that is known. False when it cannot run there, which the status bar says. macOS's bar runs an item by its keys too, by
+    /// which a tool window's hides it again; chosen there by hand it shows, whatever has the keys.</summary>
     public bool RunFromMenu(string action, ActionContext? context = null)
     {
+        bool byKeys = context is null && !NativeMenus.ChosenByHand();
         context ??= actions!.Context();
-        if (context.Focused is Terminal.TerminalView terminal && actions!.MenuBarGesture(action) is { } keys
+        bool shows = !byKeys && Dock.Windows.Any(window => window.Action == action);
+        if (!shows && context.Focused is Terminal.TerminalView terminal && actions!.MenuBarGesture(action) is { } keys
             && (!keys.KeyModifiers.HasFlag(KeyModifiers.Meta) || actions[action] is { InEditor: true }))
         {
             // The terminal takes every key but the IDE's Cmd ones; the menu only caught it on its way there.
             PressIn(terminal, keys);
             return true;
         }
-        return Request(action, context);
+        return Request(action, byKeys ? context.ForKeys() : context);
     }
 
     private static void PressIn(Terminal.TerminalView terminal, KeyGesture keys) =>

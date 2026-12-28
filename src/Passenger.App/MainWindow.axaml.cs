@@ -584,7 +584,7 @@ public partial class MainWindow : IdeWindow
             {
                 if (!PlaceTakes(action))
                 {
-                    Request(action);
+                    Request(action, actions.Context().ForKeys());
                 }
                 e.Handled = true;
             }
@@ -667,7 +667,7 @@ public partial class MainWindow : IdeWindow
     private void RunThere(TopLevel window, string action)
     {
         Editors.Front(window);
-        Request(action);
+        Request(action, actions!.Context().ForKeys());
     }
 
     /// <summary>Undo and Redo pressed with the keys on no text: on nothing, as a popup or a dialog may leave them with no file
@@ -1072,7 +1072,6 @@ public partial class MainWindow : IdeWindow
             Comes = Docking.ToolWindowComes.AtFirst,
             Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowAspire,
-            ActionTitle = ActionTitles.ShowAspire,
         });
         Closed += (_, _) =>
         {

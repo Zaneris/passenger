@@ -38,4 +38,18 @@ public static class NativeMenus
         }
         return filled;
     }
+
+    /// <summary>Whether the native menu's item now run was chosen by hand, a click or Return on it, where macOS's bar runs one by
+    /// its keys too, told by the event it is handling; a test says so itself. False in a Passenger nobody sees.</summary>
+    public static Func<bool> ChosenByHand { get; set; } = () => !PassengerApp.ShowsNoWindow && (!OperatingSystem.IsMacOS() || !KeysPressed());
+
+    /// <summary>NSEventTypeKeyDown, and the key codes of Return, Space and the keypad's Enter, which choose an open menu's item.</summary>
+    private const nint KeyDown = 10;
+    private static readonly nint[] ChoosingKeys = [36, 49, 76];
+
+    private static bool KeysPressed()
+    {
+        nint now = MacObjC.Send(MacObjC.Send(MacObjC.Class("NSApplication"), MacObjC.Selector("sharedApplication")), MacObjC.Selector("currentEvent"));
+        return now != 0 && MacObjC.Send(now, MacObjC.Selector("type")) == KeyDown && !ChoosingKeys.Contains(MacObjC.Send(now, MacObjC.Selector("keyCode")) & 0xFFFF);
+    }
 }

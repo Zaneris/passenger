@@ -1417,11 +1417,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Ventana Ejecución</target>
         <note>The title of the action showing the Run tool window, where Run alone runs a program.</note>
       </trans-unit>
-      <trans-unit id="ShowAspire">
-        <source>Aspire Tool Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ventana Aspire</target>
-        <note>The title of the action showing the Aspire tool window.</note>
-      </trans-unit>
       <trans-unit id="AspireRefresh">
         <source>Refresh Aspire Resources</source>
         <target state="translated" state-qualifier="leveraged-mt">Actualizar recursos de Aspire</target>

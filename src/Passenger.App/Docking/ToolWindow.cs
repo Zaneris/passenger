@@ -230,9 +230,9 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// <summary>Where the menus list its action, besides View's Tool Windows.</summary>
     public IReadOnlyList<MenuPlace> Menus { get; init; } = [];
 
-    /// <summary>What its action does in place of showing it with the keys (<see cref="TakeKeys"/>): the terminal's leaves
-    /// it again from inside.</summary>
-    public Action? Activate { get; init; }
+    /// <summary>Whether its shortcut, pressed now, hides it rather than shows it: the terminal's does from inside. Chosen in a
+    /// list or a menu, or by Find Action, it always shows, with the keys.</summary>
+    public Func<bool>? KeysLeave { get; init; }
 
     /// <summary>Whether a show the person asks for (its stripe's button, its tab, a move) gives it the keys as its action
     /// does: the terminal's, shown to be typed into. A layout showing it, or an attached agent's call, never does.</summary>
@@ -315,9 +315,13 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
             {
                 dock.ShowBehind(Id);
             }
+            else if (context.ByKeys && KeysLeave?.Invoke() == true)
+            {
+                dock.Hide(Id);
+            }
             else
             {
-                (Activate ?? (() => dock.Activate(Id)))();
+                dock.Activate(Id);
             }
         })
         {

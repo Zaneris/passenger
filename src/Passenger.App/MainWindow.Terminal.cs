@@ -42,7 +42,7 @@ public partial class MainWindow
             Action = AppActions.ShowTerminal,
             Tools = () => terminal?.HeaderTools,
             Menus = [new MenuPlace("Tools", 0, 2)],
-            Activate = ToggleTerminal,
+            KeysLeave = () => terminal?.View.IsFocused == true,
             TakesKeysAsShown = true,
         });
         actions!.Add(new IdeAction(AppActions.NewTerminalSession, ActionTitles.NewTerminalSession, ActionGroups.Terminal, _ => IdeErrors.Observe(NewTerminalSessionAsync())) { FromTerminal = true });
@@ -172,18 +172,6 @@ public partial class MainWindow
         Task<Terminal.TerminalSession> starting = TerminalPanel.NewSessionAsync(at);
         ShowToolWindow(ToolWindowIds.Terminal);
         return starting;
-    }
-
-    /// <summary>The terminal's shortcut: to the terminal from anywhere, and back to the editor from the terminal.</summary>
-    private void ToggleTerminal()
-    {
-        if (terminal?.View.IsFocused == true)
-        {
-            Dock.Hide(ToolWindowIds.Terminal);
-            return;
-        }
-        Dock.Bring(ToolWindowIds.Terminal);
-        TerminalPanel.FocusView();
     }
 
     /// <summary>The actions whose keys a program a run configuration runs in the terminal leaves the IDE: Run, Debug,

@@ -65,6 +65,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.LocalHistory,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WhenShown,
+            Action = AppActions.ShowLocalHistoryWindow,
             Leaves = Docking.ToolWindowLeaves.Emptied(() => localHistoryView?.CloseAll()),
             Tools = () => localHistoryView?.Tabs,
         });

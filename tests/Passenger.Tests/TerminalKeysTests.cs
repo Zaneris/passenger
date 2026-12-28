@@ -29,7 +29,7 @@ public sealed class TerminalKeysTests
     /// <summary>Keys reach a program in the terminal as xterm sends them in either cursor mode, Enter with each
     /// modifier and Ctrl+J as it asked for them whatever the keymap binds, while every tool window's shortcut still
     /// opens it; and the terminal takes the keys from the file only when the person shows it, a window opening on a
-    /// kept layout with the terminal open giving the file it opens the keys.</summary>
+    /// kept layout with the terminal open giving the file it opens the keys; and chosen in a list it always shows.</summary>
     [AvaloniaFact]
     public void The_keys_reach_the_program_in_the_terminal_and_the_ide_only_as_meant()
     {
@@ -38,6 +38,7 @@ public sealed class TerminalKeysTests
         Flow.StepApart<TerminalKeysTests>("every tool window's shortcut opens it while the terminal has the keys", t => t.Every_tool_windows_shortcut_opens_it_while_the_terminal_has_the_keys());
         Flow.StepApart<TerminalKeysTests>("a window opening on a kept layout with the terminal open gives the file it opens the keys", t => t.A_window_opening_on_a_kept_layout_with_the_terminal_open_gives_the_file_it_opens_the_keys());
         Flow.StepApart<TerminalKeysTests>("the terminal shown by its stripe button takes the keys from the file", t => t.The_terminal_shown_by_its_stripe_button_takes_the_keys_from_the_file());
+        Flow.StepApart<KeysPlaceTests>("the Terminal chosen in a list shows whatever had the keys, and its shortcut and icon alone hide it", t => t.The_terminal_chosen_in_a_list_shows_whatever_had_the_keys_and_its_shortcut_and_icon_alone_hide_it());
         Flow.StepApart<TerminalKeysTests>("a terminal's tab is called after what runs in it, then its folder, or what the person named it, which comes back with the folder", t => t.A_terminals_tab_is_called_after_what_runs_in_it_then_its_folder_or_what_the_person_named_it());
         Flow.StepApart<TerminalKeysTests>("closing a terminal a program runs in, or its window, asks first and a shell at its prompt closes at once", t => t.Closing_a_terminal_a_program_runs_in_or_its_window_asks_first_and_a_shell_at_its_prompt_closes_at_once());
     }

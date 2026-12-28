@@ -1417,11 +1417,6 @@
         <target state="translated" state-qualifier="leveraged-mt">运行工具窗口</target>
         <note>The title of the action showing the Run tool window, where Run alone runs a program.</note>
       </trans-unit>
-      <trans-unit id="ShowAspire">
-        <source>Aspire Tool Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aspire 工具窗口</target>
-        <note>The title of the action showing the Aspire tool window.</note>
-      </trans-unit>
       <trans-unit id="AspireRefresh">
         <source>Refresh Aspire Resources</source>
         <target state="translated" state-qualifier="leveraged-mt">刷新 Aspire 资源</target>

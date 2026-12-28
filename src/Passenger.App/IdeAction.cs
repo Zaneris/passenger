@@ -175,14 +175,21 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     /// keys, and brings no window forward.</summary>
     public bool ByAgent { get; private init; }
 
+    /// <summary>Asked for by its shortcut, not chosen from a menu or a list: a window's, pressed in it, leaves it again
+    /// (<see cref="Docking.ToolWindow.KeysLeave"/>).</summary>
+    public bool ByKeys { get; private init; }
+
     /// <summary>The same place with a tool window's own button asking, which runs its action on that window without taking
     /// the keys.</summary>
-    public ActionContext In(ToolWindow window) => Copy(window, ByAgent);
+    public ActionContext In(ToolWindow window) => Copy(window, ByAgent, ByKeys);
 
     /// <summary>The same place with an agent asking (<see cref="ByAgent"/>).</summary>
-    public ActionContext ForAgent() => Copy(toolWindow, byAgent: true);
+    public ActionContext ForAgent() => Copy(toolWindow, byAgent: true, byKeys: false);
 
-    private ActionContext Copy(ToolWindow? window, bool byAgent) => new(shown, editor, focused, window, debugging)
+    /// <summary>The same place with a shortcut asking (<see cref="ByKeys"/>).</summary>
+    public ActionContext ForKeys() => Copy(toolWindow, ByAgent, byKeys: true);
+
+    private ActionContext Copy(ToolWindow? window, bool byAgent, bool byKeys) => new(shown, editor, focused, window, debugging)
     {
         Tab = Tab,
         ExplorerRow = ExplorerRow,
@@ -190,6 +197,7 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
         Configuration = Configuration,
         Request = Request,
         ByAgent = byAgent,
+        ByKeys = byKeys,
     };
 
     private static string? SymbolAt(CodeEditor editor)
