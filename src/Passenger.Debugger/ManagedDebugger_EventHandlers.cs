@@ -634,7 +634,7 @@ public partial class ManagedDebugger
             _stoppedShort = (corThread.Id, shortRange, resolvedBreakpoint);
         }
 
-        ReportStop(corThread.Id, StopReasons.Breakpoint, managedBreakpoint.FilePath, resolvedBreakpoint.StartLine, resolvedBreakpoint.StartColumn, [managedBreakpoint.Id]);
+        ReportStop(corThread.Id, StopReasons.Breakpoint, managedBreakpoint.Library is null ? managedBreakpoint.FilePath : resolvedBreakpoint.DocumentPath, resolvedBreakpoint.StartLine, resolvedBreakpoint.StartColumn, [managedBreakpoint.Id]);
     }
 
     private void TryBindEntryBreakpoint(ModuleInfo moduleInfo)

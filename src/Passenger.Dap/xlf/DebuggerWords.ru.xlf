@@ -67,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Пока ни один загруженный модуль не содержит код этого файла: точка останова привяжется при загрузке такого модуля</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="NotInDecompiled">
+        <source>This line is not in the code the debugger decompiles of this library: step into the library and set the breakpoint in the file that opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">Этой строки нет в коде, который отладчик декомпилирует из этой библиотеки: войдите в библиотеку пошагово и поставьте точку останова в открывшемся файле</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound: the debugger's own decompile of the type has no line that is surely this one.</note>
+      </trans-unit>
+      <trans-unit id="OtherVersionLoaded">
+        <source>The program has loaded another version of {assembly} than this code is of</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа загрузила другую версию {assembly}, не ту, к которой относится этот код</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound; {assembly} is the library's name.</note>
+      </trans-unit>
       <trans-unit id="SymbolsUnread">
         <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
         <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file} ({why}), поэтому точки останова в коде {module} не могут быть привязаны</target>

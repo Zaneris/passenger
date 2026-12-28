@@ -116,7 +116,7 @@ public partial class ManagedDebugger
     private bool DecompiledBreakpointIn(ModuleInfo module)
     {
         string name = Path.GetFileNameWithoutExtension(module.ModuleName);
-        return _breakpointManager.GetAllBreakpoints().Any(bp => !bp.IsFunctionBreakpoint && !bp.Refused && DecompiledDocuments.Of(bp.FilePath) is { } decompiled
+        return _breakpointManager.GetAllBreakpoints().Any(bp => !bp.IsFunctionBreakpoint && !bp.Refused && DecompiledDocuments.Of(bp.Document) is { } decompiled
             && decompiled.Mvid == module.MetadataReader.Mvid && string.Equals(decompiled.Assembly, name, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -172,7 +172,21 @@ public partial class ManagedDebugger
     /// <summary>The symbols a line breakpoint binds by in a module: one in a decompiled document by the module's decompiled
     /// symbols, read beside its own where those are others; any other by the module's own.</summary>
     private static ModuleMetadataReader SymbolsOf(BreakpointManager.BreakpointInfo bp, ModuleInfo module) =>
-        module is { SymbolsFromDecompiled: false, DecompiledBeside: { } beside } && DecompiledDocuments.Of(bp.FilePath) is not null ? beside : module.MetadataReader;
+        module is { SymbolsFromDecompiled: false, DecompiledBeside: { } beside } && DecompiledDocuments.Of(bp.Document) is not null ? beside : module.MetadataReader;
+
+    /// <summary>The document of a module's symbols a line breakpoint's file is, by the hash of a library's file where the client
+    /// gave one, else by its name, and how well that names it (<see cref="ModuleMetadataReader.DocumentMatch"/>).</summary>
+    private static (string Document, int Match) DocumentIn(BreakpointManager.BreakpointInfo bp, ModuleInfo module)
+    {
+        ModuleMetadataReader symbols = SymbolsOf(bp, module);
+        return bp.Library is { Hashes: { Count: > 0 } hashes } && symbols.DocumentHashed(hashes) is { } hashed ? (hashed, SourcePaths.Same)
+            : (bp.Document, symbols.DocumentMatch(bp.Document));
+    }
+
+    /// <summary>The line of a decompiled document that a line of another decompile of its type is (<see cref="LibraryPlaces"/>);
+    /// null where the document's text doesn't tell.</summary>
+    private static int? LineDecompiled(LibraryFile library, ModuleMetadataReader symbols, string document, int line) =>
+        library.Text is { } theirs && symbols.NamedAs(document) is { } named && symbols.EmbeddedSource(named) is { } ours ? LibraryPlaces.LineIn(theirs, line, ours) : null;
 
     /// <summary>A document's text by the reference a frame's source gave. Under the engine's lock.</summary>
     public string DocumentText(int reference)

@@ -557,6 +557,8 @@ public sealed class DebugAdapter
     private async Task<SetBreakpointsResponse> SetBreakpoints(SetBreakpointsArguments arguments)
     {
         string path = arguments.Source?.Path ?? throw new DebuggerException(DebuggerWords.NoSourcePath);
+        LibraryFile? library = arguments.Source is { Decompiled: not null } or { Checksums.Count: > 0 }
+            ? new LibraryFile(arguments.Source.Decompiled, arguments.Source.Text, [.. (arguments.Source.Checksums ?? []).Select(sum => (sum.Algorithm, sum.Checksum))]) : null;
         BreakpointRequest[] requests = [.. (arguments.Breakpoints ?? []).Select(b => new BreakpointRequest(
             LineIn(b.Line),
             b.Condition,
@@ -571,7 +573,7 @@ public sealed class DebugAdapter
             b.Snapshot == true,
             b.Captures,
             b.CaptureLimit))];
-        List<BreakpointManager.BreakpointInfo> breakpoints = await Locked(() => debugger.SetBreakpoints(path, requests));
+        List<BreakpointManager.BreakpointInfo> breakpoints = await Locked(() => debugger.SetBreakpoints(path, requests, library));
         return new SetBreakpointsResponse([.. breakpoints.Select(b => ToProtocol(b, isEvent: false))]);
     }
 

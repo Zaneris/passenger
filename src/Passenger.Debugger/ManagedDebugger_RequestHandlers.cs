@@ -639,7 +639,7 @@ public partial class ManagedDebugger
     /// of it already on its way still stops, and a change elsewhere in the file starts no count again; one asked for at the
     /// same line and column with the same condition and hit count counts on from the hits of the one it replaces
     /// (<see cref="BreakpointHits.Reconcile"/>). Those no longer asked for are let go, and the new ones bound.</summary>
-    public List<BreakpointManager.BreakpointInfo> SetBreakpoints(string filePath, BreakpointRequest[] breakpoints)
+    public List<BreakpointManager.BreakpointInfo> SetBreakpoints(string filePath, BreakpointRequest[] breakpoints, LibraryFile? library = null)
     {
         _logger?.Invoke($"SetBreakpoints: {filePath}, breakpoints: {string.Join(",", breakpoints.Select(b => string.Create(CultureInfo.InvariantCulture, $"L{b.Line} {(b.Column is not null ? string.Create(CultureInfo.InvariantCulture, $"C{b.Column}") : null)} {(b.Condition is not null ? $"[{b.Condition}]" : null)}{(b.HitCondition is not null ? $" hits {b.HitCondition}" : null)}")))}");
 
@@ -659,6 +659,7 @@ public partial class ManagedDebugger
             BreakpointRequest request = breakpoints[i];
             BreakpointManager.BreakpointInfo bp = _breakpointManager.CreateBreakpoint(filePath, request.Line, request.Column, request.Condition, request.HitCondition, request.LogMessage, request.Suspend);
             bp.Request = request;
+            bp.Library = library;
             if (Asked(bp, request, matched[i].Hits))
             {
                 result.Add(bp);

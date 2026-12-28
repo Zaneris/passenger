@@ -64,6 +64,14 @@
     <value>No module loaded yet holds this file's code: the breakpoint binds as one loads</value>
     <comment>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</comment>
   </data>
+  <data name="NotInDecompiled" xml:space="preserve">
+    <value>This line is not in the code the debugger decompiles of this library: step into the library and set the breakpoint in the file that opens</value>
+    <comment>Why a breakpoint set in a library's decompiled file is not bound: the debugger's own decompile of the type has no line that is surely this one.</comment>
+  </data>
+  <data name="OtherVersionLoaded" xml:space="preserve">
+    <value>The program has loaded another version of {assembly} than this code is of</value>
+    <comment>Why a breakpoint set in a library's decompiled file is not bound; {assembly} is the library's name.</comment>
+  </data>
   <data name="SymbolsUnread" xml:space="preserve">
     <value>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</value>
     <comment>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), could not be read; {why} is the system's own words of the failure.</comment>

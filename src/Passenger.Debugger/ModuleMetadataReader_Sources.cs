@@ -56,6 +56,10 @@ public partial class ModuleMetadataReader
         return SourceLinkMaps.AddressOf(sources.SourceLink, document.Replace('\\', '/'));
     }
 
+    /// <summary>The document whose text's recorded hash is one of those given, by its name; null for none.</summary>
+    public string? DocumentHashed(IReadOnlyList<(string Algorithm, string Hash)> hashes) =>
+        Sources() is { } sources ? sources.Documents.Keys.FirstOrDefault(document => ChecksumOf(document) is { } recorded && hashes.Contains(recorded)) : null;
+
     /// <summary>The hash of a document's text the symbols record, by the protocol's name of its algorithm and in hex; null for
     /// one they record none of, or of an algorithm the protocol does not name.</summary>
     public (string Algorithm, string Hash)? ChecksumOf(string document)

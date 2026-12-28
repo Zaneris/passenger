@@ -1725,9 +1725,14 @@ public sealed class DebugSession
         sent[path] = Signature(path);
         int mine = Numbered(path);
         // A library's file kept for a frame is asked for at its document as the library's symbols name it.
-        string asked = Engine == DebugEngine.Managed && LibraryCode.DocumentOf(path) is { } document ? document : ToProgram(path);
+        string? document = Engine == DebugEngine.Managed ? LibraryCode.DocumentOf(path) : null;
+        DapSource? library = Engine == DebugEngine.Managed && document is null && Workspace.OpenDocument.Decompiled(path) ? await BackgroundWork.Run(() => LibraryCode.SourceOf(path)) : null;
+        if (Overtaken(path, mine))
+        {
+            return;
+        }
         SetBreakpointsResponse response = await connection.RequestAsync<SetBreakpointsResponse>(
-            DapCommands.SetBreakpoints, new SetBreakpointsArguments(new DapSource { Path = asked, Name = Path.GetFileName(path) }, requests));
+            DapCommands.SetBreakpoints, new SetBreakpointsArguments(library ?? new DapSource { Path = document ?? ToProgram(path), Name = Path.GetFileName(path) }, requests));
         if (Overtaken(path, mine))
         {
             return;

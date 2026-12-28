@@ -209,6 +209,14 @@ public sealed record DapSource
     /// <summary>Passenger's own: the name of the assembly whose code the document is, where the debugger gives its text or
     /// its Source Link.</summary>
     public string? Assembly { get; init; }
+
+    /// <summary>Passenger's own, of a file breakpoints are set in: the document the debugger decompiles of the same type
+    /// (<see cref="DecompiledDocuments"/>), where the file is another program's decompile of it, <see cref="Text"/> its text, by
+    /// which a line of it is found in the debugger's.</summary>
+    public string? Decompiled { get; init; }
+
+    /// <summary>Passenger's own: the file's text, beside <see cref="Decompiled"/>.</summary>
+    public string? Text { get; init; }
 }
 
 /// <summary>A document's hash, by the protocol's name of its algorithm (SHA256, SHA1, MD5) and in hex.</summary>

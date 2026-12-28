@@ -53,6 +53,9 @@ public partial class ModuleMetadataReader
     /// 0 when no document of its is that file.</summary>
     public int DocumentMatch(string sourceFilePath) => BestDocument(sourceFilePath).Score;
 
+    /// <summary>The document of the symbols a source file is, as they name it; null where it is none.</summary>
+    internal string? NamedAs(string sourceFilePath) => BestDocument(sourceFilePath).Document;
+
     /// <summary>Where a line, or a place given a column, of a source file binds: with no column, the statement that starts
     /// first on it, a lambda's body only where it starts the line; with <paramref name="inMethod"/>, a place in that method
     /// alone; with <paramref name="running"/>, that method's code at a version (a frame's) where it is, the newest

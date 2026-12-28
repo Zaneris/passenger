@@ -67,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">尚未加载包含此文件代码的模块：断点将在模块加载时绑定</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="NotInDecompiled">
+        <source>This line is not in the code the debugger decompiles of this library: step into the library and set the breakpoint in the file that opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试器从此库反编译出的代码中没有这一行：请单步进入该库，并在打开的文件中设置断点</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound: the debugger's own decompile of the type has no line that is surely this one.</note>
+      </trans-unit>
+      <trans-unit id="OtherVersionLoaded">
+        <source>The program has loaded another version of {assembly} than this code is of</source>
+        <target state="translated" state-qualifier="leveraged-mt">程序加载的 {assembly} 版本与此代码所属的版本不同</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound; {assembly} is the library's name.</note>
+      </trans-unit>
       <trans-unit id="SymbolsUnread">
         <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
         <target state="translated" state-qualifier="leveraged-mt">无法读取 {file}（{why}），因此 {module} 代码中的断点都无法绑定</target>

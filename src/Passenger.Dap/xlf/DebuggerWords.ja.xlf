@@ -67,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">このファイルのコードを含むモジュールはまだ読み込まれていません: 読み込まれるとブレークポイントがバインドされます</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="NotInDecompiled">
+        <source>This line is not in the code the debugger decompiles of this library: step into the library and set the breakpoint in the file that opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">この行は、デバッガーがこのライブラリから逆コンパイルしたコードにありません: ライブラリにステップインし、開いたファイルにブレークポイントを設定してください</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound: the debugger's own decompile of the type has no line that is surely this one.</note>
+      </trans-unit>
+      <trans-unit id="OtherVersionLoaded">
+        <source>The program has loaded another version of {assembly} than this code is of</source>
+        <target state="translated" state-qualifier="leveraged-mt">プログラムが読み込んだ {assembly} のバージョンは、このコードのものと異なります</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound; {assembly} is the library's name.</note>
+      </trans-unit>
       <trans-unit id="SymbolsUnread">
         <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} を読み取れなかったため ({why})、{module} のコードのブレークポイントはバインドできません</target>

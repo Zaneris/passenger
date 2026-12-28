@@ -1718,6 +1718,13 @@ public partial class ManagedDebugger
     private Words? SymbolsUnread() => _modules.Values.Where(module => !module.MetadataReader.HasSymbols)
         .Select(module => module.MetadataReader.SymbolsUnread?.Invoke(module.ModuleName)).FirstOrDefault(said => said is not null);
 
+    /// <summary>Why a breakpoint in a library's decompile is not bound where the program has loaded another version of that library;
+    /// null where it hasn't.</summary>
+    private Words? OtherVersionOf(BreakpointManager.BreakpointInfo bp) =>
+        bp.Library is not null && DecompiledDocuments.Of(bp.Document) is { } of
+        && _modules.Values.Where(m => string.Equals(Path.GetFileNameWithoutExtension(m.ModuleName), of.Assembly, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } loaded
+        && loaded.TrueForAll(m => m.MetadataReader.Mvid != of.Mvid) ? DebuggerWords.OtherVersionLoaded(of.Assembly) : null;
+
     /// <summary>Binds a line breakpoint in every loaded module (or the one just <paramref name="loaded"/>) whose symbols name
     /// its file as well as the best one it can bind in does: one file compiled into two assemblies, or one assembly loaded
     /// into two load contexts, is code in each. Those it is bound in already are kept. False, with why on the breakpoint,
@@ -1728,19 +1735,19 @@ public partial class ManagedDebugger
         {
             return false;
         }
-        if (DecompiledDocuments.Of(bp.FilePath) is { } decompiled)
+        if (DecompiledDocuments.Of(bp.Document) is { } decompiled)
         {
             DecompiledFor(decompiled.Assembly, decompiled.Mvid, loaded);
         }
 
         // Never just a file of the same name (SourcePaths), nor one named less well than a module it is bound in.
-        int best = bp.Bindings.Count == 0 ? 0 : bp.Bindings.Max(binding => SymbolsOf(bp, binding.Module).DocumentMatch(bp.FilePath));
+        int best = bp.Bindings.Count == 0 ? 0 : bp.Bindings.Max(binding => DocumentIn(bp, binding.Module).Match);
         Words? why = null;
         bool held = false;
         IEnumerable<ModuleInfo> candidates = loaded is null ? _modules.Values : [loaded];
         foreach ((ModuleInfo module, int score) in candidates
             .Where(m => SymbolsOf(bp, m).HasSymbols && !bp.Bindings.Any(binding => ReferenceEquals(binding.Module, m)))
-            .Select(m => (Module: m, Score: SymbolsOf(bp, m).DocumentMatch(bp.FilePath)))
+            .Select(m => (Module: m, Score: DocumentIn(bp, m).Match))
             .Where(m => m.Score > 0 && m.Score >= best)
             .OrderByDescending(m => m.Score)
             .ToList())
@@ -1766,7 +1773,7 @@ public partial class ManagedDebugger
         bp.Verified = false;
         // A module that holds the file's code and bound nothing there will not; any other may yet load.
         bp.Unbindable = held || bp.Unbindable;
-        bp.Message = why ?? (bp.Unbindable ? DebuggerWords.NoCode : SymbolsUnread() ?? DebuggerWords.NoModuleYet);
+        bp.Message = why ?? (bp.Unbindable ? DebuggerWords.NoCode : OtherVersionOf(bp) ?? SymbolsUnread() ?? DebuggerWords.NoModuleYet);
         if (!held)
         {
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint at {bp.FilePath}:{bp.Line} - no symbols found"));
@@ -1781,7 +1788,13 @@ public partial class ManagedDebugger
         (int line, int? column) = bp.Request is { } asked ? (asked.Line, asked.Column) : (bp.Line, bp.Column);
         try
         {
-            if (SymbolsOf(bp, module).ResolveBreakpoint(bp.FilePath, line, column) is not { } resolved)
+            string document = DocumentIn(bp, module).Document;
+            int? decompiled = null;
+            if (bp.Library is { Decompiled: not null } library && (decompiled = LineDecompiled(library, SymbolsOf(bp, module), document, line)) is null)
+            {
+                return (false, DebuggerWords.NotInDecompiled);
+            }
+            if (SymbolsOf(bp, module).ResolveBreakpoint(document, decompiled ?? line, decompiled is null ? column : null) is not { } resolved)
             {
                 return (false, null);
             }
@@ -1801,7 +1814,12 @@ public partial class ManagedDebugger
             }
 
             bp.Bindings.Add(new BreakpointManager.BreakpointBinding(corBreakpoint, resolved.MethodToken, resolved, module));
-            if (bp.Bindings.Count == 1)
+            if (decompiled is not null)
+            {
+                // A place in the debugger's own decompile is none of the file's the client shows: there it stays at the line asked for.
+                bp.EndLine = line;
+            }
+            else if (bp.Bindings.Count == 1)
             {
                 bp.Line = resolved.StartLine;
                 bp.Column = resolved.StartColumn;

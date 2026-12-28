@@ -286,6 +286,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             t => t.Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library_and_stops_at_a_breakpoint_set_there());
         await StepApartAsync("a library's embedded code a step stops in is read for the project referencing its assembly",
             t => t.A_librarys_embedded_code_a_step_stops_in_is_read_for_the_project_referencing_its_assembly());
+        await StepApartAsync("a breakpoint set in a library's file Go to Declaration opened stops the program there",
+            t => t.A_breakpoint_set_in_a_librarys_file_Go_to_Declaration_opened_stops_the_program_there());
         await StepApartAsync("an exception breakpoint added by its type stops where that type is thrown as its condition allows and at no other type",
             t => t.An_exception_breakpoint_added_by_its_type_stops_where_that_type_is_thrown_as_its_condition_allows_and_at_no_other_type());
         await StepApartAsync("an exception breakpoint's handler options stop it where the user's code leaves the exception or where it handles it",
@@ -6236,6 +6238,55 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
                 $"The card's link to {place} opened {window.EditorArea.Active?.Path} at line {editor.CaretPosition.Line + 1}, where the frame names {program}");
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A breakpoint set where Go to Declaration opened a library's method, before the program was ever debugged, binds
+    /// once the library loads and stops the program in that method: in a source the library's symbols carry, and in the language
+    /// server's decompile of one without symbols, each time at the line asked for.</summary>
+    private void A_breakpoint_set_in_a_librarys_file_Go_to_Declaration_opened_stops_the_program_there()
+    {
+        MainWindow window = Ui.OpenFolder(fixtures.EmbeddedFolder, languageServer: true);
+        try
+        {
+            string program = PathNames.Canonical(Path.Combine(fixtures.EmbeddedFolder, "Viewer", "Program.cs"));
+            window.OpenFile(program);
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the language server to load the solution");
+            Passenger.App.Workspace.OpenDocument opened = window.EditorArea.Active!;
+            (LineBreakpoint Set, string Code)[] set = [Declared("circle.Are", "return Units.Squared"), Declared("Console.WriteL", "Out.WriteLine(value);")];
+            StartDebugging(window);
+            DebugSession session = window.Debugger.Session!;
+            for (int i = 0; i < set.Length; i++)
+            {
+                int stops = i + 1;
+                WaitDebugging(window, () => session.State == DebugState.Ended || session is { State: DebugState.Paused } && session.Stops == stops, $"the stop at {set[i].Code}");
+                Assert.True(session.State == DebugState.Paused && set[i].Set.Status == BreakpointStatus.Bound,
+                    $"The breakpoint at {set[i].Code} of {set[i].Set.Path} is {set[i].Set.Status}, saying {set[i].Set.Message?.English ?? "nothing"}, the program {session.State}");
+                Ui.WaitFor(() => window.EditorArea.Active is { } shown && window.EditorArea.CodeEditor.LineMarks.FirstOrDefault(m => m.Kind == LineMarkKind.ExecutionPoint) is { Line: var at }
+                    && shown.Text.Snapshot.GetLineText(at).Contains(set[i].Code, StringComparison.Ordinal),
+                    () => $"the stop shown at {set[i].Code}, not in {window.EditorArea.Active?.Path}");
+                Ui.Run(window, AppActions.Resume);
+            }
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+
+            (LineBreakpoint, string) Declared(string used, string code)
+            {
+                window.EditorArea.Activate(opened);
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                Ui.PlaceAfter(editor, used);
+                Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+                Ui.WaitFor(() => window.EditorArea.Active is { IsDecompiled: true }, () => $"{used}'s declaration, not {window.Status}");
+                Passenger.App.Workspace.OpenDocument library = window.EditorArea.Active!;
+                int line = Enumerable.Range(editor.CaretPosition.Line, library.Text.Snapshot.LineCount - editor.CaretPosition.Line)
+                    .First(l => library.Text.Snapshot.GetLineText(l).Contains(code, StringComparison.Ordinal));
+                window.Debugger.Breakpoints.Toggle(library.Path, line);
+                return (Assert.Single(window.Debugger.Breakpoints.In(library.Path)), code);
+            }
         }
         finally
         {

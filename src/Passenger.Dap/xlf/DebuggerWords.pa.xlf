@@ -67,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਹੁਣ ਤੱਕ ਲੋਡ ਹੋਏ ਕਿਸੇ ਮੋਡੀਊਲ ਵਿੱਚ ਇਸ ਫ਼ਾਈਲ ਦਾ ਕੋਡ ਨਹੀਂ ਹੈ: ਬ੍ਰੇਕਪੁਆਇੰਟ ਕਿਸੇ ਦੇ ਲੋਡ ਹੋਣ 'ਤੇ ਬਾਈਂਡ ਹੁੰਦਾ ਹੈ</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="NotInDecompiled">
+        <source>This line is not in the code the debugger decompiles of this library: step into the library and set the breakpoint in the file that opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਲਾਈਨ ਉਸ ਕੋਡ ਵਿੱਚ ਨਹੀਂ ਹੈ ਜੋ ਡੀਬੱਗਰ ਇਸ ਲਾਇਬ੍ਰੇਰੀ ਤੋਂ ਡੀਕੰਪਾਈਲ ਕਰਦਾ ਹੈ: ਲਾਇਬ੍ਰੇਰੀ ਦੇ ਅੰਦਰ ਸਟੈੱਪ ਕਰੋ ਅਤੇ ਖੁੱਲ੍ਹਣ ਵਾਲੀ ਫ਼ਾਈਲ ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ ਲਗਾਓ</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound: the debugger's own decompile of the type has no line that is surely this one.</note>
+      </trans-unit>
+      <trans-unit id="OtherVersionLoaded">
+        <source>The program has loaded another version of {assembly} than this code is of</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਨੇ {assembly} ਦਾ ਇਸ ਕੋਡ ਵਾਲੇ ਨਾਲੋਂ ਵੱਖਰਾ ਵਰਜਨ ਲੋਡ ਕੀਤਾ ਹੈ</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound; {assembly} is the library's name.</note>
+      </trans-unit>
       <trans-unit id="SymbolsUnread">
         <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ ({why}), ਇਸ ਲਈ {module} ਦੇ ਕੋਡ ਦਾ ਕੋਈ ਬ੍ਰੇਕਪੁਆਇੰਟ ਨਹੀਂ ਜੁੜ ਸਕਦਾ</target>

@@ -67,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Nenhum módulo carregado até agora contém o código deste arquivo: o ponto de interrupção será associado quando um for carregado</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="NotInDecompiled">
+        <source>This line is not in the code the debugger decompiles of this library: step into the library and set the breakpoint in the file that opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta linha não está no código que o depurador descompila desta biblioteca: entre na biblioteca passo a passo e defina o ponto de interrupção no arquivo que se abre</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound: the debugger's own decompile of the type has no line that is surely this one.</note>
+      </trans-unit>
+      <trans-unit id="OtherVersionLoaded">
+        <source>The program has loaded another version of {assembly} than this code is of</source>
+        <target state="translated" state-qualifier="leveraged-mt">O programa carregou uma versão de {assembly} diferente da deste código</target>
+        <note>Why a breakpoint set in a library's decompiled file is not bound; {assembly} is the library's name.</note>
+      </trans-unit>
       <trans-unit id="SymbolsUnread">
         <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler {file} ({why}), então nenhum ponto de interrupção no código de {module} pode ser vinculado</target>
