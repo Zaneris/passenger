@@ -14,8 +14,10 @@ using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
 using Passenger.Inspector;
+using Passenger.Languages;
 using Passenger.Languages.CSharp;
 using Passenger.Text;
+using Passenger.Workspace.GDScript;
 
 namespace Passenger.App.Debugging;
 
@@ -3209,7 +3211,7 @@ public sealed partial class DebugController : IDisposable
         TokenKind kind = KindAt(offset);
         try
         {
-            if (!await SeesAsync(at, file, offset) || asked != Showing)
+            if (!await SeesAsync(at, file, offset, expression) || asked != Showing)
             {
                 return null;
             }
@@ -3316,10 +3318,10 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>Whether a hover at an offset of a file reads text a frame can see: in the frame's own file, inside the method
-    /// it stopped in with its lambdas and local functions (<see cref="MethodBounds"/>); anywhere in it where that can't be
-    /// told (no C# syntax, as Razor's; a decompiled frame's; a place in no method). A frame with no file sees decompiled
-    /// code alone.</summary>
-    private async Task<bool> SeesAsync(DapStackFrame at, OpenDocument file, int offset)
+    /// it stopped in with its lambdas and local functions (<see cref="MethodBounds"/>, or outside C#
+    /// <see cref="ReadsOutsideCSharpAsync"/>); anywhere in it where that can't be told (a decompiled frame's; a place in no method).
+    /// A frame with no file sees decompiled code alone.</summary>
+    private async Task<bool> SeesAsync(DapStackFrame at, OpenDocument file, int offset, string expression)
     {
         if (at.Source?.Path is not { } source)
         {
@@ -3329,9 +3331,13 @@ public sealed partial class DebugController : IDisposable
         {
             return false;
         }
-        if (at.DecompiledSourceInfo is not null || file.Syntax is not { } syntax)
+        if (at.DecompiledSourceInfo is not null)
         {
             return true;
+        }
+        if (file.Syntax is not { } syntax)
+        {
+            return (await ReadsOutsideCSharpAsync(file, file.Text.Snapshot.GetLineFromOffset(offset), expression, offset))(at);
         }
         TextPosition place = Current(file.Path, at);
         ParsedText parsed = await syntax.CurrentAsync();
@@ -4501,16 +4507,39 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>The frame of the stop shown a pin is read in: the one chosen where the pin's line is its method's, else the first of
     /// the chosen thread's whose it is (<see cref="MethodBounds.Reads"/>), so no other method's value of that name is taken for
-    /// it; by the file alone where no C# parse tells its methods apart. Null where the stop has none.</summary>
+    /// it. A file that isn't C# is told by its GDScript's parse, else by the lines the debugger says are the frame's method's,
+    /// or the statement it stopped at alone where it doesn't say. Null where the stop has none.</summary>
     private async Task<DapStackFrame?> FrameOfAsync(OpenDocument document, PinnedValue pin)
     {
         List<DapStackFrame> frames = [.. (frame is { } first ? view.Frames.Prepend(first) : view.Frames).Where(f => f.Source?.Path is { } file && PathNames.Same(file, document.Path))];
-        if (frames.Count == 0 || document.Syntax is not { } syntax)
+        if (frames.Count == 0)
         {
-            return frames.FirstOrDefault();
+            return null;
         }
-        ParsedText parsed = await syntax.CurrentAsync();
-        return frames.FirstOrDefault(f => MethodBounds.Reads(parsed, Current(document.Path, f), pin.Line, pin.Expression));
+        if (document.Syntax is { } syntax)
+        {
+            ParsedText parsed = await syntax.CurrentAsync();
+            return frames.FirstOrDefault(f => MethodBounds.Reads(parsed, Current(document.Path, f), pin.Line, pin.Expression));
+        }
+        return frames.FirstOrDefault(await ReadsOutsideCSharpAsync(document, pin.Line, pin.Expression));
+    }
+
+    /// <summary>Which frames read what an expression written on a line of a file that isn't C# names there: a GDScript's by its
+    /// parse, else those whose method the debugger says the line is, or whose statement it is where it doesn't say. One hovered, at
+    /// <paramref name="hovered"/>, is seen in the method's lambdas too, as in C#, and anywhere where the debugger doesn't say.</summary>
+    private async Task<Func<DapStackFrame, bool>> ReadsOutsideCSharpAsync(OpenDocument document, int line, string expression, int? hovered = null)
+    {
+        if (document.Language == Language.GDScript)
+        {
+            TextSnapshot text = document.Text.Snapshot;
+            GDScriptTree tree = await BackgroundWork.Run(() => GDScriptTree.Parse(text.ToString()));
+            int Written(int on) => TextNavigation.IndentEnd(text, text.GetLine(Math.Min(on, text.LineCount - 1)));
+            return frame => GDScriptScopes.Reads(tree, expression, hovered ?? Written(line), Written(Current(document.Path, frame).Line), frame.Name);
+        }
+        return frame => frame.MethodLines is not { } lines ? hovered is not null || Holds(frame.Line, frame.EndLine ?? frame.Line)
+            : lines.Any(own => (hovered is not null || own.Nested != true) && Holds(own.First, own.Last));
+
+        bool Holds(int first, int last) => Current(document.Path, first - 1) <= line && line <= Current(document.Path, last - 1);
     }
 
     /// <summary>The hover card of a pin's chip: its expression and its whole value, or what went wrong, then how it is read

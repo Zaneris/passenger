@@ -877,6 +877,7 @@ public sealed class DebugAdapter
             Assembly = frame.Library?.Assembly,
             Checksums = frame.Library?.Checksum is { } sum ? [new DapChecksum(sum.Algorithm, sum.Hash)] : null,
         } : null,
+        MethodLines = frame.MethodLines is { } own ? [.. own.Select(lines => new DapLines(LineOut(lines.First), LineOut(lines.Last), lines.Nested ? true : null))] : null,
         PresentationHint = frame.IsOwn ? null : FrameHints.Subtle,
         IsResolved = frame.IsResolved,
         DecompiledSourceInfo = frame.DecompiledSourceInfo is { } decompiled

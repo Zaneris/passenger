@@ -49,7 +49,7 @@ public sealed class GodotScriptDebuggingTests : IClassFixture<GodotScriptDebuggi
     private const string Ticker = "extends Node\n\nvar counter := 0\nvar samples := range(250)\n\n\nfunc _process(_delta: float) -> void:\n\tcounter += 1\n"
         + "\tvar doubled := twice(counter)\n\tif counter % 10 == 0:\n\t\tprint(\"ticker \", doubled)\n"
         + "\tif counter % 25 == 0 and FileAccess.file_exists(\"res://fail.txt\"):\n\t\tfail()\n\n\n"
-        + "func twice(value: int) -> int:\n\treturn value * 2\n\n\nfunc fail() -> void:\n\tvar missing: Node = null\n\tprint(missing.get_name())\n";
+        + "func twice(value: int) -> int:\n\tvar doubled := value * 2\n\treturn doubled\n\n\nfunc fail() -> void:\n\tvar missing: Node = null\n\tprint(missing.get_name())\n";
 
     private const string Scene = """
         [gd_scene load_steps=3 format=3]
@@ -147,6 +147,16 @@ public sealed class GodotScriptDebuggingTests : IClassFixture<GodotScriptDebuggi
             Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && Stopped(editor) == line + 1,
                 () => $"Step Over to go to the next line, {line + 2} ({Sessions(window)}, the editor at {Stopped(editor) + 1})");
             Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Depth == 0 && r.Name == "doubled" && r.Value != "null"), () => $"the local the step set ({Rows(view)})");
+            PinnedValues pins = window.Debugger.Breakpoints.Pins;
+            pins.Pin(TickerPath, LineOf(editor, "var counter"), "counter");
+            pins.Pin(TickerPath, line, "doubled");
+            pins.Pin(TickerPath, LineOf(editor, "return doubled"), "doubled");
+            List<string> Pinned() => [.. window.EditorArea.Active!.PinnedValues.OrderBy(p => p.Line).Select(p => p.Text.English)];
+            string unread = InlineValues.Said("doubled", DebuggingWords.PinOutOfReach).English;
+            Ui.WaitFor(() => Pinned() is [var counter, var own, var other] && counter.StartsWith("counter: ", StringComparison.Ordinal) && char.IsAsciiDigit(counter[^1])
+                && own.StartsWith("doubled: ", StringComparison.Ordinal) && char.IsAsciiDigit(own[^1]) && other == unread,
+                () => $"the script's counter and _process's doubled read in its frame, and twice's own, which no frame runs, in none, where the pins show {string.Join(" | ", Pinned())}");
+            pins.Clear();
 
             Ui.Run(window, AppActions.Evaluate);
             TextBox evaluate = window.DebugWindow.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsKeyboardFocusWithin);

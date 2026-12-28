@@ -15,6 +15,41 @@ public static class GDScriptScopes
     /// the script's own; null for none, which leaves a name of the classes it extends or the project's.</summary>
     public static GDScriptNode? DeclaredAt(GDScriptTree tree, string name, int offset) => ScopedAt(tree, name, offset)?.Node;
 
+    /// <summary>Whether what an expression written at an offset names there is what a frame stopped at another reads by it: both in
+    /// one function, a lambda's own aside; or, written in none, a name of the class that no local of the frame's hides. The frame's
+    /// function is as Godot names it, which tells a lambda on a line of the function around it.</summary>
+    public static bool Reads(GDScriptTree tree, string expression, int written, int stop, string function)
+    {
+        if (FunctionAt(tree, stop) is not { } running
+            || !running.IsLambda && (function == AnonymousLambda || function.EndsWith(NamedLambda, StringComparison.Ordinal)))
+        {
+            return false;
+        }
+        return FunctionAt(tree, written) is { } of ? of == running
+            : DeclaredAt(tree, expression, written) is { } declared && DeclaredAt(tree, expression, stop) == declared;
+    }
+
+    /// <summary>What Godot calls a lambda written without a name, and what it writes after one's name.</summary>
+    private const string AnonymousLambda = "<anonymous lambda>";
+    private const string NamedLambda = "(lambda)";
+
+    /// <summary>The innermost function or lambda holding an offset; null for a place in none.</summary>
+    private static GDScriptFunction? FunctionAt(GDScriptTree tree, int offset)
+    {
+        GDScriptFunction? found = null;
+        foreach (GDScriptMember member in tree.Members.Where(m => m.Start <= offset && offset <= m.End))
+        {
+            int at = offset - member.Offset;
+            GDScriptNode? node = member.Node;
+            while (node is not null)
+            {
+                found = node as GDScriptFunction ?? found;
+                node = node.Children.FirstOrDefault(child => child.Start >= 0 && child.Start <= at && at <= child.End);
+            }
+        }
+        return found;
+    }
+
     /// <summary>Whether a name at an offset is written to hold an InputEvent: typed or cast as one of the engine's, made as one,
     /// or the event an input callback is given.</summary>
     public static bool IsInputEvent(GDScriptTree tree, string name, int offset) => ScopedAt(tree, name, offset) is { } scoped && scoped.Node switch

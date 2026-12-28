@@ -18,6 +18,10 @@ public class StackFrameInfo
     public required int? EndColumn { get; set; }
     public required string? Source { get; set; }
 
+    /// <summary>The stretches of its source's lines its method's code reaches (<see cref="ModuleMetadataReader.MethodLines"/>); null
+    /// where its symbols do not say.</summary>
+    public IReadOnlyList<MethodStretch>? MethodLines { get; set; }
+
     /// <summary>Whether it is the person's own code (its module's <see cref="ModuleInfo.IsOwn"/>, its method none its code
     /// says is not theirs under Just My Code), which a client shows as theirs.</summary>
     public required bool IsOwn { get; set; }

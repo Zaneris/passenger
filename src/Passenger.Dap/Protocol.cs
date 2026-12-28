@@ -441,6 +441,10 @@ public record DapStackFrame
     public int? EndLine { get; init; }
     public int? EndColumn { get; init; }
 
+    /// <summary>Passenger's own: the stretches of its source's lines its method's code reaches, in order, any other method's
+    /// within them left out; null where the debugger does not say.</summary>
+    public IReadOnlyList<DapLines>? MethodLines { get; init; }
+
     /// <summary><see cref="FrameHints.Subtle"/> for a frame outside the user's code.</summary>
     [IdentifierOf(typeof(FrameHints))]
     public string? PresentationHint { get; init; }
@@ -997,6 +1001,10 @@ public sealed record AheadArguments(int FrameId);
 /// (lines and columns from one); the values its locals will take on the lines ahead; and the line from which it could no
 /// longer tell, none where it read on to the method's end. Empty for a frame not read (not the top one, or without symbols).</summary>
 public sealed record AheadResponse(IReadOnlyList<DapSpan> WontRun, IReadOnlyList<DapAheadValue> Values, int? UnsureFrom);
+
+/// <summary>A stretch of a source file's whole lines, by its first and last (from one), and whether it is a lambda's or local
+/// function's written in the method whose lines these are.</summary>
+public sealed record DapLines(int First, int Last, bool? Nested = null);
 
 /// <summary>A stretch of a source file: its first line and column and its last (from one).</summary>
 public sealed record DapSpan(int Line, int Column, int EndLine, int EndColumn)

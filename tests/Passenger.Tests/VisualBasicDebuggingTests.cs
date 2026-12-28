@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Debugging;
@@ -24,6 +25,11 @@ public sealed class VisualBasicDebuggingTests
                                      End Sub
                 take()
                 Return amounts.Count
+            End Function
+
+            Public Function Holds(amount As Integer) As Boolean
+                Dim known As Boolean = amounts.Contains(amount)
+                Return Not known ' in Holds
             End Function
         End Class
 
@@ -57,6 +63,18 @@ public sealed class VisualBasicDebuggingTests
             Assert.EndsWith("Till.AddLine(amount As Integer, note As String)", FrameRow.WholeNameOf(debug.Frames[0]).Shown, StringComparison.Ordinal);
             string Row(string name) => debug.Tree.Rows.First(r => r.Name == name) is var row ? $"{row.NameShown}: {row.TypeLabel}{row.Shown}" : string.Empty;
             Assert.Equal(["Me: {Till}", "amount: {Integer} 3", "note: {String} Nothing", "known: {Boolean} False"], new[] { "this", "amount", "note", "known" }.Select(Row));
+            PinnedValues pins = window.Debugger.Breakpoints.Pins;
+            pins.Pin(file, DebuggerTests.LineIn(file, "Dim take As Action"), "known");
+            pins.Pin(file, DebuggerTests.LineIn(file, "Return Not known"), "known");
+            List<string> Pinned() => [.. window.EditorArea.Active!.PinnedValues.OrderBy(p => p.Line).Select(p => p.Text.English)];
+            Ui.WaitFor(() => Pinned() is [var line, var holds] && line == InlineValues.Said("known", "false") && holds == InlineValues.Said("known", DebuggingWords.PinOutOfReach).English,
+                () => $"AddLine's known read in its frame and Holds', which no frame runs, in none, where the pins show {string.Join(" | ", Pinned())}");
+            pins.Clear();
+            Assert.Equal("False", DebuggerHoverTests.Hover(window, "known As Boolean").Tree.Rows[0].Shown);
+            window.MouseMove(new Avalonia.Point(0, 0), Avalonia.Input.RawInputModifiers.None);
+            Ui.WaitFor(() => window.Assist.HoverText is null, "the card on AddLine's known to go");
+            // Holds' own of the name, whose code no frame runs.
+            DebuggerHoverTests.NotEvaluated(window, "known ' in Holds", "Holds");
 
             DebugView view = window.DebugWindow;
             Ui.Click(view.TimelineViews[TimelineShows.Calls]);
