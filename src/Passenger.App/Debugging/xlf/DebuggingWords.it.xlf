@@ -1494,6 +1494,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Una registrazione legge solo i valori del frame di ciascuna chiamata</target>
         <note>Why a recorded moment's frame below its top shows no values.</note>
       </trans-unit>
+      <trans-unit id="PastDoesNotHold">
+        <source>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, moment {Non registrato in questo momento} other {Non letto in questo snapshot}}</target>
+        <note>In the value's place, after the name (total: Not recorded at this moment), where a past stop shown holds none of it: in the hover card, Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</note>
+      </trans-unit>
+      <trans-unit id="PastNotWorkedOut">
+        <source>{kind, select, moment {Nothing runs at a recorded moment: name a value it recorded} other {Nothing runs in a snapshot: name a value it read}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, moment {In un momento registrato non viene eseguito nulla: indica un valore che ha registrato} other {In uno snapshot non viene eseguito nulla: indica un valore che ha letto}}</target>
+        <note>In the value's place, after an expression that code would have to work out (a sum, a call), where a past stop is shown: in Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</note>
+      </trans-unit>
       <trans-unit id="SnapshotReadsUserCode">
         <source>A snapshot reads the values of the user's code alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Uno snapshot legge solo i valori del codice utente</target>

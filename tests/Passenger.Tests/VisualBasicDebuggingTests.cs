@@ -254,7 +254,7 @@ public sealed class VisualBasicDebuggingTests
     private static string[] Rows(MainWindow window) => [.. window.BottomPanel.Debug.Tree.Rows.Where(r => r.Depth == 0)
         .Select(r => r.Value.StartsWith('{') ? r.Name : $"{r.Name}: {r.Value}").Order(StringComparer.Ordinal)];
 
-    private static string Asked(MainWindow window, string expression) => Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, window.BottomPanel.Debug.SelectedFrame!.Id, EvaluateContexts.Watch), expression).Result;
+    private static string Asked(MainWindow window, string expression) => Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, (LiveFrame)window.BottomPanel.Debug.SelectedFrame!, EvaluateContexts.Watch), expression).Result;
 
     /// <summary>A frame's method by its type and name, its module and parameters left out.</summary>
     private static string RecordedName(string frame) => frame[(frame.IndexOf('!', StringComparison.Ordinal) + 1)..frame.IndexOf('(', StringComparison.Ordinal)];

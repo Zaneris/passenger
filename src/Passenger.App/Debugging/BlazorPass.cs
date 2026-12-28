@@ -27,7 +27,7 @@ public static class BlazorPass
 
     /// <summary>What the stop of a thread's stack says of its run; null where the program is no Blazor app, or no frame of the
     /// person's asked holds a component.</summary>
-    public static async Task<Words?> OfAsync(DebugSession session, IReadOnlyList<DapStackFrame> stack)
+    public static async Task<Words?> OfAsync(DebugSession session, IReadOnlyList<LiveFrame> stack)
     {
         if (session.Engine == DebugEngine.WebAssembly)
         {
@@ -37,11 +37,11 @@ public static class BlazorPass
         {
             return null;
         }
-        foreach (DapStackFrame frame in stack.Where(FrameRow.IsOwn).Take(FramesAsked))
+        foreach (LiveFrame frame in stack.Where(FrameRow.IsOwn).Take(FramesAsked))
         {
             try
             {
-                EvaluateResponse renderer = await session.EvaluateAsync(Renderer, frame.Id, EvaluateContexts.Hover);
+                EvaluateResponse renderer = await session.EvaluateAsync(Renderer, frame, EvaluateContexts.Hover);
                 switch (TypeNames.Short(renderer.Type ?? string.Empty))
                 {
                     case PageRenderer:

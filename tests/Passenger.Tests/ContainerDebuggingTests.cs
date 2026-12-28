@@ -475,8 +475,8 @@ public sealed class ContainerDebuggingTests(ContainerDebuggingTests.Turns turns)
 
     private static string Evaluate(DebugSession session, string expression)
     {
-        IReadOnlyList<Passenger.Dap.DapStackFrame> frames = Ui.Await(session.StackTraceAsync(session.StoppedThread ?? 0), "the stop's frames");
-        return Ui.Await(session.EvaluateAsync(expression, frames[0].Id, Dap.EvaluateContexts.Watch), $"{expression} to be evaluated").Result;
+        IReadOnlyList<Passenger.App.Debugging.LiveFrame> frames = Ui.Await(session.StackTraceAsync(session.StoppedThread ?? 0), "the stop's frames");
+        return Ui.Await(session.EvaluateAsync(expression, frames[0], Dap.EvaluateContexts.Watch), $"{expression} to be evaluated").Result;
     }
 
     /// <summary>The program the tests debug, built here in Debug for .NET 10 several ways (as it is, naming the container's

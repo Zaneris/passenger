@@ -71,6 +71,62 @@ public static class MethodBounds
         return null;
     }
 
+    /// <summary>Every name the member a line (from zero, the editor's) stands in declares for its code alone: its parameters and
+    /// locals, those of its lambdas, local functions and queries, and its class's primary constructor's parameters. A bare name
+    /// among them may not be the type's member of that name. Null where the line stands in no member's code.</summary>
+    public static IReadOnlySet<string>? NamesIn(ParsedText parsed, int line)
+    {
+        if (line < 0 || line >= parsed.Text.LineCount)
+        {
+            return null;
+        }
+        LineSpan held = parsed.Text.GetLine(line);
+        SyntaxNode root = parsed.Root;
+        SyntaxNode? node = root.FindToken(Math.Min(TextNavigation.IndentEnd(parsed.Text, held), Math.Max(0, root.FullSpan.End - 1))).Parent;
+        while (node is not (null or MemberDeclarationSyntax))
+        {
+            node = node.Parent;
+        }
+        if (node is null or BaseTypeDeclarationSyntax or BaseNamespaceDeclarationSyntax)
+        {
+            return null;
+        }
+        // A setter's own.
+        HashSet<string> names = new(StringComparer.Ordinal) { "value" };
+        IEnumerable<SyntaxNode> code = node is GlobalStatementSyntax ? node.Parent!.ChildNodes().OfType<GlobalStatementSyntax>() : [node];
+        foreach (SyntaxNode within in code)
+        {
+            foreach (SyntaxNode declares in within.DescendantNodes())
+            {
+                if (Declared(declares) is { } name)
+                {
+                    names.Add(name.ValueText);
+                }
+            }
+        }
+        foreach (ParameterSyntax parameter in node.Ancestors().OfType<TypeDeclarationSyntax>().Where(t => t is not RecordDeclarationSyntax).SelectMany(t => t.ParameterList?.Parameters ?? []))
+        {
+            names.Add(parameter.Identifier.ValueText);
+        }
+        return names;
+    }
+
+    /// <summary>The name a node declares for the code round it; null for one that declares none.</summary>
+    private static SyntaxToken? Declared(SyntaxNode node) => node switch
+    {
+        VariableDeclaratorSyntax variable => variable.Identifier,
+        ParameterSyntax parameter => parameter.Identifier,
+        SingleVariableDesignationSyntax designation => designation.Identifier,
+        ForEachStatementSyntax loop => loop.Identifier,
+        CatchDeclarationSyntax caught => caught.Identifier,
+        FromClauseSyntax from => from.Identifier,
+        LetClauseSyntax let => let.Identifier,
+        JoinClauseSyntax join => join.Identifier,
+        JoinIntoClauseSyntax into => into.Identifier,
+        QueryContinuationSyntax continuation => continuation.Identifier,
+        _ => null,
+    };
+
     /// <summary>Where the expression begins that the query clause a line (from zero) begins with gives the compiler as a
     /// lambda's body, on that line: a breakpoint on the line stops there each time the clause runs, as one inside a lambda
     /// does; null where the line begins no such clause.</summary>

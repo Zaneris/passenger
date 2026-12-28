@@ -36,6 +36,17 @@ public readonly record struct StopRan(TimeSpan Time, bool SinceStart, TimeSpan? 
     public bool Own => Held is not null;
 }
 
+/// <summary>A frame of a session's live stop, which its program is asked in: only the session makes one, of what its debugger
+/// answered. A recorded moment's or a snapshot's frame, numbered apart, is a plain <see cref="DapStackFrame"/>, which no
+/// question of the program takes.</summary>
+public sealed record LiveFrame : DapStackFrame
+{
+    internal LiveFrame(DapStackFrame read)
+        : base(read)
+    {
+    }
+}
+
 /// <summary>One program under the debugger: the adapter's process (debugger/ beside the app), the
 /// conversation with it, and what the program is doing. A UI-thread object: every event and state change
 /// lands on the UI thread. A file's breakpoints go to the adapter whenever what they ask of it changes, while it
@@ -432,9 +443,9 @@ public sealed class DebugSession
 
     /// <summary>Marks the object an expression's value is in a frame, answering its label ($1); one the debugger refuses
     /// throws its reason.</summary>
-    public async Task<string> MarkObjectAsync(string expression, int frameId)
+    public async Task<string> MarkObjectAsync(string expression, LiveFrame frame)
     {
-        string label = (await connection.RequestAsync<MarkObjectResponse>(DapCommands.MarkObject, new MarkObjectArguments(expression, frameId))).Label;
+        string label = (await connection.RequestAsync<MarkObjectResponse>(DapCommands.MarkObject, new MarkObjectArguments(expression, frame.Id))).Label;
         if (!marks.Contains(label))
         {
             marks.Add(label);
@@ -805,9 +816,9 @@ public sealed class DebugSession
 
     /// <summary>The calls a frame's statement can step into, in the order they run, each placed where it is written (lines
     /// and columns from one, at the built lines), its source read as <paramref name="parsing"/> says its project compiles it.</summary>
-    public async Task<IReadOnlyList<StepInTarget>> StepInTargetsAsync(int frameId, CSharpParseOptions parsing) =>
+    public async Task<IReadOnlyList<StepInTarget>> StepInTargetsAsync(LiveFrame frame, CSharpParseOptions parsing) =>
         (await connection.RequestAsync<StepInTargetsResponse>(DapCommands.StepInTargets,
-            new StepInTargetsArguments(frameId, [.. parsing.PreprocessorSymbolNames], parsing.LanguageVersion.ToDisplayString()))).Targets;
+            new StepInTargetsArguments(frame.Id, [.. parsing.PreprocessorSymbolNames], parsing.LanguageVersion.ToDisplayString()))).Targets;
 
     public Task StepOutAsync() => Resume(DapCommands.StepOut);
 
@@ -1313,7 +1324,7 @@ public sealed class DebugSession
     /// of a hundred and more frames. A source on a share or a device has no path; a frame in a MAUI page's generated code is
     /// shown at its XAML, and a library's document, or such code no XAML place holds, is named by its file kept
     /// (<see cref="LibraryCode"/>).</summary>
-    public async Task<IReadOnlyList<DapStackFrame>> StackTraceAsync(int threadId)
+    public async Task<IReadOnlyList<LiveFrame>> StackTraceAsync(int threadId)
     {
         IReadOnlyList<DapStackFrame> read = (await connection.RequestAsync<StackTraceResponse>(DapCommands.StackTrace, new StackTraceArguments(threadId)).ConfigureAwait(false)).StackFrames;
         List<DapStackFrame> frames = [.. read.Select(Named)];
@@ -1361,7 +1372,7 @@ public sealed class DebugSession
                 PresentationHint = null,
             };
         }
-        return frames;
+        return [.. frames.Select(f => new LiveFrame(f))];
     }
 
     /// <summary>How the debugger names the inspector's call a WPF XAML breakpoint stops in, as its frame's name holds it.</summary>
@@ -1515,10 +1526,10 @@ public sealed class DebugSession
         (await connection.RequestAsync<SourceResponse>(DapCommands.Source, new SourceArguments(reference)).ConfigureAwait(false)).Content;
 
     /// <summary>A frame its debugger gave no source given its assembly's decompiled one, which may take a while.</summary>
-    public async Task<DapStackFrame> ResolveStackFrameAsync(int frameId)
+    public async Task<LiveFrame> ResolveStackFrameAsync(LiveFrame frame)
     {
-        DapStackFrame resolved = (await connection.RequestAsync<ResolveStackFrameResponse>(DapCommands.ResolveStackFrame, new ResolveStackFrameArguments(frameId)).ConfigureAwait(false)).StackFrame;
-        return await KeptAsync(resolved, Named(resolved)).ConfigureAwait(false);
+        DapStackFrame resolved = (await connection.RequestAsync<ResolveStackFrameResponse>(DapCommands.ResolveStackFrame, new ResolveStackFrameArguments(frame.Id)).ConfigureAwait(false)).StackFrame;
+        return new LiveFrame(await KeptAsync(resolved, Named(resolved)).ConfigureAwait(false));
     }
 
     /// <summary>The recording's moments on a thread, oldest first, with what it keeps at most and let go: all of them, or
@@ -1539,8 +1550,8 @@ public sealed class DebugSession
         connection.RequestAsync<TrendResponse>(DapCommands.Trend, asked with { ThreadId = threadId });
 
     /// <summary>What a stopped frame's method will do from where it stands: the code it won't run and the values ahead.</summary>
-    public Task<AheadResponse> AheadAsync(int frameId) =>
-        connection.RequestAsync<AheadResponse>(DapCommands.Ahead, new AheadArguments(frameId));
+    public Task<AheadResponse> AheadAsync(LiveFrame frame) =>
+        connection.RequestAsync<AheadResponse>(DapCommands.Ahead, new AheadArguments(frame.Id));
 
     /// <summary>A recorded moment as a past stop, its frames' sources named as a stop's are; one let go throws why.</summary>
     public async Task<SnapshotEvent> MomentAsync(int index)
@@ -1549,8 +1560,8 @@ public sealed class DebugSession
         return moment with { Frames = [.. moment.Frames.Select(f => f with { Frame = Named(f.Frame) })] };
     }
 
-    public async Task<IReadOnlyList<DapScope>> ScopesAsync(int frameId) =>
-        (await connection.RequestAsync<ScopesResponse>(DapCommands.Scopes, new ScopesArguments(frameId))).Scopes;
+    public async Task<IReadOnlyList<DapScope>> ScopesAsync(LiveFrame frame) =>
+        (await connection.RequestAsync<ScopesResponse>(DapCommands.Scopes, new ScopesArguments(frame.Id))).Scopes;
 
     public async Task<IReadOnlyList<DapVariable>> VariablesAsync(int reference) =>
         (await connection.RequestAsync<VariablesResponse>(DapCommands.Variables, new VariablesArguments(reference))).Variables;
@@ -1560,14 +1571,14 @@ public sealed class DebugSession
         connection.RequestAsync<ExceptionInfoResponse>(DapCommands.ExceptionInfo, new ThreadArguments(threadId));
 
     /// <summary>Assigns a value (a C# expression) to what an expression names, in a frame.</summary>
-    public Task<SetExpressionResponse> SetExpressionAsync(string expression, string value, int frameId) =>
-        connection.RequestAsync<SetExpressionResponse>(DapCommands.SetExpression, new SetExpressionArguments(expression, value, frameId));
+    public Task<SetExpressionResponse> SetExpressionAsync(string expression, string value, LiveFrame frame) =>
+        connection.RequestAsync<SetExpressionResponse>(DapCommands.SetExpression, new SetExpressionArguments(expression, value, frame.Id));
 
     internal Task<ReadMemoryResponse> ReadMemoryAsync(string address, int count) =>
         connection.RequestAsync<ReadMemoryResponse>(DapCommands.ReadMemory, new ReadMemoryArguments(address, count));
 
-    internal Task<ResolveMemoryResponse> ResolveMemoryAsync(string expression, int frameId) =>
-        connection.RequestAsync<ResolveMemoryResponse>(DapCommands.ResolveMemory, new ResolveMemoryArguments(expression, frameId));
+    internal Task<ResolveMemoryResponse> ResolveMemoryAsync(string expression, LiveFrame frame) =>
+        connection.RequestAsync<ResolveMemoryResponse>(DapCommands.ResolveMemory, new ResolveMemoryArguments(expression, frame.Id));
 
     /// <summary>Where the paused thread could go on from at a line of a file (from zero, the editor's), if the line is in its
     /// method.</summary>
@@ -1624,8 +1635,8 @@ public sealed class DebugSession
 
     /// <summary>An expression's value in a frame; with <paramref name="letThreadsRun"/>, run with every thread of the program
     /// let go, which only the person asks for.</summary>
-    public Task<EvaluateResponse> EvaluateAsync(string expression, int? frameId, [IdentifierOf(typeof(EvaluateContexts))] string context, bool letThreadsRun = false) =>
-        connection.RequestAsync<EvaluateResponse>(DapCommands.Evaluate, new EvaluateArguments(expression, frameId, context, letThreadsRun ? true : null));
+    public Task<EvaluateResponse> EvaluateAsync(string expression, LiveFrame frame, [IdentifierOf(typeof(EvaluateContexts))] string context, bool letThreadsRun = false) =>
+        connection.RequestAsync<EvaluateResponse>(DapCommands.Evaluate, new EvaluateArguments(expression, frame.Id, context, letThreadsRun ? true : null));
 
     /// <summary>Sets the paused program going (a continue or a step), saying it runs at once, as the adapter takes it ahead
     /// of what the stop still reads: a request it refuses throws its reason, and the stop is shown again as it was, the

@@ -422,7 +422,7 @@ public sealed record StackTraceArguments(int ThreadId, int? StartFrame = null, i
 
 public sealed record StackTraceResponse(IReadOnlyList<DapStackFrame> StackFrames, int? TotalFrames = null);
 
-public sealed record DapStackFrame
+public record DapStackFrame
 {
     public int Id { get; init; }
     public string Name { get; init; } = string.Empty;

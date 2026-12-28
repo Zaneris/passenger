@@ -1494,6 +1494,16 @@
         <target state="translated" state-qualifier="leveraged-mt">В записи есть значения только собственного кадра стека каждого вызова</target>
         <note>Why a recorded moment's frame below its top shows no values.</note>
       </trans-unit>
+      <trans-unit id="PastDoesNotHold">
+        <source>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, moment {Не записано в этот момент} other {Не прочитано в этом снимке}}</target>
+        <note>In the value's place, after the name (total: Not recorded at this moment), where a past stop shown holds none of it: in the hover card, Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</note>
+      </trans-unit>
+      <trans-unit id="PastNotWorkedOut">
+        <source>{kind, select, moment {Nothing runs at a recorded moment: name a value it recorded} other {Nothing runs in a snapshot: name a value it read}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, moment {В записанном моменте ничего не выполняется: укажите записанное в нём значение} other {В снимке ничего не выполняется: укажите прочитанное в нём значение}}</target>
+        <note>In the value's place, after an expression that code would have to work out (a sum, a call), where a past stop is shown: in Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</note>
+      </trans-unit>
       <trans-unit id="SnapshotReadsUserCode">
         <source>A snapshot reads the values of the user's code alone</source>
         <target state="translated" state-qualifier="leveraged-mt">В снимке сохранены значения только из пользовательского кода</target>

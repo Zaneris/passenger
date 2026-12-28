@@ -1420,5 +1420,5 @@ public sealed class UnityLiveTests
             .Select(c => $"{c.GetType().Name}{(c.IsEffectivelyVisible ? "" : "(hidden)")}").Distinct();
 
     private static string Evaluate(MainWindow window, string expression) =>
-        Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch), expression).Result;
+        Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, (Passenger.App.Debugging.LiveFrame)window.BottomPanel.Debug.Frames[0], Dap.EvaluateContexts.Watch), expression).Result;
 }

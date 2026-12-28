@@ -1494,6 +1494,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Una grabación lee solo los valores del propio marco de cada llamada</target>
         <note>Why a recorded moment's frame below its top shows no values.</note>
       </trans-unit>
+      <trans-unit id="PastDoesNotHold">
+        <source>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, moment {No grabado en este momento} other {No leído en esta instantánea}}</target>
+        <note>In the value's place, after the name (total: Not recorded at this moment), where a past stop shown holds none of it: in the hover card, Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</note>
+      </trans-unit>
+      <trans-unit id="PastNotWorkedOut">
+        <source>{kind, select, moment {Nothing runs at a recorded moment: name a value it recorded} other {Nothing runs in a snapshot: name a value it read}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, moment {En un momento grabado no se ejecuta nada: indique un valor que grabó} other {En una instantánea no se ejecuta nada: indique un valor que leyó}}</target>
+        <note>In the value's place, after an expression that code would have to work out (a sum, a call), where a past stop is shown: in Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</note>
+      </trans-unit>
       <trans-unit id="SnapshotReadsUserCode">
         <source>A snapshot reads the values of the user's code alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Una instantánea lee solo los valores del código de usuario</target>

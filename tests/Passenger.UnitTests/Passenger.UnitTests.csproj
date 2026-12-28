@@ -462,6 +462,7 @@
        project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Debugging/Signatures.cs" Link="App/Signatures.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/HeldRows.cs" Link="App/HeldRows.cs" />
   </ItemGroup>
 
   <!-- How an in-process debug adapter's events reach its session over pipes in memory, and are let go once it ended,

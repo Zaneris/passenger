@@ -59,7 +59,7 @@ public sealed record GodotScriptRead(int Count, ulong Node, string NodeName, IRe
 /// thousandth), a vector's parts in parentheses, a string in quotes, a node path with the node it reaches.</summary>
 public static class GodotLiveWords
 {
-    /// <summary>A member's hint, as a stop's inline values say a value (<see cref="Debugging.InlineValues.Said"/>):
+    /// <summary>A member's hint, as a stop's inline values say a value (<see cref="Debugging.InlineValues.Said(string, string)"/>):
     /// <c>speed: 312.5</c>, in the person's language.</summary>
     public static string Hint(string member, GodotMemberValue read) => Debugging.InlineValues.Said(member, Of(read, UiLanguage.InForce));
 

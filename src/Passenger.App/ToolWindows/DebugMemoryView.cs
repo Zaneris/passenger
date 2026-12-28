@@ -33,7 +33,7 @@ public sealed class DebugMemoryView : DockPanel
     private readonly ConditionalWeakTable<DebugSession, Location> locations = new();
     private DebugSession? session;
     private Location? location;
-    private (int Stop, int? Id) frame;
+    private (int Stop, LiveFrame? Shown) frame;
     private (int Stop, int? Frame)? automatic;
     private ReadMemoryResponse? shown;
     private int version;
@@ -83,8 +83,8 @@ public sealed class DebugMemoryView : DockPanel
         inspector.WidthSelected += (_, width) => grid.MarkWidth(width);
         model.ToolsChanged += (_, _) => UpdateStop();
         model.MovedChanged += (_, _) => UpdateStop();
-        model.FramesShown += (_, _) => FrameShown(model.SelectedFrame?.Id);
-        model.FrameChosen += (_, selected) => FrameShown(selected.Id);
+        model.FramesShown += (_, _) => FrameShown(model.SelectedFrame as LiveFrame);
+        model.FrameChosen += (_, selected) => FrameShown(selected as LiveFrame);
         AttachedToVisualTree += (_, _) => UiThread.Post(UpdateStop);
         empty.ActionRequested += (_, action) => model.Request(action);
         Say(Refusals.NothingDebugged, offersDebug: true);
@@ -164,10 +164,10 @@ public sealed class DebugMemoryView : DockPanel
 
     private void OnSessionChanged(object? sender, EventArgs e) => UpdateStop();
 
-    private void FrameShown(int? id)
+    private void FrameShown(LiveFrame? shown)
     {
         UpdateStop(refresh: false);
-        frame = (session?.Stops ?? 0, id);
+        frame = (session?.Stops ?? 0, shown);
         UpdateStop();
     }
 
@@ -182,7 +182,7 @@ public sealed class DebugMemoryView : DockPanel
 
     private static bool IsLiteral(string input) => input.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
 
-    private (int Stop, int? Frame) StopKey(bool resolve) => (session!.Stops, resolve ? frame.Id : null);
+    private (int Stop, int? Frame) StopKey(bool resolve) => (session!.Stops, resolve ? frame.Shown?.Id : null);
 
     private void MarkAutomatic() => automatic = StopKey(ShouldResolve());
 
@@ -234,12 +234,12 @@ public sealed class DebugMemoryView : DockPanel
             string? input = current.Input;
             if (resolve)
             {
-                if (frame.Stop != stop || frame.Id is not int id || input is null)
+                if (frame.Stop != stop || frame.Shown is not { } live || input is null)
                 {
                     Say(Refusals.NoFrameToResolve);
                     return;
                 }
-                input = (await paused.ResolveMemoryAsync(input, id)).Address;
+                input = (await paused.ResolveMemoryAsync(input, live)).Address;
                 if (!StillCurrent())
                 {
                     return;

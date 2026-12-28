@@ -98,6 +98,20 @@ public sealed class MethodBoundsTests
             Assert.True(bound == (body is null ? null : Code.IndexOf(body, StringComparison.Ordinal)),
                 $"A breakpoint on the line beginning {line} binds at {(bound is int at ? Code[at..Math.Min(Code.Length, at + 12)] : "the line's statement")}, where it binds at {body ?? "the line's statement"}");
         })),
+        ("the names a member declares are its own, with its lambdas' and queries' and its class's parameters, never its type's members", () => Cases.Each(
+        [
+            ("Console.WriteLine(Local", "total twice x value", "count Order"),
+            ("count += more;", "more add start value", "count Again numbers"),
+            ("where x > limit", "x y numbers limit start", "count more"),
+            ("private int count", "start", "Count"),
+        ], row =>
+        {
+            (string code, string declares, string not) = row;
+            ParsedText parsed = new(CSharpParsing.Parse(Code), TextSnapshot.From(Code));
+            IReadOnlySet<string> names = MethodBounds.NamesIn(parsed, parsed.Text.GetLineFromOffset(Code.IndexOf(code, StringComparison.Ordinal)))!;
+            Assert.True(declares.Split(' ').All(names.Contains) && !not.Split(' ').Any(names.Contains),
+                $"At {code} the names declared are {string.Join(" ", names)}, where {declares} are and {not} are not");
+        })),
         ("a place in no code that runs is in no method", () =>
         {
             ParsedText parsed = new(CSharpParsing.Parse(Code), TextSnapshot.From(Code));
@@ -105,5 +119,6 @@ public sealed class MethodBoundsTests
             Assert.Null(MethodBounds.At(parsed, type.Line, type.Column));
             Assert.Null(MethodBounds.At(parsed, parsed.Text.LineCount + 3, 0));
             Assert.Null(MethodBounds.At(parsed, -1, 0));
+            Assert.Null(MethodBounds.NamesIn(parsed, type.Line));
         }));
 }

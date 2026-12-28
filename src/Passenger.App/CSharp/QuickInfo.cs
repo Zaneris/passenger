@@ -289,14 +289,11 @@ internal sealed class QuickInfo
             return;
         }
         Debugging.VariablesList? values = null;
-        if (debuggerValue is not null)
+        if (debuggerValue is not null && !AddValue(debuggerValue, out values))
         {
-            if (!AddValue(debuggerValue, out values))
-            {
-                return;
-            }
+            return;
         }
-        else
+        if (debuggerValue is null or { Unread: not null })
         {
             try
             {
@@ -504,6 +501,10 @@ internal sealed class QuickInfo
         if (value.Problem is { } problem)
         {
             hoverCard.AddText(problem.Shown, MarkerKind.Error);
+        }
+        if (value.Unread is { } unread)
+        {
+            hoverCard.AddText(unread);
         }
         if (value.Values is { } rows)
         {

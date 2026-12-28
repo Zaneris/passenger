@@ -3832,14 +3832,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string? value = null, bool letThreadsRun = false, bool mark = false, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: value is not null);
-        (DapStackFrame chosen, string? below) = frame is int at ? (await FrameAt(paused, at), null) : await StopFrameAsync(paused);
+        if (Session.Debug.Session == paused && Session.Debug.ShownPast is { Moment: not null } past)
+        {
+            return await RecordedValueAsync(past, paused, expression, frame, acts: value is not null || mark || letThreadsRun);
+        }
+        (LiveFrame chosen, string? below) = frame is int at ? (await FrameAt(paused, at), null) : await StopFrameAsync(paused);
         if (mark && paused.MarksWhyNot is { } why)
         {
             throw new InvalidOperationException(why.English);
         }
         if (value is not null)
         {
-            SetExpressionResponse set = await paused.SetExpressionAsync(expression, value, chosen.Id);
+            SetExpressionResponse set = await paused.SetExpressionAsync(expression, value, chosen);
             await Session.Debug.RefreshAsync();
             if (!mark)
             {
@@ -3852,17 +3856,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             string label;
             try
             {
-                label = await paused.MarkObjectAsync(expression, chosen.Id);
+                label = await paused.MarkObjectAsync(expression, chosen);
             }
             catch (DapException refused)
             {
                 throw new InvalidOperationException(refused.Reason);
             }
             await Session.Debug.RefreshAsync();
-            EvaluateResponse marked = await paused.EvaluateAsync(label, chosen.Id, EvaluateContexts.Watch);
+            EvaluateResponse marked = await paused.EvaluateAsync(label, chosen, EvaluateContexts.Watch);
             return Variable(expression, marked.Result, marked.Type, marked.VariablesReference, label) with { Frame = below, Mark = label };
         }
-        EvaluateResponse result = await paused.EvaluateAsync(expression, chosen.Id, EvaluateContexts.Repl, letThreadsRun);
+        EvaluateResponse result = await paused.EvaluateAsync(expression, chosen, EvaluateContexts.Repl, letThreadsRun);
         if (letThreadsRun)
         {
             // The window shows where the threads are now, as it does after its own.
@@ -3871,8 +3875,55 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return Variable(expression, result.Result, result.Type, result.VariablesReference, expression) with { Frame = below, PassedOver = result.PassedOver?.Format, Mark = result.Mark };
     });
 
+    /// <summary>An expression as the recorded moment the window shows holds it, which the steps back gave an agent: nothing is asked
+    /// of the program, whose values have moved on, and what <paramref name="acts"/> on it is refused.</summary>
+    private async Task<VariableInfo> RecordedValueAsync(TakenSnapshot past, DebugSession session, string expression, int? frame, bool acts)
+    {
+        const string live = $"{McpTools.IdeAction} {AppActions.ShowLiveStop} shows the live stop again, where it is evaluated in the program";
+        if (acts)
+        {
+            throw new InvalidOperationException($"{Refusals.SnapshotValue.English}: the window shows {past.Said.English}. {live}");
+        }
+        IReadOnlyList<DapStackFrame> frames = past.Frames;
+        DapStackFrame at = (frame is int index ? frames.ElementAtOrDefault(index) : past.Top)
+            ?? throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"There is no frame {frame ?? 0}: the recorded moment shown has {Numbers.Said(frames.Count)} frames, from 0"));
+        PastValue read = await Session.Debug.ReadPastAsync(past, at, expression);
+        if (read.Value is not { } value)
+        {
+            string[] held = [.. past.ShownValues(at).Select(v => v.Name)];
+            throw new InvalidOperationException($"{expression}: {read.Why!.English}. {(held.Length > 0 ? $"This frame of it holds {string.Join(", ", held)}. " : string.Empty)}{live}");
+        }
+        return Variable(expression, value.Value, value.Type, PastReference(past, value.VariablesReference), null)
+            with { Moment = $"{past.Said.English}, in {NameAndPlace(at, session)}" };
+    }
+
+    /// <summary>The references given of the last recorded moment read, below zero so none is taken for one of the live stop's: which
+    /// of the moment's own each is.</summary>
+    private readonly Dictionary<int, (TakenSnapshot Of, int Own)> pastReferences = [];
+    private int pastReferencesGiven;
+
+    private int PastReference(TakenSnapshot past, int own)
+    {
+        if (own <= 0)
+        {
+            return 0;
+        }
+        if (pastReferences.Count > 0 && pastReferences.Values.First().Of != past)
+        {
+            pastReferences.Clear();
+        }
+        pastReferences[--pastReferencesGiven] = (past, own);
+        return pastReferencesGiven;
+    }
+
     private Task<IReadOnlyList<VariableInfo>> DebugVariables(int reference, string? session, CancellationToken cancel) => OnUi(cancel, async () =>
     {
+        if (reference < 0)
+        {
+            (TakenSnapshot past, int own) = pastReferences.TryGetValue(reference, out (TakenSnapshot, int) given) ? given
+                : throw new ModelContextProtocol.McpException($"No recorded moment read last gave reference {Numbers.Said(reference)}: {McpTools.DebugEvaluate} again at the moment meant");
+            return [.. past.Values(own).Select(v => Variable(v.Name, v.Value, v.Type, PastReference(past, v.VariablesReference), null))];
+        }
         DebugSession paused = await Paused(session);
         return (IReadOnlyList<VariableInfo>)[.. (await Session.Debug.MembersAsync(paused, reference))
             .Select(v => Variable(v.Name, v.Value, v.Type, v.VariablesReference, v.EvaluateName is { } named && named != v.Name ? named : null) with { Mark = v.Mark })];
@@ -4338,12 +4389,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>A paused session's frames and the one its stop shows: as the Debug window read them, else from the adapter.</summary>
-    private async Task<(IReadOnlyList<DapStackFrame> Frames, DapStackFrame? Top)> StopFramesAsync(DebugSession session)
+    private async Task<(IReadOnlyList<LiveFrame> Frames, LiveFrame? Top)> StopFramesAsync(DebugSession session)
     {
         DebugController debugger = Session.Debug;
         // The controller's stop is always the one paused at now, since every change drops it; before it is read, the session's.
         DebugStop? read = debugger.Session == session && debugger.Stop is { } stop && stop.Thread == session.StoppedThread ? stop : null;
-        IReadOnlyList<DapStackFrame> frames = read?.Frames ?? await Stack(session);
+        IReadOnlyList<LiveFrame> frames = read?.Frames ?? await Stack(session);
         // The frame the stop shows: past the Live Visual Tree inspector's call a property or binding error breakpoint stops in.
         return (frames, read?.Top ?? frames.FirstOrDefault(f => f.Source?.Path is not null) ?? (frames.Count > 0 ? frames[0] : null));
     }
@@ -4370,7 +4421,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             return new DebugSnapshot(session.State, null, null, [], [], null, summary) { Unbound = Unbound() };
         }
         bool shown = debugger.Session == session;
-        (IReadOnlyList<DapStackFrame> frames, DapStackFrame? top) = await StopFramesAsync(session);
+        (IReadOnlyList<LiveFrame> frames, LiveFrame? top) = await StopFramesAsync(session);
         List<VariableInfo> locals = [];
         if (shown && debugger.BindingStop is { } failed)
         {
@@ -4378,7 +4429,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (top is not null)
         {
-            foreach (DapScope scope in await session.ScopesAsync(top.Id))
+            foreach (DapScope scope in await session.ScopesAsync(top))
             {
                 locals.AddRange((await session.VariablesAsync(scope.VariablesReference)).Select(v => Variable(v.Name, v.Value, v.Type, v.VariablesReference, v.EvaluateName ?? v.Name) with { Mark = v.Mark }));
             }
@@ -4421,7 +4472,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             Recording = session is { HasRecorded: true, Engine: DebugEngine.Managed } ? await RecordingSaidAsync(session) : null,
             Past = shown && debugger.ShownPast is { } past
                 ? $"The window shows {(debugger.MomentShown is null ? "a snapshot" : string.Create(CultureInfo.InvariantCulture, $"recorded moment {debugger.MomentShown.Index}"))} in place of this stop ({past.Said.English}): "
-                    + (debugger.MomentShown is null ? "this stop's own frames and locals are those here" : $"{McpTools.DebugStep} goes on through the moments to this stop")
+                    + (debugger.MomentShown is null ? "this stop's own frames and locals are those here" : $"{McpTools.DebugStep} goes on through the moments to this stop, {McpTools.DebugEvaluate} reads the moment's values")
                 : null,
             BindingValues = shown ? await BindingValuesShownAsync() : null,
             Unbound = Unbound(),
@@ -4531,14 +4582,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return shown.Count == 0 ? null : shown;
     }
 
-    private static async Task<IReadOnlyList<DapStackFrame>> Stack(DebugSession session) =>
+    private static async Task<IReadOnlyList<LiveFrame>> Stack(DebugSession session) =>
         await session.StackTraceAsync(session.StoppedThread ?? throw new InvalidOperationException("No thread is stopped"));
 
     /// <summary>A frame of the stopped thread by its place from the top, as debug_state numbers them; one past the stack
     /// says how deep the stack is.</summary>
-    private static async Task<DapStackFrame> FrameAt(DebugSession session, int frame)
+    private static async Task<LiveFrame> FrameAt(DebugSession session, int frame)
     {
-        IReadOnlyList<DapStackFrame> frames = await Stack(session);
+        IReadOnlyList<LiveFrame> frames = await Stack(session);
         return frame >= 0 && frame < frames.Count
             ? frames[frame]
             : throw new ArgumentException(frames.Count switch
@@ -4551,9 +4602,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>The frame a stop shows, whose locals debug_state lists, and where it is not the top, its line as
     /// <see cref="Frames"/> lists it.</summary>
-    private async Task<(DapStackFrame Frame, string? Below)> StopFrameAsync(DebugSession session)
+    private async Task<(LiveFrame Frame, string? Below)> StopFrameAsync(DebugSession session)
     {
-        (IReadOnlyList<DapStackFrame> frames, DapStackFrame? shown) = await StopFramesAsync(session);
+        (IReadOnlyList<LiveFrame> frames, LiveFrame? shown) = await StopFramesAsync(session);
         if (shown is null)
         {
             return (await FrameAt(session, 0), null);
@@ -5792,6 +5843,9 @@ public sealed record VariableInfo(string Name, string Value, string? Type, int R
 
     /// <summary>What other threads passed over while debug_evaluate ran with every thread let go.</summary>
     public string? PassedOver { get; init; }
+
+    /// <summary>The recorded moment the window shows and its frame, where the value is that moment's rather than the live stop's.</summary>
+    public string? Moment { get; init; }
 
     /// <summary>The label of the marked object the value is ($1), which any expression names.</summary>
     public string? Mark { get; init; }

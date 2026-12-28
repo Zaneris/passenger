@@ -1423,7 +1423,7 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         Ui.WaitFor(() => tab.Session is { State: DebugState.Paused, StoppedThread: not null }, $"the request breakpoint in {path}:{line + 1}");
         DebugSession session = Assert.IsType<DebugSession>(tab.Session);
         IReadOnlyList<DapStackFrame> frames = Ui.Await(session.StackTraceAsync(session.StoppedThread!.Value), "the paused service's own stack");
-        DapStackFrame top = Assert.IsType<DapStackFrame>(frames.FirstOrDefault());
+        LiveFrame top = Assert.IsType<LiveFrame>(frames.FirstOrDefault());
         Assert.Equal(line + 1, top.Line);
         Assert.True(PathNames.Same(path, top.Source!.Path!), "The service stop must show its own source file");
     }

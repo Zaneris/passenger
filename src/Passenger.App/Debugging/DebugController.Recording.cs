@@ -773,7 +773,7 @@ public sealed partial class DebugController
     {
         if (view.ShownSnapshot is { Moment: not null })
         {
-            view.ShowSnapshot(null);
+            LetGoOfPast();
             LeaveMoment();
             UpdateAllMarks();
         }

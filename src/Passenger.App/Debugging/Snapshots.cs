@@ -1,7 +1,11 @@
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.Core;
 using Passenger.Dap;
 
 namespace Passenger.App.Debugging;
+
+/// <summary>What a past stop holds of an expression: its value, or why there is none.</summary>
+public readonly record struct PastValue(DapVariable? Value, Words? Why);
 
 /// <summary>A snapshot point's capture as the folder keeps it, for its debug session and after it: what the debugger read
 /// (<see cref="SnapshotEvent"/>), the point it is of, the program it was taken in, and its number among the folder's, from
@@ -53,6 +57,26 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
         IReadOnlyList<DapVariable> rows = LocalsOf(frame);
         bool stepped = Chosen > 0 && Chosen < Taken.Frames.Count && Taken.Frames[Chosen].Frame.Id == frame.Id;
         return stepped && KeptReturned && LocalsOf(Taken.Frames[0].Frame) is [var returned, ..] ? [returned, .. rows] : rows;
+    }
+
+    /// <summary>What it holds of an expression in a frame of its: a point's own expression or a row as it was read, else what the
+    /// names lead to (<see cref="HeldRows"/>, <paramref name="declared"/> as that takes them), or why it holds none.</summary>
+    public PastValue Read(DapStackFrame frame, string expression, IReadOnlySet<string>? declared)
+    {
+        string asked = expression.Trim();
+        IReadOnlyList<DapVariable> rows = ShownValues(frame);
+        if ((frame.Id == Frames.FirstOrDefault()?.Id ? Taken.Asked : []).Concat(rows).FirstOrDefault(row => row.Name == asked || row.EvaluateName == asked) is { } whole)
+        {
+            return new PastValue(whole, null);
+        }
+        string kind = Moment is null ? "snapshot" : "moment";
+        if (!HeldRows.Takes(asked, out ExpressionSyntax parsed))
+        {
+            return new PastValue(null, DebuggingWords.PastNotWorkedOut(kind));
+        }
+        HeldRows held = new(rows, Values, declared, VisualBasicNames.IsFile(frame.Source?.Path));
+        return held.Find(parsed) is { } value ? new PastValue(value, null)
+            : new PastValue(null, held.Unread ?? (rows.Count == 0 ? Unread(frame) : DebuggingWords.PastDoesNotHold(kind)));
     }
 
     /// <summary>Whether it is a recorded return whose value was read, its own frame's first row.</summary>

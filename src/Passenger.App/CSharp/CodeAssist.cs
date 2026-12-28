@@ -1436,6 +1436,9 @@ public sealed record DebuggerHover(string Code, Words? Problem = null)
     /// Variables view's rows are.</summary>
     public Debugging.VariablesList? Values { get; init; }
 
+    /// <summary>Why the name rested on has no value where a past stop is shown, said over the name's description.</summary>
+    public Words? Unread { get; init; }
+
     /// <summary>Cancelled once the stop the value was read at is gone: the card goes with it.</summary>
     public CancellationToken Gone { get; init; }
 }

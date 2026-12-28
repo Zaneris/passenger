@@ -47,8 +47,9 @@ public sealed partial class DebugController : IDisposable
     /// (<see cref="shown"/>): listed under the watches while that stop is shown, never evaluated again unasked.</summary>
     private (int Stop, VariableNode Row)? lastResult;
 
-    /// <summary>The frame chosen at the stop shown: its variables are the view's, a hover evaluates in it. None while the
-    /// program runs, so nothing asks of a frame the debugger has let go.</summary>
+    /// <summary>The frame chosen at the stop shown: its variables are the view's, a hover evaluates in it where it is the live
+    /// stop's (a <see cref="LiveFrame"/>), a past stop's read from what that holds (<see cref="TakenSnapshot.Read"/>). None while
+    /// the program runs, so nothing asks of a frame the debugger has let go.</summary>
     private DapStackFrame? frame;
 
     /// <summary>The exception the program stopped on, as the debugger read it, as the status bar says it and as plain text,
@@ -134,7 +135,7 @@ public sealed partial class DebugController : IDisposable
         this.editors = editors;
         this.view = view;
         // The live stop's values marked where a step changed them; a snapshot's, read as the program ran on, never.
-        view.Tree.Compared = row => view.ShownSnapshot is null && Session is { State: DebugState.Paused } session && frame is { } at && ChangedSince(session, at, row);
+        view.Tree.Compared = row => Session is { State: DebugState.Paused } session && frame is LiveFrame at && ChangedSince(session, at, row);
         // The window's Debug tabs are this folder's from now: the last folder's, ended or ending, are let go.
         view.ForgetSessions();
         // The folder's snapshots are its own: another folder's go with it.
@@ -2782,7 +2783,7 @@ public sealed partial class DebugController : IDisposable
         IReadOnlyList<StepInTarget> targets;
         try
         {
-            targets = await session.StepInTargetsAsync(top.Id, editors.ParseOptions(path));
+            targets = await session.StepInTargetsAsync(top, editors.ParseOptions(path));
         }
         catch (DapException error)
         {
@@ -3128,36 +3129,47 @@ public sealed partial class DebugController : IDisposable
         return ApplyAsync([.. running.Count > 0 && (!debugged || running.Any(r => r.Reload.Changed)) ? running : [], .. Debugged()], restart);
     }
 
-    /// <summary>The value of the expression under the pointer while paused (a.b.c up to the word hovered), evaluated in the
-    /// chosen frame of the stop shown, for the hover card: its row, written and opening as the Variables view's rows are
-    /// (<see cref="HoverValues"/>), whatever its members. Null when there is none, it does not evaluate or the frame cannot
-    /// see the place hovered (<see cref="SeesAsync"/>), where nothing is asked of the program. The card goes with the stop.</summary>
+    /// <summary>What is shown now: the stop, and the past stop in its place where one is, so what an await brings back once
+    /// either has changed is dropped.</summary>
+    private (int Stop, TakenSnapshot? Past) Showing => (shown, view.ShownSnapshot);
+
+    /// <summary>The value of the expression under the pointer while paused (a.b.c up to the word hovered) in the chosen frame of
+    /// the stop shown, for the hover card: the live stop's evaluated, its row written and opening as the Variables view's rows
+    /// are (<see cref="HoverValues"/>), a past stop's read from what that holds (<see cref="PastHover"/>). Null when there is
+    /// none, it does not evaluate or the frame cannot see the place hovered (<see cref="SeesAsync"/>), where nothing is asked
+    /// of the program. The card goes with the stop.</summary>
     public async Task<CSharp.DebuggerHover?> HoverAt(int offset, CancellationToken cancellation)
     {
         UiThread.Check();
-        if (Session is not { State: DebugState.Paused } session || frame is not { } at || editors.Active is not { } file
+        if (frame is not { } at || at is LiveFrame && Session is not { State: DebugState.Paused } || editors.Active is not { } file
             || (Bdd.FeatureChecks.IsFeature(file.Path) ? PlaceholderAt(editors.CodeEditor.Document.Snapshot, offset) : ExpressionAt(editors.CodeEditor.Document.Snapshot, offset))
                 is not { } expression)
         {
             return null;
         }
-        int stop = shown;
+        (int Stop, TakenSnapshot? Past) asked = Showing;
         int line = editors.CodeEditor.Document.Snapshot.GetLineFromOffset(offset);
         CancellationToken gone = stopShown.Token;
+        TokenKind kind = KindAt(offset);
         try
         {
-            if (!await SeesAsync(at, file, offset) || stop != shown)
+            if (!await SeesAsync(at, file, offset) || asked != Showing)
             {
                 return null;
             }
-            EvaluateResponse value = await session.EvaluateAsync(expression, at.Id, EvaluateContexts.Hover).WaitAsync(cancellation);
-            if (stop != shown)
+            if (at is not LiveFrame live)
+            {
+                return asked.Past is { } past ? await PastHover(past, at, expression, file, line, kind, gone) : null;
+            }
+            DebugSession session = Session!;
+            EvaluateResponse value = await session.EvaluateAsync(expression, live, EvaluateContexts.Hover).WaitAsync(cancellation);
+            if (asked != Showing)
             {
                 return null;
             }
             return new CSharp.DebuggerHover(expression)
             {
-                Values = HoverValues(session, at, stop, expression, value, pinTo: (file.Path, line)),
+                Values = HoverValues(session, live, asked.Stop, expression, value, pinTo: (file.Path, line)),
                 Gone = gone,
             };
         }
@@ -3168,6 +3180,58 @@ public sealed partial class DebugController : IDisposable
         catch (OperationCanceledException)
         {
             return null;
+        }
+    }
+
+    /// <summary>What the file shown colours a place as: what the server says it names, once it has.</summary>
+    private TokenKind KindAt(int offset)
+    {
+        TextSnapshot text = editors.CodeEditor.Document.Snapshot;
+        int at = Math.Clamp(offset, 0, Math.Max(0, text.Length - 1));
+        return editors.CodeEditor.Highlighter?.GetSpans(text, at, Math.Min(1, text.Length)).LastOrDefault(s => s.Start <= at && at < s.Start + s.Length).Kind ?? TokenKind.Text;
+    }
+
+    /// <summary>A hover over a past stop, from what it holds (<see cref="TakenSnapshot.Read"/>): the value's row, opening into the members
+    /// it holds, or, under the name's description, that it holds none. Null for a name that is no value's (a type's, a
+    /// keyword's, a method's), as the editor colours it (<paramref name="kind"/>).</summary>
+    private async Task<CSharp.DebuggerHover?> PastHover(TakenSnapshot past, DapStackFrame at, string expression, OpenDocument file, int line, TokenKind kind, CancellationToken gone)
+    {
+        (int, TakenSnapshot?) asked = Showing;
+        PastValue read = await ReadPastAsync(past, at, expression);
+        return asked != Showing ? null
+            : read.Value is not null ? new CSharp.DebuggerHover(expression) { Values = PastRows(past, expression, read, (file.Path, line)), Gone = gone }
+            : kind is TokenKind.Text or TokenKind.Identifier or TokenKind.Local or TokenKind.Parameter or TokenKind.Field or TokenKind.Property
+                ? new CSharp.DebuggerHover(string.Empty) { Unread = InlineValues.Said(expression, read.Why!), Gone = gone }
+            : null;
+    }
+
+    /// <summary>An expression read from a past stop's frame (<see cref="TakenSnapshot.Read"/>), the names its method declares from its
+    /// file's parse where that is open.</summary>
+    public async Task<PastValue> ReadPastAsync(TakenSnapshot past, DapStackFrame at, string expression)
+    {
+        OpenDocument? file = at.Source?.Path is { } source ? editors.Find(source) : null;
+        ParsedText? parsed = file?.Syntax is { } syntax ? await syntax.CurrentAsync() : null;
+        return past.Read(at, expression, parsed is null ? null : MethodBounds.NamesIn(parsed, Current(file!.Path, at.Line - 1)));
+    }
+
+    /// <summary>A past stop's value as a card's rows, asked of nothing but what it holds, or why it holds none.</summary>
+    private VariablesList PastRows(TakenSnapshot past, string expression, PastValue read, (string Path, int Line)? pinTo)
+    {
+        VariablesTree tree = new() { Load = reference => Task.FromResult(past.Values(reference)), InVisualBasic = view.Tree.InVisualBasic };
+        tree.Show([read.Value is { } value ? VariableNode.From(value with { Name = expression, NameWords = null }, 0, captured: true)
+            : new VariableNode(expression, read.Why!.English, null, 0, 0, VariableRole.Error) { Captured = true, Failure = read.Why }]);
+        VariablesList list = new(tree) { DataWatch = DataWatchAsync };
+        PinsTo(list, pinTo);
+        return list;
+    }
+
+    /// <summary>Has a card's rows pin to a line, or unpin there.</summary>
+    private void PinsTo(VariablesList list, (string Path, int Line)? pinTo)
+    {
+        if (pinTo is { } line)
+        {
+            list.PinRequested += (_, node) => Breakpoints.Pins.Toggle(line.Path, line.Line, node.Expression!);
+            list.Pinned = node => node.Expression is { } pinned && Breakpoints.Pins.At(line.Path, line.Line, pinned) is not null;
         }
     }
 
@@ -3219,9 +3283,9 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>Quick Evaluate Expression: the selection, else the expression the hover reads at the caret, evaluated in the
-    /// chosen frame of the stop shown as the Evaluate box runs one, its value the card's row at the expression's start,
-    /// which opens into its members as a hovered value's does; one that does not evaluate is a row of what went wrong. The
-    /// card goes with the stop, and nothing shows once the text changed meanwhile.</summary>
+    /// chosen frame of the stop shown as the Evaluate box runs one (a past stop's read from what that holds), its value the
+    /// card's row at the expression's start, which opens into its members as a hovered value's does; one that does not evaluate
+    /// is a row of what went wrong. The card goes with the stop, and nothing shows once the text changed meanwhile.</summary>
     private async Task QuickEvaluateAsync(ActionContext context)
     {
         UiThread.Check();
@@ -3230,27 +3294,40 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         using IDisposable held = BackgroundWork.Scope();
+        (int Stop, TakenSnapshot? Past) asked = Showing;
         CodeEditor editor = context.Editor;
         TextSnapshot text = editor.Document.Snapshot;
         Selection primary = editor.Selections.Primary;
         int start = primary.IsEmpty ? Math.Max(0, ExpressionStart(text, primary.Caret)) : primary.Start;
-        int stop = shown;
         CancellationToken gone = stopShown.Token;
-        EvaluateResponse? value = null;
-        Words? error = null;
-        try
+        (string, int)? pinTo = context.File is { } file ? (file.Path, context.Caret.Line) : null;
+        VariablesList rows;
+        if (at is LiveFrame live)
         {
-            value = await session.EvaluateAsync(expression, at.Id, QuickContext);
+            EvaluateResponse? value = null;
+            Words? error = null;
+            try
+            {
+                value = await session.EvaluateAsync(expression, live, QuickContext);
+            }
+            catch (DapException failed)
+            {
+                error = failed.Why;
+            }
+            rows = HoverValues(session, live, asked.Stop, expression, value, QuickContext, error, pinTo);
         }
-        catch (DapException failed)
+        else if (asked.Past is { } past)
         {
-            error = failed.Why;
+            rows = PastRows(past, expression, await ReadPastAsync(past, at, expression), pinTo);
         }
-        if (stop != shown || editor.Document.Snapshot != text)
+        else
         {
             return;
         }
-        VariablesList rows = HoverValues(session, at, stop, expression, value, QuickContext, error, context.File is { } file ? (file.Path, context.Caret.Line) : null);
+        if (asked != Showing || editor.Document.Snapshot != text)
+        {
+            return;
+        }
         QuickValueRead?.Invoke(this, (start, new CSharp.DebuggerHover(expression) { Values = rows, Gone = gone }));
     }
 
@@ -3276,7 +3353,7 @@ public sealed partial class DebugController : IDisposable
     /// stop it was read at and of no other; its rows' actions are the Variables view's own (Add to Watches, Inspect, Set
     /// Value, a data breakpoint), and a value set there shows the value read again, as <paramref name="context"/> reads it,
     /// with what was open still open. One that did not evaluate is its <paramref name="error"/>'s row.</summary>
-    private VariablesList HoverValues(DebugSession session, DapStackFrame at, int stop, string expression, EvaluateResponse? value, [IdentifierOf(typeof(EvaluateContexts))] string context = EvaluateContexts.Hover,
+    private VariablesList HoverValues(DebugSession session, LiveFrame at, int stop, string expression, EvaluateResponse? value, [IdentifierOf(typeof(EvaluateContexts))] string context = EvaluateContexts.Hover,
         Words? error = null, (string Path, int Line)? pinTo = null)
     {
         VariablesTree tree = new()
@@ -3294,11 +3371,7 @@ public sealed partial class DebugController : IDisposable
         list.SetValueRequested += (_, request) => IdeErrors.Observe(SetHoveredAsync(request.Node, request.Value));
         list.RunWithThreadsRequested += (_, node) => IdeErrors.Observe(RunWithThreadsAsync(node, tree, at));
         list.TextOpened += (_, node) => TextOpened?.Invoke(this, node.Value);
-        if (pinTo is { } line)
-        {
-            list.PinRequested += (_, node) => Breakpoints.Pins.Toggle(line.Path, line.Line, node.Expression!);
-            list.Pinned = node => node.Expression is { } pinned && Breakpoints.Pins.At(line.Path, line.Line, pinned) is not null;
-        }
+        PinsTo(list, pinTo);
         list.MarkRequested += (_, node) => IdeErrors.Observe(MarkAsync(node, at));
         list.MarksWhyNot = () => session.MarksWhyNot;
         return list;
@@ -3319,7 +3392,7 @@ public sealed partial class DebugController : IDisposable
             }
             try
             {
-                EvaluateResponse again = await session.EvaluateAsync(expression, at.Id, context);
+                EvaluateResponse again = await session.EvaluateAsync(expression, at, context);
                 if (stop == shown)
                 {
                     await list.ShowAgain([Hovered(again)]);
@@ -3632,7 +3705,7 @@ public sealed partial class DebugController : IDisposable
         // A stop shows in place of a snapshot or a recorded moment shown as a past one.
         if (view.ShownSnapshot is not null)
         {
-            view.ShowSnapshot(null);
+            LetGoOfPast();
             UpdateAllMarks();
         }
         FollowTimeline(session);
@@ -3649,9 +3722,9 @@ public sealed partial class DebugController : IDisposable
             {
                 // The inspector's call says the values and what set the new one, its place at the editor's line.
                 if ((await session.StackTraceAsync(thread)).FirstOrDefault() is { } changed
-                    && ChangeSaid(await session.EvaluateAsync("said", changed.Id, EvaluateContexts.Watch)) is { } said)
+                    && ChangeSaid(await session.EvaluateAsync("said", changed, EvaluateContexts.Watch)) is { } said)
                 {
-                    propertyChange = AppPlaces.At(said.Said, SetAt(await session.EvaluateAsync("setAt", changed.Id, EvaluateContexts.Watch)), CSharp.ServerPlaces.Texts(editors));
+                    propertyChange = AppPlaces.At(said.Said, SetAt(await session.EvaluateAsync("setAt", changed, EvaluateContexts.Watch)), CSharp.ServerPlaces.Texts(editors));
                 }
             }
             catch (DapException)
@@ -3688,8 +3761,8 @@ public sealed partial class DebugController : IDisposable
             try
             {
                 info = await session.ExceptionInfoAsync(thread);
-                IReadOnlyList<DapStackFrame> stack = await session.StackTraceAsync(thread);
-                DapStackFrame? thrown = stack.FirstOrDefault(f => f.Source?.Path is not null);
+                IReadOnlyList<LiveFrame> stack = await session.StackTraceAsync(thread);
+                LiveFrame? thrown = stack.FirstOrDefault(f => f.Source?.Path is not null);
                 stopException = (info, Said(info), Describe(info), thrown?.Id ?? -1);
             }
             catch (DapException error)
@@ -3732,8 +3805,8 @@ public sealed partial class DebugController : IDisposable
         {
             return null;
         }
-        EvaluateResponse error = await session.EvaluateAsync("bindingError", call.Id, EvaluateContexts.Watch);
-        if (StringValue((await session.EvaluateAsync("bindingError.Said", call.Id, EvaluateContexts.Watch)).Result) is not { } said)
+        EvaluateResponse error = await session.EvaluateAsync("bindingError", call, EvaluateContexts.Watch);
+        if (StringValue((await session.EvaluateAsync("bindingError.Said", call, EvaluateContexts.Watch)).Result) is not { } said)
         {
             return null;
         }
@@ -3806,22 +3879,23 @@ public sealed partial class DebugController : IDisposable
     /// before the frame's values are read.</summary>
     private async Task ChooseThread(int thread, IDisposable? placed = null)
     {
-        if (Session is not { State: DebugState.Paused } session)
+        // A past stop's one thread is as it shows it.
+        if (Session is not { State: DebugState.Paused } session || view.ShownSnapshot is not null)
         {
             return;
         }
         int stop = shown;
         IReadOnlyList<DapThread> threads = await session.ThreadsAsync();
-        IReadOnlyList<DapStackFrame> stack = await session.StackTraceAsync(thread);
+        IReadOnlyList<LiveFrame> stack = await session.StackTraceAsync(thread);
         if (stop != shown)
         {
             return;
         }
         // Shown is the first frame of the user's code (Just My Code), past the inspector's call and a library's own sources.
-        DapStackFrame? user = stack.FirstOrDefault(FrameRow.IsOwn);
+        LiveFrame? user = stack.FirstOrDefault(FrameRow.IsOwn);
         bool inspected = thread == session.StoppedThread && (session.PropertyStop is not null || session.BindingErrorStop);
         bool thrown = thread == session.StoppedThread && session.StopReason == StopReasons.Exception;
-        DapStackFrame? top = inspected ? user ?? stack.FirstOrDefault()
+        LiveFrame? top = inspected ? user ?? stack.FirstOrDefault()
             : (thrown ? user : null) ?? stack.FirstOrDefault(f => f.Source?.Path is not null) ?? stack.FirstOrDefault();
         // A stop in a library's code whose file its Source Link points to is shown at that file once downloaded.
         if (top is not null && await LibraryFrameAsync(session, top, resolve: false) is var local && local != top)
@@ -3843,6 +3917,11 @@ public sealed partial class DebugController : IDisposable
             view.ShowLivePlace(top);
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;
             StopRead?.Invoke(this, EventArgs.Empty);
+        }
+        if (view.ShownSnapshot is not null)
+        {
+            // A past stop came to be shown as this one was read.
+            return;
         }
         ListFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, top);
         if (thread == session.StoppedThread)
@@ -3869,13 +3948,13 @@ public sealed partial class DebugController : IDisposable
             await SayStepBackAsync();
             return;
         }
-        if (Session is not { State: DebugState.Paused } session)
+        if (Session is not { State: DebugState.Paused } session || chosen is not LiveFrame live)
         {
             return;
         }
         int stop = shown;
-        chosen = await LibraryFrameAsync(session, chosen, resolve);
-        if (stop != shown || Session != session)
+        chosen = await LibraryFrameAsync(session, live, resolve);
+        if (stop != shown || Session != session || view.ShownSnapshot is not null)
         {
             return;
         }
@@ -3939,6 +4018,8 @@ public sealed partial class DebugController : IDisposable
     {
         UiThread.Check();
         view.ShowSnapshot(snapshot);
+        // What was read at the live stop, or at the past one before, and still shows goes with it.
+        LetGoOfCards();
         pastFrame = snapshot.Top;
         UpdateAllMarks();
         if (snapshot.Moment is null)
@@ -3956,14 +4037,21 @@ public sealed partial class DebugController : IDisposable
         }
         else
         {
+            frame = null;
             view.Tree.Show([]);
         }
+        PastChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>A frame of a snapshot shown: its values as they were read, under the point's own expressions for its top
     /// frame, every row marked as a snapshot's; gone to where it has a source on disk.</summary>
     private void ShowSnapshotFrame(TakenSnapshot snapshot, DapStackFrame chosen, bool navigate)
     {
+        if (chosen is LiveFrame)
+        {
+            // Chosen as the past stop came to be shown.
+            return;
+        }
         frame = chosen;
         if (pastFrame != chosen)
         {
@@ -3998,8 +4086,26 @@ public sealed partial class DebugController : IDisposable
             {
                 values.TryAdd(row.Name, row.Value);
             }
-            ShowInlineValues(chosen, values, past: true, returned: chosen.Id == snapshot.Top?.Id ? ReturnedOf(snapshot, rows) : null);
+            ShowInlineValues(chosen, values, returned: chosen.Id == snapshot.Top?.Id ? ReturnedOf(snapshot, rows) : null);
         }
+        IdeErrors.Observe(ShowPinsAsync());
+    }
+
+    /// <summary>A past stop (a recorded moment, a snapshot) came to be shown, or went for the live one.</summary>
+    public event EventHandler? PastChanged;
+
+    /// <summary>No past stop is shown: what still shows of one goes with it.</summary>
+    private void LetGoOfPast()
+    {
+        if (view.ShownSnapshot is null)
+        {
+            return;
+        }
+        view.ShowSnapshot(null);
+        frame = null;
+        LetGoOfCards();
+        IdeErrors.Observe(ShowPinsAsync());
+        PastChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>What a recorded return gave back, as a chip on its line says it ("returned 24.50"): its returned row, the first;
@@ -4019,7 +4125,7 @@ public sealed partial class DebugController : IDisposable
             ShowSnapshotFrame(snapshot, past, navigate: false);
             return;
         }
-        if (Session is not { State: DebugState.Paused } session || frame is not { } current)
+        if (Session is not { State: DebugState.Paused } session || frame is not LiveFrame current)
         {
             return;
         }
@@ -4055,7 +4161,7 @@ public sealed partial class DebugController : IDisposable
         Dictionary<string, string> values = [];
         try
         {
-            IReadOnlyList<DapScope> scopes = await session.ScopesAsync(current.Id);
+            IReadOnlyList<DapScope> scopes = await session.ScopesAsync(current);
             foreach (DapScope scope in scopes)
             {
                 if (stop != shown)
@@ -4144,7 +4250,7 @@ public sealed partial class DebugController : IDisposable
             if (showsElapsed != value)
             {
                 showsElapsed = value;
-                if (inlineShown is { } shown && Session is { State: DebugState.Paused })
+                if (inlineShown is { Frame: LiveFrame } shown && Session is { State: DebugState.Paused })
                 {
                     ShowInlineValues(shown.Frame, shown.Values);
                 }
@@ -4176,11 +4282,12 @@ public sealed partial class DebugController : IDisposable
         return true;
     }
 
-    /// <summary>The chosen frame's values after the lines of its method, in its file and no other; a <paramref name="past"/>
-    /// stop's without how long the program ran to the live one, a recorded return's value (<paramref name="returned"/>) on
-    /// a chip at its line.</summary>
-    private void ShowInlineValues(DapStackFrame current, IReadOnlyDictionary<string, string> values, bool past = false, Words? returned = null)
+    /// <summary>The chosen frame's values after the lines of its method, in its file and no other; a past stop's (no
+    /// <see cref="LiveFrame"/>) without how long the program ran to the live one, a recorded return's value
+    /// (<paramref name="returned"/>) on a chip at its line.</summary>
+    private void ShowInlineValues(DapStackFrame current, IReadOnlyDictionary<string, string> values, Words? returned = null)
     {
+        bool past = current is not LiveFrame;
         if (disposed)
         {
             return;
@@ -4251,14 +4358,15 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>Each pin's value as last read, whole, or what went wrong reading it, at the stop shown; none while it runs.</summary>
-    private readonly Dictionary<PinnedValue, (string Value, bool Failed)> pinsRead = [];
+    private readonly Dictionary<PinnedValue, (Words Value, bool Failed)> pinsRead = [];
 
     /// <summary>How many times the pins were shown, so an earlier showing still reading lets a later one be.</summary>
     private int pinsShown;
 
     /// <summary>The values pinned to the open files' lines (or <paramref name="only"/>'s), as their editors show them: at a
     /// stop, each read again in the stop's frame in its file (the one chosen, else the first of the chosen thread's frames
-    /// there); without one, or while the program runs, its expression alone, never a value read before.</summary>
+    /// there), a past stop's from what it holds; without one, or while the program runs, its expression alone, never a value
+    /// read before.</summary>
     private async Task ShowPinsAsync(IReadOnlyList<OpenDocument>? only = null)
     {
         UiThread.Check();
@@ -4267,7 +4375,7 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         int showing = only is null ? ++pinsShown : pinsShown;
-        int stop = shown;
+        (int Stop, TakenSnapshot? Past) asked = Showing;
         DebugSession? paused = Session is { State: DebugState.Paused } stopped && frame is not null ? stopped : null;
         if (only is null)
         {
@@ -4282,21 +4390,14 @@ public sealed partial class DebugController : IDisposable
             {
                 if (at is not null)
                 {
-                    try
-                    {
-                        EvaluateResponse read = await paused!.EvaluateAsync(pin.Expression, at.Id, EvaluateContexts.Watch);
-                        pinsRead[pin] = (read.Result, read.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true);
-                    }
-                    catch (DapException error)
-                    {
-                        pinsRead[pin] = (error.Reason, true);
-                    }
-                    if (showing != pinsShown || stop != shown || disposed)
+                    (Words Value, bool Failed) read = await ReadPinAsync(paused!, at, asked.Past, pin.Expression);
+                    if (showing != pinsShown || asked != Showing || disposed)
                     {
                         return;
                     }
+                    pinsRead[pin] = read;
                 }
-                chips.Add(new LineAnnotation(pin.Line, PinText(pin), pinsRead.TryGetValue(pin, out (string, bool Failed) was) && was.Failed ? LineAnnotationLook.ErrorChip : LineAnnotationLook.Chip));
+                chips.Add(new LineAnnotation(pin.Line, PinText(pin), pinsRead.TryGetValue(pin, out (Words, bool Failed) was) && was.Failed ? LineAnnotationLook.ErrorChip : LineAnnotationLook.Chip));
             }
             if (chips.Count > 0 || document.PinnedValues.Count > 0)
             {
@@ -4305,9 +4406,30 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
+    /// <summary>An expression pinned, read whole in a frame of the stop shown, or why it could not be: a live stop's evaluated, a
+    /// past one's from what it holds.</summary>
+    private async Task<(Words Value, bool Failed)> ReadPinAsync(DebugSession session, DapStackFrame at, TakenSnapshot? past, string expression)
+    {
+        if (at is not LiveFrame live)
+        {
+            PastValue read = past is null ? default : await ReadPastAsync(past, at, expression);
+            return read.Value is { } value ? (value.ValueWords?.Said ?? Words.Verbatim(value.Value), value.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true)
+                : (read.Why ?? DebuggingWords.NotRead, true);
+        }
+        try
+        {
+            EvaluateResponse read = await session.EvaluateAsync(expression, live, EvaluateContexts.Watch);
+            return (read.ResultWords?.Said ?? Words.Verbatim(read.Result), read.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true);
+        }
+        catch (DapException error)
+        {
+            return (error.Why, true);
+        }
+    }
+
     /// <summary>A pin's chip: its expression, and its value or what went wrong where it was read at the stop shown, as every
     /// value beside the code is said ("total: 10"), a failed read told apart by its chip's colour.</summary>
-    private string PinText(PinnedValue pin) => pinsRead.TryGetValue(pin, out (string Value, bool Failed) read)
+    private Words PinText(PinnedValue pin) => pinsRead.TryGetValue(pin, out (Words Value, bool Failed) read)
         ? InlineValues.Said(pin.Expression, read.Value)
         : pin.Expression;
 
@@ -4321,11 +4443,16 @@ public sealed partial class DebugController : IDisposable
     internal bool PinCard(OpenDocument document, LineAnnotation chip, CSharp.IHoverCard card)
     {
         if (chip.Look is not (LineAnnotationLook.Chip or LineAnnotationLook.ErrorChip)
-            || Breakpoints.Pins.In(document.Path).FirstOrDefault(p => p.Line == chip.Line && PinText(p) == chip.Text.English) is not { } pin)
+            || Breakpoints.Pins.In(document.Path).FirstOrDefault(p => p.Line == chip.Line && PinText(p).English == chip.Text.English) is not { } pin)
         {
             return false;
         }
-        card.AddCode(pinsRead.TryGetValue(pin, out (string Value, bool Failed) read) ? InlineValues.Whole(pin.Expression, read.Value) : pin.Expression);
+        bool read = pinsRead.TryGetValue(pin, out (Words Value, bool Failed) was);
+        card.AddCode(read && was.Value.IsVerbatim ? InlineValues.Whole(pin.Expression, was.Value.English) : pin.Expression);
+        if (read && !was.Value.IsVerbatim)
+        {
+            card.AddText(was.Value);
+        }
         card.AddText(DebuggingWords.PinCard(Words.Verbatim(Path.GetFileName(document.Path)), ActionTitles.PinToLine));
         return true;
     }
@@ -4333,11 +4460,11 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Mark Object on a row: its object marked in the frame its value was read in (the chosen one, else
     /// <paramref name="within"/>'s), or, marked, let go; the frame's values read again, each row of the object showing its
     /// label, and what came of it said.</summary>
-    private async Task MarkAsync(VariableNode node, DapStackFrame? within)
+    private async Task MarkAsync(VariableNode node, LiveFrame? within)
     {
-        if (Session is not { State: DebugState.Paused } session || (within ?? frame) is not { } at)
+        if (Session is not { State: DebugState.Paused } session || (within ?? frame as LiveFrame) is not { } at)
         {
-            Message?.Invoke(this, Refusals.NothingDebugged);
+            Message?.Invoke(this, ShownPast is null ? Refusals.NothingDebugged : Refusals.SnapshotValue);
             return;
         }
         try
@@ -4349,7 +4476,7 @@ public sealed partial class DebugController : IDisposable
             }
             else if (node.Expression is { } expression)
             {
-                string label = await session.MarkObjectAsync(expression, at.Id);
+                string label = await session.MarkObjectAsync(expression, at);
                 Message?.Invoke(this, DebuggingWords.Marked(expression, label));
             }
         }
@@ -4384,7 +4511,7 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Whether a row read in a frame of the session's stop differs from what its expression read there at the stop
     /// before (<see cref="ChangedValues"/>): a value of the program's own read whole, the debugger's own rows (what a call
     /// returned, the exception stopped at, a marked object's label) passed over.</summary>
-    private bool ChangedSince(DebugSession session, DapStackFrame at, VariableNode row)
+    private bool ChangedSince(DebugSession session, LiveFrame at, VariableNode row)
     {
         if (row is not { Expression: { } expression, Failure: null, IsReturnValue: false, IsException: false, Role: VariableRole.Value or VariableRole.Watch }
             || expression.StartsWith('$') || Stop is not { } stop)
@@ -4459,11 +4586,11 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    private static async Task<VariableNode> Evaluated(DebugSession session, DapStackFrame frame, string expression, VariableRole role)
+    private static async Task<VariableNode> Evaluated(DebugSession session, LiveFrame frame, string expression, VariableRole role)
     {
         try
         {
-            EvaluateResponse value = await session.EvaluateAsync(expression, frame.Id, role == VariableRole.Watch ? EvaluateContexts.Watch : EvaluateContexts.Repl);
+            EvaluateResponse value = await session.EvaluateAsync(expression, frame, role == VariableRole.Watch ? EvaluateContexts.Watch : EvaluateContexts.Repl);
             return new VariableNode(expression, value.Result, value.Type, value.VariablesReference, 0, role)
             {
                 Failure = value.ResultWords?.Said,
@@ -4483,12 +4610,12 @@ public sealed partial class DebugController : IDisposable
     /// evaluation did not end with the others held: what it reads takes the row's place in <paramref name="tree"/> (the
     /// Variables view's, or a hover card's read in <paramref name="within"/>), and what the other threads passed over
     /// meanwhile is said. Nothing else runs an evaluation so.</summary>
-    public async Task RunWithThreadsAsync(VariableNode node, VariablesTree tree, DapStackFrame? within = null)
+    public async Task RunWithThreadsAsync(VariableNode node, VariablesTree tree, LiveFrame? within = null)
     {
         UiThread.Check();
-        if (Session is not { State: DebugState.Paused } session || (within ?? frame) is not { } current)
+        if (Session is not { State: DebugState.Paused } session || (within ?? frame as LiveFrame) is not { } current)
         {
-            Message?.Invoke(this, SharedWords.Refused(VariablesList.RunWithThreads, NotPaused() ?? Refusals.NotPaused));
+            Message?.Invoke(this, SharedWords.Refused(VariablesList.RunWithThreads, NotPaused() ?? (ShownPast is null ? Refusals.NotPaused : Refusals.SnapshotValue)));
             return;
         }
         if (node.Expression is not { } expression)
@@ -4502,7 +4629,7 @@ public sealed partial class DebugController : IDisposable
         EvaluateResponse read;
         try
         {
-            read = await session.EvaluateAsync(expression, current.Id, node.Role == VariableRole.Watch ? EvaluateContexts.Watch : EvaluateContexts.Repl, letThreadsRun: true);
+            read = await session.EvaluateAsync(expression, current, node.Role == VariableRole.Watch ? EvaluateContexts.Watch : EvaluateContexts.Repl, letThreadsRun: true);
         }
         catch (DapException error)
         {
@@ -4528,14 +4655,14 @@ public sealed partial class DebugController : IDisposable
     {
         UiThread.Check();
         using IDisposable held = BackgroundWork.Scope();
-        if (disposed || Session != session || session.State != DebugState.Paused || session.StoppedThread is not int stopped)
+        if (disposed || Session != session || session.State != DebugState.Paused || session.StoppedThread is not int stopped || view.ShownSnapshot is not null)
         {
             return;
         }
         int stop = shown;
         IReadOnlyList<DapThread> threads;
         int thread;
-        IReadOnlyList<DapStackFrame> stack;
+        IReadOnlyList<LiveFrame> stack;
         try
         {
             threads = await session.ThreadsAsync();
@@ -4548,7 +4675,7 @@ public sealed partial class DebugController : IDisposable
             // The program went on or ended first: its next stop is shown whole.
             return;
         }
-        if (stop != shown || Session != session)
+        if (stop != shown || Session != session || view.ShownSnapshot is not null)
         {
             return;
         }
@@ -4560,7 +4687,7 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         // Its thread moved under an evaluation on another: shown where it is now, its editor left where it was.
-        DapStackFrame? top = stack.FirstOrDefault(f => f.Source?.Path is not null) ?? stack.FirstOrDefault();
+        LiveFrame? top = stack.FirstOrDefault(f => f.Source?.Path is not null) ?? stack.FirstOrDefault();
         ListFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, top);
         if (top is not null)
         {
@@ -4613,6 +4740,10 @@ public sealed partial class DebugController : IDisposable
         {
             return (null, NotPaused() ?? Refusals.NotPaused);
         }
+        if (node.Captured)
+        {
+            return (null, Refusals.SnapshotValue);
+        }
         if (session.DataBreakpointsUnavailable is { } unavailable)
         {
             return (null, unavailable);
@@ -4661,18 +4792,18 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Set Value: what a row's expression names takes the value typed (a C# expression), in the chosen frame or the
     /// one given (a hover's), and the frame's variables and inline values show what it now is; a refusal is said in the
     /// status bar. True when the value was set.</summary>
-    public async Task<bool> SetValue(VariableNode node, string value, DapStackFrame? within = null)
+    public async Task<bool> SetValue(VariableNode node, string value, LiveFrame? within = null)
     {
         UiThread.Check();
         node.IsEditing = false;
-        if (Session is not { State: DebugState.Paused } session || (within ?? frame) is not { } current || node.Settable is not { } expression)
+        if (Session is not { State: DebugState.Paused } session || (within ?? frame as LiveFrame) is not { } current || node.Settable is not { } expression)
         {
             return false;
         }
         bool set = true;
         try
         {
-            await session.SetExpressionAsync(expression, value, current.Id);
+            await session.SetExpressionAsync(expression, value, current);
         }
         catch (DapException error)
         {
@@ -4689,6 +4820,12 @@ public sealed partial class DebugController : IDisposable
         shown++;
         view.SayQuiet(null);
         view.SayStepBack(null);
+        LetGoOfCards();
+    }
+
+    /// <summary>What was read at what is shown and still shows (a hover card's value) goes with it.</summary>
+    private void LetGoOfCards()
+    {
         CancellationTokenSource gone = stopShown;
         stopShown = new CancellationTokenSource();
         gone.Cancel();
@@ -4705,6 +4842,8 @@ public sealed partial class DebugController : IDisposable
     private void ListValues(IReadOnlyList<VariableNode> rows)
     {
         view.Tree.InVisualBasic = VisualBasicNames.IsFile(frame?.Source?.Path);
+        // The live program's again, where a past stop's rows opened into what that holds.
+        view.Tree.Load = Session is { } session ? reference => MembersAsync(session, reference) : null;
         view.Tree.Show(rows);
         valuesListed = rows.Count == 0 ? -1 : shown;
     }
@@ -4725,7 +4864,7 @@ public sealed partial class DebugController : IDisposable
             Message?.Invoke(this, Refusals.SnapshotValue);
             return;
         }
-        else if (Session is { State: DebugState.Paused } session && frame is { } current)
+        else if (Session is { State: DebugState.Paused } session && frame is LiveFrame current)
         {
             int stop = shown;
             VariableNode row = await Evaluated(session, current, expression, VariableRole.Result);
@@ -4889,7 +5028,7 @@ public sealed record StopTimes(string? Asked, TimeSpan? ToStop, TimeSpan Frames,
 
 /// <summary>A stop as the debugger read it: the thread that stopped and why, its frames (the top one with source among
 /// them), and the exception it stopped on, described as the stop's line shows it.</summary>
-public sealed record DebugStop(int Thread, string? Reason, IReadOnlyList<DapStackFrame> Frames, DapStackFrame? Top, string? Exception)
+public sealed record DebugStop(int Thread, string? Reason, IReadOnlyList<LiveFrame> Frames, LiveFrame? Top, string? Exception)
 {
     /// <summary>The failed binding XAML Binding Errors stopped at, placed in its XAML.</summary>
     public BindingProblem? Binding { get; init; }

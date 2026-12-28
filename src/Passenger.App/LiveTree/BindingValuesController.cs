@@ -106,11 +106,13 @@ public sealed class BindingValuesController
         if (session is { } previous)
         {
             previous.Debug.StateChanged -= OnDebugStateChanged;
+            previous.Debug.PastChanged -= OnDebugStateChanged;
             previous.Debug.SelectionChanged -= OnSelectedAppChanged;
             previous.LiveAppChanged -= OnSelectedAppChanged;
         }
         session = next;
         next.Debug.StateChanged += OnDebugStateChanged;
+        next.Debug.PastChanged += OnDebugStateChanged;
         next.Debug.SelectionChanged += OnSelectedAppChanged;
         next.LiveAppChanged += OnSelectedAppChanged;
         FollowApp(next.LiveSource as LiveApp);
@@ -186,8 +188,10 @@ public sealed class BindingValuesController
     /// <summary>Whether the app is one Run runs, no debugger on it: read as it runs, only while the Live Visual Tree shows it.</summary>
     private bool Undebugged => app is not null && app == tree.App && tree.Undebugged;
 
+    /// <summary>How the app's values are read now; null where none are: no app is reached, or a past stop is shown, whose values the
+    /// app no longer has.</summary>
     private Mode? ModeNow() => Undebugged ? tree is { IsShown: true, Chosen: not null } && app is { State: LiveAppState.Connected } ? Mode.Running : null : session?.Debug is { Session: { } debugged } debug && app is { State: LiveAppState.Connected or LiveAppState.Waiting } live
-        ? debugged.State == DebugState.Paused && debug.Stop is not null ? Mode.Paused
+        ? debugged.State == DebugState.Paused && debug.Stop is not null && debug.ShownPast is null ? Mode.Paused
             : debugged.State == DebugState.Running && tree.Chosen is not null && live.State == LiveAppState.Connected ? Mode.Running
             : null
         : null;
@@ -377,7 +381,7 @@ public sealed class BindingValuesController
                 EvaluateResponse answer;
                 try
                 {
-                    answer = await debugged.EvaluateAsync(expression, top.Id, EvaluateContexts.Watch);
+                    answer = await debugged.EvaluateAsync(expression, top, EvaluateContexts.Watch);
                 }
                 catch (DapException error)
                 {

@@ -2226,7 +2226,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         Assert.True(Row(window, "items")?.Mark is null && Row(window, "$1") is { Value: "Count = 2", Mark: "$1" },
             $"At the second call the rows were {string.Join(" | ", window.BottomPanel.Debug.Tree.Rows.Where(r => r.Depth == 0).Select(r => $"{r.Name} = {r.Value} {r.Mark}"))}, where items, the second list, is unmarked and $1 the first");
         DebugSession session = window.Debugger.Session!;
-        EvaluateResponse counted = Ui.Await(session.EvaluateAsync("$1.Count + items.Count", window.BottomPanel.Debug.SelectedFrame!.Id, EvaluateContexts.Watch), "$1 in an expression");
+        EvaluateResponse counted = Ui.Await(session.EvaluateAsync("$1.Count + items.Count", (LiveFrame)window.BottomPanel.Debug.SelectedFrame!, EvaluateContexts.Watch), "$1 in an expression");
         Assert.Equal("3", counted.Result);
 
         // Toggle Bookmark's keys in Variables, as its menu's item shows them, unmark the row chosen.
@@ -3338,7 +3338,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         string clause = window.BottomPanel.Debug.Frames[0].Name;
         Assert.True(clause.EndsWith("!lambda(int x, int y, int z) in top-level statements", StringComparison.Ordinal),
             $"The second where clause's frame reads {clause}, where it names the range variables x, y and z its lambda takes, none the compiler's");
-        EvaluateResponse sum = Ui.Await(session.EvaluateAsync("y + z", window.BottomPanel.Debug.SelectedFrame!.Id, EvaluateContexts.Watch), "y + z in the second where clause");
+        EvaluateResponse sum = Ui.Await(session.EvaluateAsync("y + z", (LiveFrame)window.BottomPanel.Debug.SelectedFrame!, EvaluateContexts.Watch), "y + z in the second where clause");
         Assert.True(sum.Result == "10", $"y + z evaluated in the second where clause reads {sum.Result}, where y and z are 5");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => session.State == DebugState.Paused && Value(window, "n") == "1", "the stop in the first lambda, which captures nothing");

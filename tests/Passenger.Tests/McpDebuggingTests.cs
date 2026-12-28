@@ -329,6 +329,17 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "into" });
         Assert.True(back.GetProperty("kind").GetString() == DapMomentKinds.Call && back.GetProperty("said").GetString()?.Contains("Twice(1) called", StringComparison.Ordinal) == true
             && Valued(back, "value") == "1" && At(back).EndsWith("Helper.cs:4", StringComparison.Ordinal), $"debug_step into answered {back}, where Twice was called with 1, at its start");
+        // An expression is read at the moment shown, never at the live stop, whose i is 2 and total is 2.
+        JsonElement given = await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "value" });
+        Assert.True(given.GetProperty("value").GetString() == "1", $"debug_evaluate of value with Twice(1) shown answered {given}, where the call was given 1");
+        foreach ((string what, Dictionary<string, object?> asked) in new (string, Dictionary<string, object?>)[]
+        {
+            ("a name of the live stop's", new() { ["expression"] = "i" }), ("a value set", new() { ["expression"] = "value", ["value"] = "9" }), ("a mark", new() { ["expression"] = "value", ["mark"] = true }),
+        })
+        {
+            CallToolResult unread = await Result(client, McpTools.DebugEvaluate, asked);
+            Assert.True(unread.IsError == true, $"debug_evaluate of {what} with a recorded moment shown answered {Text(unread)}, where the moment holds none and nothing reaches the program");
+        }
         JsonElement live = await Call(client, McpTools.DebugState);
         Assert.True(live.GetProperty("location").GetString() == "Program.cs:4:5" && live.TryGetProperty("past", out JsonElement past)
             && past.GetString()?.Contains($"recorded moment {back.GetProperty("moment").GetInt32()} ", StringComparison.Ordinal) == true,

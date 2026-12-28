@@ -1205,6 +1205,14 @@
     <value>A recording reads the values of each call's own frame alone</value>
     <comment>Why a recorded moment's frame below its top shows no values.</comment>
   </data>
+  <data name="PastDoesNotHold" xml:space="preserve">
+    <value>{kind, select, moment {Not recorded at this moment} other {Not read in this snapshot}}</value>
+    <comment>In the value's place, after the name (total: Not recorded at this moment), where a past stop shown holds none of it: in the hover card, Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</comment>
+  </data>
+  <data name="PastNotWorkedOut" xml:space="preserve">
+    <value>{kind, select, moment {Nothing runs at a recorded moment: name a value it recorded} other {Nothing runs in a snapshot: name a value it read}}</value>
+    <comment>In the value's place, after an expression that code would have to work out (a sum, a call), where a past stop is shown: in Quick Evaluate and a pin's chip. {kind} is moment for a recorded moment, else a snapshot.</comment>
+  </data>
   <data name="SnapshotReadsUserCode" xml:space="preserve">
     <value>A snapshot reads the values of the user's code alone</value>
     <comment>Why a snapshot's frame of code not the user's shows no values.</comment>

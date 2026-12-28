@@ -375,7 +375,7 @@ public sealed class NetFrameworkTests
                 Ui.Run(window, AppActions.Stop);
                 Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end at Stop");
 
-                string Asked(string expression) => Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, window.BottomPanel.Debug.SelectedFrame!.Id, EvaluateContexts.Watch), expression).Result;
+                string Asked(string expression) => Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, (LiveFrame)window.BottomPanel.Debug.SelectedFrame!, EvaluateContexts.Watch), expression).Result;
             });
             Flow.Step("an app that runs already is in Attach to Process' list, is attached to, paused and let go of", () =>
             {

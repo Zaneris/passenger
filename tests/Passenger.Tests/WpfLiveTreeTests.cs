@@ -376,7 +376,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         string frames = string.Join(" < ", stop.Frames.Take(12).Select(f => $"{f.Name} {Path.GetFileName(f.Source?.Path)}:{f.Line}"));
         Assert.True(stop.Top?.Source?.Path == Xaml && stop.Top.Line == count + 1, $"The stop was shown at {stop.Top?.Source?.Path}:{stop.Top?.Line}, not Count's line {count + 1} ({frames})");
         Assert.True(stop.Frames.Count > 1, $"The stop showed no frames of the app's below its XAML: {frames}");
-        Assert.Contains("Count", Ui.Await(window.Debugger.Session!.EvaluateAsync("((System.Windows.FrameworkElement)element).Name", stop.Top!.Id, EvaluateContexts.Watch), "the element made").Result,
+        Assert.Contains("Count", Ui.Await(window.Debugger.Session!.EvaluateAsync("((System.Windows.FrameworkElement)element).Name", stop.Top!, EvaluateContexts.Watch), "the element made").Result,
             StringComparison.Ordinal);
         Ui.WaitFor(() => window.EditorArea.Active?.Path == Xaml && window.EditorArea.CodeEditor.CaretPosition.Line == count, "the editor to show Count's line");
 
@@ -387,13 +387,13 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Ui.WaitFor(() => resumed, "the program to go on");
         stop = Stopped(window, "the stop as Right joins the window, and not Left, which starts on its line before it");
         Assert.True(stop.Top?.Source?.Path == Xaml && stop.Top.Line == shared + 1, $"The second stop was shown at {stop.Top?.Source?.Path}:{stop.Top?.Line}, not Right's line {shared + 1}");
-        Assert.Equal("\"right\"", Ui.Await(session.EvaluateAsync("((System.Windows.Controls.TextBlock)element).Text", stop.Top!.Id, EvaluateContexts.Watch), "the element stopped at").Result);
+        Assert.Equal("\"right\"", Ui.Await(session.EvaluateAsync("((System.Windows.Controls.TextBlock)element).Text", stop.Top!, EvaluateContexts.Watch), "the element stopped at").Result);
         resumed = false;
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => resumed, "the program to go on");
         stop = Stopped(window, "the stop as Hello joins the window, its Text set");
         Assert.True(stop.Top?.Source?.Path == Xaml && stop.Top.Line == hello + 1, $"The third stop was shown at {stop.Top?.Source?.Path}:{stop.Top?.Line}, not Hello's line {hello + 1}");
-        Assert.Equal("\"Nobody greeted\"", Ui.Await(session.EvaluateAsync("((System.Windows.Controls.TextBlock)element).Text", stop.Top!.Id, EvaluateContexts.Watch), "Hello's Text").Result);
+        Assert.Equal("\"Nobody greeted\"", Ui.Await(session.EvaluateAsync("((System.Windows.Controls.TextBlock)element).Text", stop.Top!, EvaluateContexts.Watch), "Hello's Text").Result);
         Stop(window);
 
         // Built with no element's place recorded, as a Release build is, each XAML breakpoint says why it cannot stop.
