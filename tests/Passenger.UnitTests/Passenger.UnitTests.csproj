@@ -748,6 +748,7 @@
        its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Run/PublishOptions.cs" Link="App/PublishOptions.cs" />
+    <Compile Include="../../src/Passenger.App/Run/PublishedFolder.cs" Link="App/PublishedFolder.cs" />
   </ItemGroup>
 
   <!-- Whether a new solution's or project's name can be one, from the name alone, compiled in since its project is the

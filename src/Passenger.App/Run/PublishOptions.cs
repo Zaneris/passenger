@@ -57,14 +57,15 @@ public static partial class PublishProfiles
         ?? declared.FirstOrDefault(c => c.Contains("Release", StringComparison.OrdinalIgnoreCase)) ?? declared.FirstOrDefault() ?? "Release";
 
     /// <summary>What a profile's evaluation makes of the dialog's options: its configuration (one it sets itself, else Release,
-    /// as dotnet publish takes), framework, runtime, deployment and the SDK's options; the folder is what the file names.</summary>
-    public static PublishOptions Options(IReadOnlyDictionary<string, string> evaluated, IReadOnlyDictionary<string, string> raw, string? framework)
+    /// as dotnet publish takes), framework, runtime, deployment and the SDK's options; the folder is what the file names, an
+    /// <paramref name="older"/> project's by <see cref="FolderNamedBy"/>.</summary>
+    public static PublishOptions Options(IReadOnlyDictionary<string, string> evaluated, IReadOnlyDictionary<string, string> raw, string? framework, bool older = false)
     {
         string configuration = raw.ContainsKey(MSBuildNames.Configuration) ? evaluated.GetValueOrDefault(MSBuildNames.Configuration) ?? "Release"
             : evaluated.GetValueOrDefault(MSBuildNames.LastUsedBuildConfiguration) ?? "Release";
         string? runtime = evaluated.GetValueOrDefault(MSBuildNames.RuntimeIdentifier);
         bool selfContained = True(evaluated, MSBuildNames.SelfContained) && runtime is not null;
-        string? folder = raw.GetValueOrDefault(MSBuildNames.PublishDir);
+        string? folder = raw.GetValueOrDefault(FolderNamedBy(raw, older));
         ContainerImage? image = string.Equals(raw.GetValueOrDefault(MSBuildNames.WebPublishMethod) ?? raw.GetValueOrDefault(MSBuildNames.PublishProtocol), ContainerMethod,
             StringComparison.OrdinalIgnoreCase)
             ? new ContainerImage(evaluated.GetValueOrDefault(CarriedProperties.ContainerRepository) ?? string.Empty,
@@ -76,19 +77,36 @@ public static partial class PublishProfiles
             True(evaluated, MSBuildNames.PublishReadyToRun) && runtime is not null, True(evaluated, MSBuildNames.PublishTrimmed) && selfContained, image is null ? folder : null, image);
     }
 
+    /// <summary>The property a profile names its folder by: PublishDir, but PublishUrl in one of a project from before the SDK, as
+    /// Visual Studio writes and publishes by it there, where the file has no PublishDir of its own.</summary>
+    private static string FolderNamedBy(IReadOnlyDictionary<string, string> raw, bool older) => older && !raw.ContainsKey(MSBuildNames.PublishDir) ? MSBuildNames.PublishUrl : MSBuildNames.PublishDir;
+
     private static string? Given(string? value) => value?.Trim() is { Length: > 0 } given ? given : null;
 
     private static bool True(IReadOnlyDictionary<string, string> values, string name) =>
         string.Equals(values.GetValueOrDefault(name), "true", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>What a profile is changed by for the options: its configuration always (the publish gives it), SelfContained
-    /// whenever a runtime is chosen (left out, the SDK publishes a single file or a trimmed app self-contained), and each other
-    /// property the dialog shows (an image's name, tag and registry too) where the file sets it already or the option differs
-    /// from what the profile (or, for a new one, the project) made of it before. A multi-targeted project's framework is named;
-    /// a single one's is never pinned in a profile. A new profile names its folder target, or the SDK's Container method.</summary>
+    /// <summary>What a profile is changed by: its configuration always, SelfContained wherever a runtime is chosen (left out, the
+    /// SDK publishes a single file self-contained), and each other property the dialog shows where the file sets it already or
+    /// the option differs from what the profile (or, for a new one, the project) made of it. Only a multi-targeted project's
+    /// framework is named. A new one names its folder target, or the SDK's Container method; an <paramref name="older"/>
+    /// project's is written as Visual Studio writes it, with none of the SDK's.</summary>
     public static IReadOnlyList<(string Name, string? Value)> Properties(PublishOptions options, PublishOptions? before, IReadOnlyDictionary<string, string> raw,
-        bool multiTargeted, bool fresh)
+        bool multiTargeted, bool fresh, bool older = false)
     {
+        if (older)
+        {
+            List<(string, string?)> own = [(MSBuildNames.LastUsedBuildConfiguration, options.Configuration)];
+            if (raw.ContainsKey(MSBuildNames.Configuration))
+            {
+                own.Add((MSBuildNames.Configuration, options.Configuration));
+            }
+            if (options.Folder is { Length: > 0 } named)
+            {
+                own.Add((FolderNamedBy(raw, older), named));
+            }
+            return fresh ? [.. own, (MSBuildNames.WebPublishMethod, "FileSystem")] : own;
+        }
         List<(string, string?)> set = [(MSBuildNames.Configuration, options.Configuration)];
         if (raw.ContainsKey(MSBuildNames.LastUsedBuildConfiguration))
         {

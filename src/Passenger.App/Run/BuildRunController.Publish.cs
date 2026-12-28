@@ -89,9 +89,52 @@ public sealed partial class BuildRunController
                 return Said(new BuildOutcome(work.IsStopped ? BuildStatus.Stopped : BuildStatus.Refused, said));
             }
         }
-        return await StartPublishAsync(resolved, work, cancel);
+        return resolved is { Older: true, Folder: { } into } ? await PublishOlderAsync(resolved, into, work, cancel) : await StartPublishAsync(resolved, work, cancel);
 
         BuildOutcome Refused(Words why) => Said(new BuildOutcome(BuildStatus.Refused, why));
+    }
+
+    /// <summary>A project from before the SDK published to a folder: refused, before anything is written, where that holds a
+    /// project or the solution, however its path is spelled; and once published, what an earlier publish put there taken away
+    /// where the profile asks for it, which is said, as is what stays (<see cref="PublishedFolder"/>).</summary>
+    private async Task<BuildOutcome> PublishOlderAsync(PublishRequest request, string into, Working work, CancellationToken cancel)
+    {
+        string[] sources = [.. session.Projects.Select(p => p.Path), .. session.Solution is { } solution ? (string[])[solution.Path] : []];
+        if (await BackgroundWork.Run(() => PublishedFolder.Holds(into, sources)) is { } held)
+        {
+            Words refused = LaunchWords.PublishHoldsSources(name: request.Name, folder: into, held: Path.GetFileName(held));
+            work.Tell(false, refused);
+            work.Dispose();
+            return Said(new BuildOutcome(BuildStatus.Refused, refused));
+        }
+        string list = PublishedFolder.ListOf(request.Project, into), told = list + ".now";
+        BuildOutcome ended = await StartPublishAsync(request with { Environment = new Dictionary<string, string> { [MSBuildNames.PassengerPublishedList] = told } }, work, cancel);
+        if (!ended.Succeeded)
+        {
+            return ended;
+        }
+        try
+        {
+            (IReadOnlyList<string> gone, bool others) = await BackgroundWork.Run(() =>
+            {
+                string[] published = File.ReadAllLines(told);
+                File.Delete(told);
+                return PublishedFolder.Settle(list, into, published, request.Clears);
+            });
+            if (gone.Count > 0)
+            {
+                parts.Views.Build.Say(LaunchWords.PublishedBeforeDeleted(gone.Count, FewNames.Of(gone)));
+            }
+            if (others)
+            {
+                parts.Views.Build.Say(LaunchWords.PublishedOthersStay(into));
+            }
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            parts.Views.Build.Say(LaunchWords.PublishedBeforeKept(RefusedException.Of(kept)));
+        }
+        return ended;
     }
 
     /// <summary>What a container publish needs before it starts: for a registry that asks for a login, one the SDK would find

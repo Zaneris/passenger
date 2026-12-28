@@ -352,7 +352,7 @@ public partial class MainWindow
         {
             bool fresh = choice.Replacing || had is null;
             text = PubXml.Apply(fresh ? PubXml.Empty : had!.Text,
-                PublishProfiles.Properties(choice.Options, choice.Before, fresh ? new Dictionary<string, string>() : choice.Raw, choice.MultiTargeted, fresh));
+                PublishProfiles.Properties(choice.Options, choice.Before, fresh ? new Dictionary<string, string>() : choice.Raw, choice.MultiTargeted, fresh, choice.Older));
         }
         catch (XmlException error)
         {

@@ -12,10 +12,10 @@ using Passenger.Workspace;
 namespace Passenger.App.Run;
 
 /// <summary>What the Publish dialog asks to be saved: the profile's name and file (one there already, or where a new one
-/// goes), the options, what the file said of them and whether they differ from it, and whether a new profile takes the
-/// place of a file of its name.</summary>
+/// goes), the options, what the file said of them and whether they differ from it, whether a new profile takes the
+/// place of a file of its name, and whether the project is of the format from before the SDK.</summary>
 public sealed record PublishChoice(string Project, string Profile, string File, PublishOptions Options, PublishOptions? Before, IReadOnlyDictionary<string, string> Raw,
-    bool MultiTargeted, bool Changed, bool Replacing);
+    bool MultiTargeted, bool Changed, bool Replacing, bool Older = false);
 
 /// <summary>Publish for one project, to a folder or as its container image: a publish profile of the project's (its .pubxml
 /// files, each read by MSBuild) or a new one, and what it publishes (configuration, framework, deployment, runtime, folder,
@@ -33,6 +33,13 @@ public sealed class PublishDialog : IdeWindow
     private readonly ProjectModel project;
     private readonly string open;
     private readonly bool multi;
+
+    /// <summary>Whether the project is of the format from before the SDK, which publishes its build or its pages to a folder, with
+    /// nothing of the SDK's to choose: no runtime, deployment, single file or image.</summary>
+    private readonly bool older;
+
+    /// <summary>Whether an older project's profile chosen asks for what is in its folder to be deleted.</summary>
+    private bool clears;
     private readonly Func<string?, string?, string?, string?, CancellationToken, Task<PublishProperties>> read;
     private readonly Func<PublishChoice, Task<Words?>> save;
 
@@ -103,6 +110,7 @@ public sealed class PublishDialog : IdeWindow
         this.read = read;
         this.save = save;
         multi = project.TargetFrameworks.Count > 1;
+        older = project.Evaluated?.IsClassic == true;
         string name = System.IO.Path.GetFileNameWithoutExtension(project.Path);
         ShownWords.Set(this, TitleProperty, LaunchWords.PublishTitle(name));
         repositoryBox.PlaceholderText = name.ToLowerInvariant().Replace(' ', '-');
@@ -135,16 +143,22 @@ public sealed class PublishDialog : IdeWindow
             {
                 Row(LaunchWords.ProfileLabel, profileBox),
                 nameRow,
-                Row(LaunchWords.TargetLabel, targetBox),
                 Row(LaunchWords.ConfigurationLabel, configurationBox),
             },
         };
+        if (!older)
+        {
+            fields.Children.Insert(fields.Children.Count - 1, Row(LaunchWords.TargetLabel, targetBox));
+        }
         if (multi)
         {
             fields.Children.Add(Row(LaunchWords.TargetFrameworkLabel, frameworkBox));
         }
-        fields.Children.Add(Row(LaunchWords.DeploymentLabel, deploymentBox));
-        fields.Children.Add(Row(LaunchWords.TargetRuntimeLabel, runtimeBox));
+        if (!older)
+        {
+            fields.Children.Add(Row(LaunchWords.DeploymentLabel, deploymentBox));
+            fields.Children.Add(Row(LaunchWords.TargetRuntimeLabel, runtimeBox));
+        }
         natives = new MissingNativesNote(project, packages);
         natives.Moving += (_, move) =>
         {
@@ -160,7 +174,10 @@ public sealed class PublishDialog : IdeWindow
         fields.Children.Add(beforehandRow);
         fields.Children.Add(folderRows);
         fields.Children.Add(imageRows);
-        fields.Children.Add(Row(LaunchWords.OptionsLabel, options, top: true));
+        if (!older)
+        {
+            fields.Children.Add(Row(LaunchWords.OptionsLabel, options, top: true));
+        }
         ShowTarget();
 
         Content = DialogFooter.Headed(LaunchWords.PublishTitle(name), command, fields, DialogFooter.OkCancel(publish, () => Close(null), problem, saveButton));
@@ -413,7 +430,7 @@ public sealed class PublishDialog : IdeWindow
         string file = there?.Path ?? System.IO.Path.Combine(PublishProfiles.Folder(project), $"{name}.pubxml");
         PublishOptions options = Options();
         PublishChoice choice = new(project.Path, there?.Name ?? name, file, options, loaded, Chosen is null ? new Dictionary<string, string>() : raw, multi,
-            Chosen is null || options != loaded, Chosen is null && there is not null);
+            Chosen is null || options != loaded, Chosen is null && there is not null, older);
         saving = true;
         Enable();
         Words? refused;
@@ -555,10 +572,11 @@ public sealed class PublishDialog : IdeWindow
             return;
         }
         raw = said;
-        PublishOptions options = PublishProfiles.Options(answer.Values, said, framework);
+        PublishOptions options = PublishProfiles.Options(answer.Values, said, framework, older);
         loaded = options;
         loadedDestination = PublishProfiles.FolderOf(project.Path, answer.Values);
         visualStudioCopy = PublishProfiles.VisualStudioCopy(project.Path, answer.Values);
+        clears = older && PublishProfiles.Clears(answer.Values);
         filling = true;
         try
         {
@@ -691,12 +709,13 @@ public sealed class PublishDialog : IdeWindow
     }
 
     /// <summary>Where the app lands, said under the folder, and under that where Visual Studio copies it on to for a web
-    /// profile of its, which dotnet publish leaves where it landed.</summary>
+    /// profile of its, which dotnet publish leaves where it landed; or, for an older project whose profile asks for what is there
+    /// to be deleted, what goes and what stays.</summary>
     private void ShowDestination()
     {
         ShownWords.Set(destination, TextBlock.TextProperty, Destination is { } at ? LaunchWords.PublishesTo(at) : null);
-        ShownWords.Set(copied, TextBlock.TextProperty, visualStudioCopy is { } copy ? LaunchWords.VisualStudioCopies(copy) : null);
-        copied.IsVisible = visualStudioCopy is not null && Destination is not null;
+        ShownWords.Set(copied, TextBlock.TextProperty, clears ? LaunchWords.PublishClears : visualStudioCopy is { } copy ? LaunchWords.VisualStudioCopies(copy) : null);
+        copied.IsVisible = (clears || visualStudioCopy is not null) && Destination is not null;
     }
 
     /// <summary>What can be chosen now: nothing while reading or saving; single-file and ReadyToRun with a runtime;

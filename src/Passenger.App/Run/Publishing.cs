@@ -45,6 +45,13 @@ public sealed record PublishRequest(string Project, string? Profile, string? Con
     /// null until then.</summary>
     public string? Folder { get; init; }
 
+    /// <summary>Whether the project is of the format from before the SDK, published by Passenger's own targets.</summary>
+    public bool Older { get; init; }
+
+    /// <summary>Whether an older project's profile asks for what is in the folder to be deleted (DeleteExistingFiles), which takes
+    /// away what an earlier publish put there alone (<see cref="PublishedFolder"/>).</summary>
+    public bool Clears { get; init; }
+
     /// <summary>What it makes, the profile's (or the AppHost's) once resolved.</summary>
     public PublishKind Kind { get; init; }
 
@@ -134,6 +141,7 @@ public static partial class PublishProfiles
         MSBuildNames.WebPublishMethod, CarriedProperties.PublishProfileRootFolder, MSBuildNames.NETCoreSdkRuntimeIdentifier,
         CarriedProperties.ContainerRepository, MSBuildNames.ContainerImageTag, MSBuildNames.ContainerRegistry, MSBuildNames.AssemblyName,
         MSBuildNames.ContainerImageTags, MSBuildNames.ContainerRuntimeIdentifier, MSBuildNames.ContainerRuntimeIdentifiers,
+        MSBuildNames.DeleteExistingFiles,
     ];
 
     /// <summary>What a profile's file names a folder publish by: Visual Studio's WebPublishMethod or PublishProtocol, or none.</summary>
@@ -342,6 +350,8 @@ public static partial class PublishProfiles
                 Configuration = configuration,
                 Framework = framework,
                 Folder = FolderOf(project.Path, read.Values),
+                Older = project.Evaluated?.IsClassic == true,
+                Clears = project.Evaluated?.IsClassic == true && Clears(read.Values),
                 Kind = kind,
                 BuiltInProfile = builtIn,
                 Image = kind == PublishKind.Container ? ImageOf(read.Values, request.Name) : null,
@@ -353,6 +363,10 @@ public static partial class PublishProfiles
             return (null, LaunchWords.PublishProfileUnread(request.Name, request.Profile ?? string.Empty, RefusedException.Of(error)));
         }
     }
+
+    /// <summary>Whether a profile asks for what is in its folder to be deleted before it is published there.</summary>
+    public static bool Clears(IReadOnlyDictionary<string, string> evaluated) =>
+        string.Equals(evaluated.GetValueOrDefault(MSBuildNames.DeleteExistingFiles), "true", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A container publish's image as the SDK names it: its repository (the assembly's name, lower case, where the
     /// project and profile name none) with its tag (latest where they name none), or with each of its several, by commas.</summary>
@@ -376,10 +390,10 @@ public static partial class PublishProfiles
         evaluated.GetValueOrDefault(MSBuildNames.PublishDir) is { } named ? Full(project, named) : null;
 
     /// <summary>Where Visual Studio copies a web profile's app on to after the publish (its FileSystem PublishUrl), which
-    /// dotnet publish leaves where it published it; null for any other profile.</summary>
+    /// dotnet publish leaves where it published it; null for any other profile, and where it publishes there itself.</summary>
     public static string? VisualStudioCopy(string project, IReadOnlyDictionary<string, string> evaluated) =>
         string.Equals(evaluated.GetValueOrDefault(MSBuildNames.WebPublishMethod), "FileSystem", StringComparison.OrdinalIgnoreCase)
-            && evaluated.GetValueOrDefault(MSBuildNames.PublishUrl) is { Length: > 0 } url ? Full(project, url) : null;
+            && evaluated.GetValueOrDefault(MSBuildNames.PublishUrl) is { Length: > 0 } url && Full(project, url) is var to && !(FolderOf(project, evaluated) is { } lands && PathNames.Same(lands, to)) ? to : null;
 
     /// <summary>A folder as a profile names it, made a full path from the project's folder, as MSBuild's tasks take it.</summary>
     public static string Full(string project, string named) =>

@@ -1,0 +1,78 @@
+<Project>
+  <!-- An older project published to PublishDir, in place of MSBuild's own Publish (Passenger.Publish.targets reads the profile). -->
+  <Target Name="PassengerPublish" DependsOnTargets="$(PassengerPublishDependsOn)">
+    <PropertyGroup>
+      <_PassengerPublishTo>$([MSBuild]::EnsureTrailingSlash($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PublishDir)'))))</_PassengerPublishTo>
+      <_PassengerOutput>$([MSBuild]::EnsureTrailingSlash($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(OutDir)'))))</_PassengerOutput>
+      <_PassengerPublishMade>$([MSBuild]::EnsureTrailingSlash($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'publish'))))</_PassengerPublishMade>
+      <_PassengerWeb Condition="$([System.String]::Copy('$(ProjectTypeGuids)').ToUpperInvariant().Contains('349C5851-65DF-11DA-9384-00065B846F21')) Or '@(Content->WithMetadataValue('Identity', 'Web.config'))' != ''">true</_PassengerWeb>
+      <_PassengerPublishBin Condition="'$(_PassengerWeb)' == 'true'">bin\</_PassengerPublishBin>
+    </PropertyGroup>
+    <!-- Asked of the disk, so however that folder is spelled; Passenger asks of every folder above it, and every project, first. -->
+    <Error Code="PNF0011" File="$(MSBuildProjectFullPath)" Condition="Exists('$(_PassengerPublishTo)$(MSBuildProjectFile)')"
+           Text="$(MSBuildProjectName) can't be published to $(_PassengerPublishTo), which holds the project itself: name another folder" />
+
+    <!-- The build's folder as it stands, what a build step of the project's own put there too, but never an earlier publish. -->
+    <ItemGroup>
+      <_PassengerPublished Include="$(_PassengerOutput)**\*" Exclude="$(_PassengerOutput)app.publish\**\*;$(_PassengerPublishTo)**\*;$(_PassengerOutput)*.vshost.exe*" />
+      <_PassengerPublished>
+        <To>$(_PassengerPublishBin)%(_PassengerPublished.RecursiveDir)%(_PassengerPublished.Filename)%(_PassengerPublished.Extension)</To>
+      </_PassengerPublished>
+    </ItemGroup>
+    <ItemGroup Condition="'$(_PassengerWeb)' == 'true'">
+      <_PassengerPage Include="@(Content->'%(FullPath)')">
+        <To>%(Content.Link)</To>
+      </_PassengerPage>
+      <_PassengerPage>
+        <To Condition="'%(_PassengerPage.To)' == ''">$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\', '%(_PassengerPage.FullPath)'))</To>
+      </_PassengerPage>
+      <!-- What only a build reads: the transforms, and the list of packages. -->
+      <_PassengerUnpublished Include="@(_PassengerPage)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_PassengerPage.To)', '(?i)(^|[/\\])(Web\.[^/\\]+\.config|packages(\.[^/\\]+)?\.config)$'))" />
+      <_PassengerUnpublished Include="@(_PassengerPage)" Condition="'$(ExcludeApp_Data)' == 'true' And $([System.Text.RegularExpressions.Regex]::IsMatch('%(_PassengerPage.To)', '(?i)^App_Data[/\\]'))" />
+      <_PassengerPage Remove="@(_PassengerUnpublished)" />
+      <_PassengerConfig Include="@(_PassengerPage)" Condition="$([System.String]::Copy('%(_PassengerPage.Filename)%(_PassengerPage.Extension)').ToLowerInvariant()) == 'web.config' And Exists('%(_PassengerPage.FullPath)')">
+        <By>%(_PassengerPage.RootDir)%(_PassengerPage.Directory)Web.$(Configuration).config</By>
+        <Then Condition="'$(PublishProfileName)' != '' And '$(PublishProfileName.ToUpperInvariant())' != '$(Configuration.ToUpperInvariant())'">%(_PassengerPage.RootDir)%(_PassengerPage.Directory)Web.$(PublishProfileName).config</Then>
+        <Made>$(_PassengerPublishMade)%(_PassengerPage.To)</Made>
+      </_PassengerConfig>
+      <_PassengerConfig>
+        <By Condition="!Exists('%(_PassengerConfig.By)')"></By>
+        <Then Condition="'%(_PassengerConfig.Then)' != '' And !Exists('%(_PassengerConfig.Then)')"></Then>
+      </_PassengerConfig>
+      <_PassengerConfig Remove="@(_PassengerConfig)" Condition="'%(_PassengerConfig.By)' == '' And '%(_PassengerConfig.Then)' == ''" />
+      <_PassengerPage Remove="@(_PassengerConfig)" />
+      <_PassengerPublished Include="@(_PassengerPage)" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(_PassengerConfig)" DestinationFiles="%(_PassengerConfig.Made)" Condition="'@(_PassengerConfig)' != ''" />
+    <TransformXml Source="%(_PassengerConfig.FullPath)" Transform="%(_PassengerConfig.By)" Destination="%(_PassengerConfig.Made)" SourceRootPath="$(MSBuildProjectDirectory)"
+                  Condition="'%(_PassengerConfig.By)' != ''" />
+    <Copy SourceFiles="%(_PassengerConfig.Made)" DestinationFiles="%(_PassengerConfig.Made).first" Condition="'%(_PassengerConfig.Then)' != ''" />
+    <TransformXml Source="%(_PassengerConfig.Made).first" Transform="%(_PassengerConfig.Then)" Destination="%(_PassengerConfig.Made)" SourceRootPath="$(MSBuildProjectDirectory)"
+                  Condition="'%(_PassengerConfig.Then)' != ''" />
+
+    <!-- Into a folder of the project's own, never over a file of it. -->
+    <ItemGroup>
+      <_PassengerOnto Include="@(_PassengerPublished->'$(_PassengerPublishTo)%(To)');@(_PassengerConfig->'$(_PassengerPublishTo)%(To)')" />
+      <_PassengerSource Include="@(Content->'%(FullPath)');@(None->'%(FullPath)');@(Compile->'%(FullPath)');@(EmbeddedResource->'%(FullPath)')" />
+      <_PassengerApart Include="@(_PassengerOnto)" Exclude="@(_PassengerSource)" />
+      <_PassengerOnto Remove="@(_PassengerApart)" />
+    </ItemGroup>
+    <Error Code="PNF0011" File="$(MSBuildProjectFullPath)" Condition="'@(_PassengerOnto)' != ''"
+           Text="$(MSBuildProjectName) can't be published to $(_PassengerPublishTo): it would be written over the project's own @(_PassengerOnto, ', '). Name another folder" />
+
+    <MakeDir Directories="$(_PassengerPublishTo)" />
+    <Copy SourceFiles="@(_PassengerPublished)" DestinationFiles="@(_PassengerPublished->'$(_PassengerPublishTo)%(To)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="%(_PassengerConfig.Made)" DestinationFiles="$(_PassengerPublishTo)%(_PassengerConfig.To)" Condition="'@(_PassengerConfig)' != ''" />
+    <!-- What it published, for Passenger to take away what an earlier publish left: nothing is deleted here, whatever the profile says. -->
+    <WriteLinesToFile File="$(PassengerPublishedList)" Lines="@(_PassengerPublished->'%(To)');@(_PassengerConfig->'%(To)')" Overwrite="true" Encoding="UTF-8" Condition="'$(PassengerPublishedList)' != ''" />
+    <Warning Code="PNF0012" File="$(MSBuildProjectFullPath)" Condition="'$(PrecompileBeforePublish)' == 'true' And '$(_PassengerWeb)' == 'true'"
+             Text="$(MSBuildProjectName)'s profile asks for its pages compiled before they are published, which takes Visual Studio's files: they are published as they are, and compiled by the server when first asked for" />
+    <Message Importance="high" Text="$(MSBuildProjectName) -&gt; $(_PassengerPublishTo)" />
+  </Target>
+
+  <UsingTask TaskName="TransformXml" AssemblyFile="$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.Publish\tools\net$([System.Environment]::Version.Major).0\Microsoft.NET.Sdk.Publish.Tasks.dll" />
+
+  <!-- In place of MSBuild's own. -->
+  <Target Name="Publish" DependsOnTargets="PassengerPublish" />
+</Project>

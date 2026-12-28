@@ -166,4 +166,6 @@
       <FileWrites Include="@(_PassengerResx->'%(OutputResource)');$(IntermediateOutputPath)passenger.resources.txt" />
     </ItemGroup>
   </Target>
+
+  <Import Project="$(MSBuildThisFileDirectory)Passenger.Publish.targets" Condition="'$(PassengerNetFramework)' == 'true'" />
 </Project>

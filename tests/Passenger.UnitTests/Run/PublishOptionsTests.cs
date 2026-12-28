@@ -43,6 +43,19 @@ public class PublishOptionsTests
         Assert.Equal($"{runtime} is no platform of a container (linux-x64, linux-arm64, win-x64…)", WhyNotPlatform(runtime, registry));
     }
 
+    /// <summary>An older project's new profile is one Visual Studio reads and publishes by, and one there keeps the property it
+    /// names its folder by.</summary>
+    [Fact]
+    public void An_older_projects_profile_is_written_as_visual_studio_writes_it()
+    {
+        PublishOptions chosen = new("Release", null, null, false, false, false, false, "../out/");
+        Assert.Equal([("LastUsedBuildConfiguration", "Release"), ("PublishUrl", "../out/"), ("WebPublishMethod", "FileSystem")],
+            PublishProfiles.Properties(chosen, null, new Dictionary<string, string>(), multiTargeted: false, fresh: true, older: true));
+        Dictionary<string, string> raw = new(StringComparer.OrdinalIgnoreCase) { ["PublishDir"] = "there/" };
+        Assert.Equal([("LastUsedBuildConfiguration", "Release"), ("PublishDir", "../out/")], PublishProfiles.Properties(chosen, null, raw, multiTargeted: false, fresh: false, older: true));
+        Assert.Equal("there/", PublishProfiles.Options(raw, raw, null, older: true).Folder);
+    }
+
     [Fact]
     public void A_profile_says_the_deployment_chosen_for_it() => Cases.All(
         ("a new framework dependent single file profile says SelfContained false", A_new_framework_dependent_single_file_profile_says_SelfContained_false),

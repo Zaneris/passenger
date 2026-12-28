@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
@@ -291,6 +293,128 @@ public sealed class OldFrameworkProjectsTests
             ChildResult ran = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.Command(Path.Combine(folder, project, "bin", "Debug", project + ".exe"), []), limit: Restore.Limit), $"{project} to run");
             Assert.Equal((0, says), (ran.ExitCode, ran.Output.Trim()));
         }
+    }
+
+    /// <summary>A web project is published to the folder its Visual Studio profile names, its pages beside its bin, each Web.config
+    /// by its configuration's transform and then its profile's; its dialog offers none of the SDK's choices, and a new profile
+    /// is one Visual Studio reads.</summary>
+    [AvaloniaFact]
+    public void An_older_web_project_is_published_by_its_profile_with_its_transforms()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-publish-"));
+        const string transform = "xmlns:xdt=\"http://schemas.microsoft.com/XML-Document-Transform\"";
+        string project = TestFolders.Write(folder, "Site/Site.csproj", Project("Site", "Library", ["System", "System.Web"], "<Compile Include=\"Page.cs\" />", "<Content Include=\"Default.aspx\" />", "<Content Include=\"Web.config\" />",
+            "<None Include=\"Web.Release.config\" />", "<Content Include=\"Web.Here.config\" />", "<Content Include=\"..\\Shared\\logo.txt\"><Link>Images\\logo.txt</Link></Content>")
+            .Replace("<OutputType>", "<ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids><OutputPath>bin\\</OutputPath><OutputType>", StringComparison.Ordinal)
+            .Replace("bin\\Debug\\", "bin\\", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Site/Page.cs", "public class Page : System.Web.UI.Page\n{\n}\n");
+        TestFolders.Write(folder, "Site/Default.aspx", "<%@ Page Language=\"C#\" %>\n");
+        TestFolders.Write(folder, "Shared/logo.txt", "logo\n");
+        TestFolders.Write(folder, "Site/Web.config", "<configuration>\n  <appSettings>\n    <add key=\"Where\" value=\"debugging\" />\n    <add key=\"Secret\" value=\"1\" />\n  </appSettings>\n</configuration>\n");
+        TestFolders.Write(folder, "Site/Web.Release.config", $"<configuration {transform}>\n  <appSettings>\n    <add key=\"Secret\" xdt:Transform=\"Remove\" xdt:Locator=\"Match(key)\" />\n  </appSettings>\n</configuration>\n");
+        TestFolders.Write(folder, "Site/Web.Here.config", $"<configuration {transform}>\n  <appSettings>\n    <add key=\"Where\" value=\"published\" xdt:Transform=\"SetAttributes\" xdt:Locator=\"Match(key)\" />\n  </appSettings>\n</configuration>\n");
+        TestFolders.Write(folder, "Site/Properties/PublishProfiles/Here.pubxml", "<Project ToolsVersion=\"4.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n  <PropertyGroup>\n    <WebPublishMethod>FileSystem</WebPublishMethod>\n"
+            + "    <LastUsedBuildConfiguration>Release</LastUsedBuildConfiguration>\n    <publishUrl>..\\out\\site</publishUrl>\n  </PropertyGroup>\n</Project>\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Projects is [{ Evaluated.IsClassic: true }], "the project read", Within(2));
+            PublishDialog dialog = window.ShowPublish(project)!;
+            Ui.WaitFor(() => !dialog.IsReading, "how the project publishes read", Within(1));
+            string landing = Path.Combine(folder, "out", "site");
+            Assert.Equal(("Here", "Release", landing), (dialog.Chosen?.Name, dialog.Configuration, dialog.Destination));
+            // The profile and the configuration to choose, and nothing to tick.
+            Assert.Equal(2, dialog.GetVisualDescendants().OfType<ComboBox>().Count(c => c.IsEffectivelyVisible));
+            Assert.DoesNotContain(dialog.GetVisualDescendants().OfType<CheckBox>(), c => c.IsEffectivelyVisible);
+            Task<string?> asked = dialog.PublishAsync();
+            Ui.WaitFor(() => window.LastPublish is not null || (asked.IsCompleted && asked.Result is not null), "the publish to begin", Within(1));
+            Assert.True(window.LastPublish is not null, $"The publish did not start: {(asked.IsCompleted ? asked.Result : window.Status)}");
+            BuildOutcome ended = Ui.Await(window.LastPublish!, "the publish", Within(3));
+            Assert.True(ended.Succeeded, $"The older web project was not published: {ended.Message.English}\n{string.Join('\n', ended.Output)}");
+            Assert.Equal(["Default.aspx", "Images/logo.txt", "Web.config", "bin/Site.dll"],
+                Directory.EnumerateFiles(landing, "*", SearchOption.AllDirectories).Select(f => PathNames.Relative(f, landing)!).Order(StringComparer.Ordinal));
+            string config = File.ReadAllText(Path.Combine(landing, "Web.config"));
+            Assert.True(config.Contains("published", StringComparison.Ordinal) && !config.Contains("Secret", StringComparison.Ordinal), $"The transforms were not made:\n{config}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A profile that says DeleteExistingFiles takes nothing of the person's: published onto its own project, however that
+    /// folder is spelled, or over a folder holding it, nothing is written; a folder's own files stay, and what an earlier publish
+    /// put there goes only once it is published no more, unless changed since. All in the test's own folder.</summary>
+    [AvaloniaFact]
+    public void Publishing_an_older_project_never_takes_the_persons_files_away()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-kept-"));
+        const string aspx = "<Content Include=\"Default.aspx\" />", logo = "<Content Include=\"logo.txt\" />";
+        string project = TestFolders.Write(folder, "Site/Site.csproj", Project("Site", "Library", ["System", "System.Web"], "<Compile Include=\"Page.cs\" />", aspx, logo, "<Content Include=\"Web.config\" />", "<Content Include=\"Sub\\Web.config\" />")
+            .Replace("<OutputType>", "<ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids><OutputPath>bin\\</OutputPath><OutputType>", StringComparison.Ordinal)
+            .Replace("bin\\Debug\\", "bin\\", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Site/Page.cs", "public class Page : System.Web.UI.Page\n{\n}\n");
+        TestFolders.Write(folder, "Site/Default.aspx", "<%@ Page Language=\"C#\" %>\n");
+        TestFolders.Write(folder, "Site/logo.txt", "logo\n");
+        TestFolders.Write(folder, "Site/Web.config", "<configuration />\n");
+        TestFolders.Write(folder, "Site/Sub/Web.config", "<configuration><!-- the folder's own --></configuration>\n");
+        TestFolders.Write(folder, "Site/notes.txt", "in no item of the project\n");
+        TestFolders.Write(folder, "Other/mine.txt", "mine\n");
+        string own = Path.Combine(folder, "Site"), to = Path.Combine(folder, "out");
+        List<string> spelled = [".", "Sub", "..\\Site\\..\\Site", "..\\"];
+        if (Directory.Exists(Path.Combine(folder, "SITE")))
+        {
+            spelled.AddRange(["..\\SITE", Path.Combine(folder.ToUpperInvariant(), "SITE")]);
+        }
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(folder, "Linked"), own);
+            spelled.Add("..\\Linked");
+        }
+        catch (Exception refused) when (OperatingSystem.IsWindows() && refused is IOException or UnauthorizedAccessException)
+        {
+            // Windows makes a link only for one who may.
+        }
+        Profile("..\\out");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Projects is [{ Evaluated.IsClassic: true }], "the project read", Within(2));
+            foreach (string onto in spelled)
+            {
+                string[] before = Sources();
+                Profile(onto);
+                BuildOutcome refused = Publish();
+                Assert.True(before.SequenceEqual(Sources()), $"Published to {onto}, the project's own folder lost or changed: {string.Join(", ", before.Except(Sources()))}\n{refused.Message.English}");
+                Assert.False(refused.Succeeded, $"Publishing to {onto}, which has its files, was not refused");
+            }
+            TestFolders.Write(folder, "out/theirs.txt", "theirs\n");
+            Profile("..\\out");
+            Assert.True(Publish() is { Succeeded: true } first, "The site was not published to a folder of its own");
+            Assert.Equal(["Default.aspx", "Sub/Web.config", "Web.config", "bin/Site.dll", "logo.txt", "theirs.txt"], There());
+
+            File.WriteAllText(project, File.ReadAllText(project).Replace(aspx, string.Empty, StringComparison.Ordinal).Replace(logo, string.Empty, StringComparison.Ordinal));
+            File.WriteAllText(Path.Combine(to, "logo.txt"), "changed where it was published\n");
+            Ui.WaitFor(() => window.Projects is [{ Evaluated: { } read }] && !read.Items.Any(i => i.Path.EndsWith("Default.aspx", StringComparison.Ordinal)), "the project read again", Within(2));
+            Assert.True(Publish() is { Succeeded: true } second, "The site was not published again");
+            Assert.Equal(["Sub/Web.config", "Web.config", "bin/Site.dll", "logo.txt", "theirs.txt"], There());
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        BuildOutcome Publish() => Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, "Here")), "the publish", Within(3));
+
+        void Profile(string onto) => TestFolders.Write(folder, "Site/Properties/PublishProfiles/Here.pubxml", "<Project ToolsVersion=\"4.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n  <PropertyGroup>\n"
+            + $"    <WebPublishMethod>FileSystem</WebPublishMethod>\n    <LastUsedBuildConfiguration>Release</LastUsedBuildConfiguration>\n    <publishUrl>{onto}</publishUrl>\n    <DeleteExistingFiles>True</DeleteExistingFiles>\n  </PropertyGroup>\n</Project>\n");
+
+        // What the person wrote, by its text: neither the build's folders nor the profile the test writes.
+        string[] Sources() => [.. new[] { own, Path.Combine(folder, "Other") }.Where(Directory.Exists).SelectMany(f => Directory.EnumerateFiles(f, "*", SearchOption.AllDirectories))
+            .Select(f => (File: f, Relative: PathNames.Relative(f, folder)!)).Where(f => !f.Relative.StartsWith("Site/bin/", StringComparison.Ordinal) && !f.Relative.StartsWith("Site/obj/", StringComparison.Ordinal) && !f.Relative.EndsWith(".pubxml", StringComparison.Ordinal))
+            .Select(f => $"{f.Relative} {File.ReadAllText(f.File)}").Order(StringComparer.Ordinal)];
+
+        string[] There() => [.. Directory.EnumerateFiles(to, "*", SearchOption.AllDirectories).Select(f => PathNames.Relative(f, to)!).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>What isn't built is said: an Entity Framework model without all its parts, which is built in whole, reference

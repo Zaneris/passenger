@@ -281,6 +281,10 @@ public static class MSBuildNames
     public const string PublishSingleFile = "PublishSingleFile";
     public const string PublishReadyToRun = "PublishReadyToRun";
     public const string PublishTrimmed = "PublishTrimmed";
+    public const string DeleteExistingFiles = "DeleteExistingFiles";
+
+    /// <summary>The file Passenger's targets write what they published of an older project in (src/Passenger.NetFramework).</summary>
+    public const string PassengerPublishedList = "PassengerPublishedList";
     public const string PublishAot = "PublishAot";
 
     /// <summary>"true" where System.Text.Json may still work out types as it runs, which trimming and native AOT turn off.</summary>

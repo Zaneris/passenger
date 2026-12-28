@@ -1,0 +1,23 @@
+<Project>
+  <!-- Publishing a project of the format from before the SDK to a folder, which its own Publish target does by ClickOnce alone and
+       a web project's by Visual Studio's files: a program's build, or a web project's pages beside its bin, each Web.config
+       with the transforms of its configuration and profile. Its profile, a .pubxml as Visual Studio writes one, is read here. -->
+  <PropertyGroup>
+    <PublishProfileRootFolder Condition="'$(PublishProfileRootFolder)' == '' And '$(MSBuildProjectExtension)' == '.vbproj'">$(MSBuildProjectDirectory)\My Project\PublishProfiles\</PublishProfileRootFolder>
+    <PublishProfileRootFolder Condition="'$(PublishProfileRootFolder)' == ''">$(MSBuildProjectDirectory)\Properties\PublishProfiles\</PublishProfileRootFolder>
+    <PublishProfileName Condition="'$(PublishProfile)' != ''">$([System.IO.Path]::GetFileNameWithoutExtension('$(PublishProfile)'))</PublishProfileName>
+    <PublishProfileFullPath Condition="'$(PublishProfileFullPath)' == '' And '$(PublishProfile)' != ''">$(PublishProfileRootFolder)$(PublishProfileName).pubxml</PublishProfileFullPath>
+  </PropertyGroup>
+  <Import Project="$(PublishProfileFullPath)" Condition="'$(PublishProfileFullPath)' != '' And Exists('$(PublishProfileFullPath)')" />
+
+  <PropertyGroup>
+    <!-- MSBuild's own Publish then, which works on Windows. -->
+    <PassengerPublishesByClickOnce Condition="'$(PublishProtocol)' == 'ClickOnce' Or '$(WebPublishMethod)' == 'ClickOnce'">true</PassengerPublishesByClickOnce>
+    <_PassengerPublishDir>$([MSBuild]::EnsureTrailingSlash('$(OutputPath)'))app.publish\</_PassengerPublishDir>
+    <!-- Where Visual Studio publishes to by such a profile; else the folder MSBuild names, under the build's. -->
+    <PublishDir Condition="'$(WebPublishMethod)' == 'FileSystem' And '$(PublishUrl)' != '' And '$(PublishDir)' == '$(_PassengerPublishDir)'">$([MSBuild]::EnsureTrailingSlash('$(PublishUrl)'))</PublishDir>
+    <PassengerPublishDependsOn Condition="'$(NoBuild)' != 'true'">Build</PassengerPublishDependsOn>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)Passenger.PublishFolder.targets" Condition="'$(PassengerPublishesByClickOnce)' != 'true'" />
+</Project>

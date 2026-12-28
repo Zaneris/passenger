@@ -4052,6 +4052,31 @@
         <target state="translated" state-qualifier="leveraged-mt">IIS Express के अपने, जैसे /trace:error</target>
         <note>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</note>
       </trans-unit>
+      <trans-unit id="PublishHoldsSources">
+        <source>{name} can't be published to {folder}: that folder holds {held}, and publishing would write over its files. Choose another folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को {folder} में प्रकाशित नहीं किया जा सकता: उस फ़ोल्डर में {held} है, और प्रकाशन उसकी फ़ाइलों पर लिख देगा। कोई दूसरा फ़ोल्डर चुनें</target>
+        <note>A publish refused before anything is written: the folder chosen holds a project or the solution ({held}, a file name).</note>
+      </trans-unit>
+      <trans-unit id="PublishClears">
+        <source>What an earlier publish put there and this one doesn't is deleted. Anything else there stays.</source>
+        <target state="translated" state-qualifier="leveraged-mt">जो पिछले प्रकाशन ने वहाँ रखा था और इसमें नहीं है, वह हटाया जाता है। वहाँ की बाकी सब चीज़ें रहती हैं।</target>
+        <note>Under the publish dialog's folder, where the profile asks for existing files to be deleted (DeleteExistingFiles).</note>
+      </trans-unit>
+      <trans-unit id="PublishedBeforeDeleted">
+        <source>{count, plural, one {Deleted {files}, which an earlier publish put there} other {Deleted {count} files an earlier publish put there: {files}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{files} हटाई गई, जिसे पिछले प्रकाशन ने वहाँ रखा था} other {पिछले प्रकाशन की वहाँ रखी {count} फ़ाइलें हटाई गईं: {files}}}</target>
+        <note>In the Build window after a publish: files of an earlier publish that are published no more; {files} names a few.</note>
+      </trans-unit>
+      <trans-unit id="PublishedOthersStay">
+        <source>{folder} holds files no publish of this project put there, or that were changed since: they stay</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} में ऐसी फ़ाइलें हैं जिन्हें इस प्रोजेक्ट के किसी प्रकाशन ने वहाँ नहीं रखा, या जो तब से बदली गई हैं: वे रहती हैं</target>
+        <note>In the Build window after a publish whose profile asks for existing files to be deleted.</note>
+      </trans-unit>
+      <trans-unit id="PublishedBeforeKept">
+        <source>What an earlier publish left could not be looked through: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछले प्रकाशन ने जो छोड़ा उसे देखा नहीं जा सका: {why}</target>
+        <note>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

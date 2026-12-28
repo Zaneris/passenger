@@ -4052,6 +4052,31 @@
         <target state="translated" state-qualifier="leveraged-mt">IIS Express の引数 (/trace:error など)</target>
         <note>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</note>
       </trans-unit>
+      <trans-unit id="PublishHoldsSources">
+        <source>{name} can't be published to {folder}: that folder holds {held}, and publishing would write over its files. Choose another folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} を {folder} に発行できません。そのフォルダーには {held} があり、発行するとそのファイルが上書きされます。別のフォルダーを選んでください</target>
+        <note>A publish refused before anything is written: the folder chosen holds a project or the solution ({held}, a file name).</note>
+      </trans-unit>
+      <trans-unit id="PublishClears">
+        <source>What an earlier publish put there and this one doesn't is deleted. Anything else there stays.</source>
+        <target state="translated" state-qualifier="leveraged-mt">以前の発行がそこに置き、今回の発行に含まれないものは削除されます。それ以外のものは残ります。</target>
+        <note>Under the publish dialog's folder, where the profile asks for existing files to be deleted (DeleteExistingFiles).</note>
+      </trans-unit>
+      <trans-unit id="PublishedBeforeDeleted">
+        <source>{count, plural, one {Deleted {files}, which an earlier publish put there} other {Deleted {count} files an earlier publish put there: {files}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {以前の発行がそこに置いた {files} を削除しました} other {以前の発行がそこに置いた {count} 個のファイルを削除しました: {files}}}</target>
+        <note>In the Build window after a publish: files of an earlier publish that are published no more; {files} names a few.</note>
+      </trans-unit>
+      <trans-unit id="PublishedOthersStay">
+        <source>{folder} holds files no publish of this project put there, or that were changed since: they stay</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} には、このプロジェクトの発行が置いたのではないファイル、またはその後変更されたファイルがあります。それらは残ります</target>
+        <note>In the Build window after a publish whose profile asks for existing files to be deleted.</note>
+      </trans-unit>
+      <trans-unit id="PublishedBeforeKept">
+        <source>What an earlier publish left could not be looked through: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">以前の発行が残したものを確認できませんでした: {why}</target>
+        <note>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

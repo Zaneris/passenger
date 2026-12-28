@@ -3252,4 +3252,24 @@
     <value>IIS Express's own, as /trace:error</value>
     <comment>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</comment>
   </data>
+  <data name="PublishHoldsSources" xml:space="preserve">
+    <value>{name} can't be published to {folder}: that folder holds {held}, and publishing would write over its files. Choose another folder</value>
+    <comment>A publish refused before anything is written: the folder chosen holds a project or the solution ({held}, a file name).</comment>
+  </data>
+  <data name="PublishClears" xml:space="preserve">
+    <value>What an earlier publish put there and this one doesn't is deleted. Anything else there stays.</value>
+    <comment>Under the publish dialog's folder, where the profile asks for existing files to be deleted (DeleteExistingFiles).</comment>
+  </data>
+  <data name="PublishedBeforeDeleted" xml:space="preserve">
+    <value>{count, plural, one {Deleted {files}, which an earlier publish put there} other {Deleted {count} files an earlier publish put there: {files}}}</value>
+    <comment>In the Build window after a publish: files of an earlier publish that are published no more; {files} names a few.</comment>
+  </data>
+  <data name="PublishedOthersStay" xml:space="preserve">
+    <value>{folder} holds files no publish of this project put there, or that were changed since: they stay</value>
+    <comment>In the Build window after a publish whose profile asks for existing files to be deleted.</comment>
+  </data>
+  <data name="PublishedBeforeKept" xml:space="preserve">
+    <value>What an earlier publish left could not be looked through: {why}</value>
+    <comment>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</comment>
+  </data>
 </root>
