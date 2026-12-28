@@ -44,6 +44,12 @@
       "line": "10.0"
     },
     {
+      "pin": "nuget:Microsoft.Build.Sql (MicrosoftBuildSqlVersion)",
+      "why": "the version of the database project reported in #3819, whose items and lines DatabaseProjectTests' stand-in has",
+      "reasoned": "2026-12-28",
+      "line": "2.3"
+    },
+    {
       "pin": "nuget:Microsoft.EntityFrameworkCore.Sqlite (EfCoreOlderVersion)",
       "why": "the release before EfCoreVersion, for a dotnet-ef that does not match",
       "reasoned": "2026-12-12",

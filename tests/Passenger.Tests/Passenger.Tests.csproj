@@ -83,6 +83,11 @@
     <AssemblyMetadata Include="AspireTemplatesVersion" Value="$(AspireTemplatesVersion)" />
     <AssemblyMetadata Include="Aspire13Version" Value="$(Aspire13Version)" />
     <AssemblyMetadata Include="FantomasVersion" Value="$(FantomasVersion)" />
+  </ItemGroup>
+
+  <!-- The database projects' MSBuild SDK (22 MB), in the package cache before DatabaseSdkTests builds with it. -->
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.Build.Sql" Version="[$(MicrosoftBuildSqlVersion)]" />
     <AssemblyMetadata Include="MicrosoftBuildSqlVersion" Value="$(MicrosoftBuildSqlVersion)" />
   </ItemGroup>
 
