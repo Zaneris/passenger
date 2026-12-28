@@ -1457,6 +1457,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">これはコードに対する操作ですが、キー入力は別の場所が受け取っています</target>
         <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
       </trans-unit>
+      <trans-unit id="OneRowAlone">
+        <source>Choose one row: this takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">行を 1 つ選択してください: 一度に 1 行だけです</target>
+        <note>What shows one file (Show Diff, Go to Source, Merge) asked for with several rows of a list chosen, such as the Commit window's.</note>
+      </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
         <target state="translated" state-qualifier="leveraged-mt">先に行を選択してください</target>

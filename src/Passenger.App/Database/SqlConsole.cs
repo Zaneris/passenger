@@ -285,14 +285,8 @@ public sealed class SqlConsoleView : DockPanel
         filter.Name = "ConsoleFilter";
         narrowing = new Debounce(TypingPauses.RowFilter, SearchAsync);
         TypedText.Hear(filter, Typed);
-        filter.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Enter && SetShown is not null)
-            {
-                IdeErrors.Observe(SearchAsync());
-                e.Handled = true;
-            }
-        };
+        // Enter searches at once; it and Down go on to the rows once they are searched.
+        ListFilter.Into(filter, grid, () => SetShown is not null, then => IdeErrors.Observe(SearchedAsync(then)), history, () => tabs.Choice == HistoryTab);
         grid.SortRequested += (_, wanted) => IdeErrors.Observe(SortAsync(wanted));
         export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
         export.Name = "ConsoleExport";
@@ -592,9 +586,9 @@ public sealed class SqlConsoleView : DockPanel
         ShownWords.Set(filter, TextBox.PlaceholderTextProperty, chosen == HistoryTab ? DatabaseWords.FilterHistory : DatabaseWords.FilterRows);
         if (chosen == HistoryTab)
         {
-            string sought = filter.Text?.Trim() ?? string.Empty;
+            TypedWords sought = TypedWords.Of(filter.Text);
             IReadOnlyList<SqlRan> all = shown is null ? [] : ran(shown);
-            SqlRan[] listed = [.. all.Where(r => sought.Length == 0 || r.Statement.Contains(sought, StringComparison.OrdinalIgnoreCase))];
+            SqlRan[] listed = [.. all.Where(r => sought.Fit(r.Statement))];
             if (!history.Items.OfType<SqlRan>().SequenceEqual(listed))
             {
                 history.ItemsSource = listed;
@@ -670,6 +664,17 @@ public sealed class SqlConsoleView : DockPanel
         else if (!narrowing.IsWaiting && searching is null)
         {
             IdeErrors.Observe(SearchAsync());
+        }
+    }
+
+    /// <summary>What comes next once the rows are searched for what is typed.</summary>
+    private async Task SearchedAsync(Action then)
+    {
+        string asked = Sought;
+        await SearchAsync();
+        if (Sought == asked)
+        {
+            then();
         }
     }
 

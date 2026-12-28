@@ -751,6 +751,7 @@ public sealed class GodotSceneTests : IClassFixture<GodotSceneTests.Game>
                 () => $"Find Usages of the signal to list its uses by its event and names and the scene's connection ({window.Status}): {string.Join("; ", window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Select(u => $"{u.Path}:{u.Line + 1}"))}");
 
             Ui.PlaceAfter(editor, "void Scor");
+            editor.Focus();
             Ui.Run(window, AppActions.Rename);
             Ui.WaitFor(() => window.Assist.Renaming == "ScoredEventHandler", () => $"Rename's box on the signal's delegate ({window.Assist.Renaming}; {window.Status})");
             window.KeyTextInput("GoalEventHandler");

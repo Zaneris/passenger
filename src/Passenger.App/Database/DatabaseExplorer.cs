@@ -62,6 +62,8 @@ public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth,
 
     public List<DatabaseNode>? Children { get; set; }
 
+    public bool IsRead => Children is not null;
+
     /// <summary>Whether it opens to rows under it: a Redis key opens its value among the editors instead.</summary>
     public bool Expands => Kind is not (DatabaseNodeKind.Column or DatabaseNodeKind.Key or DatabaseNodeKind.Index or DatabaseNodeKind.Routine or DatabaseNodeKind.Trigger
         or DatabaseNodeKind.Note) && !(Kind == DatabaseNodeKind.Table && Source.Engine.HoldsKeys);
@@ -162,6 +164,7 @@ public sealed class DatabaseExplorer : DockPanel
         empty.ActionRequested += (_, action) => Request(action);
         list.ItemsSource = rows;
         ReusedRows.Use(list, Row);
+        list.Reach = TreeReach.WhatIsRead;
         TreeKeys.Attach<DatabaseNode>(list, node => IdeErrors.Observe(ToggleAsync(node)), node =>
         {
             if (node.Table is not null)
@@ -177,6 +180,8 @@ public sealed class DatabaseExplorer : DockPanel
             return false;
         }, new ListActs
         {
+            Copied = row => row is DatabaseNode { Kind: not (DatabaseNodeKind.Note or DatabaseNodeKind.Group) } named ? named.Title : null,
+            CopyTitle = DatabaseWords.CopyName,
             // A connection's own, as its menu shows them: never a table's or a column's, which F2 and Delete say.
             Edit = () => OnConnection(AppActions.DatabaseConnectionEdit),
             Remove = () => OnConnection(AppActions.DatabaseConnectionRemove),
@@ -526,10 +531,6 @@ public sealed class DatabaseExplorer : DockPanel
             items.Add(item(AppActions.DatabaseConnectionRename));
             items.Add(ListMenus.OnKey(item(AppActions.DatabaseConnectionRemove), ListKeys.RemoveKey));
         }
-        if (node.Kind is not (DatabaseNodeKind.Note or DatabaseNodeKind.Group))
-        {
-            items.Add(ListMenus.Item(DatabaseWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(list, node.Title))));
-        }
         return items;
     }
 
@@ -584,9 +585,10 @@ public sealed class DatabaseExplorer : DockPanel
     /// it is empty.</summary>
     private void Filter()
     {
-        string query = search.Text?.Trim() ?? string.Empty;
+        TypedWords typed = TypedWords.Of(search.Text);
+        DatabaseNode? best = null;
         DatabaseNode? chosen = Chosen;
-        if (query.Length == 0)
+        if (typed.IsEmpty)
         {
             rows.Show([.. TreeRows<DatabaseNode>.Shown(roots, n => n.Children)]);
         }
@@ -595,7 +597,7 @@ public sealed class DatabaseExplorer : DockPanel
             List<DatabaseNode> matched = [];
             foreach (DatabaseNode root in roots)
             {
-                Match(root, matched);
+                Match(root, matched, typed);
             }
             rows.Show(matched);
         }
@@ -603,20 +605,23 @@ public sealed class DatabaseExplorer : DockPanel
         {
             list.SelectedItem = chosen;
         }
-        else if (query.Length > 0)
+        else if (!typed.IsEmpty)
         {
-            list.SelectedItem = rows.FirstOrDefault(r => Named(r).Contains(query, StringComparison.OrdinalIgnoreCase));
+            list.SelectedItem = best;
         }
         SayEmpty();
 
-        bool Match(DatabaseNode node, List<DatabaseNode> into)
+        // A row is found by its own name with those above it, so "shop orders" finds the table orders of the connection Shop.
+        bool Match(DatabaseNode node, List<DatabaseNode> into, TypedWords wanted)
         {
             int at = into.Count;
             into.Add(node);
-            bool any = node.Kind != DatabaseNodeKind.Note && Named(node).Contains(query, StringComparison.OrdinalIgnoreCase);
+            TypedWords left = node.Kind == DatabaseNodeKind.Note ? wanted : wanted.Under(Named(node));
+            bool any = left.IsEmpty && node.Kind != DatabaseNodeKind.Note && typed.HoldsAny(Named(node));
+            best ??= any ? node : null;
             foreach (DatabaseNode child in node.Children ?? [])
             {
-                any |= Match(child, into);
+                any |= Match(child, into, left);
             }
             if (!any)
             {

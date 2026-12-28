@@ -4825,6 +4825,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             Ui.Click(Ui.Row(window.DebugWindow.VariablesList, element), settle: false);
             Ui.Press(window, "F2");
             Assert.False(element.IsEditing, "F2 on the set's element opened its value for editing, where a value set there changes only the debugger's copy");
+            Assert.Equal(element.NoSetting, window.Status);
 
             VariableNode member = Opened(window, "place", "Value", "X");
             string expression = member.Expression ?? throw new InvalidOperationException($"place > Value > X has no expression: {member.NoExpression}");
@@ -5764,6 +5765,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             Ui.Settle();
             Assert.Empty(dialog.Shown);
             Assert.Equal($"No .NET process matches '{nothing}'", dialog.Placeholder);
+            // The first Escape empties the search, the second cancels.
+            dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.None, null);
+            Ui.Settle();
+            Assert.True(dialog.IsVisible && string.IsNullOrEmpty(dialog.Search.Text), "Escape with a search typed in Attach to Process cancelled it, or left the search");
             dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.None, null);
             Ui.Settle();
             Assert.Empty(window.OwnedWindows.OfType<AttachToProcessDialog>());

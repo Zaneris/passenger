@@ -157,7 +157,7 @@ public sealed class BookmarkStore : AnchoredMarks<Bookmark>
         {
             return null;
         }
-        List<Bookmark> ordered = [.. Marks.OrderBy(b => b.Path, StringComparer.Ordinal).ThenBy(b => b.Line)];
+        List<Bookmark> ordered = [.. Marks.OrderBy(b => b.Path, NameOrder.Instance).ThenBy(b => b.Line)];
         int Compare(Bookmark b) => b.Path == path ? b.Line.CompareTo(line) : string.CompareOrdinal(b.Path, path);
         return step > 0
             ? ordered.FirstOrDefault(b => Compare(b) > 0) ?? ordered[0]

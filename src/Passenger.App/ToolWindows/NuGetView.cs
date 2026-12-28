@@ -246,6 +246,8 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
 
         icons = new PackageIcons(() => Feed, () => model.Root);
         icons.Landed += OnLanded;
+        chooser.SelectionChanged += (_, _) => KeptChosen();
+        prerelease.IsCheckedChanged += (_, _) => KeptChosen();
         list = new ListBox
         {
             Classes = { StyleClasses.Tree },
@@ -492,6 +494,16 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
 
     /// <summary>The folder's package sources as last read.</summary>
     public PackageSourceSet PackageSources => model.Sources;
+
+    /// <summary>The feed or prereleases chosen by the person are the folder's to keep.</summary>
+    private void KeptChosen()
+    {
+        if (!choosing)
+        {
+            feedKept = null;
+            KeptChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>What the feed chooser offers: All Feeds, then each enabled feed by name.</summary>
     public IReadOnlyList<string> FeedChoices => [.. chooser.Items.OfType<ComboBoxItem>().Select(c => c.Tag).OfType<string>()];
@@ -970,7 +982,8 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     private void OnSourcesChanged(object? sender, EventArgs e)
     {
         PackageSourceSet loaded = model.Sources;
-        string was = ChosenFeed;
+        string was = feedKept ?? ChosenFeed;
+        feedKept = loaded.Enabled.Any() ? null : feedKept;
         choosing = true;
         try
         {

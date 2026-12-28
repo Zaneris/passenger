@@ -22,16 +22,18 @@ public static class ListMenus
 
     /// <summary>Gives a list a right-click menu for its chosen row, so a right-click or the menu key finds it ready, and none
     /// with nothing to offer. One open stays as it opened while the list is read again (its rows made anew, the same one
-    /// chosen), and is made again as it closes.</summary>
+    /// chosen), and is made again as it closes. A list's ends in Copy of what the rows chosen name, with its keys
+    /// (<see cref="ListKeys.Copied"/>), the one place it is offered.</summary>
     public static void Attach(SelectingItemsControl list, Func<IReadOnlyList<Control>> items)
     {
+        Own(list);
         void Make()
         {
             if (list.ContextMenu is { IsOpen: true })
             {
                 return;
             }
-            IReadOnlyList<Control> made = items();
+            IReadOnlyList<Control> made = WithCopy(list, items());
             ContextMenu? menu = made.Count == 0 ? null : new ContextMenu { ItemsSource = made };
             if (menu is not null)
             {
@@ -42,6 +44,25 @@ public static class ListMenus
         list.SelectionChanged += (_, _) => Make();
         Make();
     }
+
+    /// <summary>The lists whose menu is given, by <see cref="Attach"/> or by their owner (<see cref="Own"/>).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SelectingItemsControl, object> owned = [];
+
+    /// <summary>Says that a list's menu is its owner's to open, which offers Copy itself.</summary>
+    public static void Own(SelectingItemsControl list) => owned.AddOrUpdate(list, list);
+
+    /// <summary>Gives a list with no menu of its own one with Copy alone.</summary>
+    internal static void AttachWhereNone(ListBox list)
+    {
+        if (list.ContextMenu is null && !owned.TryGetValue(list, out _))
+        {
+            Attach(list, () => []);
+        }
+    }
+
+    private static IReadOnlyList<Control> WithCopy(SelectingItemsControl list, IReadOnlyList<Control> items) =>
+        list is not ListBox { SelectedIndex: >= 0 } rows ? items
+        : [.. items, .. items.Count > 0 ? (Control[])[new Separator()] : [], Keyed(ListKeys.CopyTitle(rows), EditorActions.Copy, () => ListKeys.Copy(rows))];
 
     /// <summary>Places a menu the menu key (Shift+F10) opens under what has the keys (a list's chosen row), where one a
     /// right-click opens stands at the pointer. Gives what puts it back where it stood, run as it closes too.</summary>

@@ -116,10 +116,8 @@ public sealed class ModulesView : DockPanel
     /// <summary>The modules the filter leaves, in the order chosen, the row chosen kept chosen.</summary>
     private void List()
     {
-        string[] words = Filter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         IReadOnlyList<DapModule> all = session?.Modules ?? [];
-        IEnumerable<DapModule> fitting = all.Where(m => words.All(w => m.Name.Contains(w, StringComparison.OrdinalIgnoreCase)
-            || m.Path?.Contains(w, StringComparison.OrdinalIgnoreCase) == true));
+        IEnumerable<DapModule> fitting = all.Where(m => TypedWords.Of(Filter).Fit(m.Name, m.Path));
         List<DapModule> rows = [.. order.Column is int column ? Ordered(fitting, column) : order.Descending ? fitting.Reverse() : fitting];
         // The row chosen stays chosen by its module's id.
         grid.Table = new ListedTable<DapModule>(Cells, rows, Tip, module => module.Id);

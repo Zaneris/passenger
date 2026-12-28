@@ -94,8 +94,7 @@ public sealed partial class NuGetView
 
     private void FilterUpdates(string? chosen = null)
     {
-        string query = Query.Trim();
-        List([.. updateRows.Where(r => r.Id.Contains(query, StringComparison.OrdinalIgnoreCase))], chosen ?? Selected?.Id);
+        List([.. updateRows.Where(r => TypedWords.Of(Query).Fit(r.Id))], chosen ?? Selected?.Id);
     }
 
     private async Task CheckUpdatesAsync(CancellationTokenSource cancel, string? chosen)

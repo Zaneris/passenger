@@ -144,7 +144,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         };
         ReusedRows.Use(list, Row);
         list.SelectionChanged += (_, _) => IdeErrors.Observe(ShowCommitAsync());
-        ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff(), Copied = row => (row as GraphRow)?.Commit.Hash });
+        ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff(), Copied = row => (row as GraphRow)?.Commit.Hash, CopyTitle = ToolWindowWords.CopyRevisionNumber });
         ListMenus.Attach(list, () => Selected is not { } commit ? [] :
         [
             .. ActionItem?.Invoke(AppActions.GitLogOtherEnd) is { } follow ? new Control[] { follow, new Separator() } : [],
@@ -154,8 +154,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 ListMenus.Item(ToolWindowWords.CompareWithLocal, () => CompareRequested?.Invoke(this, (Scope!.Path, commit, change))),
                 new Separator(),
             } : [],
-            ListMenus.Item(ToolWindowWords.CopyRevisionNumber, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, commit.Hash))),
-            new Separator(),
             .. Branches?.CheckoutsAt(commit.Hash) ?? [],
             ListMenus.Item(ToolWindowWords.CheckoutRevision, () => CheckoutRequested?.Invoke(this, commit)),
             ListMenus.Item(ActionTitles.NewBranch, () => NewBranchRequested?.Invoke(this, commit)),
@@ -586,18 +584,16 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>Lists the rows the filter keeps, the chosen commit kept chosen while it is still listed.</summary>
     private void Filter()
     {
-        string text = FilterText.Trim();
+        TypedWords typed = TypedWords.Of(FilterText);
         string? chosen = Selected?.Hash;
         rows = all;
-        if (text.Length > 0)
+        if (!typed.IsEmpty)
         {
             // An arrow on a row can belong to a neighbouring commit the filter hid.
             CommitInfo[] matches = [.. all
                 .Select(row => row.Commit)
-                .Where(commit => commit.Hash.StartsWith(text, StringComparison.OrdinalIgnoreCase)
-                    || commit.Subject.Contains(text, StringComparison.OrdinalIgnoreCase)
-                    || commit.Author.Contains(text, StringComparison.OrdinalIgnoreCase)
-                    || commit.Refs.Any(r => r.Contains(text, StringComparison.OrdinalIgnoreCase)))];
+                .Where(commit => typed.Words.All(word => commit.Hash.StartsWith(word, StringComparison.OrdinalIgnoreCase)
+                    || TypedWords.Holds(commit.Subject, word) || TypedWords.Holds(commit.Author, word) || commit.Refs.Any(r => TypedWords.Holds(r, word))))];
             rows = Layout(matches, onlyListed: true);
         }
         keptLanes = Math.Clamp(rows.Count == 0 ? 1 : rows.Max(r => r.Width), 1, MinimumLanes);

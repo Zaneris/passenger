@@ -146,11 +146,23 @@ public sealed class DependencyMapView : DockPanel
 
         tree = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(tree, Row);
+        tree.Reach = TreeReach.OneLevel;
         ListFilter.Over(filter, tree);
         TreeKeys.Attach<MapRow>(tree, row => Toggle(row.Node), row =>
         {
             GoToRequested?.Invoke(this, row.Node);
             return true;
+        }, new ListActs
+        {
+            Copied = row => (row as MapRow)?.Node.Name,
+            CopyTitle = SharedWords.CopyName,
+            Remove = () =>
+            {
+                if (Diagram is not null)
+                {
+                    request(AppActions.DiagramRemove);
+                }
+            },
         });
         tree.SelectionChanged += (_, _) =>
         {
@@ -162,13 +174,12 @@ public sealed class DependencyMapView : DockPanel
         ListMenus.Attach(tree, () => tree.SelectedItem is not MapRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node), chosen.Node.Given.Path is null ? Refusals.MapNodeUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
             .. Diagram is null
                 ? (Control[])[ListMenus.Keyed(ActionTitles.ShowInClassDiagram, AppActions.ShowInClassDiagram, () => request(AppActions.ShowInClassDiagram), WhyNotShowInDiagram(chosen.Node))]
                 : ActionItem is not { } item ? []
                 : [
                     new Separator(),
-                    .. DiagramActions.Select(item),
+                    .. DiagramActions.Select(id => id == AppActions.DiagramRemove ? ListMenus.OnKey(item(id), ListKeys.RemoveKey) : item(id)),
                     new Separator(),
                     .. DiagramRefactorings.Offered.Select(item),
                 ],
@@ -754,13 +765,13 @@ public sealed class DependencyMapView : DockPanel
     /// <summary>The tree's rows: the nodes shown, those the filter's words name and the nodes above them.</summary>
     private void ListRows()
     {
-        string words = filter.Text?.Trim() ?? string.Empty;
+        TypedWords typed = TypedWords.Of(filter.Text);
         IReadOnlyList<MapNode> nodes = graph.ShownNodes();
         HashSet<MapNode>? kept = null;
-        if (words.Length > 0)
+        if (!typed.IsEmpty)
         {
             kept = [];
-            foreach (MapNode node in nodes.Where(n => MapWords.NameOf(n).Shown.Contains(words, StringComparison.OrdinalIgnoreCase)))
+            foreach (MapNode node in nodes.Where(Named))
             {
                 for (MapNode? up = node; up is not null && kept.Add(up); up = up.Parent)
                 {
@@ -783,7 +794,19 @@ public sealed class DependencyMapView : DockPanel
         }
         tree.SelectedItem = was is not null && rows.Contains(was) ? was : Chosen is { } chosen && rowOf.TryGetValue(chosen, out MapRow? now) ? now : null;
         tree.Retell();
-        noneFits.IsVisible = words.Length > 0 && rows.Count == 0;
+        noneFits.IsVisible = !typed.IsEmpty && rows.Count == 0;
+
+        // A node is found by its own name with those above it, so "shop order" finds Order in the project Shop.
+        bool Named(MapNode node)
+        {
+            string name = MapWords.NameOf(node).Shown;
+            TypedWords left = typed.HoldsAny(name) ? typed.Under(name) : typed;
+            for (MapNode? up = left == typed ? null : node.Parent; up is not null && !left.IsEmpty; up = up.Parent)
+            {
+                left = left.Under(MapWords.NameOf(up).Shown);
+            }
+            return left.IsEmpty;
+        }
     }
 
     /// <summary>A node chosen: ringed in the picture, its row chosen in the tree, and its edges listed.</summary>

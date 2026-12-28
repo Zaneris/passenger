@@ -425,6 +425,9 @@ public sealed class BreakpointsWindow : UserControl
     private readonly Button add = ToolButtons.Of(IconKeys.Add, DebuggingWords.AddBreakpoint);
     private IReadOnlyList<string> known = [];
 
+    /// <summary>The open folder, a place in which Copy writes from it.</summary>
+    public string? Folder { get; init; }
+
     public BreakpointsWindow(BreakpointStore store, Breakpoint? chosen, Func<Task<IReadOnlyList<string>>> exceptionTypes, Func<string, Task<Passenger.Text.TextSnapshot?>> texts,
         (bool Xaml, bool Scripts) folderHas)
     {
@@ -458,6 +461,12 @@ public sealed class BreakpointsWindow : UserControl
         };
         ListKeys.Act(list, new ListActs
         {
+            Copied = row => (row as ListBoxItem)?.Tag switch
+            {
+                LineBreakpoint on => LinePlaces.WithLine(LinePlaces.OfFile(on.Path, Folder), on.Line),
+                Breakpoint other => other.Named.Shown,
+                _ => null,
+            },
             Open = GoTo,
             Source = GoTo,
             Remove = () =>

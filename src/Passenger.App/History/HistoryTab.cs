@@ -267,7 +267,7 @@ public sealed class HistoryTab : DockPanel
         string text = FilterText.Trim();
         IReadOnlyList<HistoryRow> from = all;
         IReadOnlyList<HistoryRow> kept = text.Length == 0 ? from
-            : IsFolder ? [.. from.Where(r => r.Files.Any(f => System.IO.Path.GetFileName(f).Contains(text, StringComparison.OrdinalIgnoreCase)))]
+            : IsFolder ? [.. from.Where(r => r.Files.Any(f => TypedWords.Of(text).Fit(System.IO.Path.GetFileName(f))))]
             : await BackgroundWork.Run(() => (IReadOnlyList<HistoryRow>)[.. from.Where(r => r.Version is { } version && TextOf(version).Contains(text, StringComparison.OrdinalIgnoreCase))]);
         if (filter != filtering || closed)
         {

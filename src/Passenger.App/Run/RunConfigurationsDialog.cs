@@ -129,6 +129,16 @@ public sealed class RunConfigurationsDialog : IdeWindow
         CopyButton = ToolButtons.Of(IconKeys.Copy, LaunchWords.CopyConfiguration, () => Copy());
         RemoveButton = ToolButtons.Of(IconKeys.Minimize, LaunchWords.RemoveConfiguration, () => Remove());
         ReusedRows.Use(list, RowView);
+        ListKeys.Act(list, new ListActs
+        {
+            Remove = () =>
+            {
+                if (RemoveButton.IsEnabled)
+                {
+                    Remove();
+                }
+            },
+        });
         list.SelectionChanged += (_, _) =>
         {
             if (!showing)

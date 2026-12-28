@@ -24,6 +24,8 @@ public sealed class VariablesList : TreeList
         Classes.Add(StyleClasses.Tree);
         ItemsSource = tree.Rows;
         ReusedRows.Use(this, Row);
+        // A value's members go on without end.
+        Reach = TreeReach.OneLevel;
         TreeKeys.Attach<VariableNode>(this, node => IdeErrors.Observe(Toggle(node)), node =>
         {
             if (!node.IsQueryText || Editing)
@@ -35,6 +37,7 @@ public sealed class VariablesList : TreeList
         }, new ListActs
         {
             Copied = row => (row as VariableNode)?.Value,
+            CopyTitle = DebuggingWords.CopyValue,
             // A double click and Enter open what has members and set what has none; a query's SQL opens its text.
             Open = () =>
             {
@@ -57,9 +60,9 @@ public sealed class VariablesList : TreeList
             },
             Edit = () =>
             {
-                if (!Editing)
+                if (!Editing && !EditSelectedValue() && SelectedItem is VariableNode { NoSetting: { } why })
                 {
-                    EditSelectedValue();
+                    Refused?.Invoke(this, why);
                 }
             },
             Remove = () =>
@@ -86,6 +89,9 @@ public sealed class VariablesList : TreeList
 
     /// <summary>A query's SQL to open whole in a read-only editor tab (a double-click, Enter or its menu's Open in Editor).</summary>
     public event EventHandler<VariableNode>? TextOpened;
+
+    /// <summary>Set Value's key pressed on a value that can't be set: why, as its menu's item says.</summary>
+    public event EventHandler<Words>? Refused;
 
     /// <summary>The menu's item that opens a query's SQL in a tab.</summary>
     public static Words OpenInEditor => DebuggingWords.OpenInEditor;
@@ -217,7 +223,6 @@ public sealed class VariablesList : TreeList
         items.AddRange(
         [
             ListMenus.Edit(DebuggingWords.SetValue, () => EditSelectedValue(), node.NoSetting),
-            ListMenus.Item(DebuggingWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.Value))),
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.NameShown))),
             new Separator(),
             ListMenus.Item(DebuggingWords.AddToWatches, () => EvaluateRequested?.Invoke(this, (node.Expression!, true)), node.Role == VariableRole.Watch ? Refusals.WatchedAlready : node.NoExpression),

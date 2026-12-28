@@ -137,11 +137,10 @@ public sealed class HierarchyView : DockPanel
         {
             GoToRequested?.Invoke(this, row.Node);
             return true;
-        });
+        }, new ListActs { Copied = row => (row as HierarchyRow)?.Node.Item.Name, CopyTitle = SharedWords.CopyName });
         ListMenus.Attach(list, () => list.SelectedItem is not HierarchyRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node)),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Item.Name))),
             ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Path))),
         ]);
         placeholder = new EmptyState(ToolWindowWords.HierarchyShownHere);

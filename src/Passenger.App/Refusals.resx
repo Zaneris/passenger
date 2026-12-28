@@ -1169,6 +1169,10 @@ The databases its files name</value>
     <value>This acts on the code, and the keys are elsewhere</value>
     <comment>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</comment>
   </data>
+  <data name="OneRowAlone" xml:space="preserve">
+    <value>Choose one row: this takes one at a time</value>
+    <comment>What shows one file (Show Diff, Go to Source, Merge) asked for with several rows of a list chosen, such as the Commit window's.</comment>
+  </data>
   <data name="NoRowChosen" xml:space="preserve">
     <value>Choose a row first</value>
     <comment>Delete Rows with no row chosen in a table that may change.</comment>

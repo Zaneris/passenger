@@ -240,6 +240,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         variables.Pinned = node => model.Pinned(node);
         variables.DataBreakpointRequested += (_, node) => model.ToggleDataBreakpoint(node);
         variables.TextOpened += (_, node) => model.OpenText(node);
+        variables.Refused += (_, why) => model.Refuse(why);
         Memory = new DebugMemoryView(model);
         variables.MemoryRequested += (_, request) =>
         {
@@ -660,9 +661,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// many led to the stop and how many the filter shows, the moment shown chosen in it.</summary>
     private void ShowTimeline()
     {
-        string[] words = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        TypedWords words = TypedWords.Of(MomentsFilter);
         TimelineResponse? read = model.TimelineRead;
-        if (words.Length > 0 && read is not null && (read.First > 0 || read.Moments.Count < read.Total))
+        if (!words.IsEmpty && read is not null && (read.First > 0 || read.Moments.Count < read.Total))
         {
             // The filter weighs every moment the run keeps.
             model.Want(new TimelineArguments());
@@ -679,9 +680,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         {
             row.Fits = row.Place switch
             {
-                TimelinePlace.Moment => row.Below.Any(below => below.Fits) || words.All(word => Fits(row.Moment!, word)),
+                TimelinePlace.Moment => row.Below.Any(below => below.Fits) || Fits(row.Moment!, words),
                 TimelinePlace.Live => true,
-                _ => words.Length == 0,
+                _ => words.IsEmpty,
             };
             fitting += row.Fits && row.Moment is not null ? 1 : 0;
         }
@@ -703,7 +704,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// the run recorded, and how many the filter leaves, its whole words in its tip.</summary>
     private void ShowTimelineSaid()
     {
-        bool filtered = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length > 0;
+        bool filtered = !TypedWords.Of(MomentsFilter).IsEmpty;
         TimelineResponse? read = model.TimelineRead;
         Words? said = model.TimelineShows == TimelineShows.Calls
             ? model.CallsRead is { Method: { } method } calls
@@ -883,10 +884,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         }
     }
 
-    /// <summary>Whether a moment's words or place hold a word of the filter's.</summary>
-    private bool Fits(DapMoment moment, string word) =>
-        WordsMatch.Finds(moment.Said.Said.Shown, word)
-        || model.PlaceOrName(Standing(moment)).Shown.Contains(word, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether a moment's words or place hold each word of the filter's.</summary>
+    private bool Fits(DapMoment moment, TypedWords words) => words.IsEmpty || words.Fit(moment.Said.Said.Shown, model.PlaceOrName(Standing(moment)).Shown);
 
     /// <summary>Where a moment read stands to be told (<see cref="MomentSteps.Standing"/>): a loop's turn at the line calling it.</summary>
     private DapStackFrame Standing(DapMoment moment) =>

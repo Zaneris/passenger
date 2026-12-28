@@ -1146,7 +1146,7 @@ public sealed class TestTree
     }
 
     /// <summary>The rows the outcomes and search chosen let through: each test of the session shown with one of the
-    /// outcomes whose name, or the name of a row above it, has the text, and every row above such a test; null while every
+    /// outcomes whose name and those of the rows above it hold each word, and every row above such a test; null while every
     /// row is.</summary>
     private HashSet<TestNode>? Passing()
     {
@@ -1158,23 +1158,23 @@ public sealed class TestTree
         TestSession? session = this.shown;
         foreach (TestNode root in Roots)
         {
-            Walk(root, named: false);
+            Walk(root, TypedWords.Of(Search));
         }
         return passing;
 
-        bool Walk(TestNode node, bool named)
+        bool Walk(TestNode node, TypedWords wanted)
         {
-            named |= node.Name.Contains(Search, StringComparison.OrdinalIgnoreCase);
+            TypedWords left = wanted.Under(node.Name);
             bool shown = false;
             if (node.IsLeaf)
             {
-                shown = named && (outcomes.Count == 0 || outcomes.Contains(node.State)) && (session is null || session.Holds(node));
+                shown = left.IsEmpty && (outcomes.Count == 0 || outcomes.Contains(node.State)) && (session is null || session.Holds(node));
             }
             else
             {
                 foreach (TestNode child in node.Children)
                 {
-                    shown |= Walk(child, named);
+                    shown |= Walk(child, left);
                 }
             }
             if (shown)

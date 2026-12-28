@@ -13,6 +13,9 @@ public interface ITreeRow
     bool Expands { get; }
 
     bool IsExpanded { get; }
+
+    /// <summary>Whether the rows under it are read, for a tree that reads them only as the person asks (<see cref="TreeReach.WhatIsRead"/>).</summary>
+    bool IsRead => true;
 }
 
 /// <summary>A tree's rows as a list draws them, the rows of every open row after it, one deeper. Opening or closing a row

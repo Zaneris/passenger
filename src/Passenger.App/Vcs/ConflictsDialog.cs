@@ -179,7 +179,7 @@ public sealed class ConflictsDialog : IdeWindow
         HashSet<string> chosen = [.. Chosen.Select(r => r.Conflict.Path)];
         filling = true;
         rows.Clear();
-        foreach (GitConflict conflict in vcs.Conflicts.OrderBy(c => c.Path, StringComparer.Ordinal))
+        foreach (GitConflict conflict in vcs.Conflicts.OrderBy(c => c.Path, NameOrder.Instance))
         {
             string folder = vcs.Repository is { } repository ? ChangedFileRow.Folder(repository.Relative(conflict.Path)) : string.Empty;
             rows.Add(new ConflictRow(conflict, folder, Change(sides.YoursHas(conflict)), Change(sides.TheirsHas(conflict))));

@@ -242,7 +242,7 @@ public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
 
     /// <summary>A group's items the filter keeps, those its words name nearest first.</summary>
     private List<ToolboxRow> Matching(ToolboxRow group) => Filter.Trim() is not { Length: > 0 } typed ? [.. group.Below]
-        : [.. group.Below.Where(r => r.Entry!.Name.Contains(typed, StringComparison.OrdinalIgnoreCase)).OrderBy(r => ListFilter.Rank(r.Entry!.Name, typed))];
+        : [.. group.Below.Where(r => TypedWords.Of(typed).Fit(r.Entry!.Name)).OrderBy(r => ListFilter.Rank(r.Entry!.Name, typed))];
 
     /// <summary>The rows listed again, the one chosen (or another design's row of its item) chosen still, with the keys
     /// where the list had them.</summary>

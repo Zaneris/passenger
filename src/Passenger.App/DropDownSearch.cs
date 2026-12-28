@@ -46,8 +46,7 @@ public static class DropDownSearch
 
     /// <summary>Whether a drop-down's search for <paramref name="typed"/> keeps an item.</summary>
     public static bool Finds(object? item, string typed) =>
-        (item is ContentControl { Content: var content } ? content : item)?.ToString() is { } shown && WordsMatch.Finds(shown, typed)
-        || item is ContentControl named && AutomationProperties.GetName(named) is { } heard && WordsMatch.Finds(heard, typed);
+        TypedWords.Of(typed).Fit((item is ContentControl { Content: var content } ? content : item)?.ToString(), item is ContentControl named ? AutomationProperties.GetName(named) : null);
 
     /// <summary>The words over the list where its search is said, put at the top of the list's popup as its template is
     /// applied, and the list's items hearing the search as they are made.</summary>

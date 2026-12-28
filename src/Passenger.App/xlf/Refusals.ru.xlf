@@ -1457,6 +1457,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Это действие относится к коду, а фокус — в другом месте</target>
         <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
       </trans-unit>
+      <trans-unit id="OneRowAlone">
+        <source>Choose one row: this takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выберите одну строку: за раз берётся только одна</target>
+        <note>What shows one file (Show Diff, Go to Source, Merge) asked for with several rows of a list chosen, such as the Commit window's.</note>
+      </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
         <target state="translated" state-qualifier="leveraged-mt">Сначала выберите строку</target>

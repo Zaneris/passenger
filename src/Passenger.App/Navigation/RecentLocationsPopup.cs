@@ -24,11 +24,7 @@ public sealed record RecentLocation(HistoryPlace Place, string Name, string? Mem
 
     /// <summary>Whether a query typed into the popup finds it: in its file's name or what tells it apart, what it is in, or its code.</summary>
     public bool Matches(string query) =>
-        query.Length == 0
-        || Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-        || Told?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
-        || Member?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
-        || Lines.Contains(query, StringComparison.OrdinalIgnoreCase);
+        Passenger.Core.TypedWords.Of(query).Fit(Name, Told, Member, Lines);
 }
 
 /// <summary>Recent Locations: the places left and edited, the latest first, each with its file (told apart from another of

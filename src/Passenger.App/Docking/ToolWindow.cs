@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Passenger.Core;
 
@@ -248,11 +249,25 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// the action's title for its tip (the Explorer's Select Opened File).</summary>
     public (string Action, string Icon, Words Title)? HeaderAction { get; init; }
 
-    /// <summary>Opens every row of its tree, for Expand All, its button in the header.</summary>
+    /// <summary>Opens every row of its tree, for Expand All, its button in the header; none declared for a window whose trees
+    /// open whole by themselves (<see cref="TreeIn"/>).</summary>
     public Action? ExpandAll { get; init; }
 
     /// <summary>Closes every row of its tree but the top ones, for Collapse All, its button in the header.</summary>
     public Action? CollapseAll { get; init; }
+
+    /// <summary>Whether Expand All and Collapse All are its Options' and its header's: it declares them, or a tree is in its view.</summary>
+    public bool HasTree => CollapseAll is not null || content is not null && Trees().Any();
+
+    /// <summary>The tree Expand All and Collapse All open and close whole where it declares neither: the one the keys are in, else the
+    /// first shown with rows to open; null with none.</summary>
+    public TreeList? TreeIn(Visual? keys)
+    {
+        TreeList[] shown = content is null ? [] : [.. Trees().Where(tree => tree.IsEffectivelyVisible && tree.Opens)];
+        return shown.FirstOrDefault(tree => keys is not null && (tree == keys || tree.IsVisualAncestorOf(keys))) ?? shown.FirstOrDefault();
+    }
+
+    private IEnumerable<TreeList> Trees() => Content.GetVisualDescendants().Concat<object>(Content.GetLogicalDescendants()).OfType<TreeList>().Distinct();
 
     /// <summary>Whether a tree shows in it now, for a window that shows one on some of its pages alone (the profiler's):
     /// Expand All and Collapse All grey while none does, its header's buttons saying why (<see cref="FollowTree"/>). Null

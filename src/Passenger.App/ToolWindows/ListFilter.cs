@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace Passenger.App.ToolWindows;
 
@@ -24,12 +25,12 @@ public static class ListFilter
         Over(filter, [list], () => list, first, landing);
 
     /// <summary>As <see cref="Over(TextBox, ListBox, Func{object?}?, Action{Action}?)"/>, for a filter over whichever of
-    /// <paramref name="lists"/> <paramref name="shown"/> says it narrows now.</summary>
-    public static void Over(TextBox filter, IReadOnlyList<ListBox> lists, Func<ListBox> shown, Func<object?>? first = null, Action<Action>? landing = null)
+    /// <paramref name="lists"/> <paramref name="shown"/> says it narrows now, while <paramref name="narrows"/> says it does any.</summary>
+    public static void Over(TextBox filter, IReadOnlyList<ListBox> lists, Func<ListBox> shown, Func<object?>? first = null, Action<Action>? landing = null, Func<bool>? narrows = null)
     {
         filter.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
-            if (e.KeyModifiers != KeyModifiers.None)
+            if (e.KeyModifiers != KeyModifiers.None || narrows?.Invoke() == false)
             {
                 return;
             }
@@ -79,12 +80,13 @@ public static class ListFilter
 
     /// <summary>As <see cref="Over(TextBox, Tables.CellGrid)"/>, for a filter over whichever of <paramref name="grids"/>
     /// <paramref name="shown"/> says it narrows now; <paramref name="landing"/>, where its rows follow the filter later than
-    /// its text, runs what comes next once they have (at once where they already have).</summary>
-    public static void Over(TextBox filter, IReadOnlyList<Tables.CellGrid> grids, Func<Tables.CellGrid> shown, Action<Action>? landing = null)
+    /// its text, runs what comes next once they have (at once where they already have); while <paramref name="narrows"/> says it
+    /// narrows any.</summary>
+    public static void Over(TextBox filter, IReadOnlyList<Tables.CellGrid> grids, Func<Tables.CellGrid> shown, Action<Action>? landing = null, Func<bool>? narrows = null)
     {
         filter.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
-            if (e.KeyModifiers != KeyModifiers.None)
+            if (e.KeyModifiers != KeyModifiers.None || narrows?.Invoke() == false)
             {
                 return;
             }
@@ -117,6 +119,27 @@ public static class ListFilter
             grid.AddHandler(InputElement.TextInputEvent, (_, e) => GoesOnIn(filter, e), RoutingStrategies.Tunnel);
         }
     }
+
+    /// <summary>Gives a pane's own field its keys, one that stands in no window's bar (a query console's), over the grid or the list it
+    /// narrows: <paramref name="grid"/> while <paramref name="narrowsGrid"/> says so, its rows following as <paramref name="landing"/>
+    /// says, else <paramref name="list"/> while <paramref name="narrowsList"/> does.</summary>
+    public static void Into(TextBox filter, Tables.CellGrid grid, Func<bool> narrowsGrid, Action<Action> landing, ListBox list, Func<bool> narrowsList)
+    {
+        Over(filter, [grid], () => grid, landing, narrowsGrid);
+        Over(filter, [list], () => list, narrows: narrowsList);
+    }
+
+    /// <summary>Gives a pane's own field its keys over rows of controls, no list's (a package's projects): Down gives the first of
+    /// <paramref name="rows"/> that takes the keys them.</summary>
+    public static void Into(TextBox filter, Func<IEnumerable<Control>> rows) => filter.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+    {
+        if (e is { Key: Key.Down, KeyModifiers: KeyModifiers.None }
+            && rows().SelectMany(row => row.GetSelfAndVisualDescendants()).OfType<Control>().FirstOrDefault(c => c is { Focusable: true, IsEffectivelyVisible: true, IsEffectivelyEnabled: true }) is { } first)
+        {
+            first.Focus(NavigationMethod.Directional);
+            e.Handled = true;
+        }
+    }, RoutingStrategies.Tunnel);
 
     /// <summary>Escape's emptied filter, the keys handed to its rows (<paramref name="hold"/>) once they have followed it,
     /// which they hear a moment after: on their chosen row, else their first.</summary>

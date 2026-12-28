@@ -231,6 +231,7 @@ public sealed partial class DebugController : IDisposable
         view.Pinned = node => PinPlace() is { } place && node.Expression is { } expression && Breakpoints.Pins.At(place.Path, place.Line, expression) is not null;
         view.ReadAgainRequested += readAgain;
         view.TextOpened += textOpened;
+        view.Refused += OnRefused;
         Breakpoints.DataChanged += (_, _) => TellRefusedData();
         view.WatchRemoved += unwatched;
         view.SessionChosen += tabChosen;
@@ -269,6 +270,7 @@ public sealed partial class DebugController : IDisposable
             view.MarkRequested -= marked;
             view.ReadAgainRequested -= readAgain;
             view.TextOpened -= textOpened;
+            view.Refused -= OnRefused;
             view.WatchRemoved -= unwatched;
         };
         view.ShowMuted(Breakpoints.Muted);
@@ -385,6 +387,8 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>An EF Core query's SQL read in Variables or the hover card, to open whole in a read-only editor tab.</summary>
     public event EventHandler<string>? TextOpened;
+
+    private void OnRefused(object? sender, Words why) => Message?.Invoke(this, why);
 
     /// <summary>Quick Evaluate Expression's value, read for the editor's card at an offset of the file shown.</summary>
     public event EventHandler<(int Offset, CSharp.DebuggerHover Value)>? QuickValueRead;
@@ -3423,6 +3427,7 @@ public sealed partial class DebugController : IDisposable
         list.SetValueRequested += (_, request) => IdeErrors.Observe(SetHoveredAsync(request.Node, request.Value));
         list.RunWithThreadsRequested += (_, node) => IdeErrors.Observe(RunWithThreadsAsync(node, tree, at));
         list.TextOpened += (_, node) => TextOpened?.Invoke(this, node.Value);
+        list.Refused += OnRefused;
         PinsTo(list, pinTo);
         list.MarkRequested += (_, node) => IdeErrors.Observe(MarkAsync(node, at));
         list.MarksWhyNot = () => session.MarksWhyNot;

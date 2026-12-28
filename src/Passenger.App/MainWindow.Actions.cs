@@ -173,6 +173,11 @@ public partial class MainWindow
     /// in the open folder, in the words its own action greys with (<see cref="Docking.ToolWindow.Unserved"/>).</summary>
     private Words? Unserved([IdentifierOf(typeof(ToolWindowIds))] string window) => Dock[window].Unserved;
 
+    /// <summary>What Expand All or Collapse All does in the tool window with the keys: its own where it declares either, else its
+    /// tree's (<see cref="Docking.ToolWindow.TreeIn"/>); null where it has neither.</summary>
+    private static Action? TreeAct(ActionContext context, Func<Docking.ToolWindow, Action?> own, Func<TreeList, Action> tree) => context.ToolWindow is not { } window ? null
+        : window.CollapseAll is not null ? own(window) : window.TreeIn(context.Focused as Visual) is { } shown ? tree(shown) : null;
+
     /// <summary>Why Expand All or Collapse All cannot run: no tool window with rows to open or close has the keys.</summary>
     private static Words? NoTree(ActionContext context, Action? does, string verb) =>
         does is not null && context.ToolWindow?.TreeShown?.Invoke() != false ? null
@@ -439,8 +444,8 @@ public partial class MainWindow
             FromTerminal = true,
             WhyNot = _ => !Dock.ClosesOffStripe ? Refusals.ClosedKeepIcons : Dock.Active is not { IsShown: true } ? Refusals.NoToolWindowOpen : null,
         });
-        actions.Add(new IdeAction(A.ExpandAll, ActionTitles.ExpandAll, ActionGroups.ToolWindows, c => c.ToolWindow!.ExpandAll!()) { WhyNot = c => NoTree(c, c.ToolWindow?.ExpandAll, "open") });
-        actions.Add(new IdeAction(A.CollapseAll, ActionTitles.CollapseAll, ActionGroups.ToolWindows, c => c.ToolWindow!.CollapseAll!()) { WhyNot = c => NoTree(c, c.ToolWindow?.CollapseAll, "close") });
+        actions.Add(new IdeAction(A.ExpandAll, ActionTitles.ExpandAll, ActionGroups.ToolWindows, c => TreeAct(c, w => w.ExpandAll, tree => tree.ExpandAll)!()) { WhyNot = c => NoTree(c, TreeAct(c, w => w.ExpandAll, tree => tree.ExpandAll), "open") });
+        actions.Add(new IdeAction(A.CollapseAll, ActionTitles.CollapseAll, ActionGroups.ToolWindows, c => TreeAct(c, w => w.CollapseAll, tree => tree.CollapseAll)!()) { WhyNot = c => NoTree(c, TreeAct(c, w => w.CollapseAll, tree => tree.CollapseAll), "close") });
         // Pressed in a tool window by the editor's Escape (KeysIn), where nothing of the window's own takes that key.
         actions.Add(new IdeAction(A.FocusEditor, ActionTitles.FocusEditor, ActionGroups.Ide, _ => FocusEditor())
         {

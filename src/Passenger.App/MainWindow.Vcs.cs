@@ -139,9 +139,9 @@ public partial class MainWindow
         view.DiffRequested += (_, path) => ObserveGit(ShowChosenDiffAsync(path));
         view.ChoiceMoved += (_, path) => FollowCommitChoice(path);
         view.RollbackRequested += (_, changes) => IdeErrors.Observe(RollbackAsync(changes));
-        view.RollbackRefused += (_, why) => status.Text = why;
-        view.DeleteRequested += (_, path) => IdeErrors.Observe(DeleteAsync(path));
-        view.IgnoreRequested += (_, path) => IdeErrors.Observe(IgnoreAsync(path));
+        view.Refused += (_, why) => Refuse(why);
+        view.DeleteRequested += (_, paths) => IdeErrors.Observe(DeleteAsync(paths));
+        view.IgnoreRequested += (_, paths) => IdeErrors.Observe(IgnoreAsync(paths));
         view.ResolveRequested += (_, _) => ShowConflicts();
         view.MergeRequested += (_, path) => IdeErrors.Observe(MergeAsync(path));
         view.ReopenRequested += (_, path) => IdeErrors.Observe(ReopenConflictAsync(path));
@@ -362,8 +362,8 @@ public partial class MainWindow
         /// <see cref="BranchesListed"/>, with More Branches… searching the rest in the Git window.</summary>
         public List<Control> Found(string typed)
         {
-            List<BranchInfo> locals = [.. local.Where(b => b.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))];
-            List<BranchInfo> remote = [.. all.Where(b => b.Kind == RefKind.Remote && b.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))];
+            List<BranchInfo> locals = [.. local.Where(b => TypedWords.Of(typed).Fit(b.Name))];
+            List<BranchInfo> remote = [.. all.Where(b => b.Kind == RefKind.Remote && TypedWords.Of(typed).Fit(b.Name))];
             List<Control> items = [ToolWindows.ListMenus.Notice(DropDownSearch.Said(typed, locals.Count + remote.Count))];
             foreach ((Words heading, List<BranchInfo> found) in (ReadOnlySpan<(Words, List<BranchInfo>)>)[(VcsWords.LocalHeading, locals), (VcsWords.RemoteHeading, remote)])
             {
@@ -1876,35 +1876,47 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Add to .gitignore: a line of the repository's top .gitignore matching that file alone (<see
+    /// <summary>Add to .gitignore: a line for each file in its repository's top .gitignore matching that file alone (<see
     /// cref="Git.IgnoreLine"/>), which keeps its encoding, byte order mark and line breaks and is written as a save writes
     /// (through a temporary file, to Local History), one made as its .editorconfig asks; open with unsaved edits, it is saved
     /// first, and shows the line after; one command Undo takes back, said once the write has landed.</summary>
-    private async Task IgnoreAsync(string path)
+    private async Task IgnoreAsync(IReadOnlyList<string> paths)
     {
-        if (session.VcsFor(path).Repository is not { } repository)
+        foreach (IGrouping<VcsController, string> held in paths.GroupBy(session.VcsFor).ToList())
         {
-            return;
+            if (held.Key.Repository is { } repository)
+            {
+                await IgnoreInAsync(held.Key, repository, [.. held]);
+            }
         }
+    }
+
+    private async Task IgnoreInAsync(VcsController vcs, Git repository, IReadOnlyList<string> paths)
+    {
         string ignore = Path.Combine(repository.Root, ".gitignore");
-        string name = repository.Relative(path).TrimEnd('/');
-        if (repository.IgnoreLine(path, Directory.Exists(path)) is not { } line)
+        List<string> lines = [];
+        foreach (string path in paths)
         {
-            status.Text = VcsWords.GitIgnoreUnchangedBreak(name);
-            return;
+            if (repository.IgnoreLine(path, Directory.Exists(path)) is not { } own)
+            {
+                status.Text = VcsWords.GitIgnoreUnchangedBreak(repository.Relative(path).TrimEnd('/'));
+                return;
+            }
+            lines.Add(own);
         }
+        Words name = FewNames.Of([.. paths.Select(path => repository.Relative(path).TrimEnd('/'))]);
         if (await ChangeFileAsync(VcsWords.AddToGitIgnore(name), [ignore], () =>
         {
             if (!File.Exists(ignore))
             {
-                FileText.SaveNew(ignore, line + "\n");
+                FileText.SaveNew(ignore, string.Join('\n', lines) + "\n");
                 return null;
             }
             if (FileText.Load(ignore) is not { } file)
             {
                 return VcsWords.GitIgnoreNotText;
             }
-            FileText.SaveOver(ignore, file, file.Text + (file.Text.Length > 0 && !file.Text.EndsWith('\n') ? file.Break : string.Empty) + line + file.Break);
+            FileText.SaveOver(ignore, file, file.Text + (file.Text.Length > 0 && !file.Text.EndsWith('\n') ? file.Break : string.Empty) + string.Join(file.Break, lines) + file.Break);
             return null;
         }) is { } refused)
         {
@@ -1912,6 +1924,6 @@ public partial class MainWindow
             return;
         }
         status.Text = VcsWords.AddedToGitIgnore(name);
-        IdeErrors.Observe(session.VcsFor(path).RefreshAsync());
+        IdeErrors.Observe(vcs.RefreshAsync());
     }
 }

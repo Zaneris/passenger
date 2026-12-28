@@ -45,6 +45,8 @@ public sealed class RowKeysTests : IDisposable
         try
         {
             Ui.ServeEveryWindow(window);
+            // Delete on a changed file asks first, which is its list's test.
+            window.Confirm = (_, _, _) => Task.FromResult(false);
             window.EditorArea.CodeEditor.Focus();
             window.KeyTextInput("typed ");
             string text = window.EditorArea.Active!.Text.Snapshot.ToString();
@@ -66,6 +68,7 @@ public sealed class RowKeysTests : IDisposable
                     if (ListKeys.Hold(list, chooseFirst: true))
                     {
                         lists++;
+                        Offers(tool, list);
                         AskAll(tool, $"on the first row of {list.Name ?? list.GetType().Name}");
                     }
                 }
@@ -79,6 +82,18 @@ public sealed class RowKeysTests : IDisposable
             Assert.Null(window.FocusManager.GetFocusedElement());
             Assert.True(window.RunFromMenu(EditorActions.Duplicate), $"Duplicate with the keys nowhere was refused: {window.Status}");
             Assert.NotEqual(text, window.EditorArea.Active!.Text.Snapshot.ToString());
+
+            // Copy ends each row's menu with its keys, whether its list's owner gave it a menu or not; the Explorer's copies files.
+            void Offers(ToolWindow tool, ListBox list)
+            {
+                Keystroke copy = AppActions.Keymap().ShortcutsFor(EditorActions.Copy)[0].First;
+                bool offered = tool.Id == ToolWindowIds.Explorer || list.ContextMenu?.Items.OfType<MenuItem>().LastOrDefault() is { IsEnabled: true, InputGesture: { } keys }
+                    && new Keystroke(keys.Key, keys.KeyModifiers) == copy && !string.IsNullOrWhiteSpace(ListKeys.Copied(list));
+                if (!offered)
+                {
+                    through.Add($"{list.Name ?? list.GetType().Name} in {tool.Title}, whose row's menu does not end in Copy or copies \"{ListKeys.Copied(list)}\"");
+                }
+            }
 
             // Every list and tree a window holds, with rows or none now: a change its rows don't take is refused naming the window.
             int Refuses(ToolWindow tool)

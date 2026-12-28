@@ -273,11 +273,10 @@ public sealed class FindView : DockPanel
             }
             GoToRequested?.Invoke(this, usage);
             return true;
-        }, new ListActs { Copied = row => (row as FindRow)?.Usage?.LineText.Trim() });
+        }, new ListActs { Copied = row => (row as FindRow)?.Usage?.LineText.Trim(), CopyTitle = ToolWindowWords.CopyLine });
         ListMenus.Attach(list, () => Selected is not { Usage: { } chosen } ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen)),
-            ListMenus.Item(ToolWindowWords.CopyLine, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.LineText.Trim()))),
             ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
         ]);
         preview = new CodeEditor { FontSize = TypeRamp.Code, IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, LineCommentPrefix = null, Document = new TextDocument() };

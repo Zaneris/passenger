@@ -102,10 +102,8 @@ public sealed class GodotResourcePicker : Border
 
     private void Show()
     {
-        string typed = filter.Text?.Trim() ?? string.Empty;
-        list.ItemsSource = typed.Length == 0 ? all
-            : all.Where(key => key.Contains(typed, StringComparison.OrdinalIgnoreCase) || describe(key) is var (name, where)
-                && (WordsMatch.Finds(name.Shown, typed) || where.Contains(typed, StringComparison.OrdinalIgnoreCase))).ToList();
+        TypedWords typed = TypedWords.Of(filter.Text);
+        list.ItemsSource = typed.IsEmpty ? all : all.Where(key => describe(key) is var (name, where) && typed.Fit(key, name.Shown, where)).ToList();
         empty.Say(all.Count == 0 ? emptyWords.None : emptyWords.NoneMatches);
         empty.IsVisible = Listed.Count == 0;
         // The list takes no room of the empty state's while it lists nothing.

@@ -137,7 +137,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
                 Ui.Settle();
                 rows.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
                 Ui.Settle();
-                return [.. Items().TakeWhile(i => MenuChoice.NameOf(i) != ActionTitles.NewBranch.Shown).Select(i => MenuChoice.NameOf(i)).SkipWhile(h => h != ToolWindowWords.CopyRevisionNumber.Shown).Skip(1)];
+                return [.. Items().TakeWhile(i => MenuChoice.NameOf(i) != ActionTitles.NewBranch.Shown).Select(i => MenuChoice.NameOf(i)).Where(h => h != ActionTitles.GitLogOtherEnd.Shown)];
             }
 
             IEnumerable<MenuItem> Items() => rows.ContextMenu!.Items.OfType<MenuItem>();

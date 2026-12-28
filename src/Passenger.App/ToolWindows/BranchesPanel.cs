@@ -138,7 +138,7 @@ public sealed class BranchesPanel : DockPanel
             }
             Activate(node);
             return true;
-        }, new ListActs { Copied = row => (row as BranchNode)?.Branch?.Name, Keys = Take, Remove = () => Request(DeleteRequested, WhyNotDelete) });
+        }, new ListActs { Copied = row => (row as BranchNode)?.Branch?.Name, CopyTitle = SharedWords.CopyName, Keys = Take, Remove = () => Request(DeleteRequested, WhyNotDelete) });
         // A listing again passes through no choice, which would grey every button for that moment and let go of one pressed.
         list.SelectionChanged += (_, _) =>
         {
@@ -629,8 +629,8 @@ public sealed class BranchesPanel : DockPanel
     private void Show()
     {
         string? chosen = Selected?.Key;
-        string text = SearchText.Trim();
-        bool Keep(BranchInfo b) => text.Length == 0 || b.Name.Contains(text, StringComparison.OrdinalIgnoreCase);
+        TypedWords text = TypedWords.Of(SearchText);
+        bool Keep(BranchInfo b) => text.Fit(b.Name);
         if (vcs.Repository is null)
         {
             roots = [];
@@ -650,7 +650,7 @@ public sealed class BranchesPanel : DockPanel
             remote.Children.Add(node);
         }
         // A remote not fetched yet, or with no branches, is listed too, so its menu is there to fetch or change it.
-        foreach (string bare in Remotes.Where(r => text.Length == 0 && remote.Children.All(c => c.Title != r)))
+        foreach (string bare in Remotes.Where(r => text.IsEmpty && remote.Children.All(c => c.Title != r)))
         {
             remote.Children.Add(Group(BranchNodeKind.Remote, bare, $"remote/{bare}", 1, true));
         }
@@ -659,11 +659,11 @@ public sealed class BranchesPanel : DockPanel
         Fill(tags, [.. Branches.Where(b => b.Kind == RefKind.Tag && Keep(b)).Select(b => (b, b.Name))], 1);
         BranchNode worktrees = Group(BranchNodeKind.Group, "Worktrees", "worktrees", 0, Worktrees.Count > 1, ToolWindowWords.WorktreesGroup);
         worktrees.Children.AddRange(Worktrees
-            .Where(w => text.Length == 0 || w.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || w.BranchName?.Contains(text, StringComparison.OrdinalIgnoreCase) == true)
+            .Where(w => text.Fit(w.Name, w.BranchName))
             .Select(w => new BranchNode(BranchNodeKind.Worktree, w.Name, $"worktree/{w.Folder}", 1, worktree: w, said: Named(w, Worktrees)) { Removal = vcs.RemovalOf(w) }));
         foreach (BranchNode group in (BranchNode[])[local, remote, tags, worktrees])
         {
-            if (group.Children.Count > 0 || (text.Length == 0 && (group == local || group == remote || group == worktrees)))
+            if (group.Children.Count > 0 || (text.IsEmpty && (group == local || group == remote || group == worktrees)))
             {
                 made.Add(group);
             }
@@ -672,7 +672,7 @@ public sealed class BranchesPanel : DockPanel
         List<BranchNode> shown = [];
         foreach (BranchNode root in roots)
         {
-            Flatten(root, shown, text.Length > 0);
+            Flatten(root, shown, !text.IsEmpty);
         }
         listing = true;
         try

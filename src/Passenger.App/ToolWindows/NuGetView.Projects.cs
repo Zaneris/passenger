@@ -31,6 +31,26 @@ public enum ProjectsShown
     WithUpdate,
 }
 
+/// <summary>What a folder keeps of its NuGet window: the feed searched, whether prereleases are offered, and the order and
+/// filter of a package's projects.</summary>
+public sealed record KeptNuGetView
+{
+    public string Feed { get; init; } = FeedSet.All;
+
+    public bool Prereleases { get; init; }
+
+    public ProjectOrder Order { get; init; }
+
+    public ProjectsShown Shown { get; init; }
+
+    public KeptNuGetView Clamped() => this with
+    {
+        Feed = Feed is { Length: > 0 } ? Feed : FeedSet.All,
+        Order = Enum.IsDefined(Order) ? Order : default,
+        Shown = Enum.IsDefined(Shown) ? Shown : default,
+    };
+}
+
 /// <summary>The chosen package's projects: a line per project to Install, Update or Remove it, narrowed by their names
 /// typed in the pane's filter and by its Sort and Filter, each kept as the person moves between packages.</summary>
 public sealed partial class NuGetView
@@ -78,6 +98,7 @@ public sealed partial class NuGetView
         TextBox typed = SearchBox.Of(ToolWindowWords.FilterProjects);
         typed.Margin = new Thickness(Gaps.Wide, 0, Gaps.Tight, 0);
         TypedText.Hear(typed, ShowProjectsAgain);
+        ListFilter.Into(typed, () => ProjectLines);
         FilterMenu menu = new(ToolWindowWords.SortFilterProjects, ProjectFilterItems);
         menu.Inside(typed);
         projectCount.Classes.Add(StyleClasses.Muted);
@@ -91,6 +112,33 @@ public sealed partial class NuGetView
     private void NarrowProjects(Action change)
     {
         change();
+        ShowProjectsAgain();
+        KeptChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The feed the folder keeps chosen, chosen once the sources that name it are read.</summary>
+    private string? feedKept;
+
+    /// <summary>The feed, prereleases, order and filter as they stand, for the folder to keep.</summary>
+    public KeptNuGetView Kept => new() { Feed = feedKept ?? ChosenFeed, Prereleases = Previews, Order = projectOrder, Shown = projectsShown };
+
+    /// <summary>One of <see cref="Kept"/> chosen by the person.</summary>
+    public event EventHandler? KeptChanged;
+
+    /// <summary>Takes what a folder keeps of them, as it opens.</summary>
+    public void Take(KeptNuGetView kept)
+    {
+        choosing = true;
+        try
+        {
+            feedKept = FeedChoiceOf(kept.Feed) is { } offered && (chooser.SelectedItem = offered) is not null ? null : kept.Feed;
+            prerelease.IsChecked = kept.Prereleases;
+        }
+        finally
+        {
+            choosing = false;
+        }
+        (projectOrder, projectsShown) = (kept.Order, kept.Shown);
         ShowProjectsAgain();
     }
 
@@ -135,9 +183,9 @@ public sealed partial class NuGetView
         (ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)[] each = [.. model.Projects.Where(p => p.Exists && (!showsUpdates || Updatable(row, p.Path)))
             .Select(p => (p, row.Installed.GetValueOrDefault(p.Path) ?? [], row.Transitive.GetValueOrDefault(p.Path) ?? []))];
         all = each.Length;
-        string typed = ProjectQuery.Trim();
+        TypedWords typed = TypedWords.Of(ProjectQuery);
         IEnumerable<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> shown = each
-            .Where(p => typed.Length == 0 || p.Project.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))
+            .Where(p => typed.Fit(p.Project.Name))
             .Where(p => Shows switch
             {
                 ProjectsShown.Installed => p.At.Count > 0,

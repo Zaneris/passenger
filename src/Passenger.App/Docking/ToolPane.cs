@@ -476,11 +476,29 @@ internal sealed class ToolPane : DockPanel
             ShrinkingRow.SetGoesWhole(own, true);
             buttons.Children.Insert(0, own);
         }
-        expandAll.IsVisible = window?.ExpandAll is not null;
-        collapseAll.IsVisible = window?.CollapseAll is not null;
+        ShowTreeButtons();
         GreyTreeButtons();
         IsVisible = window is not null;
         FollowEdge();
+    }
+
+    /// <summary>The width from which a header has the buttons of a tree its window doesn't declare them for: beside the tabs of the
+    /// Commit window as wide as it comes they would send Hide and Stashes away.</summary>
+    private const double TreeButtonsFrom = 400;
+
+    /// <summary>Expand All and Collapse All in the header where the window declares them, or shows a tree and is as wide as they
+    /// take; its Options hold them at any width (<see cref="DockHost.OptionsOf"/>).</summary>
+    private void ShowTreeButtons()
+    {
+        bool room = Window is { CollapseAll: null, HasTree: true } && Bounds.Width >= TreeButtonsFrom;
+        expandAll.IsVisible = room || Window?.ExpandAll is not null;
+        collapseAll.IsVisible = room || Window?.CollapseAll is not null;
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        ShowTreeButtons();
     }
 
     /// <summary>Expand All and Collapse All greyed while the window shows no tree (a page of none), their tips saying why, as
@@ -585,9 +603,9 @@ internal sealed class ToolPane : DockPanel
     /// <summary>A header button's action, run on the window the pane shows.</summary>
     private void Ask(string action)
     {
-        if (Window is { } window && host.Actions is { } actions)
+        if (Window is { } window)
         {
-            host.Request?.Invoke(action, actions.Context().In(window));
+            host.Ask(window, action);
         }
     }
 

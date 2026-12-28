@@ -38,12 +38,13 @@ public partial class MainWindow
             Tools = () => codeQuality?.Tabs,
             TabNames = CodeQualityView.TabNames,
             Chosen = () => codeQuality?.Open == CodeQualityTab.Map ? dependencyMap?.Chosen : null,
-            ExpandAll = () => EachRow(clones => clones.ExpandAll(), metrics => metrics.ExpandAll()),
-            CollapseAll = () => EachRow(clones => clones.CollapseAll(), metrics => metrics.CollapseAll()),
-            TreeShown = () => codeQuality?.Open != CodeQualityTab.Map,
+            ExpandAll = () => EachRow(clones => clones.ExpandAll(), metrics => metrics.ExpandAll(), map => map.ExpandAll()),
+            CollapseAll = () => EachRow(clones => clones.CollapseAll(), metrics => metrics.CollapseAll(), map => map.CollapseAll()),
+            // A class diagram's rows are its file's shapes, each opened or closed as an edit of it.
+            TreeShown = () => codeQuality?.Open != CodeQualityTab.Map || dependencyMap is { Diagram: null, Tree.Opens: true },
         });
 
-        void EachRow(Action<ClonesView> clones, Action<CodeMetricsView> metrics)
+        void EachRow(Action<ClonesView> clones, Action<CodeMetricsView> metrics, Action<TreeList> map)
         {
             switch (CodeQuality.Open)
             {
@@ -52,6 +53,9 @@ public partial class MainWindow
                     break;
                 case CodeQualityTab.Metrics:
                     metrics(CodeMetrics);
+                    break;
+                case CodeQualityTab.Map when dependencyMap is { } shown:
+                    map(shown.Tree);
                     break;
             }
         }

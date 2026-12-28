@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Vcs;
 
@@ -47,6 +48,7 @@ public sealed class ChangedFileList
         }, new ListActs
         {
             Copied = row => (row as FileRow)?.Change.Path,
+            CopyTitle = SharedWords.CopyPath,
             Source = () =>
             {
                 if (Chosen is { Kind: not ChangeKind.Deleted } shown)
@@ -69,8 +71,6 @@ public sealed class ChangedFileList
             ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, change)),
             .. beside?.Invoke(change) ?? [],
             ListMenus.Source(() => OpenRequested?.Invoke(this, change.Path), change.Kind is ChangeKind.Deleted ? Refusals.FileDeleted : null),
-            new Separator(),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(List, change.Path))),
         ]);
         GroupBy = new GroupByButton(() => vcs().GroupsByDirectory, action => ActionRequested?.Invoke(this, action));
         List.AttachedToVisualTree += (_, _) => Follow();
@@ -182,15 +182,15 @@ public sealed class ChangedFileList
         }
     }
 
-    /// <summary>Lists the files: flat in the owner's order, or under their folders, folders before files, each by name.</summary>
+    /// <summary>Lists the files: flat by their paths, or under their folders, folders before files, each by name.</summary>
     private void Fill()
     {
         FileChange? chosen = Chosen;
         grouped = vcs().GroupsByDirectory;
         Git? repository = vcs().Repository;
         IReadOnlyList<ITreeRow> top = grouped
-            ? Folders(string.Empty, FolderTree<FileChange>.Of(files.OrderBy(f => f.Path, StringComparer.Ordinal), f => ChangedFileRow.Folder(repository?.Relative(f.Path) ?? f.Path)), 0)
-            : [.. files.Select(f => new FileRow(f, 0))];
+            ? Folders(string.Empty, FolderTree<FileChange>.Of(files.OrderBy(f => f.Path, NameOrder.Instance), f => ChangedFileRow.Folder(repository?.Relative(f.Path) ?? f.Path)), 0)
+            : [.. files.OrderBy(f => f.Path, NameOrder.Instance).Select(f => new FileRow(f, 0))];
         rows.Show([.. TreeRows<ITreeRow>.Shown(top, ChildrenOf)]);
         Choose(chosen);
 

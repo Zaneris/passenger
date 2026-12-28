@@ -52,14 +52,14 @@ public sealed class GDScriptScenePropertiesTests
             Passenger.App.LiveTree.PropertyList<GodotSceneProperty> list = shown.List;
             list.Filter.Text = "oo";
             Ui.WaitFor(() => shown.Rows.Select(r => r.Property.Name).SequenceEqual(["mood"]), () => $"the filter to leave mood alone, not {string.Join(", ", shown.Rows.Take(6).Select(r => r.Property.Name))}");
-            Assert.Equal(["Copy Value", "Reset"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
-            Assert.True(Menu(list, shown.Rows[0]).Last() is { IsEnabled: false } reset && ToolTip.GetTip(reset) is string why && why.Contains("nothing to reset", StringComparison.Ordinal),
+            Assert.Equal(["Reset", "Copy Value"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
+            Assert.True(Menu(list, shown.Rows[0]).First() is { IsEnabled: false } reset && ToolTip.GetTip(reset) is string why && why.Contains("nothing to reset", StringComparison.Ordinal),
                 "Reset of a value the scene does not set is not greyed saying why");
             list.Filter.Text = string.Empty;
             list.ShowsDefaults = false;
             Ui.WaitFor(() => shown.Rows.Select(r => r.Property.Name).SequenceEqual(["speed"]), () => $"Defaults off to leave what the scene sets, not {string.Join(", ", shown.Rows.Take(6).Select(r => r.Property.Name))}");
-            Assert.Equal(["Copy Value", "Go to Source", "Reset"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
-            Assert.True(Menu(list, shown.Rows[0]).Last().IsEnabled, "Reset of a value the scene sets is greyed");
+            Assert.Equal(["Go to Source", "Reset", "Copy Value"], Menu(list, shown.Rows[0]).Select(m => (string?)m.Header));
+            Assert.True(Menu(list, shown.Rows[0]).ElementAt(1).IsEnabled, "Reset of a value the scene sets is greyed");
             Passenger.App.ListKeys.Hold(list.List);
             Ui.Press(window, "F4");
             Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;

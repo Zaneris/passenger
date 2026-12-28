@@ -73,7 +73,7 @@ public sealed class ProblemsView : DockPanel
             }
             model.GoTo(problem);
             return true;
-        }, new ListActs { Copied = row => (row as ProblemRow)?.Problem?.Shown });
+        }, new ListActs { Copied = row => (row as ProblemRow)?.Problem?.Shown, CopyTitle = ToolWindowWords.CopyMessage });
         list.SelectionChanged += (_, _) =>
         {
             if (!following)
@@ -84,7 +84,6 @@ public sealed class ProblemsView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not ProblemRow { Problem: { } problem } ? [] :
         [
             ListMenus.Source(Choose, problem.Path is null ? Refusals.ProblemNamesNoFile : null),
-            ListMenus.Item(ToolWindowWords.CopyMessage, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, problem.Shown))),
             ListMenus.Item(ToolWindowWords.OpenLink, () => model.Open(problem.Link!), problem.Link is null ? Refusals.ProblemHasNoLink : null),
             new Separator(),
             ListMenus.Item(ActionTitles.QuickFix, () => model.Fix(problem), model.WhyNotFix(problem)),

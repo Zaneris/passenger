@@ -497,11 +497,11 @@ public sealed class MemoryView : DockPanel
         {
             case SnapshotPage:
                 typesFilter = Filter;
-                Narrow(types, typeOrder, TypeFits, typesFilter);
+                Narrow(types, typeOrder, type => type.Name, typesFilter);
                 break;
             case ComparisonPage:
                 typesFilter = Filter;
-                Narrow(deltas, deltaOrder, DeltaFits, typesFilter);
+                Narrow(deltas, deltaOrder, type => type.Name, typesFilter);
                 break;
             case SetPage { Tab: 0 } set:
                 trail[^1] = set with { ObjectsFilter = Filter };
@@ -514,13 +514,11 @@ public sealed class MemoryView : DockPanel
         }
     }
 
-    private static string[] Split(string typed) => typed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-
     /// <summary>A table given the rows of <paramref name="order"/> that hold every word of <paramref name="typed"/>.</summary>
-    private void Narrow<T>(CellGrid grid, IReadOnlyList<T> order, Func<T, string, bool> fits, string typed)
+    private void Narrow<T>(CellGrid grid, IReadOnlyList<T> order, Func<T, string> named, string typed)
     {
-        string[] words = Split(typed);
-        Narrowed(grid, order.Count, words.Length == 0 ? order : [.. order.Where(row => words.All(word => fits(row, word)))]);
+        TypedWords words = TypedWords.Of(typed);
+        Narrowed(grid, order.Count, words.IsEmpty ? order : [.. order.Where(row => words.Fit(named(row)))]);
     }
 
     /// <summary>The object set's objects holding every word typed, made as the list asks for them, as the set's own are:
@@ -533,7 +531,7 @@ public sealed class MemoryView : DockPanel
         {
             return;
         }
-        string[] words = Split(typed);
+        string[] words = [.. TypedWords.Of(typed).Words];
         if (words.Length == 0)
         {
             objectsLanded = null;
@@ -617,10 +615,7 @@ public sealed class MemoryView : DockPanel
     /// <summary>The key retention paths whose words, as the list shows them in the person's language, hold every word typed.</summary>
     private void NarrowKeyPaths(string typed)
     {
-        string[] words = [.. Split(typed).Select(WordsMatch.Folded)];
-        Narrowed(keyPaths, keyPathOrder.Count, words.Length == 0 ? keyPathOrder : [.. keyPathOrder.Where(path => Holds(WordsMatch.Folded(path.TextWords.Shown)))]);
-
-        bool Holds(string shown) => words.All(word => WordsMatch.Holds(shown, word));
+        Narrow(keyPaths, keyPathOrder, path => path.TextWords.Shown, typed);
     }
 
     /// <summary>A table given the rows the filter leaves of <paramref name="all"/>, in its columns, the row chosen kept chosen
@@ -690,10 +685,6 @@ public sealed class MemoryView : DockPanel
     /// <summary>A column of sizes in the person's words, each muted where it is nothing.</summary>
     private static TableColumn<T> Sized<T>(Words title, Func<T, long> bytes) =>
         new(title, row => Sizes.Words(bytes(row)).Shown, Number: true, Muted: row => bytes(row) == 0);
-
-    private static bool TypeFits(HeapType type, string word) => type.Name.Contains(word, StringComparison.OrdinalIgnoreCase);
-
-    private static bool DeltaFits(TypeDelta type, string word) => type.Name.Contains(word, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The filter shown over a list it narrows, named for that list's rows and holding what was typed over it; none
     /// over the paths' steps, a tree whose steps only mean something under those before them, nor where no page is.</summary>
@@ -836,7 +827,7 @@ public sealed class MemoryView : DockPanel
         };
         typeOrder = typeSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
         typeTitles.SortedBy(column, column == 0 ? typeSort < 0 : typeSort > 0);
-        Narrow(types, typeOrder, TypeFits, typesFilter);
+        Narrow(types, typeOrder, type => type.Name, typesFilter);
     }
 
     private void SortDeltas(int column)
@@ -859,7 +850,7 @@ public sealed class MemoryView : DockPanel
         IEnumerable<TypeDelta> sorted = column == 0 ? comparison.Types.OrderBy(t => t.Name, StringComparer.Ordinal) : comparison.Types.OrderByDescending(key);
         deltaOrder = deltaSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
         deltaTitles.SortedBy(column, column == 0 ? deltaSort < 0 : deltaSort > 0);
-        Narrow(deltas, deltaOrder, DeltaFits, typesFilter);
+        Narrow(deltas, deltaOrder, type => type.Name, typesFilter);
     }
 
     private Button Action(Words label, Action run)

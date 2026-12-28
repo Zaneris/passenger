@@ -2874,7 +2874,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         Ui.WaitFor(() => window.Aspire.Rows.Count == 1, "the JavaScript app's row");
         Ui.Click(Words(Row(window, "frontend"), "frontend"));
         Assert.Equal(app, window.Aspire.SelectedResource?.Source);
-        FindAction(window, "Open Aspire Resource Source");
+        Ui.Press(window, "F4");
         Ui.WaitFor(() => window.ExplorerView.SelectedNodes.Any(node => node.Path is { } path && PathNames.Same(path, app)),
             () => $"the Explorer to choose the app's folder (it chose {string.Join(", ", window.ExplorerView.SelectedNodes.Select(node => node.Path))})");
 

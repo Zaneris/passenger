@@ -123,6 +123,8 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
             Enter = () => Chosen(a => (a.Edit ?? a.GoToSource)?.Invoke()),
             Source = () => Chosen(a => a.GoToSource?.Invoke()),
             Edit = () => Chosen(a => a.Edit?.Invoke()),
+            Copied = row => row is T own ? acts(own).Value : null,
+            CopyTitle = WinForms.FormWords.CopyValue,
         };
         // A tree's keys are its rows' too, which its owner gives it with these (TreeKeys.Attach).
         if (list is not TreeList)
@@ -257,7 +259,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         foreach (T row in typed.Length == 0 ? this.all : Ranked(typed))
         {
             // The parts of a value whose own name matches show with it.
-            matched = matched < depthOf(row) ? matched : shownOf(row).Contains(typed, StringComparison.OrdinalIgnoreCase) ? depthOf(row) : null;
+            matched = matched < depthOf(row) ? matched : TypedWords.Of(typed).Fit(shownOf(row)) ? depthOf(row) : null;
             if (matched is not null && (all || !atDefault(row)))
             {
                 shown.Add(row);
@@ -323,7 +325,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         }
     }
 
-    /// <summary>The chosen row's menu: Copy Value, Go to Source where the value is set somewhere to go, Reset where the list
+    /// <summary>The chosen row's menu, before its Copy Value: Go to Source where the value is set somewhere to go, Reset where the list
     /// writes it, Break When Value Changes where a running app gives it, and the list's own.</summary>
     private IReadOnlyList<Control> Menu()
     {
@@ -332,7 +334,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
             return [];
         }
         PropertyActs offered = acts(row);
-        List<Control> items = [ListMenus.Item(WinForms.FormWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, offered.Value)))];
+        List<Control> items = [];
         if (offered.GoToSource is { } go)
         {
             items.Add(ListMenus.Source(go));

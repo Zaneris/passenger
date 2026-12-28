@@ -48,7 +48,7 @@ public sealed class RequestsView : DockPanel
             ItemsSource = rows,
         };
         ReusedRows.Use(list, View);
-        ListKeys.Act(list, new ListActs { Open = Open, Source = Open });
+        ListKeys.Act(list, new ListActs { Open = Open, Source = Open, Copied = row => (row as Row)?.Data is LiveRequest request ? $"{request.Method} {request.Path}" : null });
         list.SelectionChanged += (_, _) => ShowDetails();
         ListMenus.Attach(list, () => Chosen is LiveRequest chosen ? RequestMenu(chosen) : Chosen is not CommandRow ? [] :
         [

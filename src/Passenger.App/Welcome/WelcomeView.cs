@@ -353,7 +353,7 @@ public sealed class WelcomeView : UserControl
         RecentRow? was = Selected;
         int at = Math.Max(0, list.SelectedIndex);
         bool focused = list.IsKeyboardFocusWithin;
-        string[] words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        IReadOnlyList<string> words = TypedWords.Of(Query).Words;
         List<RecentRow> shown = [.. all.Where(row => words.All(row.Matches))];
         list.ItemsSource = shown;
         int chosen = was is null ? -1 : shown.FindIndex(r => r.Path == was.Path);

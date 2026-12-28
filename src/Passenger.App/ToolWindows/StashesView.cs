@@ -219,7 +219,7 @@ public sealed class StashesView : DockPanel
         }
         if (!stash.IsExpanded)
         {
-            await OpenAsync(stash);
+            await OpenAsync(stash, chooses: true);
         }
         list.SelectedItem = stash.Files?.FirstOrDefault(f => f.File!.Name == file);
     }
@@ -276,10 +276,10 @@ public sealed class StashesView : DockPanel
             list.SelectedItem = node;
             return;
         }
-        IdeErrors.Observe(OpenAsync(node));
+        IdeErrors.Observe(OpenAsync(node, chooses: !list.IsOpeningAll));
     }
 
-    private async Task OpenAsync(StashNode node)
+    private async Task OpenAsync(StashNode node, bool chooses)
     {
         try
         {
@@ -296,7 +296,10 @@ public sealed class StashesView : DockPanel
         }
         node.IsExpanded = true;
         rows.Open(node, node.Files);
-        list.SelectedItem = node;
+        if (chooses)
+        {
+            list.SelectedItem = node;
+        }
         Lay();
         WantLines();
     }

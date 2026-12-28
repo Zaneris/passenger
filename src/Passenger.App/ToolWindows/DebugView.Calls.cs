@@ -293,9 +293,9 @@ public sealed partial class DebugView
     /// <summary>The calls read as the filter leaves them (all of them read for the filter first), the moment shown chosen.</summary>
     private void FilterCalls()
     {
-        string[] words = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        TypedWords words = TypedWords.Of(MomentsFilter);
         CallsResponse? read = model.CallsRead;
-        if (model.TimelineShows == TimelineShows.Calls && words.Length > 0 && read is not null && (read.First > 0 || read.Calls.Count < read.Total))
+        if (model.TimelineShows == TimelineShows.Calls && !words.IsEmpty && read is not null && (read.First > 0 || read.Calls.Count < read.Total))
         {
             // The filter weighs every call the run keeps.
             model.Want(new CallsArguments(new CallsOf()));
@@ -305,7 +305,7 @@ public sealed partial class DebugView
         List<CallRow> rows = [];
         if (read is { Calls.Count: > 0 })
         {
-            if (read.First > 0 && words.Length == 0)
+            if (read.First > 0 && words.IsEmpty)
             {
                 rows.Add(new CallRow(null, TimelinePlace.Earlier, read.First));
             }
@@ -317,12 +317,12 @@ public sealed partial class DebugView
                 {
                     callsByEnd[end] = row;
                 }
-                if (words.All(word => CallFits(call, word)))
+                if (words.IsEmpty || CallFits(call, words))
                 {
                     rows.Add(row);
                 }
             }
-            if (read.Total - read.First - read.Calls.Count is int later and > 0 && words.Length == 0)
+            if (read.Total - read.First - read.Calls.Count is int later and > 0 && words.IsEmpty)
             {
                 rows.Add(new CallRow(null, TimelinePlace.Later, later));
             }
@@ -347,12 +347,9 @@ public sealed partial class DebugView
         ChooseShownCall();
     }
 
-    /// <summary>Whether a call's place, values or end hold a word of the filter's.</summary>
-    private bool CallFits(DapCall call, string word) =>
-        (call.Caller is { } caller ? CallerPlace(caller) : string.Empty).Contains(word, StringComparison.OrdinalIgnoreCase)
-        || call.Values.Any(value => value?.Contains(word, StringComparison.OrdinalIgnoreCase) == true)
-        || (call.Result ?? string.Empty).Contains(word, StringComparison.OrdinalIgnoreCase)
-        || call.Threw?.Format.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
+    /// <summary>Whether a call's place, values or end hold each word of the filter's.</summary>
+    private bool CallFits(DapCall call, TypedWords words) =>
+        words.Fit([call.Caller is { } caller ? CallerPlace(caller) : null, .. call.Values, call.Result, call.Threw?.Format]);
 
     /// <summary>The moment shown chosen among the call rows, a call's end as its call (none where it is neither of the
     /// method's), those round it asked for where it is a call past those read.</summary>

@@ -54,7 +54,7 @@ public sealed class StructureView : DockPanel
             Chosen?.Invoke(this, list.SelectedItem as SymbolRow);
         };
         list.Tapped += (_, _) => GoToChosen();
-        ListKeys.Act(list, new ListActs { Open = GoToChosen, Source = GoToChosen });
+        ListKeys.Act(list, new ListActs { Open = GoToChosen, Source = GoToChosen, Copied = row => (row as SymbolRow)?.Name, CopyTitle = SharedWords.CopyName });
         placeholder = new EmptyState(ToolWindowWords.OutlineShownHere);
         placeholder.Offer(AppActions.GoToFile, ActionTitles.GoToFile);
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
@@ -64,7 +64,6 @@ public sealed class StructureView : DockPanel
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen)),
             ListMenus.Item(ActionTitles.FindUsages, () => UsagesRequested?.Invoke(this, chosen)),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Name))),
         ]);
         Children.Add(new Panel { Children = { list, placeholder, unoutlined } });
         this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Panel));

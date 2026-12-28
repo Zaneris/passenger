@@ -90,15 +90,26 @@ public static class ListKeys
         }
     }
 
-    /// <summary>Gives every list Copy's key on a row, which copies what the rows chosen name (<see cref="Copied"/>). Added once.</summary>
-    public static void Install() => InputElement.KeyDownEvent.AddClassHandler<ListBox>((list, e) =>
+    /// <summary>Gives every list Copy on a row, which copies what the rows chosen name (<see cref="Copied"/>): its key, and a
+    /// menu with it where its owner gives none, as a row first takes the keys. Added once.</summary>
+    public static void Install()
     {
-        if (WithKeys(e.Source) == list && AppActions.Presses(EditorActions.Copy, e))
+        InputElement.KeyDownEvent.AddClassHandler<ListBox>((list, e) =>
         {
-            Copy(list);
-            e.Handled = true;
-        }
-    });
+            if (WithKeys(e.Source) == list && AppActions.Presses(EditorActions.Copy, e))
+            {
+                Copy(list);
+                e.Handled = true;
+            }
+        });
+        InputElement.GotFocusEvent.AddClassHandler<ListBox>((list, e) =>
+        {
+            if (WithKeys(e.Source) == list)
+            {
+                ToolWindows.ListMenus.AttachWhereNone(list);
+            }
+        });
+    }
 
     /// <summary>Whether a key on a list's row is one its menu shows for the row, F2 or F4, which the list hears ahead of the keymap,
     /// whatever action the keymap in force gives it (Rename's F2 in VS Code's).</summary>
@@ -138,7 +149,11 @@ public static class ListKeys
     private static string? Shown(Control? row) => row?.GetVisualDescendants().OfType<TextBlock>().Where(words => words.IsEffectivelyVisible)
         .Select(words => words.Inlines is { Count: > 0 } inlines ? inlines.Text : words.Text).FirstOrDefault(words => !string.IsNullOrWhiteSpace(words));
 
-    private static void Copy(ListBox list)
+    /// <summary>What Copy is called on a list's rows: its own words for what it copies, else Copy.</summary>
+    public static Words CopyTitle(ListBox list) => (given.TryGetValue(list, out ListActs? acts) ? acts.CopyTitle : null) ?? SharedWords.Copy;
+
+    /// <summary>Copies what a list's chosen rows name (<see cref="Copied"/>).</summary>
+    public static void Copy(ListBox list)
     {
         if (Copied(list) is { } copied)
         {
@@ -357,6 +372,9 @@ public sealed record ListActs
     /// <summary>What Copy writes of a row (a file's path, a commit's hash, a problem's message), null for one the list has no
     /// words of its own for; a list choosing several rows gives it, as those out of sight show none.</summary>
     public Func<object, string?>? Copied { get; init; }
+
+    /// <summary>What the menu calls Copy where its words say what it copies (Copy Path); Copy where none.</summary>
+    public Words? CopyTitle { get; init; }
 
     /// <summary>Any key, modifiers held or not, before the others: true where it was the list's (Space flipping a row's
     /// box, an action's keys).</summary>

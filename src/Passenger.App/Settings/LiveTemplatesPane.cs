@@ -56,6 +56,7 @@ public sealed class LiveTemplatesPane : ListPane
         DeleteButton = ToolButtons.Of(IconKeys.Minimize, SettingsWords.DeleteTemplate, () => Delete());
         RestoreButton = ToolButtons.Of(IconKeys.Rollback, SettingsWords.RestoreTemplate, () => Restore());
         ReusedRows.Use(list, RowView);
+        ListKeys.Act(list, new ListActs { Remove = Delete });
         list.SelectionChanged += (_, _) => ShowChosen();
         ShownWords.Follow(this, ShowChosen);
 

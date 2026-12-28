@@ -1374,6 +1374,7 @@ public partial class MainWindow : IdeWindow
         ExplorerRows = Explorer.OpenRows(),
         UpgradeNotes = [.. upgradeNotes.All],
         AttachScope = attachScope.Where == Debugging.AttachWhere.Anywhere ? null : attachScope,
+        NuGet = nuget?.Kept ?? nugetKept,
         ReadmeClosed = readmeClosed,
         TerminalNames = [.. terminalNames],
     };
@@ -1423,6 +1424,8 @@ public partial class MainWindow : IdeWindow
         Explorer.ShowView(explorerView);
         upgradeNotes.Restore(kept.UpgradeNotes);
         attachScope = kept.AttachScope ?? Debugging.AttachScope.Anywhere;
+        nugetKept = kept.NuGet;
+        nuget?.Take(nugetKept);
         TakeShares(opening, kept);
         restoring = true;
         Editors.Restore(kept.Editors, kept.EditorWindows, sharesOpened.Contains);
@@ -1675,7 +1678,7 @@ public partial class MainWindow : IdeWindow
         Debugging.BreakpointsWindow window = new(session.Debug.Breakpoints, chosen, ExceptionTypesAsync,
             path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot)
                 : FoundPaths.Askable(path) || sharesOpened.Contains(path) ? BackgroundWork.Run(() => EditorArea.Read(path)) : Task.FromResult<TextSnapshot?>(null),
-            (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes)));
+            (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes))) { Folder = Folder };
         window.Closed += (_, show) =>
         {
             popups.Close();

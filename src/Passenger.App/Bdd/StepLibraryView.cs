@@ -43,6 +43,8 @@ public sealed class StepLibraryView : DockPanel
         // Enter writes the chosen phrase into the feature, which a stray double click never does: that goes to its method.
         ListKeys.Act(list, new ListActs
         {
+            Copied = row => (row as LibraryStep)?.Sample.Text,
+            CopyTitle = BddWords.CopyPhrase,
             Open = GoToChosen,
             Source = GoToChosen,
             Enter = () =>
@@ -60,8 +62,6 @@ public sealed class StepLibraryView : DockPanel
                 item(AppActions.InsertStep),
                 ListMenus.Source(GoToChosen, chosen.Binding.MethodPlace is null ? Refusals.MethodUnplaced : null),
                 ListMenus.Item(ActionTitles.FindUsages, () => UsagesRequested?.Invoke(this, chosen), chosen.Uses is > 0 ? null : Refusals.StepUses(chosen.Uses)),
-                new Separator(),
-                ListMenus.Item(BddWords.CopyPhrase, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Sample.Text))),
             ],
             StepHook hook => [ListMenus.Source(GoToChosen, hook.MethodPlace is null ? Refusals.MethodUnplaced : null)],
             _ => [],

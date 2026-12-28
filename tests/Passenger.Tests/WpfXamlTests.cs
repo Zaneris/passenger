@@ -428,6 +428,7 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Assert.Contains(found, f => f.Contains("Go.Content = \"Start\";", StringComparison.Ordinal));
         Assert.Contains(found, f => f.Contains("ElementName=Go", StringComparison.Ordinal));
 
+        window.EditorArea.CodeEditor.Focus();
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "Go", "the rename box on the button's name");
         window.KeyTextInput("Start");

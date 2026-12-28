@@ -114,7 +114,7 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
                 ActionsChanged?.Invoke(this, EventArgs.Empty);
             }
         };
-        RunRows.Toggles<AspireRow>(ResourceList, row => this.model.Toggle(row));
+        RunRows.Toggles<AspireRow>(ResourceList, row => this.model.Toggle(row), new ListActs { Source = () => Request(AppActions.AspireSource) });
         ListMenus.Attach(ResourceList, RowMenu);
         AppSelector.SelectionChanged += (_, _) =>
         {
@@ -663,7 +663,7 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
             .. advertised.Count > 0 ? (Control[])[new Separator(), .. advertised] : [],
             new Separator(),
             Item(AppActions.AspireOpenLink),
-            Item(AppActions.AspireSource),
+            ListMenus.OnKey(made(AppActions.AspireSource), ListKeys.SourceKey),
             Item(AppActions.AspireContainer),
         ];
     }

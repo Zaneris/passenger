@@ -258,22 +258,34 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     /// <summary>The words its rows were narrowed to (<see cref="Holding"/>), empty for a set shown whole.</summary>
     public string Holds { get; private init; } = string.Empty;
 
-    /// <summary>The rows any of whose cells hold <paramref name="words"/> as shown, case aside, numbered as before; read off
+    /// <summary>The rows whose cells hold each word of <paramref name="words"/> as shown (<see cref="TypedWords"/>), numbered as before; read off
     /// the window's thread, and given up between two rows.</summary>
     public DatabaseRows Holding(string words, CancellationToken cancel = default)
     {
         Func<int, int, string> cells = Cells();
         List<int> kept = [];
+        string[] each = [.. TypedWords.Of(words).Words];
+        bool[] held = new bool[each.Length];
         for (int row = 0; row < RowCount; row++)
         {
             cancel.ThrowIfCancellationRequested();
-            for (int column = 0; column < ColumnCount; column++)
+            Array.Clear(held);
+            int left = each.Length;
+            for (int column = 0; column < ColumnCount && left > 0; column++)
             {
-                if (cells(row, column).Contains(words, StringComparison.OrdinalIgnoreCase))
+                string cell = cells(row, column);
+                for (int word = 0; word < each.Length; word++)
                 {
-                    kept.Add(row);
-                    break;
+                    if (!held[word] && TypedWords.Holds(cell, each[word]))
+                    {
+                        held[word] = true;
+                        left--;
+                    }
                 }
+            }
+            if (left == 0)
+            {
+                kept.Add(row);
             }
         }
         return new(Columns, [.. kept.Select(r => Rows[r])], More, Affected)

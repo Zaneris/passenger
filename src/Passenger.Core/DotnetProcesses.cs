@@ -94,13 +94,7 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
 
     /// <summary>Whether a search typed into Attach to Process finds it: in its name, what it is known by, its process id, its
     /// user, its command line or its container's name.</summary>
-    public bool Matches(string search) => search.Length == 0
-        || Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-        || Known?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
-        || Container?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
-        || Id.ToString(CultureInfo.InvariantCulture).Contains(search, StringComparison.Ordinal)
-        || User.Contains(search, StringComparison.OrdinalIgnoreCase)
-        || CommandLine.Contains(search, StringComparison.OrdinalIgnoreCase);
+    public bool Matches(string search) => TypedWords.Of(search).Fit(Name, Known, Container, Id.ToString(CultureInfo.InvariantCulture), User, CommandLine);
 
     /// <summary>A command line's words as one is joined (<see cref="ChildProcesses.Quote"/>, or Windows' own): apart by
     /// white space, a stretch in double quotes held in its word, a quote escaped by a backslash.</summary>

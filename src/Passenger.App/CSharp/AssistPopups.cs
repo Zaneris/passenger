@@ -1442,8 +1442,7 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     }
 
     /// <summary>Whether a choice's words or its detail hold the letters typed, in the language shown or in English.</summary>
-    private bool Holds(Choice choice) => letters.Typed.Length == 0 || WordsMatch.Finds(choice.Text.Shown, letters.Typed)
-        || WordsMatch.Finds(choice.Detail.Shown, letters.Typed) || WordsMatch.Finds(choice.Text.English, letters.Typed);
+    private bool Holds(Choice choice) => TypedWords.Of(letters.Typed).Fit(choice.Text.Shown, choice.Detail.Shown, choice.Text.English);
 
     /// <summary>The list narrowed to the choices that hold the letters typed, the first of them selected with the keys, the list
     /// itself holding the keys while there are none.</summary>

@@ -1860,6 +1860,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Contains(found, f => f.Contains("Go.Content = \"Start\";", StringComparison.Ordinal));
         Assert.Contains(found, f => f.Contains("{Binding #Go.Content}", StringComparison.Ordinal));
 
+        window.EditorArea.CodeEditor.Focus();
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "Go", "the rename box on the button's name");
         window.KeyTextInput("Start");
@@ -2223,6 +2224,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         int searches = window.Find.Searches.Count;
         Ui.Run(window, AppActions.FindUsages);
         Ui.WaitFor(() => window.Find.Searches.Count > searches, "the usages in the Find window");
+        // Its rows have the keys; what is asked next is asked of the code.
+        window.EditorArea.CodeEditor.Focus();
         return [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => $"{Path.GetFileName(r.Usage!.Path)}:{r.Usage.Line + 1} {r.Label}")];
     }
 
@@ -2901,7 +2904,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => values.Rows.Select(v => v.Property).SequenceEqual(["Background"]), () => $"the filter to leave Background alone, not {string.Join(", ", values.Rows.Select(v => v.Property))}");
         values.List.List.SelectedItem = values.Rows[0];
         Ui.Settle();
-        Assert.Equal(["Copy Value", "Go to Source", "Reset"], values.List.List.ContextMenu?.ItemsSource?.OfType<Avalonia.Controls.MenuItem>().Select(m => m.Header as string) ?? []);
+        Assert.Equal(["Go to Source", "Reset", "Copy Value"], values.List.List.ContextMenu?.ItemsSource?.OfType<Avalonia.Controls.MenuItem>().Select(m => m.Header as string) ?? []);
         Passenger.App.ListKeys.Hold(values.List.List);
         Ui.Press(window, "F4");
         Assert.EndsWith("Background=\"{StaticResource Accent}\" />", editor.Document.Snapshot.GetLineText(editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)), StringComparison.Ordinal);

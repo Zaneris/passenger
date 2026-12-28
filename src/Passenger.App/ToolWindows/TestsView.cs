@@ -109,6 +109,7 @@ public sealed class TestsView : DockPanel
         TreeKeys.Attach<TestNode>(tree, model.Toggle, GoTo, new ListActs
         {
             Copied = row => (row as TestNode)?.Said.Shown,
+            CopyTitle = SharedWords.CopyName,
             Remove = TakeOutChosen,
             Open = () =>
             {

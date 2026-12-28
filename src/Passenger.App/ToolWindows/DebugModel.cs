@@ -1070,6 +1070,11 @@ public sealed class DebugModel
 
     internal void OpenText(VariableNode node) => TextOpened?.Invoke(this, node);
 
+    /// <summary>Why a key on one of the window's rows does nothing, for the status bar.</summary>
+    public event EventHandler<Words>? Refused;
+
+    internal void Refuse(Words why) => Refused?.Invoke(this, why);
+
 
     internal void Choose(DebugTab tab) => SessionChosen?.Invoke(this, tab);
 

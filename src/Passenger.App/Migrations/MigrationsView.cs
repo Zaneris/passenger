@@ -156,7 +156,7 @@ public sealed class MigrationsView : DockPanel
         list = new ListBox { Name = "MigrationsList", Classes = { StyleClasses.Tree } };
         ReusedRows.Use(list, Row);
         ListRow.Headings(list, item => item is MigrationHeading);
-        ListKeys.Act(list, new ListActs { Open = OpenChosen });
+        ListKeys.Act(list, new ListActs { Open = OpenChosen, Copied = row => (row as MigrationRow)?.Id, CopyTitle = MigrationsWords.CopyId });
         list.SelectionChanged += (_, _) =>
         {
             if (!showing)
@@ -170,7 +170,6 @@ public sealed class MigrationsView : DockPanel
             ListMenus.OnKey(ListMenus.Item(MigrationsWords.OpenMigration(chosen.Name), OpenChosen), ListKeys.OpenKey),
             ListMenus.Item(controller.UpdateToTitle(chosen), () => ActionRequested?.Invoke(this, AppActions.UpdateDatabaseTo), controller.WhyNotUpdateTo(chosen)),
             ListMenus.Item(ActionTitles.UpdateDatabase, () => ActionRequested?.Invoke(this, AppActions.UpdateDatabase)),
-            ListMenus.Item(MigrationsWords.CopyId, () => IdeErrors.Observe(ClipboardText.CopyAsync(list, chosen.Id))),
         ]);
         placeholder = new EmptyState();
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);

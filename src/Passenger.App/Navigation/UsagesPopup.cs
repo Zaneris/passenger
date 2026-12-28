@@ -57,9 +57,8 @@ public sealed class UsagesPopup : SearchPopup<Usage>, CSharp.IGivesWayInHeight, 
 
     protected override void QueryChanged()
     {
-        string typed = Query.Trim();
-        Show([.. all.Where(u => typed.Length == 0 || Path.GetFileName(u.Path).Contains(typed, StringComparison.OrdinalIgnoreCase)
-            || u.LineText.Contains(typed, StringComparison.OrdinalIgnoreCase))], NavigationWords.NoUsagesMatch);
+        TypedWords typed = TypedWords.Of(Query);
+        Show([.. all.Where(u => typed.Fit(Path.GetFileName(u.Path), u.LineText))], NavigationWords.NoUsagesMatch);
         if (note is not null && Rows.Count > 0)
         {
             Say(note);

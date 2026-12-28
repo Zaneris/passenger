@@ -296,7 +296,7 @@ public sealed class EndpointsView : DockPanel
     private void ApplyFilter()
     {
         object? selected = list.SelectedItem;
-        string[] words = (filter.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        string[] words = [.. TypedWords.Of(filter.Text).Words];
         List<object> rows = words.Length == 0 ? allRows : Matching(words);
         // Keep the containers of rows that have not moved. Another letter often leaves every match in place.
         int first = 0;
@@ -364,7 +364,7 @@ public sealed class EndpointsView : DockPanel
         return matches;
     }
 
-    // Build the searchable text once, and only if a search is made. Paths and identifiers keep their accents.
+    // Build the searchable text once, and only if a search is made.
     private string[] SearchText()
     {
         string group = string.Empty;
@@ -388,7 +388,7 @@ public sealed class EndpointsView : DockPanel
     {
         foreach (string term in terms)
         {
-            if (!text.Contains(term, StringComparison.OrdinalIgnoreCase))
+            if (!TypedWords.Holds(text, term))
             {
                 return false;
             }

@@ -64,7 +64,7 @@ public sealed class ClonesView : DockPanel
                 GoToRequested?.Invoke(this, clone);
             }
             return row.Clone is not null;
-        });
+        }, new ListActs { Copied = row => (row as CloneRow)?.Clone?.Path, CopyTitle = SharedWords.CopyPath });
         ListMenus.Attach(list, () => list.SelectedItem is not CloneRow chosen ? [] : chosen.Clone is { } clone
             ?
             [
@@ -72,7 +72,6 @@ public sealed class ClonesView : DockPanel
                 ListMenus.Keyed(ToolWindowWords.CompareWithFirstClone, AppActions.CompareClones, () => Request(AppActions.CompareClones),
                     ReferenceEquals(clone, chosen.Set.Clones[0]) ? Refusals.FirstClone : null),
                 ListMenus.Keyed(ActionTitles.ExtractClones, AppActions.ExtractClones, () => Request(AppActions.ExtractClones), WhyNotExtracted?.Invoke(chosen.Set)),
-                ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, clone.Path))),
             ]
             :
             [

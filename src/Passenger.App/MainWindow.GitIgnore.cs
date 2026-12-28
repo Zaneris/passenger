@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     private void AddGitIgnoreActions()
     {
-        actions!.Add(new IdeAction(AppActions.AddToGitIgnore, ActionTitles.AddToGitIgnore, ActionGroups.Git, context => IdeErrors.Observe(IgnoreAsync(Target(context, fileOnly: false)!)))
+        actions!.Add(new IdeAction(AppActions.AddToGitIgnore, ActionTitles.AddToGitIgnore, ActionGroups.Git, context => IdeErrors.Observe(IgnoreAsync([Target(context, fileOnly: false)!])))
         {
             WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNoTarget(context, fileOnly: false))
                 ?? (Unversioned(Target(context, fileOnly: false)!) ? null : Refusals.NotUnversioned),

@@ -1942,6 +1942,15 @@ public sealed class DockHost : Grid
             }
             menu.Items.Add(new Separator());
         }
+        if (window.HasTree)
+        {
+            if (window.ExpandAll is not null || window.CollapseAll is null)
+            {
+                menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.ExpandAll, () => Ask(window, AppActions.ExpandAll)));
+            }
+            menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.CollapseAll, () => Ask(window, AppActions.CollapseAll)));
+            menu.Items.Add(new Separator());
+        }
         // Where the window stands and how it is shown are each one value among several, the one in force ticked.
         menu.Items.Add(ToolWindows.ListMenus.Sub(DockingWords.ViewMode, new[] { (ToolMode.Docked, DockingWords.Docked), (ToolMode.Floating, DockingWords.Floating), (ToolMode.Windowed, DockingWords.Windowed), (ToolMode.Editor, DockingWords.InEditor) }
             .Select(each => MenuChoice.Of(each.Item2, window.Mode == each.Item1, () => SetMode(window, each.Item1)))));
@@ -1966,6 +1975,15 @@ public sealed class DockHost : Grid
             menu.Items.Add(ToolWindows.ListMenus.Item(DockingWords.Close, () => Close(window.Id)));
         }
         return menu;
+    }
+
+    /// <summary>Asks for an action on a window, from its header or its Options.</summary>
+    internal void Ask(ToolWindow window, string action)
+    {
+        if (Actions is { } actions)
+        {
+            Request?.Invoke(action, actions.Context().In(window));
+        }
     }
 
     /// <summary>Opens a window's Options (<see cref="OptionsOf"/>) at the pointer, or down from a control at its end; a click

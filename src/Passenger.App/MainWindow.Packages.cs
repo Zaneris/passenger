@@ -16,6 +16,9 @@ public partial class MainWindow
     /// <summary>The NuGet tool window, built as it is first shown, by a person's action, or as a test asks for it.</summary>
     public ToolWindows.NuGetView NuGet => nuget ?? (ToolWindows.NuGetView)Dock[ToolWindowIds.NuGet].Content;
 
+    /// <summary>The NuGet window's order and filters as the folder keeps them, until its view is built.</summary>
+    private ToolWindows.KeptNuGetView nugetKept = new();
+
     private void AddPackages()
     {
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.NuGet, ToolWindowTitles.NuGet, IconKeys.Package, () =>
@@ -26,6 +29,8 @@ public partial class MainWindow
             // The NuGet window's update of one of EF Core's packages moves its set, weighed against the project's provider first.
             view.BeforeInstall = migrations is { } weighs ? weighs.WeighUpdateAsync : null;
             view.Unstated = id => session.UnstatedPackages.Named(id);
+            view.Take(nugetKept);
+            view.KeptChanged += (_, _) => KeepWorkspace();
             return view;
         }, Docking.ToolAnchor.BottomLeft)
         {

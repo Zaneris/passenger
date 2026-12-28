@@ -323,24 +323,21 @@ public sealed class CommitView : DockPanel, IOwnKeys
         ReusedRows.Use(list, Row);
         ListMenus.Attach(list, () => list.SelectedItem is not CommitRow chosen ? [] : chosen.Change.Kind is ChangeKind.Conflicted ?
         [
-            ListMenus.Open(ToolWindowWords.CommitMerge, () => MergeRequested?.Invoke(this, chosen.Change.Path)),
+            ListMenus.Open(ToolWindowWords.CommitMerge, () => MergeRequested?.Invoke(this, chosen.Change.Path), OneAlone),
             ListMenus.Item(ActionTitles.ResolveConflicts, () => ResolveRequested?.Invoke(this, EventArgs.Empty)),
-            ListMenus.Source(() => OpenRequested?.Invoke(this, chosen.Change.Path)),
-            new Separator(),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Change.Path))),
+            ListMenus.Source(() => OpenRequested?.Invoke(this, chosen.Change.Path), OneAlone),
         ] :
         [
-            ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, chosen.Change.Path)),
-            ListMenus.Source(() => OpenRequested?.Invoke(this, chosen.Change.Path), Deleted(chosen.Change)),
+            ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, chosen.Change.Path), OneAlone),
+            ListMenus.Source(() => OpenRequested?.Invoke(this, chosen.Change.Path), OneAlone ?? Deleted([chosen.Change])),
             .. vcs.SolvedConflicts.Any(path => PathNames.Same(path, chosen.Change.Path)) ? [ListMenus.Item(ActionTitles.ReopenConflict, () => ReopenRequested?.Invoke(this, chosen.Change.Path))] : Array.Empty<Control>(),
             new Separator(),
             ListMenus.Item(ToolWindowWords.RollbackEllipsis, () => RollbackRequested?.Invoke(this, [.. ChosenChanges(chosen)]), vcs.WhyNotRollback([.. ChosenChanges(chosen)])),
             ListMenus.Keyed(ActionTitles.Stage, AppActions.Stage, () => StageRequested?.Invoke(this, ([.. ChosenChanges(chosen)], true)), WhyNotStage([.. ChosenChanges(chosen)], stage: true)),
             ListMenus.Keyed(ActionTitles.Unstage, AppActions.Unstage, () => StageRequested?.Invoke(this, ([.. ChosenChanges(chosen)], false)), WhyNotStage([.. ChosenChanges(chosen)], stage: false)),
-            ListMenus.Item(ToolWindowWords.DeleteFile, () => DeleteRequested?.Invoke(this, chosen.Change.Path), Deleted(chosen.Change)),
-            ListMenus.Item(ActionTitles.AddToGitIgnore, () => IgnoreRequested?.Invoke(this, chosen.Change.Path), chosen.Change.Kind is ChangeKind.Unversioned ? null : Refusals.Tracked),
-            new Separator(),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Change.Path))),
+            ListMenus.Remove(ToolWindowWords.DeleteFile, DeleteChosen, Deleted([.. ChosenChanges(chosen)])),
+            ListMenus.Item(ActionTitles.AddToGitIgnore, () => IgnoreRequested?.Invoke(this, [.. ChosenChanges(chosen).Select(c => c.Path)]),
+                ChosenChanges(chosen).All(c => c.Kind is ChangeKind.Unversioned) ? null : Refusals.Tracked),
         ]);
         list.SelectionChanged += (_, _) =>
         {
@@ -354,14 +351,16 @@ public sealed class CommitView : DockPanel, IOwnKeys
         TreeKeys.Attach<ITreeRow>(list, Toggle, acts: new ListActs
         {
             Copied = row => (row as CommitRow)?.Change.Path,
+            CopyTitle = SharedWords.CopyPath,
             Open = OpenChosen,
             Source = () =>
             {
-                if (list.SelectedItem is CommitRow { Change.Kind: not ChangeKind.Deleted } shown)
+                if (list.SelectedItem is CommitRow shown)
                 {
-                    OpenRequested?.Invoke(this, shown.Change.Path);
+                    Do(() => OpenRequested?.Invoke(this, shown.Change.Path), OneAlone ?? Deleted([shown.Change]));
                 }
             },
+            Remove = DeleteChosen,
             Keys = e =>
             {
                 if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
@@ -905,7 +904,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     {
         if (list.SelectedItem is CommitRow row)
         {
-            Open(row.Change);
+            Do(() => Open(row.Change), OneAlone);
         }
         else if (list.SelectedItem is CommitBranch branch)
         {
@@ -979,11 +978,11 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>One of the window's actions asked for by its button.</summary>
     public event EventHandler<string>? ActionRequested;
 
-    /// <summary>A changed file to move to the Trash, from its menu.</summary>
-    public event EventHandler<string>? DeleteRequested;
+    /// <summary>Changed files to move to the Trash.</summary>
+    public event EventHandler<IReadOnlyList<string>>? DeleteRequested;
 
-    /// <summary>An unversioned file to leave out of Git for good, by its path in the repository's .gitignore.</summary>
-    public event EventHandler<string>? IgnoreRequested;
+    /// <summary>Unversioned files to leave out of Git for good, by their paths in the repository's .gitignore.</summary>
+    public event EventHandler<IReadOnlyList<string>>? IgnoreRequested;
 
     /// <summary>The rows chosen with the one the menu is for: every one when it is among them, else it alone.</summary>
     private IEnumerable<FileChange> ChosenChanges(CommitRow row)
@@ -998,8 +997,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>Rollback pressed: the files to put back, once the person has said so.</summary>
     public event EventHandler<IReadOnlyList<FileChange>>? RollbackRequested;
 
-    /// <summary>Rollback pressed where it puts nothing back: why.</summary>
-    public event EventHandler<Words>? RollbackRefused;
+    /// <summary>Rollback pressed where it puts nothing back, or a key on rows that can't do it: why.</summary>
+    public event EventHandler<Words>? Refused;
 
     /// <summary>The files and the groups and folders over them, as the window shows them.</summary>
     public IReadOnlyList<object> Rows => rows;
@@ -1240,7 +1239,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         (IReadOnlyList<FileChange> changes, Words? refused) = RollbackOf();
         if (refused is not null)
         {
-            RollbackRefused?.Invoke(this, refused);
+            Refused?.Invoke(this, refused);
             return;
         }
         RollbackRequested?.Invoke(this, changes);
@@ -1264,8 +1263,31 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>Rollback greyed where it would put back a file git cannot write out here, its tip saying why.</summary>
     private void UpdateRollback() => ToolButtons.Grey(rollback, vcs.WhyNotRollback(RollbackTargets()));
 
-    /// <summary>Why a file's own item (Go to Source, Delete…) cannot act on a change that deleted it; null where it can.</summary>
-    private static Words? Deleted(FileChange change) => change.Kind is ChangeKind.Deleted ? Refusals.FileDeleted : null;
+    /// <summary>Why a file's own item (Go to Source, Delete…) cannot act on changes of which one deleted its file; null where it can.</summary>
+    private static Words? Deleted(IReadOnlyList<FileChange> changes) => changes.Any(c => c.Kind is ChangeKind.Deleted) ? Refusals.FileDeleted : null;
+
+    /// <summary>Why what shows one file (its diff, its merge, the file itself) greys with several rows chosen; null with one.</summary>
+    private Words? OneAlone => list.SelectedItems is { Count: > 1 } ? Refusals.OneRowAlone : null;
+
+    /// <summary>Runs what a key asks for on the files chosen, or says why not, as its menu item's tip does.</summary>
+    private void Do(Action run, Words? whyNot)
+    {
+        if (whyNot is null)
+        {
+            run();
+        }
+        else
+        {
+            Refused?.Invoke(this, whyNot);
+        }
+    }
+
+    /// <summary>Delete on the files chosen, those under a folder chosen among them, once the person agrees.</summary>
+    private void DeleteChosen()
+    {
+        FileChange[] going = [.. SelectedChanges.Where(c => c.Kind is not ChangeKind.Conflicted)];
+        Do(() => DeleteRequested?.Invoke(this, [.. going.Select(c => c.Path)]), going.Length == 0 ? Refusals.NoRowChosen : Deleted(going));
+    }
 
     /// <summary>Lists the status again in place: a file still changed as it was keeps its row, its box and whether it is
     /// selected, so a refresh with nothing new (the window coming to the front, a save) leaves the list as it was, and
@@ -1302,11 +1324,11 @@ public sealed class CommitView : DockPanel, IOwnKeys
         bool whole = vcs.Merge.CommitsWhole;
         // Set before the rows' depths move, as a row shown hears its depth change and shows its folder by it.
         grouped = vcs.GroupsByDirectory;
-        Group(MergeConflicts, [.. changes.Where(c => c.Kind is ChangeKind.Conflicted).OrderBy(c => c.Path, StringComparer.Ordinal).Select(c => Row(c, false))]);
-        IEnumerable<FileChange> tracked = changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Conflicted)).OrderBy(c => c.Path, StringComparer.Ordinal);
+        Group(MergeConflicts, [.. changes.Where(c => c.Kind is ChangeKind.Conflicted).OrderBy(c => c.Path, NameOrder.Instance).Select(c => Row(c, false))]);
+        IEnumerable<FileChange> tracked = changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Conflicted)).OrderBy(c => c.Path, NameOrder.Instance);
         HashSet<FileChange> underHeld = [.. tracked.Where(UnderHeld)];
         Group(ChangesGroup, [.. tracked.Where(c => !underHeld.Contains(c)).Select(c => Row(c, true, held: HeldOf(c)))]);
-        Group(UnversionedGroup, [.. changes.Where(c => c.Kind is ChangeKind.Unversioned).OrderBy(c => c.Path, StringComparer.Ordinal).Select(c => Row(c, false))]);
+        Group(UnversionedGroup, [.. changes.Where(c => c.Kind is ChangeKind.Unversioned).OrderBy(c => c.Path, NameOrder.Instance).Select(c => Row(c, false))]);
         Group(HeldBackGroup, [.. tracked.Where(underHeld.Contains).Select(c => Row(c, true, held: HeldOf(c)))]);
 
         groups = filled;
@@ -1797,7 +1819,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     {
         StackPanel lines = new() { Margin = new Thickness(Gaps.Normal, Gaps.Hair) };
         List<(ChangedFileRow Row, FileChange Change, FileVersions? Versions)> rows = [];
-        foreach (FileChange change in changes.OrderBy(c => c.Kind is ChangeKind.Unversioned).ThenBy(c => c.Path, StringComparer.Ordinal))
+        foreach (FileChange change in changes.OrderBy(c => c.Kind is ChangeKind.Unversioned).ThenBy(c => c.Path, NameOrder.Instance))
         {
             ChangedFileRow row = new() { Line = { Margin = default } };
             rows.Add((row, change, FileVersions.Between(change, FileVersions.Head, FileVersions.WorkingTree)));

@@ -1457,6 +1457,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Isso atua no código, e o foco do teclado está em outro lugar</target>
         <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
       </trans-unit>
+      <trans-unit id="OneRowAlone">
+        <source>Choose one row: this takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escolha uma linha: isso usa uma por vez</target>
+        <note>What shows one file (Show Diff, Go to Source, Merge) asked for with several rows of a list chosen, such as the Commit window's.</note>
+      </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
         <target state="translated" state-qualifier="leveraged-mt">Escolha primeiro uma linha</target>
