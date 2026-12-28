@@ -1831,6 +1831,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         MainWindow window = Open();
         ExplorerTree tree = window.ExplorerView.Tree;
         tree.Expand(Assert.Single(tree.Rows, r => r.Kind == NodeKind.SolutionFolder && r.Name == "src"));
+        Ui.Run(window, AppActions.FocusExplorer);
         window.ExplorerView.Choose(Assert.Single(tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Hello"));
 
         window.Perform(AppActions.BuildSelected);
@@ -1844,6 +1845,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Assert.Equal("Clean succeeded", window.Status);
         Assert.False(File.Exists(hello), "Clean Selected Projects left the project's output");
 
+        Ui.Run(window, AppActions.FocusExplorer);
         window.ExplorerView.Choose([.. tree.Rows.Where(r => r.Kind == NodeKind.Project)]);
         window.Perform(AppActions.RebuildSelected);
         Ui.WaitFor(() => !window.IsBuilding, "the rebuild", TimeSpan.FromMinutes(2));

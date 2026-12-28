@@ -370,15 +370,15 @@ public partial class MainWindow
         {
             return (false, Refusals.NothingTrimmed);
         }
-        begun?.Say(MobileWords.KeepingWhole(model.Name));
-        if ((begun ?? work.Begin(AppActions.KeepAssembliesWhole, MobileWords.KeepingWhole(model.Name), stoppable: false)) is not { } keeping)
+        begun?.Say(MobileWords.KeepingWhole(model.Shown));
+        if ((begun ?? work.Begin(AppActions.KeepAssembliesWhole, MobileWords.KeepingWhole(model.Shown), stoppable: false)) is not { } keeping)
         {
             return (false, work.Busy(AppActions.KeepAssembliesWhole));
         }
         using (keeping)
         {
             string? platform = model.TargetFrameworks.Count > 1 ? FrameworkNames.MacCatalyst : null;
-            Words? refused = await ChangeFileAsync(MobileWords.KeepWholeCommand(model.Name), [project], () =>
+            Words? refused = await ChangeFileAsync(MobileWords.KeepWholeCommand(model.Shown), [project], () =>
             {
                 if (FileText.Load(project) is not { } now)
                 {
@@ -386,12 +386,12 @@ public partial class MainWindow
                 }
                 if (MobileHeads.WholeText(now.Text, platform) is not { } whole)
                 {
-                    return MobileWords.SetsLinkItself(model.Name, MSBuildNames.MtouchLink);
+                    return MobileWords.SetsLinkItself(model.Shown, MSBuildNames.MtouchLink);
                 }
                 _ = FileText.SaveOver(project, now, whole);
                 return null;
             });
-            (bool, Words) came = refused is null ? (true, MobileHeads.Whole(model.Name)) : (false, MobileWords.DebugBuildLeft(model.Name, refused));
+            (bool, Words) came = refused is null ? (true, MobileHeads.Whole(model.Shown)) : (false, MobileWords.DebugBuildLeft(model.Shown, refused));
             Told(keeping, came.Item1, came.Item2);
             if (refused is null)
             {
@@ -591,8 +591,8 @@ public partial class MainWindow
                 ? AndroidFolders.Jdk(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), version)
                 : null;
             Words ids = Plural.Listed(Words.Names(licences.Select(l => l.Id)));
-            Words text = jdk is null ? MobileWords.AndroidInstallAsked(project.Name, what, PathNames.Shown(sdk, null), ids, licences.Count)
-                : MobileWords.AndroidInstallWithJdkAsked(project.Name, what, PathNames.Shown(sdk, null), PathNames.Shown(jdk, null), ids, licences.Count);
+            Words text = jdk is null ? MobileWords.AndroidInstallAsked(project.Shown, what, PathNames.Shown(sdk, null), ids, licences.Count)
+                : MobileWords.AndroidInstallWithJdkAsked(project.Shown, what, PathNames.Shown(sdk, null), PathNames.Shown(jdk, null), ids, licences.Count);
             installing.Say(MobileWords.AskingToAcceptLicences);
             if (!await AcceptLicencesAsync(MobileWords.AcceptLicencesTitle, text, licences))
             {
@@ -625,7 +625,7 @@ public partial class MainWindow
             installing.Say(MobileWords.LoadingProjectsAgain);
             await LoadAgainAsync();
             Told(installing, !MobileWant.AndroidLacks, MobileWant.AndroidLacks
-                ? MobileWords.AndroidStillNeeds(project.Name)
+                ? MobileWords.AndroidStillNeeds(project.Shown)
                 : MobileWords.AndroidInstalled(what, packages.Count + (want.Java is null ? 0 : 1) + (want.NoAndroidSdk ? 1 : 0)));
         }
     }

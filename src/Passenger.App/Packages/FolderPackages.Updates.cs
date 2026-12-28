@@ -101,7 +101,7 @@ public sealed partial class FolderPackages
                         remaining -= asked.Length;
                         continue;
                     }
-                    Words named = Words.Verbatim(project.Name);
+                    Words named = Words.Verbatim(project.Shown);
                     working?.Say(PackagesWords.UpdatingIn(named));
                     if (SaveFirst is { } saveProject && await saveProject(working, stopping.Token) is { } unsavedProject)
                     {

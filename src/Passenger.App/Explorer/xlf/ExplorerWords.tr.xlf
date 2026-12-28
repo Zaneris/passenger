@@ -202,6 +202,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{where} (bu projeye başvuruyor)</target>
         <note>Beside a project Add Reference cannot offer, as it references the project already; {where} is where it is.</note>
       </trans-unit>
+      <trans-unit id="FileGone">
+        <source>{where} (its file is not on disk)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} (dosyası diskte değil)</target>
+        <note>Beside a project Add Reference cannot offer, as the solution names it and its file is gone; {where} is where it would be.</note>
+      </trans-unit>
       <trans-unit id="ReferencedBy">
         <source>What {project} references</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} Projesinin Başvurduğu Öğeler</target>

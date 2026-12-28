@@ -59,12 +59,12 @@ public partial class MainWindow
         }
         KeptTarget? chosen = session.Targets.InForce(project);
         DeviceTarget? found = session.Targets.Found(project);
-        Words? gone = session.Targets.WasListed(project) ? DeviceTargets.Gone(chosen, session.Targets.Listed(project), project.Name) : null;
+        Words? gone = session.Targets.WasListed(project) ? DeviceTargets.Gone(chosen, session.Targets.Listed(project), project.Shown) : null;
         ShownWords.Set(RunTargetName, TextBlock.TextProperty, found?.Said ?? chosen?.Said ?? LaunchWords.ChooseDevice);
         string? tied = chosen is not null && session.Configurations.Chosen is { LaunchProfile.Length: 0 }
             ? DeviceTargets.ProfileFor(Run.LaunchProfile.Read(project), chosen.Platform)?.Name : null;
-        Words said = gone ?? (chosen is null ? Refusals.NoRunTarget(project.Name)
-            : tied is null ? LaunchWords.RunsOnTarget(project.Name, chosen.Said) : LaunchWords.RunsOnTargetWith(project.Name, chosen.Said, tied));
+        Words said = gone ?? (chosen is null ? Refusals.NoRunTarget(project.Shown)
+            : tied is null ? LaunchWords.RunsOnTarget(project.Shown, chosen.Said) : LaunchWords.RunsOnTargetWith(project.Shown, chosen.Said, tied));
         ShownWords.Set(RunTargetButton, ToolTip.TipProperty, said);
         RunTargetButton[ShownWords.NameProperty] = said;
     }
@@ -82,7 +82,7 @@ public partial class MainWindow
         }
         if (!session.Targets.WasListed(project))
         {
-            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Name), stoppable: false);
+            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Shown), stoppable: false);
             await ListRunTargetsAsync(project);
         }
         else
@@ -118,7 +118,7 @@ public partial class MainWindow
                 await BackgroundWork.Run(() => AndroidDevices.ListAsync(project.Path, android, globals, CancellationToken.None));
             found.AddRange(targets);
             // What the banner says the Android app lacks, in its words, in place of the workload's error that comes of it.
-            if ((tools is null ? MobileWant.AndroidSaid(project.Name) ?? unlisted : tools.Lacks is { } lacks ? Refusals.NoAndroidPlatform(lacks)
+            if ((tools is null ? MobileWant.AndroidSaid(project.Shown) ?? unlisted : tools.Lacks is { } lacks ? Refusals.NoAndroidPlatform(lacks)
                 : targets.Count == 0 ? Refusals.NoAndroidTarget(tools.AvdManager) : null) is { } problem)
             {
                 problems.Add(problem);
@@ -167,7 +167,7 @@ public partial class MainWindow
 
         async Task LookAgainAsync()
         {
-            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Name), stoppable: false);
+            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Shown), stoppable: false);
             await ListRunTargetsAsync(project);
             if (StillTargeted(project) is { } now)
             {
@@ -187,7 +187,7 @@ public partial class MainWindow
             session.Frameworks.Choose(project, framework);
         }
         Say(target.Running || target.Kind is not (TargetKind.Emulator or TargetKind.Simulator)
-            ? LaunchWords.RunsOnTarget(project.Name, target.Said) : LaunchWords.RunsOnStartedTarget(project.Name, Words.Verbatim(target.Name)));
+            ? LaunchWords.RunsOnTarget(project.Shown, target.Said) : LaunchWords.RunsOnStartedTarget(project.Shown, Words.Verbatim(target.Name)));
     }
 
     /// <summary>Choose Where It Runs for an agent, which no menu reaches: the project's targets listed again, of the chosen

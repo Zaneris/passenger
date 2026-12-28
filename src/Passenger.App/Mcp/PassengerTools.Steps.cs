@@ -76,8 +76,8 @@ public sealed partial class PassengerTools
             foreach (string named in JsonMembers.Texts(options, list))
             {
                 string[] parts = named.Split(':', 2);
-                ProjectModel project = scope.FirstOrDefault(p => p.Name.Equals(parts[0], StringComparison.OrdinalIgnoreCase) || Path.GetFileName(p.Path).Equals(parts[0], StringComparison.OrdinalIgnoreCase))
-                    ?? throw new ArgumentException($"{list} names no project '{parts[0]}'; there are {string.Join(", ", scope.Select(p => p.Name))}");
+                ProjectModel project = AgentProjects.Named(scope, parts[0], Session.Folder)
+                    ?? throw new ArgumentException($"{list} names no project '{parts[0]}'; there are {string.Join(", ", scope.Select(p => p.Shown))}");
                 if (parts.Length == 2)
                 {
                     changes[(project.Path, parts[1])] = takes;

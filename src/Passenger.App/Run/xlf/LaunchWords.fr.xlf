@@ -1782,6 +1782,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Rien n’a encore été publié ici : d’abord {action}</target>
         <note>Publish Again refused: nothing was published in this folder; {action} is the Publish action's title.</note>
       </trans-unit>
+      <trans-unit id="NotPublishedYet">
+        <source>{project} has not been published here yet: {action} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} n’a pas encore été publié ici : d’abord {action}</target>
+        <note>Publish Again refused: the project meant was never published in this folder; {action} is the Publish action's title.</note>
+      </trans-unit>
       <trans-unit id="PortableRuntime">
         <source>Portable</source>
         <target state="translated" state-qualifier="leveraged-mt">Portable</target>
@@ -3615,7 +3620,7 @@
       <trans-unit id="PublishDidNotLoad">
         <source>{project} did not load: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} n’a pas été chargé : {why}</target>
-        <note>Why Publish is greyed for a project: MSBuild could not load it, with its words.</note>
+        <note>Why Publish is greyed for a project, what its row in the Explorer says under the pointer, and the NuGet window beside it: MSBuild could not load it, with its words.</note>
       </trans-unit>
       <trans-unit id="PublishStillRead">
         <source>{project} is still being read</source>

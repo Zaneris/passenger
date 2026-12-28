@@ -1665,7 +1665,7 @@ Make them writable?</source>
       <trans-unit id="IsUnloaded">
         <source>{name} is unloaded</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} выгружен</target>
-        <note>Why Unload Project is greyed: the project is unloaded already.</note>
+        <note>Why an action takes no unloaded project (Build Selected Projects, Publish, Properties, an agent's tool), and Unload Project one unloaded already.</note>
       </trans-unit>
       <trans-unit id="IsLoaded">
         <source>{name} is loaded</source>

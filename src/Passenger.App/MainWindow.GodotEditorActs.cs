@@ -76,7 +76,7 @@ public partial class MainWindow
         }
         RunConfiguration? game = session.Configurations.Chosen is { GodotInEditor: true } chosen && PathNames.Same(chosen.Project, project.Path) ? chosen
             : session.Configurations.All.FirstOrDefault(c => c.Generated && !c.GodotEditor && PathNames.Same(c.Project, project.Path));
-        return game is null ? Task.FromResult<Words?>(LaunchWords.NoGameConfiguration(project.Name))
+        return game is null ? Task.FromResult<Words?>(LaunchWords.NoGameConfiguration(project.Shown))
             : PlayInGodotEditorAsync(game with { GodotInEditor = true, GodotScene = scene }, debug: true, cancel);
     }
 }

@@ -143,7 +143,7 @@ public sealed partial class BuildRunController
             && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, chosen.Project)) is { } project
             && ContainerConfigurations.Dockerfile(project) is null)
         {
-            return Said(LaunchWords.NoDockerfile(chosen.Name, project.Name));
+            return Said(LaunchWords.NoDockerfile(chosen.Name, project.Shown));
         }
         ContainerEngine engine = session.Containers.Engine;
         work.Say(LaunchWords.AskingEngine);

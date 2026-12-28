@@ -562,7 +562,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
 
     /// <summary>Why a folder typed for a migration's files is none of the project's, said.</summary>
     public static Words WhyNotInto(EfFolderUnfit unfit, ProjectModel project) => unfit.Problem is { } problem
-        ? MigrationsWords.NoFolder(unfit.Typed, Words.Verbatim(problem)) : MigrationsWords.OutsideProject(unfit.Typed, project.Name);
+        ? MigrationsWords.NoFolder(unfit.Typed, Words.Verbatim(problem)) : MigrationsWords.OutsideProject(unfit.Typed, project.Shown);
 
     /// <summary>The folders, from the chosen project's, holding the chosen context's migrations as the project was last
     /// read, the last one's first (<see cref="EfOutputFolders.Holding"/>).</summary>
@@ -1537,10 +1537,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>A package added to a project through the NuGet window's one way, as one step of global undo.</summary>
     private async Task<Words?> AddPackageAsync(ProjectModel project, string id, string version)
     {
-        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(MigrationsWords.AddPackageTo(id, version, project.Name));
+        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(MigrationsWords.AddPackageTo(id, version, project.Shown));
         PackageOutcome outcome = await parts.Install(project, id, version, recording);
         Touched = outcome.Changed;
-        return outcome.Failure(PackagesWords.NotAdded(Words.Verbatim(id), Words.Verbatim(project.Name)));
+        return outcome.Failure(PackagesWords.NotAdded(Words.Verbatim(id), Words.Verbatim(project.Shown)));
     }
 
     /// <summary>A provider behind the startup project's EF Core brought into step, as the feeds' metadata says fits

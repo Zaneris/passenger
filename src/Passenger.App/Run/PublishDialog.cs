@@ -122,7 +122,7 @@ public sealed class PublishDialog : IdeWindow
         multi = project.TargetFrameworks.Count > 1;
         older = project.Evaluated?.IsClassic == true;
         string name = System.IO.Path.GetFileNameWithoutExtension(project.Path);
-        ShownWords.Set(this, TitleProperty, LaunchWords.PublishTitle(name));
+        ShownWords.Set(this, TitleProperty, LaunchWords.PublishTitle(project.Apart is null ? name : project.Shown));
         repositoryBox.PlaceholderText = name.ToLowerInvariant().Replace(' ', '-');
         DialogWidths.Fix(this, DialogWidths.Form);
         problem.Classes.Add(StyleClasses.Error);
@@ -201,7 +201,7 @@ public sealed class PublishDialog : IdeWindow
         }
         ShowTarget();
 
-        Content = DialogFooter.Headed(LaunchWords.PublishTitle(name), command, fields, DialogFooter.OkCancel(publish, () => Close(null), problem, saveButton));
+        Content = DialogFooter.Headed(LaunchWords.PublishTitle(project.Apart is null ? name : project.Shown), command, fields, DialogFooter.OkCancel(publish, () => Close(null), problem, saveButton));
         FirstKeys = publish;
         ReadsAsItOpens = true;
 
@@ -581,7 +581,7 @@ public sealed class PublishDialog : IdeWindow
         Say(null);
         visualStudioCopy = null;
         copied.IsVisible = false;
-        ShownWords.Set(destination, TextBlock.TextProperty, profile is null ? LaunchWords.ReadingHowPublishes(System.IO.Path.GetFileNameWithoutExtension(project.Path)) : LaunchWords.ReadingProfileNamed(profile.Name));
+        ShownWords.Set(destination, TextBlock.TextProperty, profile is null ? LaunchWords.ReadingHowPublishes(project.Shown) : LaunchWords.ReadingProfileNamed(profile.Name));
         Enable();
         using IDisposable held = BackgroundWork.Scope();
         IReadOnlyDictionary<string, string> said;

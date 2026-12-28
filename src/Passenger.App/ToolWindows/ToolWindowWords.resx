@@ -2446,6 +2446,18 @@ Hold {key} to select multiple filters</value>
     <value>Edit</value>
     <comment>The tip of a feed's button changing its name or URL.</comment>
   </data>
+  <data name="EditFeedCommand" xml:space="preserve">
+    <value>Edit Feed {feed}</value>
+    <comment>What Undo and Redo name the change of a feed's name, address or sign-in in the NuGet window's Sources tab.</comment>
+  </data>
+  <data name="EnableFeedCommand" xml:space="preserve">
+    <value>Enable Feed {feed}</value>
+    <comment>What Undo and Redo name a feed enabled in the NuGet window's Sources tab.</comment>
+  </data>
+  <data name="DisableFeedCommand" xml:space="preserve">
+    <value>Disable Feed {feed}</value>
+    <comment>What Undo and Redo name a feed disabled in the NuGet window's Sources tab.</comment>
+  </data>
   <data name="DeleteFeed" xml:space="preserve">
     <value>Delete Feed</value>
     <comment>The tip of a feed's button deleting it, and the question's answer that deletes it.</comment>

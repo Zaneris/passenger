@@ -15,7 +15,7 @@ namespace Passenger.App;
 /// dialog makes and changes as one step of global undo, asking before it changes a file there; an AppHost through its own
 /// publishers, their files landed in its folder as one more step of it; the publish itself is the session's
 /// <see cref="BuildRunController"/>'s, in the Build window. Publish Again publishes a project with the profile (an AppHost
-/// to the folder) it last published with, kept with the folder.</summary>
+/// to the folder, a game by the export) it last published with, kept with the folder.</summary>
 public partial class MainWindow
 {
     /// <summary>The Publish dialog open over the window, or null.</summary>
@@ -43,7 +43,7 @@ public partial class MainWindow
             }
             else
             {
-                string project = PublishTarget(c).Project!;
+                string project = PublishTarget(c).Project!.Path;
                 if (Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { IsAspireHost: true })
                 {
                     ShowAppHostPublish(project);
@@ -55,7 +55,8 @@ public partial class MainWindow
             }
         })
         {
-            WhyNot = c => Untrusted() ?? (GodotExportOf(c) is not null || UnityExportOf(c) is not null ? null : PublishTarget(c).Why),
+            WhyNot = c => Untrusted() ?? PublishMeant(c).Why,
+            TitleIn = c => c.ExplorerRow is null && PublishMeant(c).Place is { } place ? ActionTitles.PublishNamed(NameOfPublished(place)) : ActionTitles.Publish,
             Menus = [new MenuPlace("Build", 2, 0)],
             Words = ["dotnet publish", "Publish Profile", "Deploy", "Export", "Godot Export Presets", "Unity Player", "Build Profiles", "Container Image", MSBuildNames.PublishContainer, "aspire publish", "Docker Compose"],
             Works = A.Publish,
@@ -63,60 +64,86 @@ public partial class MainWindow
         actions.Add(new IdeAction(A.PublishAgain, ActionTitles.PublishAgain, ActionGroups.Build, c => IdeErrors.Observe(PublishAgainAsync(c)))
         {
             WhyNot = c => Untrusted() ?? AgainTarget(c).Why,
+            TitleIn = c => AgainTarget(c) is { Place: { } place, Again: { } again } ? ActionTitles.PublishAgainNamed(project: NameOfPublished(place), profile: again.With) : ActionTitles.PublishAgain,
             Menus = [new MenuPlace("Build", 2, 1)],
             Words = ["Republish", "dotnet publish"],
             Works = A.Publish,
         });
     }
 
-    /// <summary>The project Publish publishes: the one chosen in the Explorer or holding the file shown, else the solution's
-    /// one project that publishes; or why there is none, or it does not publish.</summary>
-    private (string? Project, Words? Why) PublishTarget(ActionContext context)
+    /// <summary>The project Publish publishes: the one meant (<see cref="ProjectsMeant"/>), else, where nothing there names one, the
+    /// solution's one project that publishes; or why there is none, or it does not publish.</summary>
+    private (ProjectModel? Project, Words? Why, bool Unsaid) PublishTarget(ActionContext context)
     {
-        if (Folder is null)
+        MeantProjects meant = ProjectsMeant(context);
+        if (meant.Projects.Count > 1)
         {
-            return (null, Refusals.NoFolder);
+            return (null, LaunchWords.ChooseOnePublishes, false);
         }
-        IReadOnlyList<string> chosen = ChosenProjects(context) ?? SelectedProjects();
-        if (chosen.Count > 1)
+        if (meant.One is { } project)
         {
-            return (null, LaunchWords.ChooseOnePublishes);
+            return PublishProfiles.WhyNot(project) is { } why ? (null, why, false) : (project, null, false);
         }
-        if (chosen.Count == 0)
+        if (!meant.Unsaid)
         {
-            List<ProjectModel> publishable = [.. Projects.Where(p => PublishProfiles.WhyNot(p) is null)];
-            return publishable.Count == 1 ? (publishable[0].Path, null)
-                : (null, publishable.Count == 0 ? LaunchWords.NothingPublishes : LaunchWords.NoPublishChosen);
+            return (null, meant.Why, false);
         }
-        return Projects.FirstOrDefault(p => PathNames.Same(p.Path, chosen[0])) is not { } project ? (null, Refusals.NotOfFolder(Path.GetFileNameWithoutExtension(chosen[0])))
-            : PublishProfiles.WhyNot(project) is { } why ? (null, why) : (project.Path, null);
+        List<ProjectModel> publishable = [.. Projects.Where(p => PublishProfiles.WhyNot(p) is null)];
+        return publishable.Count == 1 ? (publishable[0], null, true)
+            : (null, publishable.Count == 0 ? LaunchWords.NothingPublishes : LaunchWords.NoPublishChosen, true);
     }
 
-    /// <summary>What Publish Again publishes: the project Publish would, with the profile it last published with, else the
-    /// project published last; or why there is nothing to publish again.</summary>
-    private (string? Project, string? Profile, Words? Why) AgainTarget(ActionContext context)
+    /// <summary>What Publish is of: a Godot game's or Unity project's folder, which it exports, else a project's file; or why
+    /// there is none (<see cref="PublishTarget"/>).</summary>
+    private (string? Place, Words? Why, bool Unsaid) PublishMeant(ActionContext context)
     {
-        if (Folder is null)
+        if ((GodotExportOf(context) ?? UnityExportOf(context)) is { } exported)
         {
-            return (null, null, Refusals.NoFolder);
+            return (exported, null, false);
         }
-        PublishMemory memory = session.Publishing;
-        if (PublishTarget(context).Project is { } chosen && (memory.ProfileOf(chosen) is not null || memory.OutputOf(chosen) is not null))
+        (ProjectModel? project, Words? why, bool unsaid) = PublishTarget(context);
+        return (project?.Path, why, unsaid);
+    }
+
+    /// <summary>What was published as words name it: its project, a Godot or Unity project without one by its folder.</summary>
+    private string NameOfPublished(string place) =>
+        (Projects.FirstOrDefault(p => PathNames.Same(p.Path, place)) ?? Projects.FirstOrDefault(p => p.GodotFolder is { } game && PathNames.Same(game, place)))?.Shown ?? Path.GetFileName(place);
+
+    /// <summary>A publish done again: what it is published with (its profile, the folder of an AppHost's files, a preset or a
+    /// platform) and what starts it.</summary>
+    private sealed record PublishedBefore(Words With, Func<Task<BuildOutcome>> Publish);
+
+    /// <summary>What a project, or a game by its folder, was last published with; null for one never published.</summary>
+    private PublishedBefore? PublishedWith(string place) =>
+        session.Publishing.GodotBuiltBy(place) is { } game ? new(Words.Verbatim(game.Preset), () => buildRun.ExportGodotAsync(game))
+            : session.Publishing.UnityBuiltBy(place) is { } player ? new(Words.Verbatim(player.Platform.Name), () => buildRun.ExportUnityAsync(player))
+            : session.Publishing.ProfileOf(place) is { } profile ? new(Words.Verbatim(profile), () => buildRun.PublishAsync(new PublishRequest(place, profile)))
+            : session.Publishing.OutputOf(place) is { } folder ? new(Words.Verbatim(PathNames.Shown(folder, Folder)), () => buildRun.PublishAsync(new PublishRequest(place, null)))
+            : null;
+
+    /// <summary>What Publish Again publishes: what Publish would, with what it was last published with, never another in its
+    /// place; what was published last only where nothing there names a project. Else why there is nothing to publish again.</summary>
+    private (string? Place, PublishedBefore? Again, Words? Why) AgainTarget(ActionContext context)
+    {
+        (string? meant, Words? why, bool unsaid) = PublishMeant(context);
+        Words publish = actions![A.Publish]!.Title;
+        if (unsaid && session.Publishing.Last is { } last && StandsHere(last) && PublishedWith(last) is { } before)
         {
-            return (chosen, memory.ProfileOf(chosen), null);
+            return (last, before, null);
         }
-        if (memory.Last is { } last && (memory.ProfileOf(last) is not null || memory.OutputOf(last) is not null) && Projects.Any(p => PathNames.Same(p.Path, last)))
-        {
-            return (last, memory.ProfileOf(last), null);
-        }
-        return (null, null, LaunchWords.NothingPublishedYet(actions![A.Publish]!.Title));
+        return meant is null ? (null, null, unsaid ? LaunchWords.NothingPublishedYet(publish) : why)
+            : PublishedWith(meant) is { } again ? (meant, again, null)
+            : (null, null, LaunchWords.NotPublishedYet(project: NameOfPublished(meant), action: publish));
+
+        bool StandsHere(string place) => Projects.Any(p => PathNames.Same(p.Path, place) || p.GodotFolder is { } game && PathNames.Same(game, place))
+            || session.Workspace is { } workspace && (workspace.Unity is { } unity && PathNames.Same(unity, place) || workspace.GodotGames.Contains(place, PathNames.Comparer));
     }
 
     private async Task PublishAgainAsync(ActionContext context)
     {
-        if (AgainTarget(context) is { Project: { } project, Why: null } again)
+        if (AgainTarget(context) is { Again: { } again, Why: null })
         {
-            await (LastPublish = buildRun.PublishAsync(new PublishRequest(project, again.Profile)));
+            await (LastPublish = again.Publish());
         }
     }
 
@@ -126,7 +153,7 @@ public partial class MainWindow
     {
         if (Folder is not { } open || Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is not { } model)
         {
-            Refuse(Refusals.NotOfFolder(Path.GetFileNameWithoutExtension(project)));
+            Refuse(session.WhyNotLoaded(project));
             return null;
         }
         if (PublishProfiles.WhyNot(model) is { } why)
@@ -163,7 +190,7 @@ public partial class MainWindow
         Func<CancellationToken, Task<Passenger.App.Aspire.DeployOffer>>? readSteps = Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { IsAspireHost: true } host
             ? cancel => ReadDeployStepsAsync(host, configured, engine, cancel)
             : null;
-        AppHostPublishDialog dialog = new(project, open, session.Publishing.OutputOf(project), readSteps, configured)
+        AppHostPublishDialog dialog = new(project, open, session.Publishing.OutputOf(project), readSteps, configured, session.ProjectShown(project))
         {
             Busy = () => IsBuilding ? LaunchWords.PublishOnceBuilt(Refusals.Building) : null,
         };

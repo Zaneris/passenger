@@ -1096,10 +1096,10 @@ public sealed class ExplorerTree
     }
 
     /// <summary>What hovering a project's row says: where its file was looked for, for one not there; why the folder has no
-    /// SDK; else, for a Windows-only one, why, and what Passenger still does with it here.</summary>
+    /// SDK, or MSBuild could not read it; else, for a Windows-only one, why, and what Passenger still does with it here.</summary>
     private Words? TipOf(ProjectModel project) => SharedProjects.Is(project.Path) ? SharedTip(project)
         : !project.Exists ? ExplorerWords.NotFoundTip(Words.Verbatim(project.Path))
-        : noSdk ?? (project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
+        : noSdk ?? (project.Problem is { } failed ? Passenger.App.Run.LaunchWords.PublishDidNotLoad(project.Shown, failed) : project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
             ? ExplorerWords.WindowsOnlyTip(why, Words.Verbatim(project.Name))
             : null);
 
@@ -1257,7 +1257,7 @@ public sealed class ExplorerTree
 
     /// <summary>The code a project's build wrote for it to compile of no file the project shows, by name, under one row of
     /// its Dependencies; none where its builds made none, or none is known yet. Two of one name (a framework's each) say
-    /// what tells them apart (<see cref="Workspace.NamesApart"/>).</summary>
+    /// what tells them apart (<see cref="NamesApart"/>).</summary>
     private IEnumerable<ExplorerNode> BuildsCode(ProjectModel given, int depth)
     {
         if (FilesOf(Current(given)) is not { MadeAlone.Count: > 0 })
@@ -1267,7 +1267,7 @@ public sealed class ExplorerTree
         yield return new ExplorerNode(NodeKind.BuildsCode, ExplorerWords.BuildsCode.English, null, depth, false, node =>
         {
             List<string> made = FilesOf(Current(given))?.MadeAlone ?? [];
-            IReadOnlyDictionary<string, string> apart = Workspace.NamesApart.OfEach(made, null);
+            IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(made, null);
             return [.. made.OrderBy(path => Path.GetFileName(path), NameOrder.Instance).ThenBy(path => path, NameOrder.Instance)
                 .Select(path => new ExplorerNode(NodeKind.File, Path.GetFileName(path), path, node.Depth + 1, false, null,
                     apart.TryGetValue(path, out string? told) ? Words.Verbatim(told) : null)
@@ -1460,7 +1460,7 @@ public sealed class ExplorerTree
         {
             List<string> nested = [.. nestedUnder[path]];
             // A framework's each of one piece of the build's code says what tells it apart.
-            IReadOnlyDictionary<string, string>? apart = nested.Count > 1 ? Workspace.NamesApart.OfEach(nested, null) : null;
+            IReadOnlyDictionary<string, string>? apart = nested.Count > 1 ? NamesApart.OfEach(nested, null) : null;
             shown.Add(OfPackage(nested.Count == 0
                 ? new ExplorerNode(NodeKind.File, name, path, depth, dimmed, null) { Shared = files.Items, LinkedBy = Linker(path), MadeBy = MadeOf(path), Built = files.IsMade(path), Migration = migrations.GetValueOrDefault(path) }
                 : new ExplorerNode(NodeKind.File, name, path, depth, dimmed, node =>

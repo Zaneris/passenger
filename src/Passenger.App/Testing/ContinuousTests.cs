@@ -404,7 +404,7 @@ public sealed class ContinuousTests : IDisposable
         foreach (ProjectModel project in testProjects)
         {
             Checked(cancel);
-            work?.Say(TestingWords.ContinuousBuilding(project.Name));
+            work?.Say(TestingWords.ContinuousBuilding(project.Shown));
             ChildResult build = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
                 ["build", project.Path, "-nologo", "-nodeReuse:false", PropertySwitch.Of(MSBuildNames.UseArtifactsOutput, "true"), PropertySwitch.Of(MSBuildNames.ArtifactsPath, built),
                     // This build is Passenger's own, whose hook tells which lines each test ran, whatever the project turns off in its own.
@@ -414,7 +414,7 @@ public sealed class ContinuousTests : IDisposable
             {
                 string why = string.Join("; ", build.Output.Split('\n').Where(l => l.Contains(": error ", StringComparison.Ordinal)).Select(l => l.Trim()).Distinct().Take(3));
                 LastRan = [];
-                return (TestingWords.ContinuousUnbuilt(project.Name, why.Length > 0 ? Words.Verbatim(why) : ExitCodes.Words(build.ExitCode)), false);
+                return (TestingWords.ContinuousUnbuilt(project.Shown, why.Length > 0 ? Words.Verbatim(why) : ExitCodes.Words(build.ExitCode)), false);
             }
         }
         Checked(cancel);

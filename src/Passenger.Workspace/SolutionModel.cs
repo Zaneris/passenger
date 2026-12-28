@@ -332,6 +332,14 @@ public sealed record ProjectModel(
     /// file's project at each key reads every project's.</summary>
     public string Folder { get; private init; } = System.IO.Path.GetDirectoryName(Path)!;
 
+    /// <summary>What tells it apart from another project of the workspace whose file has its name ("north/Data"); null while
+    /// none has (<see cref="WorkspaceModel.ToldApart"/>).</summary>
+    public string? Apart { get; init; }
+
+    /// <summary>Its name wherever words name it alone (an action's title, a question, a build's line), so it is never taken
+    /// for another of its name: "Data (north/Data)".</summary>
+    public string Shown => Apart is null ? Name : $"{System.IO.Path.GetFileNameWithoutExtension(Path)} ({Apart})";
+
     /// <summary>MSBuild's evaluation it was made from; null until there is one.</summary>
     public EvaluatedProject? Evaluated { get; init; }
 

@@ -27,8 +27,8 @@ public sealed partial class FolderPackages
     /// it is restored with those the change reaches. The last reference of a package under central package management takes
     /// its central version along, in the same change (<see cref="WithLastReferenceAsync"/>).</summary>
     public Task<PackageOutcome> RemoveAsync(ProjectModel project, string id, CommandHistory.Recording? within = null) => TakesList(project)
-        ? UnlistAsync(PackagesWords.Removing(Words.Verbatim(id), Words.Verbatim(project.Name)), PackagesWords.Remove(Words.Verbatim(id), Words.Verbatim(project.Name)), project, within, id)
-        : ChangeAsync(PackagesWords.Removing(Words.Verbatim(id), Words.Verbatim(project.Name)), PackagesWords.Remove(Words.Verbatim(id), Words.Verbatim(project.Name)), project, within,
+        ? UnlistAsync(PackagesWords.Removing(Words.Verbatim(id), Words.Verbatim(project.Shown)), PackagesWords.Remove(Words.Verbatim(id), Words.Verbatim(project.Shown)), project, within, id)
+        : ChangeAsync(PackagesWords.Removing(Words.Verbatim(id), Words.Verbatim(project.Shown)), PackagesWords.Remove(Words.Verbatim(id), Words.Verbatim(project.Shown)), project, within,
             _ => manager.RemoveAsync(project.Path, id), own: () => WithLastReferenceAsync(project, id), reached: writes => ReachedAsync(project, writes, itself: true));
 
     /// <summary>Takes packages' central versions out of the files that give them, where nothing uses them, as one change: those

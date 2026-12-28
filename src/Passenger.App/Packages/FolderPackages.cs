@@ -88,6 +88,9 @@ public sealed partial class FolderPackages
     /// trusted; null while they are.</summary>
     public Func<Words?> Unread { get; init; } = () => null;
 
+    /// <summary>The folder's projects whose packages are not among those listed, and why (<see cref="ProjectSession.LeftOut"/>).</summary>
+    public Func<IReadOnlyList<ProjectLeftOut>> LeftOut { get; init; } = () => [];
+
     /// <summary>A feed searched in place of the folder's (a test's).</summary>
     public IPackageFeed? Given { get; set; }
 
@@ -342,8 +345,8 @@ public sealed partial class FolderPackages
     /// other goes in as a reference (<see cref="ReferenceAsync"/>).</summary>
     public Task<PackageOutcome> InstallAsync(ProjectModel project, string id, string version, CommandHistory.Recording? within = null,
         IReadOnlyList<string>? frameworks = null) =>
-        TakesList(project) ? ListAsync(PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name)),
-            PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name)), project, within, [(id, version)])
+        TakesList(project) ? ListAsync(PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Shown)),
+            PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Shown)), project, within, [(id, version)])
         : frameworks is { Count: > 0 } && OwnIn(project, id, frameworks) is not null ? MoveInFrameworksAsync(project, [(id, version, frameworks)], within)
         : MayPin(project, id) ? PinnedOrReferencedAsync(project, id, version, within, frameworks) : ReferenceAsync(project, id, version, within, frameworks);
 
@@ -359,8 +362,8 @@ public sealed partial class FolderPackages
         {
             return InFrameworksAsync(project, id, version, frameworks, within);
         }
-        Words stage = PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name));
-        Words name = PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name));
+        Words stage = PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Shown));
+        Words name = PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Shown));
         return Kept(project, [id]) is { } kept
             ? WrittenChangeAsync(stage, name, project, within, () => [(id, Written(project, id, version))], kept, [],
                 writes => writes.Left is [(string leftId, string leftVersion)] && !Unchanged(project, leftId, leftVersion) ? manager.InstallAsync(project.Path, leftId, leftVersion, LockOf(project))
@@ -380,8 +383,8 @@ public sealed partial class FolderPackages
         {
             return MoveCentralAsync(project, packages, within, alongside);
         }
-        Words stage = PackagesWords.Moving(Moves(packages), Words.Verbatim(project.Name));
-        Words name = PackagesWords.Move(Moves(packages), Words.Verbatim(project.Name));
+        Words stage = PackagesWords.Moving(Moves(packages), Words.Verbatim(project.Shown));
+        Words name = PackagesWords.Move(Moves(packages), Words.Verbatim(project.Shown));
         if (TakesList(project))
         {
             return ListAsync(stage, name, project, within, packages);
@@ -472,11 +475,11 @@ public sealed partial class FolderPackages
         {
             ProjectHost host = await ProjectHosts.ForAsync(project.Folder, CancellationToken.None);
             MSBuildInsight insight = await BackgroundWork.Run(async () => new MSBuildInsight(await host.InspectAsync(project.Path, properties, new Dictionary<string, string>())));
-            return (insight, insight.Evaluated ? null : PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Name)));
+            return (insight, insight.Evaluated ? null : PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Shown)));
         }
         catch (ProjectHostFailed failed)
         {
-            return (null, PackagesWords.VersionsUnread(Words.Verbatim(project.Name), failed.Why));
+            return (null, PackagesWords.VersionsUnread(Words.Verbatim(project.Shown), failed.Why));
         }
     }
 
@@ -487,7 +490,7 @@ public sealed partial class FolderPackages
     /// references as they were.</summary>
     private async Task<PackageOutcome> InFrameworksAsync(ProjectModel project, string id, string version, IReadOnlyList<string> frameworks, CommandHistory.Recording? within)
     {
-        Words named = Words.Verbatim(project.Name);
+        Words named = Words.Verbatim(project.Shown);
         Words package = Words.Verbatim(id);
         Words at = Words.Verbatim(version);
         Words? where = frameworks.Count == 0 ? null : Words.Names(frameworks).Aggregate(Clauses.Beside);
@@ -525,7 +528,7 @@ public sealed partial class FolderPackages
         }
         if (project is not null)
         {
-            Line?.Invoke(this, PackagesWords.PassengerWrites(PackageOutcome.Named([.. writes.Texts.Keys]), Words.Verbatim(project.Name)));
+            Line?.Invoke(this, PackagesWords.PassengerWrites(PackageOutcome.Named([.. writes.Texts.Keys]), Words.Verbatim(project.Shown)));
         }
         Words? failed = await BackgroundWork.Run(() =>
         {

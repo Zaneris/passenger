@@ -51,7 +51,7 @@ public sealed partial class FolderPackages
                     (MSBuildInsight? insight, Words? unread) = await InsightAsync(project, framework);
                     if (unread is not null || insight is null)
                     {
-                        return CentralWrites.Refusing(unread ?? PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Name)));
+                        return CentralWrites.Refusing(unread ?? PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Shown)));
                     }
                     each[framework] = insight;
                 }
@@ -60,7 +60,7 @@ public sealed partial class FolderPackages
         }
         catch (ProjectHostFailed failed)
         {
-            return CentralWrites.Refusing(PackagesWords.VersionsUnread(Words.Verbatim(project.Name), failed.Why));
+            return CentralWrites.Refusing(PackagesWords.VersionsUnread(Words.Verbatim(project.Shown), failed.Why));
         }
     }
 
@@ -84,7 +84,7 @@ public sealed partial class FolderPackages
             FrameworkVersion? own = OwnIn(project, update.Id, update.Within!);
             if (own is null)
             {
-                skipped.Add(PackagesWords.SkippedRemoved(Words.Verbatim(project.Name), Words.Verbatim(update.Id)));
+                skipped.Add(PackagesWords.SkippedRemoved(Words.Verbatim(project.Shown), Words.Verbatim(update.Id)));
             }
             else if (InstalledVersion.Move(update.Version, [own.At]) == PackageMove.Update)
             {

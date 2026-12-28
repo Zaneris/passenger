@@ -3049,6 +3049,21 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">编辑</target>
         <note>The tip of a feed's button changing its name or URL.</note>
       </trans-unit>
+      <trans-unit id="EditFeedCommand">
+        <source>Edit Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">编辑源 {feed}</target>
+        <note>What Undo and Redo name the change of a feed's name, address or sign-in in the NuGet window's Sources tab.</note>
+      </trans-unit>
+      <trans-unit id="EnableFeedCommand">
+        <source>Enable Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">启用源 {feed}</target>
+        <note>What Undo and Redo name a feed enabled in the NuGet window's Sources tab.</note>
+      </trans-unit>
+      <trans-unit id="DisableFeedCommand">
+        <source>Disable Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">禁用源 {feed}</target>
+        <note>What Undo and Redo name a feed disabled in the NuGet window's Sources tab.</note>
+      </trans-unit>
       <trans-unit id="DeleteFeed">
         <source>Delete Feed</source>
         <target state="translated" state-qualifier="leveraged-mt">删除源</target>

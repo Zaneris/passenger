@@ -356,6 +356,23 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     public WorkspaceModel WithProjects(Func<ProjectModel, ProjectModel> map) =>
         this with { Solution = Solution?.WithProjects(map), Projects = Projects.Select(map).ToArray() };
 
+    /// <summary>The same workspace, each project whose file's name another's has told apart from it (<see cref="ProjectModel.Apart"/>),
+    /// and no other.</summary>
+    public WorkspaceModel ToldApart()
+    {
+        Dictionary<string, string> apart = [];
+        foreach (IGrouping<string, string> named in Projects.Select(p => p.Path).GroupBy(p => Path.GetFileNameWithoutExtension(p), StringComparer.OrdinalIgnoreCase).Where(g => g.Skip(1).Any()))
+        {
+            foreach (string path in named)
+            {
+                // Two in one folder differ by their files' names.
+                apart[path] = NamesApart.Of(path, named, null, p => Path.GetFileNameWithoutExtension(p)) ?? Path.GetFileName(path);
+            }
+        }
+        return Projects.All(p => p.Apart == apart.GetValueOrDefault(p.Path)) ? this
+            : WithProjects(p => apart.GetValueOrDefault(p.Path) is var told && told == p.Apart ? p : p with { Apart = told });
+    }
+
     /// <summary>A folder without a solution read again through the projects found before: those still there, as quick as
     /// a solution's read. Only the walk finds those added since.</summary>
     public WorkspaceModel Reread() =>

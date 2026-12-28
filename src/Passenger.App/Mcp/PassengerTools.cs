@@ -5464,6 +5464,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 Kind = session.Unloaded.Contains(p.Path) ? null : ProjectKinds.Words(ProjectKinds.Of(p))?.English,
                 Unloaded = session.Unloaded.Contains(p.Path) ? true : null,
+                Problem = !p.Exists ? "its file is not on disk" : p.Problem is { } failed ? Masked($"it did not load: {failed}") : null,
                 ChosenFramework = session.Frameworks.Of(p),
             }), .. (session.Workspace?.SharedProjects ?? []).Where(Here).Select(p => new ProjectInfo(Path.GetFileNameWithoutExtension(p), Relative(p), null, [])
             {
@@ -5754,6 +5755,9 @@ public sealed record ProjectInfo(string Name, string Path, string? OutputType, I
     /// <summary>True for a project not loaded: one the solution filter opened leaves out, or one the person unloaded; null
     /// for one loaded, which the answer leaves unsaid.</summary>
     public bool? Unloaded { get; init; }
+
+    /// <summary>Why nothing is known of it: its file is gone, or MSBuild could not read it, with its words; null otherwise.</summary>
+    public string? Problem { get; init; }
 
     /// <summary>A multi-targeted project's framework chosen, which its XAML preview, its XAML and the language server's
     /// answers for its C# follow; null for a project of one.</summary>

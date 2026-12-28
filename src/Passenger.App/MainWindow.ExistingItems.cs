@@ -69,7 +69,7 @@ public partial class MainWindow
     /// command Undo takes back whole; the last added chosen in the Explorer, the status bar saying what came in and what not.</summary>
     private async Task AddExistingItemsAsync(ProjectModel project, string into)
     {
-        string named = PathNames.Same(into, project.Folder) ? project.Name : Path.GetFileName(into);
+        string named = PathNames.Same(into, project.Folder) ? project.Shown : Path.GetFileName(into);
         IReadOnlyList<string> picked = await PickFiles(WindowWords.AddExistingItemTo(named), null, true);
         if (picked.Count == 0)
         {
@@ -84,7 +84,7 @@ public partial class MainWindow
             Words copy = WindowWords.CopyHereAnswer;
             Dictionary<Words, Words> refused = Directory.Exists(into) ? [] : new() { [copy] = WindowWords.OnlyLinksShowThere(named) };
             Words? answer = await new ChoiceDialog(WindowWords.AddExistingItemTitle,
-                WindowWords.CopyOrLinkAsked(outside.Count, Plural.Listed(Words.Names(outside.Select(Path.GetFileName).OfType<string>())), named, project.Name),
+                WindowWords.CopyOrLinkAsked(outside.Count, Plural.Listed(Words.Names(outside.Select(Path.GetFileName).OfType<string>())), named, project.Shown),
                 [copy, WindowWords.AddAsLinkAnswer], refused.Count == 0 ? copy : WindowWords.AddAsLinkAnswer, refused: refused).ShowDialog<Words?>(this);
             if (answer is null)
             {
@@ -129,13 +129,13 @@ public partial class MainWindow
         }
         if (items.Count > 0 && await ChangeFileAsync([project.Path], () => ProjectEdits.AddItems(project.Path, items), recording) is { } unwritten)
         {
-            status.Text = WindowWords.ProjectNotChanged(project.Name, await recording.TakenBackAsync(unwritten));
+            status.Text = WindowWords.ProjectNotChanged(project.Shown, await recording.TakenBackAsync(unwritten));
             return;
         }
         if (added.Count > 0)
         {
             Explorer.Reveal(added[^1]);
-            said.Insert(0, WindowWords.AddedToProject(Plural.Listed(Words.Names(added.Select(Path.GetFileName).OfType<string>())), project.Name));
+            said.Insert(0, WindowWords.AddedToProject(Plural.Listed(Words.Names(added.Select(Path.GetFileName).OfType<string>())), project.Shown));
         }
         status.Text = Joined(said) ?? string.Empty;
 
@@ -144,7 +144,7 @@ public partial class MainWindow
         {
             if (ExistingItems.Holds(project, text, file))
             {
-                said.Add(WindowWords.AlreadyInProject(Path.GetFileName(file), project.Name));
+                said.Add(WindowWords.AlreadyInProject(Path.GetFileName(file), project.Shown));
                 return;
             }
             string type = ExistingItems.TypeOf(project, file);

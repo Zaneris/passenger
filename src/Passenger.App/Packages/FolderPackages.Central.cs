@@ -87,7 +87,7 @@ public sealed partial class FolderPackages
     public async Task<PackageOutcome> MoveCentralAsync(ProjectModel project, IReadOnlyList<(string Id, string Version)> packages, CommandHistory.Recording? within = null,
         IReadOnlyList<(string Id, string Version)>? alongside = null)
     {
-        Words place = CentralPackages.PlacesOf(project).GetValueOrDefault(packages[0].Id)?.Named ?? Words.Verbatim(project.Name);
+        Words place = CentralPackages.PlacesOf(project).GetValueOrDefault(packages[0].Id)?.Named ?? Words.Verbatim(project.Shown);
         Words moves = Moves(packages);
         bool pinned = (await Task.WhenAll(packages.Select(p => IsPinnedAsync(project, p.Id)))).Any(gets => gets);
         PackageOutcome outcome = await WrittenChangeAsync(PackagesWords.Moving(moves, place), PackagesWords.Move(moves, place), project, within, () => [],

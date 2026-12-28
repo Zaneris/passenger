@@ -99,8 +99,8 @@ public partial class MainWindow
             ?? ProjectEdits.SetProperty(project.Path, Passenger.Host.CarriedProperties.ContainerRepository, project.Service);
         Words? problem = await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [project.Path], Write, into);
         return problem is null
-            ? DockerSaid(null, ContainerWords.BuildsWithSdk(project.Name, MSBuildNames.PublishContainer, project.Service))
-            : DockerSaid(ContainerWords.ProjectNotChanged(project.Name, problem));
+            ? DockerSaid(null, ContainerWords.BuildsWithSdk(session.ProjectShown(project.Path), MSBuildNames.PublishContainer, project.Service))
+            : DockerSaid(ContainerWords.ProjectNotChanged(session.ProjectShown(project.Path), problem));
     }
 
     /// <summary>The dialog over the solution's projects that run and the backing services their packages point to; OK
@@ -303,7 +303,7 @@ public partial class MainWindow
     private Words? DockerSupportWhyNot(string project) => SolutionProject(project) switch
     {
         { } model when Unread([model]) is { } unread => unread,
-        { IsEvaluated: true, IsRunnable: false } model => ContainerWords.NotAService(model.Name),
+        { IsEvaluated: true, IsRunnable: false } model => ContainerWords.NotAService(model.Shown),
         _ => null,
     };
 

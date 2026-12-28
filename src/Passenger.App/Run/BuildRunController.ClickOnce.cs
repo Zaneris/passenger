@@ -35,7 +35,7 @@ public sealed partial class BuildRunController
     {
         if (signing is { KeyFile: null, Thumbprint: null })
         {
-            return (null, LaunchWords.ClickOnceUnsigned(name: request.Name, publish: ActionTitles.Publish));
+            return (null, LaunchWords.ClickOnceUnsigned(name: request.Called, publish: ActionTitles.Publish));
         }
         if (signing.KeyFile is not { } file)
         {
@@ -59,7 +59,7 @@ public sealed partial class BuildRunController
             });
             if (!there)
             {
-                return (null, signing.Thumbprint is null ? LaunchWords.ClickOnceKeyGone(name: request.Name, file: file, publish: ActionTitles.Publish) : null);
+                return (null, signing.Thumbprint is null ? LaunchWords.ClickOnceKeyGone(name: request.Called, file: file, publish: ActionTitles.Publish) : null);
             }
             if (opens)
             {
@@ -76,7 +76,7 @@ public sealed partial class BuildRunController
         {
             return (null, Refusals.SigningPasswordByThePerson);
         }
-        (SigningPassword? given, Words? unasked) = await ask(file, request.Name, work.Stopping);
+        (SigningPassword? given, Words? unasked) = await ask(file, request.Called, work.Stopping);
         if (given is null)
         {
             return (null, unasked ?? LaunchWords.SigningPasswordNotGiven(Path.GetFileName(file)));

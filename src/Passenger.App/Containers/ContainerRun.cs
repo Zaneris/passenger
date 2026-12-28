@@ -243,8 +243,8 @@ public static class ContainerPlans
             {
                 if (its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } || string.Equals(its.GetValueOrDefault(MSBuildNames.SelfContained), "true", StringComparison.OrdinalIgnoreCase))
                 {
-                    unfit = its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } r ? LaunchWords.FastModeOneRuntimeOf(configuration.Name, service.Name, project.Name, r, RunConfigurations.Place)
-                        : LaunchWords.FastModeOneRuntime(configuration.Name, service.Name, project.Name, RunConfigurations.Place);
+                    unfit = its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } r ? LaunchWords.FastModeOneRuntimeOf(configuration.Name, service.Name, project.Shown, r, RunConfigurations.Place)
+                        : LaunchWords.FastModeOneRuntime(configuration.Name, service.Name, project.Shown, RunConfigurations.Place);
                 }
                 else if (stages is not null && (stage = stages.FastStage(its.GetValueOrDefault(CarriedProperties.DockerfileFastModeStage))?.Name) is null)
                 {
@@ -470,7 +470,7 @@ public static class ContainerPlans
             string dockerfile = configuration.Dockerfile.Length > 0 ? configuration.Dockerfile
                 : properties.GetValueOrDefault(CarriedProperties.DockerfileFile) is { Length: > 0 } file ? Path.GetFullPath(Path.Combine(project.Folder, file))
                 : ContainerConfigurations.Dockerfile(project)
-                    ?? throw new LaunchException(LaunchWords.NoDockerfile(configuration.Name, project.Name));
+                    ?? throw new LaunchException(LaunchWords.NoDockerfile(configuration.Name, project.Shown));
             string context = configuration.Context.Length > 0 ? configuration.Context
                 : properties.GetValueOrDefault(CarriedProperties.DockerfileContext) is { Length: > 0 } given ? Path.GetFullPath(Path.Combine(project.Folder, given))
                 : workspace.Solution is { } solution ? Path.GetDirectoryName(solution.Path)! : workspace.Folder;

@@ -467,9 +467,9 @@ public sealed class BranchesPanel : DockPanel
     }
 
     /// <summary>A working tree's folder as its row here and Open Worktree… name it: its name, told apart from another of the
-    /// repository's working trees whose folder has its name by the end of its path, "shop (orders)" (<see cref="Workspace.NamesApart"/>).</summary>
+    /// repository's working trees whose folder has its name by the end of its path, "shop (orders)" (<see cref="NamesApart"/>).</summary>
     public static Words Named(WorktreeInfo worktree, IEnumerable<WorktreeInfo> all) =>
-        Workspace.NamesApart.Of(System.IO.Path.TrimEndingDirectorySeparator(worktree.Folder), all.Select(w => System.IO.Path.TrimEndingDirectorySeparator(w.Folder)), projectOf: null) is { } apart
+        NamesApart.Of(System.IO.Path.TrimEndingDirectorySeparator(worktree.Folder), all.Select(w => System.IO.Path.TrimEndingDirectorySeparator(w.Folder)), projectOf: null) is { } apart
             ? Editors.EditorWords.FileToldApart(Words.Verbatim(worktree.Name), Words.Verbatim(apart))
             : Words.Verbatim(worktree.Name);
 

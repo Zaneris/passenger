@@ -798,7 +798,7 @@ public sealed class ProfilerView : DockPanel
         }
         spots.Table = new ListedTable<HotSpot>(SpotColumns(snapshot), snapshot.HotSpots, tip: spot => spot.Called?.Whole, key: spot => (spot.Name, spot.Module, spot.Code));
         IReadOnlyList<OwnLine> lines = snapshot.LinesOf(own);
-        IReadOnlyDictionary<string, string> apart = Workspace.NamesApart.OfEach(lines.Select(l => l.File), null);
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(lines.Select(l => l.File), null);
         mine.Table = new ListedTable<OwnLine>(LineColumns(snapshot, apart), lines, tip: line => line.Spot.Called?.Whole, key: line => (line.File, line.Line, line.Spot.Code));
         LinesShown?.Invoke(this, EventArgs.Empty);
         flame.SampleMs = snapshot.SampleMs;

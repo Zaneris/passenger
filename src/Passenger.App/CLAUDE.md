@@ -60,6 +60,11 @@ What the window, its actions, its state and its words keep to.
   `SettingMembers`.
 - **What is typed in place and not entered** (a form's item, a table's cell) is made before the person's next action, a
   tab's close and the window's, through `MainWindow.TakeTyped` alone, never for an agent.
+- **Which project, and what a list went without, are answered once.** An action taking a project from where the person
+  is asks `MainWindow.ProjectsMeant` (the Explorer's rows while it has the keys, else the file shown's) and names it by
+  `Naming`; words naming a project alone take `ProjectModel.Shown` or `ProjectSession.ProjectShown`, never its bare
+  name; one unloaded is said by `ProjectSession.WhyNotLoaded`; an agent's name is `AgentProjects.Named`; a list that
+  couldn't see every project says `ProjectLeftOut.Without`.
 - **Every action is an `IdeAction`** in the window's `ActionRegistry` (ids and keymaps in `AppActions.cs`): keys,
   menus, Find Action, context menus and MCP's `ide_action` all run it. `WhyNot` greys it with why, in `Refusals`'
   words (RefusalsTests fails a copy); titles come from the registry, one that asks more ending in "…", a menu item's

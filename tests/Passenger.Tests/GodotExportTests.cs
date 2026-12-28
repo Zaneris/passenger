@@ -85,6 +85,7 @@ public sealed class GodotExportTests
             string game = Path.Combine(PathNames.Canonical(folder), Output.Replace('/', Path.DirectorySeparatorChar));
             Assert.True(exported.Succeeded && File.Exists(game), $"The export ended {exported.Status} ({exported.Message}), the game {(File.Exists(game) ? "there" : "not there")}: {Run(window)}");
             Assert.Contains($"Exported {Preset} to", Run(window), StringComparison.Ordinal);
+            Assert.Null(window.Actions.WhyNot(AppActions.PublishAgain, window.Actions.Context()));
         }
         finally
         {

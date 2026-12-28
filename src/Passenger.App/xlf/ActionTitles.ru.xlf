@@ -1107,6 +1107,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Управление секретами пользователя</target>
         <note>The title of the action app.explorer.manageUserSecrets, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="ManageUserSecretsNamed">
+        <source>Manage User Secrets of {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Управление секретами пользователя {project}</target>
+        <note>The title of the action app.explorer.manageUserSecrets as Find Action, the main menu and its tips show it where one project is meant.</note>
+      </trans-unit>
       <trans-unit id="EditProjectFile">
         <source>Edit Project File</source>
         <target state="translated" state-qualifier="leveraged-mt">Изменить файл проекта</target>
@@ -1212,25 +1217,50 @@
         <target state="translated" state-qualifier="leveraged-mt">Собрать выбранные проекты</target>
         <note>The title of the action app.build.selected, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="BuildNamed">
+        <source>Build {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Собрать {project}</target>
+        <note>The title of the action app.build.selected as Find Action, the main menu and its tips show it where one project is meant: that project built.</note>
+      </trans-unit>
       <trans-unit id="RebuildSelected">
         <source>Rebuild Selected Projects</source>
         <target state="translated" state-qualifier="leveraged-mt">Пересобрать выбранные проекты</target>
         <note>The title of the action app.build.rebuildSelected, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RebuildNamed">
+        <source>Rebuild {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пересобрать {project}</target>
+        <note>The title of the action app.build.rebuildSelected as Find Action, the main menu and its tips show it where one project is meant.</note>
       </trans-unit>
       <trans-unit id="CleanSelected">
         <source>Clean Selected Projects</source>
         <target state="translated" state-qualifier="leveraged-mt">Очистить выбранные проекты</target>
         <note>The title of the action app.build.cleanSelected, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="CleanNamed">
+        <source>Clean {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Очистить {project}</target>
+        <note>The title of the action app.build.cleanSelected as Find Action, the main menu and its tips show it where one project is meant: its build's output deleted.</note>
+      </trans-unit>
       <trans-unit id="Publish">
         <source>Publish…</source>
         <target state="translated" state-qualifier="leveraged-mt">Опубликовать…</target>
         <note>The title of the action app.build.publish, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="PublishNamed">
+        <source>Publish {project}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Опубликовать {project}…</target>
+        <note>The title of the action app.build.publish as Find Action, the main menu and its tips show it where one project is meant.</note>
+      </trans-unit>
       <trans-unit id="PublishAgain">
         <source>Publish Again</source>
         <target state="translated" state-qualifier="leveraged-mt">Опубликовать снова</target>
         <note>The title of the action app.build.publishAgain, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PublishAgainNamed">
+        <source>Publish {project} Again ({profile})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Опубликовать {project} снова ({profile})</target>
+        <note>The title of the action app.build.publishAgain where there is something to publish again: the project, and in parentheses what it was last published with (a publish profile's name, a folder, or an export's preset or platform).</note>
       </trans-unit>
       <trans-unit id="RunProgram">
         <source>Run</source>

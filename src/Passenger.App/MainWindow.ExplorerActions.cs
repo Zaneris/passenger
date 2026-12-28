@@ -331,7 +331,7 @@ public partial class MainWindow
     /// those nested under it.</summary>
     private async Task DeleteRowAsync(ExplorerNode row)
     {
-        if (RowsDeleted(row) is { Count: > 1 } rows)
+        if (RowsChosen(row) is { Count: > 1 } rows)
         {
             await DeleteWithNestedAsync(Outermost([.. rows.Where(n => n.IsMovable).Select(n => n.Path).OfType<string>()]));
             return;
@@ -382,7 +382,7 @@ public partial class MainWindow
     }
 
     /// <summary>The rows Delete on a row takes: it, or every row chosen with it.</summary>
-    private IReadOnlyList<ExplorerNode> RowsDeleted(ExplorerNode row) =>
+    private IReadOnlyList<ExplorerNode> RowsChosen(ExplorerNode row) =>
         Explorer.SelectedNodes is { Count: > 1 } chosen && chosen.Contains(row) ? chosen : [row];
 
     /// <summary>Why a package under Dependencies is not its project's to change: another package brings it, or the project's file
@@ -395,7 +395,7 @@ public partial class MainWindow
     /// which Remove takes chosen alone, its questions its own.</summary>
     private Words? WhyNotDeleted(ExplorerNode row)
     {
-        IReadOnlyList<ExplorerNode> rows = RowsDeleted(row);
+        IReadOnlyList<ExplorerNode> rows = RowsChosen(row);
         foreach (ExplorerNode each in rows)
         {
             if (each.Kept is { } kept)
@@ -418,7 +418,7 @@ public partial class MainWindow
         }
         return rows.Count > 1 && rows.FirstOrDefault(n => n.LeavesFilesBehind) is { } leaving
             ? (leaving is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject or NodeKind.Package, Owner: { } owner } ? owner : leaving.LinkedBy) is { } holder
-                ? Refusals.RemovedAlone(leaving.Name, Path.GetFileNameWithoutExtension(holder))
+                ? Refusals.RemovedAlone(leaving.Name, session.ProjectShown(holder))
                 : Refusals.RemovedAloneFromSolution(leaving.Name)
             : null;
     }

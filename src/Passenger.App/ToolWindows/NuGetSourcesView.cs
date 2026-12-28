@@ -165,14 +165,14 @@ public sealed class NuGetSourcesView : Panel
             {
                 NuGetConfigEditor.SetEnabled(target, name, enabled);
             }
-        });
+        }, enabled ? ToolWindowWords.EnableFeedCommand(name) : ToolWindowWords.DisableFeedCommand(name));
     }
 
     private async Task AddAsync(ConfigFile file)
     {
         if (await AskAsync(new FeedDialog(file, null)) is { } added)
         {
-            await WriteAsync([file.Path], () => NuGetConfigEditor.Add(file.Path, added));
+            await WriteAsync([file.Path], () => NuGetConfigEditor.Add(file.Path, added), ToolWindowWords.AddFeed);
         }
     }
 
@@ -180,7 +180,7 @@ public sealed class NuGetSourcesView : Panel
     {
         if (await AskAsync(new FeedDialog(file, feed)) is { } edited)
         {
-            await WriteAsync([file.Path], () => NuGetConfigEditor.Update(file.Path, feed.Name, edited));
+            await WriteAsync([file.Path], () => NuGetConfigEditor.Update(file.Path, feed.Name, edited), ToolWindowWords.EditFeedCommand(feed.Name));
         }
     }
 
@@ -222,10 +222,10 @@ public sealed class NuGetSourcesView : Panel
     private async Task<FeedEdit?> AskAsync(FeedDialog dialog) =>
         TopLevel.GetTopLevel(this) is Window window && await dialog.ShowDialog<bool>(window) ? dialog.Result : null;
 
-    /// <summary>Writes the change to <paramref name="paths"/> off the window's thread, then, once they have landed (saying
+    /// <summary>Writes the change to <paramref name="paths"/> off the window's thread as one command of Undo, then, once they have landed (saying
     /// meanwhile which another program holds), has the window take those open into its editors and reads the sources
     /// again; a file that will not take it says why under the tab.</summary>
-    private async Task WriteAsync(IReadOnlyList<string> paths, Action change, Words? undoName = null)
+    private async Task WriteAsync(IReadOnlyList<string> paths, Action change, Words undoName)
     {
         problem.IsVisible = false;
         try
@@ -234,13 +234,10 @@ public sealed class NuGetSourcesView : Panel
             {
                 throw new RefusedException(unsaved);
             }
-            using Editors.CommandHistory.Recording? recording = undoName is null ? null : owner.Packages.Commands?.RecordWrites(undoName);
-            if (recording is not null)
+            using Editors.CommandHistory.Recording? recording = owner.Packages.Commands?.RecordWrites(undoName);
+            foreach (string path in paths)
             {
-                foreach (string path in paths)
-                {
-                    recording.Watch(path);
-                }
+                recording?.Watch(path);
             }
             await BackgroundWork.Run(change);
             if (await Editors.EditorArea.LandedAsync(paths, Waiting) is [(_, Exception unlanded), ..])

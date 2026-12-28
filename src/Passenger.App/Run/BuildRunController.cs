@@ -514,7 +514,7 @@ public sealed partial class BuildRunController
         building = new TaskCompletionSource();
         BackgroundWork.Track(building.Task);
         // A build is a start Stop ends, as the Build window's Stop does; held until it ends, whoever began it.
-        buildWork = work ?? parts.Work.Begin(AppActions.Build, BuildWords.Doing("build", together?.Shown ?? Path.GetFileName(buildQueue.Peek())));
+        buildWork = work ?? parts.Work.Begin(AppActions.Build, BuildWords.Doing("build", together?.Shown ?? BuiltShown(buildQueue.Peek())));
         if (unsaved is not null)
         {
             // It would compile the text on disk, not what the editor shows.
@@ -646,12 +646,16 @@ public sealed partial class BuildRunController
         _ => false,
     };
 
+    /// <summary>What a build builds by its file's name, a project told apart from another of it.</summary>
+    private string BuiltShown(string target) =>
+        session.Workspace?.Projects.FirstOrDefault(p => PathNames.Same(p.Path, target))?.Apart is { } apart ? $"{Path.GetFileName(target)} ({apart})" : Path.GetFileName(target);
+
     /// <summary>Starts the next project's build, the first once the design-time builds it would meet have ended
     /// (<see cref="HoldDesignTimeBuildsAsync"/>), and a person's once what it reads is checked (<see cref="CheckBeforeAsync"/>).</summary>
     private void BuildNext(bool first = false)
     {
         string target = buildQueue.Dequeue();
-        Words doing = BuildWords.Doing(KindOf(buildKind), publishing is { } shown ? shown.Shown : together?.Shown ?? Path.GetFileName(target));
+        Words doing = BuildWords.Doing(KindOf(buildKind), publishing is { } shown ? shown.Shown : together?.Shown ?? BuiltShown(target));
         parts.Say(doing);
         buildWork?.Say(doing);
         bool windows = WindowsTargeting(together?.Projects ?? [target]);
@@ -777,7 +781,7 @@ public sealed partial class BuildRunController
     {
         if (session.Builder.IsRunning)
         {
-            Words waiting = running.Count == 1 ? BuildWords.WaitingForDesignTime(Path.GetFileNameWithoutExtension(running[0])) : BuildWords.WaitingForDesignTimes(running.Count);
+            Words waiting = running.Count == 1 ? BuildWords.WaitingForDesignTime(session.ProjectShown(running[0])) : BuildWords.WaitingForDesignTimes(running.Count);
             parts.Views.Build.Say(waiting);
             buildWork?.Say(waiting);
         }
@@ -1047,7 +1051,7 @@ public sealed partial class BuildRunController
             : session.Configurations.All.FirstOrDefault(c => c.Generated && !c.GodotEditor && PathNames.Same(c.Project, project.Path));
         if (configuration is null || !session.Configurations.Select(configuration.Name))
         {
-            return Said(LaunchWords.NoGameConfiguration(project.Name));
+            return Said(LaunchWords.NoGameConfiguration(project.Shown));
         }
         return await RunAsync(scene: RunConfiguration.CurrentScene);
     }
@@ -1401,7 +1405,7 @@ public sealed partial class BuildRunController
             }
             if (found.All(check => check is { Holds: true }) && !session.IsEnded)
             {
-                Words said = UpToDateSaid([.. projects.Select(project => Path.GetFileNameWithoutExtension(project))]);
+                Words said = UpToDateSaid([.. projects.Select(session.ProjectShown)]);
                 parts.Views.Build.Clear();
                 parts.Views.Build.Say(said);
                 parts.Say(said);
@@ -1410,7 +1414,7 @@ public sealed partial class BuildRunController
             checks = [.. found.OfType<UpToDate.Check>()];
             break;
         }
-        work?.Say(BuildWords.Doing("build", string.Join(", ", projects.Select(Path.GetFileNameWithoutExtension))));
+        work?.Say(BuildWords.Doing("build", string.Join(", ", projects.Select(session.ProjectShown))));
         TaskCompletionSource<BuildOutcome> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         keptBehind = behind;
         // Where they cannot be built together (TogetherBuild.Write's null), they are built one after another.

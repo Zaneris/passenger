@@ -304,6 +304,7 @@ public sealed class ProjectSession : IAsyncDisposable
             Commands = setup.Editors.Commands,
             History = () => LocalHistory,
             UnityProject = () => Workspace?.Unity,
+            LeftOut = () => LeftOut,
             Classic = new ClassicPackagesOf(() => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : null,
                 () => Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"), (project, say) => PackagesFolders.BringAsync([project], say, CancellationToken.None)),
         };
@@ -619,17 +620,17 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>Why the C# language server can't count the uses of what a file declares whole (<see cref="UnloadedUser"/>),
     /// said in the place of a count; null where it can.</summary>
     public Words? WhyUsesUncounted(string path) =>
-        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.NotLoadedIntoServer(project.Name, failed.Said) : null;
+        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.NotLoadedIntoServer(project.Shown, failed.Said) : null;
 
     /// <summary>What a list of the uses or callers of what a file declares went without (<see cref="UnloadedUser"/>), said
     /// after the list; null where it went without none.</summary>
     public Words? UsesWithout(string path) =>
-        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloaded(project.Name, failed.Said) : null;
+        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloaded(project.Shown, failed.Said) : null;
 
     /// <summary>What a list of what implements, overrides or derives from what a file declares went without (<see
     /// cref="UnloadedUser"/>), said after the list; null where it went without none.</summary>
     public Words? DeclaredWithout(string path) =>
-        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloadedDeclared(project.Name, failed.Said) : null;
+        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloadedDeclared(project.Shown, failed.Said) : null;
 
     /// <summary>What a look through a program's code, its project's and that of those it references, went without, said after
     /// what it found: the first of them that did not load into the C# language server; null where each did.</summary>
@@ -640,7 +641,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             if (CSharp?.FailedLoadOf(reached.Path) is { } failed)
             {
-                return Refusals.WithoutUnloaded(reached.Name, failed.Said);
+                return Refusals.WithoutUnloaded(reached.Shown, failed.Said);
             }
         }
         return null;
@@ -970,6 +971,12 @@ public sealed class ProjectSession : IAsyncDisposable
 
     private (WorkspaceModel Of, HashSet<string> Unloaded, IReadOnlyList<ProjectModel> Projects)? loadedProjects;
 
+    /// <summary>The folder's projects a list of what its projects have sees nothing of: those unloaded, those whose file is gone
+    /// and those MSBuild could not read, by name.</summary>
+    public IReadOnlyList<ProjectLeftOut> LeftOut =>
+        [.. ListedProject.Of((Workspace?.Projects ?? []).Where(p => !p.IsProgram && (Unloaded.Contains(p.Path) || !p.Exists || p.Problem is not null)))
+            .Select(l => new ProjectLeftOut(l.Project, Unloaded.Contains(l.Path) ? WhyLeftOut.Unloaded : !l.Project.Exists ? WhyLeftOut.Missing : WhyLeftOut.Failed))];
+
     /// <summary>The loaded project a file or folder (a canonical path) belongs to, the nearest one holding it; null outside
     /// them all.</summary>
     public ProjectModel? ProjectOf(string path) => Workspace is null ? null : ProjectModel.Owning(Workspace.Projects, path, Unloaded);
@@ -1118,6 +1125,15 @@ public sealed class ProjectSession : IAsyncDisposable
         folders.AddRange(Projects.Select(p => p.Folder).Where(f => !folders.Contains(f)));
         return folders;
     }
+
+    /// <summary>A project of the folder, unloaded or not, by its file, as words name it alone: told apart from another whose file
+    /// has its name (<see cref="ProjectModel.Apart"/>).</summary>
+    public string ProjectShown(string project) =>
+        Workspace?.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { Apart: not null } told ? told.Shown : Path.GetFileNameWithoutExtension(project);
+
+    /// <summary>Why nothing here takes a project, by its file: it is unloaded, else it is none of the folder's.</summary>
+    public Words WhyNotLoaded(string project) =>
+        Unloaded.Contains(project) ? WindowWords.IsUnloaded(ProjectShown(project)) : Refusals.NotOfFolder(ProjectShown(project));
 
     /// <summary>The name of the project a file belongs to, as Find and Problems group by it, a shared project's file by the
     /// shared project, a generator's code copied by the project it was made for; outside them all, Miscellaneous Files.</summary>
@@ -2638,7 +2654,7 @@ public sealed class ProjectSession : IAsyncDisposable
             || Moved(landed, static p => p.NamedGodotFolder);
         // A multi-targeted project's outer evaluation lacks its frameworks' own references: told once they are in.
         bool packages = landed.Any(p => p.Second.Evaluated is not { Complete: false }
-            && (p.First.Evaluated is { Complete: false } || !FrameworkPackages(p.First).SequenceEqual(FrameworkPackages(p.Second)) || MovedCentrally(p.First, p.Second)));
+            && (p.First.Evaluated is { Complete: false } || p.First.Problem != p.Second.Problem || !FrameworkPackages(p.First).SequenceEqual(FrameworkPackages(p.Second)) || MovedCentrally(p.First, p.Second)));
         ProjectsEvaluated?.Invoke(this, new EvaluatedProjects([.. landed.Select(p => p.Second)], tests, packages));
         StaleAnalyzers.LookAgain();
         LookAtPackagesAgain();

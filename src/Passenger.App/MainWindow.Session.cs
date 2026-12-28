@@ -572,9 +572,9 @@ public partial class MainWindow
                 FindTests();
             }
             // A package installed, updated or removed, or a folder's projects come, show in the NuGet window once evaluated.
-            if (evaluated.PackagesChanged && nuget is { } shown && (shown.Rows.Count > 0 || shown.IsShown))
+            if (evaluated.PackagesChanged)
             {
-                IdeErrors.Observe(nuget.RefreshAsync());
+                ListPackagesAgain();
             }
         });
         // The code a project's builds made shows in its rows, and the Explorer's filter takes it, as its builds land.

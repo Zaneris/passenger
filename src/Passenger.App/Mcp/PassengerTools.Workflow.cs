@@ -672,9 +672,10 @@ public sealed partial class PassengerTools
         }
         AgentCall.Say(null);
         (IReadOnlyList<PackageHad> kept, string? more) = AgentAnswers.Within(listed, Size, AgentAnswers.MostCharacters, "package", "name a project");
-        if (more is not null && AgentCall.Current is { } call)
+        string? unseen = only is null ? ProjectLeftOut.Without(packages.LeftOut())?.English : null;
+        if (AgentCall.Current is { } call && string.Join(". ", new[] { more, unseen is null ? null : Masked(unseen) }.OfType<string>()) is { Length: > 0 } left)
         {
-            call.LeftOut = more;
+            call.LeftOut = left;
         }
         return kept;
 
@@ -1495,19 +1496,23 @@ public sealed partial class PassengerTools
     /// project looks it up here, refused naming the choices where the name is none of theirs or several's.</summary>
     private string NamedProject(string project, bool searched = false)
     {
-        List<(string Path, string Shown)> projects = searched ? [.. window.SearchedProjects.Select(p => (p.Path, p.Model.Name))] : [.. Session.Projects.Select(p => (p.Path, p.Name))];
-        IReadOnlyList<string> named = NamedProjects.Of(projects, project);
-        if (named.Count == 0)
+        IReadOnlyList<ProjectModel> projects = searched ? [.. window.SearchedProjects.Select(p => p.Model)] : Session.Projects;
+        // A path is held to what the agent may reach, a name to the folder's.
+        if (AgentProjects.Named(projects, project, Session.Folder, paths: false) is { } named)
         {
-            string full = Resolve(project);
-            named = [.. projects.Where(p => PathNames.Same(p.Path, full)).Select(p => p.Path)];
+            return named.Path;
         }
-        return named switch
+        string full = Resolve(project);
+        if (projects.FirstOrDefault(p => PathNames.Same(p.Path, full)) is { } at)
         {
-            [string only] => only,
-            [] => throw new ArgumentException($"No project {project}; the folder has {string.Join(", ", projects.Select(p => p.Shown))}"),
-            _ => throw new ArgumentException($"{project} names several projects, {string.Join(", ", named.Select(Relative))}: name one by its path"),
-        };
+            return at.Path;
+        }
+        IReadOnlyList<ProjectModel> unloaded = [.. (Session.Workspace?.Projects ?? []).Where(p => Session.Unloaded.Contains(p.Path))];
+        if ((AgentProjects.Named(unloaded, project, Session.Folder, paths: false) ?? unloaded.FirstOrDefault(p => PathNames.Same(p.Path, full))) is { } left)
+        {
+            throw new RefusedException(Session.WhyNotLoaded(left.Path));
+        }
+        throw new ArgumentException($"No project {project}; the folder has {string.Join(", ", projects.Select(p => p.Shown))}");
     }
 }
 

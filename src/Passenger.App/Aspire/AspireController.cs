@@ -1054,7 +1054,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         if (loads is not null)
         {
-            throw new LaunchException(Refusals.LoadsOthersCode(project.Name, loads));
+            throw new LaunchException(Refusals.LoadsOthersCode(project.Shown, loads));
         }
         if (app.Stopping || workspace.IsEnded || disposed)
         {
@@ -1090,7 +1090,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         // A project not loaded in the folder, whose evaluation has not said it is a Functions app.
         if (request.Functions && !plan.Functions)
         {
-            string func = await BackgroundWork.Run(FunctionsHost.Func, cancellation) ?? throw new LaunchException(Refusals.NoFunc(project.Name));
+            string func = await BackgroundWork.Run(FunctionsHost.Func, cancellation) ?? throw new LaunchException(Refusals.NoFunc(project.Shown));
             plan = FunctionsHost.Plan(plan, func, [.. plan.Arguments.Skip(plan.Leading)]);
         }
         LaunchPlan stamped = plan;

@@ -107,7 +107,7 @@ public partial class MainWindow
     /// items file (<see cref="ProjectEdits.RemoveSharedImport"/>), as one command Undo takes back.</summary>
     public async Task<bool> RemoveSharedImportAsync(string project, string shared)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         string other = Path.GetFileNameWithoutExtension(shared);
         if (!await ConfirmAsync(WindowWords.RemoveSharedProjectTitle, WindowWords.RemoveSharedProjectAsked(name, other), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {

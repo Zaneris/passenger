@@ -896,6 +896,10 @@
     <value>Manage User Secrets</value>
     <comment>The title of the action app.explorer.manageUserSecrets, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="ManageUserSecretsNamed" xml:space="preserve">
+    <value>Manage User Secrets of {project}</value>
+    <comment>The title of the action app.explorer.manageUserSecrets as Find Action, the main menu and its tips show it where one project is meant.</comment>
+  </data>
   <data name="EditProjectFile" xml:space="preserve">
     <value>Edit Project File</value>
     <comment>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</comment>
@@ -980,21 +984,41 @@
     <value>Build Selected Projects</value>
     <comment>The title of the action app.build.selected, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="BuildNamed" xml:space="preserve">
+    <value>Build {project}</value>
+    <comment>The title of the action app.build.selected as Find Action, the main menu and its tips show it where one project is meant: that project built.</comment>
+  </data>
   <data name="RebuildSelected" xml:space="preserve">
     <value>Rebuild Selected Projects</value>
     <comment>The title of the action app.build.rebuildSelected, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="RebuildNamed" xml:space="preserve">
+    <value>Rebuild {project}</value>
+    <comment>The title of the action app.build.rebuildSelected as Find Action, the main menu and its tips show it where one project is meant.</comment>
   </data>
   <data name="CleanSelected" xml:space="preserve">
     <value>Clean Selected Projects</value>
     <comment>The title of the action app.build.cleanSelected, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="CleanNamed" xml:space="preserve">
+    <value>Clean {project}</value>
+    <comment>The title of the action app.build.cleanSelected as Find Action, the main menu and its tips show it where one project is meant: its build's output deleted.</comment>
+  </data>
   <data name="Publish" xml:space="preserve">
     <value>Publish…</value>
     <comment>The title of the action app.build.publish, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="PublishNamed" xml:space="preserve">
+    <value>Publish {project}…</value>
+    <comment>The title of the action app.build.publish as Find Action, the main menu and its tips show it where one project is meant.</comment>
+  </data>
   <data name="PublishAgain" xml:space="preserve">
     <value>Publish Again</value>
     <comment>The title of the action app.build.publishAgain, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="PublishAgainNamed" xml:space="preserve">
+    <value>Publish {project} Again ({profile})</value>
+    <comment>The title of the action app.build.publishAgain where there is something to publish again: the project, and in parentheses what it was last published with (a publish profile's name, a folder, or an export's preset or platform).</comment>
   </data>
   <data name="RunProgram" xml:space="preserve">
     <value>Run</value>

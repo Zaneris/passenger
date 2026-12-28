@@ -179,9 +179,14 @@ public sealed class PublishTests : IClassFixture<RestoredFolders>, IDisposable
         try
         {
             Assert.Null(window.Actions.WhyNot(AppActions.PublishAgain, window.Actions.Context())?.Shown);
+            Assert.Equal(ActionTitles.PublishAgainNamed(project: "Hello", profile: "Nightly").Shown, window.Actions[AppActions.PublishAgain]!.TitleWhere(window.Actions.Context()).Shown);
             BuildOutcome again = Publish(window, () => Task.FromResult(window.Actions.Run(AppActions.PublishAgain)?.Shown));
             Assert.True(again.Succeeded && again.Published is { } at && PathNames.Same(at, nightly) && File.Exists(Path.Combine(nightly, "Hello.dll")),
                 $"Publish Again after a restart ended: {again.Message}");
+
+            // Another project meant is never answered with the one published last.
+            Choose(window, "Tools");
+            Assert.NotNull(window.Actions.WhyNot(AppActions.PublishAgain, window.Actions.Context()));
         }
         finally
         {
@@ -434,7 +439,8 @@ public sealed class PublishTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.Equal("Tools is a library: set IsPublishable to true in it to publish it", MenuItem(window, "Tools").Tip);
             Assert.Equal("Checks is a test project, which is run rather than published", MenuItem(window, "Checks").Tip);
             Assert.Equal((true, null), (MenuItem(window, "Hello").Enabled, MenuItem(window, "Hello").Tip));
-            Assert.Equal("Nothing has been published here yet: Publish… first", window.Actions.WhyNot(AppActions.PublishAgain, window.Actions.Context())?.Shown);
+            Choose(window, "Hello");
+            Assert.Equal(LaunchWords.NotPublishedYet(project: "Hello", action: ActionTitles.Publish).Shown, window.Actions.WhyNot(AppActions.PublishAgain, window.Actions.Context())?.Shown);
 
             // A library that asks to be published is offered.
             Write("src/Tools/Tools.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"

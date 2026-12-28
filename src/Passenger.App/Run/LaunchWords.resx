@@ -1436,6 +1436,10 @@
     <value>Nothing has been published here yet: {action} first</value>
     <comment>Publish Again refused: nothing was published in this folder; {action} is the Publish action's title.</comment>
   </data>
+  <data name="NotPublishedYet" xml:space="preserve">
+    <value>{project} has not been published here yet: {action} first</value>
+    <comment>Publish Again refused: the project meant was never published in this folder; {action} is the Publish action's title.</comment>
+  </data>
   <data name="PortableRuntime" xml:space="preserve">
     <value>Portable</value>
     <comment>The publish dialog's target runtime that names none: the app runs wherever .NET does.</comment>
@@ -2902,7 +2906,7 @@
   </data>
   <data name="PublishDidNotLoad" xml:space="preserve">
     <value>{project} did not load: {why}</value>
-    <comment>Why Publish is greyed for a project: MSBuild could not load it, with its words.</comment>
+    <comment>Why Publish is greyed for a project, what its row in the Explorer says under the pointer, and the NuGet window beside it: MSBuild could not load it, with its words.</comment>
   </data>
   <data name="PublishStillRead" xml:space="preserve">
     <value>{project} is still being read</value>

@@ -496,7 +496,7 @@ public sealed partial record LaunchPlan
         Devices.TargetPlatform? platform = device?.Platform ?? Devices.DeviceTargets.PlatformOf(framework ?? project.RunFramework ?? string.Empty);
         if (device is null && configuration.Program.Length == 0 && platform is { } needing && Devices.DevicePlatforms.Of(needing).NeedsTarget)
         {
-            throw new LaunchException(Refusals.NoRunTarget(project.Name));
+            throw new LaunchException(Refusals.NoRunTarget(project.Shown));
         }
         if (configuration.Program.Length == 0 && platform == Devices.TargetPlatform.MacCatalyst && !OperatingSystem.IsMacOS())
         {
@@ -552,12 +552,12 @@ public sealed partial record LaunchPlan
 
         string target = PathNames.Canonical(properties.GetValueOrDefault(CarriedProperties.TargetPath) is { Length: > 0 } path
             ? path
-            : throw new LaunchException(LaunchWords.BuildsUnknown(project.Name)));
+            : throw new LaunchException(LaunchWords.BuildsUnknown(project.Shown)));
         if ((configuration.Program.Length == 0 || configuration.NamesGodot) && project.GodotFolder is { } game)
         {
             if (properties.GetValueOrDefault(MSBuildNames.Configuration) is { Length: > 0 } builtAs && !builtAs.Equals(GodotLaunch.RunsConfiguration, StringComparison.OrdinalIgnoreCase))
             {
-                throw new LaunchException(LaunchWords.GodotRunsOnly(configuration.Name, GodotLaunch.RunsConfiguration, project.Name, builtAs));
+                throw new LaunchException(LaunchWords.GodotRunsOnly(configuration.Name, GodotLaunch.RunsConfiguration, project.Shown, builtAs));
             }
             return await GodotLaunch.PlanAsync(configuration, project, game, target, framework, Expand, Passenger.App.Godot.GodotUserFolders.Into(Variables(), godotFolders), godot,
                 properties.GetValueOrDefault(MSBuildNames.GodotSdkVersion), headless, cancel, atHand,
@@ -691,7 +691,7 @@ public sealed partial record LaunchPlan
             return plan;
         }
         // A Functions app runs as dotnet run runs it, by func, whose SDK names it only in a target no evaluation runs.
-        string func = await BackgroundWork.Run(Aspire.FunctionsHost.Func, cancel) ?? throw new LaunchException(Refusals.NoFunc(project.Name));
+        string func = await BackgroundWork.Run(Aspire.FunctionsHost.Func, cancel) ?? throw new LaunchException(Refusals.NoFunc(project.Shown));
         return Aspire.FunctionsHost.Plan(plan, func, [.. plan.OwnArguments]);
     }
 
@@ -856,10 +856,10 @@ public sealed partial record LaunchPlan
         }
         catch (ProjectHostFailed failed)
         {
-            throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Name, failed.Why));
+            throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Shown, failed.Why));
         }
         return answer.Problem is { } problem
-            ? throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Name, problem))
+            ? throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Shown, problem))
             : new Dictionary<string, string>(answer.Values, StringComparer.OrdinalIgnoreCase);
     }
 

@@ -293,12 +293,17 @@ public sealed class ProjectModels
         if (!made.TryGetValue(project.Path, out ProjectModel? model) || !ReferenceEquals(model.Evaluated, evaluated) || model.ChosenFramework != framework
             || (!ReferenceEquals(model.Made, built) && !model.Made.SequenceEqual(built)))
         {
-            made[project.Path] = model = ProjectModel.From(project.Path, evaluated, project.FeatureFiles) with { Made = built, ChosenFramework = framework };
+            made[project.Path] = model = ProjectModel.From(project.Path, evaluated, project.FeatureFiles) with { Made = built, ChosenFramework = framework, Apart = project.Apart };
+        }
+        else if (model.Apart != project.Apart)
+        {
+            made[project.Path] = model = model with { Apart = project.Apart };
         }
         return model;
     }
 
-    public WorkspaceModel Apply(WorkspaceModel workspace) => workspace.WithProjects(Apply);
+    /// <summary>A workspace as just read, its projects of one name told apart, each as last evaluated.</summary>
+    public WorkspaceModel Apply(WorkspaceModel workspace) => workspace.ToldApart().WithProjects(Apply);
 
     /// <summary>The workspace with a batch of evaluations taken in: the projects it <paramref name="changed"/> as
     /// <see cref="Apply(ProjectModel)"/> makes them, the rest as they stand, so a landing reads its own projects alone.</summary>

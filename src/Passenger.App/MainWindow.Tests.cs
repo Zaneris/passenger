@@ -263,7 +263,7 @@ public partial class MainWindow
     {
         if (!untilFailure && ChosenProjects(context) is { } projects)
         {
-            RunProjectTests(projects, Explorer.Selected?.Name is { } named ? Words.Verbatim(named) : Testing.TestingWords.ProjectsChosen, debug, cover);
+            RunProjectTests(projects, Explorer.Selected is { } named ? Words.Verbatim(named is { Kind: Passenger.App.Explorer.NodeKind.Project, Path: { } of } ? session.ProjectShown(of) : named.Name) : Testing.TestingWords.ProjectsChosen, debug, cover);
             return;
         }
         if (ChosenTests(context) is { } chosen)

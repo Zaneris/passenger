@@ -172,6 +172,10 @@
     <value>{where} (references this project)</value>
     <comment>Beside a project Add Reference cannot offer, as it references the project already; {where} is where it is.</comment>
   </data>
+  <data name="FileGone" xml:space="preserve">
+    <value>{where} (its file is not on disk)</value>
+    <comment>Beside a project Add Reference cannot offer, as the solution names it and its file is gone; {where} is where it would be.</comment>
+  </data>
   <data name="ReferencedBy" xml:space="preserve">
     <value>What {project} references</value>
     <comment>Add Reference's heading, over the projects and assemblies it lists; {project} is the project's name.</comment>

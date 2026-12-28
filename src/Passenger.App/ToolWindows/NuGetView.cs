@@ -5,8 +5,10 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Passenger.App.Explorer;
 using Passenger.App.MSBuild;
 using Passenger.App.Packages;
+using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -197,6 +199,9 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     /// unless a change's words hold it.</summary>
     private (Words? Said, Words? Tip) listed = (null, null);
 
+    /// <summary>The projects whose packages the list goes without, over it (<see cref="ProjectLeftOut.Without"/>).</summary>
+    private readonly TextBlock without = MutedText.Summary();
+
     /// <summary>What a package change came to, or that one is under way: held in the status over the list's words until
     /// the person next asks for a list or another change begins.</summary>
     private Words? outcome;
@@ -281,7 +286,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         ShowLog(false);
         Grid right = new() { RowDefinitions = { new RowDefinition(2, GridUnitType.Star), logRow }, Children = { new ScrollViewer { Content = details }, log } };
         packages.Children.Add(top);
-        packages.Children.Add(new PaneSplit(new Panel { Children = { list, listEmpty } }, right, "2*,1,3*"));
+        packages.Children.Add(new PaneSplit(new DockPanel { Children = { without, new Panel { Children = { list, listEmpty } } } }, right, "2*,1,3*"));
 
         Sources = new NuGetSourcesView(this);
         Children.Add(body);
@@ -726,6 +731,9 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     {
         all = listed;
         rows = Filtered(listed);
+        IReadOnlyList<ProjectLeftOut> left = model.LeftOut();
+        MutedText.Say(without, ProjectLeftOut.Without(left));
+        ShownWords.Set(without, ToolTip.TipProperty, ProjectLeftOut.Failures(left));
         if (wanted is not null && listed.Count > 0)
         {
             (chosen, wanted) = (wanted, null);
@@ -1459,10 +1467,15 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             TransitiveUse? broughtVulnerable = brought.FirstOrDefault(b => Known.Of(row.Id, b.Version).Count > 0);
             (Words Shown, Words? Told) said = pinned is not null ? PinnedVersion(pinned, brought) : own.Length > 0 && moved.Count + brought.Count == 0 ? (Words.Verbatim(string.Empty), null) : LineVersions(own.Length > 0 ? moved : at, brought);
             // The Updates tab moves what is there: a project getting the package through others has its Fix alone.
-            bool installs = !has && pinned is null && !showsUpdates;
+            bool installs = !has && pinned is null && !showsUpdates && project.Problem is null;
             Words? told = installs && brought.Count > 0 && ChosenVersion is { } putIn
                 ? said.Told is { } toldLines ? Clauses.Below(toldLines, ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))) : ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))
                 : said.Told;
+            if (project.Problem is { } failed && !has)
+            {
+                // It has packages no one can tell, so it is neither offered Install nor shown as having none.
+                (said, told) = ((ExplorerWords.LoadFailed, null), LaunchWords.PublishDidNotLoad(project.Shown, failed));
+            }
             TextBlock version = VersionShown(said.Shown, told, vulnerable is not null || broughtVulnerable is not null);
             Panel mark = MarkSlot();
             bool several = at.Count + brought.Count > 1;
@@ -1515,7 +1528,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
                 if (ChosenVersion is { } chosen && MoveTo(chosen, moved) is PackageMove move and not PackageMove.None)
                 {
                     Words? outside = moved.FirstOrDefault(v => !v.Takes(chosen))?.Given is { } given
-                        ? ToolWindowWords.OutsideGiven(Words.Verbatim(chosen), Words.Verbatim(given), project.Name) : null;
+                        ? ToolWindowWords.OutsideGiven(Words.Verbatim(chosen), Words.Verbatim(given), project.Shown) : null;
                     Words? every = move == PackageMove.UpdateAndDowngrade
                         ? ToolWindowWords.MovesEveryFramework(Words.Verbatim(chosen), at.Where(v => v.Version is not null)
                             .Select(v => ToolWindowWords.FrameworkFrom(Words.Verbatim(v.Framework ?? string.Empty), Words.Verbatim(v.Version!))).Aggregate(Clauses.Beside))

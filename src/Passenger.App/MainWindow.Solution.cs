@@ -79,7 +79,7 @@ public partial class MainWindow
 
         void Name(IEnumerable<SolutionEntry> entries, string kind)
         {
-            List<string> names = [.. entries.Select(e => e.Name).Order(StringComparer.OrdinalIgnoreCase)];
+            List<string> names = [.. entries.Select(e => e is ProjectModel project ? project.Shown : e.Name).Order(StringComparer.OrdinalIgnoreCase)];
             if (names.Count > 0)
             {
                 going.Add(WindowWords.SolutionEntriesNamed(kind, names.Count, Plural.Listed(Words.Names(names))));

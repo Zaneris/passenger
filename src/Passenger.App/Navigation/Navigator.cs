@@ -488,7 +488,7 @@ public sealed class Navigator
             (IReadOnlyList<(Lsp.SymbolInformation, string?, TextPosition, GoToRank?)>)[.. GoToOrigins.Ordered(Lsp.WorkspaceSymbols.Kept(found), asked, root).Take(200)
                 .Select(s => Placed(s.Symbol, s.Rank))], cancel);
         // Each file named as every list of places names it, told apart from another of its name among them.
-        IReadOnlyDictionary<string, string> apart = Workspace.NamesApart.OfEach(ranked.Select(r => r.Path).OfType<string>(), path => Editors.ProjectNameOf?.Invoke(path));
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(ranked.Select(r => r.Path).OfType<string>(), path => Editors.ProjectNameOf?.Invoke(path));
         return [.. ranked.Select(r => (r.Path is { } path ? SymbolRowOf(r.Symbol, path, FilePlace.Of(path, r.At.Line, apart), r.At) : GeneratedRow(r.Symbol), r.Rank, GoToOrigins.PlaceOf(r.Symbol)))];
 
         // Where a symbol is, as the editor counts its file's lines; no path for one a source generator declares.

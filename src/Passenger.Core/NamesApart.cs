@@ -1,6 +1,4 @@
-using Passenger.Core;
-
-namespace Passenger.App.Workspace;
+namespace Passenger.Core;
 
 /// <summary>What tells a file apart from the others of its name in one list, one way wherever files are listed by name
 /// (the editor's tabs and the window's title, the Switcher, Recent Locations, the Bookmarks window, Find in Files' and Show

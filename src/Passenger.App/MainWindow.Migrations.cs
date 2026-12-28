@@ -157,19 +157,22 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(A.MigrationsFix, ActionTitles.MigrationsFix, ActionGroups.Migrations, c =>
         {
-            if (FirstFix() is { } fix)
+            if (FixMeant(c.ByAgent) is { } fix)
             {
                 IdeErrors.Observe(controller.FixAsync(fix));
             }
         })
         {
-            WhyNot = context => none(context) ?? (FirstFix() is null ? MigrationsWords.NothingToFix : null),
-            TitleIn = _ => FirstFix()?.Title ?? ActionTitles.MigrationsFix,
+            WhyNot = context => none(context) ?? (FixMeant(context.ByAgent) is null ? MigrationsWords.NothingToFix : null),
+            TitleIn = context => FixMeant(context.ByAgent)?.Title ?? ActionTitles.MigrationsFix,
             Words = ["dotnet tool install dotnet-ef", "Microsoft.EntityFrameworkCore.Design"],
         });
-
-        EfFix? FirstFix() => controller.Missing.SelectMany(g => g.Fixes).FirstOrDefault(f => !f.OnlyShows);
     }
+
+    /// <summary>The fix the action runs, which its title names: the first the window shows that puts something right; for an
+    /// agent, the first of those that asks nothing of the person in the window.</summary>
+    private EfFix? FixMeant(bool agent) =>
+        migrations?.Missing.SelectMany(g => g.Fixes).FirstOrDefault(f => agent ? !f.WindowsAlone : !f.OnlyShows);
 
     /// <summary>The chosen context's database, by the connection its migrations use, opened in DB Deck: what came
     /// of it.</summary>
@@ -462,8 +465,7 @@ public partial class MainWindow
                 done = await OpenMigrationsDatabaseAsync();
                 break;
             case A.MigrationsFix:
-                EfFix fix = controller.Missing.SelectMany(g => g.Fixes)
-                    .FirstOrDefault(f => !f.WindowsAlone)
+                EfFix fix = FixMeant(agent: true)
                     ?? throw new InvalidOperationException($"{action} did not run: the Migrations window shows nothing to fix");
                 done = await controller.FixAsync(fix) is { } unfixed ? new EfDone(false, unfixed) : new EfDone(true, MigrationsWords.FixDone(fix.Title));
                 break;

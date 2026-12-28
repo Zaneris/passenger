@@ -856,18 +856,6 @@ public partial class MainWindow : IdeWindow
     /// <summary>Whether a build, rebuild or clean is under way, from its start until its callers have heard how it ended.</summary>
     public bool IsBuilding => buildRun.IsBuilding;
 
-    /// <summary>The projects Build Selected Projects means: those chosen in the Explorer (a solution folder's, those under
-    /// it), else the active file's.</summary>
-    public IReadOnlyList<string> SelectedProjects()
-    {
-        List<string> chosen = [.. Explorer.SelectedNodes.SelectMany(Explorer.Tree.ProjectsOf).Distinct()];
-        if (chosen.Count == 0 && Editors.Active is { } file && ProjectOf(file.Path) is { } owner)
-        {
-            chosen.Add(owner.Path);
-        }
-        return chosen;
-    }
-
     /// <summary>Shows where the debugger stopped (a step, a breakpoint, a frame chosen): the file and line, the view left
     /// still where the line already stands in it, and the Debug window's frames.</summary>
     private void ShowStop(string path, TextPosition position)
@@ -1602,19 +1590,29 @@ public partial class MainWindow : IdeWindow
         }
         Explorer.ShowProjectAgain(project);
         session.Configurations.Configure(Projects);
-        Words done = unloaded ? WindowWords.ProjectUnloaded(Path.GetFileNameWithoutExtension(project)) : WindowWords.ProjectReloaded(Path.GetFileNameWithoutExtension(project));
+        Words done = unloaded ? WindowWords.ProjectUnloaded(session.ProjectShown(project)) : WindowWords.ProjectReloaded(session.ProjectShown(project));
         status.Text = done;
         ActionWork.Tell(true, done);
         FindTests();
         ShowSolutionProblems();
+        ListPackagesAgain();
         KeepWorkspace();
+    }
+
+    /// <summary>The NuGet window's list made again, once it has one or while it shows, as the projects it is over changed.</summary>
+    private void ListPackagesAgain()
+    {
+        if (nuget is { } shown && (shown.Rows.Count > 0 || shown.IsShown))
+        {
+            IdeErrors.Observe(shown.RefreshAsync());
+        }
     }
 
     /// <summary>The language server let go of a project unloaded, the action under way until it has, so what an agent asks
     /// next has none of it.</summary>
     private async Task LeaveLanguageServerAsync(string project)
     {
-        using Working? work = actions!.Work.Begin(AppActions.UnloadProject, WindowWords.UnloadingProject(Path.GetFileNameWithoutExtension(project)), stoppable: false);
+        using Working? work = actions!.Work.Begin(AppActions.UnloadProject, WindowWords.UnloadingProject(session.ProjectShown(project)), stoppable: false);
         await (session.CSharp?.UnloadAsync([project]) ?? Task.CompletedTask);
     }
 

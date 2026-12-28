@@ -624,7 +624,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         {
             return;
         }
-        IReadOnlyDictionary<string, string> told = Workspace.NamesApart.OfEach(lines.Select(line => line.Path), ProjectNameOf);
+        IReadOnlyDictionary<string, string> told = NamesApart.OfEach(lines.Select(line => line.Path), ProjectNameOf);
         bool retold = lines.Take(before).Any(line => told.GetValueOrDefault(line.Path) != apart.GetValueOrDefault(line.Path));
         apart = told;
         if (retold)
@@ -784,7 +784,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 
     /// <summary>A line's row for whichever line the list hands its container: its code around its first match, every match
     /// on it in bold (<see cref="MarkedCode"/>), and where it is, its file told apart from another of its name
-    /// (<see cref="Workspace.NamesApart"/>).</summary>
+    /// (<see cref="NamesApart"/>).</summary>
     private Control Row(bool ligatures)
     {
         MarkedCode code = new(ligatures);

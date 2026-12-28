@@ -102,9 +102,15 @@ public sealed record PublishRequest(string Project, string? Profile, string? Con
 
     public string Name => System.IO.Path.GetFileNameWithoutExtension(Project);
 
+    /// <summary>What tells its project apart from another of its name (<see cref="ProjectModel.Apart"/>), as it is published.</summary>
+    public string? Apart { get; init; }
+
+    /// <summary>Its project as words name it alone.</summary>
+    public string Called => Apart is null ? Name : $"{Name} ({Apart})";
+
     /// <summary>How the publish is named in the status bar and the Build window: "Hello (FolderProfile)", an AppHost's deploy
     /// step "Hello.AppHost (deploy)".</summary>
-    public string Shown => Profile is not null ? $"{Name} ({Profile})" : Deploys ? $"{Name} ({Step})" : Name;
+    public string Shown => Profile is not null ? $"{Called} ({Profile})" : Deploys ? $"{Called} ({Step})" : Called;
 
     /// <summary>The dotnet publish command line: the same as a person types to publish with the profile, ending as a build's
     /// does (<see cref="BuildOutput.Tail"/>), Windows targeting given where the project host gave it.</summary>
@@ -192,7 +198,7 @@ public static partial class PublishProfiles
     /// not evaluate; null when it is.</summary>
     public static Words? WhyNot(ProjectModel project)
     {
-        string name = System.IO.Path.GetFileNameWithoutExtension(project.Path);
+        string name = project.Apart is null ? System.IO.Path.GetFileNameWithoutExtension(project.Path) : project.Shown;
         if (!project.Exists)
         {
             return LaunchWords.PublishNotOnDisk(name);
@@ -333,7 +339,7 @@ public static partial class PublishProfiles
             PublishProperties read = await EvaluateAsync(open, project.Path, Globals(workspace, project, request.Profile, request.Configuration, framework), cancel);
             if (read.Problem is { } problem)
             {
-                return (null, LaunchWords.PublishUnread(request.Name, problem));
+                return (null, LaunchWords.PublishUnread(request.Called, problem));
             }
             string? configuration = request.Configuration;
             PublishKind kind = PublishKind.Folder;
@@ -353,7 +359,7 @@ public static partial class PublishProfiles
                 }
                 else
                 {
-                    return (null, LaunchWords.PublishProfileGone(request.Name, profile, file));
+                    return (null, LaunchWords.PublishProfileGone(request.Called, profile, file));
                 }
                 kind = MethodIs(raw, ContainerMethod) ? PublishKind.Container
                     : project.Evaluated?.IsClassic == true && MethodIs(raw, ClickOnceMethod) ? PublishKind.ClickOnce : PublishKind.Folder;
@@ -381,7 +387,7 @@ public static partial class PublishProfiles
         }
         catch (Exception error) when (error is XmlException or IOException or UnauthorizedAccessException)
         {
-            return (null, LaunchWords.PublishProfileUnread(request.Name, request.Profile ?? string.Empty, RefusedException.Of(error)));
+            return (null, LaunchWords.PublishProfileUnread(request.Called, request.Profile ?? string.Empty, RefusedException.Of(error)));
         }
     }
 
@@ -525,8 +531,8 @@ public static class PubXml
 }
 
 /// <summary>A folder's publishing as it keeps it: the profile each project last published with, by the project's path, the
-/// folder each AppHost last published to, the export each Unity project's dialog closed with last, and the project
-/// published last, which Publish Again publishes when the one in context has none.</summary>
+/// folder each AppHost last published to, the export each Unity project's dialog closed with last, those that last built a
+/// Unity or Godot project's game, and the project published last, which Publish Again publishes where none is meant.</summary>
 public sealed record PublishState : IStateDocument<PublishState>
 {
     public Dictionary<string, string> Profiles { get; init; } = [];
@@ -534,6 +540,12 @@ public sealed record PublishState : IStateDocument<PublishState>
     public Dictionary<string, string> Outputs { get; init; } = [];
 
     public Dictionary<string, UnityExportKept> Unity { get; init; } = [];
+
+    /// <summary>The export each Unity project's player was last built by.</summary>
+    public Dictionary<string, UnityExportKept> UnityBuilt { get; init; } = [];
+
+    /// <summary>The export each Godot project's game was last built by.</summary>
+    public Dictionary<string, GodotExportKept> GodotBuilt { get; init; } = [];
 
     public string? Last { get; init; }
 
@@ -543,14 +555,23 @@ public sealed record PublishState : IStateDocument<PublishState>
     {
         Profiles = (Profiles ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
         Outputs = (Outputs ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
-        Unity = (Unity ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Platform.Length: > 0, Folder.Length: > 0 })
-            .ToDictionary(p => p.Key, p => p.Value with { Scenes = [.. (p.Value.Scenes ?? []).Where(s => s is { Length: > 0 })] }, StringComparer.Ordinal),
+        Unity = Exports(Unity),
+        UnityBuilt = Exports(UnityBuilt),
+        GodotBuilt = (GodotBuilt ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Preset.Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
     };
+
+    private static Dictionary<string, UnityExportKept> Exports(Dictionary<string, UnityExportKept>? read) =>
+        (read ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Platform.Length: > 0, Folder.Length: > 0 })
+            .ToDictionary(p => p.Key, p => p.Value with { Scenes = [.. (p.Value.Scenes ?? []).Where(s => s is { Length: > 0 })] }, StringComparer.Ordinal);
 }
 
 /// <summary>A Unity project's export as its folder keeps it: the platform by its name, the scenes chosen in their order,
 /// whether it was a development build, the folder it went to, and what started once it was built.</summary>
 public sealed record UnityExportKept(string Platform, IReadOnlyList<string> Scenes, bool Development, string Folder, UnityAfterExport Then);
+
+/// <summary>A Godot project's export as its folder keeps it: its preset, whether it was a debug build, and where the game went
+/// (null for the preset's own place).</summary>
+public sealed record GodotExportKept(string Preset, bool Debug, string? Path);
 
 /// <summary>The session's memory of what each project last published with, kept with the folder when its window keeps
 /// state (<see cref="PublishState"/>). A UI-thread object.</summary>
@@ -559,9 +580,11 @@ public sealed class PublishMemory
     private readonly Dictionary<string, string> profiles = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> outputs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, UnityExportKept> unity = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, UnityExportKept> unityBuilt = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GodotExportKept> godotBuilt = new(StringComparer.Ordinal);
     private StateDocument<PublishState>? kept;
 
-    /// <summary>The project published last, or null.</summary>
+    /// <summary>The project published or exported last, a Godot or Unity one by its folder; null for none.</summary>
     public string? Last { get; private set; }
 
     /// <summary>The folder's documents from now on: what it kept taken first.</summary>
@@ -580,21 +603,49 @@ public sealed class PublishMemory
         {
             unity[project] = export;
         }
+        foreach ((string project, UnityExportKept export) in state.Value.UnityBuilt)
+        {
+            unityBuilt[project] = export;
+        }
+        foreach ((string project, GodotExportKept export) in state.Value.GodotBuilt)
+        {
+            godotBuilt[project] = export;
+        }
         Last = state.Value.Last ?? Last;
     }
 
     /// <summary>The export a Unity project's dialog closed with last, which it opens on; null for none, or one of a platform
     /// this Passenger knows no more.</summary>
-    public UnityExportRequest? UnityExportOf(string project) =>
-        unity.GetValueOrDefault(project) is { } export && UnityPlatforms.Named(export.Platform) is { } platform
+    public UnityExportRequest? UnityExportOf(string project) => Asked(project, unity.GetValueOrDefault(project));
+
+    /// <summary>The export that last built a Unity project's player, which Publish Again runs; null for none.</summary>
+    public UnityExportRequest? UnityBuiltBy(string project) =>
+        Asked(project, unityBuilt.GetValueOrDefault(project)) is { } built ? built with { Scenes = built.Scenes is { Count: > 0 } scenes ? scenes : null } : null;
+
+    /// <summary>The export that last built a Godot project's game, by its folder, which Publish Again runs; null for none.</summary>
+    public GodotExportRequest? GodotBuiltBy(string folder) =>
+        godotBuilt.GetValueOrDefault(folder) is { } export ? new GodotExportRequest(folder, export.Preset, export.Debug, export.Path) : null;
+
+    private static UnityExportRequest? Asked(string project, UnityExportKept? export) =>
+        export is not null && UnityPlatforms.Named(export.Platform) is { } platform
             ? new UnityExportRequest(project, platform, export.Scenes, export.Development, export.Folder, export.Then)
             : null;
+
+    private static UnityExportKept Kept(UnityExportRequest request) => new(request.Platform.Name, request.Scenes ?? [], request.Development, request.Folder, request.Then);
+
+    /// <summary>An export built a Unity project's player: what Publish Again runs from now on.</summary>
+    public void Built(UnityExportRequest request) =>
+        Remember(unityBuilt, request.Project, Kept(request), static state => state.UnityBuilt, static (state, held) => state with { UnityBuilt = held });
+
+    /// <summary>An export built a Godot project's game: what Publish Again runs from now on.</summary>
+    public void Built(GodotExportRequest request) =>
+        Remember(godotBuilt, request.Folder, new GodotExportKept(request.Preset, request.Debug, request.Path), static state => state.GodotBuilt, static (state, held) => state with { GodotBuilt = held });
 
     /// <summary>A Unity project's export asked for: what its dialog opens on from now on, kept with the folder.</summary>
     public void ExportedUnity(UnityExportRequest request)
     {
         UiThread.Check();
-        UnityExportKept export = new(request.Platform.Name, request.Scenes ?? [], request.Development, request.Folder, request.Then);
+        UnityExportKept export = Kept(request);
         unity[request.Project] = export;
         if (kept is not null)
         {
@@ -619,8 +670,8 @@ public sealed class PublishMemory
 
     /// <summary>A project published: what it published with remembered in <paramref name="memory"/> and kept in the state's
     /// own (<paramref name="keptIn"/>, written back through <paramref name="keep"/>), the project the last published.</summary>
-    private void Remember(Dictionary<string, string> memory, string project, string value,
-        Func<PublishState, Dictionary<string, string>> keptIn, Func<PublishState, Dictionary<string, string>, PublishState> keep)
+    private void Remember<T>(Dictionary<string, T> memory, string project, T value,
+        Func<PublishState, Dictionary<string, T>> keptIn, Func<PublishState, Dictionary<string, T>, PublishState> keep)
     {
         UiThread.Check();
         memory[project] = value;
@@ -628,7 +679,7 @@ public sealed class PublishMemory
         if (kept is not null)
         {
             PublishState now = kept.Value;
-            kept.Set(keep(now, new Dictionary<string, string>(keptIn(now), StringComparer.Ordinal) { [project] = value }) with { Last = project });
+            kept.Set(keep(now, new Dictionary<string, T>(keptIn(now), StringComparer.Ordinal) { [project] = value }) with { Last = project });
         }
     }
 }

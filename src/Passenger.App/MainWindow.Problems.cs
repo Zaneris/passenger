@@ -361,7 +361,7 @@ public partial class MainWindow
         : file.Language != Languages.Language.CSharp && file.Language != Languages.Language.VisualBasic ? null
         : session.CSharp is not { } csharp ? session.WhyNoCSharp
         : file.Path is { } path && session.ProjectOf(path) is { } project && csharp.FailedLoadOf(project.Path) is not null
-            ? ToolWindowWords.FileProjectNotLoaded(Path.GetFileNameWithoutExtension(project.Path), ProblemsModel.TitleOf(ProblemsTab.Toolset))
+            ? ToolWindowWords.FileProjectNotLoaded(project.Shown, ProblemsModel.TitleOf(ProblemsTab.Toolset))
         : null;
 
     private void OnProblemsFileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

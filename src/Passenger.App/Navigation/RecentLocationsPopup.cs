@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.CSharp;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 
@@ -13,7 +14,7 @@ namespace Passenger.App.Navigation;
 /// the file is.</summary>
 public sealed record RecentLocation(HistoryPlace Place, string Name, string? Member, int FirstLine, string Lines, IHighlighter? Colours)
 {
-    /// <summary>What tells its file apart from another of its name among the places shown (<see cref="Workspace.NamesApart"/>);
+    /// <summary>What tells its file apart from another of its name among the places shown (<see cref="NamesApart"/>);
     /// null where none shares its name.</summary>
     public string? Told { get; init; }
 

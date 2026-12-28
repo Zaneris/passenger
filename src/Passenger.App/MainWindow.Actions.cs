@@ -729,9 +729,9 @@ public partial class MainWindow
         Add(A.CancelBuild, ActionTitles.CancelBuild, ActionGroups.Build, _ => session.Builder.Stop(), _ => session.Builder.IsRunning ? null : Refusals.NoBuildRunning, ("Build", 0, 3));
         // The Build window's Rerun: what it last built, as it built it.
         Add(A.RerunBuild, ActionTitles.RerunBuild, ActionGroups.Build, _ => buildRun.Rebuild(), Unbuildable, works: A.Build);
-        Add(A.BuildSelected, ActionTitles.BuildSelected, ActionGroups.Build, _ => Build(BuildKind.Build, SelectedProjects()), NoneSelected, ("Build", 1, 0), works: A.Build);
-        Add(A.RebuildSelected, ActionTitles.RebuildSelected, ActionGroups.Build, _ => Build(BuildKind.Rebuild, SelectedProjects()), NoneSelected, ("Build", 1, 1), works: A.Build);
-        Add(A.CleanSelected, ActionTitles.CleanSelected, ActionGroups.Build, _ => Build(BuildKind.Clean, SelectedProjects()), NoneSelected, ("Build", 1, 2), works: A.Build);
+        AddOfProjects(A.BuildSelected, ActionTitles.BuildSelected, name => ActionTitles.BuildNamed(name), BuildKind.Build, 0);
+        AddOfProjects(A.RebuildSelected, ActionTitles.RebuildSelected, name => ActionTitles.RebuildNamed(name), BuildKind.Rebuild, 1);
+        AddOfProjects(A.CleanSelected, ActionTitles.CleanSelected, name => ActionTitles.CleanNamed(name), BuildKind.Clean, 2);
 
         // Run, Debug and Profile grey as their start refuses one that cannot launch here, the debugger's tools first with their own.
         Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, _ => RunSelected(), _ => Unconfigured("run") ?? session.Configurations.ChosenWhyNotHere, ("Run", 0, 0));
@@ -842,8 +842,14 @@ public partial class MainWindow
             : session.Workspace is { Projects.Count: 0, WebSites.Count: > 0 } ? Refusals.NothingToBuildOfSites
             : session.UnityCompiles ?? WithoutSdk();
 
-        Words? NoneSelected(ActionContext context) => Unbuildable(context)
-            ?? (SelectedProjects().Count == 0 ? WindowWords.NoProjectChosen : null);
+        void AddOfProjects(string id, Words title, Func<string, Words> named, BuildKind kind, int order) =>
+            actions!.Add(new IdeAction(id, title, ActionGroups.Build, c => Build(kind, [.. ProjectsMeant(c).Projects.Select(p => p.Path)]))
+            {
+                WhyNot = c => Unbuildable(c) ?? ProjectsMeant(c).Why,
+                TitleIn = c => Naming(c, ProjectsMeant(c).One, title, named),
+                Menus = [new MenuPlace("Build", 1, order)],
+                Works = A.Build,
+            });
 
         Words? Unconfigured(string verb) => Untrusted() is { } untrusted ? untrusted : Configuration is null ? WithoutSdk() ?? session.NothingTo(verb)
             : Configuration is { Kind: Run.RunKind.Project or Run.RunKind.Projects, RunsScriptGame: false, Unity: false, WebSite: false } ? WithoutSdk() : null;

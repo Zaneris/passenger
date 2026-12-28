@@ -64,7 +64,7 @@ public sealed partial class FolderPackages
     {
         if (FileText.Load(project.Path) is not { } text || PackagesFolders.ListOf(project.Path) is not { } list || FileText.Load(list) is not { } had || ClassicPackages.Read(had.Text) is not { } listed)
         {
-            return (CentralWrites.Refusing(PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Name))), []);
+            return (CentralWrites.Refusing(PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Shown))), []);
         }
         string framework = project.TargetFrameworks[0];
         string scratch = Path.Combine(classic.Scratch(), FileNames.Hash(project.Path, 12));
@@ -92,7 +92,7 @@ public sealed partial class FolderPackages
         string newList = ClassicPackageEdits.WithListed(had.Text, [.. resolved.Put.Select(p => p.Package)], new HashSet<string>(gone, StringComparer.OrdinalIgnoreCase), framework)!;
         if (ClassicPackageEdits.WithPackages(text.Text, written, resolved.Put, leaving) is not { } changed)
         {
-            return (CentralWrites.Refusing(PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Name))), []);
+            return (CentralWrites.Refusing(PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Shown))), []);
         }
         Dictionary<string, (FileText Had, string Text)> texts = new(PathNames.Comparer) { [list] = (had, newList) };
         string? config = Directory.EnumerateFiles(project.Folder, project.IsWebApplication ? "Web.config" : "App.config", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();

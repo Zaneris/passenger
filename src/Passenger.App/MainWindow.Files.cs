@@ -571,7 +571,7 @@ public partial class MainWindow
     /// solution or another of its projects. Both are one command Undo takes back whole.</summary>
     public async Task<bool> RemoveProjectAsync(string project)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         if (Solution is not { } solution || Folder is null)
         {
             status.Text = WindowWords.InNoSolution(name);

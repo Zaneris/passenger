@@ -2,6 +2,7 @@ using Passenger.App.Explorer;
 using Passenger.App.ProjectProperties;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Host;
 using Passenger.Workspace;
 using A = Passenger.App.AppActions;
@@ -61,6 +62,7 @@ public partial class MainWindow
         ProjectPropertiesDialog dialog = new(project, Folder, new ProjectPropertiesHost(
             (changes, cancel) => ReadSettingsAsync(project, changes, cancel), changes => WriteSettingsAsync(project, changes),
             assembly => FriendsOfAsync(project, assembly), GoToSetPlace, () => ShowUpgrade(project), () => PickIconAsync(project)));
+        ShownWords.Set(dialog, TitleProperty, ProjectProperties.ProjectPropertiesWords.Title(session.ProjectShown(project)));
         ProjectPropertiesDialog = dialog;
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
@@ -68,7 +70,7 @@ public partial class MainWindow
 
     /// <summary>The icon the person picks for a program, by its way from the project's folder as a project writes it.</summary>
     private async Task<string?> PickIconAsync(string project) =>
-        await PickFiles(ProjectPropertiesWords.IconTitle(Path.GetFileNameWithoutExtension(project)), [Pickers.Type(ProjectPropertiesWords.IconFiles, ["*.ico"])], false) is [{ } picked]
+        await PickFiles(ProjectPropertiesWords.IconTitle(session.ProjectShown(project)), [Pickers.Type(ProjectPropertiesWords.IconFiles, ["*.ico"])], false) is [{ } picked]
             ? Path.GetRelativePath(Path.GetDirectoryName(project)!, PathNames.Canonical(picked)).Replace('/', '\\') : null;
 
     /// <summary>A project's settings with changes in its text, and the runtimes of the .NET that evaluates it.</summary>
@@ -90,7 +92,7 @@ public partial class MainWindow
     /// value chosen; null once written, else why not.</summary>
     private async Task<ProjectPropertiesRefused?> WriteSettingsAsync(string project, IReadOnlyList<PropertyChange> changes)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         ProjectPropertiesRefused Refused(Words why) => new(new Dictionary<string, string>(), why);
         if ((Refusals.ReadOnlyProject(project) ?? Untrusted()) is { } refused)
         {

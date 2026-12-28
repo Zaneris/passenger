@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Passenger.App.Navigation;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
@@ -80,7 +81,7 @@ public sealed class BookmarksView : DockPanel
     private void Refresh()
     {
         IReadOnlyList<Bookmark> all = store.All;
-        apart = Workspace.NamesApart.OfEach(all.Select(b => b.Path), projectOf);
+        apart = NamesApart.OfEach(all.Select(b => b.Path), projectOf);
         list.ItemsSource = all;
         placeholder.IsVisible = all.Count == 0;
     }

@@ -155,22 +155,22 @@ public partial class MainWindow
         string? named = colon < 0 ? null : input[..colon].Trim();
         ProjectModel[] several = [.. session.Projects.Where(p => TargetFrameworkChoices.Offered(p).Count > 1)];
         ProjectModel? project = named is not null
-            ? several.FirstOrDefault(p => p.Name.Equals(named, StringComparison.OrdinalIgnoreCase) || Path.GetFileName(p.Path).Equals(named, StringComparison.OrdinalIgnoreCase))
+            ? Mcp.AgentProjects.Named(several, named, Folder)
             : Editors.Active is { } active && ProjectModel.Owning(several, active.Path) is { } owning ? owning
             : several.Length == 1 ? several[0] : null;
         if (project is null)
         {
             throw new InvalidOperationException(several.Length == 0 ? "No project of the folder targets more than one framework"
-                : named is not null ? $"{named} is not a project of the folder that targets several frameworks: {Plural.Listed([.. several.Select(p => p.Name)])} do"
-                : $"Name the project before the framework, as {several[0].Name}:{framework}: {Plural.Listed([.. several.Select(p => p.Name)])} target several");
+                : named is not null ? $"{named} is not a project of the folder that targets several frameworks: {Plural.Listed([.. several.Select(p => p.Shown)])} do"
+                : $"Name the project before the framework, as {several[0].Shown}:{framework}: {Plural.Listed([.. several.Select(p => p.Shown)])} target several");
         }
         IReadOnlyList<string> offered = TargetFrameworkChoices.Offered(project);
         if (offered.FirstOrDefault(f => f.Equals(framework, StringComparison.OrdinalIgnoreCase)) is not { } chosen)
         {
-            throw new InvalidOperationException($"{project.Name} targets {Plural.Listed(offered)}, not {framework}");
+            throw new InvalidOperationException($"{project.Shown} targets {Plural.Listed(offered)}, not {framework}");
         }
         session.Frameworks.Choose(project, chosen);
-        string read = $"{project.Name}'s framework is {chosen}: its XAML is read against it, and the language server answers for its C# in it";
+        string read = $"{project.Shown}'s framework is {chosen}: its XAML is read against it, and the language server answers for its C# in it";
         string previewed = session.Frameworks.DotnetOf(project) is not { } drawn || FrameworkNames.IsNetFramework(drawn) ? "Passenger previews no .NET Framework target"
             : drawn == chosen ? "its XAML preview draws that framework's build" : $"its XAML preview goes on drawing {drawn}'s build";
         ProjectModel now = ProjectAt(project.Path) ?? project;

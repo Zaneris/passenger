@@ -18,7 +18,7 @@ public partial class MainWindow
     /// those. A file-based program is no project file a reference can name, so it is never offered.</summary>
     public AddReferenceDialog ShowAddReference(string project)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         IReadOnlyList<ProjectModel> all = session.Workspace?.Projects ?? [];
         IReadOnlyList<ListedProject> others = ListedProject.Of(all.Where(p => !p.IsProgram && !PathNames.Same(p.Path, project)));
         IReadOnlyList<ListedProject> shared = ListedProject.Of((session.Workspace?.SharedProjects ?? []).Select(ProjectModel.Unevaluated));
@@ -47,7 +47,7 @@ public partial class MainWindow
     /// each a choice, and why any picked was refused (<see cref="AssemblyFor"/>).</summary>
     private async Task<AssembliesPicked> BrowseAssembliesAsync(string project)
     {
-        IReadOnlyList<string> picked = await PickFiles(WindowWords.AddAssemblyReferenceTo(Path.GetFileNameWithoutExtension(project)),
+        IReadOnlyList<string> picked = await PickFiles(WindowWords.AddAssemblyReferenceTo(session.ProjectShown(project)),
             [Pickers.Type(WindowWords.Assemblies, ["*.dll", "*.exe"])], true);
         if (picked.Count == 0)
         {
@@ -81,7 +81,7 @@ public partial class MainWindow
         }
         if (project is not null && packages.RestoredSince(project).PackageCompiling(name) is { } package)
         {
-            return (null, Refusals.ReferencedThroughPackage(Path.GetFileNameWithoutExtension(project.Path), name, package));
+            return (null, Refusals.ReferencedThroughPackage(project.Shown, name, package));
         }
         return (name, null);
     }
@@ -92,7 +92,7 @@ public partial class MainWindow
     /// else why not, which the status bar says too, with why any assembly given was refused.</summary>
     public async Task<Words?> SetReferencesAsync(string project, IReadOnlyCollection<string> wanted)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         if (Refusals.ReadOnlyProject(project) is { } readOnly)
         {
             status.Text = WindowWords.ProjectNotChanged(name, readOnly);
@@ -184,7 +184,7 @@ public partial class MainWindow
     /// <paramref name="remove"/>, as one command; whether it was.</summary>
     private async Task<bool> RemoveDependencyAsync(string project, string other, Func<Words?> remove)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         if (!await ConfirmAsync(WindowWords.RemoveReferenceTitle, WindowWords.RemoveReferenceAsked(other, name), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {
             return false;
@@ -197,7 +197,7 @@ public partial class MainWindow
     /// for the other projects that may link it, as one command Undo takes back.</summary>
     public async Task<bool> RemoveLinkAsync(string project, string file)
     {
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = session.ProjectShown(project);
         string folder = Path.GetDirectoryName(project)!;
         string[] nested = [.. (Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } model ? FileNesting.DependentsOf(file, model, settings.NestFiles) : [])
             .Where(n => !PathNames.IsUnder(n, folder))];
@@ -218,7 +218,7 @@ public partial class MainWindow
         {
             ReloadSolution();
         }
-        status.Text = problem is null ? done : WindowWords.ProjectNotChanged(Path.GetFileNameWithoutExtension(project), problem);
+        status.Text = problem is null ? done : WindowWords.ProjectNotChanged(session.ProjectShown(project), problem);
         return problem is null;
     }
 }

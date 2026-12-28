@@ -329,7 +329,7 @@ public partial class MainWindow
         }
         if (LaunchProfile.Read(project).FirstOrDefault(p => string.Equals(p.Name, profile, StringComparison.OrdinalIgnoreCase)) is { } taken)
         {
-            return LaunchWords.ProfileNamedAlready(project.Name, LaunchProfile.SettingsName(project.Path), taken.Name);
+            return LaunchWords.ProfileNamedAlready(project.Shown, LaunchProfile.SettingsName(project.Path), taken.Name);
         }
         string generated = RunConfiguration.NameOf(project, profile);
         return listed.FirstOrDefault(c => !ReferenceEquals(c, shared) && string.Equals(c.Name, generated, StringComparison.OrdinalIgnoreCase)) is { } named
@@ -453,7 +453,7 @@ public partial class MainWindow
                 configurations.Unshare(mine, at, now.Name, before, chosen);
                 return Task.FromResult<Words?>(null);
             }));
-        return (now, LaunchWords.SavedAsProfile(profile, project.Name, LaunchProfile.SettingsShown(project.Path), madeFile ? "true" : "false", now.Name));
+        return (now, LaunchWords.SavedAsProfile(profile, project.Shown, LaunchProfile.SettingsShown(project.Path), madeFile ? "true" : "false", now.Name));
     }
 
     /// <summary>How Edit Configurations reads a Compose configuration's services: Compose's model through the window's engine,

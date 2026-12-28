@@ -30,14 +30,15 @@ public sealed class AppHostPublishDialog : IdeWindow
     /// <param name="output">The folder it published to last, or null.</param>
     /// <param name="readSteps">Reads the deploy steps it offers; null offers none.</param>
     /// <param name="configured">What its dotnet run is given for the build configuration chosen.</param>
+    /// <param name="named">Its name where another project has it (<see cref="ProjectSession.ProjectShown"/>).</param>
     public AppHostPublishDialog(string project, string open, string? output, Func<CancellationToken, Task<DeployOffer>>? readSteps = null,
-        IReadOnlyList<string>? configured = null)
+        IReadOnlyList<string>? configured = null, string? named = null)
     {
         FormRows.Scope(this);
         this.project = project;
         this.open = open;
         this.configured = configured ?? [];
-        string name = Path.GetFileNameWithoutExtension(project);
+        string name = named ?? Path.GetFileNameWithoutExtension(project);
         ShownWords.Set(this, TitleProperty, LaunchWords.PublishTitle(name));
         DialogWidths.Fix(this, DialogWidths.Form);
         problem.Classes.Add(StyleClasses.Error);

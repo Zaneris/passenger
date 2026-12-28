@@ -110,7 +110,7 @@ public partial class MainWindow
     internal Words? WhyNotUpgrade(string? project) =>
         Folder is null ? Refusals.NoFolder
         : Untrusted() ?? (project is null ? MayHoldFramework ? null : Gone(null) ?? StepWords.NoClassic
-            : FrameworkOf(project) ? Refusals.ReadOnlyProject(project) : Gone(project) ?? StepWords.SdkAlready(Path.GetFileNameWithoutExtension(project)));
+            : FrameworkOf(project) ? Refusals.ReadOnlyProject(project) : Gone(project) ?? StepWords.SdkAlready(session.ProjectShown(project)));
 
     /// <summary>Upgrade .NET Framework Projects on a project and those it references, or on every one of the solution's: the look,
     /// then what is agreed to. Null, saying why, where there is nothing to upgrade.</summary>

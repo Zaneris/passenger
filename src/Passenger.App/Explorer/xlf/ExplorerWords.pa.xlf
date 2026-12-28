@@ -202,6 +202,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{where} (ਇਸ ਪ੍ਰੋਜੈਕਟ ਦਾ ਸੰਦਰਭ ਦਿੰਦਾ ਹੈ)</target>
         <note>Beside a project Add Reference cannot offer, as it references the project already; {where} is where it is.</note>
       </trans-unit>
+      <trans-unit id="FileGone">
+        <source>{where} (its file is not on disk)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} (ਫ਼ਾਈਲ ਡਿਸਕ 'ਤੇ ਨਹੀਂ ਹੈ)</target>
+        <note>Beside a project Add Reference cannot offer, as the solution names it and its file is gone; {where} is where it would be.</note>
+      </trans-unit>
       <trans-unit id="ReferencedBy">
         <source>What {project} references</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ ਸੰਦਰਭ</target>

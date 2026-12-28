@@ -16,7 +16,7 @@ public partial class MainWindow
     /// <summary>The Unity project Publish exports: the folder's, where no project of another kind is chosen to publish.</summary>
     private string? UnityExportOf(ActionContext context) =>
         Folder is null || session.Workspace?.Unity is not { } unity ? null
-        : PublishTarget(context).Project is not { } chosen || UnityProject.Compiles(unity, chosen) ? unity
+        : PublishTarget(context).Project is not { } chosen || UnityProject.Compiles(unity, chosen.Path) ? unity
         : null;
 
     /// <summary>The Unity project an agent's export is of: the folder's.</summary>

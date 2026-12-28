@@ -78,7 +78,7 @@ public sealed partial class CSharpService
         IReadOnlyList<ProjectModel> projects = ProjectsNow?.Invoke() ?? [];
         ProjectModel? project = CompilationSymbols.Named(projects, path, context) ?? ProjectModel.Owning(projects, path);
         return project?.NetFrameworkOf(context is null ? null : ProjectContext.FrameworkOf(context)) is { } framework
-            ? new Unreferencing(project.Path, AssistWords.NetFrameworkUnreferenced(project.Name, framework)) : null;
+            ? new Unreferencing(project.Path, AssistWords.NetFrameworkUnreferenced(project.Shown, framework)) : null;
     }
 
     private sealed record Unreferencing(string Project, Words Said)

@@ -144,7 +144,7 @@ public partial class MainWindow
             }
             if (updates.Count == 0)
             {
-                working.Tell(true, PackagesWords.NoNewerOffered(package: id, project: model.Name));
+                working.Tell(true, PackagesWords.NoNewerOffered(package: id, project: model.Shown));
                 return;
             }
         }
@@ -158,7 +158,7 @@ public partial class MainWindow
     private async Task RemovePackageAsync(string project, string id)
     {
         if (session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } model
-            && await ConfirmAsync(WindowWords.RemoveReferenceTitle, WindowWords.RemoveReferenceAsked(id, model.Name), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
+            && await ConfirmAsync(WindowWords.RemoveReferenceTitle, WindowWords.RemoveReferenceAsked(id, model.Shown), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {
             await session.Packages.RemoveAsync(model, id);
         }

@@ -133,6 +133,7 @@ public sealed partial class BuildRunController
                 return (Said(new BuildOutcome(BuildStatus.Failed, why)), null);
             }
             parts.Views.Build.Say(BuildWords.Exported(platform, PathNames.Canonical(output)));
+            session.Publishing.Built(request);
             BuildOutcome exported = new(BuildStatus.Succeeded, BuildWords.Exported(platform, PathNames.Shown(PathNames.Canonical(output), session.Folder)))
             {
                 Published = request.Folder,

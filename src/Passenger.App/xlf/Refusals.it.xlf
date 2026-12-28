@@ -1827,6 +1827,26 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Senza ciò che è dichiarato in {project}, che non è stato caricato nel server di linguaggio C#: {error}</target>
         <note>What a list of what implements, overrides or derives from a declaration went without (subtypes, implementations, derived symbols): a project that may declare some (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list, or alone where it found none, its first letter made small after other words.</note>
       </trans-unit>
+      <trans-unit id="WithoutProjects">
+        <source>Without {projects}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Senza {projects}</target>
+        <note>What a list over the solution's projects (NuGet's packages) went without, said over it: {projects} lists each by its name with why in parentheses (LeftOutUnloaded and its kin).</note>
+      </trans-unit>
+      <trans-unit id="LeftOutUnloaded">
+        <source>{project} (unloaded)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} (scaricato)</target>
+        <note>One project in the list WithoutProjects gives: the person unloaded it.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutMissing">
+        <source>{project} (its file is not on disk)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} (il file non è sul disco)</target>
+        <note>One project in the list WithoutProjects gives: the solution names it and its file is gone.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutFailed">
+        <source>{project} (did not load)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} (non caricato)</target>
+        <note>One project in the list WithoutProjects gives: MSBuild could not read it; its words are in the tip.</note>
+      </trans-unit>
       <trans-unit id="InspectionNotRun">
         <source>{rule} could not be run: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Impossibile eseguire {rule}: {why}</target>

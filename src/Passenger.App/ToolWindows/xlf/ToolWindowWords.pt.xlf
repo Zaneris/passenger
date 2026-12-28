@@ -3049,6 +3049,21 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">Editar</target>
         <note>The tip of a feed's button changing its name or URL.</note>
       </trans-unit>
+      <trans-unit id="EditFeedCommand">
+        <source>Edit Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Editar Feed {feed}</target>
+        <note>What Undo and Redo name the change of a feed's name, address or sign-in in the NuGet window's Sources tab.</note>
+      </trans-unit>
+      <trans-unit id="EnableFeedCommand">
+        <source>Enable Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Habilitar Feed {feed}</target>
+        <note>What Undo and Redo name a feed enabled in the NuGet window's Sources tab.</note>
+      </trans-unit>
+      <trans-unit id="DisableFeedCommand">
+        <source>Disable Feed {feed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desabilitar Feed {feed}</target>
+        <note>What Undo and Redo name a feed disabled in the NuGet window's Sources tab.</note>
+      </trans-unit>
       <trans-unit id="DeleteFeed">
         <source>Delete Feed</source>
         <target state="translated" state-qualifier="leveraged-mt">Excluir Feed</target>
