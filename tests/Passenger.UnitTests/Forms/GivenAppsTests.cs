@@ -112,8 +112,12 @@ public sealed class GivenAppsTests
         Put(Own + "shop.db", "shipped, and sold from");
         Put("Contents/MacOS/Till", "sealed since");
         Put("Contents/_CodeSignature/CodeResources", "seal");
+        // Signed by its author, library by library, and stapled; a library the app itself brought since is on no list.
+        File.WriteAllBytes(Path.Combine(bundle, Own + "libshop.dylib"), [.. MachOBytes.Thin("/usr/lib/libSystem.B.dylib"), 1, 2, 3]);
+        File.WriteAllBytes(Path.Combine(bundle, Own + "plugin.dylib"), MachOBytes.Thin("/usr/lib/libSystem.B.dylib"));
+        Put("Contents/CodeResources", "ticket");
         (IReadOnlyList<string> files, string aside) = EarlierBundle.Clear(bundle, now);
-        Assert.Equal(["data/of/mine.txt", "orders.db", "shop.db"], files.Order(StringComparer.Ordinal));
+        Assert.Equal(["data/of/mine.txt", "orders.db", "plugin.dylib", "shop.db"], files.Order(StringComparer.Ordinal));
         Assert.Equal(("entered", "mine", "shipped, and sold from"), (Read(aside, "orders.db"), Read(aside, "data/of/mine.txt"), Read(aside, "shop.db")));
         Assert.Equal(published, Path.GetDirectoryName(Path.GetDirectoryName(aside)));
         Assert.False(Directory.Exists(bundle));
@@ -138,6 +142,7 @@ public sealed class GivenAppsTests
             Put("Contents/MacOS/Till", "program");
             Put(Own + "Passenger.WindowsForms/Layer.dll", "layer");
             Put(Own + "shop.db", "shipped");
+            File.WriteAllBytes(Path.Combine(bundle, Own + "libshop.dylib"), MachOBytes.Thin("/usr/lib/libSystem.B.dylib"));
             Put(Own + "with a space.txt", "text");
             EarlierBundle.Write(bundle);
         }

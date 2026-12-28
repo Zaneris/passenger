@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Passenger.Core;
 
 namespace Passenger.WindowsForms.Build;
 
@@ -9,8 +10,8 @@ internal static class EarlierBundle
     /// <summary>Where in a bundle the app's own files are, and the list among ours there.</summary>
     private const string Own = "Contents/Resources/app/", List = Own + "Passenger.WindowsForms/published.txt";
 
-    /// <summary>What sealing writes after the list.</summary>
-    private static readonly string[] Sealed = ["Contents/MacOS/", "Contents/_CodeSignature/"];
+    /// <summary>What sealing writes after the list, and what Apple's notary has put in beside it.</summary>
+    private static readonly string[] Sealed = ["Contents/MacOS/", "Contents/_CodeSignature/", "Contents/CodeResources"];
 
     /// <summary>Writes the list of a bundle just published.</summary>
     public static void Write(string bundle) => File.WriteAllLines(Path.Combine(bundle, List), Under(new DirectoryInfo(bundle), string.Empty).Where(each => each.Name != List).Select(each => $"{Sum(each.File)} {each.Name}").Order(StringComparer.Ordinal));
@@ -27,11 +28,11 @@ internal static class EarlierBundle
             Directory.Move(bundle, Path.Combine(aside, Path.GetFileName(bundle)));
             return ([Path.GetFileName(bundle)], aside);
         }
-        HashSet<string> published = [.. File.ReadAllLines(list)];
+        HashSet<string> published = [.. File.ReadAllLines(list)], names = [.. published.Select(line => line[(line.IndexOf(' ', StringComparison.Ordinal) + 1)..])];
         List<string> kept = [];
         foreach ((string name, FileInfo file) in Under(new DirectoryInfo(bundle), string.Empty).ToArray())
         {
-            if (name == List || file.Name == ".DS_Store" || Sealed.Any(each => name.StartsWith(each, StringComparison.Ordinal)) || (file.LinkTarget is null && published.Contains($"{Sum(file)} {name}")))
+            if (name == List || file.Name == ".DS_Store" || Sealed.Any(each => name.StartsWith(each, StringComparison.Ordinal)) || (file.LinkTarget is null && names.Contains(name) && (published.Contains($"{Sum(file)} {name}") || IsCode(file))))
             {
                 continue;
             }
@@ -42,6 +43,13 @@ internal static class EarlierBundle
         }
         Directory.Delete(bundle, recursive: true);
         return (kept, aside);
+    }
+
+    /// <summary>Whether a file is a Mac's code, which whoever signs the app writes to: a library that was published, and nobody's data.</summary>
+    private static bool IsCode(FileInfo file)
+    {
+        using FileStream read = file.OpenRead();
+        return MachOFile.Slices(read) is not null;
     }
 
     private static string Free(string folder)

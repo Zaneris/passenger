@@ -1,4 +1,7 @@
 using Passenger.App.Run;
+using Passenger.Core;
+using Passenger.Host;
+using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Run;
 
@@ -9,6 +12,26 @@ public class PublishOptionsTests
     private static readonly PublishOptions Project = new("Release", null, null, false, false, false, false, null);
 
     private static string? WhyNotPlatform(string runtimes, string? registry) => new ContainerImage("web", "latest", registry, runtimes).WhyNotPlatform()?.English;
+
+    /// <summary>A system offered is one the app then runs on: Windows' desktop is Windows' alone, but for a Windows Forms app with the package that has it run elsewhere.</summary>
+    [Fact]
+    public void A_project_is_offered_the_systems_its_app_runs_on()
+    {
+        const string Package = "Passenger.WindowsForms", Core = "Microsoft.NETCore.App";
+        string[] windows = ["win-x64", "win-arm64"], served = [.. windows, "osx-arm64", "osx-x64", "linux-x64", "linux-arm64"], all = [.. served, "linux-musl-x64", "linux-musl-arm64"];
+        Assert.Equivalent(all, Offered("net11.0", [Core]), strict: true);
+        Assert.Equivalent(windows, Offered("net11.0-windows", [Core, FrameworkNames.WindowsForms]), strict: true);
+        Assert.Equivalent(windows, Offered("net11.0-windows", [Core, FrameworkNames.Wpf]), strict: true);
+        Assert.Equivalent(served, Offered("net11.0-windows", [Core, FrameworkNames.WindowsForms], Package), strict: true);
+
+        // This machine's own comes first wherever the app runs on it, and is among the others too.
+        static IEnumerable<string> Offered(string framework, string[] references, params string[] packages) => PublishProfiles.RuntimesOf(ProjectModel.From("/shop/Till.csproj", new EvaluatedProject
+        {
+            Path = "/shop/Till.csproj",
+            TargetFrameworks = [framework],
+            Dependencies = [new FrameworkDependencies(null, [.. packages.Select(package => new PackageDependency(package, "1.0.0", false))], []) { FrameworkReferences = references }],
+        })).Distinct();
+    }
 
     [Fact]
     public void A_container_publish_goes_only_where_its_platform_can_run() => Cases.All(

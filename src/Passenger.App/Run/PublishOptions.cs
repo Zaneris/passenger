@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Workspace;
@@ -53,6 +54,16 @@ public sealed record ContainerImage(string Repository, string Tag, string? Regis
 /// <summary>What a profile's evaluation and the Publish dialog's options make of each other, from their values alone.</summary>
 public static partial class PublishProfiles
 {
+    /// <summary>The runtimes offered beside the project's own: this machine's, then the systems .NET runs on.</summary>
+    public static IReadOnlyList<string> CommonRuntimes { get; } =
+        [RuntimeInformation.RuntimeIdentifier, "win-x64", "win-arm64", "osx-arm64", "osx-x64", "linux-x64", "linux-arm64", "linux-musl-x64", "linux-musl-arm64"];
+
+    /// <summary>Those of them a project's app runs on: of a Windows Forms app with the package it runs with elsewhere, the systems that serves, and of any other for Windows' desktop, Windows' own.</summary>
+    public static IReadOnlyList<string> RuntimesOf(ProjectModel project) =>
+        project.HasFormsPackage ? [.. CommonRuntimes.Where(runtime => !runtime.Contains("-musl-", StringComparison.Ordinal))]
+            : project.Evaluated?.Dependencies is { Count: > 0 } each && each.All(d => FrameworkNames.UsesWpf(d.FrameworkReferences) || FrameworkNames.UsesWindowsForms(d.FrameworkReferences))
+                ? [.. CommonRuntimes.Where(runtime => runtime.StartsWith("win-", StringComparison.Ordinal))] : CommonRuntimes;
+
     /// <summary>The method a profile that publishes the project's container image names (the SDK's DefaultContainer's).</summary>
     public const string ContainerMethod = "Container";
 
