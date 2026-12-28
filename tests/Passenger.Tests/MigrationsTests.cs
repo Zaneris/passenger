@@ -285,6 +285,33 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
         OpenWindows.CloseAll();
         Flow.Step(nameof(Each_contexts_migrations_go_into_the_folder_given_are_listed_from_it_and_the_last_removed_from_there),
             Each_contexts_migrations_go_into_the_folder_given_are_listed_from_it_and_the_last_removed_from_there);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_migration_is_made_of_the_build_in_the_configuration_chosen_never_of_an_older_one_beside_it),
+            A_migration_is_made_of_the_build_in_the_configuration_chosen_never_of_an_older_one_beside_it);
+    }
+
+    /// <summary>What is built is what the tools read: with Release chosen and a Debug build of the model as it was beside it, a
+    /// migration holds what the model has since, by ef.dll alone (EF Core 10's) and by dotnet ef itself (11's, whose own
+    /// defaults file names Debug), and what was listed of Debug's build is listed again (#3806).</summary>
+    private void A_migration_is_made_of_the_build_in_the_configuration_chosen_never_of_an_older_one_beside_it()
+    {
+        foreach ((string folder, string model, string startup) in ((string, string, string)[])[(fixture.Configured, "Program.cs", "."), (fixture.Configured11, "Data/Contexts.cs", "Web")])
+        {
+            string code = Path.Combine(folder, model);
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, () => $"the migrations listed (status: {window.Status}; gaps: {Gaps(window)})", Slow);
+            Add(window, "Initial");
+            BuildConfigurationTests.Choose(window, "Release");
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, () => $"the migrations listed from Release's build ({window.Status}; {Gaps(window)})", Slow);
+            File.WriteAllText(code, File.ReadAllText(code).Replace("    public string Name { get; set; } = \"\";\n", "    public string Name { get; set; } = \"\";\n    public int Price { get; set; }\n", StringComparison.Ordinal));
+            Add(window, "AddPrice");
+            string made = Assert.Single(Directory.EnumerateFiles(folder, "*_AddPrice.cs", SearchOption.AllDirectories));
+            Assert.True(File.ReadAllText(made).Contains("\"Price\"", StringComparison.Ordinal), $"With Release chosen in {Path.GetFileName(folder)}, AddPrice was made of a build without the price:\n{File.ReadAllText(made)}");
+            Assert.True(Directory.Exists(Path.Combine(folder, startup, "bin", "Release")), "Nothing was built in Release");
+            window.Close();
+        }
     }
 
     /// <summary>Opens <paramref name="folder"/> in an already-shown window and waits for its opening work to land.</summary>
@@ -2156,6 +2183,13 @@ public sealed class MigrationsFixture : IDisposable
 
     public string NuGetSetMove => nuGetSetMove ?? throw new InvalidOperationException("NuGetSetMove was not prepared");
 
+    private string? configured;
+    private string? configured11;
+
+    public string Configured => configured ?? throw new InvalidOperationException("Configured was not prepared");
+
+    public string Configured11 => configured11 ?? throw new InvalidOperationException("Configured11 was not prepared");
+
     public string Ef11 => ef11 ?? throw new InvalidOperationException("Ef11 was not prepared");
 
     public string Sets => sets ?? throw new InvalidOperationException("Sets was not prepared");
@@ -2239,6 +2273,10 @@ public sealed class MigrationsFixture : IDisposable
         List<string> targets = [];
         ef11 = Track(ShopApp.WriteEf11Unowned(), targets);
         sets = Track(ShopApp.WriteSetsUnowned(), targets);
+        configured = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version), targets);
+        configured11 = Track(ShopApp.WriteEf11Unowned(), targets);
+        string defaults = Path.Combine(configured11, ".config", "dotnet-ef.json");
+        File.WriteAllText(defaults, File.ReadAllText(defaults).Replace("\"project\"", "\"configuration\": \"Debug\",\n  \"project\"", StringComparison.Ordinal));
         RestoreBatch(targets, []);
     }
 

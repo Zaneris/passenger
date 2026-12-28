@@ -74,6 +74,14 @@ internal sealed record EfSetting(ProjectModel Project, ProjectModel Startup, str
     /// before the command makes them; null when MSBuild could not say, so every read runs.</summary>
     public IReadOnlyList<string>? Outputs { get; init; }
 
+    /// <summary>The workspace the command's builds are made in, whose configuration and platform chosen every question of what
+    /// they made is asked with, so what is read is what was built.</summary>
+    public WorkspaceModel? Workspace { get; init; }
+
+    /// <summary>The configuration MSBuild says the startup project was built in, which dotnet ef is told, as it takes its own
+    /// default, or what its defaults file names, given none; null where MSBuild couldn't say.</summary>
+    public string? Configuration { get; init; }
+
     /// <summary>ef.dll started as dotnet ef would start it; null where dotnet ef runs.</summary>
     public EfLaunch? Launch { get; init; }
 
@@ -181,6 +189,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         bound = session;
         // A choice made or the folder's kept ones taken: what was listed was of another environment.
         session.MigrationEnvironments.Changed += (_, _) => Again(session);
+        session.BuildChoices.Changed += (_, _) => Again(session);
         session.MigrationChoices.Taken += (_, _) => Again(session);
         Pending = [];
         Project = null;
@@ -1129,11 +1138,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Database = database?.Where;
         // The run's working folder once built, which a build makes where it is the output folder.
         folder = Directory.Exists(folder) ? folder : startup.Folder;
-        (IReadOnlyList<string>? outputs, EfLaunch? launch) = await BuiltAsync(project, startup, framework, tool, defaults, folder, parts.Session().Projects, work.Stopping);
+        (IReadOnlyList<string>? outputs, EfLaunch? launch, string? configuration) = await BuiltAsync(session.Workspace, project, startup, framework, tool, defaults, folder, session.Projects, work.Stopping);
         // With none chosen yet, the context the tool's defaults name, as dotnet ef would take it.
         string? context = Context ?? (EfDefaults.ReadsDefaults(tool) ? defaults?.Context : null);
         return (new EfSetting(project, startup, framework, folder, environment, context, tool, restore.Runtime ?? runtime)
-            { Database = database, Outputs = outputs, Launch = launch }, null);
+            { Database = database, Outputs = outputs, Launch = launch, Workspace = session.Workspace, Configuration = configuration }, null);
     }
 
     /// <summary>The database a compose run's or an AppHost's run of the startup project gives it, as this machine reaches it,
@@ -1260,16 +1269,16 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// not reference it (else its copy is in the startup project's), as MSBuild evaluates them with what a build of each
     /// is given, null when either cannot be said; and ef.dll's launch from the same evaluations (<see cref="EfLaunch"/>),
     /// null where dotnet ef runs.</summary>
-    private static async Task<(IReadOnlyList<string>? Outputs, EfLaunch? Launch)> BuiltAsync(ProjectModel project, ProjectModel startup, string? framework, EfTool tool,
+    private static async Task<(IReadOnlyList<string>? Outputs, EfLaunch? Launch, string? Configuration)> BuiltAsync(WorkspaceModel? workspace, ProjectModel project, ProjectModel startup, string? framework, EfTool tool,
         EfDefaults? defaults, string working, IReadOnlyList<ProjectModel> all, CancellationToken cancel)
     {
         List<string> folders = [];
         Dictionary<ProjectModel, IReadOnlyDictionary<string, string>> evaluated = [];
         foreach (ProjectModel each in project == startup ? [startup] : new[] { startup, project })
         {
-            if (await EvaluatedAsync(each, framework, EfLaunch.Properties, cancel) is not { } values)
+            if (await EvaluatedAsync(workspace, each, framework, [MSBuildNames.Configuration, .. EfLaunch.Properties], cancel) is not { } values)
             {
-                return (null, null);
+                return (null, null, null);
             }
             evaluated[each] = values;
             if (each == startup || !EfTargets.References(startup, project, all))
@@ -1278,14 +1287,14 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             }
         }
         EfLaunch? launch = await BackgroundWork.Run(() => EfLaunch.Of(tool, defaults, project.Path, evaluated[project], startup.Path, evaluated[startup], working));
-        return (folders, launch);
+        return (folders, launch, evaluated[startup].GetValueOrDefault(MSBuildNames.Configuration));
     }
 
-    /// <summary>A project's properties as its build in the framework has them, the assembly it makes among them; null where
-    /// MSBuild can't say that.</summary>
-    private static async Task<IReadOnlyDictionary<string, string>?> EvaluatedAsync(ProjectModel project, string? framework, IEnumerable<string> properties, CancellationToken cancel)
+    /// <summary>A project's properties as its build in the framework, configuration and platform chosen has them, the assembly it
+    /// makes among them; null where MSBuild can't say that.</summary>
+    private static async Task<IReadOnlyDictionary<string, string>?> EvaluatedAsync(WorkspaceModel? workspace, ProjectModel project, string? framework, IEnumerable<string> properties, CancellationToken cancel)
     {
-        Dictionary<string, string> globals = global::Passenger.App.Workspace.ProjectModels.Properties(null, project);
+        Dictionary<string, string> globals = global::Passenger.App.Workspace.ProjectModels.Properties(workspace, project);
         if (framework is not null)
         {
             globals[MSBuildNames.TargetFramework] = framework;
@@ -1719,6 +1728,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             arguments.AddRange(["--framework", framework]);
         }
+        if (setting.Configuration is { } configuration)
+        {
+            arguments.AddRange(["--configuration", configuration]);
+        }
         arguments.AddRange(context);
         // A run's database goes only in the environment: any process can read a command line.
         System.Diagnostics.ProcessStartInfo start;
@@ -1732,6 +1745,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             else
             {
                 start = setting.Tool.Command(arguments, setting.Folder);
+                if (setting.Workspace?.BuildPropertiesOf(setting.Startup.Path).GetValueOrDefault(MSBuildNames.Platform) is { } platform)
+                {
+                    // dotnet ef takes no platform; MSBuild, which it asks where the build is, takes one from the environment.
+                    start.Environment[MSBuildNames.Platform] = platform;
+                }
             }
         }
         catch (FileNotFoundException missing)

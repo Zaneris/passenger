@@ -34,8 +34,8 @@ public sealed partial class MigrationsController
             return (null, unbuilt);
         }
         (_, _, IReadOnlyDictionary<string, string> environment) = await RunOfAsync(startup, work);
-        IReadOnlyDictionary<string, string>? made = await EvaluatedAsync(project, project.TargetFrameworks.Count > 1 ? framework : null, [MSBuildNames.PlatformTarget, Host.CarriedProperties.RootNamespace], work.Stopping);
-        IReadOnlyDictionary<string, string>? starts = project == startup ? made : await EvaluatedAsync(startup, framework, [], work.Stopping);
+        IReadOnlyDictionary<string, string>? made = await EvaluatedAsync(session.Workspace, project, project.TargetFrameworks.Count > 1 ? framework : null, [MSBuildNames.PlatformTarget, Host.CarriedProperties.RootNamespace], work.Stopping);
+        IReadOnlyDictionary<string, string>? starts = project == startup ? made : await EvaluatedAsync(session.Workspace, startup, framework, [], work.Stopping);
         if (work.IsStopped || session != parts.Session())
         {
             return (null, MigrationsWords.Stopped);
@@ -57,6 +57,7 @@ public sealed partial class MigrationsController
         return (new EfSetting(project, startup, framework, output, environment, Context, new EfTool(EfToolPlace.Package, version, program), version)
         {
             Outputs = [output],
+            Workspace = session.Workspace,
             Ef6 = new Ef6Build(Path.Combine(output, Path.GetFileName(made[Host.CarriedProperties.TargetPath])), made.GetValueOrDefault(Host.CarriedProperties.RootNamespace), config),
         }, null);
     }
