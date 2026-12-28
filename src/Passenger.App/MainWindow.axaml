@@ -96,10 +96,13 @@
                 <app:ShrinkingRow Name="ToolbarEnd" DockPanel.Dock="Right" Spacing="{x:Static app:Gaps.Hair}" VerticalAlignment="Center"
                             WindowDecorationProperties.ElementRole="User">
                     <!-- First, its room kept free: what comes as a program starts moves no button a pointer is on. -->
-                    <app:PassingTool Name="HotReloadRoom" Kept="True">
-                        <app:PassingTool.Button>
+                    <app:PassingTool Name="PassingRoom" Kept="True">
+                        <app:PassingTool.HotReload>
                             <Button Name="HotReloadButton" IsVisible="False" />
-                        </app:PassingTool.Button>
+                        </app:PassingTool.HotReload>
+                        <app:PassingTool.Pause>
+                            <Button Name="PauseButton" IsVisible="False" />
+                        </app:PassingTool.Pause>
                     </app:PassingTool>
                     <Button Name="BuildButton" />
                     <!-- The build configuration every build takes, shown once the folder offers any

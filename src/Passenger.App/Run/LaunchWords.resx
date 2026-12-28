@@ -28,9 +28,25 @@
     <value>Rerun {program}</value>
     <comment>What the button that starts a program again says, its tip and to a screen reader, its keys after it: the Run window's, the Debug window's and the toolbar's. {program} is the run configuration's or part's name.</comment>
   </data>
+  <data name="RerunInDebugger" xml:space="preserve">
+    <value>Rerun {program} in Debugger</value>
+    <comment>What Debug's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and debugs it again. {program} is the run configuration's name.</comment>
+  </data>
+  <data name="RerunInProfiler" xml:space="preserve">
+    <value>Rerun {program} in Profiler</value>
+    <comment>What Profile's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and profiles it again. {program} is the run configuration's name.</comment>
+  </data>
   <data name="StopNamed" xml:space="preserve">
     <value>Stop {program}</value>
     <comment>What the button that ends a program says, its tip and to a screen reader, its keys after it: the Run window's and the Debug window's. {program} is the run configuration's or part's name.</comment>
+  </data>
+  <data name="PauseNamed" xml:space="preserve">
+    <value>Pause {program}</value>
+    <comment>What the button that pauses a debugged program says while it runs, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</comment>
+  </data>
+  <data name="ResumeNamed" xml:space="preserve">
+    <value>Resume {program}</value>
+    <comment>What the button that lets a paused program go on says, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</comment>
   </data>
   <data name="CannotRunService" xml:space="preserve">
     <value>{configuration} cannot run {service}: {why}</value>

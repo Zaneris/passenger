@@ -492,10 +492,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
 
         Border leftBar = ToolBars.Side(
-            Tool(AppActions.DebugWindowRerun, IconKeys.Rerun, ActionTitles.Rerun),
-            Tool(AppActions.Resume, IconKeys.Resume, ActionTitles.Resume),
-            Tool(AppActions.Pause, IconKeys.Pause, ActionTitles.Pause),
-            Tool(AppActions.DebugWindowStop, IconKeys.Stop, ActionTitles.Stop),
+            Tool(ProgramButton.Rerun(AppActions.DebugWindowRerun, null)),
+            Tool(ProgramButton.Resume(null)),
+            Tool(ProgramButton.Pause(null)),
+            Tool(ProgramButton.Stop(AppActions.DebugWindowStop, null)),
             Tool(AppActions.Detach, IconKeys.Detach, ActionTitles.Detach),
             HotReloadTool(),
             ToolBars.Gap(),
@@ -1076,25 +1076,26 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private void ShowStops()
     {
         Words? notPaused = model.NotPaused();
-        foreach (string action in StopActions[..^2])
+        foreach (string action in StopActions[..^3])
         {
             Grey(action, notPaused);
         }
-        Grey(AppActions.Pause, model.NotLive() ?? model.State switch
+        Words? notRunning = model.NotLive() ?? model.State switch
         {
             DebugState.Paused => DebuggingWords.PausedAlready,
             DebugState.Starting => DebuggingWords.StillTakingHold,
             _ => null,
-        });
-        foreach ((ProgramButton button, Words? why) in (ReadOnlySpan<(ProgramButton, Words?)>)
-            [(ProgramButton.Stop(AppActions.DebugWindowStop, model.ShownProgram), model.NotLive()), (ProgramButton.Rerun(AppActions.DebugWindowRerun, model.ShownProgram), model.RerunWhyNot())])
+        };
+        Words? program = model.ShownProgram;
+        foreach ((ProgramButton button, Words? why) in (ReadOnlySpan<(ProgramButton, Words?)>)[(ProgramButton.Resume(program), notPaused), (ProgramButton.Pause(program), notRunning),
+            (ProgramButton.Stop(AppActions.DebugWindowStop, program), model.NotLive()), (ProgramButton.Rerun(AppActions.DebugWindowRerun, program), model.RerunWhyNot())])
         {
-            ActionTips.Rename(tools[button.Action], button.Said);
+            ActionTips.Rename(tools[button.Action], button);
             Grey(button.Action, why);
         }
     }
 
-    /// <summary>The toolbar's actions <see cref="ShowStops"/> greys, Pause and Stop last.</summary>
+    /// <summary>The toolbar's actions <see cref="ShowStops"/> greys, those that name the program last.</summary>
     private static readonly string[] StopActions = [AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut,
         AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume, AppActions.Pause, AppActions.DebugWindowStop];
 
@@ -1238,6 +1239,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         button.IsVisible = false;
         return button;
     }
+
+    private Button Tool(ProgramButton button) => Tool(button.Action, button.Icon, button.Said);
 
     private Button Tool(string action, string icon, Words tip) => tools[action] = ToolButtons.Of(action, icon, tip, model.Request);
 

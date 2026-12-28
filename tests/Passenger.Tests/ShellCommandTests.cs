@@ -178,6 +178,13 @@ public sealed class ShellCommandTests : IDisposable
             Start("Stays");
             Ui.WaitFor(() => record.Lines().Length == 4, "Stays to run");
             Assert.True(window.BottomPanel.RunWindow.ShownPart?.Name == "Stays" && window.Listed(window.Configuration!).Runs.Running == 1, "The Run window does not show what was just started");
+            // On the toolbar Run starts again whichever of those running is chosen, and starts one that isn't.
+            foreach ((string chosen, bool runs) in (ReadOnlySpan<(string, bool)>)[("Serves", true), ("Quick", false), ("Stays", true)])
+            {
+                Assert.True(window.SelectConfiguration(chosen), $"No run configuration {chosen}");
+                Ui.Settle();
+                DebugSessionsTests.Shows(window, "RunButton", runs ? LaunchWords.RerunNamed(chosen) : ActionTitles.RunProgram, runs ? IconKeys.Rerun : IconKeys.Run);
+            }
             // Its buttons name the program they are for, a screen reader's name and the tip before its keys alike.
             foreach ((string action, Words says) in (ReadOnlySpan<(string, Words)>)[(AppActions.RunWindowRerun, LaunchWords.RerunNamed("Stays")), (AppActions.RunWindowStop, LaunchWords.StopNamed("Stays"))])
             {

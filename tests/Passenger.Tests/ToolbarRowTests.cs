@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Editor;
@@ -167,9 +168,10 @@ public sealed class ToolbarRowTests : IDisposable
         Assert.True(wrong.Count == 0, $"At {window.Width} wide the row does not say what Run runs: {string.Join("; ", wrong)}");
     }
 
-    /// <summary>Hot Reload's button come, as a program starts, at any width, in the row and on the title bar: every other
-    /// button stands where it stood, so a pointer that pressed Debug is on Debug still, never on Profile (#3632). In the row
-    /// it is the last, shown nowhere rather than move one where there is no room; on the title bar its room is kept.</summary>
+    /// <summary>Hot Reload's button and Pause come and go, as programs start and end, in any order, and Run turning to Rerun,
+    /// at any width, in the row and on the title bar: every other button stands where it stood, each of the two as well, so a
+    /// pointer that pressed Debug is on Debug still, never on Profile (#3632). In the row they are the last, Hot Reload's shown
+    /// nowhere rather than move one where there is no room; Pause's room is kept, as both's are on the title bar.</summary>
     private static void What_comes_with_a_run_moves_nothing(MainWindow window)
     {
         AppSettings stood = window.Settings;
@@ -182,7 +184,7 @@ public sealed class ToolbarRowTests : IDisposable
 
     private static void What_comes_with_a_run_moves_nothing(MainWindow window, bool last)
     {
-        Button comes = Button(window, "HotReloadButton");
+        (Button reload, Button pause, Button run) = (Button(window, "HotReloadButton"), Button(window, "PauseButton"), Button(window, "RunButton"));
         string[] before = ["ProjectButton", "BranchButton", "BackButton", "ForwardButton", "BuildConfigButton", "RunConfigButton", "RunButton", "DebugButton", "ProfileButton", "StopButton",
             "BuildButton", "SearchButton", "SettingsButton"];
         List<string> moved = [];
@@ -191,21 +193,31 @@ public sealed class ToolbarRowTests : IDisposable
             window.Width = width;
             Ui.Settle();
             Rect[] stood = [.. before.Select(name => Placed(window, Button(window, name)))];
-            comes.IsVisible = true;
-            Ui.Settle();
-            moved.AddRange(before.Where((name, i) => Placed(window, Button(window, name)) != stood[i]).Select(name => $"{name} at {width} wide"));
-            Rect own = Placed(window, comes);
-            if (last ? width == 1700 && !(comes.Opacity == 1 && own.Left > Placed(window, Button(window, "BranchButton")).Right)
-                : !(comes.Opacity == 1 && own.Width > 0 && own.Right < Placed(window, Button(window, "BuildButton")).Left))
+            Dictionary<Button, Rect> came = [];
+            foreach ((bool reloads, bool pauses, bool runs) in (ReadOnlySpan<(bool, bool, bool)>)[(true, false, true), (true, true, true), (false, true, false), (true, true, false), (false, false, false)])
             {
-                moved.Add($"Hot Reload's own at {own} of {width} wide, not {(last ? "after the branch" : "before Build")}");
+                (reload.IsVisible, pause.IsVisible) = (reloads, pauses);
+                ActionButtons.Shows(run, ProgramButton.Start(AppActions.RunProgram, runs ? Passenger.Core.Words.Verbatim("Storefront.Administration") : null), window.Actions);
+                Ui.Settle();
+                string when = $"at {width} wide with {(reloads ? "Hot Reload's button" : "no Hot Reload")}, {(pauses ? "Pause" : "no Pause")} and {(runs ? "Rerun" : "Run")}";
+                moved.AddRange(before.Where((name, i) => Placed(window, Button(window, name)) != stood[i]).Select(name => $"{name} {when}"));
+                foreach (Button each in ((Button[])[reload, pause]).Where(b => b.IsVisible && b.Opacity == 1))
+                {
+                    Rect own = Placed(window, each);
+                    if (own != (came.TryGetValue(each, out Rect at) ? at : came[each] = own) || own.Width <= 0 || (last ? own.Left < Placed(window, Button(window, "BranchButton")).Right : own.Right > Placed(window, Button(window, "BuildButton")).Left))
+                    {
+                        moved.Add($"{each.Name} at {own} {when}, not {(last ? "after the branch" : "before Build")} or not where it came");
+                    }
+                }
+                if (pauses && pause.Opacity < 1 || reloads && reload.Opacity < 1 && (!last || width == 1700))
+                {
+                    moved.Add($"{(pauses && pause.Opacity < 1 ? "Pause" : "Hot Reload's button")} is out of sight {when}");
+                }
             }
-            comes.IsVisible = false;
-            Ui.Settle();
         }
         window.Width = MainWindow.SmallestWidth;
         Ui.Settle();
-        Assert.True(moved.Count == 0, $"As Hot Reload's button came these moved: {string.Join("; ", moved)}");
+        Assert.True(moved.Count == 0, $"As what comes with a run came and went: {string.Join("; ", moved)}");
     }
 
     private static void The_keys_go_along_it_and_a_press_leaves_them_in_the_editor(MainWindow window)

@@ -95,6 +95,7 @@ public sealed partial class BuildRunController
     /// else why its start goes no further, said in the tab of the one that kept it too.</summary>
     private async Task<Words?> RunBeforeAsync(RunConfiguration chosen, Working work, string doing, bool beside = false)
     {
+        startedBy[chosen.Name] = work.Id;
         if (stepped.Remove(chosen.Name, out StepsRun? last))
         {
             last.Over = true;

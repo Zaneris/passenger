@@ -1,7 +1,12 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -30,14 +35,24 @@ public static class ActionButtons
     public static bool IsWorking(Control button) => button.GetValue(WorkingProperty);
 
     /// <summary>The buttons bound to each window's actions (<see cref="Bind"/>), which <see cref="Follow"/> greys.</summary>
-    private static readonly ConditionalWeakTable<ActionRegistry, List<(Button Button, string Id)>> Bound = [];
+    private static readonly ConditionalWeakTable<ActionRegistry, List<Button>> Bound = [];
 
     /// <summary>Makes the button run the action through <paramref name="request"/> (the window's, which says why one cannot
     /// run) and show its work, its tip naming the action's keys (<see cref="ActionTips"/>) after the words it was given,
     /// else the action's title.</summary>
     public static void Bind(Button button, string id, ActionRegistry actions, Func<string, bool> request)
     {
-        button.Click += (_, _) => request(id);
+        button.SetValue(ActionProperty, id);
+        HearPresses(button);
+        button.Click += (_, _) =>
+        {
+            // What it showed as the press began, or, with none (a screen reader's), as it shows now.
+            ProgramButton? pressed = button.GetValue(PressedProperty) is { } press ? press.Shown : button.GetValue(ShowsProperty);
+            if (pressed == button.GetValue(ShowsProperty))
+            {
+                request(GetAction(button)!);
+            }
+        };
         Words? own = ShownWords.Of(button, ToolTip.TipProperty);
         Words? given = own ?? (Words?)(ToolTip.GetTip(button) as string);
         if (own is not null)
@@ -49,18 +64,75 @@ public static class ActionButtons
         Greys(button, id, actions);
     }
 
+    /// <summary>What a bound button whose press comes to another thing by what runs shows now (<see cref="Shows"/>); null for
+    /// the others.</summary>
+    private static readonly AttachedProperty<ProgramButton?> ShowsProperty = AvaloniaProperty.RegisterAttached<Button, ProgramButton?>("Shows", typeof(ActionButtons));
+
+    /// <summary>The word a bound button says now beside its icon, where it has one; null for the others.</summary>
+    public static Words? WordOf(Button button) => button.GetValue(ShowsProperty)?.Word;
+
+    /// <summary>What a bound button showed as the press under way on it began; null with none.</summary>
+    private static readonly AttachedProperty<Press?> PressedProperty = AvaloniaProperty.RegisterAttached<Button, Press?>("Pressed", typeof(ActionButtons));
+
+    private sealed record Press(ProgramButton? Shown);
+
+    /// <summary>Keeps what a button shows as a press on it begins, by the pointer or by a key, a key held one press however
+    /// often it repeats: a press that lands once the button shows another thing does nothing (<see cref="Bind"/>).</summary>
+    private static void HearPresses(Button button)
+    {
+        button.AddHandler(InputElement.PointerPressedEvent, (_, _) => Begins(), RoutingStrategies.Tunnel);
+        button.AddHandler(InputElement.KeyDownEvent, (_, _) => button.SetValue(PressedProperty, button.GetValue(PressedProperty) ?? new Press(button.GetValue(ShowsProperty))), RoutingStrategies.Tunnel);
+        // Posted, as the click comes after the release that makes it.
+        button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => UiThread.Post(Over), RoutingStrategies.Tunnel);
+        button.AddHandler(InputElement.KeyUpEvent, (_, _) => UiThread.Post(Over), RoutingStrategies.Tunnel);
+        button.PointerCaptureLost += (_, _) => UiThread.Post(Over);
+        button.LostFocus += (_, _) =>
+        {
+            // The keys may go back to the editor while the pointer's press is still on it.
+            if (!button.IsPressed)
+            {
+                Over();
+            }
+        };
+
+        void Begins() => button.SetValue(PressedProperty, new Press(button.GetValue(ShowsProperty)));
+        void Over() => button.SetValue(PressedProperty, null);
+    }
+
+    /// <summary>Has a bound button run, show and say what a press on it comes to now: its action, whose keys its tip names, its
+    /// icon and its words, greyed as that action is, the button where it stood. One whose action's work is under way keeps what
+    /// it shows until that is over, so a restart never shows it as a first start between.</summary>
+    public static void Shows(Button button, ProgramButton now, ActionRegistry actions)
+    {
+        if (button.GetValue(ShowsProperty) == now || IsUnderWay(button, GetAction(button)!, actions))
+        {
+            return;
+        }
+        button.SetValue(ShowsProperty, now);
+        button.SetValue(ActionProperty, now.Action);
+        ToolButtons.Draw(button, now.Icon, now.Word ?? now.Said);
+        string? before = AutomationProperties.GetName(button);
+        ActionTips.Rename(button, now);
+        // A reader on it hears what it is now; Avalonia's peer passes no name's change on.
+        if (before != now.Said.Shown && ControlAutomationPeer.FromElement(button) is { } peer)
+        {
+            PeerChanges.Tell(peer, AutomationElementIdentifiers.NameProperty, before, now.Said.Shown);
+        }
+        Grey(button, now.Action, actions, actions.Context());
+    }
+
     /// <summary>Has a button that asks for its action its own way (a tool window's, made by ToolButtons.Of over the action,
     /// its tip naming the action's keys already) grey as the action does and show its work, as a bound one does: as it
     /// comes into the window too, since a view first shown may come after the window's buttons were last greyed.</summary>
     public static void Greys(Button button, string id, ActionRegistry actions)
     {
         Show(button, id, actions);
-        Bound.GetOrCreateValue(actions).Add((button, id));
+        Bound.GetOrCreateValue(actions).Add(button);
         button.AttachedToVisualTree += (_, _) =>
         {
-            if (!IsUnderWay(button, id, actions))
+            if (!IsUnderWay(button, GetAction(button)!, actions))
             {
-                Grey(button, id, actions, actions.Context());
+                Grey(button, GetAction(button)!, actions, actions.Context());
             }
         };
     }
@@ -71,13 +143,14 @@ public static class ActionButtons
     /// ring and stage until the work ends.</summary>
     public static void Follow(ActionRegistry actions)
     {
-        if (!Bound.TryGetValue(actions, out List<(Button Button, string Id)>? bound))
+        if (!Bound.TryGetValue(actions, out List<Button>? bound))
         {
             return;
         }
         ActionContext context = actions.Context();
-        foreach ((Button button, string id) in bound)
+        foreach (Button button in bound)
         {
+            string id = GetAction(button)!;
             if (!IsUnderWay(button, id, actions))
             {
                 Grey(button, id, actions, context);
@@ -122,6 +195,7 @@ public static class ActionButtons
         Words? tip = ShownWords.Of(button, ToolTip.TipProperty) ?? ToolTip.GetTip(button) as string;
         void Show()
         {
+            string id = GetAction(button)!;
             Working? under = actions.Work.Of(actions[id]?.WorkId ?? id);
             button.SetValue(WorkingProperty, under is not null);
             // A tip naming the action's keys names those of the keymap in force now.
@@ -129,14 +203,14 @@ public static class ActionButtons
             ShownWords.Set(button, ToolTip.TipProperty, under is null ? ToolButtons.Refusing(button, words) : WindowWords.WorkingTip(words ?? Words.Verbatim(string.Empty), under.Stage));
             Ring(button, under is not null);
             // A bound button's work ended: greyed as its action is now, whichever heard the work's end first.
-            if (under is null && Bound.TryGetValue(actions, out List<(Button Button, string Id)>? bound) && bound.Contains((button, id)))
+            if (under is null && Bound.TryGetValue(actions, out List<Button>? bound) && bound.Contains(button))
             {
                 Grey(button, id, actions, actions.Context());
             }
         }
         actions.Work.Changed += (_, change) =>
         {
-            if (change.Work.Id == (actions[id]?.WorkId ?? id))
+            if (GetAction(button) is { } now && change.Work.Id == (actions[now]?.WorkId ?? now))
             {
                 Show();
             }

@@ -2,14 +2,18 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Debugging;
+using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -50,6 +54,9 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         {
             Flow.Step("two programs debugged at once each stop in the file they share and step stop and stop all act on the tab chosen",
                 () => Two_programs_debugged_at_once_each_stop_in_the_file_they_share_and_step_stop_and_stop_all_act_on_the_tab_chosen(window));
+            ResetWindow(window);
+            Flow.Step("the toolbar shows what a press comes to before a program is debugged while it is and once it has ended",
+                () => The_toolbar_shows_what_a_press_comes_to_before_a_program_is_debugged_while_it_is_and_once_it_has_ended(window));
             ResetWindow(window);
             window.OpenFile(Counter);
             Ui.Settle();
@@ -747,8 +754,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
                 return window.Debugger.Session is { State: DebugState.Paused } && window.Debugger.Stop is not null && window.Debugger.HotReload is not null;
             }, () => $"First to stop at its breakpoint with Hot Reload: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
             EachDrawn("while it is paused");
-            PassingTool[] places = [.. window.GetVisualDescendants().OfType<PassingTool>().Where(p => p.Button is not null)];
-            Assert.True(places.Length > 0 && places.All(p => came.Contains(p.Button!)), $"Of {places.Length} places for what comes with a run, {string.Join(", ", places.Where(p => !came.Contains(p.Button!)).Select(p => p.Button!.Name))} came with none");
+            Button[] passing = [.. window.GetVisualDescendants().OfType<PassingTool>().SelectMany(p => p.Buttons)];
+            Assert.True(passing.Length == 2 && passing.All(came.Contains), $"Of the {passing.Length} that come with a run, {string.Join(", ", passing.Where(p => !came.Contains(p)).Select(p => p.Name))} came with none");
 
             Ui.Click(Named("StopButton"));
             Ui.WaitFor(() =>
@@ -938,6 +945,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
                 Assert.True(Equals(ToolButtons.WhyGreyed(rerun), why) && Equals(window.Actions.WhyNot(AppActions.DebugWindowRerun, window.Actions.Context()), why),
                     $"With {name} shown, attached to {(why is null ? "last" : "before another")}, Rerun is {(rerun.IsEnabled ? "offered" : $"greyed saying \"{ToolButtons.WhyGreyed(rerun)}\"")}");
             }
+            Ui.Click(Tabs(window)[0].Button);
+            A_press_on_Pause_or_Resume_that_lands_once_the_button_shows_the_other_does_nothing(window);
         }
         finally
         {
@@ -947,6 +956,112 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
                 program.Dispose();
             }
         }
+    }
+
+    /// <summary>The program that button is for, running and shown in the Debug window: a press does what the button showed as
+    /// it began, or nothing where it shows another thing by the time it lands (#3792), by the pointer or by a key held.</summary>
+    private static void A_press_on_Pause_or_Resume_that_lands_once_the_button_shows_the_other_does_nothing(MainWindow window)
+    {
+        Button button = window.FindControl<Button>("PauseButton")!;
+        Words program = Words.Verbatim(window.Debugger.Chosen!.Name);
+        foreach ((DebugState before, DebugState after, string meanwhile) in (ReadOnlySpan<(DebugState, DebugState, string)>)
+            [(DebugState.Running, DebugState.Paused, AppActions.Pause), (DebugState.Paused, DebugState.Running, AppActions.Resume)])
+        {
+            Comes(before);
+            Point at = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+            Ui.DragHeld(window, at, at + new Point(1, 0), held: () =>
+            {
+                Assert.True(window.Perform(meanwhile), $"{meanwhile} did not run: {window.Status}");
+                Comes(after);
+            });
+            Assert.True(window.Debugger.Session!.State == after, $"A press begun on {(before == DebugState.Running ? "Pause" : "Resume")} and let go of once the program was {after} left it {window.Debugger.Session.State}");
+        }
+        Ui.Click(button);
+        Comes(DebugState.Paused);
+        // Resume alone by the keys, as a stop gives them to the code.
+        button.Focus(NavigationMethod.Tab);
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Comes(DebugState.Running);
+        Assert.True(button.IsFocused, $"Resume gave the keys to {window.FocusManager?.GetFocusedElement()} as it became Pause");
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Ui.Settle();
+        Assert.True(window.Debugger.Session!.State == DebugState.Running, "Enter held on Resume let the program go on and paused it again");
+        window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Ui.Settle();
+
+        void Comes(DebugState state)
+        {
+            Ui.WaitFor(() => window.Debugger.Session?.State == state, () => $"the program to be {state}: {window.Debugger.Session?.State}, {Ui.Said(window)}");
+            Shows(window, "PauseButton", state == DebugState.Paused ? LaunchWords.ResumeNamed(program) : LaunchWords.PauseNamed(program), state == DebugState.Paused ? IconKeys.Resume : IconKeys.Pause);
+        }
+    }
+
+    /// <summary>Debug, while the program it started is debugged, shows and says that it starts it again, and does; Run and
+    /// Profile stay as they were, as all three do with another configuration chosen; Resume, or Pause, is there meanwhile, as
+    /// in the Debug window, and nothing pressed at its place starts a program once that has ended (#3792).</summary>
+    private static void The_toolbar_shows_what_a_press_comes_to_before_a_program_is_debugged_while_it_is_and_once_it_has_ended(MainWindow window)
+    {
+        window.Debugger.Breakpoints.Toggle(Path.Combine(window.Folder!, "First", "Program.cs"), 3);
+        Assert.True(window.SelectConfiguration("First"), "No run configuration First");
+        Button debug = window.FindControl<Button>("DebugButton")!;
+        List<object?> heard = [];
+        ControlAutomationPeer.CreatePeerForElement(debug).PropertyChanged += (_, e) =>
+        {
+            if (e.Property == AutomationElementIdentifiers.NameProperty)
+            {
+                heard.Add(e.NewValue);
+            }
+        };
+        Starts(debugged: null);
+        DebugSession first = Debug(window, "First");
+        Starts("First");
+        Assert.Equal([LaunchWords.RerunInDebugger("First").Shown], heard);
+        Shows(window, "PauseButton", LaunchWords.ResumeNamed("First"), IconKeys.Resume);
+        Button resume = window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.Resume);
+        Assert.Equal(LaunchWords.ResumeNamed("First").Shown, AutomationProperties.GetName(resume));
+
+        Assert.True(window.SelectConfiguration("Second"), "No run configuration Second");
+        Ui.Settle();
+        Starts(debugged: null);
+        Shows(window, "PauseButton", LaunchWords.ResumeNamed("First"), IconKeys.Resume);
+        Assert.True(window.SelectConfiguration("First"), "No run configuration First");
+        Ui.Settle();
+        Starts("First");
+
+        // Again, never shown as a first start between.
+        heard.Clear();
+        Ui.Click(debug, settle: false);
+        Ui.PumpUntil(() => window.RunAgainQuestion is not null, "Debug to ask about the program debugged");
+        Ui.ClickButton(window.RunAgainQuestion!, WindowWords.StopAndRerunAnswer.Shown);
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } again && again != first && window.Debugger.Stop is not null, () => $"First to be debugged again: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+        Assert.True(first.State == DebugState.Ended && heard.Count == 0, $"Debug pressed again left the first {first.State} and was heard meanwhile as {string.Join(", ", heard)}");
+
+        window.Debugger.Breakpoints.RemoveAllInCode();
+        Shows(window, "PauseButton", LaunchWords.ResumeNamed("First"), IconKeys.Resume);
+        Ui.Click(window.FindControl<Button>("PauseButton")!);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"First to go on to its end: {Ui.Said(window)}");
+        Ui.Settle();
+        Starts(debugged: null);
+        Assert.False(window.FindControl<Button>("PauseButton")!.IsVisible, "Pause is on the toolbar with nothing debugged");
+
+        void Starts(string? debugged)
+        {
+            Shows(window, "RunButton", ActionTitles.RunProgram, IconKeys.Run);
+            Shows(window, "DebugButton", debugged is null ? ActionTitles.Debug : LaunchWords.RerunInDebugger(debugged), debugged is null ? IconKeys.Debug : IconKeys.Rerun);
+            Shows(window, "ProfileButton", ActionTitles.Profile, IconKeys.Profile);
+        }
+    }
+
+    /// <summary>Waits for a button of the toolbar to be there drawing an icon, a screen reader's name and its tip's first words
+    /// both <paramref name="says"/>: what a program comes to shows a moment after it does.</summary>
+    internal static void Shows(MainWindow window, string name, Words says, string icon)
+    {
+        Button button = window.FindControl<Button>(name)!;
+        Ui.WaitFor(() => button.IsVisible && Drawn() && AutomationProperties.GetName(button) == says.Shown && ActionTips.Of(button)?.StartsWith(Tip(), StringComparison.Ordinal) == true,
+            () => $"{name} to say \"{Tip()}\" with {icon}: it is {(button.IsVisible ? "there" : "not there")}, heard as \"{AutomationProperties.GetName(button)}\", its tip \"{ActionTips.Of(button)}\", {(Drawn() ? "with" : "without")} the icon");
+
+        bool Drawn() => button.GetVisualDescendants().OfType<PathIcon>().FirstOrDefault()?.Data is { } drawn && Equals(drawn, window.FindResource(icon));
+        string Tip() => ActionTips.Named(says, ActionTips.Keys(ActionButtons.GetAction(button)!)).Shown;
     }
 
     /// <summary>Stops live debug sessions, closes all Debug tabs, removes breakpoints and reloads open editors from disk.</summary>
@@ -1003,7 +1118,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         Ui.Run(window, AppActions.Debug);
         DebugSession session = window.Debugger.SessionNamed(configuration) ?? throw new InvalidOperationException($"Debug did not start {configuration}: {Ui.Said(window)}");
         Ui.WaitFor(() => session.State == DebugState.Paused && window.Debugger.Session == session && window.Debugger.Stop is not null,
-            $"{configuration} to stop at the breakpoint (it is {session.State}, the status bar says \"{window.Status}\")");
+            () => $"{configuration} to stop at the breakpoint (it is {session.State}, the status bar says \"{window.Status}\")");
         return session;
     }
 

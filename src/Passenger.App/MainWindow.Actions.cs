@@ -254,15 +254,19 @@ public partial class MainWindow
     {
         ToolButtons.Give(MenuButton, IconKeys.Menu, WindowWords.MainMenuTip, keys: true);
         ToolButtons.Give(BuildButton, IconKeys.Build, ActionTitles.Build, keys: true);
-        ToolButtons.Give(RunButton, IconKeys.Run, ActionTitles.RunProgram, keys: true, mark: StyleClasses.ToolbarRun);
-        ToolButtons.Give(DebugButton, IconKeys.Debug, ActionTitles.Debug, keys: true, mark: StyleClasses.ToolbarDebug);
-        ToolButtons.Give(ProfileButton, IconKeys.Profile, ActionTitles.Profile, keys: true);
+        Give(RunButton, ProgramButton.Start(A.RunProgram, null), StyleClasses.ToolbarRun);
+        Give(DebugButton, ProgramButton.Start(A.Debug, null), StyleClasses.ToolbarDebug);
+        Give(ProfileButton, ProgramButton.Start(A.Profile, null));
+        Give(PauseButton, ProgramButton.Pause(null));
         ToolButtons.Waits(ToolButtons.Give(HotReloadButton, IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges, keys: true, mark: StyleClasses.ToolbarHotReload));
-        ToolButtons.Give(StopButton, IconKeys.Stop, ActionTitles.Stop, keys: true, mark: StyleClasses.ToolbarStop);
+        Give(StopButton, ProgramButton.Stop(A.Stop, null), StyleClasses.ToolbarStop);
         ToolButtons.Give(SearchButton, IconKeys.Search, ActionTitles.GoToEverything, keys: true);
         ToolButtons.Give(SettingsButton, IconKeys.Settings, ActionTitles.ShowSettings.TrimmedEnd('…'), keys: true);
         ToolButtons.Give(BackButton, IconKeys.Back, ActionTitles.Back, keys: true);
         ToolButtons.Give(ForwardButton, IconKeys.Forward, ActionTitles.Forward, keys: true);
+
+        static void Give(Button button, ProgramButton shows, [IdentifierOf(typeof(StyleClasses))] string? mark = null) =>
+            ToolButtons.Give(button, shows.Icon, shows.Said, keys: true, mark: mark);
     }
 
     /// <summary>The buttons bound to the window's actions, the toolbar's and the Explorer's, greyed as their actions are,
@@ -273,6 +277,8 @@ public partial class MainWindow
     {
         if (actions is { } bound)
         {
+            // First, so the button is never greyed as Pause a moment before it is Resume, which would take the keys from it.
+            ShowPause(bound);
             ActionButtons.Follow(bound);
         }
     }
@@ -290,7 +296,7 @@ public partial class MainWindow
         Dock.Actions = actions;
         Dock.Request = Request;
         foreach ((Button button, string id) in (ReadOnlySpan<(Button, string)>)[(BuildButton, A.Build), (RunButton, A.RunProgram), (DebugButton, A.Debug),
-            (ProfileButton, A.Profile), (HotReloadButton, A.ApplyHotReloadChanges), (StopButton, A.Stop), (SearchButton, A.GoToEverything), (SettingsButton, A.ShowSettings),
+            (ProfileButton, A.Profile), (HotReloadButton, A.ApplyHotReloadChanges), (PauseButton, A.Pause), (StopButton, A.Stop), (SearchButton, A.GoToEverything), (SettingsButton, A.ShowSettings),
             (BackButton, A.Back), (ForwardButton, A.Forward)])
         {
             ActionButtons.Bind(button, id, actions, action => Request(action));

@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -80,9 +81,26 @@ public static class ToolButtons
         return button;
     }
 
+    /// <summary>Has an icon button show another icon, its place, its colour and what is over it (a ring, a dot) as they were, and
+    /// where it has a word, <paramref name="word"/>.</summary>
+    public static void Draw(Button button, string icon, Words word)
+    {
+        Control? mark = button.Content as Control;
+        if (mark is WordedIcon worded)
+        {
+            worded.Say(word);
+            mark = worded.Icon;
+        }
+        if ((mark is Panel { Children: [Control under, ..] } ? under : mark) is PathIcon drawn)
+        {
+            drawn.Bind(PathIcon.DataProperty, drawn.GetResourceObservable(icon));
+        }
+    }
+
     /// <summary>Gives an icon button a word after its icon, where a bar has the room to say it (the toolbar row's Run, its
-    /// search's words), or, with null, its icon alone again; its tip and its name as they were.</summary>
-    public static void Word(Button button, Words? word)
+    /// search's words), with room for each it says <paramref name="inTurn"/>
+    /// (<see cref="Draw"/>); or, with null, its icon alone again; its tip and its name as they were.</summary>
+    public static void Word(Button button, Words? word, params Words[] inTurn)
     {
         Control? icon = button.Content is WordedIcon held ? held.Icon : button.Content as Control;
         if (button.Content is WordedIcon before)
@@ -90,7 +108,7 @@ public static class ToolButtons
             before.Icon = null;
         }
         button.Content = null;
-        button.Content = word is null || icon is null ? icon : new WordedIcon(icon, word);
+        button.Content = word is null || icon is null ? icon : new WordedIcon(icon, word, inTurn);
         button.Classes.Set(StyleClasses.Worded, word is not null);
     }
 
@@ -98,6 +116,9 @@ public static class ToolButtons
     /// action): named by the action, its tip naming the action's keys as the keymap in force has them
     /// (<see cref="ActionTips"/>), and marked so the window shows the action's work on it (<see cref="ActionButtons.ShowMarked"/>).</summary>
     public static Button Of(string action, string icon, Words tip, Action<string> request) => Asking(Of(icon, tip, () => request(action)), action, tip);
+
+    /// <summary>A button that asks for what one that starts, ends or holds a program does (<see cref="ProgramButton"/>).</summary>
+    public static Button Of(ProgramButton button, Action<string> request) => Of(button.Action, button.Icon, button.Said, request);
 
     /// <summary>A button that asks for one of the window's actions as <see cref="Of(string, string, Words, Action{string})"/>
     /// makes one, its icon drawn in a colour of its own (<paramref name="colour"/>, a token's key): Apply Hot Reload Changes'.</summary>
@@ -239,20 +260,38 @@ public static class ToolButtons
 }
 
 /// <summary>An icon button's icon with a word after it, which ends in an ellipsis where the button is narrower
-/// (<see cref="ToolButtons.Word"/>).</summary>
+/// (<see cref="ToolButtons.Word"/>); of several it says in turn, the button as wide as the widest, so it never moves what is
+/// beside it.</summary>
 public sealed class WordedIcon : DockPanel
 {
     private readonly Decorator holder = new() { [DockProperty] = Dock.Left, VerticalAlignment = VerticalAlignment.Center };
 
-    public WordedIcon(Control icon, Words word)
+    private readonly TextBlock[] said;
+
+    public WordedIcon(Control icon, Words word, IReadOnlyList<Words> inTurn)
     {
         holder.Child = icon;
         Children.Add(holder);
-        Children.Add(new TextBlock
+        said = [.. (inTurn.Count > 0 ? inTurn : [word]).Select(each => new TextBlock
         {
-            [ShownWords.TextProperty] = word, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            [ShownWords.TextProperty] = each, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-        });
+        })];
+        Panel over = new();
+        over.Children.AddRange(said);
+        Children.Add(over);
+        Say(word);
+    }
+
+    /// <summary>Shows one of its words, the others only keeping their room.</summary>
+    public void Say(Words word)
+    {
+        foreach (TextBlock each in said)
+        {
+            bool shown = said.Length == 1 || Equals(ShownWords.Of(each, TextBlock.TextProperty), word);
+            each.Opacity = shown ? 1 : 0;
+            AutomationProperties.SetAccessibilityView(each, shown ? AccessibilityView.Default : AccessibilityView.Raw);
+        }
     }
 
     /// <summary>The icon, or the ring round it while its action works (<see cref="ActionButtons.Ring"/>).</summary>

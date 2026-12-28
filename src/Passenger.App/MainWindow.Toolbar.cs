@@ -39,7 +39,7 @@ public partial class MainWindow
     private ShrinkingRow? tools;
 
     private Button? moreTools;
-    private readonly PassingTool rowHotReloadRoom = new();
+    private readonly PassingTool rowPassingRoom = new();
     private readonly TitleSearch searchPlace = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
 
     /// <summary>The title bar's two groups as the window's XAML gives them.</summary>
@@ -64,16 +64,19 @@ public partial class MainWindow
         tools ??= MadeTools();
         foreach (Panel holder in (Panel[])[ToolbarStart, ToolbarEnd, tools])
         {
-            foreach (Control held in holder.Children)
+            foreach (Control each in holder.Children)
             {
-                ShrinkingRow.Bring(held);
+                ShrinkingRow.Bring(each);
             }
             holder.Children.Clear();
         }
         searchPlace.Child = null;
-        HotReloadRoom.Button = null;
-        rowHotReloadRoom.Button = null;
-        (row ? rowHotReloadRoom : HotReloadRoom).Button = HotReloadButton;
+        foreach (PassingTool left in (PassingTool[])[PassingRoom, rowPassingRoom])
+        {
+            (left.HotReload, left.Pause) = (null, null);
+        }
+        PassingTool held = row ? rowPassingRoom : PassingRoom;
+        (held.HotReload, held.Pause) = (HotReloadButton, PauseButton);
         // On the one bar the row takes the start group's place, and stands under the bar otherwise.
         bool inBar = row && SystemMenuBar;
         ToolRowHost.Children.Remove(tools);
@@ -117,7 +120,7 @@ public partial class MainWindow
         {
             ShrinkingRow.SetGoesWhole(staying, !row);
         }
-        ToolButtons.Word(RunButton, row ? ActionTitles.RunProgram : null);
+        ToolButtons.Word(RunButton, row ? ActionButtons.WordOf(RunButton) ?? ActionTitles.RunProgram : null, ActionTitles.RunProgram, ActionTitles.Rerun);
         ShrinkingRow.SetKeepsWidth(RunButton, row);
         ToolButtons.Word(SearchButton, row ? WindowWords.SearchField : null);
         SearchButton.Classes.Set(StyleClasses.SearchField, row);
@@ -213,7 +216,7 @@ public partial class MainWindow
         AutomationProperties.SetControlTypeOverride(row, AutomationControlType.ToolBar);
         row[ShownWords.NameProperty] = WindowWords.ToolbarRegion;
         WindowDecorationProperties.SetElementRole(row, WindowDecorationsElementRole.User);
-        row.AddHandler(KeyDownEvent, (_, e) => RowKeys.Step(row, [.. row.Children.Select(c => c is PassingTool place ? place.Button : c).OfType<Button>(), more], e), RoutingStrategies.Bubble);
+        row.AddHandler(KeyDownEvent, (_, e) => RowKeys.Step(row, [.. row.Children.SelectMany(c => c is PassingTool place ? place.Buttons : (IEnumerable<Control>)[c]).OfType<Button>(), more], e), RoutingStrategies.Bubble);
         return row;
     }
 
@@ -246,7 +249,7 @@ public partial class MainWindow
             row.Children.AddRange(group);
         }
         // Last, so what comes with a run moves nothing.
-        row.Children.Add(rowHotReloadRoom);
+        row.Children.Add(rowPassingRoom);
     }
 
     /// <summary>Where a toolbar widget's menu opens: at the widget, or, gone whole where the bar has no room, at the row's More,

@@ -95,8 +95,9 @@ What the window, its actions, its state and its words keep to.
   `SystemEnd`, whose
   `Asked` means nothing is asked; a Linux display is taken by `NoDisplay`, never by unsetting `WAYLAND_DISPLAY`.
   Anything new on the toolbar goes inside `ToolbarStart` or `ToolbarEnd`, or Windows takes a press for the caption's,
-  and into the toolbar's row (`MainWindow.FillTools`); what comes and goes with a run is a `PassingTool`, so nothing
-  before it moves. The `passenger-ide` command is `PassengerCommand` (on Windows in `bin\`, never inside `current\`).
+  and into the toolbar's row (`MainWindow.FillTools`); what comes and goes with a run stands in a `PassingTool`, so
+  nothing before it moves; what a button that starts, ends or holds a program shows and says is a `ProgramButton`, on the
+  toolbar given through `ActionButtons.Shows`, so a press never does another thing than it showed as it began. The `passenger-ide` command is `PassengerCommand` (on Windows in `bin\`, never inside `current\`).
   The code a build writes is `BuiltProject.Made`, never a walk of `obj`; an inspected app is waited for through
   `Looking`, never a fixed sleep. A window tells the person only through its `Announcer` (live words a `LiveText`;
   what changes by itself `TellOnceStood`, a list open at the code `ListHearing`, a list's choice moved from its field

@@ -22,10 +22,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Запустить {program} снова</target>
         <note>What the button that starts a program again says, its tip and to a screen reader, its keys after it: the Run window's, the Debug window's and the toolbar's. {program} is the run configuration's or part's name.</note>
       </trans-unit>
+      <trans-unit id="RerunInDebugger">
+        <source>Rerun {program} in Debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запустить {program} снова в отладчике</target>
+        <note>What Debug's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and debugs it again. {program} is the run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="RerunInProfiler">
+        <source>Rerun {program} in Profiler</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запустить {program} снова в профилировщике</target>
+        <note>What Profile's button on the toolbar says while the program it started runs, its tip and to a screen reader, its keys after it: a press ends the program and profiles it again. {program} is the run configuration's name.</note>
+      </trans-unit>
       <trans-unit id="StopNamed">
         <source>Stop {program}</source>
         <target state="translated" state-qualifier="leveraged-mt">Остановить {program}</target>
         <note>What the button that ends a program says, its tip and to a screen reader, its keys after it: the Run window's and the Debug window's. {program} is the run configuration's or part's name.</note>
+      </trans-unit>
+      <trans-unit id="PauseNamed">
+        <source>Pause {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Приостановить {program}</target>
+        <note>What the button that pauses a debugged program says while it runs, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</note>
+      </trans-unit>
+      <trans-unit id="ResumeNamed">
+        <source>Resume {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Продолжить {program}</target>
+        <note>What the button that lets a paused program go on says, its tip and to a screen reader, its keys after it: the toolbar's and the Debug window's. {program} is the program's name, as its Debug window tab has it.</note>
       </trans-unit>
       <trans-unit id="CannotRunService">
         <source>{configuration} cannot run {service}: {why}</source>

@@ -2853,7 +2853,7 @@ public sealed partial class BuildRunController
     public async Task<Words?> RunAspireAsync(RunConfiguration chosen, string? arguments, RunStart mode, CancellationToken cancellation = default)
     {
         // Each start under its own action's work: Debug's, Profile's, else Run's.
-        string action = mode switch { RunStart.Debug => AppActions.Debug, RunStart.Profile => AppActions.Profile, _ => AppActions.RunProgram };
+        string action = StartOf(mode);
         if (parts.Work.Begin(action, LaunchWords.Starting(chosen.Name)) is not { } work)
         {
             return Said(parts.Work.Busy(action));
@@ -3994,13 +3994,39 @@ public sealed partial class BuildRunController
     /// <summary>Whether a run of a configuration is up: Run's program (in the Run window or the terminal) or container run,
     /// while the Run console (or the terminal's tab) has it, a session Debug launched for it, or the program Profile started.
     /// An AppHost's run is said by its own (<see cref="MainWindow.Listed"/>).</summary>
-    public bool IsRunningConfiguration(string name) =>
-        RunsInConsole && (Containers?.Plan.Name ?? ran) == name
-        || copyRuns.Any(c => c.Configuration == name && c.Run.IsRunning)
-        || stepsInTerminal.Any(s => s.Configuration == name)
-        || partRuns.Any(p => p.Run == name && p.IsRunning)
-        || session.Debug.CopiesOf(name).Any(c => debugged.ContainsKey(c.Tab.Name) || profileTabs.ContainsKey(c.Tab.Name))
-        || session.Profiled is { Run.HasExited: false } profiled && profiled.Name == name;
+    public bool IsRunningConfiguration(string name) => StartsOf(name).Any();
+
+    /// <summary>Which of Run, Debug and Profile started what is up of a configuration (<see cref="IsRunningConfiguration"/>),
+    /// by their actions' ids; its parts' and steps' runs by the start that made them.</summary>
+    public IEnumerable<string> StartsOf(string name)
+    {
+        if (RunsInConsole && (Containers?.Plan.Name ?? ran) == name)
+        {
+            yield return StartOf(Containers?.How ?? RunStart.Run);
+        }
+        if (copyRuns.Any(c => c.Configuration == name && c.Run.IsRunning))
+        {
+            yield return AppActions.RunProgram;
+        }
+        if (stepsInTerminal.Any(s => s.Configuration == name) || partRuns.Any(p => p.Run == name && p.IsRunning))
+        {
+            yield return startedBy.GetValueOrDefault(name, AppActions.RunProgram);
+        }
+        if (session.Debug.CopiesOf(name).Any(c => debugged.ContainsKey(c.Tab.Name) || profileTabs.ContainsKey(c.Tab.Name)))
+        {
+            yield return AppActions.Debug;
+        }
+        if (session.Profiled is { Run.HasExited: false } profiled && profiled.Name == name)
+        {
+            yield return AppActions.Profile;
+        }
+    }
+
+    /// <summary>The action that starts a run of services so.</summary>
+    public static string StartOf(RunStart how) => how switch { RunStart.Debug => AppActions.Debug, RunStart.Profile => AppActions.Profile, _ => AppActions.RunProgram };
+
+    /// <summary>The action (Run, Debug or Profile) each configuration was last started by, which its parts and steps run by.</summary>
+    private readonly Dictionary<string, string> startedBy = new(StringComparer.Ordinal);
 
     /// <summary>Why Stop cannot run now: nothing it stops is running.</summary>
     public Words? WhyNotStop() => session.Debug.IsDebugging || IsRunning || session.Profiled is not null || session.Builder.IsRunning || parts.Work.CanStop

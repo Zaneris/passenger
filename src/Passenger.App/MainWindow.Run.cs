@@ -680,11 +680,42 @@ public partial class MainWindow
     {
         IReadOnlyList<(ToolWindows.DebugTab Tab, int Copy)> debugged = session.Debug.CopiesOf(configuration.Name);
         bool paused = debugged.Count > 0 && debugged.All(copy => copy.Tab.Session?.State == Debugging.DebugState.Paused);
-        int running = session.Aspire.Apps.Count(app => !app.IsTest && app.Runner.IsRunning
-            && (PathNames.Same(app.Configuration.Project, configuration.Project)
-                || configuration.LinkedAppHosts.Any(path => PathNames.Same(path, app.Configuration.Project))));
+        int running = AppHostsOf(configuration).Count();
         return new ListedConfiguration(configuration, configuration.Name == session.Configurations.Chosen?.Name,
             new ConfigurationRuns(Math.Max(running, buildRun.IsRunningConfiguration(configuration.Name) ? 1 : 0), paused), Untrusted() ?? session.Configurations.WhyNotHere(configuration, all));
+    }
+
+    /// <summary>The AppHosts running that a configuration starts.</summary>
+    private IEnumerable<Aspire.AspireAppRun> AppHostsOf(RunConfiguration configuration) =>
+        session.Aspire.Apps.Where(app => !app.IsTest && app.Runner.IsRunning
+            && (PathNames.Same(app.Configuration.Project, configuration.Project)
+                || configuration.LinkedAppHosts.Any(path => PathNames.Same(path, app.Configuration.Project))));
+
+    /// <summary>The toolbar's Run, Debug and Profile as the configuration chosen stands (#3792): the one it was started with
+    /// starts it again while it runs and shows so, the others as they were; another configuration's run changes none, as a
+    /// press starts the one chosen. Of one run and debugged at once (Run Another Copy), both.</summary>
+    private void ShowStarts()
+    {
+        if (actions is not { } bound)
+        {
+            return;
+        }
+        RunConfiguration? chosen = session.Configurations.Chosen;
+        HashSet<string> by = chosen is null ? [] : [.. buildRun.StartsOf(chosen.Name), .. AppHostsOf(chosen).Select(app => BuildRunController.StartOf(app.How))];
+        foreach ((Button button, string action) in (ReadOnlySpan<(Button, string)>)[(RunButton, AppActions.RunProgram), (DebugButton, AppActions.Debug), (ProfileButton, AppActions.Profile)])
+        {
+            ActionButtons.Shows(button, ProgramButton.Start(action, by.Contains(action) ? Words.Verbatim(chosen!.Name) : null), bound);
+        }
+    }
+
+    /// <summary>Pause on the toolbar while a program is debugged, Resume in its place while the one the Debug window shows,
+    /// which both act on, is paused; Pause again, of none, once nothing is, so no press left from Resume starts a program.</summary>
+    private void ShowPause(ActionRegistry bound)
+    {
+        bool debugging = session.Debug.IsDebugging;
+        Words? program = debugging ? Bottom.Debug.ShownProgram : null;
+        ActionButtons.Shows(PauseButton, session.Debug.Session is { State: Debugging.DebugState.Paused } ? ProgramButton.Resume(program) : ProgramButton.Pause(program), bound);
+        PauseButton.IsVisible = debugging;
     }
 
     /// <summary>The toolbar widget names the configuration chosen, greyed with why when it cannot launch here, and says it
@@ -701,6 +732,7 @@ public partial class MainWindow
         RunConfigButton[ShownWords.NameProperty] = chosen is null ? LaunchWords.NoConfigurations : LaunchWords.RunConfigurationNamed(standing);
         ShownWords.Set(RunConfigButton, ToolTip.TipProperty, listed?.Tip ?? (standing.English != named.English ? standing : LaunchWords.RunConfigurationTip));
         RunConfigurationsDialog?.ShowRunsAgain();
+        ShowStarts();
         // Of a project's several frameworks, which one a press starts.
         Words? starts = chosen?.StartsOn(session.Projects) is { } framework ? LaunchWords.StartsFramework(chosen.Name, framework) : null;
         ActionTips.About(RunButton, starts);
