@@ -145,7 +145,7 @@ public partial class ModuleMetadataReader
                 {
                     written = outer;
                 }
-                return new CalledMethod(MethodName(MetadataTokens.MethodDefinitionHandle(token & 0x00FF_FFFF)), MetadataTypeNames.WithoutArity(GetTypeName(method.GetDeclaringType()).Name), signature.ParameterTypes,
+                return new CalledMethod(MethodName((MethodDefinitionHandle)handle), MetadataTypeNames.WithoutArity(GetTypeName(method.GetDeclaringType()).Name), signature.ParameterTypes,
                     signature.ReturnType, MetadataTypeNames.WithoutArity(GetTypeName(written).Name));
             }
             case HandleKind.MemberReference:

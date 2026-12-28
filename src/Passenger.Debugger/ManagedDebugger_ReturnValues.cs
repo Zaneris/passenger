@@ -288,10 +288,18 @@ public partial class ManagedDebugger
         return true;
     }
 
-    /// <summary>What the call at an IL offset of a frame returned, read from the registers; null when the frame is not
-    /// right after that call.</summary>
-    private static ICorDebugValue? Read(ICorDebugILFrame frame, int callOffset) =>
-        frame is ICorDebugILFrame3 returns && returns.TryGetReturnValueForILOffset(checked((uint)callOffset), out ICorDebugValue? value) is Cor.S_OK ? value : null;
+    /// <summary>What the call at an IL offset of a frame returned, read from the registers, one returned by reference as what
+    /// it refers to, so a struct is known for one before code is run to box it (#3817); null when the frame is not right after
+    /// that call.</summary>
+    private static ICorDebugValue? Read(ICorDebugILFrame frame, int callOffset)
+    {
+        if (frame is not ICorDebugILFrame3 returns || returns.TryGetReturnValueForILOffset(checked((uint)callOffset), out ICorDebugValue? value) is not Cor.S_OK)
+        {
+            return null;
+        }
+        return value is ICorDebugReferenceValue { Type: CorElementType.BYREF, IsNull: false } byReference && byReference.TryDereference(out ICorDebugValue? referred) is Cor.S_OK
+            ? referred : value;
+    }
 
     private async Task Take(ICorDebugThread thread, ICorDebugValue value, string method)
     {
@@ -323,14 +331,9 @@ public partial class ManagedDebugger
     private sealed record Unboxed(string Method, ICorDebugType Type, byte[] Bytes, string TypeName, string AliasType);
 
     /// <summary>A value read without running the program: a reference kept by a strong handle, a primitive kept as its bytes,
-    /// a struct as its bytes for <see cref="Box"/>, one returned by reference as what it refers to; a value that cannot be
-    /// read, kept as lost, saying why.</summary>
+    /// a struct as its bytes for <see cref="Box"/>; a value that cannot be read, kept as lost, saying why.</summary>
     private (ReturnedValue? Kept, Unboxed? Unboxed) Taken(ICorDebugValue value, string method)
     {
-        if (value is ICorDebugReferenceValue { Type: CorElementType.BYREF, IsNull: false } byReference)
-        {
-            value = byReference.Dereference();
-        }
         ICorDebugType type = value.ExactType;
         string typeName = GetCorDebugTypeFriendlyName(type);
         string aliasType = AliasTypeName(type);
@@ -480,8 +483,18 @@ public partial class ManagedDebugger
             result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = "null", Type = returned.TypeName, VariablesReference = 0 });
             return;
         }
-        // Opening to the object itself, not the handle, which is the step's to let go, not the stop's.
-        await WithFailureHandling(result, name, async () => result.Add(await ValueRow(name, evaluateName, handle, threadId, stackDepth, opens: handle.Dereference)));
+        // Opens by a handle of its own, which goes with the stop's rows: the object read without one is void once another row runs code.
+        await WithFailureHandling(result, name, async () =>
+        {
+            ICorDebugHandleValue? opened = null;
+            VariableInfo row = await ValueRow(name, evaluateName, handle, threadId, stackDepth,
+                opens: () => opened = ((ICorDebugHeapValue2)handle.Dereference()).CreateHandle(CorDebugHandleType.HANDLE_STRONG));
+            if (opened is not null && !ReferenceEquals(_variableManager.GetReference(row.VariablesReference)?.ObjectValue, opened))
+            {
+                opened.TryDispose();
+            }
+            result.Add(row);
+        });
     }
 
     /// <summary>The name of the row of what a call returned, by its method's label (<see cref="MethodLabel"/>), in words.</summary>

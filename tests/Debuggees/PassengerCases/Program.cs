@@ -16,6 +16,11 @@ if (args is ["appcontext"])
 	}
 	return;
 }
+if (args is ["refreturns"])
+{
+	RefReturns.Run();
+	return;
+}
 if (args is ["flood"])
 {
 	// 64 KB on standard output, more than a pipe holds unread, then an exit code of its own.
