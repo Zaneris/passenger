@@ -33,6 +33,12 @@
     <PassengerFormsHost Condition="'$(PassengerFormsHost)' == ''">dotnet</PassengerFormsHost>
   </PropertyGroup>
 
+  <!-- A project for one of Windows' processors (x86, by habit or for a driver of Windows') is for any here, or the SDK refuses to build it for this system and .NET to load it. -->
+  <PropertyGroup Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(PlatformTarget)' != ''">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+
   <!-- What the app calls that only Windows does is told where it is written: a suggestion on Windows, a warning in a build that is to
        run elsewhere, and never an error, so a project that takes warnings for errors builds as it did. -->
   <PropertyGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
@@ -210,6 +216,23 @@
       <ReferenceCopyLocalPaths Remove="@(PassengerFormsChanged)" />
       <ReferenceCopyLocalPaths Include="@(PassengerFormsChanged->'$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
       <FileWrites Include="@(PassengerFormsChanged->'$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- And so are its libraries, projects' and those given as files: each marked for one processor, with nothing of it inside, is taken from a copy without the mark. -->
+  <Target Name="FreeOthersOffWindows" AfterTargets="EditOthersForOffWindows" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <PropertyGroup>
+      <PassengerFormsFreed>$(IntermediateOutputPath)off-windows/any-processor/</PassengerFormsFreed>
+    </PropertyGroup>
+    <ItemGroup>
+      <PassengerFormsMarked Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' == '' And '%(Extension)' == '.dll' And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+    </ItemGroup>
+    <Exec Condition="'@(PassengerFormsMarked)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; any-processor &quot;$(PassengerFormsFreed.TrimEnd('/'))&quot; @(PassengerFormsMarked->'&quot;%(FullPath)&quot;', ' ')" />
+    <ItemGroup>
+      <PassengerFormsMarkedFreed Include="@(PassengerFormsMarked)" Condition="Exists('$(PassengerFormsFreed)%(Filename)%(Extension)')" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsMarkedFreed)" />
+      <ReferenceCopyLocalPaths Include="@(PassengerFormsMarkedFreed->'$(PassengerFormsFreed)%(Filename)%(Extension)')" />
+      <FileWrites Include="@(PassengerFormsMarkedFreed->'$(PassengerFormsFreed)%(Filename)%(Extension)')" />
     </ItemGroup>
   </Target>
 

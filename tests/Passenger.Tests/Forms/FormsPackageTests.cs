@@ -119,7 +119,7 @@ public sealed class FormsPackageTests
         Assert.EndsWith("of the database", said[1], StringComparison.Ordinal);
         Assert.Contains("its own file: True", said);
 
-        // Visual Basic's own start, as its template writes it, which asks for the Windows account.
+        // Visual Basic's own start, as its template writes it, which asks for the Windows account; of a project for 32 bits, as many old ones are.
         MakeVisualBasicApp(version);
         await DotnetAsync("Basic", "build");
         Assert.Equal(["its Startup came", "signed in: True"], await RunAsync(Path.Combine(folder, "Basic", "bin", "Debug", framework, "Basic")));
@@ -371,7 +371,7 @@ public sealed class FormsPackageTests
     {
         string app = Path.Combine(folder, "Basic");
         Directory.CreateDirectory(app);
-        File.WriteAllText(Path.Combine(app, "Basic.vbproj"), FormsPackage.Project(version, framework, "<StartupObject>Sub Main</StartupObject><MyType>WindowsForms</MyType>", "<Import Include=\"System.Windows.Forms\" />"));
+        File.WriteAllText(Path.Combine(app, "Basic.vbproj"), FormsPackage.Project(version, framework, "<StartupObject>Sub Main</StartupObject><MyType>WindowsForms</MyType><PlatformTarget>x86</PlatformTarget>", "<Import Include=\"System.Windows.Forms\" />"));
         File.WriteAllText(Path.Combine(app, "App.vb"), """
             Namespace My
                 Partial Friend Class MyApplication

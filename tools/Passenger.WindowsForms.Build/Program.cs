@@ -53,6 +53,9 @@ public static class Program
                         }
                     }
                     return 0;
+                case ["any-processor", { } folder, .. string[] assemblies]:
+                    Processors.Write(folder, assemblies);
+                    return 0;
                 case ["tell", { } assembly, { } helpers]:
                     if (AppEdit.CallsOf(assembly, helpers) is { Count: > 0 } left)
                     {
