@@ -213,7 +213,8 @@
       <_PassengerWorkflowLacks>$(MSBuildProjectName)'s workflows, @(XamlAppDef->'%(Filename)%(Extension)', ', '), are made into classes by a part of .NET Framework that only Windows has: build it on Windows</_PassengerWorkflowLacks>
       <_PassengerWorkflowWhole>true</_PassengerWorkflowWhole>
       <_PassengerWorkflowWhole Condition="'$(DesignTimeBuild)' == 'true'">false</_PassengerWorkflowWhole>
-      <_PassengerWorkflowAt>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)workflows'))</_PassengerWorkflowAt>
+      <!-- Emptied by the step, so named as nobody's own folder is, wherever the project's intermediate files go. -->
+      <_PassengerWorkflowAt>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)passenger.workflows'))</_PassengerWorkflowAt>
       <_PassengerWorkflowAt Condition="'$(DesignTimeBuild)' == 'true'">$(_PassengerWorkflowAt).types</_PassengerWorkflowAt>
       <_PassengerWorkflowCompiler>$(RoslynTargetsPath)\bincore\csc.dll</_PassengerWorkflowCompiler>
       <_PassengerWorkflowCompiler Condition="'$(MSBuildProjectExtension)' == '.vbproj'">$(RoslynTargetsPath)\bincore\vbc.dll</_PassengerWorkflowCompiler>
