@@ -24,8 +24,10 @@ public sealed record EfMigrationSet(ProjectModel Project, Words? Provider, strin
     /// <summary>A migration's name, its id without the time it was made.</summary>
     public static string NameOf(string id) => id.IndexOf('_', StringComparison.Ordinal) is > 0 and var at ? id[(at + 1)..] : id;
 
-    /// <summary>When a migration was made, by its id's fourteen digits (UTC, as dotnet ef writes it); null for a name that is no id.</summary>
-    public static DateTimeOffset? MadeAt(ReadOnlySpan<char> id) => id.Length > Digits.Length + 1 && id[Digits.Length] == '_'
+    /// <summary>When a migration was made, by its id's fourteen digits (UTC, as dotnet ef writes it), or Entity Framework 6's
+    /// fifteen, the last a tenth of a second; null for a name that is no id.</summary>
+    public static DateTimeOffset? MadeAt(ReadOnlySpan<char> id) => id.Length > Digits.Length + 1
+        && (id[Digits.Length] == '_' || char.IsAsciiDigit(id[Digits.Length]) && id.Length > Digits.Length + 2 && id[Digits.Length + 1] == '_')
         && DateTime.TryParseExact(id[..Digits.Length], Digits, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTime made)
             ? new DateTimeOffset(made, TimeSpan.Zero) : null;
 

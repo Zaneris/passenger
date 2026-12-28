@@ -1096,4 +1096,16 @@
     <value>Entity Framework 6 makes no bundle: {script} writes the same as SQL</value>
     <comment>Bundle Migrations refused for an older project; {script} is another action's title, Script Migrations.</comment>
   </data>
+  <data name="RemoveFilesQuestion" xml:space="preserve">
+    <value>Remove {name}? Its files are deleted.</value>
+    <comment>Remove Last Migration's question in an Entity Framework 6 project, whose migrations are their files alone.</comment>
+  </data>
+  <data name="RemoveFilesUnreadQuestion" xml:space="preserve">
+    <value>Remove {name}? Its files are deleted. The database could not be read, so whether it has the migration is not known.</value>
+    <comment>Remove Last Migration's question in an Entity Framework 6 project where the database could not be read.</comment>
+  </data>
+  <data name="Ef6WouldLose" xml:space="preserve">
+    <value>the database has changes none of the project's migrations makes, and Entity Framework 6 would lose data taking them back</value>
+    <comment>Why Entity Framework 6 stopped an update of the database, a clause: the database was changed by migrations or hands the project does not have.</comment>
+  </data>
 </root>

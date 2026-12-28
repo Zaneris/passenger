@@ -29,6 +29,9 @@ public static class Ef6
     private static readonly ProjectFact<bool> Held = new(project => project.TargetFrameworks.Any(FrameworkNames.IsNetFramework)
         && project.PackageNames.Any(name => name.Equals(Package, StringComparison.OrdinalIgnoreCase)));
 
+    /// <summary>Whether a project is written in Visual Basic, as its migrations are then.</summary>
+    public static bool IsVisualBasic(ProjectModel project) => PathNames.HasExtension(project.Path, [".vbproj"]);
+
     /// <summary>The package's version a project names; null where it names none.</summary>
     public static string? VersionOf(ProjectModel project) => project.Listed.FirstOrDefault(p => p.Id.Equals(Package, StringComparison.OrdinalIgnoreCase))?.Version
         ?? project.Packages.FirstOrDefault(p => p.Name.Equals(Package, StringComparison.OrdinalIgnoreCase)).Version;

@@ -82,7 +82,7 @@ public sealed partial class MigrationsController
         string? context = setting.Context ?? (read?.Configurations.Select(c => c.Context).Distinct().ToArray() is [var only] ? only : null);
         string[] ids = context is null ? [] : [.. (read?.MigrationsOf(context) ?? []).Select(m => m.Id).OfType<string>().Order(StringComparer.Ordinal)];
         string[] configured = context is not null && read?.Configurations.FirstOrDefault(c => c.Context == EfTargets.ContextName(context)) is { } configuration
-            ? ["--migrations-config", configuration.Type] : [];
+            ? ["--migrations-config", Named(configuration)] : [];
         switch (verb.ToArray())
         {
             case ["dbcontext", "list", ..]:
@@ -95,7 +95,7 @@ public sealed partial class MigrationsController
                 EfOutcome added = await RunToolAsync(setting, build, ["migrations", "add", name, "--json", .. configured], work);
                 return !added.Succeeded || Answer(added) is not { } wrote ? added : added with
                 {
-                    Data = Named(wrote.GetValueOrDefault("migration"), wrote.GetValueOrDefault("migrationDesigner"), wrote.GetValueOrDefault("migrationResources")).ToJsonString(),
+                    Data = Files(wrote.GetValueOrDefault("migration"), wrote.GetValueOrDefault("migrationDesigner"), wrote.GetValueOrDefault("migrationResources")).ToJsonString(),
                 };
             case ["migrations", "remove", ..]:
                 return await RemovedAsync();
@@ -117,6 +117,9 @@ public sealed partial class MigrationsController
                 // Whether the model has changes no migration covers: ef6 has nothing that says so without making one.
                 return Unknown;
         }
+
+        // A Visual Basic project's own namespace is before every one its files declare.
+        string Named(Ef6Configuration of) => VisualBasicNames.IsFile(of.File) && build.RootNamespace is { Length: > 0 } root ? $"{root}.{of.Type}" : of.Type;
 
         // Every migration of the files, with whether the database has it: unknown where it can't be reached.
         async Task<EfOutcome> ListedAsync()
@@ -149,10 +152,10 @@ public sealed partial class MigrationsController
             }
             string[] files = [.. FilesOf(last, ofEf6: true).Distinct(PathNames.Comparer)];
             await BackgroundWork.Run(() => Array.ForEach(files, File.Delete));
-            return Answered(Named(EfMigrationFile.WrittenName(last.File) ?? last.File, last.File, null));
+            return Answered(Files(EfMigrationFile.WrittenName(last.File) ?? last.File, last.File, null));
         }
 
-        static JsonObject Named(string? migration, string? designer, string? resources) =>
+        static JsonObject Files(string? migration, string? designer, string? resources) =>
             new() { ["migrationFile"] = migration, ["metadataFile"] = designer, ["resourcesFile"] = resources };
     }
 
@@ -166,7 +169,7 @@ public sealed partial class MigrationsController
     /// <summary>ef6 run on the setting's build, its lines in the Build window as they come.</summary>
     private Task<EfOutcome> RunToolAsync(EfSetting setting, Ef6Build build, IReadOnlyList<string> verb, Working work) =>
         ToldRunAsync(setting, ChildProcesses.Command(setting.Tool.Where, [.. verb, "--no-color", "--prefix-output", "--assembly", build.Assembly, "--project-dir", setting.Project.Folder,
-            "--language", "C#", "--data-dir", Path.Combine(setting.Startup.Folder, "App_Data"),
+            "--language", Ef6.IsVisualBasic(setting.Project) ? "VB" : "C#", "--data-dir", Path.Combine(setting.Startup.Folder, "App_Data"),
             .. build.RootNamespace is { Length: > 0 } root ? (string[])["--root-namespace", root] : [], .. build.Config is { } config ? (string[])["--config", config] : []], setting.Folder),
             MigrationsWords.RunningEf6(commandStage ?? MigrationsWords.ListingStage, Said(verb)), work);
 

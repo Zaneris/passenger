@@ -1357,6 +1357,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 ਬੰਡਲ ਨਹੀਂ ਬਣਾਉਂਦਾ: {script} ਉਹੀ SQL ਵਜੋਂ ਲਿਖਦਾ ਹੈ</target>
         <note>Bundle Migrations refused for an older project; {script} is another action's title, Script Migrations.</note>
       </trans-unit>
+      <trans-unit id="RemoveFilesQuestion">
+        <source>Remove {name}? Its files are deleted.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਹਟਾਉਣਾ ਹੈ? ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਮਿਟਾਈਆਂ ਜਾਂਦੀਆਂ ਹਨ।</target>
+        <note>Remove Last Migration's question in an Entity Framework 6 project, whose migrations are their files alone.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFilesUnreadQuestion">
+        <source>Remove {name}? Its files are deleted. The database could not be read, so whether it has the migration is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਹਟਾਉਣਾ ਹੈ? ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਮਿਟਾਈਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਡਾਟਾਬੇਸ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਉਸ ਵਿੱਚ ਇਹ ਮਾਈਗ੍ਰੇਸ਼ਨ ਹੈ ਜਾਂ ਨਹੀਂ।</target>
+        <note>Remove Last Migration's question in an Entity Framework 6 project where the database could not be read.</note>
+      </trans-unit>
+      <trans-unit id="Ef6WouldLose">
+        <source>the database has changes none of the project's migrations makes, and Entity Framework 6 would lose data taking them back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ ਵਿੱਚ ਅਜਿਹੀਆਂ ਤਬਦੀਲੀਆਂ ਹਨ ਜੋ ਪ੍ਰੋਜੈਕਟ ਦਾ ਕੋਈ ਮਾਈਗ੍ਰੇਸ਼ਨ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਵਾਪਸ ਲੈਣ ਨਾਲ Entity Framework 6 ਡਾਟਾ ਗੁਆ ਦੇਵੇਗਾ</target>
+        <note>Why Entity Framework 6 stopped an update of the database, a clause: the database was changed by migrations or hands the project does not have.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -333,7 +333,7 @@ public sealed partial class MigrationsController
         return (stepsRead.TryGetValue(file, out (FileStamp Stamp, EfSteps Up) kept) && kept.Stamp == stamp ? kept : stepsRead[file] = (stamp, StepsIn(file, EfLosses.Up))).Up;
     }
 
-    private static EfSteps StepsIn(string file, string method) => EfLosses.Of(CSharpParsing.Parse(Code(file), CSharpParsing.Default, file).GetRoot(), method);
+    private static EfSteps StepsIn(string file, string method) => EfLosses.Of(CSharpParsing.Parse(VisualBasicNames.IsFile(file) ? Ef6VisualBasic.AsCSharp(Code(file)) : Code(file), CSharpParsing.Default, file).GetRoot(), method);
 
     /// <summary>What each of a context's migrations does by the method given, from its file as it now stands.</summary>
     private async Task<IReadOnlyList<EfSteps>> StepsAsync(ProjectModel project, string? context, IReadOnlyList<(string Id, string Method)> asked)

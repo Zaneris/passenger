@@ -50,20 +50,23 @@ public sealed record EfMigrationFile(string Context, string? Id, string File)
 {
     /// <summary>The file a migration's Up and Down are written in, beside the designer file declaring it as dotnet ef writes
     /// one; the declaring file itself where there is none beside. Asks the disk.</summary>
-    public static string WrittenIn(string declaring) => declaring.EndsWith(Designer, StringComparison.OrdinalIgnoreCase)
-        && declaring[..^Designer.Length] + ".cs" is var written && System.IO.File.Exists(written) ? written : declaring;
+    public static string WrittenIn(string declaring) => WrittenName(declaring) is { } written && System.IO.File.Exists(written) ? written : declaring;
 
     /// <summary>The designer file beside a migration's; null for a file with none, a designer file itself included. Asks the disk.</summary>
     public static string? DesignerOf(string written) => DesignerName(written) is { } designer && System.IO.File.Exists(designer) ? designer : null;
 
     /// <summary>What a migration's file's designer file is named; null for a file not named as a migration's.</summary>
-    public static string? DesignerName(string written) => written.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !written.EndsWith(Designer, StringComparison.OrdinalIgnoreCase)
-        && EfMigrationSet.MadeAt(System.IO.Path.GetFileNameWithoutExtension(written.AsSpan())) is not null ? written[..^3] + Designer : null;
+    public static string? DesignerName(string written) => PathNames.HasExtension(written, Languages) && WrittenName(written) is null
+        && EfMigrationSet.MadeAt(System.IO.Path.GetFileNameWithoutExtension(written.AsSpan())) is not null ? written[..^Languages[0].Length] + Designer + written[^Languages[0].Length..] : null;
 
     /// <summary>The file a designer file is beside, by its name; null for a file that is none.</summary>
-    public static string? WrittenName(string designer) => designer.EndsWith(Designer, StringComparison.OrdinalIgnoreCase) ? designer[..^Designer.Length] + ".cs" : null;
+    public static string? WrittenName(string designer) => PathNames.HasExtension(designer, Languages) && designer[..^Languages[0].Length] is var named && named.EndsWith(Designer, StringComparison.OrdinalIgnoreCase)
+        ? named[..^Designer.Length] + designer[^Languages[0].Length..] : null;
 
-    private const string Designer = ".Designer.cs";
+    /// <summary>C#'s ending, and Visual Basic's, as long, in which Entity Framework 6 writes migrations too.</summary>
+    private static readonly string[] Languages = [".cs", VisualBasicNames.Extension];
+
+    private const string Designer = ".Designer";
 }
 
 /// <summary>What a C# file gives dotnet ef's projects: the types it declares, and what its MigrationsAssembly calls name,

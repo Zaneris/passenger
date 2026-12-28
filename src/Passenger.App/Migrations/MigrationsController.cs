@@ -707,7 +707,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 return await RollBackAskedAsync(last) ? await RollBackAndRemoveAsync(action, asked, cancel) : new EfDone(false, MigrationsWords.RemoveCancelled);
             }
             // Undo puts its files back.
-            if (!(await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, last.Applied is null ? MigrationsWords.RemoveUnreadQuestion(last.Name) : MigrationsWords.RemoveQuestion(last.Name),
+            if (!(await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, RemoveQuestion(last.Name, unread: last.Applied is null),
                 [], MigrationsWords.Remove, Lasting: false))).Agreed)
             {
                 return new EfDone(false, MigrationsWords.RemoveCancelled);
@@ -717,6 +717,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         return !done.Done && asking && Failure?.Applied is { } found && AskedNow() is { } offered && Migrations[^1] is { } applied && (applied.Id == found || applied.Name == found)
             && await RollBackAskedAsync(applied) ? await RollBackAndRemoveAsync(action, offered, cancel) : done;
     }
+
+    /// <summary>Remove's question, saying what goes besides the migration's files: Entity Framework 6 keeps no snapshot beside them.</summary>
+    private Words RemoveQuestion(string name, bool unread) => Project is { } project && Ef6.Uses(project)
+        ? unread ? MigrationsWords.RemoveFilesUnreadQuestion(name) : MigrationsWords.RemoveFilesQuestion(name)
+        : unread ? MigrationsWords.RemoveUnreadQuestion(name) : MigrationsWords.RemoveQuestion(name);
 
     /// <summary>What a roll back and remove is asked about: the last migration and the one before it ("0" for none) as listed,
     /// with the choices dotnet ef runs by and the database they lead to.</summary>

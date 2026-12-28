@@ -83,7 +83,7 @@ public sealed partial class MigrationsController
         }
         else if (applied is null && !parts.AsksNoOne())
         {
-            unread ??= new EfQuestion(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveUnreadQuestion(name), [], MigrationsWords.Remove, Lasting: false);
+            unread ??= new EfQuestion(ActionTitles.RemoveLastMigration, RemoveQuestion(name, unread: true), [], MigrationsWords.Remove, Lasting: false);
             return (await parts.Confirm(unread)).Agreed ? new TakenOut(null, []) : Stays(MigrationsWords.RemoveCancelled);
         }
         if (applied != true)

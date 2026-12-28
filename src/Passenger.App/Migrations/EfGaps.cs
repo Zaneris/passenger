@@ -208,6 +208,10 @@ public static partial class EfGaps
         {
             return new EfGap(unstarted, []);
         }
+        if (WouldLose(outcome) is { } lossy)
+        {
+            return new EfGap(lossy, []);
+        }
         // EF's own words where it said any, as it wrote them.
         string? said = outcome.Errors.FirstOrDefault(e => e.Trim().Length > 0 && !IsFrame(e))?.Trim()
             ?? outcome.Lines.Select(l => EfRun.Split(l).Said.Trim()).LastOrDefault(l => l.Length > 0 && !IsFrame(l) && !l.StartsWith("Build ", StringComparison.Ordinal));
@@ -226,7 +230,7 @@ public static partial class EfGaps
     {
         (string Kind, string Said)[] lines = [.. outcome.Lines.Select(EfRun.Split)];
         return lines.Select(l => Began().Match(l.Said)).LastOrDefault(m => m.Success) is { } began
-            ? new EfBroken(began.Groups["id"].Value, began.Groups[1].Value == "Reverting", Words.Verbatim(Reason(outcome) ?? ExitCodes.Words(outcome.ExitCode).English), Statement(lines)) : null;
+            ? new EfBroken(began.Groups["id"].Value, began.Groups[1].Value == "Reverting", WouldLose(outcome) ?? Words.Verbatim(Reason(outcome) ?? ExitCodes.Words(outcome.ExitCode).English), Statement(lines)) : null;
     }
 
     /// <summary>The SQL of the last command EF logs as failed: the error lines right after the one that says so; null for none.</summary>
@@ -240,6 +244,11 @@ public static partial class EfGaps
         string sql = failed < 0 ? string.Empty : string.Join('\n', lines.Skip(failed + 1).TakeWhile(l => l.Kind == "error").Select(l => l.Said)).Trim();
         return sql.Length == 0 ? null : sql;
     }
+
+    /// <summary>What Entity Framework 6 says where it finds tables no migration of the project's accounts for and would drop what
+    /// they hold, without the switches of Visual Studio's console it names; null for any other failure.</summary>
+    private static Words? WouldLose(EfOutcome outcome) =>
+        outcome.Errors.Any(e => e.Contains("Automatic migration was not applied because it would result in data loss", StringComparison.Ordinal)) ? MigrationsWords.Ef6WouldLose : null;
 
     /// <summary>Why a run failed, as EF says it last: its error lines with nothing else between them, one that a command
     /// failed and its SQL passed over where another follows; null for none.</summary>
