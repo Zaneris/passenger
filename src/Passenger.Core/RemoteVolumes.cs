@@ -27,6 +27,10 @@ public static partial class RemoteVolumes
     /// <summary>The mounts as last read, the longest path first, each with whether another machine holds it.</summary>
     private static Read? mounts;
 
+    /// <summary>The room the mounts were last read into, kept for the next read, as each read of Git's state asks for them;
+    /// null while one is read into it.</summary>
+    private static byte[]? room;
+
     private sealed record Read(long At, IReadOnlyList<(string Point, bool IsRemote)> Points);
 
     /// <summary>A folder of this machine's taken for a volume of another's, for a test; null for none.</summary>
@@ -112,41 +116,78 @@ public static partial class RemoteVolumes
         {
             return read.Points;
         }
-        List<(string Point, bool IsRemote)> found = [.. OperatingSystem.IsMacOS() ? OfMacOS() : OfLinux(ReadMountInfo())];
+        List<(string Point, bool IsRemote)> found = [.. OperatingSystem.IsMacOS() ? OfMacOS() : OfLinux()];
         found.Sort((a, b) => b.Point.Length.CompareTo(a.Point.Length));
         Volatile.Write(ref mounts, new Read(Stopwatch.GetTimestamp(), found));
         return found;
     }
 
-    private static string[] ReadMountInfo()
+    /// <summary>The room kept, or more where <paramref name="size"/> is.</summary>
+    private static byte[] Room(int size) => Interlocked.Exchange(ref room, null) is { } kept && kept.Length >= size ? kept : new byte[size];
+
+    /// <summary>The mounts Linux lists, none where the list can't be read.</summary>
+    private static IReadOnlyList<(string Point, bool IsRemote)> OfLinux()
     {
+        byte[] text = Room(16 * 1024);
         try
         {
-            return File.ReadAllLines("/proc/self/mountinfo");
+            using FileStream mountInfo = new("/proc/self/mountinfo", FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 0);
+            int filled = 0;
+            while (mountInfo.Read(text, filled, text.Length - filled) is int read and > 0)
+            {
+                filled += read;
+                if (filled == text.Length)
+                {
+                    Array.Resize(ref text, 2 * text.Length);
+                }
+            }
+            return OfLinux(text.AsSpan(0, filled));
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
             return [];
         }
+        finally
+        {
+            Volatile.Write(ref room, text);
+        }
     }
 
     /// <summary>The mounts /proc/self/mountinfo lists, a line each: the fifth word its folder, the one after the lone dash its
     /// file system, a space or a tab in a name written in octal.</summary>
-    internal static IReadOnlyList<(string Point, bool IsRemote)> OfLinux(IEnumerable<string> lines)
+    internal static IReadOnlyList<(string Point, bool IsRemote)> OfLinux(ReadOnlySpan<byte> text)
     {
         List<(string Point, bool IsRemote)> found = [];
-        foreach (string line in lines)
+        foreach (Range line in text.Split((byte)'\n'))
         {
-            string[] words = line.Split(' ');
-            int dash = Array.IndexOf(words, "-");
-            if (words.Length > 4 && dash > 4 && dash + 1 < words.Length)
+            ReadOnlySpan<byte> words = text[line];
+            int dash = words.IndexOf(" - "u8);
+            if (dash < 0 || Word(words[..dash], 4) is not { Length: > 0 } folder)
             {
-                string point = words[4].Replace(@"\040", " ", StringComparison.Ordinal).Replace(@"\011", "\t", StringComparison.Ordinal)
-                    .Replace(@"\012", "\n", StringComparison.Ordinal).Replace(@"\134", @"\", StringComparison.Ordinal);
-                found.Add((point, Remote.Contains(words[dash + 1])));
+                continue;
             }
+            string point = Encoding.UTF8.GetString(folder);
+            if (point.Contains('\\', StringComparison.Ordinal))
+            {
+                point = point.Replace(@"\040", " ", StringComparison.Ordinal).Replace(@"\011", "\t", StringComparison.Ordinal)
+                    .Replace(@"\012", "\n", StringComparison.Ordinal).Replace(@"\134", @"\", StringComparison.Ordinal);
+            }
+            found.Add((point, Remote.Contains(Encoding.UTF8.GetString(Word(words[(dash + 3)..], 0)))));
         }
         return found;
+
+        // The word at a place among those a space parts, empty where there are fewer.
+        static ReadOnlySpan<byte> Word(ReadOnlySpan<byte> words, int at)
+        {
+            foreach (Range word in words.Split((byte)' '))
+            {
+                if (at-- == 0)
+                {
+                    return words[word];
+                }
+            }
+            return default;
+        }
     }
 
     /// <summary>macOS's struct statfs with 64-bit inodes: its size, where its flags are and where its folder's path is.</summary>
@@ -163,13 +204,21 @@ public static partial class RemoteVolumes
         List<(string Point, bool IsRemote)> found = [];
         int count = Mounted(null, 0);
         // Room for one mounted between the two questions.
-        byte[] answer = new byte[(Math.Max(count, 0) + 4) * StatSize];
-        count = Mounted(answer, answer.Length);
-        for (int i = 0; i < count; i++)
+        int size = (Math.Max(count, 0) + 4) * StatSize;
+        byte[] answer = Room(size);
+        try
         {
-            ReadOnlySpan<byte> one = answer.AsSpan(i * StatSize, StatSize);
-            ReadOnlySpan<byte> point = one.Slice(PointAt, PointSize);
-            found.Add((Encoding.UTF8.GetString(point[..Math.Max(0, point.IndexOf((byte)0))]), (MemoryMarshal.Read<uint>(one[FlagsAt..]) & Local) == 0));
+            count = Mounted(answer, size);
+            for (int i = 0; i < count; i++)
+            {
+                ReadOnlySpan<byte> one = answer.AsSpan(i * StatSize, StatSize);
+                ReadOnlySpan<byte> point = one.Slice(PointAt, PointSize);
+                found.Add((Encoding.UTF8.GetString(point[..Math.Max(0, point.IndexOf((byte)0))]), (MemoryMarshal.Read<uint>(one[FlagsAt..]) & Local) == 0));
+            }
+        }
+        finally
+        {
+            Volatile.Write(ref room, answer);
         }
         return found;
     }

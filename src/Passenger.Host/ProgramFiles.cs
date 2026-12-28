@@ -127,8 +127,9 @@ public static class ProgramFiles
     {
         try
         {
-            using StreamReader reader = new(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-            char[] buffer = new char[StatementChars];
+            using FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using StreamReader reader = new(file);
+            char[] buffer = new char[(int)Math.Min(StatementChars, file.Length)];
             int read = reader.ReadBlock(buffer, 0, buffer.Length);
             return BeginsWithStatement(new string(buffer, 0, read), 0);
         }

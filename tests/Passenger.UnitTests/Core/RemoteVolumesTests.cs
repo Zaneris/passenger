@@ -27,11 +27,11 @@ public class RemoteVolumesTests
     private static void Mounts() => Assert.Equal(
         [("/", false), ("/home/ada/My code", true), ("/run/user/1000/gvfs", true), ("/media/ada/STICK", false)],
         RemoteVolumes.OfLinux(
-        [
-            "29 1 259:2 / / rw,relatime shared:1 - ext4 /dev/nvme0n1p2 rw",
-            @"310 29 0:52 / /home/ada/My\040code rw,relatime shared:170 - cifs //server/code rw,vers=3.1.1",
-            "88 29 0:45 / /run/user/1000/gvfs rw,nosuid shared:71 master:3 - fuse.gvfsd-fuse gvfsd-fuse rw",
-            "91 29 8:17 / /media/ada/STICK rw shared:72 - vfat /dev/sdb1 rw",
-            "not a line of mountinfo",
-        ]));
+            """
+            29 1 259:2 / / rw,relatime shared:1 - ext4 /dev/nvme0n1p2 rw
+            310 29 0:52 / /home/ada/My\040code rw,relatime shared:170 - cifs //server/code rw,vers=3.1.1
+            88 29 0:45 / /run/user/1000/gvfs rw,nosuid shared:71 master:3 - fuse.gvfsd-fuse gvfsd-fuse rw
+            91 29 8:17 / /media/ada/STICK rw shared:72 - vfat /dev/sdb1 rw
+            not a line of mountinfo
+            """u8));
 }

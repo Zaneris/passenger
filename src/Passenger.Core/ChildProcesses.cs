@@ -645,7 +645,7 @@ public static partial class ChildProcesses
 
     /// <summary><see cref="RunAsync(ProcessStartInfo, string, TimeSpan?, CancellationToken, IReadOnlyCollection{int}, int?)"/>
     /// for a child whose output is bytes: <paramref name="input"/> written to it as they are, what it writes handed to
-    /// <paramref name="read"/> as it comes and the rest passed over, its errors read whole, the child handed to
+    /// <paramref name="read"/> on the thread pool as it comes and the rest passed over, its errors read whole, the child handed to
     /// <paramref name="started"/> as it starts. A read that fails ends the child, and the task fails with what the read
     /// threw; so it does, with an <see cref="IOException"/>, where what the child left running holds its output open.</summary>
     public static async Task<ChildRead<T>> RunAsync<T>(ProcessStartInfo start, Func<Stream, Task<T>> read, ReadOnlyMemory<byte> input = default,
@@ -658,7 +658,9 @@ public static partial class ChildProcesses
         started?.Invoke(process);
         using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         Reading errors = new(Errors(process));
-        Task<T> output = ReadThroughAsync(process, read);
+        Stream written = OutputStream(process);
+        // Unheld, as Reading's: whoever waits for the run holds it.
+        Task<T> output = BackgroundWork.Unheld(() => ReadThroughAsync(process, written, read));
         await RunToEndAsync(process, Task.WhenAll(output, errors.Done), input, ending, cancel);
         if (!output.IsCompleted)
         {
@@ -669,9 +671,8 @@ public static partial class ChildProcesses
 
     /// <summary>A child's output handed to <paramref name="read"/>, and what it leaves passed over to the output's end. A
     /// read that fails ends the child, whose writes to a pipe nobody reads would wait for good, and passes on what it threw.</summary>
-    private static async Task<T> ReadThroughAsync<T>(Process process, Func<Stream, Task<T>> read)
+    private static async Task<T> ReadThroughAsync<T>(Process process, Stream output, Func<Stream, Task<T>> read)
     {
-        Stream output = OutputStream(process);
         try
         {
             T answer = await read(output);
@@ -850,9 +851,9 @@ public static partial class ChildProcesses
         }
     }
 
-    /// <summary>A child's output or errors read to their end, and what was read so far once the reading is let go; with a
-    /// most, the reading stops past it, <see cref="Overran"/>, and the run is ended through its <c>ending</c>; with a
-    /// question, its <see cref="Answer"/> is the first whole line that answers it.</summary>
+    /// <summary>A child's output or errors read to their end, on the thread pool, and what was read so far once the reading is
+    /// let go; with a most, the reading stops past it, <see cref="Overran"/>, and the run is ended through its <c>ending</c>;
+    /// with a question, its <see cref="Answer"/> is the first whole line that answers it.</summary>
     private sealed class Reading
     {
         private readonly StringBuilder text = new();
@@ -870,7 +871,8 @@ public static partial class ChildProcesses
             this.most = most;
             this.ending = ending;
             this.isAnswer = isAnswer;
-            Done = ReadAsync(reader);
+            // Unheld: whoever waits for the run holds it. Never on the thread that asked, a window's, which would buffer the text.
+            Done = BackgroundWork.Unheld(() => ReadAsync(reader));
         }
 
         public Task Done { get; }
