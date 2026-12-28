@@ -1491,6 +1491,11 @@ Git commit’ini tuttuğu sürece Geri Al onu geri getirir.</target>
         <target state="translated" state-qualifier="leveraged-mt">Birleştir…</target>
         <note>The Conflicts dialog's button: the merge window on the file.</note>
       </trans-unit>
+      <trans-unit id="MergesOneFile">
+        <source>Merge… opens one file at a time: choose the one to merge</source>
+        <target state="translated" state-qualifier="leveraged-mt">Birleştir… her seferinde bir dosya açar: birleştirilecek dosyayı seçin</target>
+        <note>The Conflicts dialog, once Enter or a double click asked to merge while several files are chosen.</note>
+      </trans-unit>
       <trans-unit id="StashFilesTitle">
         <source>Files that {name} changes ("{message}"), each to compare with the working tree</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} stash’inin değiştirdiği dosyalar ("{message}"), her biri çalışma ağacıyla karşılaştırılmak üzere</target>

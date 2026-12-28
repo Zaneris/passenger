@@ -1491,6 +1491,11 @@ Annulla lo riporta finché git ne conserva il commit.</target>
         <target state="translated" state-qualifier="leveraged-mt">Esegui merge…</target>
         <note>The Conflicts dialog's button: the merge window on the file.</note>
       </trans-unit>
+      <trans-unit id="MergesOneFile">
+        <source>Merge… opens one file at a time: choose the one to merge</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui merge… apre un file alla volta: scegli quello di cui eseguire il merge</target>
+        <note>The Conflicts dialog, once Enter or a double click asked to merge while several files are chosen.</note>
+      </trans-unit>
       <trans-unit id="StashFilesTitle">
         <source>Files that {name} changes ("{message}"), each to compare with the working tree</source>
         <target state="translated" state-qualifier="leveraged-mt">File modificati da {name} ("{message}"), ciascuno da confrontare con l’albero di lavoro</target>

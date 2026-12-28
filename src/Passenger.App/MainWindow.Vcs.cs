@@ -1198,8 +1198,12 @@ public partial class MainWindow
         AddRemoteActions();
         Add(AppActions.Stash, ActionTitles.Stash, _ => ShowStash(), new("Git", 1, 0), whyNot: () => session.Vcs.WhyNotStash);
         Add(AppActions.Unstash, ActionTitles.Unstash, context => ObserveGit(ShowUnstashAsync()), new("Git", 1, 1));
-        Add(AppActions.ShowDiff, ActionTitles.ShowDiff, context => ObserveGit(ShowDiffAsync(context.File!.Path)), new("Git", 2, 0), onFile: true);
-        Add(AppActions.Annotate, ActionTitles.Annotate, context => ObserveGit(ToggleAnnotationsAsync(context.File!)), new("Git", 2, 1), onFile: true);
+        actions!.Add(new IdeAction(AppActions.Annotate, ActionTitles.Annotate, ActionGroups.Git, context => ObserveGit(ToggleAnnotationsAsync(context.File!)))
+        {
+            WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : Refusals.NeedsFile(context)),
+            Menus = [new MenuPlace("Git", 2, 1)],
+            IsChecked = context => context.File is { } file && session.VcsFor(file.Path).IsAnnotated(file),
+        });
         // In a diff, the change at the caret of the side with the keys, as its band's arrow puts it back.
         actions!.Add(new IdeAction(AppActions.RollbackLines, ActionTitles.RollbackLines, ActionGroups.Git, context => IdeErrors.Observe(DiffWithKeys(context) is { } diff
             ? RollingBackAsync(diff.RollBackAtCaretAsync)

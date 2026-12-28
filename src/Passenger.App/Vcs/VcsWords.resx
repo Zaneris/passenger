@@ -1202,6 +1202,10 @@ Undo brings it back while git keeps its commit.</value>
     <value>Merge…</value>
     <comment>The Conflicts dialog's button: the merge window on the file.</comment>
   </data>
+  <data name="MergesOneFile" xml:space="preserve">
+    <value>Merge… opens one file at a time: choose the one to merge</value>
+    <comment>The Conflicts dialog, once Enter or a double click asked to merge while several files are chosen.</comment>
+  </data>
   <data name="StashFilesTitle" xml:space="preserve">
     <value>Files that {name} changes ("{message}"), each to compare with the working tree</value>
     <comment>A stash's files' tab title; {name} is stash@{n}.</comment>

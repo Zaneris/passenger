@@ -1491,6 +1491,11 @@ Undo brings it back while git keeps its commit.</source>
         <target state="translated" state-qualifier="leveraged-mt">合并…</target>
         <note>The Conflicts dialog's button: the merge window on the file.</note>
       </trans-unit>
+      <trans-unit id="MergesOneFile">
+        <source>Merge… opens one file at a time: choose the one to merge</source>
+        <target state="translated" state-qualifier="leveraged-mt">“合并…”一次打开一个文件：请选择要合并的文件</target>
+        <note>The Conflicts dialog, once Enter or a double click asked to merge while several files are chosen.</note>
+      </trans-unit>
       <trans-unit id="StashFilesTitle">
         <source>Files that {name} changes ("{message}"), each to compare with the working tree</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 更改的文件（“{message}”），可逐个与工作区比较</target>

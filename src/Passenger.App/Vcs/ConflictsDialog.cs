@@ -154,10 +154,15 @@ public sealed class ConflictsDialog : IdeWindow
         }
     }
 
-    /// <summary>Merge...: the merge window on the file chosen, done once it closes.</summary>
+    /// <summary>Merge...: the merge window on the file chosen, done once it closes; one with nothing to merge line by line said
+    /// so here (<see cref="Say"/>), by what opens it, as several chosen are.</summary>
     public async Task MergeAsync()
     {
-        if (Chosen is [{ CanMerge: true } row] && !vcs.IsBusy)
+        if (Chosen.Count > 1)
+        {
+            Say(VcsWords.MergesOneFile);
+        }
+        else if (Chosen is [{ } row] && !vcs.IsBusy)
         {
             Say(null);
             await merge(row.Conflict);

@@ -1491,6 +1491,11 @@ Annuler la rétablit tant que git conserve son commit.</target>
         <target state="translated" state-qualifier="leveraged-mt">Fusionner…</target>
         <note>The Conflicts dialog's button: the merge window on the file.</note>
       </trans-unit>
+      <trans-unit id="MergesOneFile">
+        <source>Merge… opens one file at a time: choose the one to merge</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fusionner… ouvre un fichier à la fois : choisissez celui à fusionner</target>
+        <note>The Conflicts dialog, once Enter or a double click asked to merge while several files are chosen.</note>
+      </trans-unit>
       <trans-unit id="StashFilesTitle">
         <source>Files that {name} changes ("{message}"), each to compare with the working tree</source>
         <target state="translated" state-qualifier="leveraged-mt">Fichiers que {name} modifie (« {message} »), chacun à comparer avec l’arbre de travail</target>

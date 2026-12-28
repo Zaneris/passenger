@@ -17,6 +17,7 @@ public partial class MainWindow
 {
     private void AddHistoryActions()
     {
+        Add(AppActions.ShowDiff, ActionTitles.ShowDiff, context => ObserveGit(ShowDiffAsync(Target(context, fileOnly: true)!)), 0, fileOnly: true);
         Add(AppActions.CompareWithRevision, ActionTitles.CompareWithRevision, context => ObserveGit(ShowCompareWithRevisionAsync(Target(context, fileOnly: true)!)), 5, fileOnly: true);
         Add(AppActions.CompareWithBranch, ActionTitles.CompareWithBranch, context => ObserveGit(ShowCompareWithBranchAsync(Target(context, fileOnly: true)!)), 6, fileOnly: true);
         Add(AppActions.GetFromBranch, ActionTitles.GetFromBranch, context => ObserveGit(ShowGetFromBranchAsync(Target(context, fileOnly: true)!)), 7, fileOnly: true);

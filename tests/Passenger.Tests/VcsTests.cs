@@ -2217,9 +2217,12 @@ public sealed partial class VcsTests : IDisposable
         Ui.Click(editor, new Point(10, editor.PointOf(editor.Document.Snapshot.GetLineStart(5)).Y + (editor.LineHeight / 2)), settle: false);
         Ui.Landed(() => window.GitLog.Selected?.Hash == twice, "the commit chosen in the log");
 
+        Func<ActionContext, bool> annotated = window.Actions[AppActions.Annotate]!.IsChecked!;
+        Assert.True(annotated(window.Actions.Context()), "Annotate stands unchecked in the menus with its annotations on");
         Task closing = window.ToggleAnnotationsAsync(shop);
         Ui.Landed(() => closing.IsCompleted, "the annotations closed");
         Assert.Empty(shop.GutterAnnotations);
+        Assert.False(annotated(window.Actions.Context()), "Annotate stands checked with its annotations closed");
         Assert.False(editor.IsOnGutterColumn(editor.Gutter!.Blame, new Point(4, 4)));
 
         // Names drawn wider than the code's cells or cut at a whole character, inside the ground at two sizes, measured once each.

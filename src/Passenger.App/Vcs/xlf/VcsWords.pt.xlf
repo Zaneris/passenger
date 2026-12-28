@@ -1491,6 +1491,11 @@ Desfazer o traz de volta enquanto o git mantém o commit dele.</target>
         <target state="translated" state-qualifier="leveraged-mt">Mesclar…</target>
         <note>The Conflicts dialog's button: the merge window on the file.</note>
       </trans-unit>
+      <trans-unit id="MergesOneFile">
+        <source>Merge… opens one file at a time: choose the one to merge</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mesclar… abre um arquivo por vez: escolha o que deseja mesclar</target>
+        <note>The Conflicts dialog, once Enter or a double click asked to merge while several files are chosen.</note>
+      </trans-unit>
       <trans-unit id="StashFilesTitle">
         <source>Files that {name} changes ("{message}"), each to compare with the working tree</source>
         <target state="translated" state-qualifier="leveraged-mt">Arquivos que {name} altera (“{message}”), cada um para comparar com a árvore de trabalho</target>

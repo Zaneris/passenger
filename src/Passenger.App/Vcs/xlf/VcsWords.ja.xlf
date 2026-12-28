@@ -1491,6 +1491,11 @@ git がそのコミットを保持している間は、元に戻すで復元で�
         <target state="translated" state-qualifier="leveraged-mt">マージ…</target>
         <note>The Conflicts dialog's button: the merge window on the file.</note>
       </trans-unit>
+      <trans-unit id="MergesOneFile">
+        <source>Merge… opens one file at a time: choose the one to merge</source>
+        <target state="translated" state-qualifier="leveraged-mt">マージ… は一度に 1 つのファイルを開きます。マージするファイルを選択してください</target>
+        <note>The Conflicts dialog, once Enter or a double click asked to merge while several files are chosen.</note>
+      </trans-unit>
       <trans-unit id="StashFilesTitle">
         <source>Files that {name} changes ("{message}"), each to compare with the working tree</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ("{message}") が変更するファイル (それぞれ作業ツリーと比較)</target>

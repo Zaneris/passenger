@@ -302,6 +302,16 @@ public sealed class ConflictsTests : IDisposable
         ConflictsDialog dialog = Chosen(window, "image.png", "Modified Modified");
         Assert.Equal("image.png is binary, so it has no lines to merge: Accept Yours or Accept Theirs keeps that side's file whole", window.Status);
         Assert.True(window.Frontmost is not MergeWindow, "A merge window opened on a binary file");
+        // Enter in the dialog says the same of another, and that several are not merged at once.
+        ListBox listed = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(dialog).OfType<ListBox>().Single();
+        Ui.Click(Ui.Row(listed, dialog.Rows.Single(r => r.Conflict.Name == "icon.png")));
+        Assert.Equal(string.Empty, dialog.Problem);
+        Ui.Press(dialog, "ENTER");
+        Assert.Equal(VcsWords.BinaryNoLinesToMerge("icon.png").Shown, dialog.Problem);
+        dialog.Chosen = [.. dialog.Rows];
+        Ui.Press(dialog, "ENTER");
+        Assert.Equal(VcsWords.MergesOneFile.Shown, dialog.Problem);
+        dialog.Chosen = [dialog.Rows.Single(r => r.Conflict.Name == "image.png")];
 
         Press(dialog, "Accept Theirs");
         Ui.Landed(() => !Unmerged().Contains("image.png"), "image.png resolved");

@@ -104,6 +104,10 @@ public sealed class HistoryTests : IDisposable
         MainWindow window = Open(null);
 
         ExplorerNode src = window.ExplorerView.Tree.Rows.First(r => r.Name == "src");
+        window.ExplorerView.Reveal(PathNames.Canonical(Path.Combine(folder, "src", "A.cs")));
+        Ui.Settle();
+        Ui.ChooseFromRowMenu(window, window.ExplorerView.Tree.Rows.First(r => r.Name == "A.cs"), "Git", "Show Diff");
+        OpenDiffs.Landed(window, "A.cs's diff, from the Explorer's Git menu").Close();
         Ui.ChooseFromRowMenu(window, src, "Git", "Show History");
         GitLogView history = Assert.IsType<GitLogView>(window.GitWindow.Shown);
         Ui.Landed(() => history.Rows.Count == 3, "the three commits that touched src");
@@ -122,7 +126,7 @@ public sealed class HistoryTests : IDisposable
         Ui.Settle();
         Ui.RightClick(Ui.Row(window.ExplorerView, window.ExplorerView.Tree.Rows.First(r => r.Name == "Read.md")));
         MenuItem git = window.ExplorerView.OpenMenu!.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "Git");
-        Assert.Equal(["Compare with Revision…", "Compare with Branch or Tag…", "Get from Branch or Tag…", "Show History", "Add to .gitignore", "Go to Ignoring Line"],
+        Assert.Equal(["Show Diff", "Compare with Revision…", "Compare with Branch or Tag…", "Get from Branch or Tag…", "Show History", "Add to .gitignore", "Go to Ignoring Line"],
             git.Items.OfType<MenuItem>().Select(i => i.Header as string));
         window.ExplorerView.OpenMenu.Close();
         window.GitWindow.ShowLog();
