@@ -748,6 +748,9 @@ public sealed record ExitedEvent(int ExitCode);
 /// did and no end of the program did it (the runtime's debugging of the program failed).</summary>
 public sealed record TerminatedEvent(bool? Restart = null, DapMessage? Failure = null);
 
+/// <summary>A launch's <see cref="DapFirstCall"/> did not take, for why; the program runs on without it.</summary>
+public sealed record FirstCallFailedEvent(DapMessage Why);
+
 /// <summary>The program went on from a stop that no continue or step of the client's left.</summary>
 public sealed record ContinuedEvent(int ThreadId, bool? AllThreadsContinued = null);
 

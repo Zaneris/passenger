@@ -11,7 +11,7 @@ namespace Passenger.Debugger;
 /// (<see cref="DapFirstCall"/>): in a program that runs no startup hook (a Godot game, whose engine first calls into
 /// GodotPlugins), Passenger's hook does there what it does before Main elsewhere. Bound as the method's module loads, on the
 /// runtimes the call names alone; its hit stops nothing, the program going on once the evaluation has ended, however it
-/// ended.</summary>
+/// ended, and one that failed is told (<see cref="OnFirstCallFailed"/>).</summary>
 public partial class ManagedDebugger
 {
     private DapFirstCall? _firstCall;
@@ -46,6 +46,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (Failures.OfRuntime(error))
         {
             _logger?.Invoke($"The first call of {call.Type}.{call.Method} could not be awaited: {error.Message}");
+            OnFirstCallFailed?.Invoke(SystemFailures.Of(error));
         }
     }
 
@@ -87,10 +88,15 @@ public partial class ManagedDebugger
                 new CompiledExpressionEvaluationContext(thread, new ThreadId(thread.Id), new FrameStackDepth(0)));
             _logger?.Invoke(result.Error is { } error ? $"At the first call of {call.Type}.{call.Method}, {call.Expression} failed: {error.English}"
                 : $"At the first call of {call.Type}.{call.Method}, {call.Expression} was evaluated");
+            if (result.Error is { } why)
+            {
+                OnFirstCallFailed?.Invoke(why);
+            }
         }
         catch (Exception error)
         {
             _logger?.Invoke($"At the first call of {call.Type}.{call.Method}, {call.Expression} failed: {error}");
+            OnFirstCallFailed?.Invoke(SystemFailures.Of(error));
         }
         Continue(clearVariables: true);
         return true;

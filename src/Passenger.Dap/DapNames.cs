@@ -116,6 +116,9 @@ public static class DapEvents
 
     /// <summary>Passenger's own: a snapshot point's capture (<see cref="SnapshotEvent"/>).</summary>
     public const string Snapshot = "snapshot";
+
+    /// <summary>Passenger's own: what was to be done at the program's first call failed (<see cref="FirstCallFailedEvent"/>).</summary>
+    public const string FirstCallFailed = "firstCallFailed";
 }
 
 /// <summary>Why the program stopped, the stopped event's reason, by the protocol's names: what the engine reports, what the

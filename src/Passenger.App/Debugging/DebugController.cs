@@ -1822,6 +1822,7 @@ public sealed partial class DebugController : IDisposable
                 tab.Session = made;
                 made.SnapshotTaken += (taken, point) => KeepSnapshot(tab, taken, point);
                 made.ProgressChanged += (_, _) => OnEngineWork(tab);
+                made.FirstCallFailed += (_, why) => tab.App?.NotLoaded(why);
                 RecordFromStart(made);
                 made.InBrowser = inBrowser ?? (plan is { InBrowser.Count: > 0, Project: { } project, Browser: null } ? (plan.InBrowser, project) : null);
                 made.XamlAtRunTime = tab.App?.Kind == LiveAppKind.Wpf;

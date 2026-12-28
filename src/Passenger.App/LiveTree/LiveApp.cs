@@ -161,8 +161,11 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
 
     /// <summary>The inspector of an app of a kind (WPF's or Windows Forms') on .NET Framework, which only a Windows build carries.</summary>
     public static string FrameworkInspectorPath(LiveAppKind kind) => kind == LiveAppKind.Wpf
-        ? Path.Combine(AppContext.BaseDirectory, "inspector", "netframework", "wpf", "Passenger.Inspector.NetFramework.Wpf.dll")
-        : Path.Combine(AppContext.BaseDirectory, "inspector", "netframework", "winforms", "Passenger.Inspector.NetFramework.WinForms.dll");
+        ? Path.Combine(FrameworkInspectorsIn ?? Path.Combine(AppContext.BaseDirectory, "inspector", "netframework"), "wpf", "Passenger.Inspector.NetFramework.Wpf.dll")
+        : Path.Combine(FrameworkInspectorsIn ?? Path.Combine(AppContext.BaseDirectory, "inspector", "netframework"), "winforms", "Passenger.Inspector.NetFramework.WinForms.dll");
+
+    /// <summary>Where the inspectors for .NET Framework are: beside Passenger while null, else this folder, a test's own.</summary>
+    public static string? FrameworkInspectorsIn { get; set; }
 
     /// <summary>.NET Framework's runtime by its core library's major version, the same for every 4.x.</summary>
     private const int FrameworkRuntime = 4;
@@ -355,9 +358,9 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             {
                 return null;
             }
-            if (!debugged || !File.Exists(FrameworkInspectorPath(desktop)))
+            if ((Refusals.NetFrameworkUndebugged(plan.Name, framework) ?? (debugged ? null : Refusals.NetFrameworkInspectedDebugged(name: plan.Name, framework: framework))) is { } refused)
             {
-                return new LiveApp(plan, desktop, Refusals.NetFrameworkUndebugged(plan.Name, framework) ?? Refusals.NetFrameworkInspectedDebugged(name: plan.Name, framework: framework));
+                return new LiveApp(plan, desktop, refused);
             }
             (string at, Socket? waits, Words? unheard) = Listen(plan.Name);
             return new LiveApp(plan.Name, at, waits, plan, [], desktop, unheard);
@@ -1063,6 +1066,16 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
                 Untold = untold;
                 UntoldChanged?.Invoke(this, EventArgs.Empty);
                 break;
+        }
+    }
+
+    /// <summary>The debugger could not have the app load its inspector (<see cref="FirstCall"/>), for why: it runs on without.</summary>
+    public void NotLoaded(Words why)
+    {
+        if (FirstCall is not null && State == LiveAppState.Waiting)
+        {
+            Problem = LiveTreeWords.RunsUninspected(Name, why);
+            Become(LiveAppState.Refused);
         }
     }
 

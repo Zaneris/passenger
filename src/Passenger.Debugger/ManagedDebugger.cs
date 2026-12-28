@@ -288,6 +288,7 @@ public partial class ManagedDebugger
     /// <summary>What the program logged for its debugger (Debug's and Trace's lines, Debugger.Log's messages), a line for
     /// each message (<see cref="LoggedLine"/>).</summary>
     public event Action<string>? OnProgramLogged;
+    public event Action<Words>? OnFirstCallFailed;
     public event Action<int, string>? OnProcessStarted;
 
     /// <summary>The debugger has hold of a process it attached to, told before configurationDone answers.</summary>

@@ -382,6 +382,7 @@ public sealed class NetFrameworkTests
 
                 string Asked(string expression) => Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, (LiveFrame)window.BottomPanel.Debug.SelectedFrame!, EvaluateContexts.Watch), expression).Result;
             });
+            Flow.Step("an app that can't load the inspector runs on, the Live Visual Tree saying why", () => Uninspected(window));
             Flow.Step("an app that runs already is in Attach to Process' list, is attached to, paused and let go of", () =>
             {
                 Assert.True(window.SelectConfiguration("Forms48"));
@@ -704,6 +705,32 @@ public sealed class NetFrameworkTests
             string? last = window.BottomPanel.Run.Document.Snapshot.ToString().Split('\n').LastOrDefault(l => l.StartsWith("tick ", StringComparison.Ordinal) && l.Contains("longest ", StringComparison.Ordinal));
             string[] words = last?.Trim().Split(' ') ?? ["tick", "0", "longest", "0"];
             return words.Length == 4 ? (int.Parse(words[1], CultureInfo.InvariantCulture), long.Parse(words[3], CultureInfo.InvariantCulture)) : (0, 0);
+        }
+    }
+
+    /// <summary>Debugs a net48 app where its inspector's file is no assembly.</summary>
+    private static void Uninspected(MainWindow window)
+    {
+        string broken = TestFolders.Create("no-inspector-");
+        LiveApp.FrameworkInspectorsIn = broken;
+        try
+        {
+            TestFolders.Write(broken, "wpf/Passenger.Inspector.NetFramework.Wpf.dll", "no assembly");
+            Ui.WaitFor(() => window.SelectConfiguration("Wpf48"), "Wpf48's configuration");
+            window.Debugger.Breakpoints.Clear();
+            Ui.Launched(window, window.DebugAsync(), "Wpf48 under the debugger", TimeSpan.FromMinutes(2));
+            Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.LiveApp?.State == LiveAppState.Refused, () => $"the app to be told uninspected, where it is {window.LiveApp?.State}: {window.Debugger.Output()}");
+            Assert.Equal(window.LiveApp!.Problem!.Shown, window.LiveTree.PlaceholderText);
+            Assert.Contains(nameof(BadImageFormatException), window.LiveApp.Problem.English, StringComparison.Ordinal);
+            Assert.True(window.Debugger.IsDebugging, "The app did not run on without its inspector");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "Wpf48 to end at Stop");
+        }
+        finally
+        {
+            LiveApp.FrameworkInspectorsIn = null;
+            TestFolders.Delete(broken);
         }
     }
 

@@ -410,6 +410,7 @@ public sealed class DebugAdapter
         debugger.OnOutput += (output, isStdError) => connection.SendEvent(DapEvents.Output, new OutputEvent(output, isStdError ? DapOutputCategories.Stderr : DapOutputCategories.Stdout));
         debugger.OnConsole += message => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console));
         debugger.OnLogged += (message, breakpoint) => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console) { LoggedBy = breakpoint });
+        debugger.OnFirstCallFailed += why => connection.SendEvent(DapEvents.FirstCallFailed, new FirstCallFailedEvent(DapMessage.Of(Unprefixed(why))));
         debugger.OnProgramLogged += line => connection.SendEvent(DapEvents.Output, new OutputEvent(line, DapOutputCategories.ProgramLog));
         debugger.SendRunInTerminalRequest += RunInTerminal;
     }

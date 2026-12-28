@@ -1526,6 +1526,9 @@ public sealed class DebugSession
     /// <summary>The debugger's long work began or ended (<see cref="Progress"/>).</summary>
     public event EventHandler? ProgressChanged;
 
+    /// <summary>What was to be done at the program's first call (<see cref="DapFirstCall"/>) failed, for this reason.</summary>
+    public event EventHandler<Words>? FirstCallFailed;
+
     /// <summary>A document's text the debugger holds, by the reference a frame's source gave.</summary>
     public async Task<string> DocumentTextAsync(int reference) =>
         (await connection.RequestAsync<SourceResponse>(DapCommands.Source, new SourceArguments(reference)).ConfigureAwait(false)).Content;
@@ -2445,6 +2448,9 @@ public sealed class DebugSession
                     modules.Add(module);
                 }
                 ModulesChanged?.Invoke(this, EventArgs.Empty);
+                break;
+            case DapEvents.FirstCallFailed:
+                FirstCallFailed?.Invoke(this, body.Read<FirstCallFailedEvent>().Why.Said);
                 break;
             case DapEvents.ProgressStart:
                 ProgressStartEvent begun = body.Read<ProgressStartEvent>();
