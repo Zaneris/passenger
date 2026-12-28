@@ -158,7 +158,10 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => shown.Document.Snapshot.ToString().Contains("export const spaced = sumOf([]);", StringComparison.Ordinal),
             "the statement laid out by TypeScript's formatter");
 
+        // A caret at rest on a name highlights its uses, as in C#: here its declaration and the call written above (#3802).
         Ui.PlaceAfter(shown, "export function sumO");
+        Ui.WaitFor(() => shown.UsageHighlights.Count == 2, () => $"sumOf's uses highlighted in items.ts, {shown.UsageHighlights.Count} of its 2");
+        Assert.All(shown.UsageHighlights, use => Assert.False(use.ByText));
         Ui.FindUsagesAtCaret(window);
         Passenger.App.ToolWindows.FindView find = window.Find;
         Ui.WaitFor(() => find.Rows.Count(r => r.Usage is not null) >= 4, "the function's usages, in both files, in the Find window");

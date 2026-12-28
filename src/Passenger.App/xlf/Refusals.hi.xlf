@@ -462,6 +462,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">इस फ़ोल्डर के लिए कोई C# लैंग्वेज सर्वर नहीं चल रहा</target>
         <note>The folder has no C# language server: it has neither a solution nor a project, or its window starts none.</note>
       </trans-unit>
+      <trans-unit id="NoServerFindsUsages">
+        <source>No language server finds the usages in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई भी लैंग्वेज सर्वर {file} में उपयोग नहीं ढूँढता</target>
+        <note>Why Highlight Usages in File is greyed: the file shown is in a language no language server of Passenger's finds usages in; {file} its name.</note>
+      </trans-unit>
       <trans-unit id="NotCSharp">
         <source>The file is not C#</source>
         <target state="translated" state-qualifier="leveraged-mt">फ़ाइल C# नहीं है</target>

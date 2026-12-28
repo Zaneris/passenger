@@ -462,6 +462,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum servidor de linguagem C# está em execução para esta pasta</target>
         <note>The folder has no C# language server: it has neither a solution nor a project, or its window starts none.</note>
       </trans-unit>
+      <trans-unit id="NoServerFindsUsages">
+        <source>No language server finds the usages in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum servidor de linguagem encontra os usos em {file}</target>
+        <note>Why Highlight Usages in File is greyed: the file shown is in a language no language server of Passenger's finds usages in; {file} its name.</note>
+      </trans-unit>
       <trans-unit id="NotCSharp">
         <source>The file is not C#</source>
         <target state="translated" state-qualifier="leveraged-mt">O arquivo não é C#</target>

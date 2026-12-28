@@ -373,6 +373,10 @@ The databases its files name</value>
     <value>No C# language server runs for this folder</value>
     <comment>The folder has no C# language server: it has neither a solution nor a project, or its window starts none.</comment>
   </data>
+  <data name="NoServerFindsUsages" xml:space="preserve">
+    <value>No language server finds the usages in {file}</value>
+    <comment>Why Highlight Usages in File is greyed: the file shown is in a language no language server of Passenger's finds usages in; {file} its name.</comment>
+  </data>
   <data name="NotCSharp" xml:space="preserve">
     <value>The file is not C#</value>
     <comment>What is asked works only in a C# file, and the file shown is another language's.</comment>

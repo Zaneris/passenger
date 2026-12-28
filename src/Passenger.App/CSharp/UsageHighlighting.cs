@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Editors;
+using Passenger.App.Web;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -12,19 +13,23 @@ using Passenger.Text;
 namespace Passenger.App.CSharp;
 
 /// <summary>Highlights a symbol's uses in the current file, with separate colours for reads and writes and marks on its
-/// scrollbar. C# identifiers require a semantic match. Other whole words can fall back to a text search.
-/// Each editor updates its own highlights as the selection or text changes. Highlight Usages in File pins them until
-/// Escape or the action is run again on the same symbol.</summary>
+/// scrollbar, in every file whose language server finds them: C#, Razor and the web languages whose servers do. C#
+/// identifiers require a semantic match. Other whole words can fall back to a text search. Each editor updates its own
+/// highlights as the selection or text changes. Highlight Usages in File pins them until Escape or the action is run
+/// again on the same symbol.</summary>
 public sealed class UsageHighlighting
 {
     private readonly EditorArea editors;
     private readonly Func<CSharpService?> service;
+    private readonly Func<WebLanguages?> web;
     private readonly Func<Words> whyNoCSharp;
     private readonly ConditionalWeakTable<CodeEditor, Watch> watches = [];
 
-    /// <summary>Highlighting through the folder's C# language server, <paramref name="whyNoCSharp"/> saying why it has none.</summary>
-    public UsageHighlighting(EditorArea editors, Func<CSharpService?> service, Func<Words> whyNoCSharp)
+    /// <summary>Highlighting through the folder's language servers, <paramref name="whyNoCSharp"/> saying why it has none
+    /// for C#.</summary>
+    public UsageHighlighting(EditorArea editors, Func<CSharpService?> service, Func<WebLanguages?> web, Func<Words> whyNoCSharp)
     {
+        this.web = web;
         this.editors = editors;
         this.service = service;
         this.whyNoCSharp = whyNoCSharp;
@@ -68,11 +73,19 @@ public sealed class UsageHighlighting
         actions.Add(new IdeAction(AppActions.HighlightUsages, ActionTitles.HighlightUsages, ActionGroups.Code, context => IdeErrors.Observe(HighlightInFile()))
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
-                : service()?.For(context.File) is not null ? null
-                : service() is null ? whyNoCSharp()
-                : Refusals.NotCSharp,
+                : IsServed(context.File) ? null
+                : context.File.Language == Passenger.Languages.Language.CSharp && service() is null ? whyNoCSharp()
+                : Refusals.NoServerFindsUsages(context.File.Name),
             Menus = [new("Edit/Find", 2, 0)],
         });
+
+    /// <summary>Whether a language server finds the uses in a file, or may once it runs.</summary>
+    private bool IsServed(OpenDocument document) => service()?.For(document) is not null
+        || web()?.For(document) is { } page && (page.Lsp is null || page.Provides("documentHighlightProvider"));
+
+    /// <summary>A file in the server that finds the uses in it; null where none does, or not yet.</summary>
+    private LspDocument? ServerOf(OpenDocument document) => service()?.For(document) is { } csharp ? csharp.Lsp
+        : web()?.For(document) is { } page && page.Provides("documentHighlightProvider") ? page.Lsp : null;
 
     /// <summary>The file an editor shows, of the split it is in.</summary>
     private OpenDocument? DocumentOf(CodeEditor editor) => editors.Groups.FirstOrDefault(g => g.Editor == editor)?.Active;
@@ -80,7 +93,7 @@ public sealed class UsageHighlighting
     /// <summary>The server's highlights for the selection or caret. Null means the request has expired.</summary>
     private async Task<List<UsageHighlight>?> AskAsync(CodeEditor editor, OpenDocument document, TextRange target, CancellationToken cancel)
     {
-        if (service()?.For(document)?.Lsp is not { } lsp)
+        if (ServerOf(document) is not { } lsp)
         {
             return [];
         }
@@ -160,9 +173,12 @@ public sealed class UsageHighlighting
             editor.SetUsageHighlights([]);
             return;
         }
-        if (service() is { } csharp && csharp.For(document)?.Lsp is null)
+        if (ServerOf(document) is null)
         {
-            Message?.Invoke(this, csharp.Unready(ActionTitles.HighlightUsages, document));
+            if ((web()?.For(document) is not null ? web()?.Unready(ActionTitles.HighlightUsages, document) : service()?.Unready(ActionTitles.HighlightUsages, document)) is { } unready)
+            {
+                Message?.Invoke(this, unready);
+            }
             return;
         }
         watch.Stop();
@@ -256,7 +272,7 @@ public sealed class UsageHighlighting
         private void AskOnceRested()
         {
             if (!editor.Selections.HasMultiple && owner.DocumentOf(editor) is { } document
-                && (!editor.Selections.Primary.IsEmpty || owner.service()?.For(document) is not null))
+                && (!editor.Selections.Primary.IsEmpty || owner.IsServed(document)))
             {
                 rest.Restart();
             }

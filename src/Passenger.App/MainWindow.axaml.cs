@@ -333,7 +333,7 @@ public partial class MainWindow : IdeWindow
         assist.Bdd = () => bdd ??= new Bdd.BddSource(() => session, Editors, StepsAsync, NamespaceFor);
         // Once the window has drawn, so its first frame waits for none of it.
         Opened += (_, _) => Dispatcher.UIThread.Post(assist.LayOutAhead, DispatcherPriority.Background);
-        usages = new UsageHighlighting(Editors, () => session.CSharp, () => session.WhyNoCSharp);
+        usages = new UsageHighlighting(Editors, () => session.CSharp, () => session.Web, () => session.WhyNoCSharp);
         usages.Message += (_, message) => status.Text = message;
         Bottom.Problems.Chosen += (_, problem) =>
         {

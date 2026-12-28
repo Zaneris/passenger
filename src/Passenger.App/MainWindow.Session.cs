@@ -492,6 +492,7 @@ public partial class MainWindow
                 ShowUncheckedProblems();
                 structure?.FollowServer();
                 Editors.OutlinesMayHaveCome();
+                usages.Refresh();
             });
             // Each stop is logged with why, so the log is where to see more; one left stopped is started again from its words.
             web.Stopped += (_, lost) =>
