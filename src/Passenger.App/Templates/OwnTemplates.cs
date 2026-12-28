@@ -89,8 +89,11 @@ public static class OwnTemplates
     public static IReadOnlyList<ProjectTemplate> Types { get; } = [.. TypeKinds.Select(Type)];
 
     /// <summary>Every one, as New Item lists it, with no options: each C# type, a text file of no language, then the
-    /// items of a Windows Forms project and of a WPF one (<see cref="DesktopItems"/>).</summary>
-    public static IReadOnlyList<ProjectTemplate> All { get; } = [.. Types, TextFile(), .. DesktopItems()];
+    /// items of a Windows Forms project and of a WPF one (<see cref="DesktopItems"/>), and a database project's.</summary>
+    public static IReadOnlyList<ProjectTemplate> All { get; } = [.. Types, TextFile(), .. DesktopItems(), SqlFile()];
+
+    /// <summary>The short name of a database project's SQL file.</summary>
+    public const string SqlFileName = "sqlfile";
 
     /// <summary>A C# file declaring a type of a kind (<see cref="TypeKinds"/>), in its folder's namespace as its style writes
     /// one, its body an indented empty line to type in (<see cref="TypeCaret"/>), a record's its parameters' brackets.</summary>
@@ -397,6 +400,16 @@ public static class OwnTemplates
         {
             Own = new OwnTemplate(".txt", (_, _) => string.Empty, DeclaresType: false),
             Titled = TemplateWords.OwnItemName(nameof(TextFile)),
+        };
+    }
+
+    private static ProjectTemplate SqlFile()
+    {
+        TemplateVariant variant = new($"Passenger.{nameof(SqlFile)}", null, 0, TemplateWords.SqlFileDescription, null, [], null, []);
+        return new ProjectTemplate("SQL File", [SqlFileName], "Passenger", ["Common", "Text"], nameof(SqlFile), [variant])
+        {
+            Own = new OwnTemplate(".sql", (_, _) => string.Empty, DeclaresType: false) { OfKind = true },
+            Titled = TemplateWords.SqlFileTitle,
         };
     }
 }

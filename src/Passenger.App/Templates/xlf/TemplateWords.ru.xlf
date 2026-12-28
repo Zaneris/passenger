@@ -762,6 +762,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Пустой текстовый файл</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
+      <trans-unit id="SqlFileTitle">
+        <source>SQL File</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файл SQL</target>
+        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, and Add's menu, of a database project (.sqlproj).</note>
+      </trans-unit>
+      <trans-unit id="SqlFileDescription">
+        <source>An empty SQL file, built into the project's database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пустой файл SQL, из которого собирается база данных проекта</target>
+        <note>Passenger's own item template's description, of a file a database project (.sqlproj) is built from.</note>
+      </trans-unit>
       <trans-unit id="DesktopItemName">
         <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Форма} FormsUserControl {Пользовательский элемент управления} Window {Окно} Page {Страница} WpfUserControl {Пользовательский элемент управления} ResourceDictionary {Словарь ресурсов} other {Форма}}</target>

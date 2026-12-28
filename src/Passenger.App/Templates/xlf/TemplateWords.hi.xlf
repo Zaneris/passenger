@@ -762,6 +762,16 @@
         <target state="translated" state-qualifier="leveraged-mt">एक ख़ाली टेक्स्ट फ़ाइल</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
+      <trans-unit id="SqlFileTitle">
+        <source>SQL File</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL फ़ाइल</target>
+        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, and Add's menu, of a database project (.sqlproj).</note>
+      </trans-unit>
+      <trans-unit id="SqlFileDescription">
+        <source>An empty SQL file, built into the project's database</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक ख़ाली SQL फ़ाइल, जो प्रोजेक्ट के डेटाबेस में बिल्ड होती है</target>
+        <note>Passenger's own item template's description, of a file a database project (.sqlproj) is built from.</note>
+      </trans-unit>
       <trans-unit id="DesktopItemName">
         <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {फ़ॉर्म} FormsUserControl {यूज़र कंट्रोल} Window {विंडो} Page {पेज} WpfUserControl {यूज़र कंट्रोल} ResourceDictionary {रिसोर्स डिक्शनरी} other {फ़ॉर्म}}</target>

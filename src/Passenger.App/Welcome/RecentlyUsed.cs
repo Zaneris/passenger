@@ -130,6 +130,7 @@ public static class RecentlyUsed
         ".csproj" => "application/x-ms-csproj",
         ".vbproj" => "application/x-ms-vbproj",
         ".fsproj" => "application/x-ms-fsproj",
+        DatabaseProjects.Extension => "application/x-ms-sqlproj",
         _ => "application/xml",
     };
 

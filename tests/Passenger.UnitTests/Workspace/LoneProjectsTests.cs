@@ -4,8 +4,8 @@ using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Workspace;
 
-/// <summary>What a project with no solution opens as: a C#, Visual Basic or F# one by its own file or by the folder it
-/// lies alone in, several as their folder's.</summary>
+/// <summary>What a project with no solution opens as: a C#, Visual Basic, F# or database one by its own file or by
+/// the folder it lies alone in, several as their folder's.</summary>
 public sealed class LoneProjectsTests : IDisposable
 {
     private readonly string root = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
@@ -21,7 +21,7 @@ public sealed class LoneProjectsTests : IDisposable
     }
 
     [Fact]
-    public void A_project_of_any_of_NETs_languages_opens_by_itself_and_by_its_folder() => Cases.Each<string>([".csproj", ".vbproj", ".fsproj"], extension =>
+    public void A_project_of_any_of_NETs_languages_or_a_databases_opens_by_itself_and_by_its_folder() => Cases.Each<string>([".csproj", ".vbproj", ".fsproj", ".sqlproj"], extension =>
     {
         string project = Project(Path.Combine("lone" + extension, "Till" + extension));
         string folder = Path.GetDirectoryName(project)!;
@@ -52,5 +52,5 @@ public sealed class LoneProjectsTests : IDisposable
     });
 
     [Fact]
-    public void Another_kind_of_project_opens_as_text() => Cases.Each<string>(["Data.sqlproj", "Build.proj", "Web.esproj"], file => Assert.False(WorkspaceModel.Opens(Path.Combine(root, file))));
+    public void Another_kind_of_project_opens_as_text() => Cases.Each<string>(["Build.proj", "Web.esproj"], file => Assert.False(WorkspaceModel.Opens(Path.Combine(root, file))));
 }

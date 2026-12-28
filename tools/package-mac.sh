@@ -268,6 +268,12 @@ cat > "$app/Contents/Info.plist" <<EOF
             <key>LSHandlerRank</key><string>Alternate</string>
         </dict>
         <dict>
+            <key>CFBundleTypeName</key><string>Database Project File</string>
+            <key>CFBundleTypeExtensions</key><array><string>sqlproj</string></array>
+            <key>CFBundleTypeRole</key><string>Editor</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+        </dict>
+        <dict>
             <key>CFBundleTypeName</key><string>Folder</string>
             <key>LSItemContentTypes</key><array><string>public.folder</string></array>
             <key>CFBundleTypeRole</key><string>Viewer</string>

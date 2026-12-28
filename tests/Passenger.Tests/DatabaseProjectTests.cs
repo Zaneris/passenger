@@ -1,7 +1,10 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Run;
+using Passenger.App.Templates;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -147,8 +150,39 @@ public sealed class DatabaseProjectTests : IDisposable
             Flow.Step($"{name}'s items follow a file made, copied in, renamed, moved and deleted, each one step of Undo", () => Items_follow_its_files(window, name));
             Flow.Step($"{name}'s build says SQL's error and warning in Problems at their place", () => Problems_lists_what_its_build_said(window, name));
         }
+        Flow.Step("Add offers an SQL file, and no kind of C#'s, and what it makes is built", () => Add_offers_an_SQL_file_and_no_kind_of_C_sharps(window));
         Flow.Step("one of the older format shows its files and says why nothing here builds it", () => The_older_format_shows_its_files_and_says_why_it_is_not_built(window));
         window.Close();
+        Flow.Step("opened by its own file it is its project's window", () =>
+        {
+            MainWindow alone = Ui.OpenFolder(At("Taking/Taking.sqlproj"), languageServer: false);
+            Assert.Equal(At("Taking/Taking.sqlproj"), alone.WorkspaceModel?.ProjectFile);
+            Ui.WaitFor(() => Holds(alone, "Taking", "Tables/Order.sql"), () => $"MSBuild to evaluate Taking opened alone: {alone.Status}");
+            alone.Close();
+        });
+    }
+
+    private void Add_offers_an_SQL_file_and_no_kind_of_C_sharps(MainWindow window)
+    {
+        string project = At("Naming/Naming.sqlproj");
+        string before = File.ReadAllText(project);
+        ExplorerNode tables = Row(window, "Naming/Tables");
+        Ui.RightClick(Ui.Row(window.ExplorerView, tables));
+        MenuItem add = window.ExplorerView.OpenMenu!.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "Add");
+        string?[] offered = [.. add.Items.OfType<MenuItem>().Select(i => i.Header as string)];
+        window.ExplorerView.OpenMenu.Close();
+        Ui.Settle();
+        string sql = WindowWords.KindInMenu(TemplateWords.SqlFileTitle).Shown;
+        Assert.True(offered.Contains(sql), $"Add offers no SQL file in a database project, but [{string.Join(", ", offered)}]");
+        Assert.Empty(OwnTemplates.Types.Select(t => WindowWords.KindInMenu(t.Titled).Shown).Intersect(offered));
+        Ui.ChooseFromRowMenu(window, tables, "Add", sql);
+        window.KeyTextInput("Stock");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => Holds(window, "Naming", "Tables/Stock.sql"), () => $"Naming to hold the SQL file made: {window.Status}\n{File.ReadAllText(project)}");
+        Assert.Contains("<Build Include=\"Tables\\Stock.sql\" />", File.ReadAllText(project), StringComparison.Ordinal);
+        Ui.ClickRow(window, Row(window, "Naming/Naming.sqlproj"));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(project) == before && !File.Exists(At("Naming/Tables/Stock.sql")), () => $"one Undo to take the SQL file back: {window.Status}");
     }
 
     private void The_older_format_shows_its_files_and_says_why_it_is_not_built(MainWindow window)

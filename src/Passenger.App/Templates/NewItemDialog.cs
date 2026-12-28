@@ -13,7 +13,7 @@ using Passenger.Text;
 namespace Passenger.App.Templates;
 
 /// <summary>Where New Item makes what it makes: the folder, as the window shows it, its project's language (C#, F#, VB;
-/// null outside a project), how the folder's code is written (its namespace among it), the short names of the items the
+/// null for a database's, or outside a project), how the folder's code is written (its namespace among it), the short names of the items the
 /// project's kind puts first, the project dotnet new finds there, which a template's constraints ask of, the folder the
 /// window has open, which a file made is named from (none for no folder), and the Unity project it is in, whose scripts it
 /// takes (null for none).</summary>

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Passenger.Core;
 
 namespace Passenger.Workspace;
 
@@ -141,6 +142,7 @@ internal static partial class SlnLines
     {
         ".fsproj" => "{F2A71F9B-5D33-465A-A702-920D77279786}",
         ".vbproj" => "{F184B08F-C81C-45F6-A57F-5ABD9991F28F}",
+        DatabaseProjects.Extension => "{42EA0DBD-9CF1-443E-919E-BE9C484E4577}",
         SharedProjects.Extension => "{D954291E-2A0B-460D-934E-DC6B0785DB48}",
         _ => "{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}",
     };

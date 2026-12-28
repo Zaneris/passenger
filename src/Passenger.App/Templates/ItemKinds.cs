@@ -13,14 +13,15 @@ public static partial class ItemKinds
     /// <summary>An option New Item and Add give a template themselves rather than show among its options.</summary>
     public const string NamespaceOption = "namespace";
 
-    /// <summary>The short names of the item templates a project's kind puts first, in their order: a Blazor project's
-    /// Razor component and page (one holding a component; the component alone where its code runs in the browser), another web project's
-    /// controllers, a MAUI project's XAML page and view, an Avalonia project's window and user control, a WPF project's
-    /// window, page, user control and resource dictionary, a Windows Forms project's form and user control (both for one of
-    /// both), a test project's framework's test class (<see cref="TestFramework.ItemTemplate"/>); none for any other.</summary>
+    /// <summary>The short names of the item templates a project's kind puts first, in their order: a database project's SQL
+    /// file, a Blazor project's Razor component and page (the component alone where its code runs in the browser), another web
+    /// project's controllers, a MAUI project's XAML page and view, an Avalonia project's window and user control, a WPF's and
+    /// a Windows Forms project's own items (both for one of both), a test project's framework's test class
+    /// (<see cref="TestFramework.ItemTemplate"/>); none for any other.</summary>
     public static IReadOnlyList<string> FirstOf(ProjectModel? project) => project switch
     {
         null => [],
+        _ when DatabaseProjects.Is(project.Path) => [OwnTemplates.SqlFileName],
         { RunsInBrowser: true } => [OwnTemplates.RazorComponentName],
         { IsWeb: true } web when web.Evaluated?.Items.Any(i => i.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)) == true =>
             [OwnTemplates.RazorComponentName, "page"],

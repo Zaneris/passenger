@@ -104,4 +104,21 @@
         <sub-class-of type="application/xml"/>
         <glob pattern="*.fsproj"/>
     </mime-type>
+    <mime-type type="application/x-ms-sqlproj">
+        <comment>Database project</comment>
+        <comment xml:lang="de">Datenbankprojekt</comment>
+        <comment xml:lang="es">Proyecto de base de datos</comment>
+        <comment xml:lang="fr">Projet de base de données</comment>
+        <comment xml:lang="hi">डेटाबेस प्रोजेक्ट</comment>
+        <comment xml:lang="it">Progetto di database</comment>
+        <comment xml:lang="ja">データベース プロジェクト</comment>
+        <comment xml:lang="pa">ਡਾਟਾਬੇਸ ਪ੍ਰੋਜੈਕਟ</comment>
+        <comment xml:lang="pt">Projeto de banco de dados</comment>
+        <comment xml:lang="ru">Проект базы данных</comment>
+        <comment xml:lang="tr">Veritabanı projesi</comment>
+        <comment xml:lang="zh_CN">数据库项目</comment>
+        <comment xml:lang="zh_SG">数据库项目</comment>
+        <sub-class-of type="application/xml"/>
+        <glob pattern="*.sqlproj"/>
+    </mime-type>
 </mime-info>

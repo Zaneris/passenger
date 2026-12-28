@@ -60,7 +60,7 @@ public partial class MainWindow
     }
 
     /// <summary>What a folder takes, as New Item and Add read it: its project's language (C# but for an F# or VB
-    /// project's; none outside a project), how its code is written (<see cref="OwnStyleFor"/>), the items its project's
+    /// project's; none for a database's, or outside a project), how its code is written (<see cref="OwnStyleFor"/>), the items its project's
     /// kind puts first (a Unity project's scripts ahead of them), the project dotnet new finds for it, with its evaluation
     /// (<see cref="TemplateConstraints.ProjectFor"/>), and the Unity project whose assets or packages it holds.</summary>
     private ItemTarget ItemTargetOf(string folder)
@@ -71,6 +71,7 @@ public partial class MainWindow
         {
             ".fsproj" => "F#",
             ".vbproj" => "VB",
+            DatabaseProjects.Extension => null,
             _ => "C#",
         };
         FoundProject found = TemplateConstraints.ProjectFor(full, path => Projects.FirstOrDefault(p => PathNames.Same(p.Path, path))?.Evaluated);

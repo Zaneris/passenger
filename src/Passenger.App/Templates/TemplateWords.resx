@@ -620,6 +620,14 @@
     <value>An empty text file</value>
     <comment>Passenger's own item template's description.</comment>
   </data>
+  <data name="SqlFileTitle" xml:space="preserve">
+    <value>SQL File</value>
+    <comment>The name of one of Passenger's own item templates, a title: in New Item's list and heading, and Add's menu, of a database project (.sqlproj).</comment>
+  </data>
+  <data name="SqlFileDescription" xml:space="preserve">
+    <value>An empty SQL file, built into the project's database</value>
+    <comment>Passenger's own item template's description, of a file a database project (.sqlproj) is built from.</comment>
+  </data>
   <data name="DesktopItemName" xml:space="preserve">
     <value>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</value>
     <comment>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</comment>

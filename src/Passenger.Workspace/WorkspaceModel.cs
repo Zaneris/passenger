@@ -142,10 +142,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// filter's and a project's (<see cref="IsProject"/>).</summary>
     public static IReadOnlyList<string> OpenedExtensions => Opened;
 
-    /// <summary>The extensions of a project of one of .NET's languages.</summary>
-    private static readonly string[] LanguageProjects = [CSharpProject, ".vbproj", ".fsproj"];
+    /// <summary>The extensions of a project that opens as the workspace: one of .NET's languages, or a database's.</summary>
+    private static readonly string[] OpenedProjects = [CSharpProject, ".vbproj", ".fsproj", DatabaseProjects.Extension];
 
-    private static readonly string[] Opened = [.. SolutionExtensions, .. LanguageProjects];
+    private static readonly string[] Opened = [.. SolutionExtensions, .. OpenedProjects];
 
     /// <summary>Whether a file opens as the workspace rather than in an editor: a solution (.sln, .slnx), a solution
     /// filter (.slnf) or a project (<see cref="IsProject"/>).</summary>
@@ -155,8 +155,8 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     public static bool IsSolution(string path) => PathNames.HasExtension(path, SolutionExtensions);
 
     /// <summary>Whether a file is a project that opens as the workspace, by itself or by its folder: one of .NET's
-    /// languages, C#, Visual Basic or F#.</summary>
-    public static bool IsProject(string path) => PathNames.HasExtension(path, LanguageProjects);
+    /// languages, C#, Visual Basic or F#, or a database project.</summary>
+    public static bool IsProject(string path) => PathNames.HasExtension(path, OpenedProjects);
 
     /// <summary>Whether a file is a C# project, for what reads C# alone.</summary>
     public static bool IsCSharpProject(string path) => PathNames.HasExtension(path, [CSharpProject]);

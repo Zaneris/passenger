@@ -104,7 +104,7 @@ public partial class MainWindow
     public async Task AddExistingProjectsAsync(string? into)
     {
         IReadOnlyList<string> picked = await PickFiles(into is null ? WindowWords.AddExistingProjectToSolution : WindowWords.AddExistingProjectToFolder(FolderName(into)),
-            [Pickers.Type(WindowWords.Projects, ["*.csproj", "*.fsproj", "*.vbproj", "*" + SharedProjects.Extension])], true);
+            [Pickers.Type(WindowWords.Projects, ["*.csproj", "*.fsproj", "*.vbproj", "*" + DatabaseProjects.Extension, "*" + SharedProjects.Extension])], true);
         if (picked.Count == 0)
         {
             return;
