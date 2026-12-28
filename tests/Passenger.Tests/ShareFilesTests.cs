@@ -191,8 +191,8 @@ public sealed class ShareFilesTests : IDisposable
 
         window.OpenFile(OtherPath);
         Ui.WaitFor(() => window.Status == Waiting, () => $"the second wait to be said: {window.Status}");
-        Assert.Null(window.Actions.Run(AppActions.Stop));
-        Ui.WaitFor(() => window.Status == givenUp, () => $"Stop to give up the wait: {window.Status}");
+        Assert.Null(window.Actions.Run(AppActions.StopWork));
+        Ui.WaitFor(() => window.Status == givenUp, () => $"Stop Background Work to give up the wait: {window.Status}");
 
         window.OpenFile(MinePath);
         Ui.Settle();
