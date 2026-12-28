@@ -642,6 +642,9 @@ public sealed record ProjectModel(
     /// <summary>The package that has a Windows Forms app run on macOS and Linux (src/Passenger.FormsPackage).</summary>
     public const string FormsPackage = "Passenger.WindowsForms";
 
+    /// <summary>Whether it is a Windows Forms app that takes with it what it runs over on macOS and Linux.</summary>
+    public bool HasFormsPackage => Evaluated?.Dependencies.Any(framework => Desktop(framework.FrameworkReferences) == FormsAlone && TakesFormsAlong(framework)) == true;
+
     private const string FormsAlone = "Windows Forms";
 
     /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows", ".NET Framework

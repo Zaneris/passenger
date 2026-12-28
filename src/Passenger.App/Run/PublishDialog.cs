@@ -577,6 +577,7 @@ public sealed class PublishDialog : IdeWindow
         loaded = null;
         Destination = null;
         nameRow.IsVisible = profile is null;
+        bool startsHere = false;
         // Said where the folder will be, muted: reading is no problem.
         Say(null);
         visualStudioCopy = null;
@@ -627,6 +628,8 @@ public sealed class PublishDialog : IdeWindow
         visualStudioCopy = PublishProfiles.VisualStudioCopy(project.Path, answer.Values);
         clears = older && PublishProfiles.Clears(answer.Values);
         signing = ClickOnceSigning.Of(project.Path, answer.Values);
+        // Off Windows a Windows Forms app is a program its person opens only as published for one system: a new profile begins with this one.
+        startsHere = profile is null && options.Runtime is null && !OperatingSystem.IsWindows() && project.HasFormsPackage;
         filling = true;
         try
         {
@@ -648,7 +651,7 @@ public sealed class PublishDialog : IdeWindow
                 }
             }
             runtimeBox.ItemsSource = (object[])[.. DropDown.Choices([LaunchWords.PortableRuntime]), .. runtimes];
-            ChooseRuntime(options.Runtime);
+            ChooseRuntime(startsHere ? PublishProfiles.CommonRuntimes[0] : options.Runtime);
             SelfContained = options.SelfContained;
             singleFileBox.IsChecked = options.SingleFile;
             readyToRunBox.IsChecked = options.ReadyToRun;
@@ -689,7 +692,7 @@ public sealed class PublishDialog : IdeWindow
             opening = false;
             Say(why);
             Enable();
-            Changed();
+            Changed(evaluate: startsHere);
             ReadsAsItOpens = false;
         }
     }

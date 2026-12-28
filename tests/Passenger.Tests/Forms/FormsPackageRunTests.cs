@@ -1,12 +1,14 @@
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Debugging;
+using Passenger.App.Run;
 using Passenger.Core;
 
 namespace Passenger.Tests.Forms;
 
 /// <summary>A Windows Forms app that has the package runs and is debugged from the window as any other, and Passenger brings nothing to it: before, every start of one was
 /// refused off Windows (WindowsOnlyProjectsTests), as it is still for an app without it.</summary>
+[AboutMacOS]
 [Collection(ProcessAlone.Name)]
 public sealed class FormsPackageRunTests
 {
@@ -78,6 +80,16 @@ public sealed class FormsPackageRunTests
                 Ui.Run(window, AppActions.Resume);
             }
             Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the debugged app to end ({window.Status})", TimeSpan.FromMinutes(1));
+
+            // Published as the dialog opens: for this system, as what a person of it opens.
+            PublishDialog publish = window.ShowPublish(Path.Combine(app, "App.csproj")) ?? throw new InvalidOperationException($"Publish did not open: {window.Status}");
+            Ui.WaitFor(() => !publish.IsReading, "the Publish dialog to read how the app publishes", TimeSpan.FromMinutes(1));
+            Assert.Equal((FormsPackage.Machine, string.Empty), (publish.Runtime, publish.Problem));
+            Ui.WaitFor(() => publish.Destination?.Contains(FormsPackage.Machine, StringComparison.Ordinal) == true, () => $"the folder of a publish for this system, not {publish.Destination}", TimeSpan.FromMinutes(1));
+            string landing = publish.Destination!;
+            Assert.Null(Ui.Await(publish.PublishAsync(), "the publish to start", TimeSpan.FromMinutes(1)));
+            Ui.WaitFor(() => window.LastPublish is { IsCompleted: true }, () => $"the publish to end ({window.Status})", TimeSpan.FromMinutes(4));
+            Assert.True(File.Exists(OperatingSystem.IsMacOS() ? Path.Combine(landing, "App.app", "Contents", "MacOS", "App") : Path.Combine(landing, "install.sh")), window.BottomPanel.Build.Document.Snapshot.ToString());
         }
         finally
         {
