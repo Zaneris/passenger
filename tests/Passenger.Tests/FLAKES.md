@@ -3933,3 +3933,8 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   30 ("Waited 135 s for the server's answer to Show Fixes and Refactorings' question, held"; the flow passed run again by
   itself): there the bulb must be lit first, so that step and the one at a warning wait until its question has been
   answered whole (`CodeAssist.IsAskingOffers`).
+- `DataBreakpointTests`' `A_data_breakpoint_stops_where_its_field_changes_as_its_condition_allows_and_lets_the_program_go_once_removed`,
+  its first step, run 52392314756 (Windows x64, beside three other processes): at the second stop Variables showed 3 while the
+  status bar still said "Sum: running". **A race in the test**: the status bar is told a stop once it is read whole
+  (`DebugController.ShowStop`), its values show as they come, before that, and the step waited for the value, then read the
+  status. It waits for the status now. Three runs of the class alone passed.

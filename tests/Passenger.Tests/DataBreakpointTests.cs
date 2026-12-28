@@ -155,15 +155,15 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
             $"The collection before the write moved nothing, so it did not test that the watch holds through one: {console}");
         Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(Writes, LineMarkKind.ExecutionPoint)), "the execution point at the line that wrote the field");
         Ui.WaitFor(() => Value(window, "value") == "2", "the stop at Set(2), past Set(0)'s write of the same value");
-        Assert.Contains("Data Breakpoint Hit: count on counter", window.Status, StringComparison.Ordinal);
-        Assert.Contains("Previous Value: 0, New Value: 2", window.Status, StringComparison.Ordinal);
+        Says(window, "Data Breakpoint Hit: count on counter");
+        Says(window, "Previous Value: 0, New Value: 2");
 
         Ui.Run(window, AppActions.StepOver);
         Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(Writes + 1, LineMarkKind.ExecutionPoint)), "the step to the line after the write");
 
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => Value(window, "value") == "3", "the stop at the next write that changes count");
-        Assert.Contains("Previous Value: 2, New Value: 3", window.Status, StringComparison.Ordinal);
+        Says(window, "Previous Value: 2, New Value: 3");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         // The object was that session's: the breakpoint goes with it.
@@ -251,7 +251,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.StopReason == "data breakpoint" || window.Debugger.Session?.State == DebugState.Ended, "the stop the condition allows");
         Ui.WaitFor(() => Value(window, "value") == "3", "the stop at Set(3), the write of 2 passed by the condition");
-        Assert.Contains("Previous Value: 2, New Value: 3", window.Status, StringComparison.Ordinal);
+        Says(window, "Previous Value: 2, New Value: 3");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
@@ -321,6 +321,10 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         Ui.Settle();
         return (item, ToolTip.GetTip(item) as string);
     }
+
+    /// <summary>The status bar comes to say a stop, told once it is read whole: its values show before that.</summary>
+    private static void Says(MainWindow window, string stop) =>
+        Ui.WaitFor(() => window.Status?.Contains(stop, StringComparison.Ordinal) == true, () => $"the status bar to say \"{stop}\", which says: {window.Status}");
 
     private static string? Value(MainWindow window, string name) =>
         window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Depth == 0 && r.Name == name)?.Value;
