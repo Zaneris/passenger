@@ -508,6 +508,9 @@ public sealed class RefactoringDialogsTests
         Ui.PlaceAfter(editor, "int Fi");
         Ui.Run(window, AppActions.QuickFix);
         const string pull = "Pull 'Fins' up into 'IPet'";
+        TextPosition place = editor.CaretPosition;
+        IReadOnlyList<string> agents = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).CodeActions("Pets.cs", place.Line + 1, place.Column + 1), "an agent's code_actions on Fins");
+        Assert.True(agents.Any(a => a.StartsWith(pull, StringComparison.Ordinal)), $"An agent's code_actions on Fins leaves out '{pull}', which Show Fixes lists: {string.Join("; ", agents)}");
         Ui.WaitFor(() => window.Assist.Offered.Contains(pull), () => $"'{pull}' among the actions offered: {string.Join("; ", window.Assist.Offered)}; the status bar said: {window.Status}");
         for (int down = window.Assist.Offered.ToList().IndexOf(pull); down > 0; down--)
         {

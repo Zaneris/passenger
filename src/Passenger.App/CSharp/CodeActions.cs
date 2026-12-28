@@ -42,14 +42,16 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         file is null ? [] : [.. EditorFixes?.Invoke(file, offset) ?? [], .. context.Languages.Fixes(file, offset)];
 
     /// <summary>Passenger's own fixes at an offset of a file (<see cref="OwnFixes"/>) once each language's reading of it is
-    /// up to its text: what Show Fixes and Refactorings and an agent's code_actions both list first.</summary>
+    /// up to its text, and a C# member's pulls into the interfaces lacking it: what an agent's code_actions lists of what
+    /// Show Fixes and Refactorings does.</summary>
     internal async Task<IReadOnlyList<EditorFix>> OwnFixesAsync(OpenDocument? file, int offset)
     {
         if (file is null)
         {
             return [];
         }
-        return [.. (await OwnOffersAsync(new OffersAsked(file, Selection.At(offset)))).Select(o => (EditorFix)o.Row.Value)];
+        IReadOnlyList<EditorFix> own = [.. (await OwnOffersAsync(new OffersAsked(file, Selection.At(offset)))).Select(o => (EditorFix)o.Row.Value)];
+        return context.CSharp?.For(file)?.Lsp is { IsCSharp: true } lsp ? [.. own, .. await PullsIntoInterfacesAsync(lsp, file, Selection.At(offset))] : own;
     }
 
     /// <summary>Some of Passenger's own fixes listed as Show Fixes and Refactorings lists them, under a title, the one chosen made.</summary>
