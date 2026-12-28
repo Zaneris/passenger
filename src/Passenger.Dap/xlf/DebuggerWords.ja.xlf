@@ -1838,6 +1838,11 @@
         <target state="translated" state-qualifier="leveraged-mt">メソッドから呼び出されたランタイム自体のコードがその上で実行されている</target>
         <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</note>
       </trans-unit>
+      <trans-unit id="StackGuarded">
+        <source>Windows guards this program's call stacks and would end it if this thread were moved from where it was caught. Step this thread once, then set its next statement</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows がこのプログラムのコールスタックを保護しており、止められた位置からこのスレッドを移動するとプログラムを終了させます。このスレッドを一度ステップ実行してから、次のステートメントを設定してください</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program runs with hardware shadow stacks (Intel CET), and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="WillNotMove">
         <source>the runtime will not move the thread there (0x{code})</source>
         <target state="translated" state-qualifier="leveraged-mt">ランタイムはスレッドをそこに移動しない (0x{code})</target>

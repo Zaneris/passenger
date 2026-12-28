@@ -1838,6 +1838,11 @@
         <target state="translated" state-qualifier="leveraged-mt">运行时自身的代码在该方法之上运行，由该方法调用</target>
         <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</note>
       </trans-unit>
+      <trans-unit id="StackGuarded">
+        <source>Windows guards this program's call stacks and would end it if this thread were moved from where it was caught. Step this thread once, then set its next statement</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows 会保护此程序的调用堆栈，如果将此线程从其被停住的位置移开，就会结束程序。请先在此线程中单步执行一次，再设置其下一条语句</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program runs with hardware shadow stacks (Intel CET), and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="WillNotMove">
         <source>the runtime will not move the thread there (0x{code})</source>
         <target state="translated" state-qualifier="leveraged-mt">运行时不会将线程移动到该处（0x{code}）</target>

@@ -1838,6 +1838,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਰਨਟਾਈਮ ਦਾ ਆਪਣਾ ਕੋਡ ਮੈਥਡ ਦੇ ਉੱਪਰ ਚੱਲ ਰਿਹਾ ਹੈ, ਜਿਸ ਨੂੰ ਇਸ ਨੇ ਕਾਲ ਕੀਤਾ</target>
         <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</note>
       </trans-unit>
+      <trans-unit id="StackGuarded">
+        <source>Windows guards this program's call stacks and would end it if this thread were moved from where it was caught. Step this thread once, then set its next statement</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows ਇਸ ਪ੍ਰੋਗਰਾਮ ਦੇ ਕਾਲ ਸਟੈਕਾਂ ਦੀ ਰਾਖੀ ਕਰਦਾ ਹੈ ਅਤੇ ਜੇ ਇਸ ਥ੍ਰੈੱਡ ਨੂੰ ਉੱਥੋਂ ਹਿਲਾਇਆ ਜਾਵੇ ਜਿੱਥੇ ਇਹ ਰੁਕਿਆ ਸੀ ਤਾਂ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਖ਼ਤਮ ਕਰ ਦੇਵੇਗਾ। ਪਹਿਲਾਂ ਇਸ ਥ੍ਰੈੱਡ ਵਿੱਚ ਇੱਕ ਕਦਮ ਚੱਲੋ, ਫਿਰ ਇਸਦੀ ਅਗਲੀ ਸਟੇਟਮੈਂਟ ਸੈੱਟ ਕਰੋ</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program runs with hardware shadow stacks (Intel CET), and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="WillNotMove">
         <source>the runtime will not move the thread there (0x{code})</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਨਟਾਈਮ ਥ੍ਰੈੱਡ ਨੂੰ ਉੱਥੇ ਨਹੀਂ ਲੈ ਜਾਵੇਗਾ (0x{code})</target>

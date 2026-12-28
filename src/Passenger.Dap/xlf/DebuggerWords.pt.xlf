@@ -1838,6 +1838,11 @@
         <target state="translated" state-qualifier="leveraged-mt">o código do próprio runtime é executado acima do método, chamado a partir dele</target>
         <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</note>
       </trans-unit>
+      <trans-unit id="StackGuarded">
+        <source>Windows guards this program's call stacks and would end it if this thread were moved from where it was caught. Step this thread once, then set its next statement</source>
+        <target state="translated" state-qualifier="leveraged-mt">o Windows protege as pilhas de chamadas deste programa e o encerraria se este thread fosse movido de onde foi parado. Avance um passo neste thread e depois defina a próxima instrução dele</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program runs with hardware shadow stacks (Intel CET), and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="WillNotMove">
         <source>the runtime will not move the thread there (0x{code})</source>
         <target state="translated" state-qualifier="leveraged-mt">o runtime não move o thread para lá (0x{code})</target>

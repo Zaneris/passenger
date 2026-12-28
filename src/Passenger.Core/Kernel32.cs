@@ -167,6 +167,27 @@ public static partial class Kernel32
         public uint Attributes;
     }
 
+    /// <summary>GetProcessMitigationPolicy's ProcessUserShadowStackPolicy, and in its flags EnableUserShadowStack.</summary>
+    private const int UserShadowStackPolicy = 15;
+    private const uint UserShadowStacksOn = 1;
+
+    /// <summary>ERROR_INVALID_PARAMETER, which a Windows older than a policy answers.</summary>
+    private const int InvalidParameter = 87;
+
+    /// <summary>Whether a process runs with hardware shadow stacks (CET), under which Windows ends it where a thread of it goes on
+    /// from a place its shadow stack doesn't hold; null where the process does not say.</summary>
+    public static bool? HasShadowStacks(int id)
+    {
+        using SafeProcessHandle process = OpenProcess(ProcessQueryInformation, false, (uint)id);
+        return process.IsInvalid ? null
+            : GetProcessMitigationPolicy(process, UserShadowStackPolicy, out uint flags, sizeof(uint)) ? (flags & UserShadowStacksOn) != 0
+            : Marshal.GetLastPInvokeError() == InvalidParameter ? false : null;
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetProcessMitigationPolicy(SafeProcessHandle process, int policy, out uint flags, nuint size);
+
     [LibraryImport("kernel32.dll", EntryPoint = "GetProcessInformation", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static unsafe partial bool GetProcessInformation(SafeProcessHandle process, int kind, ProcessMachine* information, uint size);

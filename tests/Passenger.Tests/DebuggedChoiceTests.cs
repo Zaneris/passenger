@@ -117,8 +117,9 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
         End(window);
     }
 
-    /// <summary>Stopped on the main thread, Set Next Statement moves the thread that spins once it is chosen, and a step the
-    /// worker once that is, which was asleep: the stop is then that thread's, shown and marked as its own.</summary>
+    /// <summary>Stopped on the main thread, Set Next Statement moves the thread that spins once it is chosen, or says why it can't
+    /// where Windows would end the program for it (its shadow stacks on), and moves it once it has stepped, everywhere; a step
+    /// moves the worker once that is chosen, which was asleep: the stop is then that thread's, shown and marked as its own.</summary>
     private void A_step_and_set_next_statement_move_the_thread_chosen(MainWindow window)
     {
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -133,16 +134,62 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
             + "though the recording it goes through is the main thread's");
         Ui.WaitFor(() => editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line >= Line(editor, "long spins = 0;") && m.Line <= Line(editor, "spins++;") + 1),
             () => $"the execution point marked where the chosen thread goes on, not at {string.Join(", ", editor.LineMarks.Select(m => $"{m.Kind} {m.Line + 1}"))}");
-        editor.GoTo(new TextPosition(Line(editor, "long spins = 0;"), 0));
-        Ui.Run(window, AppActions.SetNextStatement);
-        Ui.WaitFor(() => session.StoppedThread == spinner && view.SelectedFrame?.Line == Line(editor, "long spins = 0;") + 1,
-            () => $"the spinning thread moved to its first line, where thread {session.StoppedThread} is at line {view.SelectedFrame?.Line} ({Ui.Said(window)})");
+        bool? guarded = OperatingSystem.IsWindows() ? Kernel32.HasShadowStacks(Ui.Await(session.ProcessStarted, "the program's process id")) : false;
+        string last = "the program stopped";
+        string Told() => $"after {last}, shadow stacks {guarded switch { true => "on", false => "off", null => "untold" }}: {Ui.Said(window)}";
+        void Move()
+        {
+            last = "Set Next Statement on the spinning thread";
+            editor.GoTo(new TextPosition(Line(editor, "long spins = 0;"), 0));
+            Ui.Run(window, AppActions.SetNextStatement);
+        }
+
+        void Moved() => Ui.WaitFor(() => session.StoppedThread == spinner && view.SelectedFrame?.Line == Line(editor, "long spins = 0;") + 1,
+            () => $"the spinning thread moved to its first line, where thread {session.StoppedThread} is at line {view.SelectedFrame?.Line} ({Told()})");
+
+        void Step(string thread)
+        {
+            last = $"a step of the {thread} thread, begun after {last}";
+            int stops = session.Stops;
+            Assert.True(window.Perform(AppActions.StepOver), $"Step Over did not run ({Told()})");
+            Ui.WaitFor(() => session.State == DebugState.Ended || (session.State == DebugState.Paused && session.Stops > stops && window.Debugger.HasRead(session)), () => $"the step's stop ({Told()})");
+            Assert.True(session.State == DebugState.Paused && session.StopReason == StopReasons.Step, $"The {thread} thread's step ended {session.State} for {session.StopReason} ({Told()})");
+        }
+
+        // Caught by another thread's stop, or a pause, at no breakpoint or step of its own.
+        void MoveCaught()
+        {
+            int? stopped = session.StoppedThread;
+            Move();
+            if (guarded == false)
+            {
+                Moved();
+                return;
+            }
+            Words why = DebuggerWords.CannotGoOnThere(DebuggerWords.StackGuarded);
+            Ui.WaitFor(() => window.Status?.Contains(why.Shown, StringComparison.Ordinal) == true, () => $"why the spinning thread is not moved ({Told()})");
+            Assert.True(session.StoppedThread == stopped, $"Set Next Statement refused left thread {session.StoppedThread} stopped, not {stopped} ({Told()})");
+        }
+
+        MoveCaught();
+        Step("spinning");
+        Assert.True(session.StoppedThread == spinner, $"A step with the spinning thread {spinner} chosen stopped thread {session.StoppedThread} ({Told()})");
+        Move();
+        Moved();
 
         int worker = Choose(window, "Worker", "Turns.Work");
-        Assert.True(window.Perform(AppActions.StepOver), $"Step Over did not run: {Ui.Said(window)}");
-        Ui.WaitFor(() => session.State == DebugState.Paused && window.Debugger.HasRead(session) && session.StopReason == StopReasons.Step, () => $"the step's stop ({Ui.Said(window)})");
+        Step("sleeping");
         Assert.True(session.StoppedThread == worker && view.SelectedFrame?.Name.Contains("Work", StringComparison.Ordinal) == true,
             $"A step with the worker {worker} chosen stopped thread {session.StoppedThread} in {view.SelectedFrame?.Name}, where the main thread is {main}");
+
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => session.State == DebugState.Running, () => $"the program to run on ({Told()})");
+        Ui.Run(window, AppActions.Pause);
+        last = "a pause";
+        Ui.WaitFor(() => session.State == DebugState.Paused && window.Debugger.HasRead(session), () => $"the pause ({Told()})");
+        Choose(window, "Spinner", "Turns.Spin");
+        MoveCaught();
+        Step("spinning");
         End(window);
     }
 

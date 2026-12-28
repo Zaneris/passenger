@@ -53,7 +53,8 @@ public partial class ManagedDebugger
 
     /// <summary>Moves a paused thread's next statement to an IL offset of its top frame's method, where a statement of the
     /// code the frame runs begins. Throws, saying why, when the offset is not one, or the runtime finds the move unsafe:
-    /// into a statement part way, out of a finally block, into a catch or finally block.</summary>
+    /// into a statement part way, out of a finally block, into a catch or finally block; or when Windows would end the program for it
+    /// (<see cref="GuardsStacks"/>).</summary>
     public void SetNextStatement(int threadId, int ilOffset)
     {
         if (!_threads.TryGetValue(threadId, out ThreadInfo? info) || TopFrame(info.Thread) is not ICorDebugILFrame frame)
@@ -72,6 +73,10 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.CannotGoOnThere(WhyNotThere(safe, info.Thread)));
         }
+        if (threadId != _stoppedInDispatch && GuardsStacks())
+        {
+            throw new DebuggerException(DebuggerWords.CannotGoOnThere(DebuggerWords.StackGuarded));
+        }
         frame.SetIP(ilOffset);
         ForgetReturnedValues();
         // Every frame and value of the thread was invalidated by the move: the stop is new, shown where the thread now is.
@@ -81,6 +86,21 @@ public partial class ManagedDebugger
         _writtenAt = null;
         _stoppedShort = null;
         ReportStop(threadId, StopReasons.Goto);
+    }
+
+    /// <summary>Whether Windows ends the program where a thread is moved that no breakpoint or step of its own holds. With CET's
+    /// shadow stacks such a thread, caught by a pause or another thread's stop, goes on in the program itself from the place the
+    /// runtime kept for it, and Windows fails the program fast (0xC0000409) for one the shadow stack doesn't hold; the runtime's
+    /// CanSetIP answers for its IL alone. One held at a patch is moved from the debugger, which Windows allows.</summary>
+    private bool GuardsStacks()
+    {
+        if (!OperatingSystem.IsWindows() || _throughRelay || _process is not { } process || process.TryGetID(out uint id) is not Cor.S_OK)
+        {
+            return false;
+        }
+        bool? guarded = Core.Kernel32.HasShadowStacks((int)id);
+        _logger?.Invoke($"The program's shadow stacks: {guarded switch { true => "on", false => "off", null => "not told, taken as on" }}");
+        return guarded != false;
     }
 
     /// <summary>Why the runtime will not move a thread to a place, in a person's words, by its answer to CanSetIP. A frame the

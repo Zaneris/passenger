@@ -1479,6 +1479,10 @@
     <value>the runtime's own code runs above the method, called from it</value>
     <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</comment>
   </data>
+  <data name="StackGuarded" xml:space="preserve">
+    <value>Windows guards this program's call stacks and would end it if this thread were moved from where it was caught. Step this thread once, then set its next statement</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program runs with hardware shadow stacks (Intel CET), and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</comment>
+  </data>
   <data name="WillNotMove" xml:space="preserve">
     <value>the runtime will not move the thread there (0x{code})</value>
     <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime refuses for another reason; {code} its answer as eight hexadecimal digits.</comment>

@@ -11,14 +11,15 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
   `_stepper` set but inactive. Abort an evaluation past its time only where the abort takes, never rudely (#238);
   letting threads run voids every value read before, so an evaluation left running returns first
   (`LetAbandonedReturnAsync`): never Continue there. Before letting a program go, run it off patch and step stops (CET
-  would fault it). One assembly in two load contexts is two modules at one base address: key by `ICorDebugModule`,
-  bindings by `ModuleInfo`. After a Hot Reload update read a method's points, locals and IL at the frame's version. A
-  stop's frames come from `EnumerateFramesForThread` and `TopFrame`, never `thread.ActiveFrame`, which may be hidden
-  code (#1503). With Just My Code the runtime sends no first-chance event (`ThrownIn`); under load breakpoints and an
-  exception's events come late (`RanOnPast`, `CatchFrame`). `Task.NotifyDebuggerOfWaitCompletion`'s breakpoint is no
-  GC-safe point. On Windows the runtime asks the debugger of a Ctrl+C the program didn't take: `ControlCTrap` answers
-  S_FALSE, or the key is swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log. A program asked to end is
-  continued only from a stop that is shown; else its event's own handling lets it go.
+  would fault it); a thread caught by a pause or another's stop is never moved there (`GuardsStacks`). One assembly in
+  two load contexts is two modules at one base address: key by `ICorDebugModule`, bindings by `ModuleInfo`. After a Hot
+  Reload update read a method's points, locals and IL at the frame's version. A stop's frames come from
+  `EnumerateFramesForThread` and `TopFrame`, never `thread.ActiveFrame`, which may be hidden code (#1503). With Just My
+  Code the runtime sends no first-chance event (`ThrownIn`); under load breakpoints and an exception's events come late
+  (`RanOnPast`, `CatchFrame`). `Task.NotifyDebuggerOfWaitCompletion`'s breakpoint is no GC-safe point. On Windows the
+  runtime asks the debugger of a Ctrl+C the program didn't take: `ControlCTrap` answers S_FALSE, or the key is
+  swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log. A program asked to end is continued only from a stop
+  that is shown; else its event's own handling lets it go.
 - **.NET Framework's programs** (#3700), on Windows alone: whatever its runtime does otherwise is a member of
   `DebuggedRuntime`, asked of the runtime the program was reached through, never a module's name or a target framework.
   Its own ICorDebug (`FrameworkDebugging`) starts the program, so in a terminal it is started onto the console
