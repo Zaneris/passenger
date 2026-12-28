@@ -1,0 +1,105 @@
+# Windows Forms apps on macOS and Linux
+
+A Windows Forms app runs on macOS and Linux with one NuGet package, [Passenger.WindowsForms](https://www.nuget.org/packages/Passenger.WindowsForms):
+its forms, its code and its Windows build stay as they are. The .NET SDK builds, runs, tests and publishes it, with or without Passenger.
+
+```xml
+<PropertyGroup>
+  <EnableWindowsTargeting>true</EnableWindowsTargeting>
+</PropertyGroup>
+<ItemGroup>
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.2" />
+</ItemGroup>
+```
+
+Both go in the app's own project; its libraries need only `EnableWindowsTargeting`, which a `Directory.Build.props` can say for all.
+
+## What a publish makes
+
+| `dotnet publish` with | makes |
+| --- | --- |
+| `-r win-x64` | the Windows app, the very files it is without the package |
+| `-r osx-arm64`, `-r osx-x64` | `Your App.app` |
+| `-r linux-x64`, `-r linux-arm64` | a folder with the app, its icon, a desktop entry and `install.sh` |
+| `-p:PublishSingleFile=true` | one file, and beside it what the app itself keeps there |
+
+`--self-contained` makes one for people who have no .NET. Without it, somebody who has none sees nothing happen, as nothing tells them what is missing.
+
+The name people see is the project's `AssemblyTitle`, with its version, company and copyright; the icon is its `ApplicationIcon`. What the systems tell the app
+from others by is made of the company and the assembly's name, or is the project's `ApplicationId`: keep it as it is once people have the app.
+
+On Linux, `./install.sh` puts the app in the person's own menu from wherever its folder lies, and `./install.sh --uninstall` takes it out. No rights are needed, and
+nothing is copied: a folder that moved is told of by running it again.
+
+`-p:PassengerWindowsFormsBundle=false` leaves the files as the SDK lays them, for a package of your own.
+
+## Tests
+
+`dotnet test` runs a test project of the app on every system. Off Windows its forms are made, shown, clicked and drawn as in the app, but on no screen, so a machine
+with no display runs them too (`-p:PassengerWindowsFormsSeen=true` shows them). MSTest, NUnit and xunit find it by themselves, and
+NUnit's tests marked `[Apartment(ApartmentState.STA)]` run too, which NUnit alone would skip there.
+
+## GitHub Actions
+
+Builds, tests and publishes the app for the three systems, each on its own. Put it in `.github/workflows/build.yml`, with your app's folder in place of `App`:
+
+```yaml
+name: Build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, for: win-x64 }
+          - { os: ubuntu-latest, for: linux-x64 }
+          - { os: macos-latest, for: osx-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet test
+      - run: dotnet publish App -c Release -r ${{ matrix.for }} --self-contained -o out
+      # A zip made by upload-artifact forgets which files are programs; a .tar.gz doesn't.
+      - run: tar -czf App-${{ matrix.for }}.tar.gz -C out .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: App-${{ matrix.for }}
+          path: App-${{ matrix.for }}.tar.gz
+```
+
+What it does has run on GitHub's Windows and Ubuntu machines; on GitHub's Macs it hasn't been tried yet, only on a Mac of ours.
+
+An app for Macs is best made on a Mac, as only a Mac seals it: one that isn't sealed is called damaged by the Mac that downloads it. Made on Windows, an app for
+Macs or Linux has also lost which of its files are programs.
+
+## Signing for Macs
+
+As published, the app is sealed by nobody's name. A Mac that downloaded it opens it only once the person agrees to that in System Settings. With a Developer ID of your
+own it opens as any other; `App.app` below is yours, and `entitlements.plist` says what .NET needs:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key><true/>
+  <key>com.apple.security.cs.disable-library-validation</key><true/>
+</dict>
+</plist>
+```
+
+```sh
+sign() { codesign --force --options runtime --timestamp --sign "Developer ID Application: You (TEAM)" "$@"; }
+find App.app -name '*.dylib' | while read -r library; do sign "$library"; done
+find App.app -name createdump | while read -r program; do sign "$program"; done
+sign --entitlements entitlements.plist App.app
+ditto -c -k --keepParent App.app App.zip
+xcrun notarytool submit App.zip --keychain-profile PROFILE --wait
+xcrun stapler staple App.app
+```
