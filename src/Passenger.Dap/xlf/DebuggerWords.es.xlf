@@ -367,6 +367,11 @@
         <target state="translated" state-qualifier="leveraged-mt">No se puede evaluar la expresión porque un subproceso está detenido en un punto donde no es posible la recolección de elementos no utilizados, posiblemente porque el código está optimizado</target>
         <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
       </trans-unit>
+      <trans-unit id="EvaluationStackGuarded">
+        <source>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se puede evaluar la expresión en este subproceso: Windows protege las pilas de llamadas de este programa y lo cerraría si se ejecutara código desde donde el subproceso quedó detenido. Avanza un paso en este subproceso y después evalúa</target>
+        <note>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="EvaluationWhereStopped">
         <source>Cannot evaluate expression where the thread is stopped: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se puede evaluar la expresión donde está detenido el subproceso: {why}</target>

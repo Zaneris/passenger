@@ -367,6 +367,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਮੁਲਾਂਕਣ ਨਹੀਂ ਹੋ ਸਕਦਾ ਕਿਉਂਕਿ ਇੱਕ ਥ੍ਰੈੱਡ ਅਜਿਹੀ ਥਾਂ ਰੁਕਿਆ ਹੈ ਜਿੱਥੇ ਗਾਰਬੇਜ ਕਲੈਕਸ਼ਨ ਸੰਭਵ ਨਹੀਂ, ਸ਼ਾਇਦ ਇਸ ਲਈ ਕਿ ਕੋਡ ਆਪਟੀਮਾਈਜ਼ਡ ਹੈ</target>
         <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
       </trans-unit>
+      <trans-unit id="EvaluationStackGuarded">
+        <source>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਥ੍ਰੈੱਡ 'ਤੇ ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਮੁਲਾਂਕਣ ਨਹੀਂ ਹੋ ਸਕਦਾ: Windows ਇਸ ਪ੍ਰੋਗਰਾਮ ਦੇ ਕਾਲ ਸਟੈਕਾਂ ਦੀ ਰਾਖੀ ਕਰਦਾ ਹੈ ਅਤੇ ਜਿੱਥੇ ਥ੍ਰੈੱਡ ਰੁਕਿਆ ਸੀ ਉੱਥੋਂ ਕੋਡ ਚਲਾਉਣ 'ਤੇ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਖ਼ਤਮ ਕਰ ਦੇਵੇਗਾ। ਪਹਿਲਾਂ ਇਸ ਥ੍ਰੈੱਡ ਵਿੱਚ ਇੱਕ ਕਦਮ ਚੱਲੋ, ਫਿਰ ਮੁਲਾਂਕਣ ਕਰੋ</target>
+        <note>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="EvaluationWhereStopped">
         <source>Cannot evaluate expression where the thread is stopped: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਜਿੱਥੇ ਥ੍ਰੈੱਡ ਰੁਕਿਆ ਹੈ ਉੱਥੇ ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਮੁਲਾਂਕਣ ਨਹੀਂ ਹੋ ਸਕਦਾ: {why}</target>

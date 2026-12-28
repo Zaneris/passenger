@@ -367,6 +367,11 @@
         <target state="translated" state-qualifier="leveraged-mt">एक्सप्रेशन का मूल्यांकन नहीं हो सकता क्योंकि एक थ्रेड ऐसी जगह रुका है जहाँ गार्बेज कलेक्शन संभव नहीं, शायद इसलिए कि कोड ऑप्टिमाइज़्ड है</target>
         <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
       </trans-unit>
+      <trans-unit id="EvaluationStackGuarded">
+        <source>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस थ्रेड पर एक्सप्रेशन का मूल्यांकन नहीं हो सकता: Windows इस प्रोग्राम के कॉल स्टैक की रक्षा करता है और थ्रेड जहाँ रुका था वहाँ से कोड चलाने पर प्रोग्राम को समाप्त कर देगा। पहले इस थ्रेड में एक चरण चलें, फिर मूल्यांकन करें</target>
+        <note>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="EvaluationWhereStopped">
         <source>Cannot evaluate expression where the thread is stopped: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">जहाँ थ्रेड रुका है वहाँ एक्सप्रेशन का मूल्यांकन नहीं हो सकता: {why}</target>

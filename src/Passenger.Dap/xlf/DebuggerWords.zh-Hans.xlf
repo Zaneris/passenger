@@ -367,6 +367,11 @@
         <target state="translated" state-qualifier="leveraged-mt">无法计算表达式，因为某个线程停止在无法进行垃圾回收的位置，可能是因为代码已经过优化</target>
         <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
       </trans-unit>
+      <trans-unit id="EvaluationStackGuarded">
+        <source>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在此线程上计算表达式：Windows 会保护此程序的调用堆栈，如果从线程被停住的位置运行代码，就会结束程序。请先在此线程中单步执行一次，再进行计算</target>
+        <note>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="EvaluationWhereStopped">
         <source>Cannot evaluate expression where the thread is stopped: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法在线程停止的位置计算表达式：{why}</target>

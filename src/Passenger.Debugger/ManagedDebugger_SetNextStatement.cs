@@ -98,10 +98,27 @@ public partial class ManagedDebugger
         {
             return false;
         }
-        bool? guarded = Core.Kernel32.HasShadowStacks((int)id);
-        _logger?.Invoke($"The program's shadow stacks: {guarded switch { true => "on", false => "off", null => "not told, taken as on" }}");
-        return guarded != false;
+        if (_guardsStacks is not var (asked, guards) || asked != id)
+        {
+            bool? guarded = Core.Kernel32.HasShadowStacks((int)id);
+            _logger?.Invoke($"The program's shadow stacks: {guarded switch { true => "on", false => "off", null => "not told, taken as on" }}");
+            _guardsStacks = (id, guards = guarded != false);
+        }
+        return guards;
     }
+
+    /// <summary>What <see cref="GuardsStacks"/> was told of a process, by its id: Windows settles it as the process starts.</summary>
+    private (uint Process, bool Guards)? _guardsStacks;
+
+    /// <summary>The first runtime that refuses an evaluation Windows would end the program for; one before it takes the thread
+    /// there all the same.</summary>
+    private const int RefusesOfItself = 10;
+
+    /// <summary>Why an evaluation may not begin on a thread at the stop shown: to run one the runtime moves the thread, for which
+    /// Windows ends the program (<see cref="GuardsStacks"/>) where no event of the thread's own holds it. Null where one may.</summary>
+    private Core.Words? WhyNoneRuns(ICorDebugThread thread) =>
+        ExpressionEvaluator.Cil.CilValue.RuntimeVersion < RefusesOfItself && _stopShown && thread.Id != _stoppedByEvent && GuardsStacks()
+            ? DebuggerWords.EvaluationStackGuarded : null;
 
     /// <summary>Why the runtime will not move a thread to a place, in a person's words, by its answer to CanSetIP. A frame the
     /// runtime's own code runs above (<see cref="TopFrame"/>) is no leaf to it: at an exception, its dispatch.</summary>

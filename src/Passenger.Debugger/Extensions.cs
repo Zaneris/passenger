@@ -244,6 +244,10 @@ public static class Extensions
         {
             throw new ManagedDebugger.EvalException(Dap.DebuggerWords.HeldUnfinishedOnThread(Dap.DebuggerWords.NeedsThreads));
         }
+        if (evalStatus.WhyNoneRuns(thread) is { } ends)
+        {
+            throw new ManagedDebugger.EvalRefusedException(ends);
+        }
 
         evalStatus.Begins(thread.Id);
         try

@@ -367,6 +367,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Impossibile valutare l’espressione perché un thread è arrestato in un punto in cui la garbage collection non è possibile, forse perché il codice è ottimizzato</target>
         <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
       </trans-unit>
+      <trans-unit id="EvaluationStackGuarded">
+        <source>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile valutare l’espressione in questo thread: Windows protegge gli stack di chiamate di questo programma e lo terminerebbe se venisse eseguito codice dal punto in cui il thread è stato fermato. Esegui un passo in questo thread, poi valuta</target>
+        <note>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="EvaluationWhereStopped">
         <source>Cannot evaluate expression where the thread is stopped: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Impossibile valutare l’espressione dove il thread è arrestato: {why}</target>

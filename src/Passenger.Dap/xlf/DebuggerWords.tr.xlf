@@ -367,6 +367,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Bir iş parçacığı çöp toplamanın mümkün olmadığı bir noktada durduğu için ifade değerlendirilemiyor; kod iyileştirilmiş olabilir</target>
         <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
       </trans-unit>
+      <trans-unit id="EvaluationStackGuarded">
+        <source>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</source>
+        <target state="translated" state-qualifier="leveraged-mt">İfade bu iş parçacığında değerlendirilemiyor: Windows bu programın çağrı yığınlarını korur ve iş parçacığının durdurulduğu yerden kod çalıştırılırsa programı sonlandırır. Önce bu iş parçacığında bir adım ilerleyin, sonra değerlendirin</target>
+        <note>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</note>
+      </trans-unit>
       <trans-unit id="EvaluationWhereStopped">
         <source>Cannot evaluate expression where the thread is stopped: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">İfade, iş parçacığının durduğu yerde değerlendirilemiyor: {why}</target>

@@ -832,6 +832,11 @@ public partial class ManagedDebugger
     /// the runtime's optimized or native code): nothing ran. Its HResult is the runtime's.</summary>
     internal sealed class EvalRefusedException : EvalException
     {
+        /// <summary>One the debugger never asked of the runtime, which would not have refused it.</summary>
+        public EvalRefusedException(Words why) : base(why)
+        {
+        }
+
         public EvalRefusedException(System.Runtime.InteropServices.COMException refused) : base(Said(refused)) => HResult = refused.HResult;
 
         private static Words Said(System.Runtime.InteropServices.COMException refused) => refused.HResult switch

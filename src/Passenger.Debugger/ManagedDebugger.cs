@@ -358,6 +358,7 @@ public partial class ManagedDebugger
         {
             AbortWhenDue = (thread, eval, after) => Core.UnawaitedWork.Observe(AbortWhenDueAsync(thread, eval, after)),
             WhyNoAbortTakes = WhyNoAbortTakes,
+            WhyNoneRuns = WhyNoneRuns,
             Running = EvaluationRunning,
             HoldOthers = HoldOthersDuringEvaluation,
             GoesButOn = GoesButOn,
@@ -2369,6 +2370,10 @@ internal sealed class EvalStatus
     /// <summary>Why an abort asked of an evaluation's thread, the program held, would not take as the thread goes on; null
     /// when it would (<see cref="ManagedDebugger.WhyNoAbortTakes"/>).</summary>
     internal required Func<ICorDebugThread, Words?> WhyNoAbortTakes { get; init; }
+
+    /// <summary>Why no evaluation may be asked of the runtime on a thread, as it would end the program; null where one may
+    /// (<see cref="ManagedDebugger.WhyNoneRuns"/>).</summary>
+    internal required Func<ICorDebugThread, Words?> WhyNoneRuns { get; init; }
 
     /// <summary>The method an evaluation on the thread runs, the program held, as the call stack names it; null where none
     /// of its own runs there (<see cref="ManagedDebugger.EvaluationRunning"/>).</summary>

@@ -304,6 +304,10 @@
     <value>Cannot evaluate expression because a thread is stopped at a point where garbage collection is impossible, possibly because the code is optimized</value>
     <comment>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</comment>
   </data>
+  <data name="EvaluationStackGuarded" xml:space="preserve">
+    <value>Cannot evaluate expression on this thread: Windows guards this program's call stacks and would end it if code were run from where the thread was caught. Step this thread once, then evaluate</value>
+    <comment>Why a value was not read: the program runs with hardware shadow stacks (Intel CET) on .NET 9 or earlier, and the thread stands where a pause or another thread's stop caught it, at no breakpoint or step of its own.</comment>
+  </data>
   <data name="EvaluationWhereStopped" xml:space="preserve">
     <value>Cannot evaluate expression where the thread is stopped: {why}</value>
     <comment>Why a value was not read: the runtime refused to run an evaluation; {why} the runtime's reason.</comment>
