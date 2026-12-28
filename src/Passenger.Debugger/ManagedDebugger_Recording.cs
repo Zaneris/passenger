@@ -319,7 +319,10 @@ public partial class ManagedDebugger
     private ModuleInfo? PlannedModuleOf(RecorderRegion region, long entry) => _plannedModules.GetValueOrDefault(region.Read32(entry + RecorderLayout.Function.Module));
 
     /// <summary>Reads what the recorder added since the last read into moments, <see cref="MostMoments"/> of them at most,
-    /// each method's newest within its share (<see cref="RecordedShares"/>): at a stop, where no thread of the program writes.</summary>
+    /// each method's newest within its share (<see cref="RecordedShares"/>), and the events seen meanwhile among them, each where
+    /// it came (<see cref="KeepEvents"/>): at a stop, where no thread of the program writes. An event the program goes on from
+    /// (an exception caught, a breakpoint passed) reads none of it, as a call's values take long to read and most would be let
+    /// go before anyone looks.</summary>
     private void ReadRecorded()
     {
         if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0 || _attachedId > 0 && region.ProcessId != _attachedId)
@@ -329,6 +332,7 @@ public partial class ManagedDebugger
         ulong head = region.Read64(RecorderLayout.Header.Head);
         if (head == _ringRead)
         {
+            KeepEvents(ulong.MaxValue);
             // Every record the program writes from here is newer than the holds ended.
             _holds.Fold();
             return;
@@ -348,9 +352,11 @@ public partial class ManagedDebugger
         bool[]? shared = records.Count > MostMoments ? RecordedShares.Kept([.. records.Select(record => (long)record.Function)], MostMoments) : null;
         _momentsDropped += shared?.Count(kept => !kept) ?? 0;
         uint collections = (uint)region.Read64(RecorderLayout.Header.Collections);
+        int events = _events.Count;
         for (int i = 0; i < records.Count; i++)
         {
             RingRecord record = records[i];
+            KeepEvents(record.Position);
             List<(ulong Position, uint Function)> depths = DepthsOf(record.Thread);
             Context context = ContextOf(record);
             bool kept = shared?[i] ?? true;
@@ -395,7 +401,9 @@ public partial class ManagedDebugger
                     break;
             }
         }
+        KeepEvents(ulong.MaxValue);
         _holds.Fold();
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Recording read: {records.Count} records, {shared?.Count(kept => kept) ?? records.Count} of them made moments, and {events} events"));
     }
 
     private List<(ulong Position, uint Function)> DepthsOf(uint thread)
@@ -801,24 +809,22 @@ public partial class ManagedDebugger
         return other.Top + by;
     }
 
-    /// <summary>The recorded call open on a thread now that <paramref name="frame"/> stands in or below, as its recorder's
-    /// slot holds it, and its moment; whether it is the frame's own call; null for none. The calls open above the frame (those
-    /// an exception caught there passes through, before its unwind closes them) are passed over, each matched to a frame
-    /// above it on the thread's stack.</summary>
-    private ((RecorderSlots.OpenCall Call, KeptMoment? Moment) Open, bool Own)? OpenAt(ICorDebugThread thread, ICorDebugILFrame frame)
+    /// <summary>The newest recorded call open on a thread now that <paramref name="frame"/> stands in or below, as its recorder's
+    /// slot holds it, and whether it is the frame's own call; null for none. The calls open above the frame (those an exception
+    /// caught there passes through, before its unwind closes them) are passed over, each matched to a frame above it on the
+    /// thread's stack.</summary>
+    private (RecorderSlots.OpenCall Call, bool Own)? OpenAt(ICorDebugThread thread, ICorDebugILFrame frame)
     {
         if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
         {
             return null;
         }
-        ReadRecorded();
         IReadOnlyList<RecorderSlots.OpenCall> open = RecorderSlots.Open(region, (uint)thread.Id);
         int standing = open.Count - OpenAbove(region, open, thread, frame);
         bool own = standing > 0 && FunctionOf(region, open[standing - 1].Function) is { } method && method.Module == FindModule(frame.Function.Module)
             && method.Token == frame.Function.Token;
         int newest = own && open[standing - 1].Recorded ? standing - 1 : open.Take(standing - (own ? 1 : 0)).ToList().FindLastIndex(call => call.Recorded);
-        return newest < 0 ? null
-            : ((open[newest], _callMoments.TryGetValue(open[newest].Position, out int moment) ? Find(moment) : null), own && newest == standing - 1);
+        return newest < 0 ? null : (open[newest], own && newest == standing - 1);
     }
 
     /// <summary>How many of a thread's open calls, the newest first, are of frames above <paramref name="frame"/> on its stack:

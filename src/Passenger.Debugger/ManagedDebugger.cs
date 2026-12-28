@@ -2225,6 +2225,7 @@ public partial class ManagedDebugger
         _exceptionStates.Clear();
         _passedOn.Clear();
         _caughtKept.Clear();
+        _events.Clear();
         _exceptionBreakModes.Clear();
         _initializedStaticTypes.Clear();
         _suppressFinalizeFunction = null;

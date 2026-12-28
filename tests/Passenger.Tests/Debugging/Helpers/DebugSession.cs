@@ -825,14 +825,15 @@ public sealed class DebugSession : IAsyncDisposable
 public static class StoppedEventExtensions
 {
     /// <summary>The frames without what says whether each has source yet, what the build's symbols record of a frame's
-    /// document (its checksum, its Source Link), which follows the checkout it was built in, and the short name the Frames
-    /// list begins with, for comparing with frames written out by hand.</summary>
+    /// document (its checksum, its Source Link), which follows the checkout it was built in, the short name the Frames list
+    /// begins with, and the lines its method's code reaches, for comparing with frames written out by hand.</summary>
     public static List<DapStackFrame> WithoutResolution(this IEnumerable<DapStackFrame> frames) =>
         [.. frames.Select(frame => frame with
         {
             IsResolved = null,
             DecompiledSourceInfo = null,
             ShortName = null,
+            MethodLines = null,
             Source = frame.Source is { } source ? source with { Checksums = null, SourceLink = null } : null,
         })];
 

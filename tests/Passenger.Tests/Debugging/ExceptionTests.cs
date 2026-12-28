@@ -35,6 +35,40 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         ("each exception filter and condition stops at the exceptions it names and at no other", (t, build) => t.Each_exception_filter_and_condition_stops_at_the_exceptions_it_names_and_at_no_other(build)),
         ("with just my code off all exceptions stop at one handled within external code", (t, build) => t.With_just_my_code_off_all_exceptions_stop_at_one_handled_within_external_code(build))));
 
+    /// <summary>A program recorded that throws and catches a thousand times, ten thousand calls between (PassengerCases' Throws): none of
+    /// its exceptions has the recording read, however many calls it made, which held it for seconds at each. The stop after them
+    /// reads it once, no more of it made moments than are kept, each exception's among the calls where it came: the last round's
+    /// call, its throw in that call and its catch in Run, after the round's calls.</summary>
+    [Fact]
+    public async Task A_recorded_program_that_throws_often_is_held_for_no_reading_of_its_calls_until_it_stops()
+    {
+        const string Read = "Recording read: ";
+        int written = Debuggees.Line("PassengerCases", "Throws.cs", "Console.WriteLine($\"threw {sum}\");");
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program("PassengerCases"), stopAtEntry: false, justMyCode: true, arguments: ["throws"]).WaitForInitializedEvent();
+        await host.RequestAsync(DapCommands.Record, new RecordArguments(true, 0));
+        await host.BreakpointsAsync(written, Debuggees.Source("PassengerCases", "Throws.cs")).ConfigurationDoneAsync();
+        StoppedEvent stop = await host.WaitForStoppedEvent();
+        TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
+
+        // Each reading's records, those of them made moments and the events among them.
+        int[][] reads = [.. host.EngineLog().Split('\n').Where(line => line.Contains(Read, StringComparison.Ordinal))
+            .Select(line => System.Text.RegularExpressions.Regex.Matches(line[line.IndexOf(Read, StringComparison.Ordinal)..], "[0-9]+").Select(number => int.Parse(number.Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray())];
+        int kept = timeline.Moments.Count;
+        Assert.True(reads.Sum(read => read[1]) <= 10_000 && reads.Sum(read => read[2]) == 2_000 && reads.Count(read => read[0] > 0) <= 2,
+            $"The recording was read {reads.Length} times, {string.Join("; ", reads.Take(20).Select(read => $"{read[0]} records, {read[1]} made moments, {read[2]} events"))}, where a thousand throws and catches wait for the stop's one");
+        DapMoment[] last = [.. timeline.Moments.TakeLast(3)];
+        Assert.True(kept <= 10_000 && last.Select(moment => moment.Kind).SequenceEqual([DapMomentKinds.Call, DapMomentKinds.Thrown, DapMomentKinds.Caught])
+            && last[0].Said.Format == "Fail(999)" && (last[1].Depth, last[2].Depth) == (last[0].Depth + 1, last[0].Depth),
+            $"The last of {kept} moments are {string.Join(", ", last.Select(moment => $"{moment.Kind} {moment.Said.Format} at depth {moment.Depth}"))}, where Fail was called with 999, threw and was caught");
+        // Numbered in turn, those let go between left out, from the first call kept: the ring let go of every call before it.
+        DapMoment[] told = [.. timeline.Moments.SkipWhile(moment => moment.Kind != DapMomentKinds.Call)];
+        (DapMoment Before, DapMoment At)[] pairs = [.. told.Zip(told.Skip(1))];
+        Assert.True(pairs.Length > 0 && pairs.All(pair => pair.Before.Index < pair.At.Index)
+            && pairs.All(pair => pair.At.Kind != DapMomentKinds.Thrown || pair.Before.Index < pair.At.Index - 1 || pair.Before.Said.Format.StartsWith("Fail(", StringComparison.Ordinal)),
+            "a throw stands elsewhere in the recording than right after the call that threw");
+    }
+
     /// <summary>On the .NET the program targets and on the newest, whose runtime leaves its exception dispatch among the
     /// stop's frames: the stop is in the frame that threw, with its locals.</summary>
     private async Task At_an_exceptions_stop_the_exception_is_listed_with_the_locals_and_evaluates_and_the_next_statement_is_refused_saying_why(bool newestRuntime, DebuggeeBuild build = DebuggeeBuild.Dotnet)

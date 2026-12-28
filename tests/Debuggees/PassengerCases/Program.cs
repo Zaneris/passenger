@@ -16,6 +16,11 @@ if (args is ["appcontext"])
 	}
 	return;
 }
+if (args is ["throws"])
+{
+	Throws.Run();
+	return;
+}
 if (args is ["refreturns"])
 {
 	RefReturns.Run();
