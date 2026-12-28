@@ -1648,7 +1648,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         + "?.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic) ?? [])"
         + ".Where(field => typeof(Delegate).IsAssignableFrom(field.FieldType))";
 
-    /// <summary>Waits as <see cref="Ui.WaitFor"/> does for what the window says of a program under dotnet watch; one that
+    /// <summary>Waits as <see cref="Ui.WaitFor"/> does for what the window says of a program it runs; one that
     /// never comes says what the status bar and the Run window said by the end of the wait, not as it began.</summary>
     private static void WaitWatched(MainWindow window, Func<bool> condition, string what, TimeSpan? limit = null) => WaitWatched(window, condition, () => what, limit);
 
@@ -1680,7 +1680,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         try
         {
             window.Perform(AppActions.RunProgram);
-            Ui.WaitFor(() => Output(window).Contains("Name? ", StringComparison.Ordinal), "the program to ask", TimeSpan.FromMinutes(2));
+            WaitWatched(window, () => Output(window).Contains("Name? ", StringComparison.Ordinal), "the program to ask", TimeSpan.FromMinutes(2));
             Ui.Click(run.Editor, settle: false);
             window.KeyTextInput("Adx");
             Ui.Press(window, "BACK_SPACE");
