@@ -187,11 +187,12 @@ public partial class MainWindow
     }
 
     /// <summary>The actions whose keys a program a run configuration runs in the terminal leaves the IDE: Run, Debug,
-    /// Rerun, Stop and the debugger's, so a person runs it again, steps and stops with them.</summary>
+    /// Rerun, Stop and the debugger's, back and forward through its recording among them, so a person runs it again, steps and stops with them.</summary>
     private static readonly HashSet<string> ProgramLeaves =
     [
         AppActions.RunProgram, AppActions.Debug, AppActions.Rerun, AppActions.Stop,
         AppActions.Resume, AppActions.Pause, AppActions.StepOver, AppActions.StepInto, AppActions.StepOut,
+        AppActions.SmartStepInto, AppActions.ForceStepOver, AppActions.ForceStepInto, AppActions.StepBack, AppActions.StepForward, AppActions.ShowExecutionPoint,
     ];
 
     /// <summary>Whether a key goes to the focused terminal alone rather than the IDE: everything but Cmd's keys on the Mac

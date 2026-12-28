@@ -6002,6 +6002,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             Arguments = "held-start",
             Environment = new Dictionary<string, string>(hold.Environment),
         }], "Sum held");
+            // The debugger's keys stay the IDE's in the program's tab: Step Back says why it can't, and the program reads nothing.
+            window.ApplySettings(window.Settings.WithOwnShortcuts(new() { [AppActions.StepBack] = ["alt OPEN_BRACKET"] }));
+            Ui.Settle();
+            Ui.Press(window, "alt OPEN_BRACKET");
+            Ui.WaitFor(() => Ui.Said(window)?.Contains(Refusals.NotPaused.Shown, StringComparison.Ordinal) == true,
+                () => $"Step Back's keys to reach the IDE, which says {Ui.Said(window)}; the program's tab shows:\n{TerminalText(program)}");
+            window.ApplySettings(window.Settings.WithOwnShortcuts([]));
+            Ui.Settle();
         Task<int> held = hold.Held(TimeSpan.FromMinutes(3));
         OwnProcess program = default;
         OwnProcess adapter = default;
