@@ -583,7 +583,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             }));
     }
 
-    /// <summary>An attach cut off leaves the next one its program (#3736). One to a program whose runtime never answers (stopped by
+    /// <summary>An attach cut off leaves the next one its program (#3736), which may come before the word of the cut. One to a program whose runtime never answers (stopped by
     /// the system, which Windows has no signal for) says in its time that the debugger is still taking hold; Stop gives it
     /// up, an attach once it goes on taking hold of it; and one cut off as it waits so is given up with its call, the next one's not refused.</summary>
     private async Task An_agents_attach_answers_in_its_time_whatever_became_of_the_one_before_it(McpClient client)
@@ -610,8 +610,19 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             await Call(client, McpTools.Stop);
             Assert.Equal("not debugging", await State());
 
-            await CutOff(heldToo, async () => await State() == "starting");
-            Assert.Equal("running", await StateOf(running));
+            // The next attach comes before the word that this one was given up, as a client's two messages may: it waits for that end.
+            Task<string?>? next = null;
+            await CutOff(heldToo, async () =>
+            {
+                if (await State() != "starting")
+                {
+                    return false;
+                }
+                next = StateOf(running);
+                await Waiting.ForAsync(TimeSpan.FromSeconds(1), "the next attach to reach Passenger before the word of the cut", Cancel);
+                return true;
+            });
+            Assert.Equal("running", await next!);
             await Call(client, McpTools.Stop, new() { ["detach"] = true });
             await SignalAsync("-CONT", held);
             Assert.Equal("running", await StateOf(held));
@@ -638,8 +649,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
 
         async Task<string?> State() => (await Call(client, McpTools.DebugState)).GetProperty("state").GetString();
 
-        async Task<string?> StateOf(Process program) =>
-            (await Call(client, McpTools.DebugAttach, new() { ["processId"] = program.Id, ["waitSeconds"] = 1 })).GetProperty("state").GetString();
+        // An attach answers in its time, on a loaded machine before the debugger has taken hold, which debug_state then says it has.
+        async Task<string?> StateOf(Process program)
+        {
+            string? state = (await Call(client, McpTools.DebugAttach, new() { ["processId"] = program.Id, ["waitSeconds"] = 1 })).GetProperty("state").GetString();
+            await Waiting.UntilAsync(async () => state != "starting" || (state = await State()) != "starting", TimeSpan.FromMinutes(1), Cancel);
+            return state;
+        }
 
         // Each is waited for longer than the test waits for its answer, so only the cut ends it.
         async Task CutOff(Process program, Func<Task<bool>> once)

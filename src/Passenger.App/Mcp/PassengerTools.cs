@@ -3546,11 +3546,27 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             [] => throw new InvalidOperationException($"No .NET program {(processId is int pid ? string.Create(CultureInfo.InvariantCulture, $"with process id {pid}") : $"named {program}")} is running for the debugger to attach to; debug_state of processes lists those there are"),
             _ => throw new InvalidOperationException($"{Numbers.Said(named.Count)} running programs are named {program}: name one by its processId ({string.Join(", ", named.Select(p => p.Id))})"),
         };
-        Task<Words?> attaching = window.AttachAsync(chosen);
-        // Refused at once, it is another's that is under way, which this call's end leaves alone.
-        if (await StillAttaching(attaching, attaching.IsCompleted ? null : AppActions.AttachToProcess, chosen.Program, until, cancel) is { } still)
+        // An attach whose call was given up may be told so only after this call came: it ends, or answers, before this one begins.
+        while (attachAsked is { IsCompleted: false } before && !until.Passed)
         {
-            return still;
+            await Task.WhenAny(before, Task.Delay(until.Left, cancel));
+            cancel.ThrowIfCancellationRequested();
+        }
+        TaskCompletionSource taking = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<Words?> attaching;
+        try
+        {
+            attachAsked = taking.Task;
+            attaching = window.AttachAsync(chosen);
+            // Refused at once, it is another's that is under way, which this call's end leaves alone.
+            if (await StillAttaching(attaching, attaching.IsCompleted ? null : AppActions.AttachToProcess, chosen.Program, until, cancel) is { } still)
+            {
+                return still;
+            }
+        }
+        finally
+        {
+            taking.SetResult();
         }
         if (await attaching is { } problem)
         {
@@ -3558,6 +3574,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         return await AfterResume(Min(until.Left, TimeSpan.FromSeconds(waitSeconds)), cancel);
     });
+
+    /// <summary>The attach the last debug_attach asked for, until its call has its answer or is given up.</summary>
+    private Task? attachAsked;
 
     /// <summary>How long the debugger is given to take hold of a program before debug_attach answers without, where its
     /// waitSeconds are fewer: an attach takes a second or two, and a loaded machine several.</summary>
@@ -3572,13 +3591,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// call ends the attach it began, as Stop on <paramref name="action"/>'s work does.</summary>
     private async Task<DebugSnapshot?> StillAttaching(Task attaching, string? action, string program, Deadline until, CancellationToken cancel)
     {
-        using CancellationTokenRegistration givenUp = cancel.Register(() => UiThread.Post(() =>
-        {
-            if (action is not null && !attaching.IsCompleted)
-            {
-                window.Actions.Work.Of(action)?.Cancel();
-            }
-        }));
         try
         {
             await attaching.WaitAsync(until.Left, cancel);
@@ -3586,6 +3598,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         catch (OperationCanceledException) when (!attaching.IsCompleted)
         {
+            if (action is not null)
+            {
+                window.Actions.Work.Of(action)?.Cancel();
+            }
             IdeErrors.Observe(attaching);
             throw;
         }
