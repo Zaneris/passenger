@@ -3286,6 +3286,16 @@ What you changed since in {edited} is put back to how it was before the {operati
         <target state="translated" state-qualifier="leveraged-mt">在以下位置删除标记 {tag}</target>
         <note>The title of the list of remotes to delete a tag on, where there are several.</note>
       </trans-unit>
+      <trans-unit id="DeleteTagTitle">
+        <source>Delete Tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除标记</target>
+        <note>The title of the question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagAsked">
+        <source>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">要在此处删除标记 {tag} 吗？此处没有任何方式可以恢复它，附注标记的消息也无法恢复。拥有该标记的远程仓库会保留它。</target>
+        <note>The question before a tag is deleted in this repository.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">在远程删除标记</target>

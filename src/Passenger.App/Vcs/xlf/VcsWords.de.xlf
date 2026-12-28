@@ -3286,6 +3286,16 @@ Was du seitdem in {edited} geändert hast, wird auf den Stand {operation, select
         <target state="translated" state-qualifier="leveraged-mt">Tag {tag} löschen auf</target>
         <note>The title of the list of remotes to delete a tag on, where there are several.</note>
       </trans-unit>
+      <trans-unit id="DeleteTagTitle">
+        <source>Delete Tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tag löschen</target>
+        <note>The title of the question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagAsked">
+        <source>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tag {tag} hier löschen? Nichts hier bringt es zurück, auch nicht die Nachricht eines Tags mit Anmerkung. Ein Remote, das es hat, behält es.</target>
+        <note>The question before a tag is deleted in this repository.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">Tag auf Remote löschen</target>

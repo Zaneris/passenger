@@ -87,7 +87,7 @@ public partial class MainWindow
     }
 
     /// <summary>Delete: a local branch at once when its commits are all in HEAD's history, else once the person agrees
-    /// to lose them; a remote's branch, on the remote, once they agree; a tag at once.</summary>
+    /// to lose them; a remote's branch, on the remote, or a tag, once they agree.</summary>
     public async Task<VcsOutcome?> DeleteBranchAsync(BranchInfo branch)
     {
         bool force = false;
@@ -100,6 +100,10 @@ public partial class MainWindow
             force = true;
         }
         else if (branch.Kind == RefKind.Remote && !await ConfirmAsync(VcsWords.DeleteRemoteBranchTitle, VcsWords.DeleteRemoteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
+        {
+            return null;
+        }
+        else if (branch.Kind == RefKind.Tag && !await ConfirmAsync(VcsWords.DeleteTagTitle, VcsWords.DeleteTagAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
         {
             return null;
         }

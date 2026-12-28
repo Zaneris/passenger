@@ -3286,6 +3286,16 @@ What you changed since in {edited} is put back to how it was before the {operati
         <target state="translated" state-qualifier="leveraged-mt">टैग {tag} यहाँ हटाएँ</target>
         <note>The title of the list of remotes to delete a tag on, where there are several.</note>
       </trans-unit>
+      <trans-unit id="DeleteTagTitle">
+        <source>Delete Tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">टैग हटाएँ</target>
+        <note>The title of the question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagAsked">
+        <source>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">टैग {tag} को यहाँ से हटाएँ? यहाँ कुछ भी इसे वापस नहीं लाता, न ही किसी एनोटेटेड टैग का संदेश। जिस रिमोट में यह है, उसमें यह बना रहता है।</target>
+        <note>The question before a tag is deleted in this repository.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">रिमोट पर टैग हटाएँ</target>

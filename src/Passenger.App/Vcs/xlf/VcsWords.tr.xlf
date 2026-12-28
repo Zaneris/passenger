@@ -3286,6 +3286,16 @@ O zamandan beri {edited} içinde değiştirdikleriniz {operation, select, Merge 
         <target state="translated" state-qualifier="leveraged-mt">{tag} Etiketini Şurada Sil</target>
         <note>The title of the list of remotes to delete a tag on, where there are several.</note>
       </trans-unit>
+      <trans-unit id="DeleteTagTitle">
+        <source>Delete Tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">Etiketi Sil</target>
+        <note>The title of the question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagAsked">
+        <source>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tag} etiketi burada silinsin mi? Burada onu geri getiren bir şey yok, açıklamalı bir etiketin iletisini de. Etikete sahip bir uzak depo onu korur.</target>
+        <note>The question before a tag is deleted in this repository.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">Uzak Depoda Etiketi Sil</target>

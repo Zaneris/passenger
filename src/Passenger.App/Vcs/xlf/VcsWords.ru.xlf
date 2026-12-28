@@ -3286,6 +3286,16 @@ What you changed since in {edited} is put back to how it was before the {operati
         <target state="translated" state-qualifier="leveraged-mt">Где удалить тег {tag}?</target>
         <note>The title of the list of remotes to delete a tag on, where there are several.</note>
       </trans-unit>
+      <trans-unit id="DeleteTagTitle">
+        <source>Delete Tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить тег</target>
+        <note>The title of the question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagAsked">
+        <source>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить тег {tag} здесь? Восстановить его здесь будет нельзя, как и сообщение аннотированного тега. В удалённом репозитории, где он есть, тег останется.</target>
+        <note>The question before a tag is deleted in this repository.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">Удалить тег в удалённом репозитории</target>

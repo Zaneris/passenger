@@ -3286,6 +3286,16 @@ Ce que vous avez modifié depuis dans {edited} est remis dans l’état d’{ope
         <target state="translated" state-qualifier="leveraged-mt">Supprimer l’étiquette {tag} sur</target>
         <note>The title of the list of remotes to delete a tag on, where there are several.</note>
       </trans-unit>
+      <trans-unit id="DeleteTagTitle">
+        <source>Delete Tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer l’étiquette</target>
+        <note>The title of the question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagAsked">
+        <source>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer l’étiquette {tag} ici ? Rien ici ne la ramène, ni le message d’une étiquette annotée. Un dépôt distant qui l’a la garde.</target>
+        <note>The question before a tag is deleted in this repository.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">Supprimer l’étiquette sur le dépôt distant</target>

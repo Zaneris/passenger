@@ -3286,6 +3286,16 @@ Ciò che hai modificato da allora in {edited} torna com’era prima {operation, 
         <target state="translated" state-qualifier="leveraged-mt">Elimina il tag {tag} su</target>
         <note>The title of the list of remotes to delete a tag on, where there are several.</note>
       </trans-unit>
+      <trans-unit id="DeleteTagTitle">
+        <source>Delete Tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elimina tag</target>
+        <note>The title of the question before a tag is deleted in this repository.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagAsked">
+        <source>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eliminare il tag {tag} qui? Niente qui lo riporta indietro, né il messaggio di un tag annotato. Un remoto che lo ha lo conserva.</target>
+        <note>The question before a tag is deleted in this repository.</note>
+      </trans-unit>
       <trans-unit id="DeleteRemoteTagTitle">
         <source>Delete Tag on Remote</source>
         <target state="translated" state-qualifier="leveraged-mt">Elimina tag sul remoto</target>

@@ -2629,6 +2629,14 @@ What you changed since in {edited} is put back to how it was before the {operati
     <value>Delete tag {tag} on</value>
     <comment>The title of the list of remotes to delete a tag on, where there are several.</comment>
   </data>
+  <data name="DeleteTagTitle" xml:space="preserve">
+    <value>Delete Tag</value>
+    <comment>The title of the question before a tag is deleted in this repository.</comment>
+  </data>
+  <data name="DeleteTagAsked" xml:space="preserve">
+    <value>Delete tag {tag} here? Nothing here brings it back, nor the message of an annotated one. A remote that has it keeps it.</value>
+    <comment>The question before a tag is deleted in this repository.</comment>
+  </data>
   <data name="DeleteRemoteTagTitle" xml:space="preserve">
     <value>Delete Tag on Remote</value>
     <comment>The title of the question before a tag is deleted on a remote.</comment>

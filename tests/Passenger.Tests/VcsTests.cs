@@ -3196,6 +3196,18 @@ public sealed partial class VcsTests : IDisposable
             Assert.Equal("Delete Tag on Remote", asked[1]);
             Assert.DoesNotContain("v1.0", TestGit.Run(origin, "tag").Split('\n'));
             Assert.Contains("v1.0", Git("tag").Split('\n'));
+            bool agrees = false;
+            window.Confirm = (title, _, _) =>
+            {
+                asked.Add(title);
+                return Task.FromResult(agrees);
+            };
+            Ui.Click(Ui.Row(branches, panel.Selected!));
+            Ui.Press(window, "DELETE");
+            Ui.Landed(() => asked.Count == 3 && !window.Vcs.IsBusy, "the question before the tag is deleted here");
+            Assert.Equal(Passenger.App.Vcs.VcsWords.DeleteTagTitle.Shown, asked[2]);
+            Assert.True(Git("tag").Split('\n').Contains("v1.0"), "Delete took the tag though the person said no");
+            agrees = true;
             Ui.ChooseFromMenu(branches, "Delete");
             Ui.Landed(() => !Git("tag").Split('\n').Contains("v1.0") && !window.Vcs.IsBusy, "the tag deleted here");
             Assert.StartsWith("Deleted tag v1.0 here: a remote that has it keeps it", window.Status, StringComparison.Ordinal);
