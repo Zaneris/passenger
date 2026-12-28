@@ -1530,7 +1530,7 @@ public partial class MainWindow : IdeWindow
         IReadOnlyList<Debugging.PinnedValue> pins = session.Debug.Breakpoints.Pins.All;
         IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(pins.Select(p => p.Path), ProjectNameOf);
         Vcs.ChoicePopup popup = new(TitleOf(AppActions.GoToPin), Debugging.DebuggingWords.SearchPins,
-            [.. pins.OrderBy(p => p.Path, StringComparer.Ordinal).ThenBy(p => p.Line).Select(p => new Vcs.Choice(Words.Verbatim(p.Expression), Navigation.FilePlace.Of(p.Path, p.Line, apart), p, IsCode: true))],
+            [.. pins.OrderBy(p => p.Path, NameOrder.Instance).ThenBy(p => p.Line).Select(p => new Vcs.Choice(Words.Verbatim(p.Expression), Navigation.FilePlace.Of(p.Path, p.Line, apart), p, IsCode: true))],
             Refusals.NothingPinned);
         popups.Show(popup, chosen =>
         {
