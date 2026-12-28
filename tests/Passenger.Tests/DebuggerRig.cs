@@ -391,6 +391,20 @@ public abstract class DebuggerRig : IAsyncLifetime
         return TestFolders.Write(PathNames.Canonical(fresh ?? (scratchFolder ??= scratch.Take())), relative, text);
     }
 
+    /// <summary>A window on <see cref="Sleeper"/> with its Program.cs open, which never saves what the test types, a
+    /// configuration of its own (named apart from the project's generated one) giving the program the file to write its id
+    /// to; with a C# language server of its own that ends with the window (<paramref name="languageServer"/>), or none.</summary>
+    private protected MainWindow OpenSleeper(string started, bool languageServer)
+    {
+        sleeper.MarkUsed();
+        string project = PathNames.Canonical(sleeper.Folder);
+        MainWindow window = Ui.OpenFolder(sleeper.Folder, autosaves: false, languageServer: languageServer);
+        window.OpenFile(Path.Combine(project, "Program.cs"));
+        Ui.Settle();
+        window.SetConfigurations([new Passenger.App.Run.RunConfiguration { Name = "Sleeper writing its id", Project = Path.Combine(project, "Sleeper.csproj"), Arguments = $"\"{started}\"" }], "Sleeper writing its id");
+        return window;
+    }
+
     /// <summary>A program that writes its id to the file its argument names, says so on its second line, where a breakpoint
     /// stops it, and sleeps for ever: the tests that end such a program share it, built once.</summary>
     public sealed class Sleeper : SharedProject

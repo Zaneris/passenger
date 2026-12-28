@@ -134,7 +134,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   (Windows report shard 1): "allocated 708 KB on its way into Go to File, against 563 KB among 2,000". **The test**,
   nothing of the folder's size: Windows tells twice of a file written in place, and each telling may start a git, some
   156 KB (20 of 45 files on the Windows VM, none of 45 moved in whole). The file is moved in whole (58baa2ee9, #3507).
-- `DebuggerSessionTests`' `A_debug_session_ends_whole_however_it_ends_leaving_nothing_running`, the same run (Linux report
+- `DebuggerSessionEndTests`' `A_debug_session_ends_whole_however_it_ends_leaving_nothing_running`, the same run (Linux report
   shard 6) and 49009087803: "left programs' runtime files in the run's temporary folder". **A race in the IDE**: Linux
   shows no environment of a process for a moment as it execs, so 74 of 1,500 children on the Ubuntu VM were not followed
   from their start, and the debugger killed 848 ms after its own had its files taken by nobody (51812cedb, #3015).
@@ -179,7 +179,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   the click handler's test failed on purpose CI's Mac died with the same stack in every round, before fce794da1 (CI
   51224082748, 51226659760) and after it (CI 51278749232). **Likely**: that the two first runs died of it, which kept no
   crash report, but in each of which the click handler's test had failed shortly before.
-- `DebuggerSessionTests`' `Stop_and_the_windows_close_on_a_program_the_debugger_cannot_end_leave_no_failed_request_once_the_windows_loop_is_gone`,
+- `DebuggerSessionEndTests`' `Stop_and_the_windows_close_on_a_program_the_debugger_cannot_end_leave_no_failed_request_once_the_windows_loop_is_gone`,
   CI 51193032695 at 466e6dce2 (macOS report shard 2): exit code 139 too, no crash report kept. **Open**: no test of its
   process had failed before it, and 23 rounds of the class on CI's Mac lived. fce794da1, found on the way, mends a
   real fault only the tests' process could die of, held by a step of `RetainedRowsTests` (an editor whose window had
@@ -1487,7 +1487,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   **The IDE**: a terminal kills its shell as it closes, and PowerShell, a .NET program, killed takes none of its runtime
   files away. The terminal now takes them as it ends its shell (f89230392, #2103); neither the Mac nor the Linux VM has
   PowerShell, so the case is left to CI.
-- `DebuggerSessionTests`' `A_debugger_killed_while_its_program_is_paused_takes_the_program_with_it`, CI 44989932645 and
+- `DebuggerSessionEndTests`' `A_debugger_killed_while_its_program_is_paused_takes_the_program_with_it`, CI 44989932645 and
   44995132904 (Linux report shard 2, macOS report shard 3): "left programs' runtime files … dotnet-diagnostic-…-socket,
   clr-debug-pipe-…-in, -out". **A race in the IDE**: the files were the debug adapter's, which the test kills a moment
   after the program stops, as a crash would; Lifeline followed a child group's runtime files only as it looked through
