@@ -630,8 +630,8 @@
     <comment>How many garbage collections were of one generation, in the GC tab's summary.</comment>
   </data>
   <data name="EventPipeTraces" xml:space="preserve">
-    <value>EventPipe traces</value>
-    <comment>The kind of file Open Snapshot's panel offers (.nettrace).</comment>
+    <value>Snapshots</value>
+    <comment>The kinds of file Open Snapshot's panel offers (.nettrace, .heldtrace).</comment>
   </data>
   <data name="TakeIntoOutputAsked" xml:space="preserve">
     <value>{why}. Take it anyway?</value>
@@ -936,5 +936,13 @@
   <data name="AwaitedNoTask" xml:space="preserve">
     <value>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</value>
     <comment>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</comment>
+  </data>
+  <data name="HeldToSample" xml:space="preserve">
+    <value>.NET Framework doesn't sample itself, so the program was held {share} of the time to look at its threads: its times are longer by that.{unwalked, plural, =0 {} one { {unwalked, number} stack couldn't be read and is left out.} other { {unwalked, number} stacks couldn't be read and are left out.}}</value>
+    <comment>Under the Profiler window's status over a snapshot of a program on .NET Framework; {share} is a percentage.</comment>
+  </data>
+  <data name="FrameworkTellsNone" xml:space="preserve">
+    <value>.NET Framework doesn't tell Passenger of its garbage collections, allocations and async operations</value>
+    <comment>Why the Profiler window's GC, Allocations and Async tabs are greyed over a snapshot of a program on .NET Framework.</comment>
   </data>
 </root>

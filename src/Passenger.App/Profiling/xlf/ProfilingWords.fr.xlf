@@ -775,9 +775,9 @@
         <note>How many garbage collections were of one generation, in the GC tab's summary.</note>
       </trans-unit>
       <trans-unit id="EventPipeTraces">
-        <source>EventPipe traces</source>
-        <target state="translated" state-qualifier="leveraged-mt">Traces EventPipe</target>
-        <note>The kind of file Open Snapshot's panel offers (.nettrace).</note>
+        <source>Snapshots</source>
+        <target state="translated" state-qualifier="leveraged-mt">Instantanés</target>
+        <note>The kinds of file Open Snapshot's panel offers (.nettrace, .heldtrace).</note>
       </trans-unit>
       <trans-unit id="TakeIntoOutputAsked">
         <source>{why}. Take it anyway?</source>
@@ -1158,6 +1158,16 @@
         <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucune tâche : la source propre d’un ValueTask (d’un socket, d’un pipe, d’un channel) ou un autre objet awaitable</target>
         <note>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</note>
+      </trans-unit>
+      <trans-unit id="HeldToSample">
+        <source>.NET Framework doesn't sample itself, so the program was held {share} of the time to look at its threads: its times are longer by that.{unwalked, plural, =0 {} one { {unwalked, number} stack couldn't be read and is left out.} other { {unwalked, number} stacks couldn't be read and are left out.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework ne s’échantillonne pas lui-même, le programme a donc été suspendu {share} du temps pour regarder ses threads : ses durées sont allongées d’autant.{unwalked, plural, =0 {} one { {unwalked, number} pile n’a pas pu être lue et est laissée de côté.} other { {unwalked, number} piles n’ont pas pu être lues et sont laissées de côté.}}</target>
+        <note>Under the Profiler window's status over a snapshot of a program on .NET Framework; {share} is a percentage.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkTellsNone">
+        <source>.NET Framework doesn't tell Passenger of its garbage collections, allocations and async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework n’informe pas Passenger de ses garbage collections, allocations et opérations asynchrones</target>
+        <note>Why the Profiler window's GC, Allocations and Async tabs are greyed over a snapshot of a program on .NET Framework.</note>
       </trans-unit>
     </body>
   </file>

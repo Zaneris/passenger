@@ -508,4 +508,32 @@
     <value>: {name}</value>
     <comment>A GC root's name on the Memory page's Paths to Roots, after its kind in bold (Static reference): a colon, then what names it.</comment>
   </data>
+  <data name="SamplerNotStarted" xml:space="preserve">
+    <value>{name} can't be profiled: the sampler for .NET Framework did not start: {why}</value>
+    <comment>Why profiling a program on .NET Framework failed: Passenger's own sampler, a program of its own, did not start.</comment>
+  </data>
+  <data name="SamplerNotReady" xml:space="preserve">
+    <value>{name} can't be profiled: the sampler for .NET Framework was not ready in time</value>
+    <comment>Why profiling a program on .NET Framework failed.</comment>
+  </data>
+  <data name="SamplerEnded" xml:space="preserve">
+    <value>{name} can't be profiled: the sampler for .NET Framework ended as it started: {why}</value>
+    <comment>Why profiling a program on .NET Framework failed: what the sampler said, as written, or its exit code.</comment>
+  </data>
+  <data name="SamplerFailed" xml:space="preserve">
+    <value>The sampler for .NET Framework ended before the recording did: {why}</value>
+    <comment>Why a run's snapshot could not be read: what the sampler said, as written, or its exit code.</comment>
+  </data>
+  <data name="NoRecording" xml:space="preserve">
+    <value>{file} is no recording this Passenger reads</value>
+    <comment>Why a snapshot file (.heldtrace) could not be opened.</comment>
+  </data>
+  <data name="HeldCutShort" xml:space="preserve">
+    <value>the recording was not finished</value>
+    <comment>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</comment>
+  </data>
+  <data name="NoHeapOfFramework" xml:space="preserve">
+    <value>Passenger takes no memory snapshot of a program on .NET Framework: its heap is read through what only .NET's runtime has</value>
+    <comment>Why Memory Snapshot is greyed or refused.</comment>
+  </data>
 </root>

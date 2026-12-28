@@ -111,8 +111,10 @@ public sealed class MethodSources : IDisposable
         return found;
     }
 
-    /// <summary>Whether a module is the framework's own, in the folder a .NET installation keeps its shared frameworks in.</summary>
-    internal static bool OfFramework(string module) => module.Replace('\\', '/').Contains("/shared/Microsoft.", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether a module is the framework's own, in the folder a .NET installation keeps its shared frameworks in, or
+    /// where Windows keeps .NET Framework's.</summary>
+    internal static bool OfFramework(string module) => module.Replace('\\', '/') is var path && (path.Contains("/shared/Microsoft.", StringComparison.OrdinalIgnoreCase)
+        || path.Contains("/Windows/Microsoft.NET/", StringComparison.OrdinalIgnoreCase) || path.Contains("/Windows/assembly/", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Where some of a snapshot's methods are written, line by line, those found: as <see cref="FindAsync"/> finds
     /// them, a program's in a container by its first line alone.</summary>

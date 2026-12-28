@@ -1,11 +1,15 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.CSharp;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
 using Passenger.App.Mcp;
+using Passenger.App.Profiling;
 using Passenger.App.Run;
 using Passenger.App.Testing;
 using Passenger.App.Workspace;
@@ -13,6 +17,7 @@ using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
 using Passenger.Languages;
+using Passenger.Profiler;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -35,8 +40,8 @@ public sealed class NetFrameworkTests
         try
         {
             Ui.WaitFor(() => window.SelectConfiguration("Console48"), () => $"the net48 program's configuration, where there are {string.Join(", ", window.Configurations.Select(c => c.Name))}");
-            Words refusal = OperatingSystem.IsWindows() ? Refusals.NetFrameworkDebuggedAlone("Console48", "net48") : Refusals.NetFrameworkDebuggedOnWindows("Console48", "net48");
-            Assert.Equal(refusal.Shown, window.Actions.WhyNot(AppActions.Profile, window.Actions.Context())?.Shown);
+            Words refusal = Refusals.NetFrameworkDebuggedOnWindows("Console48", "net48");
+            Assert.Equal(OperatingSystem.IsWindows() ? null : refusal.Shown, window.Actions.WhyNot(AppActions.Profile, window.Actions.Context())?.Shown);
             Assert.Equal(OperatingSystem.IsWindows() ? Refusals.NetFrameworkReloadsDebugged(name: "Console48", framework: "net48").Shown : refusal.Shown,
                 window.Actions.WhyNot(AppActions.ApplyHotReloadChanges, window.Actions.Context())?.Shown);
             Assert.Equal(OperatingSystem.IsWindows() ? null : refusal.Shown, window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.Shown);
@@ -435,6 +440,103 @@ public sealed class NetFrameworkTests
                 Assert.Equal(Refusals.Unattached(DotnetProcesses.ProcessNumbered("4"), DotnetProcesses.NeedsAdministrator).English, asked.Exception?.GetBaseException().Message);
             });
             Flow.Step("a test of a project built for x86 stops in VSTest's 32-bit host, and passes once resumed", () => TestStops(window, 32));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>On Windows a program on .NET Framework is profiled from its start to its end, of Passenger's processor and of 32 bits:
+    /// its time told by method and by its own lines, how much of it the program was held, and the pages of what .NET Framework
+    /// doesn't tell greyed. Its snapshot is kept and opens again.</summary>
+    [AvaloniaFact]
+    public void On_windows_a_net_framework_program_is_profiled()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs only on Windows");
+        using IDisposable hang = Limits.BeginHang();
+        string folder = PathNames.Canonical(TestFolders.Create("netfx-profile-"));
+        foreach ((string name, string built) in ((string, string)[])[("Busy", "<PlatformTarget>AnyCPU</PlatformTarget><Prefer32Bit>false</Prefer32Bit>"), ("Busy86", "<PlatformTarget>x86</PlatformTarget>")])
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n    <OutputType>Exe</OutputType>\n    {built}\n  </PropertyGroup>\n</Project>\n");
+            TestFolders.Write(folder, $"{name}/Program.cs", """
+                using System;
+                using System.Diagnostics;
+
+                internal static class Program
+                {
+                    private static double sink;
+
+                    private static void Main(string[] args)
+                    {
+                        Stopwatch clock = Stopwatch.StartNew();
+                        while (clock.ElapsedMilliseconds < 4000 || args.Length > 0)
+                        {
+                            Heavy();
+                            Light();
+                        }
+                        Console.WriteLine("done " + sink);
+                    }
+
+                    private static void Heavy()
+                    {
+                        Spin(40000);
+                        sink++;
+                    }
+
+                    private static void Light()
+                    {
+                        Spin(10000);
+                        sink++;
+                    }
+
+                    private static void Spin(int times)
+                    {
+                        for (int i = 0; i < times; i++)
+                        {
+                            sink += Math.Sqrt(i);
+                        }
+                    }
+                }
+
+                """);
+        }
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            foreach (string name in (string[])["Busy", "Busy86"])
+            {
+                Ui.WaitFor(() => window.SelectConfiguration(name), $"{name}'s configuration");
+                Snapshot? before = window.ProfilerView.Snapshot;
+                Ui.Launched(window, window.ProfileAsync(), $"Profile of {name}", TimeSpan.FromMinutes(4));
+                Ui.WaitFor(() => window.ProfilerView.Snapshot is { } shown && shown != before, () => $"{name}'s end to show its snapshot: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+                Snapshot snapshot = window.ProfilerView.Snapshot!;
+                string seen = $"{name}: {snapshot.Samples} samples, held {snapshot.HeldShare:P1}, unwalked {snapshot.Unwalked}, {snapshot.SampleMs:0.0} ms apart\n{string.Join('\n', snapshot.Methods.Select(m => $"{m.Name} {m.Self} {m.Total}"))}";
+                TestContext.Current.TestOutputHelper?.WriteLine(seen);
+                int heavy = Total("Program.Heavy("), light = Total("Program.Light("), main = Total("Program.Main(");
+                Assert.True(main > 20 && heavy > light && light > 0 && heavy + light > main / 2, $"The time is not where the program spent it: {seen}");
+                Assert.True(snapshot is { CutShort: null, HeldShare: > 0 and < 1, RanWhole: true }, $"The run is not whole, or not said to be held: {seen}");
+                Ui.WaitFor(() => window.ProfilerView.OwnLines.Count > 0, () => $"the program's own lines: {seen}");
+                Assert.Equal(ProfilerView.HeldSaid(snapshot)!.Shown, Assert.Single(window.ProfilerView.GetVisualDescendants().OfType<TextBlock>(), t => t is { Name: "ProfilerHeld", IsVisible: true }).Text);
+                Assert.All((ProfilerPage[])[ProfilerPage.Allocations, ProfilerPage.Collections, ProfilerPage.Async], page =>
+                    Assert.False(window.ProfilerView.Pages.GetLogicalDescendants().OfType<ToggleButton>().Single(t => t.Name == $"Profiler{page}").IsEffectivelyEnabled, $"{page} is offered, though .NET Framework tells nothing for it"));
+                Assert.Contains("done", window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
+                Assert.Equal(snapshot.Samples, Snapshot.Read(snapshot.TracePath).Samples);
+                Assert.Contains(window.ProfilerView.Kept, k => PathNames.Same(k.Path, snapshot.TracePath));
+
+                int Total(string method) => snapshot.Methods.FirstOrDefault(m => m.Name.StartsWith(method, StringComparison.Ordinal))?.Total ?? 0;
+            }
+
+            // One that Run started is attached to as it runs, and goes on once its snapshot is read.
+            Ui.WaitFor(() => window.SelectConfiguration("Busy"), "Busy's configuration");
+            Ui.Launched(window, window.RunAsync("on"), "Run of Busy", TimeSpan.FromMinutes(4));
+            Ui.Launched(window, window.AttachProfilerAsync(), "the profiler to attach", TimeSpan.FromMinutes(1));
+            Ui.Hold(TimeSpan.FromSeconds(2), "the run being sampled");
+            Snapshot attached = Ui.Await(window.SnapshotAsync(), "the attached run's snapshot", TimeSpan.FromMinutes(1)).Snapshot!;
+            Assert.True(attached is { CutShort: null, Attached: true, HeldShare: > 0 } && attached.Methods.Any(m => m.Name.StartsWith("Program.Heavy(", StringComparison.Ordinal)), $"{attached.Samples} samples of the attached run");
+            Assert.True(window.IsRunning, "The program did not go on after its snapshot");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "the program to end at Stop");
         }
         finally
         {

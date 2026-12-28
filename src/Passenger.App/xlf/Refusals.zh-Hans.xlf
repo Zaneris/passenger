@@ -813,9 +813,9 @@ Godot 的无界面编辑器
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or look into as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 可以生成、运行、测试和调试它，但不能分析其性能、录制它或在运行时查看其内部：这些需要 .NET</target>
-        <note>Profile, recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests, debugs and profiles, but does not record or look into as it runs: those need .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 可以生成、运行、测试、调试它并分析其性能，但不能录制它或在运行时查看其内部：这些需要 .NET</target>
+        <note>Recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>

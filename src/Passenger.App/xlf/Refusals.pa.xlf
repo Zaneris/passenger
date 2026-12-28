@@ -813,9 +813,9 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or look into as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) ਉੱਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ, ਪਰ ਪ੍ਰੋਫ਼ਾਈਲ ਜਾਂ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ ਅਤੇ ਚੱਲਦੇ ਸਮੇਂ ਉਸਦੇ ਅੰਦਰ ਨਹੀਂ ਵੇਖਦਾ: ਇਨ੍ਹਾਂ ਲਈ .NET ਚਾਹੀਦਾ ਹੈ</target>
-        <note>Profile, recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests, debugs and profiles, but does not record or look into as it runs: those need .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) ਉੱਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਬਿਲਡ, ਰਨ, ਟੈਸਟ, ਡੀਬੱਗ ਅਤੇ ਪ੍ਰੋਫ਼ਾਈਲ ਕਰਦਾ ਹੈ, ਪਰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ ਅਤੇ ਚੱਲਦੇ ਸਮੇਂ ਉਸਦੇ ਅੰਦਰ ਨਹੀਂ ਵੇਖਦਾ: ਇਨ੍ਹਾਂ ਲਈ .NET ਚਾਹੀਦਾ ਹੈ</target>
+        <note>Recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>

@@ -1118,6 +1118,7 @@ public sealed partial class PassengerTools
             Build = snapshot.BuiltAs?.Configuration,
             Optimized = snapshot.BuiltAs?.Optimized,
             CutShort = snapshot.CutShort is null ? null : read.Message.English,
+            Held = Profiling.ProfilerView.HeldSaid(snapshot)?.English,
             Frames = snapshot.UiFrames.Count == 0 && Passenger.Profiler.UiFrames.RanAvalonia(snapshot.HotSpots) && Profiling.FramesView.WhyNone(snapshot) is { } unrecorded
                 ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = unrecorded.English }
                 : UiFramesOf(snapshot.UiFrames, Math.Clamp(top, 1, 200), inspected),
@@ -1583,6 +1584,9 @@ public sealed record ProfileInfo(double DurationMs, int Samples, int Threads, IR
     /// <summary>That the program's trace stops short of the run's end (its program ended before its session did: crashed or
     /// killed), what it holds coming before; null for a whole trace.</summary>
     public string? CutShort { get; init; }
+
+    /// <summary>How a program on .NET Framework was sampled, which its times are the longer by; null for any other.</summary>
+    public string? Held { get; init; }
 
     /// <summary>What the program said it needs a terminal for, and how to give it one; null where it said nothing of one.</summary>
     public string? NeedsTerminal { get; init; }

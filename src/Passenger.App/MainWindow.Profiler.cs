@@ -56,5 +56,5 @@ public partial class MainWindow
 
     /// <summary>The system's panel, for a .nettrace file to open.</summary>
     private Task<string?> PickSnapshotAsync() =>
-        Pickers.FileAsync(this, Passenger.App.Profiling.ProfilingWords.OpenSnapshot, types: [Pickers.Type(Passenger.App.Profiling.ProfilingWords.EventPipeTraces, ["*.nettrace"])]);
+        Pickers.FileAsync(this, Passenger.App.Profiling.ProfilingWords.OpenSnapshot, types: [Pickers.Type(Passenger.App.Profiling.ProfilingWords.EventPipeTraces, [$"*{Passenger.Profiler.Snapshots.TraceExtension}", $"*{Passenger.Profiler.Snapshots.HeldExtension}"])]);
 }

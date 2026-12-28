@@ -388,7 +388,7 @@ public sealed record RunConfiguration
     /// off Windows; null where it does, and for what runs no project's own program.</summary>
     public Words? NotDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework ? Refusals.NetFrameworkUndebugged(Name, framework) : null;
 
-    /// <summary>Why the tools beside Debug (Profile, Run with Hot Reload, recording, an app's inspector) take no start of it
+    /// <summary>Why the tools beside Debug and Profile (Run with Hot Reload, recording, an app's inspector) take no start of it
     /// among these projects: its project's program runs on .NET Framework; null where they do.</summary>
     public Words? OnlyDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework ? Refusals.NetFrameworkUntooled(Name, framework) : null;
 

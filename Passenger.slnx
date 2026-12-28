@@ -36,6 +36,7 @@
     <Project Path="src/Passenger.Roslyn.Extension/Passenger.Roslyn.Extension.csproj" />
     <Project Path="src/Passenger.Terminal/Passenger.Terminal.csproj" />
     <Project Path="src/Passenger.TestFrames/Passenger.TestFrames.csproj" />
+    <Project Path="src/Passenger.Sampler/Passenger.Sampler.csproj" />
     <Project Path="src/Passenger.TestHits/Passenger.TestHits.csproj" />
     <Project Path="src/Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" />
     <Project Path="src/Passenger.UpdateHandlers/Passenger.UpdateHandlers.csproj" />

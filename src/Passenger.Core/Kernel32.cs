@@ -280,6 +280,14 @@ public static partial class Kernel32
     [LibraryImport("ntdll.dll", EntryPoint = "NtQueryInformationProcess")]
     public static unsafe partial int NtQueryInformationProcess(SafeProcessHandle process, int kind, byte* information, uint length, uint* returned);
 
+    /// <summary>Holds every thread of a process, each once more than it was held; 0 where it did.</summary>
+    [LibraryImport("ntdll.dll", EntryPoint = "NtSuspendProcess")]
+    public static partial int SuspendProcess(SafeProcessHandle process);
+
+    /// <summary>Lets every thread of a process go once of the times it is held; 0 where it did.</summary>
+    [LibraryImport("ntdll.dll", EntryPoint = "NtResumeProcess")]
+    public static partial int ResumeProcess(SafeProcessHandle process);
+
     [LibraryImport("kernel32.dll", EntryPoint = "OpenThread", SetLastError = true)]
     public static partial nint OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
 

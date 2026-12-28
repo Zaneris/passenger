@@ -117,6 +117,12 @@ public sealed class ProfilerView : DockPanel
     private readonly Button release;
     private readonly EmptyState placeholder;
 
+    /// <summary>What a snapshot of a program on .NET Framework says of how it was taken (<see cref="HeldSaid"/>).</summary>
+    private readonly WrappingWords heldNote = new()
+    {
+        Name = "ProfilerHeld", [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Wide, Gaps.Small), Classes = { StyleClasses.Muted }, IsVisible = false,
+    };
+
     /// <summary>What the window's middle says of a page with nothing to show, the run as it stands.</summary>
     private Words nothing = ProfilingWords.ProfilePlaceholder;
     private readonly Button stop;
@@ -271,6 +277,7 @@ public sealed class ProfilerView : DockPanel
         Children.Add(top);
         offerLink = offer.Link(null, () => offering?.TakeOffer());
         Children.Add(offer);
+        Children.Add(heldNote);
         timeline = new Timeline();
         timeline.Chosen += (_, stretch) => IdeErrors.Observe(ChooseAsync(stretch));
         tasks.Marked += (_, stretches) => timeline.Marked = Page == ProfilerPage.Async ? stretches : [];
@@ -360,6 +367,7 @@ public sealed class ProfilerView : DockPanel
         timeline.Snapshot = null;
         own = new Dictionary<MethodCode, MethodLines>();
         release.IsVisible = false;
+        heldNote.IsVisible = false;
         calls.Show([]);
         foreach (ProfilerPage page in Enum.GetValues<ProfilerPage>().Where(p => p is not (ProfilerPage.Memory or ProfilerPage.Snapshots or ProfilerPage.Comparison)))
         {
@@ -721,6 +729,14 @@ public sealed class ProfilerView : DockPanel
         _ => Words.Verbatim(name),
     };
 
+    /// <summary>The pages of what .NET's own runtime tells of a run, and .NET Framework's doesn't.</summary>
+    private static readonly ProfilerPage[] Untold = [ProfilerPage.Async, ProfilerPage.Allocations, ProfilerPage.Collections];
+
+    /// <summary>What a snapshot of a program on .NET Framework says of how it was taken: held to be looked at for how much of its
+    /// time, which its times are the longer by, and how many looks found a stack that could not be walked; null for any other.</summary>
+    public static Words? HeldSaid(Snapshot snapshot) => snapshot.HeldShare is { } share
+        ? ProfilingWords.HeldToSample(share: Numbers.Percent(100 * share, 0), unwalked: snapshot.Unwalked) : null;
+
     /// <summary>Shows a snapshot, the whole run's or a stretch of it, in every view but the timeline.</summary>
     private void Fill(Snapshot snapshot)
     {
@@ -735,9 +751,19 @@ public sealed class ProfilerView : DockPanel
                 snapshot.CutShort is null ? "whole" : "cut")
             : ProfilingWords.StretchSummary(named, Numbers.Column(snapshot.StartMs - whole.StartMs, 0), Numbers.Column(snapshot.EndMs - whole.StartMs, 0),
                 Numbers.Column(whole.Duration.TotalMilliseconds, 0), Numbers.Words(snapshot.Samples)));
+        ShownWords.Set(heldNote, TextBlock.TextProperty, HeldSaid(snapshot));
+        heldNote.IsVisible = snapshot.HeldShare is not null;
         foreach (ToggleButton page in pages.Toggles)
         {
             ToolButtons.Grey(page, null);
+        }
+        if (snapshot.HeldShare is not null)
+        {
+            foreach (ProfilerPage page in Untold)
+            {
+                ToolButtons.Grey(pages[page], ProfilingWords.FrameworkTellsNone);
+            }
+            current = Untold.Contains(current) ? ProfilerPage.CallTree : current;
         }
         samplePeriod = snapshot.SampleMs;
         callTree = snapshot.Calls();

@@ -813,9 +813,9 @@ Os bancos de dados que os arquivos dela indicam</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or look into as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} é executado no .NET Framework ({framework}), que o Passenger compila, executa, testa e depura, mas não analisa o desempenho, não grava nem inspeciona durante a execução: para isso é necessário o .NET</target>
-        <note>Profile, recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests, debugs and profiles, but does not record or look into as it runs: those need .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} é executado no .NET Framework ({framework}), que o Passenger compila, executa, testa, depura e cujo desempenho analisa, mas não grava nem inspeciona durante a execução: para isso é necessário o .NET</target>
+        <note>Recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>

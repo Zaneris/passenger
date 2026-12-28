@@ -239,7 +239,7 @@ public sealed record ThreadLine(int Id, string Name, int Samples, IReadOnlyList<
 /// caught at one stack, about once a millisecond (<see cref="SampleMs"/> says how often). Each distinct stack is kept
 /// once and a thread's samples as runs at one stack, so what a run holds grows with where its threads went rather than
 /// with how long they were watched; any interval of it (<see cref="Within"/>) has the same views.</summary>
-public sealed class Snapshot
+public sealed partial class Snapshot
 {
     /// <summary>EventPipe's sampler: every managed thread's stack, each millisecond.</summary>
     public const string SampleProvider = "Microsoft-DotNETCore-SampleProfiler";
@@ -891,13 +891,17 @@ public sealed class Snapshot
         return kept + text.Length - read;
     }
 
-    /// <summary>Reads a .nettrace file EventPipe wrote: the samples' stacks, named from the run's own method load events, each
-    /// named and kept once, a thread's samples in a row at one stack one run; the allocation ticks, the collections, an Avalonia
-    /// app's frames, and the async operations, held to <paramref name="asyncRoom"/> bytes (a test's own), else to what
-    /// <see cref="HeapGraph.Room"/> gives once the trace's index is open. A trace cut short holds what was written before its
-    /// break (<see cref="CutShort"/>); one TraceEvent cannot read at all throws what <see cref="TraceFailures.Of"/> names.</summary>
+    /// <summary>Reads a snapshot's file: the recording of a program on .NET Framework (<see cref="Snapshots.IsHeld"/>), else a
+    /// .nettrace file EventPipe wrote, its stacks named from the run's own method load events, its async operations held to
+    /// <paramref name="asyncRoom"/> bytes (a test's own), else to what <see cref="HeapGraph.Room"/> gives once the trace's index is
+    /// open. One cut short holds what was written before its break (<see cref="CutShort"/>); one TraceEvent cannot read at all
+    /// throws what <see cref="TraceFailures.Of"/> names.</summary>
     public static Snapshot Read(string nettrace, long? asyncRoom = null)
     {
+        if (Snapshots.IsHeld(nettrace))
+        {
+            return ReadHeld(nettrace);
+        }
         if (new FileInfo(nettrace).Length == 0)
         {
             return OfFrames(nettrace);
@@ -988,16 +992,7 @@ public sealed class Snapshot
                         threads[threadId] = info;
                     }
                 }
-                int stack = Stack(data);
-                double at = data.TimeStampRelativeMSec;
-                if (taken.Count > 0 && taken[^1] is { } run && run.Stack == stack && at >= run.FromMs && at - run.ToMs <= LongestGap)
-                {
-                    taken[^1] = new SampleRun(run.FromMs, Math.Max(run.ToMs, at), stack, run.Count + 1);
-                }
-                else
-                {
-                    taken.Add(new SampleRun(at, at, stack, 1));
-                }
+                AddSample(taken, data.TimeStampRelativeMSec, Stack(data));
             }
             IReadOnlyList<UiFrame> drawn = uiFrames.Frames();
             DateTime began = log.SessionStartTime.ToUniversalTime();
@@ -1058,6 +1053,19 @@ public sealed class Snapshot
             catch (IOException)
             {
             }
+        }
+    }
+
+    /// <summary>A sample added to its thread's runs: the last one longer where it caught the same stack soon after.</summary>
+    private static void AddSample(List<SampleRun> taken, double at, int stack)
+    {
+        if (taken.Count > 0 && taken[^1] is { } run && run.Stack == stack && at >= run.FromMs && at - run.ToMs <= LongestGap)
+        {
+            taken[^1] = new SampleRun(run.FromMs, Math.Max(run.ToMs, at), stack, run.Count + 1);
+        }
+        else
+        {
+            taken.Add(new SampleRun(at, at, stack, 1));
         }
     }
 

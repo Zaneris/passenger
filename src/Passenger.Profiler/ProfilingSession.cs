@@ -49,7 +49,7 @@ public delegate Task ProgramPump(TextReader reader, bool error, Action<string>? 
 /// container's, <see cref="Place"/>) is recorded there by Passenger's tools, the same session streamed out over their
 /// standard output into the same file, and its memory snapshots are taken there too
 /// (<see cref="ContainerHeap"/>).</summary>
-public sealed class ProfilingSession : IAsyncDisposable
+public sealed partial class ProfilingSession : IAsyncDisposable
 {
     /// <summary>The runtime's events dotnet-trace's cpu-sampling profile asks for: what names the frames (loader, JIT,
     /// rundown) and the GC.</summary>
@@ -519,18 +519,18 @@ public sealed class ProfilingSession : IAsyncDisposable
     }
 
     /// <summary>What <paramref name="make"/> makes of a new trace in <paramref name="folder"/>, named for the run's
-    /// <paramref name="name"/> and when it began, never one written before; a folder that takes none is a
+    /// <paramref name="name"/> and when it began, with the <paramref name="ending"/> of its kind, never one written before; a folder that takes none is a
     /// <see cref="ProfilingException"/> saying so.</summary>
-    private static T TraceIn<T>(string folder, string name, Func<string, T> make)
+    private static T TraceIn<T>(string folder, string name, Func<string, T> make, string ending = Snapshots.TraceExtension)
     {
         try
         {
             Directory.CreateDirectory(folder);
             string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
-            string trace = Path.Combine(folder, $"{name}-{stamp}.nettrace");
+            string trace = Path.Combine(folder, $"{name}-{stamp}{ending}");
             for (int again = 2; File.Exists(trace); again++)
             {
-                trace = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}-{stamp}-{again}.nettrace"));
+                trace = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}-{stamp}-{again}{ending}"));
             }
             return make(trace);
         }
@@ -596,7 +596,11 @@ public sealed class ProfilingSession : IAsyncDisposable
         endedItself = !DotnetProcesses.Runs(process);
         if (Interlocked.Exchange(ref stopped, 1) == 0 && !endedItself && Samples)
         {
-            if (session is null)
+            if (sampler is not null)
+            {
+                sampler.Stop();
+            }
+            else if (session is null)
             {
                 // The tools there stop their session as their input ends, its rundown flushed, and end.
                 ChildProcesses.CloseInput(process);
@@ -632,7 +636,7 @@ public sealed class ProfilingSession : IAsyncDisposable
         Snapshot snapshot = Snapshot.Read(TracePath);
         snapshot.Place = Place;
         // A run of no .NET code (a game of GDScript alone) records no task events whatever Settings says.
-        snapshot.AsyncRecorded = Samples ? RecordsAsync : null;
+        snapshot.AsyncRecorded = Samples && sampler is null ? RecordsAsync : null;
         snapshot.Configured = Configured;
         snapshot.BuiltAs = own.Build;
         snapshot.Attached = Attached;
@@ -653,9 +657,9 @@ public sealed class ProfilingSession : IAsyncDisposable
     /// <summary>Where a memory snapshot's dump lies while it is read, the user's own folder of them.</summary>
     public static string DumpFolder => DumpTool.Folder;
 
-    /// <summary>Why no memory snapshot of the program can be taken whatever is tried: a run of scripts alone has no .NET heap;
-    /// null where one may be. One whose memory no other program may read is read from its runtime's own heap dump.</summary>
-    public string? WhyNoHeap => !Samples ? NoHeapOfScripts : null;
+    /// <summary>Why no memory snapshot of the program can be taken whatever is tried: a run of scripts alone has no .NET heap,
+    /// and .NET Framework's is read by none of Passenger's; null where one may be. One whose memory no other program may read is read from its runtime's own heap dump.</summary>
+    public string? WhyNoHeap => !Samples ? NoHeapOfScripts : sampler is not null ? ProfilerWords.NoHeapOfFramework.Shown : null;
 
     /// <summary>What the program's heap holds now, comparable object by object with the run's earlier ones; the run
     /// goes on. Where only the program's runtime can write it, putting createdump's lines into the program's output, it
@@ -669,6 +673,10 @@ public sealed class ProfilingSession : IAsyncDisposable
         if (!Samples)
         {
             throw new InvalidOperationException(NoHeapOfScripts);
+        }
+        if (sampler is not null)
+        {
+            throw new ProfilerFailure(ProfilerWords.NoHeapOfFramework);
         }
         if (Place is { } place)
         {
@@ -729,7 +737,11 @@ public sealed class ProfilingSession : IAsyncDisposable
             await containerHeap.DisposeAsync();
         }
         session?.Dispose();
-        if (session is null && Samples && DotnetProcesses.Runs(process))
+        if (sampler is not null)
+        {
+            await sampler.DisposeAsync();
+        }
+        else if (session is null && Samples && DotnetProcesses.Runs(process))
         {
             // The tools elsewhere stop as their input ends; a CLI that does not go is ended, which closes it there too.
             await ChildProcesses.EndThroughInputAsync(process, TimeSpan.FromSeconds(10));

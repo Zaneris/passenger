@@ -1,6 +1,6 @@
 namespace Passenger.Profiler;
 
-/// <summary>A snapshot kept on disk: its .nettrace file, named for its program and when it ran, and its size.</summary>
+/// <summary>A snapshot kept on disk: its file, named for its program and when it ran, and its size.</summary>
 public sealed record SnapshotFile(string Path, string Name, DateTime Written, long Bytes);
 
 /// <summary>A folder of snapshots: the newest first, and only the newest <see cref="Kept"/> runs, nor more than
@@ -10,6 +10,18 @@ public static class Snapshots
 {
     public const int Kept = 10;
 
+    /// <summary>The ending of a trace .NET's own runtime wrote, and of the recording of a program on .NET Framework, which
+    /// writes none (<see cref="HeldTraceWords"/>).</summary>
+    public const string TraceExtension = ".nettrace";
+
+    public const string HeldExtension = ".heldtrace";
+
+    /// <summary>Whether a file is a snapshot, by its name.</summary>
+    public static bool Is(string path) => IsHeld(path) || path.EndsWith(TraceExtension, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether it is the recording of a program on .NET Framework.</summary>
+    public static bool IsHeld(string path) => path.EndsWith(HeldExtension, StringComparison.OrdinalIgnoreCase);
+
     public const long KeptBytes = 2L * 1024 * 1024 * 1024;
 
     /// <summary>The folder's snapshots, the newest first; none when it is not there or cannot be read.</summary>
@@ -18,7 +30,7 @@ public static class Snapshots
         try
         {
             DirectoryInfo found = new(folder);
-            return !found.Exists ? [] : [.. found.EnumerateFiles("*.nettrace")
+            return !found.Exists ? [] : [.. found.EnumerateFiles().Where(f => Is(f.Name))
                 .Select(f => new SnapshotFile(f.FullName, System.IO.Path.GetFileNameWithoutExtension(f.Name), f.LastWriteTimeUtc, f.Length))
                 .OrderByDescending(f => f.Written)
                 .ThenByDescending(f => f.Name, StringComparer.Ordinal)];

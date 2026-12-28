@@ -622,6 +622,41 @@
         <target state="translated" state-qualifier="leveraged-mt">: {name}</target>
         <note>A GC root's name on the Memory page's Paths to Roots, after its kind in bold (Static reference): a colon, then what names it.</note>
       </trans-unit>
+      <trans-unit id="SamplerNotStarted">
+        <source>{name} can't be profiled: the sampler for .NET Framework did not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਨੂੰ ਪ੍ਰੋਫ਼ਾਈਲ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ: .NET Framework ਦਾ ਸੈਂਪਲਰ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ: {why}</target>
+        <note>Why profiling a program on .NET Framework failed: Passenger's own sampler, a program of its own, did not start.</note>
+      </trans-unit>
+      <trans-unit id="SamplerNotReady">
+        <source>{name} can't be profiled: the sampler for .NET Framework was not ready in time</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਨੂੰ ਪ੍ਰੋਫ਼ਾਈਲ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ: .NET Framework ਦਾ ਸੈਂਪਲਰ ਸਮੇਂ ਸਿਰ ਤਿਆਰ ਨਹੀਂ ਹੋਇਆ</target>
+        <note>Why profiling a program on .NET Framework failed.</note>
+      </trans-unit>
+      <trans-unit id="SamplerEnded">
+        <source>{name} can't be profiled: the sampler for .NET Framework ended as it started: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਨੂੰ ਪ੍ਰੋਫ਼ਾਈਲ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ: .NET Framework ਦਾ ਸੈਂਪਲਰ ਸ਼ੁਰੂ ਹੁੰਦਿਆਂ ਹੀ ਬੰਦ ਹੋ ਗਿਆ: {why}</target>
+        <note>Why profiling a program on .NET Framework failed: what the sampler said, as written, or its exit code.</note>
+      </trans-unit>
+      <trans-unit id="SamplerFailed">
+        <source>The sampler for .NET Framework ended before the recording did: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਪੂਰੀ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ .NET Framework ਦਾ ਸੈਂਪਲਰ ਬੰਦ ਹੋ ਗਿਆ: {why}</target>
+        <note>Why a run's snapshot could not be read: what the sampler said, as written, or its exit code.</note>
+      </trans-unit>
+      <trans-unit id="NoRecording">
+        <source>{file} is no recording this Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਅਜਿਹੀ ਰਿਕਾਰਡਿੰਗ ਨਹੀਂ ਜਿਸਨੂੰ ਇਹ Passenger ਪੜ੍ਹਦਾ ਹੈ</target>
+        <note>Why a snapshot file (.heldtrace) could not be opened.</note>
+      </trans-unit>
+      <trans-unit id="HeldCutShort">
+        <source>the recording was not finished</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਪੂਰੀ ਨਹੀਂ ਹੋਈ</target>
+        <note>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</note>
+      </trans-unit>
+      <trans-unit id="NoHeapOfFramework">
+        <source>Passenger takes no memory snapshot of a program on .NET Framework: its heap is read through what only .NET's runtime has</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger .NET Framework ਉੱਤੇ ਚੱਲਦੇ ਪ੍ਰੋਗਰਾਮ ਦਾ ਮੈਮੋਰੀ ਸਨੈਪਸ਼ਾਟ ਨਹੀਂ ਲੈਂਦਾ: ਇਸਦਾ ਹੀਪ ਉਸ ਨਾਲ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ ਜੋ ਸਿਰਫ਼ .NET ਦੇ ਰਨਟਾਈਮ ਕੋਲ ਹੈ</target>
+        <note>Why Memory Snapshot is greyed or refused.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

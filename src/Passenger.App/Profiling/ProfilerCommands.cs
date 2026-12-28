@@ -125,7 +125,7 @@ public sealed class ProfilerCommands
                 : Session.Configurations.Chosen is { IsMultiple: true } several ? LaunchPlan.SeveralProjects(several.Name)
                 : Session.Configurations.Chosen?.OnlyRuns is { } runs ? runs
                 : Session.Configurations.Chosen is { UnityEditor: true } unity ? PlayedInUnity(Session) is null ? Refusals.UnityEditorProfiled(unity.Name) : null
-                : Session.Configurations.Chosen?.OnlyDebugged(Session.Projects) ?? Session.Configurations.ChosenWhyNotHere),
+                : Session.Configurations.Chosen?.NotDebugged(Session.Projects) ?? Session.Configurations.ChosenWhyNotHere),
             Menus = [new MenuPlace("Run", 0, 2)],
         });
         // Nothing of the folder's running, it offers the programs of the engine's running containers to choose from.
@@ -459,7 +459,7 @@ public sealed class ProfilerCommands
     private async Task<Words?> LaunchAsync(ProjectSession profiled, RunConfiguration chosen, string? arguments, Working work)
     {
         BuildRunController builds = parts.Builds();
-        (LaunchPlan? plan, Words? problem, bool unresolved) = await builds.PrepareAsync(chosen, arguments, work, collects: true, refuses: BuildRunController.OnlyDebugged);
+        (LaunchPlan? plan, Words? problem, bool unresolved) = await builds.PrepareAsync(chosen, arguments, work, collects: true, refuses: BuildRunController.NotDebugged);
         // A failed build is the Build window's to show, a stop or the folder's end nobody's.
         if (plan is null && !unresolved)
         {
@@ -480,11 +480,19 @@ public sealed class ProfilerCommands
             View.Stopped(why);
             return why;
         }
+        // .NET Framework's debugging library loads only into a process of its program's processor, which the debugger's host is.
+        (string? host, Words? unhosted) = plan!.OnNetFramework is null ? (null, null) : await profiled.Debug.HostAsync(plan.RunsAs, work, work.Stopping);
+        if (unhosted is not null)
+        {
+            plan.Dashboard?.Dispose();
+            View.Stopped(unhosted);
+            return unhosted;
+        }
         // Its logs and traces' dashboard, ended with the program once it runs, else with this start.
-        Telemetry.RunDashboard? dashboard = plan!.Dashboard;
+        Telemetry.RunDashboard? dashboard = plan.Dashboard;
         OutputView run = parts.RunConsole;
         // An Avalonia app is profiled with the inspector in it, which records its frames into the run's trace.
-        (LaunchPlan listened, Godot.GodotGame? game) = profiled.Listened(plan!);
+        (LaunchPlan listened, Godot.GodotGame? game) = profiled.Listened(plan);
         LaunchPlan launched = profiled.InspectedProfile(listened);
         LiveApp? inspected = profiled.ProfiledApp;
         // A configuration that uses the terminal runs in a tab of the Terminal window, its keys its own, the Run console left as it is.
@@ -535,8 +543,9 @@ public sealed class ProfilerCommands
                     return console.PumpAsync(reader, error ? ConsoleStream.Error : ConsoleStream.Output, letGo.Token, lines);
                 };
                 // A game of GDScript alone runs no .NET code to sample: Godot's own profiler's frames are the whole run.
-                (tab, running) = inTerminal ? await StartInTerminalAsync(chosen.Name, launched, target, stop.Token)
+                (tab, running) = inTerminal ? await StartInTerminalAsync(chosen.Name, launched, target, host, stop.Token)
                     : (null, launched.ScriptsAlone ? await ProfilingSession.StartFramesAsync(target, SnapshotFolder, pump)
+                        : launched.OnNetFramework is not null ? await ProfilingSession.StartHeldAsync(target, SnapshotFolder, host, pump, stop.Token)
                         : await ProfilingSession.StartAsync(target, SnapshotFolder, SocketFolders.Own(State.StateStore.DefaultRoot), pump, stop.Token, Tasks));
             }
             starting = null;
@@ -674,14 +683,15 @@ public sealed class ProfilerCommands
 
     /// <summary>Starts a program to profile in a tab of the Terminal window, shown, its keys going to it: held at its start by
     /// its runtime until the profiler records it there, then let go, so the run has it from its first instruction (a game of
-    /// GDScript alone, which runs no .NET code, is not held, its run Godot's own frames). A start that fails, or is stopped,
+    /// GDScript alone, which runs no .NET code, is not held, its run Godot's own frames; nor one on .NET Framework, sampled by the
+    /// sampler <paramref name="host"/> runs from as it is there). A start that fails, or is stopped,
     /// ends the program, its tab saying how it ended; one that fails is a <see cref="ProfilingException"/> saying why.</summary>
-    private async Task<(TerminalRun Tab, ProfilingSession Running)> StartInTerminalAsync(string name, LaunchPlan launched, ProfileTarget target, CancellationToken stop)
+    private async Task<(TerminalRun Tab, ProfilingSession Running)> StartInTerminalAsync(string name, LaunchPlan launched, ProfileTarget target, string? host, CancellationToken stop)
     {
         string program = GodotConsole.Program(launched, launched.Program);
         System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command(program, launched.Arguments, launched.WorkingDirectory);
         ChildProcesses.WithVariables(start, launched.Environment);
-        if (!launched.ScriptsAlone)
+        if (!launched.ScriptsAlone && launched.OnNetFramework is null)
         {
             ChildProcesses.WithVariables(start, HeldStart.Variables(changeable: false));
         }
@@ -699,6 +709,7 @@ public sealed class ProfilerCommands
             // Through Godot's console wrapper, the game is the process the wrapper starts.
             await GodotConsole.FollowAsync(tab, launched.Program, program);
             return (tab, launched.ScriptsAlone ? ProfilingSession.AttachFrames(tab.Debuggee, target.Name, SnapshotFolder)
+                : launched.OnNetFramework is not null ? await ProfilingSession.AttachHeldAsync(tab.Debuggee, target.Name, SnapshotFolder, host, stop)
                 : await ProfilingSession.AttachAsync(tab.Debuggee, target.Name, SnapshotFolder, stop, resume: true, Tasks));
         }
         catch (LaunchException unfollowed)
@@ -1046,7 +1057,14 @@ public sealed class ProfilerCommands
             {
                 using (BackgroundWork.Scope())
                 {
-                    if (tasks && target.Elsewhere is null && game is not { ScriptsAlone: true })
+                    bool onFramework = target.Elsewhere is null && OperatingSystem.IsWindows()
+                        && await BackgroundWork.Run(() => DotnetProcesses.OnNetFramework().Any(p => p.Id == target.ProcessId));
+                    (string? host, Words? unhosted) = onFramework ? await profiled.Debug.HostAsync(DotnetProcesses.ProcessorOf(target.ProcessId), work, work.Stopping) : (null, null);
+                    if (unhosted is not null)
+                    {
+                        throw new ProfilingException(unhosted);
+                    }
+                    if (tasks && !onFramework && target.Elsewhere is null && game is not { ScriptsAlone: true })
                     {
                         // The task events wait out the program's start, which the debugger may have paused it in meanwhile.
                         await ProgramStarts.WaitOutAsync(target.ProcessId,
@@ -1060,6 +1078,7 @@ public sealed class ProfilerCommands
                     // A game of GDScript alone runs no .NET code to sample: Godot's own profiler's frames are the whole run.
                     running = target.Elsewhere is not null ? await AttachElsewhereAsync(target, snapshotFolder, work)
                         : game is { ScriptsAlone: true } ? ProfilingSession.AttachFrames(target.ProcessId, target.File, snapshotFolder)
+                        : onFramework ? await ProfilingSession.AttachHeldAsync(target.ProcessId, target.File, snapshotFolder, host, work.Stopping)
                         : await ProfilingSession.AttachAsync(target.ProcessId, target.File, snapshotFolder, work.Stopping, tasks: tasks);
                 }
             }
