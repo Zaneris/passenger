@@ -99,4 +99,8 @@ public static class RuntimeVariables
     /// raise BindingDiagnostics.BindingFailed, and .NET MAUI record its XAML's places too (Microsoft.Maui.VisualDiagnostics);
     /// read as either first loads XAML, so it stays in the environment.</summary>
     public const string XamlDiagnosticsSourceInfo = "ENABLE_XAML_DIAGNOSTICS_SOURCE_INFO";
+
+    /// <summary>"1" lets WPF tell of each element joining or leaving its tree (VisualDiagnostics.EnableVisualTreeChanged) with no
+    /// debugger attached and Windows not in its developer mode.</summary>
+    public const string XamlDiagnosticsTreeChanges = "ENABLE_XAML_DIAGNOSTICS_VISUAL_TREE_NOTIFICATIONS";
 }

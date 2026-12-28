@@ -172,6 +172,9 @@ internal abstract class XamlReloader
     public XamlReloaded Reload(XamlChange change) =>
         XamlReloading.Refusal(change, out XamlRoot now, out _) ?? (now.Class is { } named ? ReloadClass(change, named) : ReloadIncluded(change));
 
+    /// <summary>Whether an object is of an x:Class a text was applied to, so <see cref="Loaded"/> may have work with it.</summary>
+    public bool Awaits(object made) => latest.ContainsKey(made.GetType());
+
     /// <summary>An object of a reloaded x:Class loaded: made from its build's XAML, it takes the newest text applied.</summary>
     public void Loaded(object? made)
     {

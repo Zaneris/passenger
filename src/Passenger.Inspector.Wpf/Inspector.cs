@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Diagnostics;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -39,7 +40,37 @@ internal sealed class Inspector : Inspecting<DependencyObject>
                 current?.Changed(sender);
             }), handledEventsToo: true);
             EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.UnloadedEvent, new RoutedEventHandler((sender, _) => current?.Changed(sender)), handledEventsToo: true);
+            try
+            {
+#if !NETFRAMEWORK
+                // WPF passes over a listener that comes before this, saying nothing, but for a debugged app, as each on .NET Framework is.
+                VisualDiagnostics.EnableVisualTreeChanged();
+#endif
+                VisualDiagnostics.VisualTreeChanged += (_, e) => current?.Moved(e);
+            }
+            catch (InvalidOperationException refused)
+            {
+                InspectorTrace.Step($"WPF told of no elements coming or going: {refused.Message}");
+            }
         }
+    }
+
+    /// <summary>An element joining or leaving its parent, which WPF tells of where a debugger is attached or its variable
+    /// asks for it (<c>RuntimeVariables.XamlDiagnosticsTreeChanges</c>). A class handler hears of a window loading, and of
+    /// what is in it only where the app itself listens there.</summary>
+    private void Moved(VisualTreeChangeEventArgs e)
+    {
+        if (e.ChangeType == VisualTreeChangeType.Add && e.Child is FrameworkElement made && reloads.Awaits(made))
+        {
+            made.Loaded += OnLoaded;
+        }
+        Changed(e.Child ?? e.Parent);
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ((FrameworkElement)sender).Loaded -= OnLoaded;
+        reloads.Loaded(sender);
     }
 
     /// <summary>Lays out every top level, so input and pictures find what was just made (a popup opened) where it shows.</summary>

@@ -108,6 +108,10 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             if (kind is LiveAppKind.Wpf or LiveAppKind.WinUI)
             {
                 environment[RuntimeVariables.XamlDiagnosticsSourceInfo] = "1";
+                if (kind == LiveAppKind.Wpf)
+                {
+                    environment[RuntimeVariables.XamlDiagnosticsTreeChanges] = "1";
+                }
                 if (plan.Project is { } project)
                 {
                     environment[Wire.ProjectVariable] = Path.GetDirectoryName(project)!;
