@@ -311,6 +311,44 @@ public sealed class WatchedFile : IDisposable
         }
     }
 
+    /// <summary>How long after a read its owner was refused the file is looked at again, a time each; then as it next moves or a
+    /// window comes in front.</summary>
+    private static readonly TimeSpan[] Waits = [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30)];
+
+    /// <summary>How many reads in a row were refused, under <see cref="stamped"/>.</summary>
+    private int refused;
+
+    /// <summary>What came of its owner's read of the file it was told moved: <paramref name="read"/>, or refused it, as Windows
+    /// refuses one another program holds, which moves nothing as it lets go. Refused, it is told again (<see cref="Waits"/>);
+    /// any thread.</summary>
+    public void Taken(bool read)
+    {
+        TimeSpan? wait = null;
+        lock (stamped)
+        {
+            if (read)
+            {
+                refused = 0;
+                return;
+            }
+            looked = false;
+            if (refused < Waits.Length)
+            {
+                wait = Waits[refused++];
+            }
+        }
+        if (wait is { } after)
+        {
+            IdeErrors.Observe(LookAfterAsync(after));
+        }
+    }
+
+    private async Task LookAfterAsync(TimeSpan wait)
+    {
+        await Task.Delay(wait).ConfigureAwait(false);
+        Look();
+    }
+
     /// <summary>A file its owner is about to put in this one's place, which holds nothing its owner has not read: a look tells
     /// nothing of it, however late, nor of the file as it stands until then; any thread.</summary>
     public void Writing(FileStamp stamp)

@@ -6,7 +6,7 @@ namespace Passenger.App.State;
 /// <summary>A document in a folder's .passenger, which others write too (a pull, a teammate's change checked out), followed as
 /// its file changes: read again with this side's own changes over it, and told of where it holds other than what was there.
 /// This side's writes are known to the watch before they land; a file half written or that does not read leaves the value as
-/// it is, said once. A UI-thread object of whoever holds the document.</summary>
+/// it is, said once, and one another program holds is read once it lets go. A UI-thread object of whoever holds the document.</summary>
 public sealed class FollowedDocument<T> : IDisposable
     where T : class, IStateDocument<T>, new()
 {
@@ -37,7 +37,13 @@ public sealed class FollowedDocument<T> : IDisposable
 
     private void ReadAgain()
     {
-        if (!disposed && document.Reread())
+        if (disposed)
+        {
+            return;
+        }
+        bool changed = document.Reread();
+        watched.Taken(!document.RereadRefused);
+        if (changed)
         {
             Changed?.Invoke(this, EventArgs.Empty);
         }

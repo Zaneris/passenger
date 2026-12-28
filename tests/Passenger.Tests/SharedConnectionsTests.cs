@@ -54,10 +54,21 @@ public sealed class SharedConnectionsTests : IDisposable
     /// <summary>Writes the shared file as another program does: whole, in its place at once.</summary>
     private void Write(JsonObject[] connections)
     {
-        string next = TestFolders.Write(folder, "next.json", new JsonObject { ["version"] = 1, ["connections"] = new JsonArray([.. connections]) }.ToJsonString());
-        Directory.CreateDirectory(Path.GetDirectoryName(Shared)!);
+        string next = Next(connections);
         File.Move(next, Shared, overwrite: true);
     }
+
+    /// <summary>The shared file as another program is about to put it in its place.</summary>
+    private string Next(JsonObject[] connections)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Shared)!);
+        return TestFolders.Write(folder, "next.json", new JsonObject { ["version"] = 1, ["connections"] = new JsonArray([.. connections]) }.ToJsonString());
+    }
+
+    /// <summary>What DB Deck has and what the file holds, for a wait's words.</summary>
+    private string Held(MainWindow window) => $"DB Deck has [{string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} {s.Database}"))}], the document "
+        + $"[{string.Join(", ", window.Session.State!.Database.Value.Connections.Select(c => c.Name))}], a read of the file {(window.Session.State.Database.RereadRefused ? "refused last" : "not refused last")}; "
+        + $"the file, written {File.GetLastWriteTimeUtc(Shared):HH:mm:ss.fff} (now {DateTime.UtcNow:HH:mm:ss.fff}): {File.ReadAllText(Shared)}";
 
     [AvaloniaFact]
     public void What_a_teammate_changes_in_the_shared_connections_is_taken_in_while_the_folder_is_open()
@@ -84,6 +95,41 @@ public sealed class SharedConnectionsTests : IDisposable
                 Ui.WaitFor(() => Names(window) is ["Orders", "Warehouse"], () => $"the file's connections: {string.Join(", ", Names(window))}");
             });
 
+            Flow.Step("a file another program holds as it comes is taken in once it lets go", () =>
+            {
+                string next = Next([Connection(1, "Orders", "orders"), Connection(2, "Depot", "archive")]);
+                // Held against reading, each system its own way, but not against the move.
+                using (new FileStream(next, FileMode.Open, FileAccess.Read, OperatingSystem.IsWindows() ? FileShare.Delete : FileShare.None))
+                {
+                    File.Move(next, Shared, overwrite: true);
+                    Ui.WaitFor(() => window.Session.State!.Database.RereadRefused, "the held file's read to be refused");
+                    Assert.Equal(["Orders", "Warehouse"], Names(window));
+                }
+                Ui.WaitFor(() => Names(window) is ["Orders", "Depot"], () => Held(window));
+            });
+
+            Flow.Step("a file put in its place as Passenger writes its own change is not written over", () =>
+            {
+                Choose(window, "Orders");
+                bool landed = false;
+                Action<FileStamp> between = _ =>
+                {
+                    if (!landed)
+                    {
+                        landed = true;
+                        Write([Connection(1, "Orders", "orders"), Connection(2, "Cellar", "archive")]);
+                    }
+                };
+                window.Session.State!.Database.Wrote += between;
+                // The console's connection is this side's change to the file.
+                Assert.True(window.Perform(AppActions.DatabaseConsole), $"The console did not open: {window.Status}");
+                Ui.WaitFor(() => Names(window) is ["Orders", "Cellar"], () => Held(window));
+                window.Session.State.Database.Wrote -= between;
+                Ui.WaitFor(() => File.ReadAllText(Shared) is var text && text.Contains("Cellar", StringComparison.Ordinal) && text.Split(IdOf(1).ToString()).Length > 2, () => Held(window));
+                Write([Connection(1, "Orders", "orders"), Connection(2, "Warehouse", "archive")]);
+                Ui.WaitFor(() => Names(window) is ["Orders", "Warehouse"], () => Held(window));
+            });
+
             Flow.Step("a connection whose transaction is open stays as it is until that ends, and what the person changes meanwhile leaves the file its change", () =>
             {
                 Choose(window, "Orders");
@@ -94,7 +140,7 @@ public sealed class SharedConnectionsTests : IDisposable
                 DatabaseTests.Run(window, "SELECT Name FROM Items");
                 Assert.True(console.InTransaction, console.Said.English);
                 Write([Connection(1, "Orders", "archive"), Connection(2, "Stock", "archive")]);
-                Ui.WaitFor(() => Names(window) is ["Orders", "Stock"], "the other connection's change");
+                Ui.WaitFor(() => Names(window) is ["Orders", "Stock"], () => $"the other connection's change: {Held(window)}");
                 Assert.Equal("orders.db", Source(window, 1).Database);
 
                 Choose(window, "Stock");

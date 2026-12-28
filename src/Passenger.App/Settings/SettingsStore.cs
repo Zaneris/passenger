@@ -176,7 +176,9 @@ public sealed class SettingsStore : IDisposable
         }
         // Taken before the read, so a write after it moves the stamp past this.
         watched?.Saw(FileStamp.Of(document.Path));
-        if (!document.Reread())
+        bool changed = document.Reread();
+        watched?.Taken(!document.RereadRefused);
+        if (!changed)
         {
             return;
         }

@@ -209,9 +209,11 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
 
     /// <summary>Reads the file again, once a change still waiting is written: what another Passenger wrote since comes
     /// in. A change that could not be written, a file gone or one not reading leaves the value as it is (this is no first
-    /// read, which sets a bad one aside), one not reading said so. Whether the value changed.</summary>
+    /// read, which sets a bad one aside), one not reading said so. Whether the value changed; where not,
+    /// <see cref="RereadRefused"/> says whether the file is to be read again.</summary>
     public bool Reread()
     {
+        RereadRefused = false;
         if (!RemoteVolume.Reaches(Path))
         {
             return false;
@@ -235,6 +237,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
+                RereadRefused = true;
                 return false;
             }
             catch (Exception error) when (StateFile.DoesNotRead(error))
@@ -255,6 +258,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             return true;
         }
     }
+
+    /// <summary>Whether the last <see cref="Reread"/> was refused the file (another program holds it, as Windows lets it), so
+    /// what it holds now is known to no one here until it is read again.</summary>
+    public bool RereadRefused { get; private set; }
 
     /// <summary>The file's value as read and clamped now, on any thread, without taking it in.</summary>
     public T Peek() => ReadClamped().Value;
@@ -462,14 +469,22 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             try
             {
                 using FileStream held = StateFile.Hold(Path, heldFor ?? StateFile.HeldFor);
-                if (OnDisk() is not { } disk)
+                for (int left = Merges; ; left--)
                 {
-                    Landed();
-                    return true;
+                    FileStamp? read = FileStamp.Of(Path);
+                    if (OnDisk() is not { } disk)
+                    {
+                        Landed();
+                        return true;
+                    }
+                    JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), before, mine, T.Sets);
+                    Action<FileStamp>? placing = Wrote is { } told && Holds(merged, mine) ? told : null;
+                    // A program that takes no lock (a pull) may have put another in its place since the read, which this one would write over.
+                    if (StateFile.Replace(Path, paths?.ToDisk(merged) ?? merged, placing, unless: () => left > 0 && FileStamp.Of(Path) != read))
+                    {
+                        break;
+                    }
                 }
-                JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), before, mine, T.Sets);
-                Action<FileStamp>? placing = Wrote is { } told && Holds(merged, mine) ? told : null;
-                StateFile.Replace(Path, paths?.ToDisk(merged) ?? merged, placing);
                 known = change;
                 Landed();
                 if (tries > 0)
@@ -493,6 +508,9 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             Monitor.Exit(writing);
         }
     }
+
+    /// <summary>How often a write is merged anew as the file changed since it was read, before it is put over it anyway.</summary>
+    private const int Merges = 5;
 
     /// <summary>Has Passenger's end write this side's change waiting, if it ends first. Under <see cref="gate"/>.</summary>
     private void LandsAtEnd()
@@ -982,8 +1000,9 @@ internal static class StateFile
     /// <summary>Writes a document through a temporary file beside it, flushed to disk and moved over it, so a crash or
     /// a full disk leaves the old file whole; a symlink (settings.json kept in a dotfiles folder) is written through to
     /// its target, which keeps its permissions, rather than replaced by a file of its own. <paramref name="placing"/> is
-    /// told the written file's stamp just before it is moved over the old one.</summary>
-    public static void Replace(string path, JsonObject document, Action<FileStamp>? placing = null)
+    /// told the written file's stamp just before it is moved over the old one; <paramref name="unless"/>, asked last, leaves
+    /// the old one as it is. Whether the file is written.</summary>
+    public static bool Replace(string path, JsonObject document, Action<FileStamp>? placing = null, Func<bool>? unless = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string target = AtomicFile.Target(path);
@@ -993,15 +1012,30 @@ internal static class StateFile
             throw new ReadOnlyFileException(path);
         }
         UnixFileMode? mode = !OperatingSystem.IsWindows() && File.Exists(target) ? File.GetUnixFileMode(target) : null;
-        AtomicFile.Write(target, Encoding.UTF8.GetBytes(document.ToJsonString(Options) + "\n"), mode, AtomicFile.Temporary, (temporary, at) =>
+        try
         {
-            if (placing is not null && FileStamp.Of(temporary) is { } written)
+            AtomicFile.Write(target, Encoding.UTF8.GetBytes(document.ToJsonString(Options) + "\n"), mode, AtomicFile.Temporary, (temporary, at) =>
             {
-                placing(written);
-            }
-            AtomicFile.Move(temporary, at);
-        });
+                if (placing is not null && FileStamp.Of(temporary) is { } written)
+                {
+                    placing(written);
+                }
+                if (unless?.Invoke() == true)
+                {
+                    throw new LeftAsItIs();
+                }
+                AtomicFile.Move(temporary, at);
+            });
+            return true;
+        }
+        catch (LeftAsItIs)
+        {
+            return false;
+        }
     }
+
+    /// <summary>A write given up at its last moment, its temporary file deleted as a failed one's is.</summary>
+    private sealed class LeftAsItIs : Exception;
 
     /// <summary>The file's document, its version first, with each value this side changed since it last read or wrote
     /// the file (<paramref name="known"/>) taken from <paramref name="mine"/>, and every other as the file has it; a list
