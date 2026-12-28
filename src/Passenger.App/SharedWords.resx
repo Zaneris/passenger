@@ -28,6 +28,10 @@
     <value>Close</value>
     <comment>The tip of a tab's ×, which closes it.</comment>
   </data>
+  <data name="CloseOrOthers" xml:space="preserve">
+    <value>{close} ({click} closes the other tabs)</value>
+    <comment>The tip of a tab's ×. {close} is what a click on it does (Close, Close Session), {click} a click with Alt held as this system writes it (⌥Click, Alt+Click).</comment>
+  </data>
   <data name="GoToSource" xml:space="preserve">
     <value>Go to Source</value>
     <comment>A list's row menu item going to where the row's code is written, which F4 does.</comment>

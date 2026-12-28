@@ -76,6 +76,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>A tab double-clicked: the editors to have the whole frame, or to give it back.</summary>
     public event EventHandler? MaximizeRequested;
 
+    /// <summary>A tab's × was clicked with Alt held: Close Other Tabs is to run on it.</summary>
+    public event EventHandler<(EditorGroup Group, OpenDocument File)>? CloseOthersRequested;
+
     /// <summary>A file opened in a tab, before it is shown; and one closed, its last tab gone and nothing holding it.</summary>
     public event EventHandler<OpenDocument>? Opened;
 
@@ -1107,6 +1110,8 @@ public sealed partial class EditorArea : UserControl
     internal void OpenTabMenu(EditorGroup group, OpenDocument document, ContextMenu menu) => TabMenuOpening?.Invoke(this, new TabMenu(group, document, menu));
 
     internal void RequestMaximize() => MaximizeRequested?.Invoke(this, EventArgs.Empty);
+
+    internal void RequestCloseOthers(EditorGroup group, OpenDocument document) => CloseOthersRequested?.Invoke(this, (group, document));
 
     /// <summary>A tab of a group was shown as the person chose it: a click on it, the hidden tabs' list, a close chosen
     /// on it.</summary>

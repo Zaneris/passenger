@@ -2,10 +2,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.App.ToolWindows;
 using Passenger.Text;
 
 namespace Passenger.Tests;
@@ -52,6 +54,7 @@ public sealed class EditorTabsTests : IDisposable
         Flow.StepApart<EditorTabsTests>("a tab left scrolled to its file's end draws the lines left once the file is far shorter on disk", t => t.A_tab_left_scrolled_to_its_files_end_draws_the_lines_left_once_the_file_is_far_shorter_on_disk());
         Flow.StepApart<EditorTabsTests>("closing the tab shown shows the one shown before it with its caret rather than its neighbour", t => t.Closing_the_tab_shown_shows_the_one_shown_before_it_with_its_caret_rather_than_its_neighbour());
         Flow.StepApart<EditorTabsTests>("close Tabs to the Right and Close Other Tabs end showing the tab they were chosen on", t => t.Close_Tabs_to_the_Right_and_Close_Other_Tabs_end_showing_the_tab_they_were_chosen_on());
+        Flow.StepApart<EditorTabsTests>("alt and a click on a tab's close button close the other tabs of its group and show it", t => t.Alt_and_a_click_on_a_tabs_close_button_close_the_other_tabs_of_its_group_and_show_it());
         Flow.StepApart<EditorTabsTests>("unsplit joins a split into the group worked in and Unsplit All joins every split keeping each tab and its caret", t => t.Unsplit_joins_a_split_into_the_group_worked_in_and_Unsplit_All_joins_every_split_keeping_each_tab_and_its_caret());
         Flow.StepApart<EditorTabsTests>("the button at the strip's end lists the tabs out of its sight and goes to the one chosen", t => t.The_button_at_the_strips_end_lists_the_tabs_out_of_its_sight_and_goes_to_the_one_chosen());
         Flow.StepApart<EditorTabsTests>("tabs of one name are told apart by their project or folder in the strip and the title until one closes", t => t.Tabs_of_one_name_are_told_apart_by_their_project_or_folder_in_the_strip_and_the_title_until_one_closes());
@@ -276,6 +279,35 @@ public sealed class EditorTabsTests : IDisposable
         Ui.ChooseFromMenu(Tab(group, "Two.cs"), "Close Other Tabs");
         Assert.Equal(["One.cs", "Two.cs"], Names(group));
         Assert.True(area.Active?.Name == "Two.cs", $"Close Other Tabs on Two.cs showed {area.Active?.Name}, not Two.cs, the tab it kept");
+        window.Close();
+    }
+
+    /// <summary>Alt held and a tab's × clicked (#3823): Close Other Tabs on it, in its own group alone, the pinned tab kept and
+    /// the tab clicked shown, its tip saying so; with no other to close, why is said; without Alt the tab itself closes.</summary>
+    private void Alt_and_a_click_on_a_tabs_close_button_close_the_other_tabs_of_its_group_and_show_it()
+    {
+        MainWindow window = Keeping(Five);
+        EditorArea area = window.EditorArea;
+        EditorGroup group = area.ActiveGroup;
+        Ui.ChooseFromMenu(Tab(group, "One.cs"), "Pin Tab");
+        FromEditorTabs(window, "Split Right");
+        EditorGroup right = area.ActiveGroup;
+        window.OpenFile("Two.cs");
+        Ui.Settle();
+        string[] beside = Names(right);
+
+        Assert.Equal(ToolTabs.CloseTip(SharedWords.Close).Shown, ToolTip.GetTip(TabClose(group, "Three.cs")));
+        Ui.Click(TabClose(group, "Three.cs"), modifiers: RawInputModifiers.Alt);
+        Assert.Equal(["One.cs", "Three.cs"], Names(group));
+        Assert.Equal(beside, Names(right));
+        Assert.True(area.ActiveGroup == group && area.Active?.Name == "Three.cs", $"Alt and a click on Three.cs's × showed {area.Active?.Name}");
+
+        Ui.Click(TabClose(group, "Three.cs"), modifiers: RawInputModifiers.Alt);
+        Assert.Equal(["One.cs", "Three.cs"], Names(group));
+        Assert.Equal(WindowWords.NoOtherUnpinnedTab.Shown, window.Status);
+
+        Ui.Click(TabClose(group, "Three.cs"));
+        Assert.Equal(["One.cs"], Names(group));
         window.Close();
     }
 

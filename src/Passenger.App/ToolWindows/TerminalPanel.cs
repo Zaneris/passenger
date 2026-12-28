@@ -626,6 +626,9 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
     }
 
+    /// <summary>Close Other Tabs, from a tab's menu or its × clicked with Alt held.</summary>
+    private void CloseOthers(TerminalTab tab) => CloseByPerson([.. tabs.Where(other => other != tab)]);
+
     /// <summary>A tab's menu: Rename…, which shows it first, Close, Close Other Tabs, and another shell.</summary>
     private Control[] MenuOf(TerminalTab tab) =>
     [
@@ -635,7 +638,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
             ActionRequested?.Invoke(this, AppActions.RenameTerminalTab);
         }),
         ListMenus.Item(SharedWords.Close, () => CloseByPerson(tab)),
-        ListMenus.Item(ActionTitles.CloseOtherTabs, () => CloseByPerson([.. tabs.Where(other => other != tab)]), tabs.Count > 1 ? null : Refusals.NoOtherTab),
+        ListMenus.Item(ActionTitles.CloseOtherTabs, () => CloseOthers(tab), tabs.Count > 1 ? null : Refusals.NoOtherTab),
         new Separator(),
         ListMenus.Keyed(ActionTitles.NewTerminalSession, AppActions.NewTerminalSession, () => ActionRequested?.Invoke(this, AppActions.NewTerminalSession)),
     ];
@@ -653,7 +656,14 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
                 return;
             }
             CloseByPerson(tab);
-        }, ToolWindowWords.CloseSession);
+        }, ToolWindowWords.CloseSession, () =>
+        {
+            if (button.DataContext is TerminalTab tab)
+            {
+                Show(tab);
+                CloseOthers(tab);
+            }
+        });
         button.Click += (_, _) =>
         {
             if (button.DataContext is TerminalTab tab)

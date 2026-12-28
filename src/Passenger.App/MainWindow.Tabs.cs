@@ -67,6 +67,7 @@ public partial class MainWindow
     {
         Editors.TabMenuOpening += (_, opening) => FillTabMenu(opening);
         Editors.MaximizeRequested += (_, _) => Request(A.HideAllToolWindows);
+        Editors.CloseOthersRequested += (_, tab) => Request(A.CloseOtherTabs, TabContext(tab.Group, tab.File));
         Editors.HiddenTabsRequested += (_, group) => ShowHiddenTabs(group);
         // Run from the terminal too, as its shells are tabs of their own.
         actions!.Add(new IdeAction(A.NextTab, ActionTitles.NextTab, ActionGroups.EditorTabs, c => StepTab(c, 1)) { WhyNot = WhyNotStepTab, Menus = [new MenuPlace(TabsMenu, 0, 0)], FromTerminal = true });

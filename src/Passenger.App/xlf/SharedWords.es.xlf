@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Cerrar</target>
         <note>The tip of a tab's ×, which closes it.</note>
       </trans-unit>
+      <trans-unit id="CloseOrOthers">
+        <source>{close} ({click} closes the other tabs)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{close} ({click} cierra las demás pestañas)</target>
+        <note>The tip of a tab's ×. {close} is what a click on it does (Close, Close Session), {click} a click with Alt held as this system writes it (⌥Click, Alt+Click).</note>
+      </trans-unit>
       <trans-unit id="GoToSource">
         <source>Go to Source</source>
         <target state="translated" state-qualifier="leveraged-mt">Ir al código fuente</target>

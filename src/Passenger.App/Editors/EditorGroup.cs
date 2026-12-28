@@ -1115,7 +1115,7 @@ public sealed class EditorGroup : DockPanel
         // What tells it apart from another tab of its file's name, muted after the name.
         TextBlock told = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Ellipse modified = new() { Classes = { StyleClasses.Modified }, Width = 7, Height = 7 };
-        Button close = ToolButtons.Small(IconKeys.Close, SharedWords.Close);
+        Button close = ToolButtons.Small(IconKeys.Close, ToolWindows.ToolTabs.CloseTip(SharedWords.Close));
         close.Classes.Add(StyleClasses.TabClose);
         Button pin = ToolButtons.Small(IconKeys.Pin, ActionTitles.UnpinTab);
         Border production = Tags.Said(Database.DatabaseWords.ProductionTag, TokenKeys.Error);
@@ -1145,14 +1145,21 @@ public sealed class EditorGroup : DockPanel
                 Children = { icon, name, told, production, readOnly, pin, ends },
             });
         OpenDocument? Shown() => (border.DataContext as EditorTab)?.Document;
-        close.Click += (_, e) =>
+        ToolWindows.ToolTabs.OnClose(close, () =>
         {
             if (Shown() is { } document)
             {
                 area.CloseTab(this, document);
             }
-            e.Handled = true;
-        };
+        }, () =>
+        {
+            if (Shown() is { } document)
+            {
+                Show(document);
+                area.Activated(this);
+                area.RequestCloseOthers(this, document);
+            }
+        });
         pin.Click += (_, e) =>
         {
             if (Shown() is { } document)

@@ -561,6 +561,10 @@ public sealed class TerminalKeysTests
                     ToggleButton own = window.TerminalPanel.HeaderTools.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.DataContext is TerminalTab { Given: "api server" });
                     Ui.ChooseFromMenu(own, ActionTitles.CloseOtherTabs.Shown);
                     Assert.Equal(["api server"], window.TerminalPanel.Tabs.Select(t => t.Title.Shown));
+                    Ui.AwaitPumped(window.TerminalPanel.NewSessionAsync(), "a shell to close by another's ×");
+                    own = window.TerminalPanel.HeaderTools.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.DataContext is TerminalTab { Given: "api server" });
+                    Ui.Click(own.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains(StyleClasses.TabClose)), modifiers: RawInputModifiers.Alt);
+                    Assert.Equal(["api server"], window.TerminalPanel.Tabs.Select(t => t.Title.Shown));
 
                     // The next window on the folder has the tab again, a new shell in it, though its layout shows the Terminal first.
                     window.Close();

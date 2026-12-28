@@ -164,7 +164,11 @@ public static class ToolTabs
     }
 
     /// <summary>A tab named <paramref name="title"/>: words, said again as the language changes, or a control of its own.</summary>
-    public static ToggleButton Tab(object title, Action? close = null, Words? closeTip = null)
+    /// <param name="title">Its words, or the control that shows them.</param>
+    /// <param name="close">What its × does; null for a tab with none.</param>
+    /// <param name="closeTip">The ×'s tip, else Close.</param>
+    /// <param name="closeOthers">What its × does pressed with Alt (<see cref="OnClose"/>); null where nothing does.</param>
+    public static ToggleButton Tab(object title, Action? close = null, Words? closeTip = null, Action? closeOthers = null)
     {
         if (close is null)
         {
@@ -178,15 +182,11 @@ public static class ToolTabs
                 };
         }
         Control name = title as Control ?? new TextBlock { [ShownWords.TextProperty] = title as Words ?? Words.Verbatim(title.ToString() ?? string.Empty), VerticalAlignment = VerticalAlignment.Center };
-        Button button = ToolButtons.Small(IconKeys.Close, closeTip ?? SharedWords.Close);
+        Button button = ToolButtons.Small(IconKeys.Close, closeOthers is null ? closeTip ?? SharedWords.Close : CloseTip(closeTip ?? SharedWords.Close));
         button.Classes.Add(StyleClasses.TabClose);
         button.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         DockPanel.SetDock(button, Dock.Right);
-        button.Click += (_, e) =>
-        {
-            close();
-            e.Handled = true;
-        };
+        OnClose(button, close, closeOthers);
         ChoiceToggle tab = new()
         {
             Classes = { StyleClasses.PanelTab },
@@ -206,5 +206,23 @@ public static class ToolTabs
             }
         }, RoutingStrategies.Tunnel);
         return tab;
+    }
+
+    /// <summary>The tip of a tab's × that closes the other tabs with Alt held.</summary>
+    public static Words CloseTip(Words close) => SharedWords.CloseOrOthers(close: close, click: KeyWords.Of(new MouseShortcut(MouseButton.Left, KeyModifiers.Alt)));
+
+    /// <summary>What a tab's × does, an editor tab's and a tool window's alike: closes the tab, or, clicked with Alt held, the
+    /// tabs beside it.</summary>
+    public static void OnClose(Button button, Action close, Action? others)
+    {
+        bool alt = false;
+        // The click a release makes doesn't say what is held, so its release is heard before and after it.
+        button.AddHandler(InputElement.PointerReleasedEvent, (_, e) => alt = e.KeyModifiers == KeyModifiers.Alt, RoutingStrategies.Tunnel);
+        button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => alt = false, RoutingStrategies.Bubble, handledEventsToo: true);
+        button.Click += (_, e) =>
+        {
+            (alt && others is not null ? others : close)();
+            e.Handled = true;
+        };
     }
 }
