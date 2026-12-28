@@ -522,6 +522,10 @@ public sealed class AssetPreviewTests : IDisposable
         Assert.Equal("Image", window.FindControl<TextBlock>("LanguageText")!.Text);
         Assert.False(window.Perform(AppActions.ToggleBookmark), "A bookmark was put on a line of an image");
         Assert.False(window.Perform(AppActions.ToggleBreakpoint), "A breakpoint was put on a line of an image");
+        foreach (string finds in new[] { AppActions.Find, AppActions.FindNext, AppActions.FindInSelection })
+        {
+            Assert.Equal(Refusals.ShownWithNoLines("picture.png", WorkspaceWords.ShownAsImage).Shown, window.Actions.WhyNot(finds, window.Actions.Context())?.Shown);
+        }
         Assert.Empty(window.Bookmarks.All);
 
         Passenger.App.Mcp.PassengerTools agent = new(window);

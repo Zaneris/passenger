@@ -18,8 +18,8 @@ public sealed partial class GoToFilePopup : SearchPopup<FileHit>
 
     /// <summary>The popup over a folder's index, <paramref name="beside"/> the files its walk passes over that its projects
     /// hold, as <see cref="FileIndex.Search"/> takes them.</summary>
-    public GoToFilePopup(FileIndex index, IReadOnlyList<string> recent, IReadOnlyList<string> beside)
-        : base(NavigationWords.GoToFile, NavigationWords.FilePlaceholder, PopupFrame.Wide)
+    public GoToFilePopup(FileIndex index, IReadOnlyList<string> recent, IReadOnlyList<string> beside, string? initialQuery = null)
+        : base(NavigationWords.GoToFile, NavigationWords.FilePlaceholder, PopupFrame.Wide, initialQuery)
     {
         this.index = index;
         this.recent = recent;

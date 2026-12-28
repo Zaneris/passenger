@@ -167,7 +167,8 @@ public partial class MainWindow
 
     /// <summary>Why an action asking the C# language server of the file shown cannot run: no file, or no server, as the folder
     /// is not trusted or has none (<see cref="ProjectSession.WhyNoCSharp"/>).</summary>
-    private Words? NeedsCSharpServer(ActionContext context) => Refusals.NeedsFile(context) ?? (session.CSharp is null ? session.WhyNoCSharp : null);
+    private Words? NeedsCSharpServer(ActionContext context) => Refusals.NeedsFile(context)
+        ?? (session.CSharp is not { } csharp ? session.WhyNoCSharp : csharp.For(context.File!) is null && !CSharp.GeneratedCode.IsCopy(context.File!.Path) ? Refusals.NotCSharp : null);
 
     /// <summary>Why an action working in a tool window that serves one kind of project cannot run: the window serves nothing
     /// in the open folder, in the words its own action greys with (<see cref="Docking.ToolWindow.Unserved"/>).</summary>
@@ -234,8 +235,9 @@ public partial class MainWindow
         : DiffWindowOf(context) is not null ? null : NeedsFindBar(context);
 
     /// <summary>Why the editors' find bar finds in nothing shown: no file is shown, nor a diff's tab, whose sides it finds in
-    /// (<see cref="Editors.EditorArea.FindBar"/>).</summary>
-    private static Words? NeedsFindBar(ActionContext context) => context.Shown?.Diff is not null ? null : Refusals.NeedsFile(context);
+    /// (<see cref="Editors.EditorArea.FindBar"/>), or the file is a picture or a font, which holds no text.</summary>
+    private static Words? NeedsFindBar(ActionContext context) => context.Shown?.Diff is not null ? null
+        : context.File is { Asset: not null } ? Refusals.NeedsLines(context) : Refusals.NeedsFile(context);
 
     /// <summary>The diff of the diff window the keys are in (one of its own over the IDE's), whose Find is its own; null
     /// elsewhere, a diff's tab among them, whose Find is the editors'.</summary>

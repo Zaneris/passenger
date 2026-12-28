@@ -211,7 +211,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         ListKeys.Act(results, new ListActs { Open = Choose, Copied = row => (row as SearchLine)?.LineText.Trim(), CopyTitle = NavigationWords.CopyLine });
         ToolWindows.ListMenus.Attach(results, () => results.SelectedItem is not SearchLine chosen ? [] :
         [
-            ToolWindows.ListMenus.Open(NavigationWords.GoTo, Choose),
+            ToolWindows.ListMenus.Open(ToolWindows.ListMenus.GoToSource, Choose),
             ToolWindows.ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
         ]);
         preview = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, Focusable = false, Ligatures = ligatures, IsVisible = false };

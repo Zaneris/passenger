@@ -257,9 +257,19 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     /// <summary>What it says under its rows, or null.</summary>
     public string? SaidUnder => under.IsVisible ? under.Text : null;
 
+    /// <summary>Says something of what is listed, under the list, as what it went without; null takes it back.</summary>
+    protected void NoteUnder(Words? note)
+    {
+        SayUnder(note);
+        under.Classes.Set(StyleClasses.Error, false);
+        under.Classes.Set(StyleClasses.Muted, true);
+    }
+
     /// <summary>Says why something asked of a row did not come about, under the list; null takes it back.</summary>
     protected void SayUnder(Words? why)
     {
+        under.Classes.Set(StyleClasses.Muted, false);
+        under.Classes.Set(StyleClasses.Error, true);
         ShownWords.Set(under, TextBlock.TextProperty, why);
         under.IsVisible = why is not null;
     }

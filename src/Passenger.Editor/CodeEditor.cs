@@ -851,7 +851,7 @@ public sealed partial class CodeEditor : Control
     }
 
     /// <summary>The caret jumped in the file, leaving a place (the offset given) for the host's history of places: by a jump of
-    /// Vim's, or by a click, a scrollbar's mark, a pinned line or a step of Find that took it <see cref="FarLines"/> off.</summary>
+    /// Vim's, by Go to Line, or by a click, a scrollbar's mark, a pinned line or a step of Find that took it <see cref="FarLines"/> off.</summary>
     public event EventHandler<int>? Jumped;
 
     /// <summary>The most lines apart two places are near: the caret moved no further leaves no place, as an arrow key leaves none.</summary>
@@ -867,6 +867,14 @@ public sealed partial class CodeEditor : Control
         }
         Jumped?.Invoke(this, from);
         return true;
+    }
+
+    /// <summary>Goes to a place asked for by its line (<see cref="GoTo(TextPosition)"/>), the place left told of however near.</summary>
+    public void JumpTo(TextPosition position)
+    {
+        int from = selections.Primary.Caret;
+        GoTo(position);
+        Jumped?.Invoke(this, from);
     }
 
     /// <summary>Selects a range a step of Find goes to (<see cref="Select"/>), the place it left told of where that is far.</summary>

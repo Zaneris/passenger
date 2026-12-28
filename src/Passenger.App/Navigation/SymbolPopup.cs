@@ -114,6 +114,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
     private readonly Debounce typing;
     private readonly Func<Words>? nothingYet;
     private readonly TextGroup? text;
+    private readonly Func<Words?>? without;
     private CancellationTokenSource? asking;
 
     /// <summary>The query the search's rows answer, and the rows, which the text matched joins once it answers the same.</summary>
@@ -121,17 +122,18 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
 
     /// <param name="initial">Which of the first rows to choose before anything is typed (the caret's member), given here so
     /// a search that answers at once chooses it too.</param>
-    /// <param name="width">How wide it is, a step of the popups' scale: wide for a solution's places, less for a file's own.</param>
     /// <param name="nothingYet">What it says with nothing typed and nothing to list (Recent Files with no other file), else Nothing matches.</param>
+    /// <param name="without">What the rows of a query go without, said under them; null for nothing.</param>
     /// <param name="text">The folder's text searched for the query too, its lines after the rows (Search Everywhere's).</param>
     public SymbolPopup(Words title, Words placeholder, Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search, string? initialQuery = null,
         (Words Label, bool Checked)? option = null, Func<IReadOnlyList<SymbolRow>, int>? initial = null, double width = PopupFrame.Wide, Func<Words>? nothingYet = null,
-        TextGroup? text = null)
+        TextGroup? text = null, Func<Words?>? without = null)
         : base(title, placeholder, width, initialQuery, option)
     {
         this.search = search;
         this.nothingYet = nothingYet;
         this.text = text;
+        this.without = without;
         Initial = initial;
         typing = new Debounce(Pause, Refresh);
         if (text is not null)
@@ -204,6 +206,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
             }
             searched = (Query, found);
             Show(Joined(found), Nothing, Initial is { } initial && Query.Length == 0 ? initial(found) : 0);
+            NoteUnder(Query.Trim().Length == 0 ? null : without?.Invoke());
             IsSettled = true;
         }
         catch (OperationCanceledException)
@@ -212,6 +215,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         catch (LanguageServerFailed failed)
         {
             Say(failed.Said);
+            NoteUnder(null);
             IsSettled = true;
         }
         finally

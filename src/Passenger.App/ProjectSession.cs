@@ -632,6 +632,12 @@ public sealed class ProjectSession : IAsyncDisposable
     public Words? DeclaredWithout(string path) =>
         UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloadedDeclared(project.Shown, failed.Said) : null;
 
+    /// <summary>The projects the C# language server met an error loading, each with the first it met, by name: what it may
+    /// hold none of the code of.</summary>
+    public IReadOnlyList<(string Project, string Error)> FailedLoads =>
+        [.. (CSharp?.ProjectProblems ?? []).Where(p => p.Severity == ProblemSeverity.Error).GroupBy(p => p.Project, PathNames.Comparer)
+            .Select(g => (Path.GetFileNameWithoutExtension(g.Key), g.First().Message))];
+
     /// <summary>What a look through a program's code, its project's and that of those it references, went without, said after
     /// what it found: the first of them that did not load into the C# language server; null where each did.</summary>
     public Words? ReachWithout(string project)
@@ -2353,10 +2359,11 @@ public sealed class ProjectSession : IAsyncDisposable
     /// its first file opens; null with no folder.</summary>
     public Web.WebLanguages? Web { get; private set; }
 
-    /// <summary>Where an open file's outline comes from, which File Structure, the Structure window and an agent's outline
-    /// read: a Markdown file's headings, a XAML file's elements, a Razor file's markup and code, a GDScript's members and a Unity shader's blocks as Passenger reads them, else the C#
-    /// server's document, else its web language's, else a Godot project's scene or a Unity project's asset as Passenger reads
-    /// it; null while none has it.</summary>
+    /// <summary>Where an open file's outline comes from, which File Structure, the Structure window and an agent's
+    /// outline read: a Markdown file's headings, a XAML file's elements, a Razor file's markup and code, a GDScript's
+    /// members and a Unity shader's blocks as Passenger reads them, else the C# server's document, else its web
+    /// language's, else a C# file's own parse until the server has it, else a Godot project's scene or a Unity project's
+    /// asset as Passenger reads it; null while none has it.</summary>
     public Passenger.App.Navigation.FileOutline? OutlineOf(OpenDocument document) =>
         document.Language == Languages.Language.Markdown ? new Editors.MarkdownOutline(document.Text)
         : document.Language == Languages.Language.Xaml ? new Xaml.XamlOutline(document.Text)
@@ -2365,6 +2372,7 @@ public sealed class ProjectSession : IAsyncDisposable
         : Godot.GodotScriptTypes.IsScript(document.Path) ? new Godot.GDScriptOutline(document.Text)
         : document.Language == Languages.Language.ShaderLab ? new Unity.ShaderLabOutline(document.Text)
         : (CSharp?.For(document)?.Lsp ?? Web?.For(document)?.Lsp) is { } lsp ? Passenger.App.Navigation.FileOutline.Served(lsp)
+        : document.Syntax is { } syntax ? new CSharp.CSharpOutline(syntax, document.Text)
         : Passenger.Workspace.GodotFileKinds.IsText(document.Path) && GodotOf(document.Path) is { } folder ? new Godot.GodotSceneOutline.Source(GodotScenes, folder)
         : Passenger.Workspace.UnityAssetFile.IsAsset(document.Path) && CompanionsOf(document.Path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity
             ? new Unity.UnityAssetOutline.Source(UnityAssets, unity.Folder)

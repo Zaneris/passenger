@@ -1744,7 +1744,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 && (inside is null || !WorkspaceSymbols.Generated(s) && PathNames.Within(DocumentUris.ToPath(s.Location.Uri), inside)))
             .DistinctBy(s => (s.Name, s.Kind, s.Location.Uri, s.Location.Range.Start.Line, s.Location.Range.Start.Character)), query, root).Select(s => s.Symbol)];
         List<SymbolInformation> kept = [.. matching.Take(Math.Max(0, limit - indexers.Count))];
-        if (indexers.Count == 0 && kept.Count == 0 && FailedLoads() is { Count: > 0 } failed)
+        if (indexers.Count == 0 && kept.Count == 0 && Session.FailedLoads is { Count: > 0 } failed)
         {
             throw new RefusedException(Refusals.NoneWhileUnloaded(ToAgent($"No {kind ?? "symbol"} of the solution's own code matches {query}"), failed));
         }
@@ -1821,7 +1821,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (kept.Count == 0 && noneRefused)
         {
             string none = $"No {kind ?? "symbol"} of the solution's own code {(within is null ? string.Empty : $"in {Relative(within)} ")}is named {name}";
-            throw new RefusedException(FailedLoads() is { Count: > 0 } failed ? Refusals.NoneWhileUnloaded(ToAgent(none), failed)
+            throw new RefusedException(Session.FailedLoads is { Count: > 0 } failed ? Refusals.NoneWhileUnloaded(ToAgent(none), failed)
                 : ToAgent($"{none}: find_symbol finds names like it{(WentWithout(untaken) is { } without ? $". {without.English}" : string.Empty)}"));
         }
         // A symbol only a source generator declares is at its place in a copy of the generator's code.
@@ -4829,12 +4829,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         ProjectModels models = Session.Models;
         return On(h => models.SdkChanged += h, h => models.SdkChanged -= h);
     }
-
-    /// <summary>The projects the C# language server met an error loading, each with the first it met, by name: what it may
-    /// hold none of the code of.</summary>
-    private IReadOnlyList<(string Project, string Error)> FailedLoads() =>
-        [.. (Session.CSharp?.ProjectProblems ?? []).Where(p => p.Severity == ProblemSeverity.Error).GroupBy(p => p.Project, PathNames.Comparer)
-            .Select(g => (Path.GetFileNameWithoutExtension(g.Key), g.First().Message))];
 
     /// <summary>Why the server holds a C# file, or a XAML page whose C# it answers for, of one of the folder's projects in none:
     /// the project met an error loading, said with it; null where it holds the file, or the project met none.</summary>

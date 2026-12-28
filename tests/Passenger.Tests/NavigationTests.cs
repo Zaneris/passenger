@@ -335,6 +335,26 @@ public sealed class NavigationTests : IDisposable
 
         Assert.False(window.IsPopupOpen);
         Assert.Equal(new TextPosition(24, 5), window.EditorArea.CodeEditor.CaretPosition);
+        // It leaves the place it went from behind, as every navigation does (#3802).
+        Ui.Run(window, AppActions.Back);
+        Assert.Equal(0, window.EditorArea.CodeEditor.CaretPosition.Line);
+
+        // Go to File starts from the word chosen, as the other lists do.
+        window.EditorArea.CodeEditor.Selections = SelectionSet.Single(new Selection(0, 4));
+        Ui.Run(window, AppActions.GoToFile);
+        Passenger.App.Navigation.GoToFilePopup files = Assert.IsType<Passenger.App.Navigation.GoToFilePopup>(window.Popup);
+        Assert.Equal("line", files.Query);
+        Assert.Contains(files.Rows, r => r.FullPath.EndsWith("Lines.txt", StringComparison.Ordinal));
+        Ui.Press(window, "ESCAPE");
+
+        // With no C# server a file's outline is its own parse, in File Structure as in the navigation bar.
+        Write("Till.cs", "class Till\n{\n    int Count() => 1;\n}\n");
+        window.OpenFile("Till.cs");
+        Ui.Settle();
+        Ui.Run(window, AppActions.FileStructure);
+        Passenger.App.Navigation.SymbolPopup outline = Assert.IsType<Passenger.App.Navigation.SymbolPopup>(window.Popup);
+        Ui.WaitFor(() => outline.Rows.Count == 2, () => $"Till.cs's class and method in File Structure, which says '{outline.Said}'");
+        Ui.Press(window, "ESCAPE");
         window.Close();
     }
 

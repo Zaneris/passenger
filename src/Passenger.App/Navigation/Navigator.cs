@@ -140,9 +140,9 @@ public sealed class Navigator
         });
     }
 
-    /// <summary>A jump of the caret in the file shown (<see cref="CodeEditor.Jumped"/>: Vim mode's G, a click far off, a step of
-    /// Find): the place it left goes behind for Back where the jump changed the line, but for the caret of a split the same
-    /// click came to, where the person wasn't.</summary>
+    /// <summary>A jump of the caret in the file shown (<see cref="CodeEditor.Jumped"/>: Go to Line, Vim mode's G, a click far
+    /// off, a step of Find): the place it left goes behind for Back where the jump changed the line, but for the caret of a
+    /// split the same click came to, where the person wasn't.</summary>
     public void Jumped(int from)
     {
         if (!splitCame && Editors.ActiveFile is { } active && Here() is { } to)
@@ -383,7 +383,7 @@ public sealed class Navigator
         {
             return;
         }
-        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1).ToList(), HeldBeside(session));
+        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1).ToList(), HeldBeside(session), SelectedWord());
         parts.Popups.Show(popup, hit =>
         {
             if (hit is not null && popup.At is { } at)
@@ -420,7 +420,7 @@ public sealed class Navigator
             return;
         }
         symbolFiles = new(StringComparer.Ordinal);
-        SymbolPopup popup = new(title, placeholder, search, SelectedWord(), nothingYet: nothingYet, text: text);
+        SymbolPopup popup = new(title, placeholder, search, SelectedWord(), nothingYet: nothingYet, text: text, without: SymbolsWithout);
         parts.Popups.Show(popup, row =>
         {
             if (row is { Kind: SymbolRow.FindAllKind })
@@ -478,8 +478,8 @@ public sealed class Navigator
         NavigateTo(path, ServerPlaces.PositionOf(Editors, path, place.Range.Start));
     }
 
-    /// <summary>What Go to Symbol and Go to Everything start from: the editor's selection where it is one word, as a name
-    /// is; null for any other, which names no symbol or file.</summary>
+    /// <summary>What Go to File, Go to Symbol and Go to Everything start from: the editor's selection where it is one
+    /// word, as a name is; null for any other, which names no symbol or file.</summary>
     private string? SelectedWord()
     {
         if (Editors.Active is null)
@@ -491,6 +491,13 @@ public sealed class Navigator
         return primary.Length is > 0 and < 80 && Enumerable.Range(primary.Start, primary.Length).All(at => WordCharacters.IsWordAt(text, at))
             ? text.GetText(primary.Start, primary.Length) : null;
     }
+
+    /// <summary>What a list of the solution's symbols goes without, said under it: all of them while the C# server is on
+    /// its way or gone, else what a project declares that it met an error loading; null where nothing is
+    /// missing.</summary>
+    private Words? SymbolsWithout() => Session.CSharp is not { } csharp ? null
+        : csharp.Session is not { IsLoaded: true } ? NavigationWords.ServerNotReady(csharp.State)
+        : Session.FailedLoads is [(string project, string error), ..] ? Refusals.WithoutUnloadedDeclared(project, Words.Verbatim(error)) : null;
 
     private async Task<IReadOnlyList<SymbolRow>> SearchSymbols(string query, CancellationToken cancel) =>
         [.. (await RankedSymbols(query, cancel)).Select(found => found.Row)];
@@ -510,7 +517,7 @@ public sealed class Navigator
         {
             throw new Lsp.LanguageServerFailed(csharp is null ? Session.WhyNoCSharp : NavigationWords.ServerNotReady(csharp.State));
         }
-        IReadOnlyList<Lsp.SymbolInformation> found = await server.SymbolsAsync(asked, cancel);
+        IReadOnlyList<Lsp.SymbolInformation> found = [.. await server.SymbolsAsync(asked, cancel), .. NamesIndexer(asked) ? await IndexersAsync(server, cancel) : []];
         string? root = Session.Folder;
         Passenger.App.Editors.OpenTexts open = Editors.Texts();
         System.Collections.Concurrent.ConcurrentDictionary<string, Lsp.ServerLines?> files = symbolFiles;
@@ -535,6 +542,22 @@ public sealed class Navigator
             return (symbol, path, ServerPlaces.PositionOf(lines, symbol.Location.Range.Start), rank);
         }
     }
+
+    /// <summary>Whether a query names an indexer, by <c>this[</c> as C# writes it or Item, its metadata's name, which the
+    /// server's search by name finds none by.</summary>
+    private static bool NamesIndexer(string query) => query.StartsWith("this[", StringComparison.Ordinal) || query == "Item";
+
+    /// <summary>The indexers the solution's own files declare, each by what it takes (<c>this[int]</c>).</summary>
+    private static async Task<IEnumerable<Lsp.SymbolInformation>> IndexersAsync(Lsp.RoslynSession server, CancellationToken cancel) =>
+        (await server.SymbolsNamedAsync("this[]", IndexersListed, cancel)).Symbols.Where(s => s is { Path: not null, At: not null }).Select(s =>
+        {
+            Lsp.LspPosition at = new(s.At!.Line, s.At.Character);
+            return new Lsp.SymbolInformation(s.Shown[Math.Max(0, s.Shown.IndexOf("this[", StringComparison.Ordinal))..], Lsp.SymbolKind.Property,
+                new Lsp.LspLocation(Lsp.DocumentUris.FromPath(s.Path!), new Lsp.LspRange(at, at)), s.Container);
+        });
+
+    /// <summary>How many indexers a query naming one lists at most.</summary>
+    private const int IndexersListed = 100;
 
     /// <summary>The row of a symbol a source generator declares, placed in its generated document as it is gone to.</summary>
     private static SymbolRow GeneratedRow(Lsp.SymbolInformation symbol)
@@ -704,7 +727,7 @@ public sealed class Navigator
         {
             if (position is { } at)
             {
-                editor.GoTo(at);
+                editor.JumpTo(at);
             }
         });
     }

@@ -4418,9 +4418,21 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.KeyTextInput("Value");
         Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Where?.English.StartsWith("Separators.cs", StringComparison.Ordinal) == true), "the closed file's Value");
         Assert.Equal("Separators.cs:4", popup.Rows.First(r => r.Where?.English.StartsWith("Separators.cs", StringComparison.Ordinal) == true).Where?.English);
+        Assert.Null(popup.SaidUnder);
         Ui.Press(window, "ESCAPE");
 
         CodeEditor editor = window.EditorArea.CodeEditor;
+        // An indexer, by this[ as C# writes it (#3802).
+        string unindexed = editor.Document.Snapshot.ToString();
+        editor.ApplyEdits([new TextEdit(unindexed.IndexOf("    public int Value() => 1;", StringComparison.Ordinal), 0, "    public int this[string key] => 1;\n")]);
+        Ui.Settle();
+        Ui.Run(window, AppActions.GoToSymbol);
+        popup = Assert.IsType<SymbolPopup>(window.Popup);
+        window.KeyTextInput("this[");
+        Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Name.StartsWith("this[string", StringComparison.Ordinal)), () => $"FirstSeparated's indexer, where {string.Join(", ", popup.Rows.Select(r => r.Name))} is listed ({popup.Said})");
+        Ui.Press(window, "ESCAPE");
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(unindexed, editor.Document.Snapshot.ToString());
         Ui.PlaceAfter(editor, "=> Separators.Va");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.Settle();
@@ -5338,8 +5350,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "class Tur");
         Ui.Settle();
         Assert.True(window.Assist.FixMark is null, $"The bulb stands {window.Assist.FixMark} in plain text");
+        // Nor does what asks the C# server of the caret run there (#3802).
+        Assert.Equal(Refusals.NotCSharp.Shown, window.Actions.WhyNot(AppActions.CallHierarchy, window.Actions.Context())?.Shown);
         Assert.Null(Ui.Await(window.RenameAsync(path, "Turned.cs"), "the rename into C#"));
         Ui.WaitFor(() => window.Assist.FixMark is { Line: 0, Lit: false }, () => $"the bulb at the class's name once the file is C#, the caret never moved, not {window.Assist.FixMark}");
+        Assert.Null(window.Actions.WhyNot(AppActions.CallHierarchy, window.Actions.Context()));
         Ui.PlaceAfter(editor, "StringBui");
         Ui.WaitFor(() => window.Assist.FixMark is { Line: 2, Lit: true }, () => $"the bulb lit at the unresolved type of the file renamed into C#, not {window.Assist.FixMark}");
         Assert.Null(Ui.Await(window.RenameAsync(Path.ChangeExtension(path, ".cs"), "Turned.txt"), "the rename back"));

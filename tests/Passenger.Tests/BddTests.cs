@@ -300,6 +300,14 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.True(failed is { Severity: Passenger.App.Run.ProblemSeverity.Error, Project: "Calc.Specs" } && failed.Message == load,
                 $"Problems lists the load's failure as {failed.Severity} \"{failed.Message}\" under {failed.Project}, not once naming the feature and why");
 
+            // Go to Everything lists what it finds and says what it goes without: what a project that did not load declares (#3802).
+            Ui.Run(window, AppActions.GoToEverything);
+            Passenger.App.Navigation.SymbolPopup everything = Assert.IsType<Passenger.App.Navigation.SymbolPopup>(window.Popup);
+            window.KeyTextInput("Calculator");
+            Ui.WaitFor(() => everything.IsSettled && everything.Rows.Count > 0, "what is named Calculator");
+            Assert.Equal(Refusals.WithoutUnloadedDeclared("Calc.Specs", Words.Verbatim(load)).Shown, everything.SaidUnder);
+            Ui.Press(window, "ESCAPE");
+
             Assert.Null(window.OpenFile(FeatureFile));
             OpenDocument feature = window.EditorArea.Active!;
             Ui.WaitFor(() => feature.Markers.Any(m => m.Code == FeatureAnalysis.Language),

@@ -257,11 +257,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} ve {more, plural, one {# öğe daha} other {# öğe daha}}</target>
         <note>Find in Files' named scope, a choice in its Scope drop-down: the rows chosen in the Solution view as Find opened on them, the first by its name (a file, folder or project), the rest counted.</note>
       </trans-unit>
-      <trans-unit id="GoTo">
-        <source>Go to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git</target>
-        <note>A match's row menu item going to it.</note>
-      </trans-unit>
       <trans-unit id="CopyLine">
         <source>Copy Line</source>
         <target state="translated" state-qualifier="leveraged-mt">Satırı Kopyala</target>

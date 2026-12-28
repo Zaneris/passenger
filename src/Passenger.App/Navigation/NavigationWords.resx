@@ -216,10 +216,6 @@
     <value>{name} and {more, plural, one {# more item} other {# more items}}</value>
     <comment>Find in Files' named scope, a choice in its Scope drop-down: the rows chosen in the Solution view as Find opened on them, the first by its name (a file, folder or project), the rest counted.</comment>
   </data>
-  <data name="GoTo" xml:space="preserve">
-    <value>Go to</value>
-    <comment>A match's row menu item going to it.</comment>
-  </data>
   <data name="CopyLine" xml:space="preserve">
     <value>Copy Line</value>
     <comment>A match's row menu item copying its line.</comment>
