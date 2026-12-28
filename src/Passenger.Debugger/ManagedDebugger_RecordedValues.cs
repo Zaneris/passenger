@@ -677,12 +677,12 @@ public partial class ManagedDebugger
             if (element is CorElementType.SZARRAY or CorElementType.ARRAY)
             {
                 CorElementType of = type.TryGetFirstTypeParameter(out ICorDebugType item) is Cor.S_OK && item.TryGetType(out CorElementType kind) is Cor.S_OK ? kind : CorElementType.END;
-                // A value type's elements (an enum's, a struct's) are read by its own layout.
-                ObjectLayout? items = of == CorElementType.VALUETYPE && IdOf(item) is ulong itemTable ? LayoutOf(itemTable) : null;
                 // Where an array's elements lie and their size, as the runtime lays them out, and one of more dimensions its bounds.
-                COR_ARRAY_LAYOUT array = default;
-                bool arrayLaid = (of != CorElementType.VALUETYPE || items is not null) && heap.TryGetArrayLayout(new COR_TYPEID { token1 = table }, out array) is Cor.S_OK
+                bool arrayLaid = heap.TryGetArrayLayout(new COR_TYPEID { token1 = table }, out COR_ARRAY_LAYOUT array) is Cor.S_OK
                     && (element == CorElementType.SZARRAY ? array.numRanks == 1 : array.numRanks >= 1 && array.rankSize == 4);
+                // A struct's elements by the table the layout names: .NET 9 asked an element type's own (a dictionary's Entry) ends the debugger.
+                ObjectLayout? items = arrayLaid && of == CorElementType.VALUETYPE ? LayoutOf(array.componentID.token1) : null;
+                arrayLaid &= of != CorElementType.VALUETYPE || items is not null;
                 layout = arrayLaid
                     ? new ObjectLayout(name, element, [], of, (int)array.elementSize, FirstElement: (int)array.firstElementOffset)
                     {

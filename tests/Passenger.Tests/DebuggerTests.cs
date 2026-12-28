@@ -1516,8 +1516,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
     /// <summary>On each .NET this machine builds for of 9, 10 and 11, whose method tables lie apart, a recorded program gives
     /// a type parameter a pointer to memory whose first word points at zeros, as a native pointer may, and a method an
     /// "object" whose type pointer names 24 bytes of no type, which the debugger once handed the runtime as tables and died
-    /// there: the session goes on, the pointer read as its number, the object said not read; and a struct of a generic
-    /// instantiation given as an object, whose table names its canonical one, reads by its members.</summary>
+    /// there: the session goes on, the pointer read as its number, the object said not read; a struct of a generic instantiation
+    /// given as an object, whose table names its canonical one, and a dictionary keyed by strings read by their members.</summary>
     private void Recorded_values_whose_type_pointers_are_no_type_of_the_runtimes_are_not_read_and_a_boxed_generic_struct_is_on_each_net()
     {
         string[] frameworks = [.. new[] { "net9.0", TestProjects.Framework, "net11.0" }.Where(Fixtures.IsFrameworkBuilt)];
@@ -1552,6 +1552,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
                 string members = string.Join(", ", debug.Tree.Rows.Where(r => r.Parent == box).Select(r => $"{r.Name} = {r.Value}"));
                 Assert.True((box.Value, box.Type, members.EndsWith("Count = 2", StringComparison.Ordinal)) == ("{Box<string>}", "Box<string>", true),
                     $"Told's boxed Box<string> on {framework} reads {box.Value} as {box.Type} with {members}, where it was given Count 2");
+                ShownCall(window, view, "Stocked(", framework);
+                VariableNode stock = Row(window, "value")!;
+                Ui.Await(debug.Tree.Expand(stock), "the recorded dictionary's members to open");
+                Assert.True(stock.Value != DebuggerWords.RecordedTypeUnknown.Shown && debug.Tree.Rows.Any(r => r.Parent == stock),
+                    $"Stocked's dictionary on {framework} reads {stock.Value} with no members, where a dictionary keyed by strings once ended the debugger on .NET 9");
                 Ui.Run(window, AppActions.Resume);
                 Ui.WaitFor(() => !window.Debugger.IsDebugging, $"the program on {framework} to run to its end");
                 Assert.Contains("done", debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
@@ -7885,8 +7890,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             + "    nint* block = (nint*)NativeMemory.AllocZeroed(128);\n    block[0] = (nint)(block + 2);\n    block[8] = (nint)(block + 10);\n"
             + "    ((uint*)(block + 10))[1] = 24;\n    nint fake = (nint)(block + 8);\n"
             + "    Console.WriteLine($\"echoed {Echo((nint)block) == (nint)block} held {Held(Unsafe.As<nint, object>(ref fake))}\");\n}\n"
-            + "Console.WriteLine($\"told {Told(new Box<string> { Item = \"x\", Count = 2 })}\");\nConsole.WriteLine(\"done\");\n\n"
-            + "static T Echo<T>(T value) => value;\nstatic int Held(object value) => 1;\nstatic string Told(object value) => value.GetType().Name;\n\n"
+            + "Console.WriteLine($\"told {Told(new Box<string> { Item = \"x\", Count = 2 })} {Stocked(new Dictionary<string, int> { [\"tea\"] = 2 })}\");\nConsole.WriteLine(\"done\");\n\n"
+            + "static T Echo<T>(T value) => value;\nstatic int Held(object value) => 1;\nstatic string Told(object value) => value.GetType().Name;\nstatic int Stocked(Dictionary<string, int> value) => value.Count;\n\n"
             + "struct Box<T>\n{\n    public T Item;\n    public int Count;\n}\n";
     }
 }
