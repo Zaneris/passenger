@@ -872,16 +872,17 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             Passenger.Host.FrameworkDependencies? chosen = framework is null ? evaluated.Dependencies.FirstOrDefault()
                 : evaluated.Dependencies.FirstOrDefault(d => string.Equals(d.Framework, framework, StringComparison.OrdinalIgnoreCase));
+            string? previewed = project.PreviewedFor(framework);
             return new(
                 evaluated.Properties.GetValueOrDefault(Passenger.Host.CarriedProperties.ProjectAssetsFile)?.Value,
                 evaluated.Properties.GetValueOrDefault(Passenger.Host.CarriedProperties.NuGetPackageRoot)?.Value,
                 project.Packages.Where(p => p.Version is { Length: > 0 }).DistinctBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(p => p.Name, p => p.Version!, StringComparer.OrdinalIgnoreCase),
-                BuildOutputOf(project, project.DotnetFor(framework)))
+                BuildOutputOf(project, previewed))
             {
                 Parsing = CompilationSymbols.Of(project, framework),
                 TargetFramework = framework,
-                PreviewFramework = project.DotnetFor(framework),
+                PreviewFramework = previewed,
                 Packs = [.. chosen?.TargetingPacks.Select(p => new ReferencePack(p.Framework, p.Name, p.Version)) ?? []],
                 Made = [.. project.Made.Where(m => m.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Select(m => m.Path)],
             };

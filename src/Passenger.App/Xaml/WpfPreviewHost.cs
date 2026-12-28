@@ -13,7 +13,7 @@ namespace Passenger.App.Xaml;
 /// <summary>A WPF file's design view, drawn by Passenger's own previewer (src/Passenger.WpfPreview, under
 /// <c>wpfpreview/</c> on Windows) run by the machine's dotnet on the project's runtime configuration (the previewer's
 /// own, rolling forward, for a class library or a project before .NET 8) and dependencies, from a copy of its last build
-/// (<see cref="ChildPreviewHost"/>). Each request carries the pack URIs the file and App.xaml have in the project's
+/// (<see cref="ChildPreviewHost"/>), or of a build for .NET Framework by the previewer made for it (<see cref="NetFrameworkPreviewer"/>). Each request carries the pack URIs the file and App.xaml have in the project's
 /// assembly. A UI-thread object.</summary>
 internal sealed class WpfPreviewHost : ChildPreviewHost
 {
@@ -35,14 +35,15 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             preview.SayUnbuilt(inputs);
             return null;
         }
-        if (await ShadowedAsync(preview, built, Previewer, "WPF", "wpfpreview") is not { } copied)
+        bool netFramework = (inputs.PreviewFramework ?? inputs.TargetFramework) is { } previewed && FrameworkNames.IsNetFramework(previewed);
+        if (await ShadowedAsync(preview, built, netFramework ? NetFrameworkPreviewer.Carried : Previewer, "WPF", "wpfpreview") is not { } copied)
         {
             return null;
         }
         WpfPreviewHost started = new(preview, builder, copied.Build, Path.Combine(copied.Shadow, Path.GetFileName(built)), copied.Shadow);
         try
         {
-            if (await started.RunAsync(inputs) is { } refused)
+            if (await started.RunAsync(inputs, netFramework) is { } refused)
             {
                 started.Dispose();
                 preview.Say(XamlWords.CouldNotStart(refused));
@@ -60,9 +61,10 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
 
     /// <summary>The previewer started on the copy (<see cref="ChildPreviewHost.CommandAsync"/>), a class library's packages
     /// probed for where restore put them, which its dependencies name as a cache does; null once started, else why not.</summary>
-    private async Task<Words?> RunAsync(ProjectInputs inputs)
+    private async Task<Words?> RunAsync(ProjectInputs inputs, bool netFramework)
     {
-        (ProcessStartInfo? start, Words? refused) = await CommandAsync(Previewer, Assembly, PackageCaches(inputs));
+        (ProcessStartInfo? start, Words? refused) = netFramework ? (await BackgroundWork.Run(() => NetFrameworkPreviewer.Command(Assembly)), null)
+            : await CommandAsync(Previewer, Assembly, PackageCaches(inputs));
         if (start is null)
         {
             return refused;

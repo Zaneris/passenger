@@ -41,6 +41,11 @@ internal static class Json
             case null:
                 written.Append("null");
                 break;
+#if NETFRAMEWORK
+            case System.Text.Json.JsonElement element:
+                Write(written, element.Held);
+                break;
+#endif
             case string text:
                 Write(written, text);
                 break;

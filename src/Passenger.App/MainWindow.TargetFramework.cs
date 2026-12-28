@@ -171,7 +171,7 @@ public partial class MainWindow
         }
         session.Frameworks.Choose(project, chosen);
         string read = $"{project.Shown}'s framework is {chosen}: its XAML is read against it, and the language server answers for its C# in it";
-        string previewed = session.Frameworks.DotnetOf(project) is not { } drawn || FrameworkNames.IsNetFramework(drawn) ? "Passenger previews no .NET Framework target"
+        string previewed = session.Frameworks.PreviewedOf(project) is not { } drawn || (FrameworkNames.IsNetFramework(drawn) && !project.PreviewsNetFramework) ? "Passenger previews no .NET Framework target"
             : drawn == chosen ? "its XAML preview draws that framework's build" : $"its XAML preview goes on drawing {drawn}'s build";
         ProjectModel now = ProjectAt(project.Path) ?? project;
         string runs = now.RunsOnlyOnWindows(chosen) is { } elsewhere ? $"Run and Debug go on with {now.RunFramework}, as {elsewhere.English}"

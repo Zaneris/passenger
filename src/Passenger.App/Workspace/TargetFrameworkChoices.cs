@@ -39,9 +39,12 @@ public sealed class TargetFrameworkChoices
             : project.DefaultFramework;
     }
 
-    /// <summary>The framework of .NET's a project is built for where a tool of .NET's alone takes it, its XAML preview's
-    /// previewer and Godot's editor: the one chosen where that is .NET's (<see cref="ProjectModel.DotnetFor"/>); null for a
+    /// <summary>The framework a project is built for to preview its XAML (<see cref="ProjectModel.PreviewedFor"/>); null for a
     /// project of one framework.</summary>
+    public string? PreviewedOf(ProjectModel project) => project.PreviewedFor(Of(project));
+
+    /// <summary>The framework of .NET's a project is built for where a tool of .NET's alone takes it, Godot's editor: the one
+    /// chosen where that is .NET's (<see cref="ProjectModel.DotnetFor"/>); null for a project of one framework.</summary>
     public string? DotnetOf(ProjectModel project) => project.DotnetFor(Of(project));
 
     /// <summary>Chooses a framework for a project, kept with the folder; nothing changes where it was chosen already.</summary>

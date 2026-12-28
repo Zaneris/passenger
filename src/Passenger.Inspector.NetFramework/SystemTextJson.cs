@@ -12,6 +12,12 @@ namespace System.Text.Json
     }
 
     internal sealed class JsonException(string message) : Exception(message);
+
+    /// <summary>A value to be written within another as it is.</summary>
+    public readonly struct JsonElement(object? held)
+    {
+        internal object? Held { get; } = held;
+    }
 }
 
 namespace System.Text.Json.Serialization
@@ -21,10 +27,10 @@ namespace System.Text.Json.Serialization
 
 namespace System.Text.Json.Serialization.Metadata
 {
-    internal abstract class JsonTypeInfo;
+    public abstract class JsonTypeInfo;
 
     /// <summary>A type of the wire's, which our own reader and writer read by reflection as they come to it.</summary>
-    internal sealed class JsonTypeInfo<T> : JsonTypeInfo;
+    public sealed class JsonTypeInfo<T> : JsonTypeInfo;
 }
 
 namespace Passenger.Inspector

@@ -202,6 +202,16 @@ namespace Passenger
             }
         }
 
+        extension<T>(Stack<T> stack)
+        {
+            public bool TryPop([NotNullWhen(true)] out T? popped)
+            {
+                bool any = stack.Count > 0;
+                popped = any ? stack.Pop() : default;
+                return any;
+            }
+        }
+
         extension(Task task)
         {
             public bool IsCompletedSuccessfully => task.Status == TaskStatus.RanToCompletion;

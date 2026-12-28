@@ -52,6 +52,7 @@
     <Project Path="src/Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj" />
     <Project Path="src/Passenger.WinFormsDesigner/Passenger.WinFormsDesigner.csproj" />
     <Project Path="src/Passenger.WpfPreview/Passenger.WpfPreview.csproj" />
+    <Project Path="src/Passenger.WpfPreview.NetFramework/Passenger.WpfPreview.NetFramework.csproj" />
     <Project Path="src/Passenger.Xaml/Passenger.Xaml.csproj" />
   </Folder>
   <Folder Name="/tests/">

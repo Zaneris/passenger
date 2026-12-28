@@ -93,6 +93,12 @@ public sealed class ProjectInputsTests : IDisposable
         Assert.Equal(["PresentationFramework.dll", "System.Runtime.dll"], read.References.Select(Path.GetFileName));
         Assert.Equal([Path.Combine(root, "App", "bin", "Debug", "net10.0-windows", "App.dll")], read.Builds());
 
+        // WPF's preview takes .NET Framework's build, a program among them, which has no dependencies file.
+        File.Delete(Path.Combine(root, "App", "bin", "Debug", "net48", "App.deps.json"));
+        File.Move(Path.Combine(root, "App", "bin", "Debug", "net48", "App.dll"), Path.Combine(root, "App", "bin", "Debug", "net48", "App.exe"));
+        Assert.Equal([Path.Combine(root, "App", "bin", "Debug", "net48", "App.exe")], ProjectInputs.Read(project, null,
+            new ProjectEvaluation(assets, null, new Dictionary<string, string>()) { TargetFramework = "net48", PreviewFramework = "net48" }).Builds());
+
         // A project of the format from before the SDK has them as its restore's download.
         string older = Write("Old/obj/project.assets.json", $$"""
             {

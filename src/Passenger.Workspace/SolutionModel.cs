@@ -668,7 +668,14 @@ public sealed record ProjectModel(
     public string? RunFramework => ChosenFramework is { } chosen && TargetFrameworks.FirstOrDefault(f => f.Equals(chosen, StringComparison.OrdinalIgnoreCase)) is { } targeted
         && RunsOnlyOnWindows(targeted) is null ? targeted : DefaultFramework;
 
-    /// <summary>The framework a tool of .NET's alone (a XAML previewer, dotnet ef, a container) takes where
+    /// <summary>The framework whose build its XAML is previewed from where <paramref name="read"/> is chosen: that one for WPF on
+    /// Windows, .NET Framework's too, else .NET's (<see cref="DotnetFor"/>); null where none is chosen.</summary>
+    public string? PreviewedFor(string? read) => PreviewsNetFramework ? read : DotnetFor(read);
+
+    /// <summary>Whether its XAML is previewed from a build for .NET Framework too: WPF's, on Windows, where that runs.</summary>
+    public bool PreviewsNetFramework => OperatingSystem.IsWindows() && FrameworkNames.UsesWpf(DesktopReferences());
+
+    /// <summary>The framework a tool of .NET's alone (another XAML previewer, dotnet ef, a container) takes where
     /// <paramref name="read"/> is chosen: that one where it is .NET's, else <see cref="DefaultFramework"/>; null where none is
     /// chosen, as for a project of one.</summary>
     public string? DotnetFor(string? read) => read is not null && FrameworkNames.IsNetFramework(read) ? DefaultFramework : read;

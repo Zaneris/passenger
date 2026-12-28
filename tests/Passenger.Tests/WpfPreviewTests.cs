@@ -59,6 +59,197 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Flow.StepApart("a control writing to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new WpfPreviewTests(app), t => t.A_control_writing_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
     }
 
+    /// <summary>A program on .NET Framework, its project of the format from before the SDK and its process 32-bit, and a library of
+    /// views, their own previewer drawing each: the program's page with App.xaml's resources and a library's control, which
+    /// takes its colour from the app's configuration as a 32-bit process alone; an edit followed, XAML that doesn't load said
+    /// at its line, an element's properties told; and the library's view, of no configuration, with its design-time data.</summary>
+    [AvaloniaFact]
+    public void A_page_on_net_framework_is_drawn_as_its_app_has_it()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string folder = OnNetFramework();
+        MainWindow window = Ui.OpenFolder(folder, 1400, 900, languageServer: false);
+        try
+        {
+            Flow.Step("a page of an older project is drawn in a 32-bit process with the app's resources and configuration, and follows edits", () =>
+            {
+                Assert.Null(window.OpenFile(Path.Combine(folder, "Desk", "Main.xaml")));
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                XamlPreview preview = Previewed(window, window.EditorArea.Active!);
+                Assert.Null(preview.Error);
+                Assert.Equal(Colors.SeaGreen, At(preview, editor, "<lib:Badge"));
+                Ui.WaitFor(() => preview.PreviewerSaid.Any(l => l == $"{PreviewWire.PreviewedCodeWrote}Badge's code ran"),
+                    () => $"the previewer's log to say what the control wrote, where it kept [{string.Join(" | ", preview.PreviewerSaid)}]", TimeSpan.FromSeconds(30));
+                Assert.Equal(Accent, At(preview, editor, "<Border Background=\"{StaticResource"));
+                Ui.PlaceAfter(editor, "<lib:Badge");
+                window.ShowToolWindow(ToolWindowIds.Properties);
+                Ui.Settle();
+                Told(window, "MinHeight", "40", given: true);
+                window.DockHost.Close(ToolWindowIds.Properties);
+                Replace(editor, "Height=\"30\"", "Height=\"50\"");
+                Ui.WaitFor(() => ElementOf(preview, editor, "<Border Background=\"{StaticResource").Box.Height == 50, () => $"the preview to follow the edit ({preview.Status})", TimeSpan.FromSeconds(30));
+                Replace(editor, "<lib:Badge", "<lib:Bagde");
+                Ui.WaitFor(() => preview.Error?.English.Contains("Bagde", StringComparison.Ordinal) == true, () => $"why the page doesn't load, not {preview.Error}", TimeSpan.FromSeconds(30));
+                Assert.Contains("(line 5, column ", preview.Error!.English, StringComparison.Ordinal);
+                Replace(editor, "<lib:Bagde", "<lib:Badge");
+                Ui.WaitFor(() => preview.Error is null, "the page to load again", TimeSpan.FromSeconds(30));
+                Ui.Run(window, AppActions.SaveAll);
+            });
+            Flow.Step("a library's view is drawn with its design-time data", () =>
+            {
+                Assert.Null(window.OpenFile(Path.Combine(folder, "Lib", "Card.xaml")));
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                OpenDocument document = window.EditorArea.Active!;
+                Ui.WaitFor(() => window.PreviewOf(document) is { } shown && (shown.Frame is not null || shown.Error is not null),
+                    () => $"the view beside its XAML, as the page before it was ({window.PreviewOf(document)?.Status})", TimeSpan.FromSeconds(90));
+                XamlPreview preview = window.PreviewOf(document)!;
+                Assert.Null(preview.Error);
+                Assert.Equal(new Size(200, 100), preview.FrameSize);
+                Assert.True(ElementOf(preview, editor, "<TextBlock").Box.Width > 10, "The view's design-time data is not shown");
+            });
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+
+        Color At(XamlPreview preview, CodeEditor editor, string tag) =>
+            Ui.Pixel(window, window.PreviewPaneOf(window.EditorArea.Active!)!.Frame.TranslatePoint(ElementOf(preview, editor, tag).Box.Center, window)!.Value);
+    }
+
+    /// <summary>Desk, a WPF program for x86 whose project is of the format from before the SDK, and Lib, a library of views of
+    /// the SDK's format, both on .NET Framework 4.8.</summary>
+    private static string OnNetFramework()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("wpfpreview48-"));
+        TestFolders.Write(folder, "Lib/Lib.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net48</TargetFramework>
+                <UseWPF>true</UseWPF>
+              </PropertyGroup>
+              <ItemGroup>
+                <Reference Include="System.Configuration" />
+              </ItemGroup>
+            </Project>
+
+            """);
+        TestFolders.Write(folder, "Lib/Badge.cs", """
+            using System;
+            using System.Configuration;
+            using System.Windows.Controls;
+            using System.Windows.Markup;
+            using System.Windows.Media;
+
+            [assembly: XmlnsDefinition("http://example.com/lib", "Lib")]
+
+            namespace Lib
+            {
+                public class Badge : Border
+                {
+                    public Badge()
+                    {
+                        MinHeight = 40;
+                        Console.WriteLine("Badge's code ran");
+                        string ground = ConfigurationManager.AppSettings["Ground"];
+                        Background = IntPtr.Size == 4 && ground != null ? (Brush)new BrushConverter().ConvertFromString(ground) : Brushes.Red;
+                    }
+                }
+
+                public class Order
+                {
+                    public string Customer { get { return "Ada"; } }
+                }
+
+                public partial class Card : UserControl
+                {
+                    public Card()
+                    {
+                        InitializeComponent();
+                    }
+                }
+            }
+
+            """);
+        TestFolders.Write(folder, "Lib/Card.xaml", """
+            <UserControl x:Class="Lib.Card" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
+                         xmlns:local="clr-namespace:Lib" d:DesignWidth="200" d:DesignHeight="100" d:DataContext="{d:DesignInstance local:Order, IsDesignTimeCreatable=True}">
+                <TextBlock Text="{Binding Customer}" HorizontalAlignment="Left" />
+            </UserControl>
+
+            """);
+        TestFolders.Write(folder, "Desk/Desk.csproj", """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+              <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+              <PropertyGroup>
+                <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+                <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+                <ProjectGuid>{0E7A1D55-1111-4222-8333-444455556699}</ProjectGuid>
+                <OutputType>WinExe</OutputType>
+                <RootNamespace>Desk</RootNamespace>
+                <AssemblyName>Desk</AssemblyName>
+                <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+                <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+                <PlatformTarget>x86</PlatformTarget>
+                <OutputPath>bin\Debug\</OutputPath>
+                <DebugType>full</DebugType>
+              </PropertyGroup>
+              <ItemGroup>
+                <Reference Include="System" />
+                <Reference Include="System.Xaml" />
+                <Reference Include="WindowsBase" />
+                <Reference Include="PresentationCore" />
+                <Reference Include="PresentationFramework" />
+              </ItemGroup>
+              <ItemGroup>
+                <ApplicationDefinition Include="App.xaml" />
+                <Page Include="Main.xaml" />
+                <Compile Include="Main.xaml.cs" />
+                <None Include="App.config" />
+                <ProjectReference Include="..\Lib\Lib.csproj" />
+              </ItemGroup>
+              <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+            </Project>
+
+            """);
+        TestFolders.Write(folder, "Desk/App.config", "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <appSettings>\n    <add key=\"Ground\" value=\"SeaGreen\" />\n  </appSettings>\n</configuration>\n");
+        TestFolders.Write(folder, "Desk/App.xaml", """
+            <Application x:Class="Desk.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" StartupUri="Main.xaml">
+                <Application.Resources>
+                    <SolidColorBrush x:Key="Accent" Color="#3574F0" />
+                </Application.Resources>
+            </Application>
+
+            """);
+        TestFolders.Write(folder, "Desk/Main.xaml", """
+            <Window x:Class="Desk.Main" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:lib="http://example.com/lib" Title="Desk" Width="320" Height="240">
+                <StackPanel>
+                    <Border Background="{StaticResource Accent}" Height="30" />
+                    <lib:Badge />
+                </StackPanel>
+            </Window>
+
+            """);
+        TestFolders.Write(folder, "Desk/Main.xaml.cs", """
+            namespace Desk
+            {
+                public partial class Main : System.Windows.Window
+                {
+                    public Main()
+                    {
+                        InitializeComponent();
+                    }
+                }
+            }
+
+            """);
+        return folder;
+    }
+
     private void A_window_previews_with_app_xamls_resources_follows_an_edit_and_shows_why_broken_xaml_did_not_load_with_its_line()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);

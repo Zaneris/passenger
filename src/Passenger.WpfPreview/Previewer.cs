@@ -1,4 +1,6 @@
+#if !NETFRAMEWORK
 extern alias inspector;
+#endif
 
 using System.IO;
 using System.Reflection;
@@ -13,7 +15,11 @@ using System.Xaml;
 using System.Xml;
 using System.Xml.Linq;
 using Passenger.Core;
+#if NETFRAMEWORK
+using InspectorDetails = Passenger.Inspector.Wpf.Details;
+#else
 using InspectorDetails = inspector::Passenger.Inspector.Wpf.Details;
+#endif
 
 namespace Passenger.WpfPreview;
 
@@ -24,7 +30,7 @@ namespace Passenger.WpfPreview;
 /// element asked for told. Requests that come while one is drawn wait, and only the newest is drawn.</summary>
 internal sealed partial class Previewer(Assembly project, TextWriter protocol, PreviewRequests<WpfPreviewRequest> requests, Dispatcher dispatcher)
 {
-    private const string DesignNamespace = "clr-namespace:Passenger.WpfPreview.Design;assembly=Passenger.WpfPreview";
+    private static readonly string DesignNamespace = $"clr-namespace:Passenger.WpfPreview.Design;assembly={typeof(Previewer).Assembly.GetName().Name}";
 
     private readonly object gate = new();
     private readonly XamlSchemaContext schema = System.Windows.Markup.XamlReader.GetWpfSchemaContext();
@@ -492,9 +498,12 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
         return XmlPlace().Replace(first, string.Empty).Trim();
     }
 
-    [GeneratedRegex(@"^'(?<message>.*)' Line number '\d+' and line position '\d+'\.?$")]
+    private const string WpfPlaceWords = @"^'(?<message>.*)' Line number '\d+' and line position '\d+'\.?$";
+    private const string XmlPlaceWords = @"\s*Line \d+, position \d+\.?$";
+
+    [GeneratedRegex(WpfPlaceWords)]
     private static partial Regex WpfPlace();
 
-    [GeneratedRegex(@"\s*Line \d+, position \d+\.?$")]
+    [GeneratedRegex(XmlPlaceWords)]
     private static partial Regex XmlPlace();
 }

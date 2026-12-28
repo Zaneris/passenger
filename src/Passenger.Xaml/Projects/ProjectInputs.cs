@@ -576,11 +576,13 @@ public sealed record ProjectInputs(
     }
 
     /// <summary>The project's builds of the framework previewed, newest first: in the evaluated output path, its own bin/ or an
-    /// artifacts folder above it, each with its dependencies file beside it, none a reference assembly.</summary>
+    /// artifacts folder above it, each with its dependencies file beside it (.NET Framework's builds, an .exe among them, have
+    /// none), none a reference assembly.</summary>
     public IReadOnlyList<string> Builds()
     {
-        string name = AssemblyName + ".dll";
         string? chosen = PreviewFramework;
+        bool netFramework = (chosen ?? TargetFramework) is { } previewed && FrameworkNames.IsNetFramework(previewed);
+        string[] names = netFramework ? [AssemblyName + ".exe", AssemblyName + ".dll"] : [AssemblyName + ".dll"];
         List<string> found = [];
         if (TargetPath is { } evaluated && File.Exists(evaluated))
         {
@@ -589,18 +591,18 @@ public sealed record ProjectInputs(
         string bin = Path.Combine(Folder, "bin");
         if (Directory.Exists(bin))
         {
-            found.AddRange(Directory.EnumerateFiles(bin, name, SearchOption.AllDirectories).Where(f => chosen is null || InFolderOf(f, chosen, bin)));
+            found.AddRange(names.SelectMany(name => Directory.EnumerateFiles(bin, name, SearchOption.AllDirectories)).Where(f => chosen is null || InFolderOf(f, chosen, bin)));
         }
         string project = Path.GetFileNameWithoutExtension(ProjectPath);
         foreach (string at in FoldersUp.From(Folder))
         {
             if (FoldersUp.Found(at, Path.Combine("artifacts", "bin", project)) is { } artifacts && Directory.Exists(artifacts))
             {
-                found.AddRange(Directory.EnumerateFiles(artifacts, name, SearchOption.AllDirectories).Where(f => chosen is null || InFolderOf(f, chosen, artifacts)));
+                found.AddRange(names.SelectMany(name => Directory.EnumerateFiles(artifacts, name, SearchOption.AllDirectories)).Where(f => chosen is null || InFolderOf(f, chosen, artifacts)));
                 break;
             }
         }
-        return [.. found.Where(f => File.Exists(Path.ChangeExtension(f, ".deps.json"))
+        return [.. found.Where(f => (netFramework || File.Exists(Path.ChangeExtension(f, ".deps.json")))
                 && !f.Contains($"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .OrderByDescending(File.GetLastWriteTimeUtc)];
     }

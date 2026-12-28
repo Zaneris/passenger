@@ -197,12 +197,12 @@ public sealed partial class XamlPreview : Editors.IRestingView, IDisposable
         Notice = null;
         if (PreviewsHere(builder.Dialect) && (project.PreviewFramework ?? project.TargetFramework) is { } previewed)
         {
-            if (FrameworkNames.IsNetFramework(previewed))
+            if (builder.Dialect is not WpfDialect && FrameworkNames.IsNetFramework(previewed))
             {
                 Say(XamlWords.NetFrameworkNotPreviewed(Words.Verbatim(Path.GetFileNameWithoutExtension(project.ProjectPath))));
                 return;
             }
-            if (project.ChosenFramework is { } read && FrameworkNames.IsNetFramework(read))
+            if (project.ChosenFramework is { } read && read != previewed && FrameworkNames.IsNetFramework(read))
             {
                 Notice = XamlWords.PreviewedForAnother(Words.Verbatim(previewed), Words.Verbatim(read));
             }

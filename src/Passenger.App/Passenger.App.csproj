@@ -289,7 +289,7 @@
     <!-- Built first and carried under wpfpreview/ on Windows, never linked: WPF's previewer runs in its own process on a
          WPF project's own runtime (Xaml/WpfPreviewHost.cs). It is built everywhere, as WPF compiles anywhere
          (EnableWindowsTargeting), and for none of the systems the app is published for. -->
-    <ProjectReference Include="../Passenger.WpfPreview/Passenger.WpfPreview.csproj" ReferenceOutputAssembly="false" Private="false"
+    <ProjectReference Include="../Passenger.WpfPreview/Passenger.WpfPreview.csproj;../Passenger.WpfPreview.NetFramework/Passenger.WpfPreview.NetFramework.csproj" ReferenceOutputAssembly="false" Private="false"
                       SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" />
     <!-- The previewer's messages, one definition for both ends. -->
     <Compile Include="../Passenger.WpfPreview/Protocol.cs" Link="Xaml/WpfPreviewProtocol.cs" />
@@ -657,12 +657,16 @@
 
   <!-- WPF's previewer becomes this project's output under wpfpreview/ when the app is built or published for Windows, the
        one system WPF draws on: its assembly and runtime configuration, and the inspector it reads an element's properties by,
-       as it carries no package. -->
+       as it carries no package; and the one program for .NET Framework under netframework/. -->
   <Target Name="IncludeWpfPreview" BeforeTargets="AssignTargetPaths"
           Condition="('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-'))">
     <MSBuild Projects="../Passenger.WpfPreview/Passenger.WpfPreview.csproj" Targets="GetTargetPath"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="WpfPreviewAssembly" />
+    </MSBuild>
+    <MSBuild Projects="../Passenger.WpfPreview.NetFramework/Passenger.WpfPreview.NetFramework.csproj" Targets="GetTargetPath"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="FrameworkWpfPreviewer" />
     </MSBuild>
     <PropertyGroup>
       <WpfPreviewFolder>@(WpfPreviewAssembly->'%(RootDir)%(Directory)')</WpfPreviewFolder>
@@ -670,6 +674,8 @@
     <ItemGroup>
       <WpfPreviewFile Include="$(WpfPreviewFolder)Passenger.WpfPreview.*;$(WpfPreviewFolder)Passenger.Inspector.Wpf.dll" Exclude="$(WpfPreviewFolder)*.runtimeconfig.dev.json" />
       <None Include="@(WpfPreviewFile)" Link="wpfpreview/%(WpfPreviewFile.Filename)%(WpfPreviewFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(FrameworkWpfPreviewer)" Link="wpfpreview/netframework/%(FrameworkWpfPreviewer.Filename)%(FrameworkWpfPreviewer.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>
