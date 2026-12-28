@@ -94,6 +94,17 @@ internal static class RecorderPlans
         return used;
     }
 
+    /// <summary>Where the plan of the method of token <paramref name="token"/> of a planned module lies; null for a method not
+    /// recorded.</summary>
+    public static long? PlanOf(RecorderRegion region, uint module, int token)
+    {
+        long entry = (long)region.Read64(RecorderLayout.Header.ModulesOffset) + module * (long)RecorderLayout.Module.Size;
+        long plans = (long)region.Read64(RecorderLayout.Header.PlansOffset);
+        int row = token & 0x00FF_FFFF;
+        return row >= 1 && row <= region.Read32(entry + RecorderLayout.Module.Methods)
+            && region.Read32(plans + region.Read32(entry + RecorderLayout.Module.Index) + (row - 1) * 4L) is not 0 and uint plan ? plans + plan : null;
+    }
+
     /// <summary>A planned module unloaded: its entry let go, so a module loaded where its image lay never takes its plan.</summary>
     public static void Unloaded(RecorderRegion region, uint module)
     {

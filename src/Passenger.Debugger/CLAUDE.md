@@ -20,6 +20,8 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
   runtime asks the debugger of a Ctrl+C the program didn't take: `ControlCTrap` answers S_FALSE, or the key is
   swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log. A program asked to end is continued only from a stop
   that is shown; else its event's own handling lets it go.
+- **A breakpoint by IL binds in the first copy of a loop the recorder laid twice** (#3794, `PASSENGER_READS_PROOF` alone):
+  each `ILCode.CreateBreakpoint` goes with `SetInCopies`, or with `Pin` where only calls to come can meet it.
 - **.NET 11's `libmscordbi` crashes its debugger as the program ends**, on macOS and Linux (#3824, dotnet/runtime#139290):
   `KeepFromRuntimeExit` holds its pipe open and never returns from its exit callback, so ICorDebug is not shut down there;
   drop it once no .NET 11 is supported.

@@ -38,7 +38,9 @@ public partial class ManagedDebugger
         }
         try
         {
-            ICorDebugFunctionBreakpoint breakpoint = module.Module.GetFunctionFromToken(System.Reflection.Metadata.Ecma335.MetadataTokens.GetToken(method)).ILCode.CreateBreakpoint(0);
+            int token = System.Reflection.Metadata.Ecma335.MetadataTokens.GetToken(method);
+            Pin(module, token);
+            ICorDebugFunctionBreakpoint breakpoint = module.Module.GetFunctionFromToken(token).ILCode.CreateBreakpoint(0);
             breakpoint.Activate(true);
             _firstCallBreakpoint = breakpoint;
             _logger?.Invoke($"The first call of {call.Type}.{call.Method} is awaited in {module.ModuleName}");

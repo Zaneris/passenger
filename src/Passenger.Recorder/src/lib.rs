@@ -614,7 +614,7 @@ fn start(unknown: *mut c_void) -> Option<()> {
             return None;
         }
     }
-    region.add_state(state::LOADED);
+    region.add_state(if reads::lays_loops_twice() { state::LOADED | state::LOOPS_TWICE } else { state::LOADED });
     Some(())
 }
 

@@ -94,6 +94,38 @@ internal static class RecorderSlots
     /// <summary>An open call: its call record's position, its function, the recorded calls it runs inside, whether it was recorded.</summary>
     internal readonly record struct OpenCall(ulong Position, uint Function, int Depth, bool Recorded);
 
+    /// <summary>The OS threads with a call of the method planned at <paramref name="plan"/> open, or with more open than their slots
+    /// tell: asked while they run, so of a call begun before and not ended yet alone.</summary>
+    public static IReadOnlyList<uint> Running(RecorderRegion region, long plan)
+    {
+        long threads = (long)region.Read64(RecorderLayout.Header.ThreadsOffset);
+        int frames = (int)region.Read32(RecorderLayout.Header.FramesPerThread);
+        uint offset = (uint)(plan - (long)region.Read64(RecorderLayout.Header.PlansOffset));
+        long functions = (long)region.Read64(RecorderLayout.Header.FunctionsOffset);
+        uint used = Math.Min(region.Read32(RecorderLayout.Header.ThreadsUsed), region.Read32(RecorderLayout.Header.ThreadsCapacity));
+        List<uint> running = [];
+        for (uint index = 0; index < used; index++)
+        {
+            long slot = threads + index * RecorderLayout.ThreadSize(frames);
+            if (region.Read32(slot + RecorderLayout.Thread.Taken) != 1)
+            {
+                continue;
+            }
+            uint depth = Math.Min(region.Read32(slot + RecorderLayout.Thread.Depth), (uint)frames);
+            bool runs = region.Read32(slot + RecorderLayout.Thread.Deeper) != 0;
+            for (uint i = 0; i < depth && !runs; i++)
+            {
+                uint function = region.Read32(slot + RecorderLayout.Thread.HeaderSize + i * (long)RecorderLayout.Frame.Size + RecorderLayout.Frame.Function);
+                runs = region.Read32(functions + function * (long)RecorderLayout.Function.Size + RecorderLayout.Function.Plan) == offset;
+            }
+            if (runs)
+            {
+                running.Add(region.Read32(slot + RecorderLayout.Thread.OsThread));
+            }
+        }
+        return running;
+    }
+
     /// <summary>The open calls of OS thread <paramref name="thread"/>, the outermost first; none where it has no slot.</summary>
     public static IReadOnlyList<OpenCall> Open(RecorderRegion region, uint thread)
     {

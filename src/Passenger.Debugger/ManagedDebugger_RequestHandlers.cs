@@ -271,7 +271,9 @@ public partial class ManagedDebugger
         }
 
         LetGo(bp);
-        return _breakpointManager.RemoveBreakpoint(id);
+        bool removed = _breakpointManager.RemoveBreakpoint(id);
+        Unpin(bp.Bindings);
+        return removed;
     }
 
     /// <summary>A breakpoint's bindings let go, as it is removed.</summary>
@@ -293,6 +295,7 @@ public partial class ManagedDebugger
         {
             LetGo(each);
             _breakpointManager.RemoveBreakpoint(each.Id);
+            Unpin(each.Bindings);
         }
     }
 
@@ -645,6 +648,7 @@ public partial class ManagedDebugger
 
         (BreakpointManager.BreakpointInfo? Kept, int Hits)[] matched = BreakpointHits.Reconcile(breakpoints, _breakpointManager.GetBreakpointsForFile(filePath), b => b.Request,
             static (was, now) => was.Line == now.Line && was.Column == now.Column, out List<BreakpointManager.BreakpointInfo> gone);
+        using CopiesHold? held = HoldForCopies();
         Remove(gone);
 
         List<BreakpointManager.BreakpointInfo> result = new List<BreakpointManager.BreakpointInfo>();
@@ -688,6 +692,7 @@ public partial class ManagedDebugger
     {
         (BreakpointManager.BreakpointInfo? Kept, int Hits)[] matched = BreakpointHits.Reconcile(breakpoints, _breakpointManager.GetFunctionBreakpoints(), b => b.FunctionRequest,
             static (was, now) => was.Name == now.Name, out List<BreakpointManager.BreakpointInfo> gone);
+        using CopiesHold? held = HoldForCopies();
         Remove(gone);
 
         List<BreakpointManager.BreakpointInfo> result = new List<BreakpointManager.BreakpointInfo>();

@@ -17,7 +17,7 @@ namespace Passenger.Tests.Debugging;
 /// <summary>The proof #3794 waits on: the recorder moves the IL of the program's own methods as the runtime compiles them,
 /// so that what their code reads is handed to it, which PASSENGER_READS_PROOF alone turns on. On each .NET installed: what
 /// came is what the program read, the debugger stops, steps and shows what it does without it, Hot Reload included, and
-/// what it costs is written to the test's output.</summary>
+/// what it costs is written to the test's output. The same where each loop that reads is laid twice, whichever copy runs.</summary>
 [Collection(DebugSession.Collection)]
 public sealed partial class ReadsProofTests(ITestOutputHelper output)
 {
@@ -40,7 +40,8 @@ public sealed partial class ReadsProofTests(ITestOutputHelper output)
             Built app = Built.Of(Path.Combine(folder, named), runtime);
             foreach ((string what, Func<Built, Task> step) in new (string, Func<Built, Task>)[]
             {
-                ("values", ValuesAsync), ("debugging", DebuggingAsync), ("Hot Reload", HotReloadAsync), ("costs", CostsAsync),
+                ("values", app => ValuesAsync(app, string.Empty)), ("values with loops laid twice", app => ValuesAsync(app, ";loops")), ("debugging", DebuggingAsync),
+                ("breakpoints in either copy of a loop", EitherCopyAsync), ("Hot Reload", HotReloadAsync), ("costs", CostsAsync),
             })
             {
                 try
@@ -60,9 +61,9 @@ public sealed partial class ReadsProofTests(ITestOutputHelper output)
 
     /// <summary>Every read of the program's cases is the value the program says it read, in its order, on its threads as
     /// collections move what is read; and an exception's place in each open call is the line it was thrown from.</summary>
-    private async Task ValuesAsync(Built app)
+    private async Task ValuesAsync(Built app, string how)
     {
-        (string said, Came came) = await RunAsync(app, "cases", string.Empty);
+        (string said, Came came) = await RunAsync(app, "cases", how);
         string[] lines = said.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         Assert.True(lines.LastOrDefault() == "done", $"the program did not run to its end:\n{said}");
         int held = 0;
@@ -98,8 +99,8 @@ public sealed partial class ReadsProofTests(ITestOutputHelper output)
     /// methods' IL moved and without.</summary>
     private async Task DebuggingAsync(Built app)
     {
-        string without = await ScriptAsync(app, moved: false);
-        string with = await ScriptAsync(app, moved: true);
+        string without = await ScriptAsync(app, null);
+        string with = await ScriptAsync(app, string.Empty);
         if (app.Major >= 11)
         {
             // .NET 11 finds a call's returned value by its place in the moved IL: what it still finds may only be right.
@@ -120,10 +121,11 @@ public sealed partial class ReadsProofTests(ITestOutputHelper output)
     [System.Text.RegularExpressions.GeneratedRegex(@"[\w()]+ returned = (""[^""]*""|[^,\n]*)(, )?")]
     private static partial System.Text.RegularExpressions.Regex Shown();
 
-    private async Task<string> ScriptAsync(Built app, bool moved)
+    /// <summary>The script told of the program as the recorder moves its IL <paramref name="how"/>, null for not at all.</summary>
+    private async Task<string> ScriptAsync(Built app, string? how)
     {
         StringBuilder told = new();
-        await using DebugSession session = await LaunchedAsync(app, "script", moved ? Path.Combine(app.Folder, "script.txt") : null, hotReload: false);
+        await using DebugSession session = await LaunchedAsync(app, "script", how is null ? null : Path.Combine(app.Folder, "script.txt") + how, hotReload: false);
         await session.RequestAsync(DapCommands.SetExceptionBreakpoints, new SetExceptionBreakpointsArguments([DapExceptionFilters.All]));
         await session.BreakpointsAsync([app.Line("stepped"), app.Line("awaited")], app.Source).ConfigurationDoneAsync();
         StoppedEvent stop = await ToldAsync("breakpoint");
@@ -171,6 +173,120 @@ public sealed partial class ReadsProofTests(ITestOutputHelper output)
             DapStackFrame at = await session.TopFrameAsync(stopped.ThreadId!.Value);
             List<DapVariable> locals = at.Source is null ? [] : await session.LocalsAsync(stopped);
             told.Append(CultureInfo.InvariantCulture, $"{how}: {stopped.Reason} {at.Name} {at.Line}:{at.Column} {string.Join(", ", locals.Select(l => $"{l.Name} = {l.Value}"))}\n");
+        }
+    }
+
+    /// <summary>Loops laid twice, their plain copies running (the recorder wants no reads): a breakpoint set while a call waits in one
+    /// it made from such a loop stops that call as it comes back, in the same turn, then once each turn, by its condition, hit
+    /// count or message too, and again once removed and set; and steps from there, an await and Smart Step Into among them, go to
+    /// the same lines with the same locals as with no IL moved.</summary>
+    private async Task EitherCopyAsync(Built app)
+    {
+        const string Plain = ";loops off";
+        List<string> wrong = [];
+        foreach (string loop in new[] { "Looped", "Generic", "Tried", "Awaiting" })
+        {
+            int[] turns = await TurnsAsync(app, loop, Plain, line => new DapSourceBreakpoint(line));
+            if (!turns.SequenceEqual([0, 1, 2, 3]))
+            {
+                wrong.Add($"{loop}: a breakpoint stopped at turns {string.Join(", ", turns)}, where each of 0 to 3 comes to its line");
+            }
+        }
+        int[] odd = await TurnsAsync(app, "Looped", Plain, line => new DapSourceBreakpoint(line, Condition: "i % 2 == 1"));
+        int[] third = await TurnsAsync(app, "Looped", Plain, line => new DapSourceBreakpoint(line, HitCondition: "3"));
+        int[] logged = await TurnsAsync(app, "Looped", Plain, line => new DapSourceBreakpoint(line, LogMessage: "turn {i}"));
+        int[] again = await TurnsAsync(app, "Looped", Plain, line => new DapSourceBreakpoint(line), twice: true);
+        if (!(odd is [1, 3] && third is [2] && logged is [0, 1, 2, 3] && again is [0, 1, 2, 3]))
+        {
+            wrong.Add($"stopped at turns {string.Join(", ", odd)} for odd turns, at {string.Join(", ", third)} for the third hit, logged {string.Join(", ", logged)}, and set again stopped at {string.Join(", ", again)}");
+        }
+        foreach (string loop in new[] { "Looped", "Awaiting" })
+        {
+            // The runtime finds a call to say what it returned by the IL it has now, so in moved code by chance alone.
+            string[] with = [.. (await StepsAsync(app, loop, Plain, 13)).Select(Without)], without = [.. (await StepsAsync(app, loop, null, 13)).Select(Without)];
+            if (!with.SequenceEqual(without))
+            {
+                wrong.Add($"steps from {loop}'s plain copy go otherwise:\n{string.Join("\n", with)}\nand with no IL moved:\n{string.Join("\n", without)}");
+            }
+            string[] first = [.. (await StepsAsync(app, loop, Plain, 0)).Select(Without)], firstWithout = [.. (await StepsAsync(app, loop, null, 0)).Select(Without)];
+            if (!first.SequenceEqual(firstWithout))
+            {
+                wrong.Add($"Smart Step Into in {loop}'s plain copy goes otherwise:\n{string.Join("\n", first)}\nand with no IL moved:\n{string.Join("\n", firstWithout)}");
+            }
+        }
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
+    /// <summary>The turns of a loop's four a breakpoint stops at or logs, set at its line past the call that waits meanwhile.</summary>
+    private async Task<int[]> TurnsAsync(Built app, string loop, string how, Func<int, DapSourceBreakpoint> breakpoint, bool twice = false)
+    {
+        string gate = Path.Combine(app.Folder, "gate");
+        File.Delete(gate);
+        await using DebugSession session = await LaunchedAsync(app, "loop " + loop, Path.Combine(app.Folder, "loop.txt") + how, hotReload: false);
+        await session.ConfigurationDoneAsync();
+        await session.WaitForEvent<OutputEvent>(e => e.Output.Contains("waits", StringComparison.Ordinal));
+        List<DapSourceBreakpoint> set = [breakpoint(app.Line("of " + loop))];
+        await session.BreakpointsAsync(app.Source, set);
+        if (twice)
+        {
+            await session.BreakpointsAsync(app.Source, []);
+            await session.BreakpointsAsync(app.Source, set);
+        }
+        await File.WriteAllTextAsync(gate, string.Empty, TestContext.Current.CancellationToken);
+        List<int> turns = [];
+        while (set[0].LogMessage is not null && turns.Count < 4)
+        {
+            OutputEvent logged = await session.WaitForEvent<OutputEvent>(e => TurnLogged().IsMatch(e.Output));
+            turns.Add(int.Parse(TurnLogged().Match(logged.Output).Groups[1].Value, CultureInfo.InvariantCulture));
+        }
+        while (true)
+        {
+            (StoppedEvent? stop, _) = await session.WaitForStopOrEnd();
+            if (stop is null)
+            {
+                return [.. turns];
+            }
+            turns.Add(int.Parse((await session.LocalsAsync(stop)).Single(l => l.Name == "i").Value, CultureInfo.InvariantCulture));
+            await session.ContinueAsync();
+        }
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"turn (\d+)")]
+    private static partial System.Text.RegularExpressions.Regex TurnLogged();
+
+    /// <summary>Out of the call that waits to its loop, over <paramref name="lines"/> lines, then into the second call of the next
+    /// line with calls of its own.</summary>
+    private async Task<string[]> StepsAsync(Built app, string loop, string? how, int lines)
+    {
+        StringBuilder told = new();
+        await File.WriteAllTextAsync(Path.Combine(app.Folder, "gate"), string.Empty, TestContext.Current.CancellationToken);
+        await using DebugSession session = await LaunchedAsync(app, "loop " + loop, how is null ? null : Path.Combine(app.Folder, "loop.txt") + how, hotReload: false);
+        await session.BreakpointsAsync([app.Line("goes on")], app.Source).ConfigurationDoneAsync();
+        StoppedEvent stop = await session.WaitForStoppedEvent();
+        await session.BreakpointsAsync([], app.Source);
+        await session.StepOutAsync(stop.ThreadId!.Value);
+        for (int step = 0; step < lines; step++)
+        {
+            stop = await SayAsync();
+            await session.StepOverAsync(stop.ThreadId!.Value);
+        }
+        stop = await SayAsync();
+        while (stop.Line != app.Line("of " + loop))
+        {
+            await session.StepOverAsync(stop.ThreadId!.Value);
+            stop = await SayAsync();
+        }
+        StepInTargetsResponse targets = await session.RequestAsync<StepInTargetsResponse>(DapCommands.StepInTargets, new StepInTargetsArguments((await session.TopFrameAsync(stop.ThreadId!.Value)).Id));
+        await session.RequestAsync(DapCommands.StepIn, new StepInArguments(stop.ThreadId!.Value, TargetId: targets.Targets[^1].Id));
+        await SayAsync();
+        return told.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        async Task<StoppedEvent> SayAsync()
+        {
+            StoppedEvent stopped = await session.WaitForStoppedEvent();
+            DapStackFrame at = await session.TopFrameAsync(stopped.ThreadId!.Value);
+            told.Append(CultureInfo.InvariantCulture, $"{at.Name} {at.Line}: {string.Join(", ", (await session.LocalsAsync(stopped)).Select(l => $"{l.Name} = {l.Value}"))}\n");
+            return stopped;
         }
     }
 
@@ -456,6 +572,14 @@ public static class Program
                 Edits.Edited(list);
                 Edits.Edited(list);
                 return 0;
+            case "loop Looped":
+                return Loops.Looped(list);
+            case "loop Generic":
+                return Loops.Generic(new List<string> { "one", "two" }, list);
+            case "loop Tried":
+                return Loops.Tried(list);
+            case "loop Awaiting":
+                return await Loops.Awaiting(list);
         }
         Cases.Whole(list, new Holder { Number = 7 }, new[] { 1, 2, -3 });
         Cases.Texts(new Dictionary<string, string> { ["a"] = "first", ["b"] = "" }, new Holder { Text = "held" }, new[] { "x", null });
@@ -699,6 +823,88 @@ public static class Cases
             length ^= name.GetHashCode();
         }
         return length;
+    }
+}
+
+public static class Loops
+{
+    public static int Looped(List<int> list)
+    {
+        int sum = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            sum += list[i % 3];
+            Wait();
+            sum += Half(list[0]) + Twice(list[1]); // of Looped
+        }
+        return sum & 0;
+    }
+
+    public static int Generic<T>(List<T> items, List<int> list)
+    {
+        int sum = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            T one = items[i % 2];
+            Wait();
+            sum += one!.ToString()!.Length + list[1]; // of Generic
+        }
+        return sum & 0;
+    }
+
+    public static int Tried(List<int> list)
+    {
+        int sum = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            try
+            {
+                Wait();
+                if (list[i % 3] == 20) { throw new InvalidOperationException(); }
+            }
+            catch (InvalidOperationException) { sum++; }
+            finally
+            {
+                sum += list[1]; // of Tried
+            }
+        }
+        return sum & 0;
+    }
+
+    public static async Task<int> Awaiting(List<int> list)
+    {
+        int sum = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            sum += list[i % 3];
+            Wait();
+            sum += Half(list[0]) + Twice(list[1]); // of Awaiting
+            await Task.Yield();
+        }
+        return sum & 0;
+    }
+
+    private static int Half(int value)
+    {
+        return value / 2;
+    }
+
+    private static int Twice(int value)
+    {
+        return value * 2;
+    }
+
+    private static bool said;
+
+    private static void Wait()
+    {
+        if (!said)
+        {
+            said = true;
+            Console.WriteLine("waits");
+        }
+        while (!System.IO.File.Exists("gate")) { Thread.Sleep(10); }
+        Thread.Sleep(0); // goes on
     }
 }
 

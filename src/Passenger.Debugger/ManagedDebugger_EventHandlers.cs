@@ -653,6 +653,7 @@ public partial class ManagedDebugger
             }
 
             ICorDebugFunction function = moduleInfo.Module.GetFunctionFromToken(entryPoint.MethodToken);
+            Pin(moduleInfo, entryPoint.MethodToken);
             ICorDebugFunctionBreakpoint corBreakpoint = function.ILCode.CreateBreakpoint(entryPoint.ILOffset);
             corBreakpoint.Activate(true);
             _entryBreakpoint = new EntryBreakpoint(corBreakpoint, moduleInfo, entryPoint.MethodToken, entryPoint.ILOffset);

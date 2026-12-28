@@ -140,6 +140,11 @@ impl Calls {
         self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::HAS_THIS != 0
     }
 
+    /// Whether the function at `entry` was compiled with a loop laid twice.
+    fn lays_loops_twice(&self, entry: usize) -> bool {
+        self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::LOOPS_TWICE != 0
+    }
+
     /// Whether the function at `entry` is a state machine's MoveNext.
     fn is_state_machine(&self, entry: usize) -> bool {
         self.region.u32(entry + function::FLAGS) as u8 & plan_flags::STATE_MACHINE != 0
@@ -179,7 +184,8 @@ impl Calls {
         }
         let recorded = if self.is_turn(entry) { r.state() & state::RECORDING != 0 && by_person() && self.records(entry, now) } else { self.records(entry, now) };
         // A call left out adds no depth to what it calls, so it is opened only where its return would close another.
-        if !recorded && self.threads.passes_unopened(slot, index) {
+        // One whose loops are laid twice is opened always: the debugger asks which threads run it.
+        if !recorded && !self.lays_loops_twice(entry) && self.threads.passes_unopened(slot, index) {
             return;
         }
         self.threads.settle(slot, frame, &|handle| heap.let_go(handle));

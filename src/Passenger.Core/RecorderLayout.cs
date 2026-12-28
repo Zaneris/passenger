@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 7;
+    public const uint Version = 8;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -90,6 +90,9 @@ public static class RecorderLayout
         Recording = 1,
         /// <summary>The recorder's: it took the region and hooks the planned methods.</summary>
         Loaded = 2,
+        /// <summary>The recorder's: it lays each loop that reads twice, of which a method's <see cref="Plan.Wanted"/> and
+        /// <see cref="Plan.Pinned"/> say which runs.</summary>
+        LoopsTwice = 4,
     }
 
     /// <summary>A module's entry in the module table: its image's base address (u64), how many methods its plan covers
@@ -109,14 +112,17 @@ public static class RecorderLayout
 
     /// <summary>A method's plan: its <see cref="PlanFlags"/> (u8), how many values a call has (u8, its this first), what its
     /// return is (u8, a <see cref="ValueKind"/>, <see cref="ValueKind.Skip"/> for none) and the size the kind reads (u8),
-    /// then each value's kind and size (two u8).</summary>
+    /// whether the method's loops hand over what they read as the recorder wants them (u8, its own) and as the debugger does,
+    /// whose breakpoint one holds (u8), then each value's kind and size (two u8).</summary>
     public static class Plan
     {
         public const int Flags = 0;
         public const int Count = 1;
         public const int Return = 2;
         public const int ReturnSize = 3;
-        public const int Values = 4;
+        public const int Wanted = 4;
+        public const int Pinned = 5;
+        public const int Values = 6;
     }
 
     [Flags]
@@ -135,6 +141,11 @@ public static class RecorderLayout
         /// <summary>A library's method marking a turn of a program's main loop, its call recorded only where the person's own
         /// code made it: one any other code made is neither recorded nor counted against its limit.</summary>
         Turn = 32,
+        /// <summary>The recorder's, set as it compiles a method of which it lays a loop twice, before any of that code runs.</summary>
+        LoopsTwice = 64,
+        /// <summary>The recorder's, set as it compiles a method whose IL it moved: what one of its instructions reads is handed over
+        /// between it and the next.</summary>
+        Moved = 128,
     }
 
     /// <summary>How the recorder copies one of a call's values.</summary>

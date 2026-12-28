@@ -47,10 +47,12 @@ struct Module {
     signature: Option<il::Signature>,
 }
 
-/// What the proof keeps: its file, whether each read is behind a byte, the reads' places, modules and moved methods.
+/// What the proof keeps: its file, whether each read is behind a byte, whether loops are laid twice, the reads' places, modules and moved methods.
 pub struct Proof {
     path: String,
     guarded: bool,
+    /// Whether loops are laid twice, and what each method's own word of wanting their reads is then.
+    loops: Option<u8>,
     places: Mutex<Vec<Place>>,
     modules: Mutex<HashMap<usize, Module>>,
     moved: Mutex<HashMap<(usize, u32), Kept>>,
@@ -78,7 +80,8 @@ thread_local! {
 }
 
 /// Takes the proof's variable, before the program's code runs: `PATH`, or `PATH;guarded` or `PATH;off`, each read then
-/// behind a byte that says whether it is wanted, 1 or 0.
+/// behind a byte that says whether it is wanted, 1 or 0; or `PATH;loops` or `PATH;loops off`, each loop that reads then laid
+/// twice, its plain copy running while neither the recorder, as `loops` says, nor the debugger wants its reads.
 pub fn start() -> bool {
     let Ok(said) = std::env::var("PASSENGER_READS_PROOF") else { return false };
     if cfg!(target_pointer_width = "32") {
@@ -90,7 +93,12 @@ pub fn start() -> bool {
     PROOF
         .set(Proof {
             path: path.to_string(),
-            guarded: !how.is_empty(),
+            guarded: matches!(how, "guarded" | "off"),
+            loops: match how {
+                "loops" => Some(1),
+                "loops off" => Some(0),
+                _ => None,
+            },
             places: Mutex::default(),
             modules: Mutex::default(),
             moved: Mutex::default(),
@@ -100,6 +108,11 @@ pub fn start() -> bool {
             missed: AtomicU64::new(0),
         })
         .is_ok()
+}
+
+/// Whether each loop that reads is laid twice, which the debugger follows its breakpoints into.
+pub fn lays_loops_twice() -> bool {
+    PROOF.get().is_some_and(|proof| proof.loops.is_some())
 }
 
 #[cold]
@@ -490,6 +503,9 @@ impl Module {
     }
 }
 
+// A loop's look reads both bytes at once.
+const _: () = assert!(crate::layout::plan::PINNED == crate::layout::plan::WANTED + 1);
+
 #[repr(C)]
 struct Mapped {
     old: u32,
@@ -555,6 +571,13 @@ pub unsafe extern "system" fn compiling(_this: *mut c_void, function_id: usize, 
                 },
                 site: hand_site as *const () as u64,
                 wanted: if proof.guarded { &raw const WANTED as u64 } else { 0 },
+                state: match proof.loops {
+                    Some(wanted) => {
+                        calls.region.set_u8(planned.plan + crate::layout::plan::WANTED, wanted);
+                        calls.region.at(planned.plan + crate::layout::plan::WANTED) as u64
+                    }
+                    None => 0,
+                },
             };
             let Some(made) = il::moved(core::slice::from_raw_parts(header, size as usize), module, &into, places.len() as u32) else { return S_OK };
             let mut allocator: *mut c_void = core::ptr::null_mut();
@@ -579,6 +602,9 @@ pub unsafe extern "system" fn compiling(_this: *mut c_void, function_id: usize, 
             }
             places.extend(made.sites.iter().map(|&site| Place { token, site }));
             proof.missed.fetch_add(made.missed as u64, Ordering::Relaxed);
+            let flags = planned.plan + crate::layout::plan::FLAGS;
+            let twice = if made.twice { crate::layout::plan_flags::LOOPS_TWICE } else { 0 };
+            calls.region.set_u8(flags, calls.region.u8(flags) | crate::layout::plan_flags::MOVED | twice);
             // The runtime may keep the body elsewhere than where it was given.
             read(info, module_id, token, &mut header, &mut size);
             moved.insert((module_id, token), Kept { body: header as usize, address, map: made.map });

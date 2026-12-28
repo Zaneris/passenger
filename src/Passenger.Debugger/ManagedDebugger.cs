@@ -1248,9 +1248,17 @@ public partial class ManagedDebugger
     /// from, if any, until the step stops.</summary>
     private (int ThreadId, StackRange? From, StackRange? Origin)? _stepFrom;
 
-    /// <summary>Keeps where the person's step on a thread goes from, as it begins.</summary>
-    private void BeginPersonsStep(ICorDebugThread thread) =>
-        _stepFrom = (thread.Id, TopFrame(thread) is { } top ? RangeOf(top) : null, _steppedInFrom is (int stopped, StackRange origin) && stopped == thread.Id ? origin : null);
+    /// <summary>Keeps where the person's step on a thread goes from, as it begins, its method's loops from then on in the copy that
+    /// hands over what they read, for a step back there.</summary>
+    private void BeginPersonsStep(ICorDebugThread thread)
+    {
+        ICorDebugFrame? top = TopFrame(thread);
+        if (top is ICorDebugILFrame il && FindModule(il.Function.Module) is { } module)
+        {
+            Pin(module, il.Function.Token);
+        }
+        _stepFrom = (thread.Id, top is null ? null : RangeOf(top), _steppedInFrom is (int stopped, StackRange origin) && stopped == thread.Id ? origin : null);
+    }
 
     /// <summary>The user's frame below a step's stop that the step went into it from: the frame the step began in, where it
     /// stands below the stop, else the one that frame was stepped into from, where that still stands below it.</summary>
@@ -1816,12 +1824,14 @@ public partial class ManagedDebugger
             }
 
             bp.Bindings.Add(new BreakpointManager.BreakpointBinding(corBreakpoint, resolved.MethodToken, resolved, module));
+            bool first = bp.Bindings.Count == 1;
+            FollowIntoCopies(bp, module, resolved.MethodToken, resolved.BindOffset, resolved);
             if (decompiled is not null)
             {
                 // A place in the debugger's own decompile is none of the file's the client shows: there it stays at the line asked for.
                 bp.EndLine = line;
             }
-            else if (bp.Bindings.Count == 1)
+            else if (first)
             {
                 bp.Line = resolved.StartLine;
                 bp.Column = resolved.StartColumn;
@@ -1892,6 +1902,7 @@ public partial class ManagedDebugger
                 }
 
                 bp.Bindings.Add(new BreakpointManager.BreakpointBinding(corBreakpoint, resolved.MethodToken, resolved.Source, module));
+                FollowIntoCopies(bp, module, resolved.MethodToken, resolved.Source.ILOffset, resolved.Source);
                 bp.Verified = true;
                 bp.Message = null;
             }

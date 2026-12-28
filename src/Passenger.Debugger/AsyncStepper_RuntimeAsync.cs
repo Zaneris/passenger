@@ -53,7 +53,7 @@ internal sealed partial class AsyncStepper
 
         /// <summary>The local a breakpoint of <see cref="Leaving"/> returns.</summary>
         public int? ReturnAt(ICorDebugFunctionBreakpoint breakpoint) =>
-            Leaving?.Returns.FirstOrDefault(each => each.Breakpoint.Breakpoint == breakpoint) is { Breakpoint: not null } found ? found.Local : null;
+            Leaving?.Returns.FirstOrDefault(each => each.Breakpoint.Is(breakpoint)) is { Breakpoint: not null } found ? found.Local : null;
 
         public void EndWatch()
         {

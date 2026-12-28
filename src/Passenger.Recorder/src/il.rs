@@ -44,6 +44,9 @@ pub struct Into {
     /// What takes a site before its value, where the signature is a this alone.
     pub site: u64,
     pub wanted: u64,
+    /// The two bytes that say whether the method's loops hand their reads over, the plain copy of each running while they are
+    /// 0; 0 where a loop has no plain copy.
+    pub state: u64,
 }
 
 /// A method of the module's own whose signature the calls are made by.
@@ -63,12 +66,14 @@ pub struct Site {
     pub kind: Kind,
 }
 
-/// A method's IL as moved: its whole body, where each of its instructions went, its reads, and how many reads it can't hand over.
+/// A method's IL as moved: its whole body, where each of its instructions went, its reads, how many reads it can't hand over.
 pub struct Made {
     pub body: Vec<u8>,
     pub map: Vec<(u32, u32)>,
     pub sites: Vec<Site>,
     pub missed: u32,
+    /// Whether a loop is laid twice.
+    pub twice: bool,
 }
 
 const LDLOC: [u8; 2] = [0xFE, 0x0C];
@@ -176,6 +181,14 @@ struct Clause {
     class: u32,
 }
 
+impl Clause {
+    /// What it guards, and its handler with its filter before it.
+    fn spans(&self) -> [(usize, usize); 2] {
+        let handler = if self.flags & 1 != 0 { self.class } else { self.handler };
+        [(self.from as usize, (self.from + self.length) as usize), (handler as usize, (self.handler + self.handler_length) as usize)]
+    }
+}
+
 fn clauses(body: &[u8], mut at: usize) -> Option<Vec<Clause>> {
     let mut all = Vec::new();
     loop {
@@ -272,104 +285,224 @@ pub fn moved(body: &[u8], tokens: &dyn Tokens, into: &Into, first_site: u32) -> 
         return None;
     }
 
+    let loops = if into.state == 0 { Loops::none(code_size) } else { Loops::of(code, &all, &after, &handled) };
+
     let mut sites = Vec::with_capacity(count);
     let mut made: Vec<u8> = Vec::with_capacity(code_size + count * 32);
-    let mut places = vec![0u32; code_size + 1];
     let mut map = Vec::with_capacity(all.len());
-    let mut fixes: Vec<(usize, usize, i64)> = Vec::new();
-    for (n, i) in all.iter().enumerate() {
-        places[i.offset] = made.len() as u32;
+    // Where a branch to each offset goes, in the code that hands its reads over and in the plain copy of a loop, and where
+    // the instruction itself lies, past the look at a loop's head.
+    let mut places = [vec![0u32; code_size + 1], vec![0u32; code_size + 1]];
+    let mut own = [vec![0u32; code_size + 1], vec![0u32; code_size + 1]];
+    let mut fixes: Vec<Fix> = Vec::new();
+    // The copy being laid, 1 the plain one, and the instruction its loop begins with.
+    let (mut copy, mut began, mut n) = (0, 0, 0);
+    while n < all.len() {
+        let i = &all[n];
+        if copy == 0 && loops.starts(i.offset) {
+            began = n;
+        }
+        places[copy][i.offset] = made.len() as u32;
+        if loops.heads[i.offset] {
+            // ldc.i8 state; conv.i; ldind.u2; brfalse to the plain copy, or brtrue back from it
+            made.push(0x21);
+            made.extend_from_slice(&into.state.to_le_bytes());
+            made.extend_from_slice(&[0xD3, 0x49, if copy == 0 { 0x39 } else { 0x3A }]);
+            fixes.push(Fix { at: made.len(), from: made.len() + 4, target: i.offset as i64, copy: 1 - copy, past: true });
+            made.extend_from_slice(&[0; 4]);
+        }
+        own[copy][i.offset] = made.len() as u32;
         map.push((i.offset as u32, made.len() as u32));
         let bytes = &code[i.offset..i.offset + i.size];
+        let into_copy = |target: i64| (copy == 1 && loops.around(target as usize) == loops.around(i.offset)) as usize;
         if i.is_branch() {
             made.push(match i.op { 0x2B..=0x37 => i.op + 0x0D, 0xDE => 0xDD, op => op });
-            fixes.push((made.len(), made.len() + 4, i.targets(code)[0]));
+            let target = i.targets(code)[0];
+            fixes.push(Fix { at: made.len(), from: made.len() + 4, target, copy: into_copy(target), past: false });
             made.extend_from_slice(&[0; 4]);
         } else if !i.two && i.op == SWITCH {
             made.extend_from_slice(&bytes[..5]);
             let end = made.len() + i.size - 5;
             for target in i.targets(code) {
-                fixes.push((made.len(), end, target));
+                fixes.push(Fix { at: made.len(), from: end, target, copy: into_copy(target), past: false });
                 made.extend_from_slice(&[0; 4]);
             }
         } else {
             made.extend_from_slice(bytes);
         }
-        for &(kind, local, offset) in &after[n] {
-            let put = made.len();
-            // ldc.i8 wanted; conv.i; ldind.u1; brfalse.s past
-            made.push(0x21);
-            made.extend_from_slice(&into.wanted.to_le_bytes());
-            made.extend_from_slice(&[0xD3, 0x47, 0x2C, 0]);
-            let skips = made.len();
-            let site = first_site + sites.len() as u32;
-            let call = |made: &mut Vec<u8>, function: u64| {
-                made.push(0x21);
-                made.extend_from_slice(&function.to_le_bytes());
-                made.extend_from_slice(&[0xD3, 0x29]);
-                made.extend_from_slice(&into.signature.token.to_le_bytes());
-                if into.signature.returns {
-                    made.push(0x26);
-                }
-            };
-            if !into.signature.two {
-                made.push(0x20);
-                made.extend_from_slice(&site.to_le_bytes());
-                made.push(0xD3);
-                call(&mut made, into.site);
-            }
-            match local {
-                None => made.push(0x25),
-                Some(local) => {
-                    made.extend_from_slice(&if kind == Kind::Address { LDLOCA } else { LDLOC });
-                    made.extend_from_slice(&local.to_le_bytes());
-                }
-            }
-            match kind {
-                Kind::Whole => made.push(0xD3),
-                Kind::Address => made.push(0xE0),
-                Kind::Reference => {}
-            }
-            if into.signature.two {
-                made.push(0x20);
-                made.extend_from_slice(&site.to_le_bytes());
-            }
-            call(&mut made, into.functions[kind as usize]);
-            made[skips - 1] = (made.len() - skips) as u8;
-            if into.wanted == 0 {
-                made.drain(put..skips);
-            }
-            // The runtime keeps a place of its own for the instruction after a call, and drops a call's where one of its
-            // offset comes just before it, which a call straight after this one would have: what it returned was lost to a step.
-            made.extend_from_slice(&[0x16, 0x26]);
+        for &(kind, local, offset) in after[n].iter().filter(|_| copy == 0) {
+            hand_over(&mut made, into, kind, local, first_site + sites.len() as u32);
             sites.push(Site { offset, kind });
         }
+        n += 1;
+        let next = i.offset + i.size;
+        if loops.ends(next) {
+            if i.two || !matches!(i.op, 0x2B | 0x38) {
+                // Out of the loop, past the copy that lies between.
+                made.push(0x38);
+                fixes.push(Fix { at: made.len(), from: made.len() + 4, target: next as i64, copy: 0, past: false });
+                made.extend_from_slice(&[0; 4]);
+            }
+            copy = 1 - copy;
+            if copy == 1 {
+                n = began;
+            }
+        }
     }
-    places[code_size] = made.len() as u32;
-    let went = |offset: i64| places.get(offset as usize).copied().unwrap_or(0) as i64;
-    for (at, from, target) in fixes {
-        made[at..at + 4].copy_from_slice(&((went(target) - from as i64) as i32).to_le_bytes());
+    places[0][code_size] = made.len() as u32;
+    places[1][code_size] = made.len() as u32;
+    for fix in fixes {
+        let to = if fix.past { &own } else { &places }[fix.copy][usize::try_from(fix.target).ok()?];
+        made[fix.at..fix.at + 4].copy_from_slice(&(to as i32 - fix.from as i32).to_le_bytes());
     }
 
-    let mut whole = Vec::with_capacity(12 + made.len() + 4 + handled.len() * 24);
-    whole.extend_from_slice(&(if handled.is_empty() { flags & !8 } else { flags } | 3).to_le_bytes());
+    // A clause within a loop is laid with each of its copies, one around it takes both in.
+    let mut laid: Vec<[u32; 6]> = Vec::with_capacity(handled.len());
+    for c in &handled {
+        for went in places.iter().take(1 + loops.holds(c) as usize) {
+            let [from, end, handler, handler_end] = [c.from, c.from + c.length, c.handler, c.handler + c.handler_length].map(|offset| went.get(offset as usize).copied().unwrap_or(0));
+            let class = if c.flags & 1 != 0 { *went.get(c.class as usize)? } else { c.class };
+            laid.push([c.flags, from, end.checked_sub(from)?, handler, handler_end.checked_sub(handler)?, class]);
+        }
+    }
+    let mut whole = Vec::with_capacity(12 + made.len() + 4 + laid.len() * 24);
+    whole.extend_from_slice(&(if laid.is_empty() { flags & !8 } else { flags } | 3).to_le_bytes());
     whole.extend_from_slice(&stack.saturating_add(4).to_le_bytes());
     whole.extend_from_slice(&(made.len() as u32).to_le_bytes());
     whole.extend_from_slice(&locals.to_le_bytes());
     whole.extend_from_slice(&made);
-    if !handled.is_empty() {
+    if !laid.is_empty() {
         whole.resize(whole.len().next_multiple_of(4), 0);
-        whole.extend_from_slice(&(((4 + handled.len() * 24) as u32) << 8 | 0x41).to_le_bytes());
-        for c in handled {
-            let (from, end) = (went(c.from as i64), went((c.from + c.length) as i64));
-            let (handler, handler_end) = (went(c.handler as i64), went((c.handler + c.handler_length) as i64));
-            let class = if c.flags & 1 != 0 { went(c.class as i64) as u32 } else { c.class };
-            for value in [c.flags, from as u32, (end - from) as u32, handler as u32, (handler_end - handler) as u32, class] {
-                whole.extend_from_slice(&value.to_le_bytes());
-            }
+        whole.extend_from_slice(&(((4 + laid.len() * 24) as u32) << 8 | 0x41).to_le_bytes());
+        for value in laid.iter().flatten() {
+            whole.extend_from_slice(&value.to_le_bytes());
         }
     }
-    Some(Made { body: whole, map, sites, missed })
+    Some(Made { body: whole, map, sites, missed, twice: !loops.spans.is_empty() })
+}
+
+/// A branch's operand to fill in once all is laid: where it lies, what it is counted from, the offset it goes to, in which
+/// copy, and whether past the look at a loop's head there.
+struct Fix {
+    at: usize,
+    from: usize,
+    target: i64,
+    copy: usize,
+    past: bool,
+}
+
+/// Lays the handing over of a value after the instruction that read it: off the stack, or from the local it is in.
+fn hand_over(made: &mut Vec<u8>, into: &Into, kind: Kind, local: Option<u16>, site: u32) {
+    let put = made.len();
+    // ldc.i8 wanted; conv.i; ldind.u1; brfalse.s past
+    made.push(0x21);
+    made.extend_from_slice(&into.wanted.to_le_bytes());
+    made.extend_from_slice(&[0xD3, 0x47, 0x2C, 0]);
+    let skips = made.len();
+    let call = |made: &mut Vec<u8>, function: u64| {
+        made.push(0x21);
+        made.extend_from_slice(&function.to_le_bytes());
+        made.extend_from_slice(&[0xD3, 0x29]);
+        made.extend_from_slice(&into.signature.token.to_le_bytes());
+        if into.signature.returns {
+            made.push(0x26);
+        }
+    };
+    if !into.signature.two {
+        made.push(0x20);
+        made.extend_from_slice(&site.to_le_bytes());
+        made.push(0xD3);
+        call(made, into.site);
+    }
+    match local {
+        None => made.push(0x25),
+        Some(local) => {
+            made.extend_from_slice(&if kind == Kind::Address { LDLOCA } else { LDLOC });
+            made.extend_from_slice(&local.to_le_bytes());
+        }
+    }
+    match kind {
+        Kind::Whole => made.push(0xD3),
+        Kind::Address => made.push(0xE0),
+        Kind::Reference => {}
+    }
+    if into.signature.two {
+        made.push(0x20);
+        made.extend_from_slice(&site.to_le_bytes());
+    }
+    call(made, into.functions[kind as usize]);
+    made[skips - 1] = (made.len() - skips) as u8;
+    if into.wanted == 0 {
+        made.drain(put..skips);
+    }
+    // The runtime keeps a place of its own for the instruction after a call, and drops a call's where one of its
+    // offset comes just before it, which a call straight after this one would have: what it returned was lost to a step.
+    made.extend_from_slice(&[0x16, 0x26]);
+}
+
+/// The loops laid twice: each outermost one that holds a read, first handing its reads over, then as it was.
+struct Loops {
+    /// Each from its first instruction to the end of the last branch back.
+    spans: Vec<(usize, usize)>,
+    /// Where the two copies go over to each other: each place a branch goes back to, the stack then empty.
+    heads: Vec<bool>,
+}
+
+impl Loops {
+    fn none(code_size: usize) -> Loops {
+        Loops { spans: Vec::new(), heads: vec![false; code_size + 1] }
+    }
+
+    fn of(code: &[u8], all: &[Instruction], after: &[Vec<(Kind, Option<u16>, u32)>], handled: &[Clause]) -> Loops {
+        let clauses: Vec<(usize, usize)> = handled.iter().flat_map(Clause::spans).collect();
+        // A leave goes out of its clause, never back to a loop's head by itself.
+        let mut backs: Vec<(usize, usize)> = all
+            .iter()
+            .filter(|i| i.op != 0xDD && i.op != 0xDE)
+            .flat_map(|i| i.targets(code).into_iter().filter(|&to| 0 <= to && to <= i.offset as i64).map(|to| (to as usize, i.offset + i.size)))
+            .collect();
+        backs.sort_unstable();
+        let mut spans: Vec<(usize, usize)> = Vec::new();
+        for &(from, end) in &backs {
+            match spans.last_mut() {
+                Some(last) if from < last.1 => last.1 = last.1.max(end),
+                _ => spans.push((from, end)),
+            }
+        }
+        spans.retain(|&(from, end)| {
+            end < code.len()
+                && all.iter().zip(after).any(|(i, put)| !put.is_empty() && (from..end).contains(&i.offset))
+                // Each part of a clause lies wholly within the loop, wholly without, or around it.
+                && clauses.iter().all(|&(a, b)| b <= from || a >= end || a >= from && b <= end || a <= from && b >= end)
+        });
+        let mut loops = Loops { spans, heads: vec![false; code.len() + 1] };
+        for &(head, _) in &backs {
+            // No branch goes into a clause of the other copy.
+            if let Some(l) = loops.around(head) {
+                let (from, end) = loops.spans[l];
+                loops.heads[head] = !clauses.iter().any(|&(a, b)| (a, b) != (from, end) && a >= from && b <= end && (a..b).contains(&head));
+            }
+        }
+        loops
+    }
+
+    /// The loop an offset lies in.
+    fn around(&self, at: usize) -> Option<usize> {
+        self.spans.iter().position(|&(from, end)| (from..end).contains(&at))
+    }
+
+    fn starts(&self, at: usize) -> bool {
+        self.spans.iter().any(|&(from, _)| from == at)
+    }
+
+    fn ends(&self, at: usize) -> bool {
+        self.spans.iter().any(|&(_, end)| end == at)
+    }
+
+    /// Whether a clause lies in a loop, so that each copy has its own.
+    fn holds(&self, c: &Clause) -> bool {
+        self.spans.iter().any(|&(from, end)| c.spans().iter().all(|&(a, b)| a >= from && b <= end))
+    }
 }
 
 #[cfg(test)]
@@ -404,7 +537,7 @@ mod tests {
     const TWO: Signature = Signature { token: 0x0600_0007, two: true, returns: false };
 
     fn into(signature: Signature, wanted: u64) -> Into {
-        Into { signature, functions: [1, 2, 3], site: 4, wanted }
+        Into { signature, functions: [1, 2, 3], site: 4, wanted, state: 0 }
     }
 
     fn tiny(code: &[u8]) -> Vec<u8> {
@@ -465,6 +598,33 @@ mod tests {
         }
         let kept = clauses(&made.body, 12 + code.len()).unwrap();
         assert_eq!((kept[0].from, kept[0].from + kept[0].length, kept[0].handler, kept[0].handler + kept[0].handler_length, kept[0].class), (0, went(8), went(8), went(11), 0x0100_0005));
+    }
+
+    /// The plain copy's instructions are the method's own, and each copy goes over to the other at the loop's head alone.
+    #[test]
+    fn a_loop_that_reads_is_laid_twice_and_a_try_within_it_with_each() {
+        // 0 br.s 11; 2 call; 7 pop; 8 leave.s 12; 10 endfinally; 11 nop; 12 ldarg.0; 13 brtrue.s 2; 15 ret: a try of 2..10, its finally 10..11.
+        let code = [&[0x2B, 9][..], &call(1), &[0x26, 0xDE, 2, 0xDC, 0x00, 0x02, 0x2D, 0xF3, 0x2A]].concat();
+        let mut body = [&0x301Bu16.to_le_bytes()[..], &8u16.to_le_bytes(), &(code.len() as u32).to_le_bytes(), &0u32.to_le_bytes(), &code].concat();
+        body.resize(body.len().next_multiple_of(4), 0);
+        body.extend_from_slice(&[1, 16, 0, 0, 2, 0, 2, 0, 8, 10, 0, 1, 0, 0, 0, 0]);
+        let made = moved(&body, &Given, &Into { state: 0x1000, ..into(TWO, 0) }, 0).unwrap();
+        let laid = &made.body[12..12 + word(&made.body, 4).unwrap() as usize];
+        let went = |old: u32| made.map.iter().filter(|m| m.0 == old).map(|m| m.1).collect::<Vec<_>>();
+        assert!(went(0).len() == 1 && [2, 7, 10, 11, 13].iter().all(|&at| went(at).len() == 2) && went(15).len() == 1, "{:?}", made.map);
+        assert!(made.twice && made.sites.len() == 1, "the plain copy hands a read over");
+        let (kept, all) = (clauses(&made.body, 12 + laid.len()).unwrap(), instructions(laid).unwrap());
+        assert!(kept.len() == 2 && kept[0].from + kept[0].length <= kept[1].from, "the try is not laid with each copy");
+        // The loop's head is within no clause but its own try's start, so no copy may go over there.
+        assert!(!all.iter().any(|i| i.op == 0x49 && !i.two), "a copy goes over into the other's try");
+        let plain = [&[0x2B, 6][..], &call(1), &[0x26, 0x02, 0x2D, 0xF7, 0x2A]].concat();
+        let made = moved(&tiny(&plain), &Given, &Into { state: 0x1000, ..into(TWO, 0) }, 0).unwrap();
+        let laid = &made.body[12..12 + word(&made.body, 4).unwrap() as usize];
+        let all = instructions(laid).unwrap();
+        let looks: Vec<usize> = all.iter().enumerate().filter(|(_, i)| i.op == 0x49 && !i.two).map(|(n, _)| n).collect();
+        assert_eq!(looks.len(), 2, "each copy looks once a turn");
+        let heads: Vec<u32> = made.map.iter().filter(|m| m.0 == 2).map(|m| m.1).collect();
+        assert!(all[looks[0] + 1].targets(laid) == [heads[1] as i64] && all[looks[1] + 1].targets(laid) == [heads[0] as i64], "a copy goes elsewhere than to the other's head");
     }
 
     #[test]
