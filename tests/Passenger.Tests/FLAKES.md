@@ -28,6 +28,17 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-28
+
+- `TerminalResponsivenessTests`' flood of output, GitHub's Linux, every run of it (four of four): "seq ran to the end of its
+  500 MB, line 4999999 on the screen when Ctrl+C was pressed". **The test pressed wrong**: a headless key first runs the
+  window's work until none is left, and there a frame outlasts the 1 ms the terminal leaves between slices of output, so
+  the work ended only with seq, 77 s on, Enter's press not yet returned. Given in its turn as a platform gives it, Ctrl+C
+  reached seq in 0.14 s there, which stopped 2,700 lines on, so nobody waits for it. The keys are now given so
+  (`Ui.PressInTurn`), and the looks at the window's thread before them counted with the loop as the app runs it
+  (`Ui.LoopUntil`), where one frame had run the whole flood. The step after next, never reached there before, then hung for
+  the same reason: it waited for `yes`, whose output has no end, and now waits so too.
+
 ## 2026-12-27
 
 - `McpDebuggingTests`' `An_agents_debug_sessions_start_end_and_say_what_they_wait_for_on_Passengers_own_runtime`, its attach step, on

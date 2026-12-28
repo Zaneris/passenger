@@ -1539,6 +1539,42 @@ public static class Ui
         }
     }
 
+    /// <summary>A key pressed as the system gives it, in its turn among the window's work, the loop run until it is taken: for a
+    /// window whose work never runs out (a program's output pouring into the terminal), where <see cref="Press"/>, as every
+    /// headless key, first waits for all of it.</summary>
+    public static void PressInTurn(TopLevel window, string keys)
+    {
+        Keystroke stroke = Keystroke.Parse(keys);
+        object impl = RawHeadless.TryImpl(window) ?? throw new InvalidOperationException("The window is on no headless platform");
+        bool taken = false;
+        Dispatcher.UIThread.Post(() =>
+        {
+            RawHeadless.KeyPress!(impl, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, null);
+            RawHeadless.KeyRelease!(impl, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, null);
+            taken = true;
+        }, DispatcherPriority.Input);
+        Assert.True(LoopUntil(() => taken, TimeSpan.FromSeconds(30)), $"The window took no {keys} in 30 s, its work never letting a key in");
+    }
+
+    /// <summary>Whether something became true within the limit (scaled), the dispatcher's loop run as in the app, which takes keys
+    /// and timers between its work, never until that work runs out as <see cref="Pumped"/> does at each frame.</summary>
+    public static bool LoopUntil(Func<bool> condition, TimeSpan limit)
+    {
+        Deadline until = Deadline.In(limit.Scaled());
+        DispatcherFrame frame = new();
+        DispatcherTimer look = new(TimeSpan.FromMilliseconds(10), DispatcherPriority.Send, (_, _) => frame.Continue = !condition() && !until.Passed);
+        look.Start();
+        try
+        {
+            Dispatcher.UIThread.PushFrame(frame);
+        }
+        finally
+        {
+            look.Stop();
+        }
+        return condition();
+    }
+
     /// <summary>A key held with the system's command key (<see cref="Keystroke.Command"/>: Cmd on a Mac, Ctrl elsewhere), as
     /// <see cref="Press"/> takes it: a text box's Select All is <c>Command("A")</c>, on the headless platform as on the screen.</summary>
     public static string Command(string key) => new Keystroke(Keystroke.Parse(key).Key, Keystroke.Command).Notation();

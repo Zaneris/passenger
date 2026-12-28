@@ -61,12 +61,10 @@ public sealed class TerminalResponsivenessTests
                 window.KeyTextInput($"{lines} 0 4999999");
                 using (InputWait waits = new())
                 {
-                    // Pressed and waited for without settling, which waits for all the IDE's background work, seq pouring on.
-                    window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-                    window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-                    Ui.PumpUntil(() => shell.Screen.ScreenText().Contains("xxxxxxxx", StringComparison.Ordinal), "seq's lines to come onto the screen");
+                    // Given in its turn, seq pouring on: a headless key first runs all the window's work, which here ends with seq.
+                    Ui.PressInTurn(window, "ENTER");
                     // Looks at the window's thread, each posted once the last is answered, as keys come: twenty answered as seq pours on.
-                    Ui.Pumped(() => waits.Answered >= 20, TimeSpan.FromSeconds(20));
+                    Ui.LoopUntil(() => waits.Answered >= 20 && LastLine(shell) > 0, TimeSpan.FromSeconds(20));
                     waits.Stop();
                     Assert.True(waits.Answered >= 20, $"the window answered {waits.Answered} of {waits.Posted} looks at its thread while seq's output poured in");
                 }
@@ -81,7 +79,7 @@ public sealed class TerminalResponsivenessTests
                     }
                 }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
                 Ui.Stall(TimeSpan.FromSeconds(2), "the window behind on seq's output, as a heavy frame holds it");
-                Ui.Press(window, "control C");
+                Ui.PressInTurn(window, "control C");
                 window.KeyTextInput("echo after-$((6*7))");
                 Ui.Press(window, "ENTER");
                 Ui.WaitFor(() => shell.Screen.ScreenText().Contains("after-42", StringComparison.Ordinal),
@@ -156,8 +154,9 @@ public sealed class TerminalResponsivenessTests
             WaitForScreen(window, shell, _ => PasteEchoed(shell), "the start of the paste echoed", TimeSpan.FromSeconds(10));
             File.WriteAllText(go, string.Empty);
             int[] started = [];
-            Ui.WaitFor(() => (started = [.. Processes.Descendants(shellId)]).Length > 0 && shell.Screen.Lines.Count(l => l.Text() == "tick") > 2,
-                "yes to write on");
+            // The loop run as the app's own is: yes never stops writing, so the window's work never runs out.
+            Assert.True(Ui.LoopUntil(() => (started = [.. Processes.Descendants(shellId)]).Length > 0 && shell.Screen.Lines.Count(l => l.Text() == "tick") > 2,
+                TimeSpan.FromSeconds(30)), $"yes never wrote on: {Screen(shell)}");
 
             Assert.Null(window.CloseSolution());
             Ui.WaitFor(() => !Processes.IsRunning(shellId) && !started.Any(Processes.IsRunning),
