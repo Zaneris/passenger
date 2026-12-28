@@ -43,6 +43,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Coverage,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WhenShown,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowCoverage,
             Menus = [new MenuPlace("Tests", 2, 1)],
             ExpandAll = () => CoverageWindow.ExpandAll(),

@@ -79,6 +79,7 @@ public sealed partial class LiveTreeController
             Purpose = ToolWindowPurposes.LiveTree,
             Serves = ToolWindowServes.InspectedApps,
             Comes = ToolWindowComes.AtFirst,
+            Leaves = ToolWindowLeaves.WithSession,
             Action = AppActions.ShowLiveTree,
         };
         parts.Dock.Add(window);

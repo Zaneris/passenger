@@ -62,6 +62,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Migrations,
             Serves = ToolWindowServes.EfCore,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = A.ShowMigrations,
             Menus = [new MenuPlace("Tools", 0, 8)],
             Chosen = () => migrationsView?.Chosen,

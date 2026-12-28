@@ -988,6 +988,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Explorer,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.Emptied(Explorer.Unload),
             Action = AppActions.FocusExplorer,
             HeaderTools = Explorer.TakeHeaderTools(),
             Options = ExplorerOptions,
@@ -1003,6 +1004,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Structure,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithFiles,
             Action = AppActions.ShowStructure,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Run, ToolWindowTitles.Run, IconKeys.RunOutline, Bottom.RunWindow, Docking.ToolAnchor.BottomLeft)
@@ -1010,6 +1012,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Run,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowRun,
             ActionTitle = ActionTitles.ShowRun,
             HeaderTools = Bottom.RunWindow.Pages,
@@ -1019,6 +1022,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Debug,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowDebug,
             ActionTitle = ActionTitles.ShowDebug,
             Tools = () => debugView?.HeaderTools,
@@ -1028,6 +1032,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Modules,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WithDebugging,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowModules,
             Menus = [new MenuPlace("Run", 1, 19)],
         });
@@ -1036,6 +1041,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Aspire,
             Serves = ToolWindowServes.AppHosts,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowAspire,
             ActionTitle = ActionTitles.ShowAspire,
         });
@@ -1049,6 +1055,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Tests,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.Emptied(FindTests),
             Action = AppActions.ShowTests,
             HeaderTools = Bottom.Tests.Sessions,
             Menus = [new MenuPlace("Tests", 2, 0)],
@@ -1061,6 +1068,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Build,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowBuild,
             ActionTitle = ActionTitles.ShowBuild,
         });
@@ -1069,6 +1077,7 @@ public partial class MainWindow : IdeWindow
             Purpose = ToolWindowPurposes.Problems,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowProblems,
             ActionTitle = ActionTitles.ShowProblems,
             Tools = () => ProblemsWindow.Tabs,

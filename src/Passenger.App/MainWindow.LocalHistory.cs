@@ -64,6 +64,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.LocalHistory,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WhenShown,
+            Leaves = Docking.ToolWindowLeaves.Emptied(() => localHistoryView?.CloseAll()),
             Tools = () => localHistoryView?.Tabs,
         });
         // The menus' names, and Find Action's (Show Local History...) beside the Git window's Show History.

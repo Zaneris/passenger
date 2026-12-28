@@ -17,6 +17,10 @@
   `DetachedFromVisualTree` shows itself again on attach. A side's two places share its height only through
   `DockShares.Halves`, a view saying what it needs by `IWantsHeight`, the panels' gap between them laid by the same
   `Fit`.
+- **A folder left** (#3801): a view is made once and outlives its folder, so each window declares what becomes of what it
+  shows (`ToolWindow.Leaves`): what it found or was given it lets go of there (`ToolWindowLeaves.Emptied`), run by
+  `DockHost.LeaveFolder` alone, never by a call of its own in `EndSession` or `Bind`; an answer still awaited then is
+  held to the session it was asked in.
 - **The bar** (#3779) has the icons used all day; the other windows come once used, each declaring what brings it
   (`ToolWindow.Comes`): shown, begun by the person (`DockHost.Used`), or while the folder holds or runs what it stands
   for (`FolderHolds`, asked by `DockHost.Serve`), which no layout keeps. Whether one stands is `ToolWindow.IsOnStripe`,

@@ -355,6 +355,30 @@ public sealed class ProfilerView : DockPanel
         }
     }
 
+    /// <summary>Puts the recording shown away, its methods' places with it: the folder its program was of is left. What the
+    /// window says of a run that ended with the folder stays.</summary>
+    public void ForgetSnapshot()
+    {
+        if (Snapshot is null)
+        {
+            return;
+        }
+        Snapshot = null;
+        timeline.Snapshot = null;
+        own = new Dictionary<MethodCode, MethodLines>();
+        release.IsVisible = false;
+        calls.Show([]);
+        foreach (ProfilerPage page in Enum.GetValues<ProfilerPage>().Where(p => p is not (ProfilerPage.Memory or ProfilerPage.Snapshots or ProfilerPage.Comparison)))
+        {
+            ToolButtons.Grey(pages[page], Refusals.NoProfileShown);
+        }
+        if (nothing == ProfilingWords.ProfilePlaceholder)
+        {
+            ShownWords.Set(status, TextBlock.TextProperty, null);
+        }
+        ShowPage(pages.Choice);
+    }
+
     /// <summary>The open folder's snapshots, the newest first, as the Snapshots page lists them.</summary>
     public IReadOnlyList<SnapshotFile> Kept => (kept.Table as ListedTable<SnapshotFile>)?.Items ?? [];
 

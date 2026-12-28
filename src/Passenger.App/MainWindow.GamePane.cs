@@ -37,6 +37,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Game,
             Serves = ToolWindowServes.GodotProjects,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowGame,
         });
         Actions.Add(new IdeAction(AppActions.GameKeys, ActionTitles.GameKeys, ActionGroups.Run, _ =>

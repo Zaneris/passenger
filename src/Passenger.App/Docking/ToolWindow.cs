@@ -272,6 +272,9 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// <summary>What brings it to its stripe, declared as it is made: there from the first, or once first used.</summary>
     public required ToolWindowComes Comes { get; init; }
 
+    /// <summary>What becomes of what it shows of a folder as the window leaves it, declared as it is made.</summary>
+    public required ToolWindowLeaves Leaves { get; init; }
+
     /// <summary>Whether it is there from the first in every folder, so the default layout gives it a place on its stripe that
     /// no other's coming or going moves.</summary>
     internal bool IsAlwaysThere => !Comes.Waits && Serves.Kinds == FolderHolds.None;

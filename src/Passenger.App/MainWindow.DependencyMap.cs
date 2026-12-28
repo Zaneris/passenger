@@ -119,6 +119,11 @@ public partial class MainWindow
                 // The map shows the projects all the same.
                 Refuse(MapWords.CaretCodeNotFound(failed.Why));
             }
+            if (session != current)
+            {
+                work.Tell(false, MapWords.FolderClosed);
+                return null;
+            }
             work.Say(MapWords.Reading);
             if (await DependencyMapWindow.ShowAsync(of => MapLevelAsync(of), path) is { } unread)
             {

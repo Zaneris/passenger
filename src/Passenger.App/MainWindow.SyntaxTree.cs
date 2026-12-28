@@ -19,6 +19,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.SyntaxTree,
             Serves = ToolWindowServes.EveryFolder,
             Comes = ToolWindowComes.WhenShown,
+            Leaves = ToolWindowLeaves.WithFiles,
             Action = AppActions.ShowSyntaxTree,
         };
         Dock.Add(window);

@@ -30,6 +30,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Bookmarks,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WithBookmarks,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowBookmarks,
             Menus = [new MenuPlace("Navigate/Bookmarks", 0, 3)],
         });

@@ -431,6 +431,16 @@ public sealed class DockHost : Grid
 
     private bool IsHeld(ToolWindow window) => ((Holds?.Invoke() ?? FolderHolds.None) & window.Comes.Holds) != FolderHolds.None;
 
+    /// <summary>The window left its folder: each tool window that keeps what it found there lets go of it
+    /// (<see cref="ToolWindow.Leaves"/>).</summary>
+    public void LeaveFolder()
+    {
+        foreach (ToolWindow window in windows)
+        {
+            window.Leaves.Leave();
+        }
+    }
+
     /// <summary>What windows wait for was begun by the person (<see cref="ToolWindowComes"/>): each comes to its stripe where
     /// the layout has it, hidden, the keys left where they are, and stays until they close it; one they closed stays off.</summary>
     public void Used(ToolWindowComes with)

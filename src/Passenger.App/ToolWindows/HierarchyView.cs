@@ -186,6 +186,17 @@ public sealed class HierarchyView : DockPanel
         return ChooseAsync(first);
     }
 
+    /// <summary>Lets go of the hierarchy shown: the folder its symbols are in is left.</summary>
+    public void LetGo()
+    {
+        root = null;
+        directions = null;
+        rows.Clear();
+        MutedText.Say(summary, null);
+        bar.IsVisible = false;
+        placeholder.IsVisible = true;
+    }
+
     /// <summary>Switches the tree's direction, opening it again from the top.</summary>
     public async Task ChooseAsync(bool first)
     {
@@ -238,6 +249,10 @@ public sealed class HierarchyView : DockPanel
         {
             // Opened empty, as a leaf is; the hierarchy shown again asks afresh.
             row.Children = [];
+            if (!rows.Contains(row))
+            {
+                return;
+            }
             Failed?.Invoke(this, ToolWindowWords.LevelUnlisted(way.Label, row.Node.Name, failed.Why));
         }
         if (!rows.Contains(row))

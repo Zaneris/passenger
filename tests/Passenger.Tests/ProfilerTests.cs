@@ -1095,6 +1095,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
             Assert.True(Processes.IsRunning(program), "The program profiled again ended with its snapshot");
             Assert.Null(window.CloseSolution());
             Assert.True(Processes.Gone(program), $"Closing the folder left the program Profile started running after its snapshot: {Processes.Describe(program)}");
+            Assert.True(window.ProfilerView.Snapshot is null, "The profiler window still shows the recording of the folder left, whose methods lead to its files");
         }
         finally
         {

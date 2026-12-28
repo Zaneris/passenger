@@ -77,6 +77,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Requests,
             Serves = ToolWindowServes.WebApps,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.Emptied(RequestLog.Clear),
             Action = AppActions.ShowRequests,
             Menus = [new MenuPlace("Tools", 0, 4)],
             Chosen = () => requestsView?.Chosen,

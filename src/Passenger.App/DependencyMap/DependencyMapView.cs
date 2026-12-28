@@ -492,6 +492,24 @@ public sealed class DependencyMapView : DockPanel
 
     private bool fitted;
 
+    /// <summary>Lets go of the map, and of a class diagram shown in its place: the folder they are of is left, and an answer
+    /// still to come is passed over.</summary>
+    public void LetGo()
+    {
+        following.Stop();
+        (ask, askTypes) = (null, null);
+        foreach (string level in asked.Keys.ToList())
+        {
+            asked[level]++;
+        }
+        answers.Clear();
+        map.Clear();
+        (mapStale, stale, fitted) = (false, false, false);
+        CloseDiagram();
+        Redraw();
+        Say(MapWords.ShowsOnceRead);
+    }
+
     /// <summary>Says why there is no map, in its place.</summary>
     public void Say(Words why)
     {

@@ -736,6 +736,28 @@ public sealed class FindView : DockPanel
             ShowSearch(searches[Math.Min(at, searches.Count - 1)]);
             return;
         }
+        ShowNone();
+    }
+
+    /// <summary>Lets go of every search kept, and of the file shown beside: the folder they were made in is left.</summary>
+    public void LetGo()
+    {
+        foreach (Search search in searches)
+        {
+            Unplace(search);
+        }
+        searches.Clear();
+        ShowNone();
+        previewFollows.Stop();
+        (preview.Highlighter as IDisposable)?.Dispose();
+        preview.Highlighter = null;
+        preview.Document = new TextDocument();
+        preview.Tag = null;
+    }
+
+    /// <summary>The empty window's words, no search kept.</summary>
+    private void ShowNone()
+    {
         current = null;
         rows.Clear();
         DrawSides();

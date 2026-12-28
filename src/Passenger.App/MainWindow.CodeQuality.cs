@@ -33,6 +33,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.CodeQuality,
             Serves = ToolWindowServes.EveryFolder,
             Comes = ToolWindowComes.WhenShown,
+            Leaves = ToolWindowLeaves.Emptied(LetGoOfCodeQuality),
             Action = AppActions.ShowCodeQuality,
             Tools = () => codeQuality?.Tabs,
             TabNames = CodeQualityView.TabNames,
@@ -54,6 +55,14 @@ public partial class MainWindow
                     break;
             }
         }
+    }
+
+    /// <summary>What each tab found in the folder left let go of, a search still under way ended.</summary>
+    private void LetGoOfCodeQuality()
+    {
+        LetGoOfClones();
+        ResetCodeMetrics();
+        dependencyMap?.LetGo();
     }
 
     /// <summary>Opens the Code Quality window on one of its tabs.</summary>

@@ -51,6 +51,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Database,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Menus = [new MenuPlace("Tools", 0, 6)],
         };
         Dock.Add(shown);

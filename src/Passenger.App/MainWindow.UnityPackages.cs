@@ -32,6 +32,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.UnityPackages,
             Serves = ToolWindowServes.UnityProjects,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowUnityPackages,
             Tools = () => unityPackages?.Tabs,
             TabNames = ToolWindows.UnityPackagesView.TabNames,

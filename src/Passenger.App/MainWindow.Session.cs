@@ -322,9 +322,10 @@ public partial class MainWindow
     }
 
     /// <summary>Ends the session left: programs and builds at once, the debugger, the tests and the folder's terminals as
-    /// asked, then its language server; a session with no folder takes its place, the window's views of the folder
-    /// emptied and its documents in the store let go, and its end is what the next folder waits for. The terminals stay where
-    /// the folder is <paramref name="gone"/>: what removed it, an agent perhaps, may be running in one.</summary>
+    /// asked, then its language server; a session with no folder takes its place, what the tool windows kept of the folder let
+    /// go (<see cref="Docking.DockHost.LeaveFolder"/>), its documents in the store too, and its end is what the next folder
+    /// waits for. The terminals stay where the folder is <paramref name="gone"/>: what removed it, an agent perhaps, may be
+    /// running in one.</summary>
     private void EndSession(bool gone = false)
     {
         ProjectSession leaving = session;
@@ -341,8 +342,12 @@ public partial class MainWindow
         LetGoFolder();
         Bind(ProjectSession.None(Setup()));
         IdeErrors.Observe(FollowRepositorySettingsAsync());
-        localHistoryView?.CloseAll();
-        Explorer.Unload();
+        // A popup lists the folder's files, and what one found there may still be replaced in.
+        if (popups.IsOpen)
+        {
+            popups.Close();
+        }
+        Dock.LeaveFolder();
     }
 
     /// <summary>What a handler of <paramref name="next"/>'s parts does, done only while it is the window's session: what it
@@ -419,8 +424,6 @@ public partial class MainWindow
         BindDebug(next);
         BindModules(next);
         BindExceptionCard(next);
-        BindClones(next);
-        ResetCodeMetrics();
         ReadLayers();
         profiler?.Rebind();
         liveTree?.Bind(next);

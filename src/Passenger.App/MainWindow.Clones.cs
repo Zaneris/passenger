@@ -80,8 +80,8 @@ public partial class MainWindow
         return view;
     }
 
-    /// <summary>A session's folder lists no clones of another's: the window empties, and a search under way ends.</summary>
-    private void BindClones(ProjectSession next)
+    /// <summary>The folder left: its clones go from the tab, and a search under way ends.</summary>
+    private void LetGoOfClones()
     {
         // The search's own source, let go of as it ends, is cancelled only while it runs.
         if (clonesSearch is { IsCompleted: false })
@@ -89,7 +89,7 @@ public partial class MainWindow
             clonesAsked?.Cancel();
         }
         clonesFound = null;
-        clones?.Show(null, next.Folder);
+        clones?.Show(null, null);
     }
 
     /// <summary>What Find Code Clones looks through: the rows the Explorer's menu or keys ask of (a file, a folder, a project,

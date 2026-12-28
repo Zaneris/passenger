@@ -53,6 +53,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.StepLibrary,
             Serves = ToolWindowServes.StepDefinitions,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowStepLibrary,
             Menus = [new MenuPlace("Tools", 0, 10)],
             Chosen = () => stepLibrary?.Chosen,

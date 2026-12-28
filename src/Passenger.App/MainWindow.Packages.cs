@@ -32,6 +32,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.NuGet,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowNuGet,
             Tools = () => nuget?.Tabs,
             TabNames = ToolWindows.NuGetView.TabNames,

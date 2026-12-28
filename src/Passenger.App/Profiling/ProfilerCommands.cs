@@ -100,6 +100,7 @@ public sealed class ProfilerCommands
             Purpose = ToolWindowPurposes.Profiler,
             Serves = ToolWindowServes.EveryFolder,
             Comes = ToolWindowComes.WithDebugging,
+            Leaves = ToolWindowLeaves.Emptied(() => view?.ForgetSnapshot()),
             Action = AppActions.ShowProfiler,
             Tools = () => view?.Pages,
             Menus = [new MenuPlace("Tools", 0, 1)],

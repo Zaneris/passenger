@@ -29,6 +29,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Hierarchy,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WhenShown,
+            Leaves = Docking.ToolWindowLeaves.Emptied(() => hierarchy?.LetGo()),
             ExpandAll = () => IdeErrors.Observe(Hierarchy.ExpandAllAsync()),
             CollapseAll = () => Hierarchy.CollapseAll(),
         });
@@ -243,7 +244,10 @@ public partial class MainWindow
             {
                 return (null, Said(refused ?? none));
             }
-            return await prepare(lsp, Editors.CodeEditor.Selections.Primary.Caret) is { } item ? ((await NodesAsync([(item, item.SelectionRange)]))[0], null) : (null, Said(none));
+            HierarchyItem? item = await prepare(lsp, Editors.CodeEditor.Selections.Primary.Caret);
+            HierarchyNode? top = item is null ? null : (await NodesAsync([(item, item.SelectionRange)]))[0];
+            // Answered once another folder is open, it is no symbol of that one's.
+            return top is null || session.CSharp != csharp ? (null, Said(none)) : (top, null);
         }
         catch (LanguageServerFailed failed)
         {

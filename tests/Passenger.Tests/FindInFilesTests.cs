@@ -179,6 +179,7 @@ public sealed class FindInFilesTests : IDisposable
             scope.Step("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are(scope));
             scope.Step("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists(scope));
             scope.Step("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups(scope));
+            scope.Step("what was found in a folder goes from the window with it and a Replace All still asked about changes nothing there", t => t.What_was_found_in_a_folder_goes_from_the_window_with_it_and_a_replace_all_still_asked_about_changes_nothing_there(scope));
             scope.Step("Find in Files opens on what Find in the file would and with nothing to start from on the folder's last search", t => t.Find_in_files_opens_on_what_find_in_the_file_would_and_with_nothing_to_start_from_on_the_folders_last_search(scope));
             scope.Step("Find and Replace in Files turn the open popup to each other keeping what it was asked and found", t => t.Find_and_replace_in_files_turn_the_open_popup_to_each_other_keeping_what_it_was_asked_and_found(scope));
         }
@@ -295,6 +296,67 @@ public sealed class FindInFilesTests : IDisposable
         // Closed down to its top groups, the first chosen: the next match is the first, its groups opened again.
         window.Find.CollapseAll();
         Step(AppActions.NextOccurrence, 0);
+    }
+
+    /// <summary>#3801: another folder opened in the window, nothing found in the last one is left to step to, replace in or run
+    /// Vim's :cdo over: the Find window, the Hierarchy window, the Dependency Map and the Requests window empty, an open Replace
+    /// in Files closes, and one whose question is answered only then writes nothing.</summary>
+    private void What_was_found_in_a_folder_goes_from_the_window_with_it_and_a_replace_all_still_asked_about_changes_nothing_there(SharedScope scope)
+    {
+        MainWindow window = OpenOrSwitch(scope);
+        string alpha = Path.Combine(window.Folder!, "Alpha.cs");
+        string before = File.ReadAllText(alpha);
+        Ui.Search(window.ShowFindInFiles(replace: false)!, "count");
+        Ui.Press(window, Ui.Command("ENTER"));
+        HierarchyNode node = new(new Passenger.Lsp.HierarchyItem { Name = "count", Uri = Passenger.Lsp.DocumentUris.FromPath(alpha) }, alpha, new TextPosition(2, 8));
+        HierarchyDirection way = new(ToolWindowWords.Callers, _ => Task.FromResult<IReadOnlyList<HierarchyNode>>([node]));
+        Ui.Await(window.Hierarchy.ShowAsync(node.Name, node, way, way), "the hierarchy to show");
+        Ui.Await(window.DependencyMapWindow.ShowAsync(_ => Task.FromResult(new Passenger.Roslyn.Extension.DependenciesFound([new("alpha", "Alpha", "project", alpha, null, false)], []))), "the map to show");
+        window.RequestLog.Hear(new Passenger.Profiler.RequestBegan("trace", DateTime.UnixEpoch, "request", "GET", "/", string.Empty), "Alpha", null);
+        TaskCompletionSource<bool> answer = new();
+        bool asked = false;
+        window.Confirm = (_, _, _) =>
+        {
+            asked = true;
+            return answer.Task;
+        };
+        FindInFilesPopup popup = window.ShowFindInFiles(replace: true)!;
+        Ui.Search(popup, "count");
+        popup.Replacement = "sum";
+        popup.RequestReplace();
+        Ui.WaitFor(() => asked, "Replace All to ask");
+        Assert.Equal([], Left().Except(["the Find window", "the Hierarchy window", "the Dependency Map", "the Requests window", "Replace in Files"]));
+        Assert.Equal(5, Left().Count);
+
+        string other = TestFolders.Create("other-");
+        try
+        {
+            File.WriteAllText(Path.Combine(other, "One.cs"), "class One { }\n");
+            window.OpenFolder(other);
+            Ui.WaitFor(() => window.Folder == PathNames.Canonical(other), "the other folder to open");
+            Ui.Settle();
+            answer.SetResult(true);
+            Ui.Settle();
+            Assert.True(Left().Count == 0, $"With another folder open, still showing the last one's: {string.Join(", ", Left())}");
+            Assert.True(window.Actions.WhyNot(AppActions.NextOccurrence, window.Actions.Context())?.Shown == Refusals.NoOccurrences.Shown, "Next Occurrence still goes to the last folder's matches");
+            Assert.True(File.ReadAllText(alpha) == before, "Replace All, answered once another folder was open, wrote the last folder's files");
+        }
+        finally
+        {
+            window.Confirm = (_, _, _) => Task.FromResult(false);
+            Assert.Null(window.CloseSolution());
+            TestFolders.Delete(other);
+        }
+        Assert.Equal(Passenger.App.Testing.TestingWords.OpenForTests.Shown, window.BottomPanel.TestTree.EmptyText.Shown);
+
+        List<string> Left() =>
+        [
+            .. window.Find.Places.Count + window.Find.Searches.Count > 0 ? ["the Find window"] : Array.Empty<string>(),
+            .. window.Hierarchy.Rows.Count > 0 ? ["the Hierarchy window"] : Array.Empty<string>(),
+            .. window.DependencyMapWindow.HasRead || window.DependencyMapWindow.Rows.Count > 0 ? ["the Dependency Map"] : Array.Empty<string>(),
+            .. window.RequestLog.Requests.Count > 0 ? ["the Requests window"] : Array.Empty<string>(),
+            .. window.Popup is FindInFilesPopup ? ["Replace in Files"] : Array.Empty<string>(),
+        ];
     }
 
     private void The_options_narrow_the_matches_and_an_open_files_unsaved_text_is_searched(SharedScope scope)

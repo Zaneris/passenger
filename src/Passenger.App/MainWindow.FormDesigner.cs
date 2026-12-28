@@ -91,6 +91,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Toolbox,
             Serves = ToolWindowServes.FormsProjects,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithFiles,
             Action = A.ShowToolbox,
             ExpandAll = () => ToolboxWindow.ExpandAll(),
             CollapseAll = () => ToolboxWindow.CollapseAll(),

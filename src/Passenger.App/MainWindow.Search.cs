@@ -281,6 +281,7 @@ public partial class MainWindow
     private async Task ReplaceAllAsync(Navigation.FindInFilesPopup popup, (SearchQuery Query, string Replacement, FilesFound Found) asked)
     {
         FilesFound found = asked.Found;
+        ProjectSession searched = session;
         if (found.Matches.Count >= FileSearch.MostMatches)
         {
             (FilesFound? every, Words? why) = await FindEveryMatchAsync(asked.Query, popup.Scope, CancellationToken.None);
@@ -308,7 +309,9 @@ public partial class MainWindow
             (false, null) => WindowWords.ReplaceAsked(what, asked.Replacement),
             (false, _) => WindowWords.ReplaceAskedLeaving(what, asked.Replacement, left),
         };
-        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, deletes ? Passenger.App.Vcs.VcsWords.DeleteAnswer : Navigation.NavigationWords.ReplaceAll, null, lasting: false))
+        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, deletes ? Passenger.App.Vcs.VcsWords.DeleteAnswer : Navigation.NavigationWords.ReplaceAll, null, lasting: false)
+            // Answered once another folder is open, it was asked of files that are no more this window's.
+            && session == searched)
         {
             FilesReplaced done = await ReplaceInFilesAsync(asked.Query, asked.Replacement, found);
             IReadOnlyList<SearchMatch> replaced = done.Replaced(found.Matches);

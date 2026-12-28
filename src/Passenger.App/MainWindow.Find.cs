@@ -48,6 +48,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Find,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WhenShown,
+            Leaves = Docking.ToolWindowLeaves.Emptied(() => find?.LetGo()),
             Action = AppActions.ShowFind,
             ActionTitle = ActionTitles.ShowFind,
             Tools = () => find?.Tabs,
@@ -153,6 +154,7 @@ public partial class MainWindow
     {
         (Words title, IReadOnlyList<LspLocation> locations, Words? note) = (found.Title, found.Usages, found.Note);
         int search = ++usageSearches;
+        ProjectSession searched = session;
         IReadOnlySet<string> generated = new HashSet<string>();
         if (session.CSharp is { } csharp)
         {
@@ -199,7 +201,7 @@ public partial class MainWindow
             }
             return Usage.ByLine(found);
         });
-        if (search != usageSearches)
+        if (search != usageSearches || session != searched)
         {
             return;
         }

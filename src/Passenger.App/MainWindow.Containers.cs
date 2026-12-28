@@ -119,6 +119,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Containers,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.WithContainers,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowContainers,
             Menus = [new MenuPlace("Tools", 0, 5)],
             Chosen = () => containersView?.Chosen,

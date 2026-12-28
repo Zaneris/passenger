@@ -17,6 +17,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Properties,
             Serves = ToolWindowServes.Designs,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithFiles,
             Action = A.ShowProperties,
         });
         Docking.ToolWindow shown = Dock[ToolWindowIds.Properties];

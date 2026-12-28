@@ -38,6 +38,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Terminal,
             Serves = ToolWindowServes.EveryFolder,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowTerminal,
             Tools = () => terminal?.HeaderTools,
             Menus = [new MenuPlace("Tools", 0, 2)],

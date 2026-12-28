@@ -26,6 +26,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.IlViewer,
             Serves = ToolWindowServes.EveryFolder,
             Comes = ToolWindowComes.WhenShown,
+            Leaves = ToolWindowLeaves.WithFiles,
             Action = AppActions.ShowIlViewer,
         };
         Dock.Add(window);

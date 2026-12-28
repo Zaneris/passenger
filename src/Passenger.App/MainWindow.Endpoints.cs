@@ -53,6 +53,7 @@ public partial class MainWindow
             Purpose = ToolWindowPurposes.Endpoints,
             Serves = ToolWindowServes.WebRequests,
             Comes = Docking.ToolWindowComes.AtFirst,
+            Leaves = Docking.ToolWindowLeaves.WithSession,
             Action = AppActions.ShowEndpoints,
             Menus = [new MenuPlace("Tools", 0, 3)],
             Chosen = () => endpoints?.Chosen,
