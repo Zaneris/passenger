@@ -315,6 +315,14 @@ The next save makes it {asked}, as the .editorconfig asks: {said}</value>
     <value>No project to search</value>
     <comment>Why Find in Files cannot search its Project scope: none is chosen.</comment>
   </data>
+  <data name="ProjectNotHere" xml:space="preserve">
+    <value>{project} is not among the projects here: choose another</value>
+    <comment>Why Find in Files cannot search its Project scope: the project it names is no project of the open folder any more. {project} is the project's name.</comment>
+  </data>
+  <data name="SearchedByFolder" xml:space="preserve">
+    <value>unloaded: its folder's files alone</value>
+    <comment>After an unloaded project's name in Find in Files' list of projects: what a search in it covers, the files in the project's folder, not files it links in from elsewhere.</comment>
+  </data>
   <data name="DirectoryNotFound" xml:space="preserve">
     <value>Directory is not found</value>
     <comment>Why Find in Files cannot search its Directory scope: the folder named is not there.</comment>

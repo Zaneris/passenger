@@ -18,10 +18,10 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Passenger.App.Navigation;
 
 /// <summary>What Find in Files' scope offers and where it starts: the scope kept (or asked for from the Solution view),
-/// the solution's projects, the directories and file masks used lately, the latest first, and the named scopes by their
-/// keys, each shown by its words (<paramref name="ScopeWords"/>); a directory inside the open folder
-/// (<paramref name="Folder"/>) is shown from it.</summary>
-public sealed record FindChoices(SearchScope Start, IReadOnlyList<ProjectModel> Projects, IReadOnlyList<string> Directories,
+/// the open folder's projects, unloaded ones too, the directories and file masks used lately, the latest first, and the
+/// named scopes by their keys, each shown by its words (<paramref name="ScopeWords"/>); a directory inside the open
+/// folder (<paramref name="Folder"/>) is shown from it.</summary>
+public sealed record FindChoices(SearchScope Start, IReadOnlyList<SearchedProject> Projects, IReadOnlyList<string> Directories,
     IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks, Func<string, Words> ScopeWords, string? Folder);
 
 /// <summary>Find in Files (and Replace in Files): the query with Match case, Words and Regex (Alt+C, Alt+O, Alt+X), the
@@ -66,7 +66,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     private readonly ToggleButton regex;
     private readonly Segments<SearchScopeKind> kinds = new() { Margin = new Thickness(0, 0, Gaps.Normal, 0) };
     private readonly Dictionary<SearchScopeKind, Control> details = [];
-    private readonly IReadOnlyList<ProjectModel> projects;
+    private readonly IReadOnlyList<SearchedProject> projects;
     private readonly ComboBox projectBox;
 
     /// <summary>The open folder, from which a directory inside it is shown and a directory typed is read.</summary>
@@ -113,7 +113,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         this.search = search;
         this.textOf = textOf;
         this.parseOptions = parseOptions;
-        projects = choices.Projects;
+        // The project the scope names is the one shown, though the folder has it no more, never another in its place.
+        projects = choices.Start is { Kind: SearchScopeKind.Project, Project: { Length: > 0 } kept } && !choices.Projects.Any(p => p.Path == kept)
+            ? [.. choices.Projects, new SearchedProject(ProjectModel.Unevaluated(kept), ProjectCover.Gone)] : choices.Projects;
         Width = PopupFrame.Widest;
         query = SearchBox.InPopup(NameOf(replace), NavigationWords.TextToFind);
         query.Text = opensOn.Text;
@@ -149,13 +151,13 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         replaceRow.Children.Add(replacement);
         StackPanel top = new() { Children = { header, find, replaceRow } };
 
-        projectBox = Field(choices.Projects, editable: false);
+        projectBox = Field(projects, editable: false);
         ReusedRows.Use(projectBox, () =>
         {
-            ProjectLabel named = new();
-            return named.Showing<ProjectModel>(named.Show);
+            ProjectLabel named = new() { HorizontalAlignment = HorizontalAlignment.Left };
+            return named.Showing<SearchedProject>(project => named.Show(project.Model, project.Model.Name, project.Detail));
         });
-        projectBox.SelectedItem = choices.Projects.FirstOrDefault(p => p.Path == choices.Start.Project) ?? choices.Projects.FirstOrDefault();
+        projectBox.SelectedItem = projects.FirstOrDefault(p => p.Path == choices.Start.Project) ?? projects.FirstOrDefault();
         folder = choices.Folder;
         directoryBox = Field(choices.Directories.Select(Shown).ToList(), editable: true);
         directoryBox.Text = choices.Start.Directory is { } start ? Shown(start) : string.Empty;
@@ -315,7 +317,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     public SearchQuery Query => new(query.Text ?? string.Empty, matchCase.IsChecked == true, words.IsChecked == true, regex.IsChecked == true);
 
     /// <summary>Where the popup looks as it stands: the scope chosen, what each scope names, and the mask while it is on.</summary>
-    public SearchScope Scope => new(kind, (projectBox.SelectedItem as ProjectModel)?.Path, Directory, recursive.IsChecked == true,
+    public SearchScope Scope => new(kind, Project, Directory, recursive.IsChecked == true,
         scopeBox.SelectedItem as string, maskOn.IsChecked == true ? maskBox.Text ?? string.Empty : null);
 
     /// <summary>The scope chosen, as its tab (or its Alt key) chooses it.</summary>
@@ -336,7 +338,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     /// <summary>The project the Project scope searches, by its file.</summary>
     public string? Project
     {
-        get => (projectBox.SelectedItem as ProjectModel)?.Path;
+        get => (projectBox.SelectedItem as SearchedProject)?.Path;
         set => projectBox.SelectedItem = projects.FirstOrDefault(p => p.Path == value);
     }
 
@@ -479,9 +481,13 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     {
         asking?.Cancel();
         SearchQuery asked = Query;
-        Show(FilesFound.None, asked.Text.Length == 0 ? string.Empty : FileSearch.Problem(asked) ?? Scope.Problem() ?? NavigationWords.Searching, null);
+        Show(FilesFound.None, asked.Text.Length == 0 ? string.Empty : FileSearch.Problem(asked) ?? Problem(Scope) ?? NavigationWords.Searching, null);
         typing.Restart();
     }
+
+    /// <summary>Why a scope cannot be searched, a project it names that the folder has no more too; null where it can.</summary>
+    private Words? Problem(SearchScope scope) =>
+        scope.Problem() ?? (scope.Kind == SearchScopeKind.Project ? projects.FirstOrDefault(p => p.Path == scope.Project)?.Problem : null);
 
     private void Retyped(AvaloniaPropertyChangedEventArgs change, AvaloniaProperty text)
     {
@@ -527,7 +533,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             Show(FilesFound.None, string.Empty, (asked, where));
             return;
         }
-        if ((FileSearch.Problem(asked) ?? where.Problem()) is { } problem)
+        if ((FileSearch.Problem(asked) ?? Problem(where)) is { } problem)
         {
             Show(FilesFound.None, problem, (asked, where));
             return;

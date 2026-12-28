@@ -383,6 +383,16 @@ Sonraki kaydetme, .editorconfig’in istediği gibi onu {asked} yapar: {said}</t
         <target state="translated" state-qualifier="leveraged-mt">Aranacak proje yok</target>
         <note>Why Find in Files cannot search its Project scope: none is chosen.</note>
       </trans-unit>
+      <trans-unit id="ProjectNotHere">
+        <source>{project} is not among the projects here: choose another</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} buradaki projeler arasında yok: başka birini seçin</target>
+        <note>Why Find in Files cannot search its Project scope: the project it names is no project of the open folder any more. {project} is the project's name.</note>
+      </trans-unit>
+      <trans-unit id="SearchedByFolder">
+        <source>unloaded: its folder's files alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">kaldırıldı: yalnızca klasöründeki dosyalar</target>
+        <note>After an unloaded project's name in Find in Files' list of projects: what a search in it covers, the files in the project's folder, not files it links in from elsewhere.</note>
+      </trans-unit>
       <trans-unit id="DirectoryNotFound">
         <source>Directory is not found</source>
         <target state="translated" state-qualifier="leveraged-mt">Dizin bulunamadı</target>

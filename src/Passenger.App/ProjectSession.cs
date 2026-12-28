@@ -1288,7 +1288,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The rows of the Solution view Find in Files was opened on last, when they are a scope of their own: its key,
     /// its words in the Scope drop-down and what it searches.</summary>
-    public (string Name, Words Shown, IReadOnlyList<string> Files, IReadOnlyList<string> Folders)? ChosenScope { get; set; }
+    public (string Name, Words Shown, IReadOnlyList<string> Files, IReadOnlyList<string> Folders, IReadOnlyList<string> Projects)? ChosenScope { get; set; }
 
     public RunConfigurations Configurations { get; }
 

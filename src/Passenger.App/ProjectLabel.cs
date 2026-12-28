@@ -18,6 +18,7 @@ public sealed class ProjectLabel : DockPanel
 {
     private readonly RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock beside = ListRow.BesideText();
 
     /// <param name="cutInMiddle">Whether a name with no room keeps its first letters and its end, which tell apart projects
     /// whose names begin alike, listed side by side.</param>
@@ -25,7 +26,10 @@ public sealed class ProjectLabel : DockPanel
     {
         name.TextTrimming = ListRow.CutOf(cutInMiddle);
         SetDock(icon, Dock.Left);
+        SetDock(beside, Dock.Right);
+        beside.IsVisible = false;
         Children.Add(icon);
+        Children.Add(beside);
         Children.Add(name);
     }
 
@@ -40,15 +44,19 @@ public sealed class ProjectLabel : DockPanel
         {
             ShownWords.Set(name, TextBlock.TextProperty, words);
             icon.IsVisible = false;
+            beside.IsVisible = false;
             ShownWords.SetName(this, words);
             return;
         }
         Show(item as ProjectModel, item is ProjectModel project ? project.Name : item?.ToString() ?? string.Empty);
     }
 
-    /// <summary>Shows words, a project's icon before them where one is given, which a screen reader hears its kind after.</summary>
-    public void Show(ProjectModel? project, string words)
+    /// <summary>Shows words, a project's icon before them where one is given, which a screen reader hears its kind after, and
+    /// <paramref name="detail"/>, what else there is to say of it, muted after its name.</summary>
+    public void Show(ProjectModel? project, string words, Words? detail = null)
     {
+        ShownWords.Set(beside, TextBlock.TextProperty, detail);
+        beside.IsVisible = detail is not null;
         ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(words));
         icon.IsVisible = project is not null;
         if (project is null)
@@ -59,7 +67,8 @@ public sealed class ProjectLabel : DockPanel
         ProjectKind kind = ProjectKinds.Of(project);
         icon.DataKey = FileIcons.ProjectKey(project.Path, kind);
         icon.ForegroundKey = FileIcons.FileBrushKey(project.Path);
-        ShownWords.SetName(this, ProjectKinds.Said(words, kind));
+        Words said = ProjectKinds.Said(words, kind);
+        ShownWords.SetName(this, detail is null ? said : Words.Joined(", ", said, detail));
     }
 
     /// <summary>Shows words for a file that is no project (an assembly Add Reference lists), its icon before them as the
@@ -67,6 +76,7 @@ public sealed class ProjectLabel : DockPanel
     public void ShowFile(string file, string words)
     {
         ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(words));
+        beside.IsVisible = false;
         icon.IsVisible = true;
         icon.DataKey = FileIcons.FileKey(file);
         icon.ForegroundKey = FileIcons.FileBrushKey(file);

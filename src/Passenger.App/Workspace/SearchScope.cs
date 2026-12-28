@@ -32,6 +32,39 @@ public sealed record SearchScope(SearchScopeKind Kind, string? Project, string? 
     };
 }
 
+/// <summary>What of a project a search in it covers.</summary>
+public enum ProjectCover
+{
+    /// <summary>The files it holds.</summary>
+    Whole,
+
+    /// <summary>Unloaded, the files of its folder alone: what it holds from elsewhere is only known of a project loaded.</summary>
+    Folder,
+
+    /// <summary>None: the scope names it, and the open folder has no such project.</summary>
+    Gone,
+}
+
+/// <summary>A project as Find in Files' Project scope lists it, with what of it is searched.</summary>
+public sealed record SearchedProject(ProjectModel Model, ProjectCover Cover)
+{
+    public string Path => Model.Path;
+
+    /// <summary>What its row says after its name; null for a project searched whole.</summary>
+    public Words? Detail => Cover switch
+    {
+        ProjectCover.Folder => WorkspaceWords.SearchedByFolder,
+        ProjectCover.Gone => Explorer.ExplorerWords.NotFound,
+        _ => null,
+    };
+
+    /// <summary>Why it cannot be searched, or null.</summary>
+    public Words? Problem => Cover == ProjectCover.Gone ? WorkspaceWords.ProjectNotHere(Model.Name) : null;
+
+    /// <summary>Its name, by which a letter typed in the drop-down finds it.</summary>
+    public override string ToString() => Model.Name;
+}
+
 /// <summary>A file mask: wildcards (<c>*</c>, <c>?</c>) separated by commas that a file's name must match, letter case
 /// aside; one after a <c>!</c> leaves the files it matches out, and exclusions alone leave the rest in.</summary>
 public sealed class FileMask
