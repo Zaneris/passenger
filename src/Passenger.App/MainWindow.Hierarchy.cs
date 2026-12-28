@@ -341,7 +341,15 @@ public partial class MainWindow
         return [.. found.Select((f, i) =>
         {
             string path = DocumentUris.ToPath(places[i].Uri);
-            return new HierarchyNode(f.Item, path, ServerPlaces.PositionOf(texts(path), places[i].Range.Start)) { Symbol = names ? SymbolAt(places[found.Count + i]) : null };
+            HierarchyNode node = new(f.Item, path, ServerPlaces.PositionOf(texts(path), places[i].Range.Start)) { Symbol = names ? SymbolAt(places[found.Count + i]) : null };
+            foreach (string file in new[] { path, node.Symbol?.Path }.OfType<string>().Distinct(PathNames.Comparer))
+            {
+                if (Editors.Find(file) is { HoldsText: true } open)
+                {
+                    node.Attach(file, open.Text);
+                }
+            }
+            return node;
         })];
 
         ListedSymbol? SymbolAt(LspLocation declared)
@@ -352,12 +360,7 @@ public partial class MainWindow
             {
                 return null;
             }
-            ListedSymbol symbol = new(name, path, at);
-            if (Editors.Find(path) is { HoldsText: true } open)
-            {
-                symbol.Attach(open.Text);
-            }
-            return symbol;
+            return new ListedSymbol(name, path, at);
         }
     }
 }

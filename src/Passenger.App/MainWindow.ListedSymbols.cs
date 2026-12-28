@@ -30,12 +30,13 @@ public partial class MainWindow
         {
             if (document.HoldsText)
             {
-                EachInHierarchy(document.Path, symbol => symbol.Attach(document.Text));
+                hierarchy?.Attach(document.Path, document.Text);
+                document.Text.Changed += (_, _) => hierarchy?.Follow(document.Path);
             }
         };
-        Editors.Closed += (_, document) => EachInHierarchy(document.Path, symbol => symbol.Detach());
-        Editors.Moved += (_, move) => MoveInHierarchy(move.From, move.To);
-        Editors.Followed += (_, move) => MoveInHierarchy(move.From, move.To);
+        Editors.Closed += (_, document) => hierarchy?.Detach(document.Path);
+        Editors.Moved += (_, move) => hierarchy?.Move(move.From, move.To);
+        Editors.Followed += (_, move) => hierarchy?.Move(move.From, move.To);
         assist.Renamed += (_, renamed) => IdeErrors.Observe(FollowRenameAsync(renamed.Old, renamed.New));
         Editors.Commands.Ended += (_, _) => IdeErrors.Observe(FollowNamesAsync());
     }
@@ -60,25 +61,6 @@ public partial class MainWindow
         }
         Editors.CodeEditor.Focus();
         Request(id, ContextAt(Editors.CodeEditor, null));
-    }
-
-    private void EachInHierarchy(string path, Action<ListedSymbol> each)
-    {
-        foreach (ListedSymbol symbol in hierarchy?.Symbols ?? [])
-        {
-            if (PathNames.Same(symbol.Path, path))
-            {
-                each(symbol);
-            }
-        }
-    }
-
-    private void MoveInHierarchy(string from, string to)
-    {
-        foreach (ListedSymbol symbol in hierarchy?.Symbols ?? [])
-        {
-            symbol.Move(from, to);
-        }
     }
 
     /// <summary>A symbol was renamed: the lists asked for it, or naming it in a row, go by its new name.</summary>

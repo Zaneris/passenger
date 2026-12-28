@@ -179,6 +179,7 @@ public sealed class FindInFilesTests : IDisposable
             scope.Step("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are(scope));
             scope.Step("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists(scope));
             scope.Step("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups(scope));
+            scope.Step("the Hierarchy window's places go with an edit above them and with their file renamed", t => t.The_hierarchy_windows_places_go_with_an_edit_above_them_and_with_their_file_renamed(scope));
             scope.Step("what was found in a folder goes from the window with it and a Replace All still asked about changes nothing there", t => t.What_was_found_in_a_folder_goes_from_the_window_with_it_and_a_replace_all_still_asked_about_changes_nothing_there(scope));
             scope.Step("Find in Files opens on what Find in the file would and with nothing to start from on the folder's last search", t => t.Find_in_files_opens_on_what_find_in_the_file_would_and_with_nothing_to_start_from_on_the_folders_last_search(scope));
             scope.Step("Find and Replace in Files turn the open popup to each other keeping what it was asked and found", t => t.Find_and_replace_in_files_turn_the_open_popup_to_each_other_keeping_what_it_was_asked_and_found(scope));
@@ -296,6 +297,32 @@ public sealed class FindInFilesTests : IDisposable
         // Closed down to its top groups, the first chosen: the next match is the first, its groups opened again.
         window.Find.CollapseAll();
         Step(AppActions.NextOccurrence, 0);
+    }
+
+    /// <summary>#3802: a row of the Hierarchy window says where its place is now, as the Find window's do: an edit above
+    /// it moves it, a closed row's under it too, and so does its file's rename.</summary>
+    private void The_hierarchy_windows_places_go_with_an_edit_above_them_and_with_their_file_renamed(SharedScope scope)
+    {
+        MainWindow window = OpenOrSwitch(scope);
+        string alpha = Path.Combine(window.Folder!, "Alpha.cs");
+        Passenger.Lsp.HierarchyItem item = new() { Name = "count", Uri = Passenger.Lsp.DocumentUris.FromPath(alpha) };
+        HierarchyNode top = new(item, alpha, new TextPosition(2, 8));
+        HierarchyNode under = new(item, alpha, new TextPosition(3, 1));
+        HierarchyDirection way = new(ToolWindowWords.Callers, _ => Task.FromResult<IReadOnlyList<HierarchyNode>>([under]));
+        Ui.Await(window.Hierarchy.ShowAsync(top.Name, top, way, way), "the hierarchy to show");
+        window.Hierarchy.Collapse(window.Hierarchy.Rows[0]);
+        window.OpenFile(alpha);
+        Ui.Settle();
+        window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, 0, "// above\n// too\n")]);
+        Assert.Equal((new TextPosition(4, 8), new TextPosition(5, 1)), (top.Where, under.Where));
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal((new TextPosition(2, 8), new TextPosition(3, 1)), (top.Where, under.Where));
+
+        string renamed = Path.Combine(window.Folder!, "Renamed.cs");
+        window.EditorArea.MoveFile(alpha, renamed);
+        Assert.Equal((renamed, renamed), (top.Path, under.Path));
+        window.EditorArea.MoveFile(renamed, alpha);
+        Ui.Settle();
     }
 
     /// <summary>#3801: another folder opened in the window, nothing found in the last one is left to step to, replace in or run
