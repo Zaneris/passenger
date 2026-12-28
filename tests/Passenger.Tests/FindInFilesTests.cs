@@ -650,7 +650,7 @@ public sealed class FindInFilesTests : IDisposable
             Ui.PumpUntil(() => held.IsCompleted, "Replace All's find of every match to be held");
             Assert.Equal("Finding every match to replace…", window.Status);
             Assert.True(window.Actions.WhyNot(AppActions.StopWork, window.Actions.Context())?.Shown is null, "Stop Background Work is not offered while Replace All finds every match");
-            Ui.Run(window, AppActions.StopWork, settle: false);
+            Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
             Ui.WaitFor(() => window.Status == "Stopped finding every match to replace: nothing was replaced",
                 () => $"Replace All's find to end once stopped; the status says '{window.Status}'");
             Assert.True(asked.Count == 0, $"Replace All stopped while it found every match asked '{string.Join("; ", asked)}'");
