@@ -35,6 +35,9 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private readonly string? solution;
     private readonly IReadOnlyList<ProjectModel> projects;
 
+    /// <summary>The projects as the project drop-down lists them.</summary>
+    private readonly IReadOnlyList<ListedProject> listed;
+
     /// <summary>The build configurations the folder offers, and the one it builds as, which a configuration naming none takes.</summary>
     private readonly IReadOnlyList<BuildConfiguration> buildConfigurations;
     private readonly BuildConfiguration? folderBuild;
@@ -115,6 +118,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         launchedAs = launches.ToDictionary(e => e, e => e.Configuration);
         this.solution = solution;
         this.projects = projects;
+        listed = ListedProject.Of(projects);
         singleFileAppHosts = [.. generated.Concat(own).Where(c => c.Aspire && !c.IsContainer && c.Project.Length > 0 && !WorkspaceModel.IsProject(c.Project))
             .Select(c => c.Project).Distinct(StringComparer.Ordinal)];
         this.apply = apply;
@@ -210,7 +214,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         TypedText.Hear(NameBox, () => Edit(c => c with { Name = NameBox.Text?.Trim() ?? string.Empty }));
         ProjectBox.SelectionChanged += (_, _) => Edit(c => ProjectBox.SelectedItem switch
         {
-            ProjectModel project => c with { Project = project.Path, Aspire = c.Kind == RunKind.Project && project.IsAspireHost, LinkedAppHosts = [], Framework = string.Empty, LaunchProfile = string.Empty },
+            ListedProject { Project: { } project } => c with { Project = project.Path, Aspire = c.Kind == RunKind.Project && project.IsAspireHost, LinkedAppHosts = [], Framework = string.Empty, LaunchProfile = string.Empty },
             string file when singleFileAppHosts.Contains(file) => c with { Project = file, Aspire = true, LinkedAppHosts = [], Framework = string.Empty, LaunchProfile = string.Empty },
             _ => c,
         }, reshow: true);
@@ -1425,19 +1429,19 @@ public sealed class RunConfigurationsDialog : IdeWindow
             TypedText.Set(NameBox, shown.Name);
             IReadOnlyList<string> files = shown.IsContainer ? [] : singleFileAppHosts;
             bool singleFile = files.Contains(shown.Project);
-            object[] choices = [.. projects, .. files];
+            object[] choices = [.. listed, .. files];
             ProjectBox.ItemsSource = project is null && !singleFile && shown.Project.Length > 0
                 ? (object[])[.. choices, shown.WebSite ? Words.Verbatim(Shown(shown.Project)) : LaunchWords.NotLoaded(Path.GetFileName(shown.Project))] : choices;
-            ProjectBox.SelectedIndex = project is not null ? IndexOf(project) : singleFile ? projects.Count + files.ToList().IndexOf(shown.Project)
+            ProjectBox.SelectedIndex = project is not null ? IndexOf(project) : singleFile ? listed.Count + files.ToList().IndexOf(shown.Project)
                 : shown.Project.Length > 0 ? choices.Length : -1;
             linkedAppHosts.Children.Clear();
-            IEnumerable<(string Path, string Name)> appHosts = projects.Where(p => p.IsAspireHost).Select(p => (p.Path, p.Name))
-                .Concat(singleFileAppHosts.Select(path => (path, Path.GetFileNameWithoutExtension(path))));
-            foreach ((string path, string name) in appHosts.Where(p => !Core.PathNames.Same(p.Path, shown.Project)))
+            IEnumerable<(string Path, Words Name)> appHosts = ListedProject.Of(projects.Where(p => p.IsAspireHost)).Select(p => (p.Path, p.Named))
+                .Concat(singleFileAppHosts.Select(path => (path, Words.Verbatim(Path.GetFileNameWithoutExtension(path)))));
+            foreach ((string path, Words name) in appHosts.Where(p => !Core.PathNames.Same(p.Path, shown.Project)))
             {
                 CheckBox box = new()
                 {
-                    Content = name,
+                    [ShownWords.ContentProperty] = name,
                     Tag = path,
                     IsChecked = shown.LinkedAppHosts.Any(linked => Core.PathNames.Same(linked, path)),
                 };
@@ -1682,9 +1686,9 @@ public sealed class RunConfigurationsDialog : IdeWindow
 
     private int IndexOf(ProjectModel project)
     {
-        for (int i = 0; i < projects.Count; i++)
+        for (int i = 0; i < listed.Count; i++)
         {
-            if (projects[i].Path == project.Path)
+            if (listed[i].Path == project.Path)
             {
                 return i;
             }

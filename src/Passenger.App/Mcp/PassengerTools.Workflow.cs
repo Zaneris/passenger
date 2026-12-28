@@ -577,15 +577,23 @@ public sealed partial class PassengerTools
     // Packages
 
     [McpServerTool(Name = McpTools.NugetSearch, Title = "Search NuGet", ReadOnly = true), Description(
-        "Packages a query finds on the feeds nuget.config enables (or feed), each with its newest version, downloads, the feeds " +
-        "that have it, and each version, newest or in a project, that is vulnerable or deprecated, with why; one found alone " +
-        "with its license, pages, release notes and dependencies too. Fails only when no feed answers. In a Unity project, the " +
-        "registries of Packages/manifest.json instead (feed, one by name); the Unity registry finds whole names only.")]
-    public Task<IReadOnlyList<PackageFound>> NuGetSearch(string query, bool prerelease = false,
-        [Description("A feed's name, as the NuGet window lists it")] string? feed = null,
-        CancellationToken cancel = default) => OnUi<IReadOnlyList<PackageFound>>(cancel, async () =>
+        "Packages a query finds on the feeds nuget.config enables (or feed), each with its newest version, downloads, feeds, " +
+        "and each version, newest or in a project, that is vulnerable or deprecated, with why; one found alone " +
+        "with its license, pages, release notes and dependencies too. With no query, project's packages (or every one's) with their updates. In a Unity project, the " +
+        "registries of Packages/manifest.json (feed, one by name); the Unity registry finds whole names only.")]
+    public Task<object> NuGetSearch(string? query = null, bool prerelease = false,
+        [Description("A feed's name")] string? feed = null, string? project = null,
+        CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
     {
         FolderPackages packages = Session.Packages;
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return await PackagesHadAsync(packages, project is null ? null : Project(project), prerelease, feed, cancel);
+        }
+        if (project is not null)
+        {
+            throw new ArgumentException("project lists what it has: give it with no query");
+        }
         if (await packages.UnityListedAsync() is { } unity)
         {
             return await UnitySearchAsync(unity, query, prerelease, feed, cancel);
@@ -619,8 +627,73 @@ public sealed partial class PassengerTools
         await packages.DeprecationsReadAsync(each);
         AgentCall.Say(null);
         IReadOnlyList<string> unread = packages.DeprecationsUnknown(each);
-        return [.. found.Select(p => Found(p, asked[p.Id], known, unread, packages) with { Details = details })];
+        return found.Select(p => Found(p, asked[p.Id], known, unread, packages) with { Details = details }).ToArray();
     });
+
+    /// <summary>The packages a project references, or every project's, each at its versions with the newest its feeds offer where
+    /// that is newer, as the NuGet window's Updates tab moves it, and what is known against the versions had; a Unity project's
+    /// as its manifest lists them.</summary>
+    private async Task<object> PackagesHadAsync(FolderPackages packages, ProjectModel? only, bool prerelease, string? feed, CancellationToken cancel)
+    {
+        if (await packages.UnityListedAsync() is { } unity)
+        {
+            return unity.Problem is { } problem ? throw new RefusedException(problem)
+                : unity.Packages.Select(p => new PackageHad(p.Name, [p.Version])).ToArray();
+        }
+        Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed = await packages.InstalledAsync();
+        IReadOnlyList<ListedProject> projects = ListedProject.Of(packages.Projects.Where(p => only is null || p.Path == only.Path));
+        (string Id, (ListedProject Project, IReadOnlyList<InstalledVersion> At)[] Had)[] each = [.. installed
+            .Select(i => (i.Key, projects.Where(p => i.Value.ContainsKey(p.Path)).Select(p => (p, i.Value[p.Path])).ToArray())).Where(i => i.Item2.Length > 0).OrderBy(i => i.Key, StringComparer.OrdinalIgnoreCase)];
+        AgentCall.Say("Asking the feeds for newer versions");
+        IPackageFeed asked = await packages.FeedAsync(feed);
+        VulnerabilityData known = await packages.VulnerabilitiesAsync();
+        (string, string)[] versions = [.. each.SelectMany(e => e.Had.SelectMany(h => h.At).Select(v => v.Version).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Select(v => (e.Id, v)))];
+        await packages.DeprecationsReadAsync(versions);
+        IReadOnlyList<string> unread = packages.DeprecationsUnknown(versions);
+        List<PackageHad> listed = [];
+        foreach ((string Id, (ListedProject Project, IReadOnlyList<InstalledVersion> At)[] Had)[] batch in each.Chunk(4))
+        {
+            listed.AddRange(await Task.WhenAll(batch.Select(async package =>
+            {
+                (FeedVersions? answer, string? failed) = await AnsweredAsync(asked, package.Id, cancel);
+                string[] updates = answer is null ? [] : By(package.Had.SelectMany(h => FolderPackages.UpdatesOf(h.Project.Project, package.Id, h.At, answer, prerelease)
+                    .Select(u => (u.Within is { } within ? $"{u.Version} for {string.Join(", ", within)}" : u.Version, h.Project))));
+                string[] had = [.. package.Had.SelectMany(h => h.At).Select(v => v.Version).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+                string[] vulnerable = [.. had.Select(v => (Version: v, Advisories: known.Of(package.Id, v))).Where(v => v.Advisories.Count > 0).Select(v => $"{v.Version}: {Vulnerability(v.Advisories)}")];
+                string[] deprecated = [.. had.Select(v => (Version: v, Said: packages.DeprecationOf(package.Id, v))).Where(v => v.Said is not null).Select(v => $"{v.Version}: {Deprecated(v.Said!)}")];
+                return new PackageHad(package.Id, By(package.Had.SelectMany(h => h.At.Select(v => v.Shown ?? "no version").Distinct(StringComparer.OrdinalIgnoreCase).Select(v => (v, h.Project)))))
+                {
+                    Updates = updates.Length > 0 ? updates : null,
+                    Vulnerable = vulnerable.Length > 0 ? vulnerable : null,
+                    Deprecated = deprecated.Length > 0 ? deprecated : null,
+                    Unknown = string.Join("; ", new[] { failed, Unknown(known, unread) }.OfType<string>()) is { Length: > 0 } unknown ? unknown : null,
+                };
+            })));
+        }
+        AgentCall.Say(null);
+        (IReadOnlyList<PackageHad> kept, string? more) = AgentAnswers.Within(listed, Size, AgentAnswers.MostCharacters, "package", "name a project");
+        if (more is not null && AgentCall.Current is { } call)
+        {
+            call.LeftOut = more;
+        }
+        return kept;
+
+        // Each version once, with the projects it is of where every project was asked of.
+        string[] By(IEnumerable<(string Version, ListedProject Project)> all) =>
+            [.. all.GroupBy(v => v.Version, v => v.Project, StringComparer.OrdinalIgnoreCase).Select(g => only is not null ? g.Key : $"{g.Key} ({string.Join(", ", g.Select(p => p.Named.English))})")];
+
+        static async Task<(FeedVersions? Answer, string? Failed)> AnsweredAsync(IPackageFeed feed, string id, CancellationToken cancel)
+        {
+            try
+            {
+                return ((await feed.VersionsEachAsync(id, prerelease: true, cancel)).Answered(), null);
+            }
+            catch (Exception failed) when (FeedSet.IsFeedFailure(failed))
+            {
+                return (null, $"updates: {RefusedException.Of(failed).English}");
+            }
+        }
+    }
 
     /// <summary>A version's details as nuget_search says them: its license, project page, release notes and dependencies
     /// by framework, that it states none, or the feeds that could not say.</summary>
@@ -1656,6 +1729,23 @@ public sealed record PackageFound(string Id, string Version, string Description,
     /// <summary>Of the one package a search found, its version's license, project page, release notes and dependencies;
     /// null where it found several.</summary>
     public string? Details { get; init; }
+}
+
+/// <summary>A package the projects have, as nuget_search with no query answers it: its versions, each with the projects that have
+/// it, and what they are to be updated to, what is known against them as <see cref="PackageFound"/> says it.</summary>
+public sealed record PackageHad(string Id, IReadOnlyList<string> Versions)
+{
+    /// <summary>The newest version offered each project that has an older one; null for none.</summary>
+    public IReadOnlyList<string>? Updates { get; init; }
+
+    /// <summary>Null for none.</summary>
+    public IReadOnlyList<string>? Vulnerable { get; init; }
+
+    /// <summary>Null for none.</summary>
+    public IReadOnlyList<string>? Deprecated { get; init; }
+
+    /// <summary>The feeds that could not say what is newer, vulnerable or deprecated; null where all said.</summary>
+    public string? Unknown { get; init; }
 }
 
 /// <summary>What nuget_install did: the package, the version installed (none for a removal), the project, and

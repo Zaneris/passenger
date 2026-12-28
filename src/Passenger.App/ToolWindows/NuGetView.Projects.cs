@@ -178,14 +178,15 @@ public sealed partial class NuGetView
     ];
 
     /// <summary>The chosen package's projects as the pane's filters leave them, in its order, with what each has of it.</summary>
-    private IReadOnlyList<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> ProjectsListed(PackageRow row, out int all)
+    private IReadOnlyList<(ListedProject Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> ProjectsListed(PackageRow row, out int all)
     {
-        (ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)[] each = [.. model.Projects.Where(p => p.Exists && (!showsUpdates || Updatable(row, p.Path)))
+        // In their names' order, which every order below keeps among those alike in it.
+        (ListedProject Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)[] each = [.. ListedProject.Of(model.Projects.Where(p => p.Exists && (!showsUpdates || Updatable(row, p.Path))))
             .Select(p => (p, row.Installed.GetValueOrDefault(p.Path) ?? [], row.Transitive.GetValueOrDefault(p.Path) ?? []))];
         all = each.Length;
         TypedWords typed = TypedWords.Of(ProjectQuery);
-        IEnumerable<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> shown = each
-            .Where(p => typed.Fit(p.Project.Name))
+        IEnumerable<(ListedProject Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> shown = each
+            .Where(p => typed.Fit(p.Project.Named.Shown))
             .Where(p => Shows switch
             {
                 ProjectsShown.Installed => p.At.Count > 0,
@@ -194,15 +195,14 @@ public sealed partial class NuGetView
                     && Offers.Newest(at) is { } newest && InstalledVersion.Move(newest, at) is PackageMove.Update or PackageMove.UpdateAndDowngrade,
                 _ => true,
             });
-        IOrderedEnumerable<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> ordered = projectOrder switch
+        return [.. projectOrder switch
         {
-            ProjectOrder.NameDescending => shown.OrderByDescending(p => p.Project.Name, StringComparer.OrdinalIgnoreCase),
+            ProjectOrder.NameDescending => shown.Reverse(),
             ProjectOrder.InstalledFirst => shown.OrderBy(p => p.At.Count > 0 ? 0 : p.Brought.Count > 0 ? 1 : 2),
             ProjectOrder.NotInstalledFirst => shown.OrderBy(p => p.At.Count > 0 ? 2 : p.Brought.Count > 0 ? 1 : 0),
             ProjectOrder.NewestVersionFirst => shown.OrderByDescending(p => Newest(p.At, p.Brought) ?? string.Empty, VersionOrder.Instance),
-            _ => shown.OrderBy(p => p.Project.Name, StringComparer.OrdinalIgnoreCase),
-        };
-        return [.. ordered.ThenBy(p => p.Project.Name, StringComparer.OrdinalIgnoreCase)];
+            _ => shown,
+        }];
     }
 
     /// <summary>The newest version a project has of a package, referenced or brought in; null where it has none, which

@@ -1087,6 +1087,16 @@
         <target state="translated" state-qualifier="leveraged-mt">管理 NuGet 包</target>
         <note>The title of the action app.explorer.manageNuGet, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="UpdatePackage">
+        <source>Update Package</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新包</target>
+        <note>The title of the action app.explorer.updatePackage, as a package's menu in the Explorer shows it: the package moved to its newest version in that project.</note>
+      </trans-unit>
+      <trans-unit id="ShowInNuGet">
+        <source>Show in NuGet</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 NuGet 中显示</target>
+        <note>The title of the action app.explorer.showInNuGet, as a package's menu in the Explorer shows it: the NuGet window with that package chosen.</note>
+      </trans-unit>
       <trans-unit id="ManageNuGetForSolution">
         <source>Manage NuGet Packages for Solution</source>
         <target state="translated" state-qualifier="leveraged-mt">管理解决方案的 NuGet 包</target>

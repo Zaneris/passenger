@@ -1322,6 +1322,7 @@ public sealed class ExplorerTree
                 d.Differs ? ExplorerWords.AsksForResolved(Words.Verbatim(id), d.AskedSaid, Words.Verbatim(d.Version)) : ExplorerWords.AsksFor(Words.Verbatim(id), d.AskedSaid)))], detail)
         {
             Owner = project,
+            Through = through,
             Nested = nested.Length == 0 ? null : string.Join('/', nested),
             Tip = tip,
         };
@@ -1678,6 +1679,10 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// for a source generator's row its type's whole name, and for a generated document's its address.</summary>
     public string? Referenced { get; init; }
 
+    /// <summary>For a package its project gets only through others, those above it, the one the project references first; none
+    /// for one the project references, and for every other row.</summary>
+    public IReadOnlyList<string> Through { get; init; } = [];
+
     /// <summary>For a file in a shared project's folder, its items file; null for every other row.</summary>
     public string? Shared { get; init; }
 
@@ -1809,11 +1814,11 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>What Delete takes away: a file or folder to the Trash (but a folder the SDK reads), or what is the solution's
     /// own out of it, or a project's reference or import out of the project.</summary>
     public bool CanRemove => Kept is null && (Kind is NodeKind.File or NodeKind.Folder or NodeKind.SolutionFolder || Kind == NodeKind.Project && !IsProgram
-        || Kind is NodeKind.ProjectReference or NodeKind.SharedProject && Referenced is not null || Kind == NodeKind.AssemblyReference && Owner is not null);
+        || Kind is NodeKind.ProjectReference or NodeKind.SharedProject && Referenced is not null || Kind is NodeKind.AssemblyReference or NodeKind.Package && Owner is not null);
 
     /// <summary>What Delete only takes out of the solution or its project, its files staying on disk: a project, a
-    /// solution folder, a file it lists, a project or assembly reference, a shared project's import, a project's link.</summary>
-    public bool LeavesFilesBehind => Kind is NodeKind.Project or NodeKind.SolutionFolder or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject
+    /// solution folder, a file it lists, a project, assembly or package reference, a shared project's import, a project's link.</summary>
+    public bool LeavesFilesBehind => Kind is NodeKind.Project or NodeKind.SolutionFolder or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject or NodeKind.Package
         || IsSolutionItem || LinkedBy is not null;
 
     /// <summary>Whether a folder holds anything its rows would show, found before its children are read: from its

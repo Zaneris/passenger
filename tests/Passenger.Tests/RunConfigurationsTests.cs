@@ -1876,7 +1876,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             Assert.Equal("Game.2dog", dialog.Chosen?.Name);
             Assert.True(dialog.KindText.Text == ".NET Project", $"The host's configuration shows as a {dialog.KindText.Text}, so its fields are Godot's");
             Add(dialog);
-            dialog.ProjectBox.SelectedItem = dialog.ProjectBox.Items.OfType<Passenger.Workspace.ProjectModel>().Single(p => p.Name == "Game.2dog");
+            dialog.ProjectBox.SelectedItem = dialog.ProjectBox.Items.OfType<ListedProject>().Single(p => p.Project.Name == "Game.2dog");
             Ui.Settle();
             Assert.True(dialog.KindText.Text == ".NET Project", $"A .NET Project added for the host shows as a {dialog.KindText.Text}, so it would run Godot");
             Type(dialog.NameBox, "Host");

@@ -58,10 +58,19 @@ public partial class MainWindow
                 : Solution is null ? Refusals.NoSolution : null,
             TitleIn = c => c.ExplorerRow is null ? ActionTitles.AddAspireOrchestration : ActionTitles.AddAspireOrchestrationInMenu,
         });
-        Row(A.ManageNuGet, ActionTitles.ManageNuGet, _ => ShowToolWindow(ToolWindowIds.NuGet),
-            row => row.IsShared ? Refusals.SharedProject(row.Name) : row is { Kind: NodeKind.Project } or { Kind: NodeKind.Dependencies, Owner: not null } ? null : WindowWords.HasNoPackages(row.Name));
+        actions!.Add(new IdeAction(A.ManageNuGet, ActionTitles.ManageNuGet, ActionGroups.Explorer, c => ShowPackagesOf(c, RowOf(c) is { Kind: NodeKind.Project } row ? row.Path : RowOf(c)!.Owner))
+        {
+            WhyNot = c => RowOf(c) is not { } row ? NoRow : row.IsShared ? Refusals.SharedProject(row.Name)
+                : row is { Kind: NodeKind.Project } or { Kind: NodeKind.Dependencies, Owner: not null } ? null : WindowWords.HasNoPackages(row.Name),
+        });
+        actions.Add(new IdeAction(A.ShowInNuGet, ActionTitles.ShowInNuGet, ActionGroups.Explorer, c => ShowPackagesOf(c, RowOf(c)!.Owner, RowOf(c)!.Name, brought: RowOf(c)!.Through.Count > 0))
+        {
+            WhyNot = c => RowOf(c) is not { } row ? NoRow : row is { Kind: NodeKind.Package, Owner: not null } ? null : WindowWords.IsNoPackage(row.Name),
+        });
+        Row(A.UpdatePackage, ActionTitles.UpdatePackage, row => IdeErrors.Observe(UpdatePackageAsync(row.Owner!, row.Name)),
+            row => row is not { Kind: NodeKind.Package, Owner: { } owner } ? WindowWords.IsNoPackage(row.Name) : WhyNotChanged(row, owner));
         // The solution's row, and Find Action wherever a solution is open: the NuGet window over every project.
-        actions!.Add(new IdeAction(A.ManageNuGetForSolution, ActionTitles.ManageNuGetForSolution, ActionGroups.Explorer, ManageSolutionPackages)
+        actions.Add(new IdeAction(A.ManageNuGetForSolution, ActionTitles.ManageNuGetForSolution, ActionGroups.Explorer, c => ShowPackagesOf(c, null))
         {
             WhyNot = c => RowOf(c) is { } row
                 ? row.Kind == NodeKind.Solution ? null : WindowWords.SolutionPackagesFromRow
@@ -341,6 +350,9 @@ public partial class MainWindow
             case { Kind: NodeKind.AssemblyReference, Owner: { } owner }:
                 await RemoveAssemblyReferenceAsync(owner, row.Name);
                 break;
+            case { Kind: NodeKind.Package, Owner: { } owner }:
+                await RemovePackageAsync(owner, row.Name);
+                break;
             case { Kind: NodeKind.SharedProject, Owner: { } owner, Referenced: { } shared }:
                 await RemoveSharedImportAsync(owner, shared);
                 break;
@@ -373,6 +385,11 @@ public partial class MainWindow
     private IReadOnlyList<ExplorerNode> RowsDeleted(ExplorerNode row) =>
         Explorer.SelectedNodes is { Count: > 1 } chosen && chosen.Contains(row) ? chosen : [row];
 
+    /// <summary>Why a package under Dependencies is not its project's to change: another package brings it, or the project's file
+    /// is read-only.</summary>
+    private static Words? WhyNotChanged(ExplorerNode package, string project) =>
+        package.Through.Count > 0 ? Refusals.PackageBroughtThrough(package.Name, string.Join(" → ", package.Through)) : Refusals.ReadOnlyProject(project);
+
     /// <summary>Why Delete cannot take the row, or a row chosen with it: a folder the SDK reads, a row nothing deletes, a
     /// reference of a project whose file is read-only, or among several, one that only leaves the solution or its project,
     /// which Remove takes chosen alone, its questions its own.</summary>
@@ -389,6 +406,10 @@ public partial class MainWindow
             {
                 return WindowWords.CannotBeDeleted(each.Name);
             }
+            if (each is { Kind: NodeKind.Package, Owner: { } holding } && WhyNotChanged(each, holding) is { } brought)
+            {
+                return brought;
+            }
             if ((each is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: { } project } ? project : each.LinkedBy) is { } changed
                 && Refusals.ReadOnlyProject(changed) is { } readOnly)
             {
@@ -396,7 +417,7 @@ public partial class MainWindow
             }
         }
         return rows.Count > 1 && rows.FirstOrDefault(n => n.LeavesFilesBehind) is { } leaving
-            ? (leaving is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: { } owner } ? owner : leaving.LinkedBy) is { } holder
+            ? (leaving is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject or NodeKind.Package, Owner: { } owner } ? owner : leaving.LinkedBy) is { } holder
                 ? Refusals.RemovedAlone(leaving.Name, Path.GetFileNameWithoutExtension(holder))
                 : Refusals.RemovedAloneFromSolution(leaving.Name)
             : null;
@@ -405,14 +426,14 @@ public partial class MainWindow
     /// <summary>A row's menu, its items the window's actions run on the row: Build, Rebuild and Clean, a program's Run and
     /// Debug, unit tests, a project's target framework, packages, file and unloading, Add where things go (New's kinds
     /// first); then the row's everyday acts with their keys where each applies, the clipboard's (Copy Path among them),
-    /// Delete or Remove and Rename; then submenus for the rest: Find, Code, Open In, Tools, Local History and Git. A
-    /// project's Dependencies add a reference, and a project or assembly reference is removed. None with nothing to do.</summary>
+    /// Delete or Remove and Rename; then submenus for the rest: Find, Code, Open In, Tools, Local History and Git. What stands
+    /// under a project's Dependencies has a short one of its own. None with nothing to do.</summary>
     private IReadOnlyList<Control>? ExplorerMenu(ExplorerNode node)
     {
         bool onDisk = node.Kind is NodeKind.File or NodeKind.Folder or NodeKind.Project;
         bool holds = node.Kind is NodeKind.Folder or NodeKind.Project or NodeKind.Solution or NodeKind.File && !node.IsSolutionItem;
         bool solutionFolder = node.Kind == NodeKind.SolutionFolder;
-        bool dependency = node is { Kind: NodeKind.Dependencies or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: not null };
+        bool dependency = node is { Kind: NodeKind.Dependencies or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject or NodeKind.Package, Owner: not null };
         if (!onDisk && !holds && !solutionFolder && !dependency)
         {
             return null;
@@ -425,6 +446,10 @@ public partial class MainWindow
         if (node.Kind is NodeKind.ProjectReference or NodeKind.SharedProject && node.Referenced is not null || node.Kind == NodeKind.AssemblyReference)
         {
             return Made([Item(E.Delete)]);
+        }
+        if (node.Kind == NodeKind.Package)
+        {
+            return Made([Item(A.UpdatePackage), Item(A.ShowInNuGet), separator, Item(E.Delete)]);
         }
         List<MenuEntry> entries = [];
         if (node.Kind is NodeKind.Solution or NodeKind.Project or NodeKind.SolutionFolder && !node.IsShared)

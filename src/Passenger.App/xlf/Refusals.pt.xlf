@@ -2047,6 +2047,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Uma alteração de pacotes está em andamento</target>
         <note>A change of NuGet packages asked for while another of the folder's runs.</note>
       </trans-unit>
+      <trans-unit id="PackageBroughtThrough">
+        <source>{package} is brought in by {through}, not referenced by the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} vem por meio de {through}; o projeto não o referencia</target>
+        <note>Why Update Package and Remove are greyed on a package under a project's Dependencies that it gets only through others: {through} is the packages it comes through, the one the project references first (Serilog.Sinks.File → Serilog).</note>
+      </trans-unit>
       <trans-unit id="VulnerabilitiesUnread">
         <source>The feeds have not yet said which versions have known vulnerabilities</source>
         <target state="translated" state-qualifier="leveraged-mt">Os feeds ainda não informaram quais versões têm vulnerabilidades conhecidas</target>

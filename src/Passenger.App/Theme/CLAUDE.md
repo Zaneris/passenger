@@ -40,7 +40,8 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   ("+12 −3"), `RunRows`, `MarkedCode`, `FoundName` (a name in a list a query narrows, what found it bold), `FilePlace.Of`,
   `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; a bar's or popup's search with its replacement `ReplaceBoxes`
   (`Lead`, Tab's way through them, as a part docked at the right is made, and met by Tab, before the field); lists `ListKeys` (`Move`, `Act`, `Removes`, `Change`; Copy, the last of every row's menu, takes `ListActs.Copied`), `LettersTyped`
-  (letters typed on a list or menu with no field narrow it), `ListFilter.Over`, Expand All `TreeList.ExpandAll` as far as its `Reach`,
+  (letters typed on a list or menu with no field narrow it), a list to choose a project from `ListedProject.Of` (by name, two
+  of one name told apart), `ListFilter.Over`, Expand All `TreeList.ExpandAll` as far as its `Reach`,
   `ColumnTitles`, a tool window's table `CellGrid.Under` its titles over a `ListedTable` of `TableColumn`s, never a
   ListBox under titles (`ListsKeptUnderTitles` says why one keeps its own), `EditableTable` (`Adder`, `Remover`), `ListTable`,
   `DetailsTables`, `MeasuredTree`, `TablePage` in a `GridPlace`; a chart a `ValueChart` on a `ValueScale` (Charts/), a

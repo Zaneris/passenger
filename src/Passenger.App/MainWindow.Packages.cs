@@ -95,9 +95,9 @@ public partial class MainWindow
             ToolWindows.ToolWindowWords.RemovePackage, new ScrollViewer { MaxHeight = 320, Content = lists }, lasting: false);
     }
 
-    /// <summary>Manage NuGet Packages for Solution: the NuGet window shown (behind, for an agent) on its Packages tab over
-    /// every project, a project it was narrowed to let go.</summary>
-    private void ManageSolutionPackages(ActionContext context)
+    /// <summary>Manage NuGet Packages of a project, or of the solution (null), and a package's Show in NuGet: the NuGet window
+    /// shown (behind, for an agent) over those packages alone (<see cref="ToolWindows.NuGetView.ShowPackagesOf"/>).</summary>
+    private void ShowPackagesOf(ActionContext context, string? project, string? package = null, bool brought = false)
     {
         if (context.ByAgent)
         {
@@ -107,7 +107,61 @@ public partial class MainWindow
         {
             Dock.Show(ToolWindowIds.NuGet);
         }
-        NuGet.ShowSolution();
+        NuGet.ShowPackagesOf(project, package, brought);
+    }
+
+    /// <summary>Update Package on a package under a project's Dependencies: moved there to the newest version the folder's feeds
+    /// offer it, as the NuGet window's Update moves it, one of EF Core's weighed first; said where there is none.</summary>
+    private async Task UpdatePackageAsync(string project, string id)
+    {
+        FolderPackages packages = session.Packages;
+        IReadOnlyList<PackageUpdate> updates;
+        if (work.Begin(AppActions.UpdatePackage, PackagesWords.FindingUpdate(id)) is not { } working)
+        {
+            status.Text = work.Busy(AppActions.UpdatePackage);
+            return;
+        }
+        using (working)
+        {
+            if (packages.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is not { } model)
+            {
+                working.Tell(false, PackagesWords.ProjectGone(Path.GetFileName(project)));
+                return;
+            }
+            try
+            {
+                updates = await packages.UpdatesOfAsync(model, id, working.Stopping);
+            }
+            catch (OperationCanceledException) when (working.IsStopped)
+            {
+                working.Tell(false, PackagesWords.Stopped);
+                return;
+            }
+            catch (Exception failed) when (FeedSet.IsFeedFailure(failed))
+            {
+                working.Tell(false, PackagesWords.UpdateNotFound(id, RefusedException.Of(failed)));
+                return;
+            }
+            if (updates.Count == 0)
+            {
+                working.Tell(true, PackagesWords.NoNewerOffered(package: id, project: model.Name));
+                return;
+            }
+        }
+        Words named = Words.Verbatim(id);
+        await packages.UpdateAsync(updates, migrations is { } weighs ? weighs.WeighUpdateAsync : null,
+            new UpdateRun(ToolWindows.ToolWindowWords.UpdateNamed(named), ToolWindows.ToolWindowWords.UpdatingNamed(named), AppActions.UpdatePackage));
+    }
+
+    /// <summary>Remove on a package under a project's Dependencies, once asked: the project's reference to it taken out, as the
+    /// NuGet window's Remove takes it.</summary>
+    private async Task RemovePackageAsync(string project, string id)
+    {
+        if (session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } model
+            && await ConfirmAsync(WindowWords.RemoveReferenceTitle, WindowWords.RemoveReferenceAsked(id, model.Name), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
+        {
+            await session.Packages.RemoveAsync(model, id);
+        }
     }
 
     /// <summary>The session's packages followed while it is the window's: a change's end said in the status bar, its files

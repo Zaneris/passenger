@@ -880,6 +880,14 @@
     <value>Manage NuGet Packages</value>
     <comment>The title of the action app.explorer.manageNuGet, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UpdatePackage" xml:space="preserve">
+    <value>Update Package</value>
+    <comment>The title of the action app.explorer.updatePackage, as a package's menu in the Explorer shows it: the package moved to its newest version in that project.</comment>
+  </data>
+  <data name="ShowInNuGet" xml:space="preserve">
+    <value>Show in NuGet</value>
+    <comment>The title of the action app.explorer.showInNuGet, as a package's menu in the Explorer shows it: the NuGet window with that package chosen.</comment>
+  </data>
   <data name="ManageNuGetForSolution" xml:space="preserve">
     <value>Manage NuGet Packages for Solution</value>
     <comment>The title of the action app.explorer.manageNuGetForSolution, as the menus, Find Action and its tips show it.</comment>

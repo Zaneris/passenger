@@ -35,7 +35,7 @@ public sealed class ComposeServicesTable : EditableTable
     private const string NoProject = "";
 
     private readonly List<Row> rows = [];
-    private IReadOnlyList<ProjectModel> projects = [];
+    private IReadOnlyList<ListedProject> projects = [];
 
     /// <param name="named">What a row stands for, the first column's title: a Compose service, an AppHost's resource.</param>
     public ComposeServicesTable(Words? named = null)
@@ -57,7 +57,7 @@ public sealed class ComposeServicesTable : EditableTable
     public void Set(IReadOnlyList<(ComposeService Service, string? Project, bool Built)> services, IReadOnlyList<ProjectModel> solution, RunConfiguration configuration,
         bool editable) => Setting(() =>
     {
-        projects = solution;
+        projects = ListedProject.Of(solution);
         rows.Clear();
         Table.Children.Clear();
         SayInstead(services.Count == 0 ? LaunchWords.NoComposeServices : null);
@@ -72,8 +72,8 @@ public sealed class ComposeServicesTable : EditableTable
     /// raising <see cref="Changed"/>.</summary>
     public void SetNamed(IReadOnlyList<(string Name, string Project)> named, IReadOnlyList<ProjectModel> solution, RunConfiguration configuration, bool editable) => Setting(() =>
     {
-        projects = [.. solution, .. named.Select(n => n.Project).Where(p => !solution.Any(s => Core.PathNames.Same(s.Path, p)))
-            .Distinct(Core.PathNames.Comparer).Select(ProjectModel.Unevaluated)];
+        projects = ListedProject.Of([.. solution, .. named.Select(n => n.Project).Where(p => !solution.Any(s => Core.PathNames.Same(s.Path, p)))
+            .Distinct(Core.PathNames.Comparer).Select(ProjectModel.Unevaluated)]);
         rows.Clear();
         Table.Children.Clear();
         SayInstead(named.Count == 0 ? LaunchWords.NoProjectResources : null);
@@ -138,7 +138,7 @@ public sealed class ComposeServicesTable : EditableTable
         ComboBox projectBox = new CellDropDown
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            ItemsSource = (string[])[NoProject, .. projects.Select(p => p.Name)],
+            ItemsSource = (string[])[NoProject, .. projects.Select(p => p.Named.Shown)],
             // An AppHost's resource runs the project its AppHost's code names.
             IsEnabled = editable && !named,
             // A service that runs its image has no project to choose.

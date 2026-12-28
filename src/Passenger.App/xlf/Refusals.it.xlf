@@ -2047,6 +2047,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">È in corso una modifica dei pacchetti</target>
         <note>A change of NuGet packages asked for while another of the folder's runs.</note>
       </trans-unit>
+      <trans-unit id="PackageBroughtThrough">
+        <source>{package} is brought in by {through}, not referenced by the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} arriva tramite {through}, il progetto non lo referenzia</target>
+        <note>Why Update Package and Remove are greyed on a package under a project's Dependencies that it gets only through others: {through} is the packages it comes through, the one the project references first (Serilog.Sinks.File → Serilog).</note>
+      </trans-unit>
       <trans-unit id="VulnerabilitiesUnread">
         <source>The feeds have not yet said which versions have known vulnerabilities</source>
         <target state="translated" state-qualifier="leveraged-mt">I feed non hanno ancora detto quali versioni hanno vulnerabilità note</target>

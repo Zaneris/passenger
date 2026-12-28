@@ -87,15 +87,28 @@ public sealed partial class NuGetView
     private bool IsNarrowed => order != PackageOrder.BestMatch || kinds != PackageKinds.Referenced || vulnerableOnly || deprecatedOnly
         || usedBy is not null;
 
-    /// <summary>Manage NuGet Packages for Solution: the Packages tab, over every project.</summary>
-    public void ShowSolution()
+    /// <summary>The Packages tab over a project's packages (its path), or every project's, whatever it was left on: nothing typed,
+    /// and no other filter narrowing them. <paramref name="package"/> is the one chosen, listed among those the project gets
+    /// through others too where <paramref name="brought"/>.</summary>
+    public void ShowPackagesOf(string? project, string? package = null, bool brought = false)
     {
+        (vulnerableOnly, deprecatedOnly, usedBy, kinds) = (false, false, project, brought ? PackageKinds.WithTransitive : PackageKinds.Referenced);
+        filters.Narrowed = IsNarrowed;
+        TypedText.Set(search, string.Empty);
+        wanted = package;
         if (showsUpdates || body.Content != packages)
         {
             ShowPackages();
         }
-        UsedBy = null;
+        else
+        {
+            Hold(null);
+            IdeErrors.Observe(RefreshAsync());
+        }
     }
+
+    /// <summary>The package asked to be chosen once the list holds it (<see cref="ShowPackagesOf"/>); null for none.</summary>
+    private string? wanted;
 
     /// <summary>A filter changed: the rows the list holds narrowed again, the chosen one kept where it is still listed, and
     /// Update All taking what they now show.</summary>
@@ -152,7 +165,7 @@ public sealed partial class NuGetView
         List<Words> by = [];
         if (usedBy is { } project)
         {
-            by.Add(ToolWindowWords.UsedByProject(Words.Verbatim(NameOf(project))));
+            by.Add(ToolWindowWords.UsedByProject(ListedProject.Of(model.Projects).FirstOrDefault(p => PathNames.Same(p.Path, project))?.Named ?? Words.Verbatim(NameOf(project))));
         }
         if (vulnerableOnly)
         {
@@ -193,9 +206,9 @@ public sealed partial class NuGetView
         items.Add(ListMenus.Toggle(ToolWindowWords.VulnerableOnly, vulnerableOnly, on => VulnerableOnly = on));
         items.Add(ListMenus.Toggle(ToolWindowWords.DeprecatedOnly, deprecatedOnly, on => DeprecatedOnly = on));
         List<Control> projects = [MenuChoice.Of(ToolWindowWords.AllProjects, usedBy is null, () => UsedBy = null), new Separator()];
-        foreach (ProjectModel project in model.Projects.Where(p => p.Exists).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (ListedProject project in ListedProject.Of(model.Projects.Where(p => p.Exists)))
         {
-            projects.Add(MenuChoice.Of(Words.Verbatim(project.Name), usedBy is { } chosen && Passenger.Core.PathNames.Same(chosen, project.Path), () => UsedBy = project.Path));
+            projects.Add(MenuChoice.Of(project.Named, usedBy is { } chosen && Passenger.Core.PathNames.Same(chosen, project.Path), () => UsedBy = project.Path));
         }
         items.Add(ListMenus.Sub(ToolWindowWords.UsedBy, projects));
         items.Add(new Separator());

@@ -40,7 +40,7 @@ public sealed class ListKeysTests : IDisposable
     }
 
     /// <summary>In the Bookmarks window, Enter on a bookmark's row goes to its line as a double click does, F4 too, and
-    /// Delete takes the bookmark out.</summary>
+    /// Delete takes the bookmark out. Its rows stand as Next Bookmark goes: by file, then line, whenever each was made.</summary>
     private void Enter_and_F4_on_a_bookmarks_row_go_to_its_line_and_Delete_takes_it_out()
     {
         TestFolders.Write(folder, "Alpha.txt", "first\nsecond\nthird\n");
@@ -51,6 +51,13 @@ public sealed class ListKeysTests : IDisposable
             window.OpenFile("Alpha.txt");
             Ui.Settle();
             window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(2, 0));
+            Ui.Run(window, AppActions.ToggleBookmark);
+            window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
+            Ui.Run(window, AppActions.ToggleBookmark);
+            Assert.Equal([0, 2], Bookmarks(window).Items.OfType<Bookmark>().Select(b => b.Line));
+            Ui.Run(window, AppActions.NextBookmark);
+            Assert.Equal(2, window.EditorArea.CodeEditor.CaretPosition.Line);
+            window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
             Ui.Run(window, AppActions.ToggleBookmark);
             window.OpenFile("Beta.txt");
             Ui.Settle();

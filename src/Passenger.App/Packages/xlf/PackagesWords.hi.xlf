@@ -297,6 +297,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}: प्रोजेक्ट अब मौजूद नहीं है</target>
         <note>A package update's project passed over: it is gone.</note>
       </trans-unit>
+      <trans-unit id="FindingUpdate">
+        <source>Looking for a newer version of {package}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} का नया संस्करण खोजा जा रहा है…</target>
+        <note>What Update Package in the Explorer is doing before it changes anything.</note>
+      </trans-unit>
+      <trans-unit id="NoNewerOffered">
+        <source>{project} is offered no newer version of {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} के लिए {package} का कोई नया संस्करण उपलब्ध नहीं है</target>
+        <note>What Update Package in the Explorer came to where the project has the newest version its feeds offer it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateNotFound">
+        <source>{package} was not updated: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} अपडेट नहीं हुआ: {why}</target>
+        <note>Update Package in the Explorer where the package's versions could not be read: {why} is the feed's own reason.</note>
+      </trans-unit>
       <trans-unit id="UpdatingIn">
         <source>Updating NuGet packages in {project}…</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} में NuGet पैकेज अपडेट हो रहे हैं…</target>

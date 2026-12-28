@@ -218,14 +218,13 @@ public sealed partial class NuGetView
         TooNew = answer.TooNew,
     };
 
-    /// <summary>By project, the version to choose of those <paramref name="offered"/> it (<see cref="OfferedVersions.Newest"/>),
-    /// where that raises one of its references: what the Updates tab moves each to.</summary>
+    /// <summary>By project, the version of those <paramref name="offered"/> the Updates tab moves it to (<see cref="OfferedVersions.Update"/>).</summary>
     private static Dictionary<string, string> Moves(OfferedVersions offered, IReadOnlyDictionary<string, IReadOnlyList<InstalledVersion>> byProject)
     {
         Dictionary<string, string> moves = new(PathNames.Comparer);
         foreach ((string path, IReadOnlyList<InstalledVersion> at) in byProject)
         {
-            if (offered.Newest(at) is { } taken && at.Any(v => v.Version is { } now && VersionOrder.Instance.Compare(taken, now) > 0))
+            if (offered.Update(at) is { } taken)
             {
                 moves[path] = taken;
             }

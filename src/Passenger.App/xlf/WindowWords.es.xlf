@@ -1652,6 +1652,11 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} no tiene paquetes</target>
         <note>Why Manage NuGet Packages is greyed on a row that is no project.</note>
       </trans-unit>
+      <trans-unit id="IsNoPackage">
+        <source>{name} is not a package</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no es un paquete</target>
+        <note>Why Update Package and Show in NuGet are greyed on a row of the Explorer that is no NuGet package.</note>
+      </trans-unit>
       <trans-unit id="SolutionPackagesFromRow">
         <source>The solution's packages are managed from its row</source>
         <target state="translated" state-qualifier="leveraged-mt">Los paquetes de la solución se administran desde su fila</target>

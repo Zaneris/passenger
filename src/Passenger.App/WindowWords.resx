@@ -1326,6 +1326,10 @@ Make them writable?</value>
     <value>{name} has no packages</value>
     <comment>Why Manage NuGet Packages is greyed on a row that is no project.</comment>
   </data>
+  <data name="IsNoPackage" xml:space="preserve">
+    <value>{name} is not a package</value>
+    <comment>Why Update Package and Show in NuGet are greyed on a row of the Explorer that is no NuGet package.</comment>
+  </data>
   <data name="SolutionPackagesFromRow" xml:space="preserve">
     <value>The solution's packages are managed from its row</value>
     <comment>Why Manage NuGet Packages for Solution is greyed on another row.</comment>

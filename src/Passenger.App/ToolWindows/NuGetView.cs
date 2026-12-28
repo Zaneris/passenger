@@ -726,6 +726,10 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     {
         all = listed;
         rows = Filtered(listed);
+        if (wanted is not null && listed.Count > 0)
+        {
+            (chosen, wanted) = (wanted, null);
+        }
         keys.Listed(() =>
         {
             list.ItemsSource = rows;
@@ -1440,11 +1444,12 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         // The one header goes with the chosen package's projects, from the last package's.
         (projectsHeader.Parent as Panel)?.Children.Remove(projectsHeader);
         panel.Children.Add(projectsHeader);
-        IReadOnlyList<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> listed = ProjectsListed(row, out int all);
+        IReadOnlyList<(ListedProject Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> listed = ProjectsListed(row, out int all);
         ShownWords.Set(projectCount, TextBlock.TextProperty, listed.Count == all ? null : ToolWindowWords.ProjectsShown(listed.Count, all));
         List<ProjectLine> lines = [.. CentralLines(row)];
-        foreach ((ProjectModel project, IReadOnlyList<InstalledVersion> at, IReadOnlyList<TransitiveUse> brought) in listed)
+        foreach ((ListedProject line, IReadOnlyList<InstalledVersion> at, IReadOnlyList<TransitiveUse> brought) in listed)
         {
+            ProjectModel project = line.Project;
             bool has = at.Count > 0;
             CentralPlace? pinned = row.Pinned.GetValueOrDefault(project.Path);
             FrameworkVersion[] own = [.. row.Own.Where(v => v.Uses.Any(u => PathNames.Same(u.Project, project.Path)))];
@@ -1481,7 +1486,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
                     : ToolWindowWords.VulnerabilityBrought(Words.Verbatim(bad.Version), by, severity, address)));
             }
             ProjectLabel name = new(cutInMiddle: true) { VerticalAlignment = VerticalAlignment.Center };
-            name.Show(project);
+            name.Show(line);
             // Beside the mark: the one click to a fix of a vulnerable version brought in, of this package or of one it brings in.
             TransitiveFix[] fixable = [.. ((TransitiveFix?[])[pinned is null ? TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, Offers) : null,
                 .. row.Brings.Select(b => b.ByProject.GetValueOrDefault(project.Path))]).OfType<TransitiveFix>().DistinctBy(f => f.Id, StringComparer.OrdinalIgnoreCase)];

@@ -58,21 +58,21 @@ public sealed class MigrationsView : DockPanel
     public MigrationsView(MigrationsController controller)
     {
         this.controller = controller;
-        projects = Chooser("MigrationsProject", MigrationsWords.ProjectTip, item => controller.Projects.Count > 1 && item is ProjectModel project ? MigrationsController.ProviderOf(project) : null);
+        projects = Chooser("MigrationsProject", MigrationsWords.ProjectTip, item => controller.Projects.Count > 1 && item is ListedProject { Project: { } project } ? MigrationsController.ProviderOf(project) : null);
         startups = Chooser("MigrationsStartup", MigrationsWords.StartupTip);
         environments = Chooser("MigrationsEnvironment", MigrationsWords.EnvironmentTip, item => (item as EfEnvironment)?.Note);
         environments.IsEditable = true;
         contexts = Chooser("MigrationsContext", MigrationsWords.ContextTip);
         projects.SelectionChanged += (_, _) =>
         {
-            if (!showing && projects.SelectedItem is ProjectModel chosen)
+            if (!showing && projects.SelectedItem is ListedProject { Project: { } chosen })
             {
                 controller.ChooseProject(chosen.Path);
             }
         };
         startups.SelectionChanged += (_, _) =>
         {
-            if (!showing && startups.SelectedItem is ProjectModel chosen)
+            if (!showing && startups.SelectedItem is ListedProject { Project: { } chosen })
             {
                 controller.ChooseStartup(chosen.Path);
             }
@@ -219,16 +219,29 @@ public sealed class MigrationsView : DockPanel
     /// <summary>The words of what keeps dotnet ef from working, as the window shows them, the last command's failure last.</summary>
     public IReadOnlyList<string> GapsShown => [.. gaps.Children.OfType<DockPanel>().Select(row => (row.Tag as Words)?.English ?? string.Empty)];
 
+    /// <summary>A chooser's projects with the one chosen, given again only as they changed, so a list open meanwhile stays open.</summary>
+    private static void List(ComboBox chooser, IReadOnlyList<ProjectModel> offered, ProjectModel? chosen)
+    {
+        IReadOnlyList<ListedProject> listed = ListedProject.Of(offered);
+        if (chooser.ItemsSource is not IReadOnlyList<ListedProject> had || !had.SequenceEqual(listed))
+        {
+            chooser.ItemsSource = listed;
+        }
+        else
+        {
+            listed = had;
+        }
+        chooser.SelectedItem = listed.FirstOrDefault(p => p.Project == chosen);
+    }
+
     private void Show()
     {
         showing = true;
         try
         {
-            projects.ItemsSource = controller.Projects;
-            projects.SelectedItem = controller.Project;
+            List(projects, controller.Projects, controller.Project);
             ToolButtons.Grey(projects, controller.Projects.Count > 1 ? null : MigrationsWords.ProjectAlone(Choices(controller.Projects.Count)), MigrationsWords.ProjectTip);
-            startups.ItemsSource = controller.Startups;
-            startups.SelectedItem = controller.Startup;
+            List(startups, controller.Startups, controller.Startup);
             ToolButtons.Grey(startups, controller.Startups.Count > 1 ? null : MigrationsWords.StartupAlone(Choices(controller.Startups.Count)), MigrationsWords.StartupTip);
             ToolButtons.Grey(environments, controller.Startup is not null ? null : MigrationsWords.NoStartupProject, MigrationsWords.EnvironmentTip);
             // Left alone while it is typed into, which Enter or leaving the field takes.
@@ -438,7 +451,7 @@ public sealed class MigrationsView : DockPanel
             AutomationProperties.SetLabeledBy(row, shown);
             return row.Showing<object>(item =>
             {
-                shown.Show(item switch { ProjectModel project => project, EfContext context => context.Name, EfEnvironment environment => environment.Name, _ => (object)string.Empty });
+                shown.Show(item switch { ListedProject project => project, EfContext context => context.Name, EfEnvironment environment => environment.Name, _ => (object)string.Empty });
                 Words? beside = noted?.Invoke(item);
                 ShownWords.Set(note, TextBlock.TextProperty, beside);
                 note.IsVisible = beside is not null;

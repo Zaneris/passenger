@@ -248,6 +248,18 @@
     <value>{file}: project no longer exists</value>
     <comment>A package update's project passed over: it is gone.</comment>
   </data>
+  <data name="FindingUpdate" xml:space="preserve">
+    <value>Looking for a newer version of {package}…</value>
+    <comment>What Update Package in the Explorer is doing before it changes anything.</comment>
+  </data>
+  <data name="NoNewerOffered" xml:space="preserve">
+    <value>{project} is offered no newer version of {package}</value>
+    <comment>What Update Package in the Explorer came to where the project has the newest version its feeds offer it.</comment>
+  </data>
+  <data name="UpdateNotFound" xml:space="preserve">
+    <value>{package} was not updated: {why}</value>
+    <comment>Update Package in the Explorer where the package's versions could not be read: {why} is the feed's own reason.</comment>
+  </data>
   <data name="UpdatingIn" xml:space="preserve">
     <value>Updating NuGet packages in {project}…</value>
     <comment>A package update's stage in each project.</comment>

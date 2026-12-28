@@ -50,6 +50,9 @@ public sealed record SearchedProject(ProjectModel Model, ProjectCover Cover)
 {
     public string Path => Model.Path;
 
+    /// <summary>It as Find in Files' list has it, told apart from another of its name; null outside that list.</summary>
+    public ListedProject? Listed { get; init; }
+
     /// <summary>What its row says after its name; null for a project searched whole.</summary>
     public Words? Detail => Cover switch
     {

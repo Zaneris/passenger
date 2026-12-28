@@ -297,6 +297,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}: o projeto não existe mais</target>
         <note>A package update's project passed over: it is gone.</note>
       </trans-unit>
+      <trans-unit id="FindingUpdate">
+        <source>Looking for a newer version of {package}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Procurando uma versão mais recente de {package}…</target>
+        <note>What Update Package in the Explorer is doing before it changes anything.</note>
+      </trans-unit>
+      <trans-unit id="NoNewerOffered">
+        <source>{project} is offered no newer version of {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma versão mais recente de {package} é oferecida a {project}</target>
+        <note>What Update Package in the Explorer came to where the project has the newest version its feeds offer it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateNotFound">
+        <source>{package} was not updated: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} não foi atualizado: {why}</target>
+        <note>Update Package in the Explorer where the package's versions could not be read: {why} is the feed's own reason.</note>
+      </trans-unit>
       <trans-unit id="UpdatingIn">
         <source>Updating NuGet packages in {project}…</source>
         <target state="translated" state-qualifier="leveraged-mt">Atualizando pacotes NuGet em {project}…</target>

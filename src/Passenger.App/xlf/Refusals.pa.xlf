@@ -2047,6 +2047,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਪੈਕੇਜ ਤਬਦੀਲੀ ਚੱਲ ਰਹੀ ਹੈ</target>
         <note>A change of NuGet packages asked for while another of the folder's runs.</note>
       </trans-unit>
+      <trans-unit id="PackageBroughtThrough">
+        <source>{package} is brought in by {through}, not referenced by the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {through} ਰਾਹੀਂ ਆਉਂਦਾ ਹੈ, ਪ੍ਰੋਜੈਕਟ ਇਸਦਾ ਸਿੱਧਾ ਹਵਾਲਾ ਨਹੀਂ ਰੱਖਦਾ</target>
+        <note>Why Update Package and Remove are greyed on a package under a project's Dependencies that it gets only through others: {through} is the packages it comes through, the one the project references first (Serilog.Sinks.File → Serilog).</note>
+      </trans-unit>
       <trans-unit id="VulnerabilitiesUnread">
         <source>The feeds have not yet said which versions have known vulnerabilities</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫੀਡਾਂ ਨੇ ਅਜੇ ਨਹੀਂ ਦੱਸਿਆ ਕਿ ਕਿਹੜੇ ਵਰਜ਼ਨਾਂ ਵਿੱਚ ਜਾਣੀਆਂ ਕਮਜ਼ੋਰੀਆਂ ਹਨ</target>

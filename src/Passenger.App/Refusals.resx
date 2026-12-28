@@ -1641,6 +1641,10 @@ The databases its files name</value>
     <value>A package change is under way</value>
     <comment>A change of NuGet packages asked for while another of the folder's runs.</comment>
   </data>
+  <data name="PackageBroughtThrough" xml:space="preserve">
+    <value>{package} is brought in by {through}, not referenced by the project</value>
+    <comment>Why Update Package and Remove are greyed on a package under a project's Dependencies that it gets only through others: {through} is the packages it comes through, the one the project references first (Serilog.Sinks.File → Serilog).</comment>
+  </data>
   <data name="VulnerabilitiesUnread" xml:space="preserve">
     <value>The feeds have not yet said which versions have known vulnerabilities</value>
     <comment>A NuGet package's Install, Update or Downgrade while the audit's feeds are still asked which versions have known vulnerabilities, so the version put in might be one they name.</comment>

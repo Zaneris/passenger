@@ -267,6 +267,22 @@ public sealed partial class FolderPackages
         return result;
     }
 
+    /// <summary>What moves a project's references of a package to the newest version its feeds offer each, as the Updates tab
+    /// moves them: together, and each framework's own by itself; none where there is no newer one.</summary>
+    public async Task<IReadOnlyList<PackageUpdate>> UpdatesOfAsync(ProjectModel project, string id, CancellationToken cancel) =>
+        UpdatesOf(project, id, await VersionsInAsync(project, id), (await (await FeedAsync(null)).VersionsEachAsync(id, prerelease: true, cancel)).Answered());
+
+    /// <summary><see cref="UpdatesOfAsync"/> of a project with these versions of it, by what the feeds answered.</summary>
+    public static IReadOnlyList<PackageUpdate> UpdatesOf(ProjectModel project, string id, IReadOnlyList<InstalledVersion> at, FeedVersions answer, bool prereleases = false)
+    {
+        OfferedVersions offered = answer.Offered(prereleases);
+        IReadOnlyList<FrameworkVersion> own = FrameworkVersions.Moving(FrameworkVersions.Of(project, id), offered);
+        IReadOnlyList<InstalledVersion>? together = own.Count == 0 ? at
+            : FrameworkVersions.Rest(new Dictionary<string, IReadOnlyList<InstalledVersion>> { [project.Path] = at }, own).GetValueOrDefault(project.Path);
+        return [.. together is { Count: > 0 } && offered.Update(together) is { } version ? [new PackageUpdate(id, version, [project.Path])] : Array.Empty<PackageUpdate>(),
+            .. own.Where(v => v.MovesTo is not null).Select(v => new PackageUpdate(id, v.MovesTo!, [project.Path]) { Within = v.Frameworks })];
+    }
+
     private Words? ChangedBulkFile() => bulkSnapshots.FirstOrDefault(file => !Same(Bytes(file.Key), file.Value)).Key is { } changed
         ? PackagesWords.ChangedDuring(Words.Verbatim(PathNames.Shown(changed, root())), bulkRun?.Name ?? Words.Verbatim(string.Empty)) : null;
 

@@ -21,21 +21,21 @@ public sealed class AspireOrchestrationDialog : IdeWindow
         MinWidth = 380;
         MinHeight = 340;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        choices = [.. projects.Where(p => p.Exists && p.IsRunnable && !p.IsAspireHost && Path.GetExtension(p.Path) == ".csproj")
-            .OrderBy(p => p.Name, Collation.Shown)
-            .Select(p => new CheckChoice(p.Name, string.Empty, false, p))];
-        List<ProjectModel?> hosts = [null, .. projects.Where(p => p.Exists && p.IsAspireHost)];
-        List<ProjectModel?> defaults = [null, .. projects.Where(p => p.Exists && !p.IsAspireHost && !p.IsRunnable
-            && !p.IsTestProject && Path.GetExtension(p.Path) == ".csproj")
-            .OrderByDescending(p => p.Name.EndsWith("ServiceDefaults", StringComparison.OrdinalIgnoreCase)).ThenBy(p => p.Name, Collation.Shown)];
+        choices = [.. ListedProject.Of(projects.Where(p => p.Exists && p.IsRunnable && !p.IsAspireHost && Path.GetExtension(p.Path) == ".csproj"))
+            .Select(p => new CheckChoice(p.Project.Name, p.Apart ?? string.Empty, false, p.Project))];
+        List<ListedProject?> hosts = [null, .. ListedProject.Of(projects.Where(p => p.Exists && p.IsAspireHost))];
+        // The projects made to be that come first, as most people take one.
+        List<ListedProject?> defaults = [null, .. ListedProject.Of(projects.Where(p => p.Exists && !p.IsAspireHost && !p.IsRunnable
+            && !p.IsTestProject && Path.GetExtension(p.Path) == ".csproj"))
+            .OrderByDescending(p => p.Project.Name.EndsWith("ServiceDefaults", StringComparison.OrdinalIgnoreCase))];
         AppHost = new FormDropDown
         {
-            ItemsSource = (object[])[.. DropDown.Choices([AspireWords.NewProject(Words.Verbatim($"{solutionName}.AppHost"))]), .. hosts.Skip(1).Select(p => p!.Name)],
+            ItemsSource = (object[])[.. DropDown.Choices([AspireWords.NewProject(Words.Verbatim($"{solutionName}.AppHost"))]), .. DropDown.Choices(hosts.Skip(1).Select(p => p!.Named))],
             SelectedIndex = 0,
         };
         ServiceDefaults = new FormDropDown
         {
-            ItemsSource = (object[])[.. DropDown.Choices([AspireWords.NewProject(Words.Verbatim($"{solutionName}.ServiceDefaults"))]), .. defaults.Skip(1).Select(p => p!.Name)],
+            ItemsSource = (object[])[.. DropDown.Choices([AspireWords.NewProject(Words.Verbatim($"{solutionName}.ServiceDefaults"))]), .. DropDown.Choices(defaults.Skip(1).Select(p => p!.Named))],
             SelectedIndex = 0,
         };
         Add = DialogFooter.Default(AspireWords.Add);
@@ -48,7 +48,7 @@ public sealed class AspireOrchestrationDialog : IdeWindow
         }
         Add.Click += (_, _) => Close(new AspireOrchestrationChoice(
             [.. choices.Where(c => c.IsChosen).Select(c => (ProjectModel)c.Value)],
-            hosts[AppHost.SelectedIndex], defaults[ServiceDefaults.SelectedIndex]));
+            hosts[AppHost.SelectedIndex]?.Project, defaults[ServiceDefaults.SelectedIndex]?.Project));
         ServiceProjects = CheckRows.List(choices);
         StackPanel options = new()
         {

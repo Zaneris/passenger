@@ -36,10 +36,15 @@ public sealed class ProjectLabel : DockPanel
     /// <summary>The words it shows.</summary>
     public string? Text => name.Text;
 
-    /// <summary>Shows a project by its name, or where <paramref name="item"/> is none, the words listed in its place, words
-    /// of Passenger's own said again as the language changes.</summary>
+    /// <summary>Shows a list's project by its name with what tells it apart from another of it, or where <paramref name="item"/> is
+    /// none, the words listed in its place, words of Passenger's own said again as the language changes.</summary>
     public void Show(object? item)
     {
+        if (item is ListedProject listed)
+        {
+            Show(listed);
+            return;
+        }
         if (item is Words words)
         {
             ShownWords.Set(name, TextBlock.TextProperty, words);
@@ -48,8 +53,12 @@ public sealed class ProjectLabel : DockPanel
             ShownWords.SetName(this, words);
             return;
         }
-        Show(item as ProjectModel, item is ProjectModel project ? project.Name : item?.ToString() ?? string.Empty);
+        Show(null, item?.ToString() ?? string.Empty);
     }
+
+    /// <summary>Shows a list's project, <paramref name="detail"/>, what else there is to say of it, after what tells it apart.</summary>
+    public void Show(ListedProject listed, Words? detail = null) =>
+        Show(listed.Project, listed.Project.Name, listed.Apart is not { } apart ? detail : detail is null ? Words.Verbatim(apart) : Clauses.Beside(apart, detail));
 
     /// <summary>Shows words, a project's icon before them where one is given, which a screen reader hears its kind after, and
     /// <paramref name="detail"/>, what else there is to say of it, muted after its name.</summary>

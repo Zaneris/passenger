@@ -114,8 +114,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         this.textOf = textOf;
         this.parseOptions = parseOptions;
         // The project the scope names is the one shown, though the folder has it no more, never another in its place.
-        projects = choices.Start is { Kind: SearchScopeKind.Project, Project: { Length: > 0 } kept } && !choices.Projects.Any(p => p.Path == kept)
-            ? [.. choices.Projects, new SearchedProject(ProjectModel.Unevaluated(kept), ProjectCover.Gone)] : choices.Projects;
+        SearchedProject[] offered = choices.Start is { Kind: SearchScopeKind.Project, Project: { Length: > 0 } kept } && !choices.Projects.Any(p => p.Path == kept)
+            ? [.. choices.Projects, new SearchedProject(ProjectModel.Unevaluated(kept), ProjectCover.Gone)] : [.. choices.Projects];
+        projects = [.. ListedProject.Of(offered.Select(p => p.Model)).Select(listed => offered.First(p => p.Path == listed.Path) with { Listed = listed })];
         Width = PopupFrame.Widest;
         query = SearchBox.InPopup(NameOf(replace), NavigationWords.TextToFind);
         query.Text = opensOn.Text;
@@ -155,7 +156,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         ReusedRows.Use(projectBox, () =>
         {
             ProjectLabel named = new() { HorizontalAlignment = HorizontalAlignment.Left };
-            return named.Showing<SearchedProject>(project => named.Show(project.Model, project.Model.Name, project.Detail));
+            return named.Showing<SearchedProject>(project => named.Show(project.Listed!, project.Detail));
         });
         projectBox.SelectedItem = projects.FirstOrDefault(p => p.Path == choices.Start.Project) ?? projects.FirstOrDefault();
         folder = choices.Folder;

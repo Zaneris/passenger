@@ -34,12 +34,12 @@ public sealed record BookmarksState : IStateDocument<BookmarksState>
 public sealed record KeptBookmark(string Path, int Line, char? Mnemonic = null);
 
 /// <summary>Bookmarks: lines marked to come back to, Toggle Bookmark on the caret's line, Next and Previous across
-/// every file in the order they were set, and the numbered ones each gone to by its digit. A bookmark in an open file
+/// every file, and the numbered ones each gone to by its digit. A bookmark in an open file
 /// moves with its line, by an anchor in its text.</summary>
 public sealed class BookmarkStore : AnchoredMarks<Bookmark>
 {
-    /// <summary>Every bookmark, in the order they were set.</summary>
-    public IReadOnlyList<Bookmark> All => Marks;
+    /// <summary>Every bookmark by its file, then its line: the order Next and Previous go in and the window lists them in.</summary>
+    public IReadOnlyList<Bookmark> All => [.. Marks.OrderBy(b => b.Path, NameOrder.Instance).ThenBy(b => b.Line)];
 
     public IReadOnlyList<int> LinesIn(string path) => [.. Marks.Where(b => b.Path == path).Select(b => b.Line)];
 
@@ -157,7 +157,7 @@ public sealed class BookmarkStore : AnchoredMarks<Bookmark>
         {
             return null;
         }
-        List<Bookmark> ordered = [.. Marks.OrderBy(b => b.Path, NameOrder.Instance).ThenBy(b => b.Line)];
+        IReadOnlyList<Bookmark> ordered = All;
         int Compare(Bookmark b) => b.Path == path ? b.Line.CompareTo(line) : NameOrder.Instance.Compare(b.Path, path);
         return step > 0
             ? ordered.FirstOrDefault(b => Compare(b) > 0) ?? ordered[0]

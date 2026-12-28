@@ -123,16 +123,16 @@ public partial class MainWindow
             status.Text = unread;
             return null;
         }
-        List<ProjectModel> running = [.. all.Where(p => p.IsRunnable).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
+        IReadOnlyList<ListedProject> listed = ListedProject.Of(all.Where(p => p.IsRunnable));
+        List<ProjectModel> running = [.. listed.Select(l => l.Project)];
         if (running.Count == 0)
         {
             status.Text = ContainerWords.NoProjectRuns(solution.Name);
             return null;
         }
-        List<CheckChoice> projects = [.. running.Select(p => new CheckChoice(
-            Path.GetFileNameWithoutExtension(p.Path),
-            DockerFiles.Describe(p, all).ExistingDockerfile is { } dockerfile ? DockerShown(dockerfile) : ContainerWords.NoDockerfileAdds,
-            true, p.Path) { Project = p })];
+        List<CheckChoice> projects = [.. listed.Select(l => new CheckChoice(l.Named.Shown,
+            DockerFiles.Describe(l.Project, all).ExistingDockerfile is { } dockerfile ? DockerShown(dockerfile) : ContainerWords.NoDockerfileAdds,
+            true, l.Path) { Project = l.Project })];
         List<CheckChoice> services = [.. BackingService.Known
             .Select(k => (Service: k, Users: running.Where(p => BackingService.For(p.Packages.Select(q => q.Name)).Contains(k)).ToList()))
             .Where(k => k.Users.Count > 0)

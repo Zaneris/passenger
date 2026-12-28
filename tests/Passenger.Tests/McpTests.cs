@@ -1968,6 +1968,15 @@ public sealed class McpPackagesTests : McpRig
         Assert.True(Texts(modern, "vulnerable").Length == 0 && Texts(modern, "deprecated").Length == 0 && Texts(modern, "unknown").Length == 0,
             $"nuget_search said Passenger.Modern, which nothing advises against or deprecates, was: {modern.GetRawText()}");
 
+        // With no query, what the projects have: each package's version with who has it, the newest offered and what is said against it.
+        JsonElement had = Assert.Single((await Call(client, McpTools.NugetSearch, [])).EnumerateArray());
+        Assert.Equal(("Passenger.Legacy", "1.0.0 (Lib)"), (had.GetProperty("id").GetString(), Assert.Single(Texts(had, "versions"))));
+        Assert.Equal([$"1.0.0: high severity, {Advisory}"], Texts(had, "vulnerable"));
+        Assert.Single(Texts(had, "deprecated"));
+        JsonElement ofLib = Assert.Single((await Call(client, McpTools.NugetSearch, new() { ["project"] = "Lib" })).EnumerateArray());
+        Assert.Equal("1.0.0", Assert.Single(Texts(ofLib, "versions")));
+        Assert.Equal("2.0.0", Assert.Single(Texts(ofLib, "updates")));
+
         static string[] Texts(JsonElement package, string member) =>
             !package.TryGetProperty(member, out JsonElement said) || said.ValueKind == JsonValueKind.Null ? []
             : said.ValueKind == JsonValueKind.Array ? [.. said.EnumerateArray().Select(t => t.GetString()!)]

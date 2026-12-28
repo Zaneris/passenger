@@ -8,7 +8,7 @@ using Passenger.Editor;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>The Bookmarks window: every bookmark with its file (told apart from another of its name among them), line and
-/// the line's text, in the order they were set; a double-click or Enter goes there, Delete takes it away. It shows the open
+/// the line's text, in the order Next Bookmark goes; a double-click or Enter goes there, Delete takes it away. It shows the open
 /// folder's (<see cref="Bind"/>).</summary>
 public sealed class BookmarksView : DockPanel
 {
@@ -79,9 +79,10 @@ public sealed class BookmarksView : DockPanel
 
     private void Refresh()
     {
-        apart = Workspace.NamesApart.OfEach(store.All.Select(b => b.Path), projectOf);
-        list.ItemsSource = store.All.ToList();
-        placeholder.IsVisible = store.All.Count == 0;
+        IReadOnlyList<Bookmark> all = store.All;
+        apart = Workspace.NamesApart.OfEach(all.Select(b => b.Path), projectOf);
+        list.ItemsSource = all;
+        placeholder.IsVisible = all.Count == 0;
     }
 
     private void Go()

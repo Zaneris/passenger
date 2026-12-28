@@ -10,6 +10,7 @@ using Passenger.App.Explorer;
 using Passenger.App.Packages;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -910,7 +911,8 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
     }
 
     /// <summary>The solution's row offers Manage NuGet Packages for Solution, which a project's row does not: it shows the
-    /// NuGet window over every project, a project it was narrowed to let go.</summary>
+    /// NuGet window over every project, a project it was narrowed to let go. A project's Manage NuGet Packages shows that
+    /// project's alone, whatever the window was left on.</summary>
     private void The_solution_rows_menu_manages_the_solutions_packages_across_every_project()
     {
         const string Other = "Passenger.Other";
@@ -937,6 +939,14 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             Ui.ChooseFromRowMenu(window, solution, "Manage NuGet Packages for Solution");
             Assert.True(nuget.UsedBy is null && nuget.Rows.Select(r => r.Id).SequenceEqual([Other, Id]),
                 $"The solution's packages are [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], narrowed to {nuget.UsedBy}, rather than every project's");
+
+            nuget.UsedBy = Named(window, "App").Path;
+            nuget.Query = Other;
+            ShowTab(nuget, "Updates");
+            Ui.ChooseFromRowMenu(window, project, ActionTitles.ManageNuGet.Shown);
+            Ui.WaitFor(() => nuget.Rows.Select(r => r.Id).SequenceEqual([Id]), () => $"Lib's packages: [{string.Join(", ", nuget.Rows.Select(r => r.Id))}]");
+            Assert.True(!nuget.ShowsUpdates && nuget.UsedBy == Named(window, "Lib").Path && nuget.Query.Length == 0,
+                $"Lib's packages are listed {(nuget.ShowsUpdates ? "in Updates" : "in Packages")}, for {nuget.UsedBy}, searched for \"{nuget.Query}\"");
         }
         finally
         {
@@ -1181,6 +1191,18 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         ExplorerNode again = Assert.Single(OpenedRow(window, brought[0]));
         Assert.True(again is { Name: Id, Detail.English: "1.1.0 · asked ≥ 1.0.0" }, $"{Drawing} brings {again.Name} {again.Detail}, where it brings {Id} as {Charts} does");
         Assert.Equal(restoring, feed.Requests.Count);
+        Assert.Equal([], charts.Through);
+        Assert.Equal([Charts, Drawing], again.Through);
+
+        // One another package brings is changed there, but shown.
+        Ui.ClickRow(window, again);
+        foreach (string id in (string[])[AppActions.UpdatePackage, EditorActions.Delete])
+        {
+            Assert.Equal(Refusals.PackageBroughtThrough(Id, $"{Charts} → {Drawing}").Shown, window.Actions.WhyNot(id, window.Actions.Context())?.Shown);
+        }
+        Ui.ChooseFromRowMenu(window, again, ActionTitles.ShowInNuGet.Shown);
+        Ui.WaitFor(() => window.NuGet.Selected?.Id == Id, () => $"{Id} chosen in the NuGet window, which has {window.NuGet.Selected?.Id ?? "none"}");
+        Assert.Equal(owner, window.NuGet.UsedBy);
 
         File.WriteAllText(project, File.ReadAllText(project).Replace("1.1.0", "1.0.1", StringComparison.Ordinal));
         Restore.Run(Passenger.Core.PathNames.Canonical(project));
@@ -1188,6 +1210,17 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             () => $"the open rows to show the restore written since: [{string.Join(", ", window.ExplorerView.Tree.Rows.Select(r => $"{r.Name} {r.Detail}"))}]");
         Assert.True(window.ExplorerView.Tree.Rows.Where(r => r.Name is Charts or Drawing).All(r => r.IsExpanded),
             $"Reading the restore again closed {Charts} or {Drawing}");
+
+        // Its own menu moves a package the project references to its newest version, and takes it out once asked.
+        ExplorerNode Own() => window.ExplorerView.Tree.Rows.Single(r => r.Kind == NodeKind.Package && r.Name == Id && r.Through.Count == 0 && r.Owner == owner);
+        Ui.ChooseFromRowMenu(window, Own(), ActionTitles.UpdatePackage.Shown);
+        Ui.WaitFor(() => File.ReadAllText(project).Contains($"\"{Id}\" Version=\"1.1.0\"", StringComparison.Ordinal) && !window.NuGet.IsBusy,
+            () => $"{Id} moved to 1.1.0 ({window.Status}): {File.ReadAllText(project)}", Restore.Limit);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Count(r => r.Kind == NodeKind.Package && r.Name == Id && r.Through.Count == 0) == 1, "the package's row after its update");
+        Ui.ChooseFromRowMenu(window, Own(), ActionTitles.RemoveRow.Shown);
+        Ui.WaitFor(() => !File.ReadAllText(project).Contains($"\"{Id}\"", StringComparison.Ordinal), () => $"{Id} taken out ({window.Status}): {File.ReadAllText(project)}", Restore.Limit);
+        Assert.Contains(Charts, File.ReadAllText(project), StringComparison.Ordinal);
     }
 
     /// <summary>What the Explorer shows of a project's Dependencies a test opened, for a failure's words: whether its rows are

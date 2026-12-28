@@ -759,7 +759,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Ui.Press(add, "ESCAPE");
 
             ComboBox projects = window.MigrationsView.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "MigrationsProject");
-            projects.SelectedItem = migrations.Projects.Single(p => p.Name == "Depot.PostgreSql");
+            projects.SelectedItem = projects.Items.OfType<ListedProject>().Single(p => p.Project.Name == "Depot.PostgreSql");
             Ui.WaitFor(() => migrations.Listed && migrations.Busy is null && migrations.Elsewhere is not null, () => $"PostgreSQL's migrations listed from their files ({window.Status}; gaps: {Gaps(window)})", Slow);
             Assert.Equal([("InitialCreate", (bool?)null)], Rows(window));
             Assert.Equal([migrations.Elsewhere!.Said.English], window.MigrationsView.GapsShown);

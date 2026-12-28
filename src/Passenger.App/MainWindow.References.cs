@@ -20,14 +20,14 @@ public partial class MainWindow
     {
         string name = Path.GetFileNameWithoutExtension(project);
         IReadOnlyList<ProjectModel> all = session.Workspace?.Projects ?? [];
-        List<ProjectModel> others = [.. all.Where(p => !p.IsProgram && !PathNames.Same(p.Path, project)).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
-        List<string> shared = [.. (session.Workspace?.SharedProjects ?? []).OrderBy(Path.GetFileNameWithoutExtension, StringComparer.OrdinalIgnoreCase)];
+        IReadOnlyList<ListedProject> others = ListedProject.Of(all.Where(p => !p.IsProgram && !PathNames.Same(p.Path, project)));
+        IReadOnlyList<ListedProject> shared = ListedProject.Of((session.Workspace?.SharedProjects ?? []).Select(ProjectModel.Unevaluated));
         ProjectModel? model = all.FirstOrDefault(p => PathNames.Same(p.Path, project));
         HashSet<string> referenced = new(model?.ProjectReferences ?? [], StringComparer.Ordinal);
         HashSet<string> imported = new(ImportedShared(project), StringComparer.Ordinal);
         HashSet<string> dependents = ProjectModel.Dependents(all, project);
-        AddReferenceDialog dialog = new(name, [.. others.Select(p => new ReferenceChoice(p, InFolder(p.Path), referenced.Contains(p.Path), dependents.Contains(p.Path))),
-            .. shared.Select(p => new ReferenceChoice(ProjectModel.Unevaluated(p), WindowWords.SharedIn(InFolder(p)).Shown, imported.Contains(p), circular: false)),
+        AddReferenceDialog dialog = new(name, [.. others.Select(p => new ReferenceChoice(p.Project, InFolder(p.Path), referenced.Contains(p.Path), dependents.Contains(p.Path))),
+            .. shared.Select(p => new ReferenceChoice(p.Project, WindowWords.SharedIn(InFolder(p.Path)).Shown, imported.Contains(p.Path), circular: false)),
             .. (model?.AssemblyReferences ?? []).Where(a => a.Path is not null).OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(a => ReferenceChoice.Assembly(a.Path!, a.Name, WindowWords.AssemblyIn(InFolder(a.Path!)), chosen: true))],
             WindowWords.NoOtherProjectToReference(name), () => BrowseAssembliesAsync(project));
