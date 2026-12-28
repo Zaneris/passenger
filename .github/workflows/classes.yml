@@ -156,10 +156,13 @@ jobs:
         env:
           PASSENGER_TEST_TIME_SCALE: ${{ matrix.time_scale }}
           PROCESSES: ${{ matrix.processes }}
+        # PowerShell, as test.yml's: what Git's bash starts on Windows holds the right to restore files, by which a folder that
+        # refuses the user a new folder takes it.
+        shell: pwsh
         run: |
-          python=python3
-          [ "$RUNNER_OS" != Windows ] || python=python
-          "$python" -I tools/test-run.py "$CLASSES" --processes "$PROCESSES" --no-build
+          $python = if ($IsWindows) { 'python' } else { 'python3' }
+          & $python -I tools/test-run.py $env:CLASSES --processes $env:PROCESSES --no-build
+          exit $LASTEXITCODE
 
       - name: Upload test results
         if: ${{ !cancelled() }}
