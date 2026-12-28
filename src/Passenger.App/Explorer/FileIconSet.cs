@@ -160,6 +160,7 @@ public static class FileIconSet
         [".fsproj"] = new("Stack", Cyan),
         [".vbproj"] = new("Stack", Purple),
         [".proj"] = new("Stack", Grey),
+        [".sqlproj"] = new("Stack", Orange),
         [".shproj"] = new("Stack", Green),
         [".dcproj"] = Compose,
         [".projitems"] = new("Config", Green),

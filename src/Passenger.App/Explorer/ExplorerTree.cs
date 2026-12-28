@@ -1082,11 +1082,11 @@ public sealed class ExplorerTree
         {
             return ExplorerWords.LoadFailed;
         }
-        if (project.TargetFrameworks.Count == 0)
+        if (project.ShownFrameworks.Count == 0)
         {
             return null;
         }
-        Words frameworks = Words.Verbatim(string.Join(", ", project.TargetFrameworks));
+        Words frameworks = Words.Verbatim(string.Join(", ", project.ShownFrameworks));
         IReadOnlyList<(string Framework, string Desktop)> windowsOnly = project.WindowsOnly;
         // The mark first, so a narrow Solution view still shows it.
         return project.RunsInBrowser ? ExplorerWords.InBrowser(frameworks)
@@ -1178,7 +1178,7 @@ public sealed class ExplorerTree
             }
             else
             {
-                children.AddRange(project.TargetFrameworks.Select(f => Leaf(NodeKind.Framework, f, null, below, project)));
+                children.AddRange(project.ShownFrameworks.Select(f => Leaf(NodeKind.Framework, f, null, below, project)));
                 FrameworkDependencies? single = frameworks is [{ } one] ? one : null;
                 children.AddRange(Referenced(project, project.ProjectReferences, single?.Assemblies ?? [], single?.Packages ?? [], below, null));
             }

@@ -38,6 +38,7 @@
     <!-- A value's words cut short at a whole character, as Passenger cuts what it shows. -->
     <Compile Include="../Passenger.Core/TextCuts.cs" Link="TextCuts.cs" />
     <Compile Include="../Passenger.Core/PathComparer.cs" Link="PathComparer.cs" />
+    <Compile Include="../Passenger.Core/DatabaseProjects.cs" Link="DatabaseProjects.cs" />
     <Compile Include="../Passenger.Core/ProjectFolders.cs" Link="ProjectFolders.cs" />
     <Compile Include="../Passenger.Core/FolderNames.cs" Link="FolderNames.cs" />
     <Compile Include="../Passenger.Core/GitFolders.cs" Link="GitFolders.cs" />

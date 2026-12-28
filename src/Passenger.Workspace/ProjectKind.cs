@@ -15,6 +15,10 @@ public enum ProjectKind
     /// <summary>A shared project (.shproj), which is never evaluated: files each project importing its items compiles.</summary>
     Shared,
 
+    /// <summary>A database project (<see cref="DatabaseProjects.Is"/>), whose evaluation says a framework it
+    /// doesn't run on.</summary>
+    Database,
+
     /// <summary>An Aspire AppHost (<see cref="ProjectModel.IsAspireHost"/>).</summary>
     AspireHost,
 
@@ -73,6 +77,7 @@ public static class ProjectKinds
     {
         _ when WorkspaceModel.IsComposeProject(project.Path) => ProjectKind.Compose,
         _ when SharedProjects.Is(project.Path) => ProjectKind.Shared,
+        _ when DatabaseProjects.Is(project.Path) => ProjectKind.Database,
         { IsEvaluated: false } => ProjectKind.Other,
         { IsAspireHost: true } => ProjectKind.AspireHost,
         { IsTestProject: true } => ProjectKind.Test,
@@ -90,6 +95,7 @@ public static class ProjectKinds
     {
         ProjectKind.Compose => ProjectWords.KindCompose,
         ProjectKind.Shared => ProjectWords.KindShared,
+        ProjectKind.Database => ProjectWords.KindDatabase,
         ProjectKind.AspireHost => ProjectWords.KindAspireHost,
         ProjectKind.Test => ProjectWords.KindTest,
         ProjectKind.GodotGame => ProjectWords.KindGodotGame,

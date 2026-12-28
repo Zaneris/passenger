@@ -18,6 +18,7 @@ public class BuildOutputTests
         ("a files problem keeps its file and place", () => Cases.Each<(string, string, int, int)>(
         [
             ("/src/App/Program.cs(3,9): error CS1002: ; expected [/src/App/App.csproj]", "/src/App/Program.cs", 2, 8),
+            ("/src/Shop/Stored Procedures/GetOrder.sql(2,24,2,24): Build error SQL71501: Procedure: [dbo].[GetOrder] has an unresolved reference. [/src/Shop/Shop.sqlproj]", "/src/Shop/Stored Procedures/GetOrder.sql", 1, 23),
             ("Dockerfile(4): warning DL3008: Pin versions [/src/App/App.csproj]", "Dockerfile", 3, 0),
             ("App.csproj : warning NU1603: App depends on Lib (>= 1.0.0) [/src/App/App.csproj]", "App.csproj", 0, 0),
         ], row => A_files_problem_keeps_its_file_and_place(row.Item1, row.Item2, row.Item3, row.Item4))),

@@ -145,6 +145,20 @@ public static class MSBuildNames
     public static IReadOnlyList<string> FileItemTypes { get; } =
         [Compile, None, Content, EmbeddedResource, AdditionalFiles, Page, Resource, ApplicationDefinition, Folder];
 
+    // A database project's (.sqlproj): the SQL its model is built from, its scripts, its renames and its extensions' settings.
+    public const string Build = "Build";
+    public const string PreDeploy = "PreDeploy";
+    public const string PostDeploy = "PostDeploy";
+    public const string PrePlan = "PrePlan";
+    public const string RefactorLog = "RefactorLog";
+    public const string BuildExtensionConfiguration = "BuildExtensionConfiguration";
+    public const string DeploymentExtensionConfiguration = "DeploymentExtensionConfiguration";
+
+    /// <summary>The item types that are files in a database project alone, whose SDK declares none as such: in another
+    /// project one may be anything.</summary>
+    public static IReadOnlyList<string> DatabaseItemTypes { get; } =
+        [Build, PreDeploy, PostDeploy, PrePlan, RefactorLog, BuildExtensionConfiguration, DeploymentExtensionConfiguration];
+
     // What a file item may say of itself: the file it is shown under, where it is shown, and its path made whole.
     public const string DependentUpon = "DependentUpon";
     public const string Link = "Link";

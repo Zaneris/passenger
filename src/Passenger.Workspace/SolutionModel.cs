@@ -367,6 +367,10 @@ public sealed record ProjectModel(
     /// evaluated.</summary>
     public IEnumerable<EvaluatedItem> HeldItems => Evaluated?.Items.Where(i => i.Shared is null) ?? [];
 
+    /// <summary>The frameworks it is shown as building for: none for a database project, whose SDK names one only because
+    /// .NET's asks for it.</summary>
+    public IReadOnlyList<string> ShownFrameworks => DatabaseProjects.Is(Path) ? [] : TargetFrameworks;
+
     /// <summary>What the Solution view shows of it: the items it holds (<see cref="HeldItems"/>), then the code its builds
     /// made (<see cref="Made"/>); none before it is evaluated.</summary>
     public IEnumerable<EvaluatedItem> ShownItems => Evaluated is null ? [] : HeldItems.Concat(Made);

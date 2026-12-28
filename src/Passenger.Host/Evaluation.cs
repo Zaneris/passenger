@@ -410,10 +410,10 @@ internal static class Evaluation
         return packs;
     }
 
-    /// <summary>The project's files, every evaluation's, each once: of the file item types and those the project names as
-    /// such, but those it hides (Visible false), each a shared project brings in naming its items file, and each a NuGet
-    /// package's own build file names from that package's folder (<see cref="PackageLayout"/>) marked so, its Link only
-    /// where the package placed it (<see cref="PlacedBy"/>).</summary>
+    /// <summary>The project's files, every evaluation's, each once: of the file item types, a database project's own and
+    /// those the project names as such, but those it hides (Visible false), each a shared project brings in naming its
+    /// items file, and each a NuGet package's own build file names from that package's folder (<see cref="PackageLayout"/>)
+    /// marked so, its Link only where the package placed it (<see cref="PlacedBy"/>).</summary>
     internal static List<EvaluatedItem> Items(IReadOnlyList<Project> evaluations)
     {
         List<EvaluatedItem> items = [];
@@ -421,7 +421,8 @@ internal static class Evaluation
         foreach (Project project in evaluations)
         {
             string[] packageFolders = [.. PackageFolders(project)];
-            IEnumerable<string> types = MSBuildNames.FileItemTypes.Concat(project.GetItems(MSBuildNames.AvailableItemName).Select(i => i.EvaluatedInclude)).Distinct(StringComparer.OrdinalIgnoreCase);
+            IReadOnlyList<string> its = DatabaseProjects.Is(project.FullPath) ? MSBuildNames.DatabaseItemTypes : [];
+            IEnumerable<string> types = MSBuildNames.FileItemTypes.Concat(its).Concat(project.GetItems(MSBuildNames.AvailableItemName).Select(i => i.EvaluatedInclude)).Distinct(StringComparer.OrdinalIgnoreCase);
             foreach (string type in types)
             {
                 foreach (ProjectItem item in project.GetItems(type))

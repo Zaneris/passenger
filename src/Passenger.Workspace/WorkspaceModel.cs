@@ -134,9 +134,9 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>A solution's extensions, and a solution filter's.</summary>
     private static readonly string[] SolutionExtensions = [".sln", ".slnx", SolutionFilter.Extension];
 
-    /// <summary>The extensions of a project file MSBuild evaluates as itself: a C#, F# or Visual Basic project's, and one of
-    /// MSBuild's alone (.proj).</summary>
-    private static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj", ".proj"];
+    /// <summary>The extensions of a project file MSBuild evaluates as itself: a C#, F# or Visual Basic project's, a database
+    /// project's, and one of MSBuild's alone (.proj).</summary>
+    private static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj", DatabaseProjects.Extension, ".proj"];
 
     /// <summary>The extensions of a file that opens as the workspace (<see cref="Opens"/>): a solution's, a solution
     /// filter's and a project's (<see cref="IsProject"/>).</summary>

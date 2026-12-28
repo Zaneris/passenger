@@ -18,19 +18,28 @@ public sealed record AddedItem([IdentifierOf(typeof(MSBuildNames))] [property: I
 public static class ExistingItems
 {
     /// <summary>The item type the project's own files of a kind are, most of them (<c>Compile</c> for C#, <c>AvaloniaXaml</c>
-    /// for Avalonia's markup), else the one a shared project's items file gives it (<see cref="SharedProjects.TypeOf"/>).</summary>
+    /// for Avalonia's markup), else the one a shared project's items file gives it (<see cref="SharedProjects.TypeOf"/>). A
+    /// database project's SQL is what it is built from: it has one script to run before and one after, never another.</summary>
     public static string TypeOf(ProjectModel project, string file)
     {
         string kind = System.IO.Path.GetExtension(file);
+        if (DatabaseProjects.Is(project.Path) && kind.ToLowerInvariant() is ".sql" or ".refactorlog")
+        {
+            return kind.Equals(".sql", StringComparison.OrdinalIgnoreCase) ? MSBuildNames.Build : MSBuildNames.RefactorLog;
+        }
         return Own(project).Where(i => i.Type != MSBuildNames.Folder && System.IO.Path.GetExtension(i.Path).Equals(kind, StringComparison.OrdinalIgnoreCase))
             .GroupBy(i => i.Type, StringComparer.OrdinalIgnoreCase).MaxBy(g => g.Count())?.Key ?? SharedProjects.TypeOf(file);
     }
 
     /// <summary>Whether a project takes a file of a type in its folder only as its own text says, by an item naming it or a
     /// wildcard of its own: it uses no SDK, whose wildcards would take it, or turns them off for that type, or every file of
-    /// the type its evaluation holds there is one its text takes.</summary>
+    /// the type its evaluation holds there is one its text takes. A database project's SDK has a wildcard for its SQL alone.</summary>
     public static bool ListsOneByOne(ProjectModel project, string text, [IdentifierOf(typeof(MSBuildNames))] string type)
     {
+        if (DatabaseProjects.Is(project.Path))
+        {
+            return !UsesSdk(text) || type != MSBuildNames.Build || Off(CarriedProperties.EnableDefaultSqlItems);
+        }
         if (!UsesSdk(text) || Off(CarriedProperties.EnableDefaultItems) || Off($"EnableDefault{type}Items"))
         {
             return true;

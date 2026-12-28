@@ -54,6 +54,7 @@ public static class FileIcons
     {
         ProjectKind.Compose => Shaped(FileIconSet.Compose),
         ProjectKind.Shared => IconKeys.SharedProject,
+        ProjectKind.Database => IconKeys.Database,
         ProjectKind.AspireHost => IconKeys.Aspire,
         ProjectKind.Test => IconKeys.Tests,
         ProjectKind.GodotGame => Shaped(FileIconSet.Godot),

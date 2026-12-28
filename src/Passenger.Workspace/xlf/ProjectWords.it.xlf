@@ -157,6 +157,11 @@
         <target state="translated" state-qualifier="leveraged-mt">progetto condiviso</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, shared project"), and made a sentence in its row's tip.</note>
       </trans-unit>
+      <trans-unit id="KindDatabase">
+        <source>database project</source>
+        <target state="translated" state-qualifier="leveraged-mt">progetto di database</target>
+        <note>A project's kind, as a clause: a project of SQL files built into a database's schema (.sqlproj). Said after its name to a screen reader ("Shop, database project"), and made a sentence in its row's tip.</note>
+      </trans-unit>
       <trans-unit id="KindAspireHost">
         <source>Aspire AppHost</source>
         <target state="translated" state-qualifier="leveraged-mt">Aspire AppHost</target>

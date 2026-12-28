@@ -333,6 +333,10 @@ public static class CarriedProperties
     /// <summary><see cref="EnableDefaultItems"/> for the code it compiles alone.</summary>
     public const string EnableDefaultCompileItems = "EnableDefaultCompileItems";
 
+    /// <summary><see cref="EnableDefaultItems"/> for the SQL a database project is built from, which alone turns its SDK's
+    /// wildcard for it off.</summary>
+    public const string EnableDefaultSqlItems = "EnableDefaultSqlItems";
+
     /// <summary>"True" once the project's restore succeeded, as the props it writes say: dotnet new makes a template that
     /// asks for project capabilities only in a project restored.</summary>
     public const string RestoreSuccess = "RestoreSuccess";
@@ -342,7 +346,7 @@ public static class CarriedProperties
 
     public static readonly IReadOnlyList<string> Names =
     [
-        EnableDefaultItems, EnableDefaultCompileItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
+        EnableDefaultItems, EnableDefaultCompileItems, EnableDefaultSqlItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
         MSBuildNames.PublishAot, MSBuildNames.JsonReflection, MSBuildNames.PublishTrimmed, MSBuildNames.IsAotCompatible, MSBuildNames.SuppressTrimAnalysisWarnings,
         DockerfileFastModeStage, ContainerDevelopmentMode, DockerDefaultTargetOS, UserSecretsId, IsPublishable, ProjectAssetsFile,
         NuGetPackageRoot, NuGetPackageFolders, TargetPath, NuGetLockFilePath, RootNamespace, PublishProfileRootFolder, ManagePackageVersionsCentrally,

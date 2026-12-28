@@ -136,6 +136,10 @@
     <value>shared project</value>
     <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, shared project"), and made a sentence in its row's tip.</comment>
   </data>
+  <data name="KindDatabase" xml:space="preserve">
+    <value>database project</value>
+    <comment>A project's kind, as a clause: a project of SQL files built into a database's schema (.sqlproj). Said after its name to a screen reader ("Shop, database project"), and made a sentence in its row's tip.</comment>
+  </data>
   <data name="KindAspireHost" xml:space="preserve">
     <value>Aspire AppHost</value>
     <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Aspire AppHost"), and made a sentence in its row's tip.</comment>
