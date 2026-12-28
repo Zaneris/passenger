@@ -709,6 +709,11 @@ public sealed class NetFrameworkTests
     {
         Stopped(window, app, app == "Forms48" ? "Forms48/Program.cs" : "Wpf48/MainWindow.xaml.cs", "int loaded = ");
         Ui.WaitFor(() => Row(window, "this") is not null, () => $"the window as this: {window.Debugger.Output()}");
+        string type = app == "Forms48" ? "System.Windows.Forms.Form" : "System.Windows.Window";
+        foreach ((string asked, string answer) in ((string, string)[])[($"typeof({type}).FullName", $"\"{type}\""), ($"(({type})(object)this).Name", "\"\"")])
+        {
+            Assert.Equal(answer, Ui.Await(window.Debugger.Session!.EvaluateAsync(asked, (LiveFrame)window.BottomPanel.Debug.SelectedFrame!, EvaluateContexts.Watch), asked).Result);
+        }
         Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
         Ui.WaitFor(() => window.LiveTree.PlaceholderText == Refusals.NetFrameworkDebuggedAlone(app, "net48").Shown,
             () => $"the Live Visual Tree to say why it shows nothing of {app}, where it says {window.LiveTree.PlaceholderText}");

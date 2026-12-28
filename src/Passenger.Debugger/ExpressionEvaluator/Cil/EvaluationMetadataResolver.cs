@@ -859,7 +859,8 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         {
             Name = reader.GetString(definition.Name),
             Version = definition.Version,
-            CultureName = definition.Culture.IsNil ? null : reader.GetString(definition.Culture)
+            // Said where it is neutral too: .NET Framework looks for no assembly in its global cache by a name leaving it out.
+            CultureName = definition.Culture.IsNil ? string.Empty : reader.GetString(definition.Culture)
         };
         if (!definition.PublicKey.IsNil)
         {
