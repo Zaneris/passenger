@@ -3387,6 +3387,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Nulla in esecuzione</target>
         <note>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</note>
       </trans-unit>
+      <trans-unit id="NothingToRerun">
+        <source>Rerun cannot start {program} again: no run configuration of the folder started it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile riavviare {program}: nessuna configurazione di esecuzione della cartella lo ha avviato</target>
+        <note>Rerun in the Run or Debug window over a program no configuration started, a test run's or an export among them.</note>
+      </trans-unit>
       <trans-unit id="ContinuousTestingOffAt">
         <source>Continuous testing is off: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">Il test continuo è disattivato: {place} lo attiva</target>

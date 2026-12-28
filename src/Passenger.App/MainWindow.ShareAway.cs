@@ -14,7 +14,7 @@ public partial class MainWindow
     /// <summary>What of Build, Run and Git asks nothing of the folder's files: it ends what runs, or chooses or shows something.</summary>
     private static readonly HashSet<string> NeedNoShare = new(StringComparer.Ordinal)
     {
-        AppActions.CancelBuild, AppActions.Stop, AppActions.StopAll, AppActions.RunWindowStop, AppActions.EditConfigurations, AppActions.ChooseBuildConfiguration,
+        AppActions.CancelBuild, AppActions.Stop, AppActions.StopAll, AppActions.RunWindowStop, AppActions.DebugWindowStop, AppActions.EditConfigurations, AppActions.ChooseBuildConfiguration,
         AppActions.ChooseRunTarget, AppActions.ChooseRunConfiguration, AppActions.ChooseDebugConfiguration, AppActions.RunAnything, AppActions.GameKeys,
         AppActions.DiffSettings, AppActions.DiffJumpToSource, AppActions.CommitMessageHistory, AppActions.GroupByDirectory, AppActions.GitLogOtherEnd,
         AppActions.VcsOperations, AppActions.CloneRepository,

@@ -230,6 +230,7 @@ public sealed partial class DebugController : IDisposable
         view.MarksWhyNot = () => Session is { } debugged ? debugged.MarksWhyNot : Refusals.NothingDebugged;
         view.StepsInTimeWhyNot = action => action == AppActions.StepBack ? WhyNotStepBack() : WhyNotStepForward();
         view.DetachWhyNot = WhyNotDetach;
+        view.RerunWhyNot = () => RerunWhyNot();
         view.Pinned = node => PinPlace() is { } place && node.Expression is { } expression && Breakpoints.Pins.At(place.Path, place.Line, expression) is not null;
         view.ReadAgainRequested += readAgain;
         view.TextOpened += textOpened;
@@ -380,6 +381,9 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>A toolbar button of the Debug window: an app action for the window to run.</summary>
     public event EventHandler<string>? ActionRequested;
+
+    /// <summary>Why the Debug window's Rerun can't start the program it shows again, as its button greys.</summary>
+    public Func<Words?> RerunWhyNot { get; set; } = () => null;
 
     /// <summary>Something for the status bar.</summary>
     public event EventHandler<Words>? Message;

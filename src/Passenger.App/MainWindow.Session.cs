@@ -646,6 +646,7 @@ public partial class MainWindow
                 Say(ended.Words);
             }
         };
+        debugger.RerunWhyNot = WhyNotRerunDebugged;
         debugger.ActionRequested += (_, action) =>
         {
             if (session == next && next.Debug == debugger)

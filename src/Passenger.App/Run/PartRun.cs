@@ -39,6 +39,7 @@ public sealed class PartRun : INamedRun, IDisposable
         Part = part;
         Console = console;
         owned = runner is null;
+        console.Program = name;
         Runner = runner ?? new ProcessRunner(Console, takesInput: true);
         Runner.Exited += OnExited;
     }

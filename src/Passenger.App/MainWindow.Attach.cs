@@ -24,6 +24,12 @@ public partial class MainWindow
     /// <summary>The last session Attach to Process or Reattach opened, which Rerun reattaches.</summary>
     private Debugging.DebugSession? attachSession;
 
+    /// <summary>Whether the Debug window shows the program attached to last, which its Rerun attaches to again.</summary>
+    private bool AttachedShown => session.Debug.Chosen is { Session: { } shown } && shown == attachSession;
+
+    /// <summary>Why the Debug window's Rerun can't start the program it shows again.</summary>
+    private Words? WhyNotRerunDebugged() => AttachedShown ? null : session.Debug.Chosen is { } shown ? buildRun.WhyNotRerunDebugged(shown) : Refusals.NothingDebugged;
+
     /// <summary>The Attach to Process dialog open over the window, or null.</summary>
     public AttachToProcessDialog? AttachToProcessDialog { get; private set; }
 

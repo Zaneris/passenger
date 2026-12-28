@@ -1322,6 +1322,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਰਨ ਵਿੰਡੋ ਦਾ ਪ੍ਰੋਗਰਾਮ ਰੋਕੋ</target>
         <note>The title of the action app.runWindow.stop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DebugWindowRerun">
+        <source>Rerun Program in Debug Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡੀਬੱਗ ਵਿੰਡੋ ਦਾ ਪ੍ਰੋਗਰਾਮ ਮੁੜ ਚਲਾਓ</target>
+        <note>The title of the action app.debugWindow.rerun, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DebugWindowStop">
+        <source>Stop Program in Debug Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡੀਬੱਗ ਵਿੰਡੋ ਦਾ ਪ੍ਰੋਗਰਾਮ ਰੋਕੋ</target>
+        <note>The title of the action app.debugWindow.stop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="EditConfigurations">
         <source>Edit Configurations…</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੌਨਫਿਗਰੇਸ਼ਨ ਸੋਧੋ…</target>

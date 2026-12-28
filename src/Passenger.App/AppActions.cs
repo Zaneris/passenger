@@ -507,6 +507,9 @@ public static class AppActions
     // console's buttons run them, beside Rerun and Stop of every run: no keys of Rider's.
     public const string RunWindowRerun = "app.runWindow.rerun";
     public const string RunWindowStop = "app.runWindow.stop";
+    // The Debug window's, of the program whose tab it shows. Rerun's and Stop's keys run a window's own while it has them (KeysIn).
+    public const string DebugWindowRerun = "app.debugWindow.rerun";
+    public const string DebugWindowStop = "app.debugWindow.stop";
     public const string EditConfigurations = "app.editConfigurations";
 
     // Rider's RunAnything (Ctrl tapped twice in every keymap), ChooseRunConfiguration and ChooseDebugConfiguration, bound as
@@ -1194,7 +1197,8 @@ public static class AppActions
         DatabaseDeleteRows => EditorActions.DeleteLine,
         DatabaseRevert => RollbackLines,
         DatabaseShowDdl => GoToDeclaration,
-        DatabaseRunStop => Stop,
+        DatabaseRunStop or RunWindowStop or DebugWindowStop => Stop,
+        RunWindowRerun or DebugWindowRerun => KeysIn(Rerun),
         DatabaseHistory when HistoryKeyHolder(Preset) is { } holder => holder,
         CancelBuild when Preset is KeymapPreset.IntelliJ or KeymapPreset.Emacs => Build,
         OpenInBrowser when Preset != KeymapPreset.VisualStudio => NextErrorInSolution,

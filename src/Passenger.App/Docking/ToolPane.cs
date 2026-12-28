@@ -242,7 +242,7 @@ internal sealed class ToolPane : DockPanel
     /// it is on Stop, which ends what the window came for.</summary>
     private void OnUsed(object? sender, RoutedEventArgs e)
     {
-        if (Window is { } window && !((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { } button && ActionTips.ActionOf(button) == AppActions.Stop))
+        if (Window is { } window && !((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { } button && ActionTips.ActionOf(button) is AppActions.Stop or AppActions.DebugWindowStop))
         {
             host.Took(window);
         }

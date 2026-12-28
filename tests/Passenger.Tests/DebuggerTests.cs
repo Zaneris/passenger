@@ -2727,7 +2727,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         string[] during = Icons();
         Assert.True(Named(during, ToolWindowIds.Modules) && Named(during, ToolWindowIds.Profiler) && !before.Except(during).Any(),
             $"While a program is debugged the stripe has {string.Join(", ", during)}, where it had {string.Join(", ", before)}: Modules or Performance Profiler is missing, or another icon moved");
-        Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.Stop));
+        Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DebugWindowStop));
         WaitDebugging(window, () => !window.Debugger.IsDebugging, "the session to end");
         Ui.WaitFor(() => !window.DockHost.IsShown(ToolWindowIds.Debug), () => $"the Debug window, which came by itself and has nothing to read, to go, its console saying \"{window.BottomPanel.Debug.Console.Document.Snapshot}\"");
         Ui.WaitFor(() => Icons().SequenceEqual(before), () => $"the stripe as it was once nothing is debugged, where it has {string.Join(", ", Icons())}, not {string.Join(", ", before)}");

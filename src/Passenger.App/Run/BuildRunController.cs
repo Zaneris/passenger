@@ -422,7 +422,7 @@ public sealed partial class BuildRunController
     public void FollowTrust()
     {
         Words? untrusted = Untrusted();
-        parts.Views.Run.RerunRefused = untrusted;
+        parts.Views.Run.RerunRefused = untrusted ?? WhyNotRerunConsole;
         foreach (PartRun part in partRuns)
         {
             part.Console.RerunRefused = untrusted;
@@ -1245,6 +1245,8 @@ public sealed partial class BuildRunController
     {
         // The console comes back in place of a run of several parts' tabs, those of parts still running kept for Stop.
         EndPartRuns(ended: true);
+        parts.Views.Run.Program = configuration;
+        parts.Views.Run.RerunRefused = Untrusted() ?? WhyNotRerunConsole;
         List<PartRun>? steps = StartingOf(configuration)?.Tabs;
         ShowBeside(steps ?? [], console: configuration);
         if ((steps?.FirstOrDefault() ?? partRuns.Find(p => p.IsMain && p.Run == configuration)) is { } first)
@@ -3729,7 +3731,7 @@ public sealed partial class BuildRunController
     /// <summary>Debugs the app a run started, by its configuration's name, from the Live Visual Tree: the run is asked about and
     /// ended first, as Debug does with any running (<see cref="EndRunningAsync"/>). Null once its session is open, else why not.</summary>
     public Task<Words?> DebugRunAsync(string name) =>
-        (session.Configurations.All.FirstOrDefault(c => c.Name == name) ?? (ranAs?.Name == name ? ranAs : null)) is { } configuration
+        Ran(name) is { } configuration
             ? DebugAsync(configuration, null) : Task.FromResult<Words?>(LaunchWords.NothingToRestart);
 
     /// <summary>The configuration Run ran last in its console or the terminal, one listed nowhere among them.</summary>

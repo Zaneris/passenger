@@ -486,8 +486,21 @@ public sealed partial class BuildRunController
             await RerunPartAsync(part);
             return;
         }
-        await RerunAsync();
+        await (InConsoleShown is { } shown ? RerunAsync(shown) : RerunAsync());
     }
+
+    /// <summary>The configuration whose program the Run window's own console shows, running or ended; null where it shows none
+    /// yet, or what no configuration started.</summary>
+    private RunConfiguration? InConsoleShown => parts.Views.Run.Program is { } name ? Ran(name) : null;
+
+    /// <summary>The configuration of a name as it stands now, or as Run ran it last where none listed has it; null for none.</summary>
+    private RunConfiguration? Ran(string name) => session.Configurations.All.FirstOrDefault(c => c.Name == name) ?? (ranAs?.Name == name ? ranAs : null);
+
+    /// <summary>Why what the Run window's own console shows can't be started again: no configuration started it (an export).</summary>
+    private Words? WhyNotRerunConsole => parts.Views.Run.Program is { } name && InConsoleShown is null ? Refusals.NothingToRerun(name) : null;
+
+    /// <summary>Why the Run window's Rerun can't start the program it shows again; a part's tab always can be.</summary>
+    public Words? WhyNotRerunShown() => ShowsPart || ShownOverConsole() is not null ? null : WhyNotRerunConsole;
 
     /// <summary>Rerun of a part whose tab is shown, the others running on; asked for again while it shuts down to start again,
     /// it is ended at once.</summary>
@@ -496,7 +509,7 @@ public sealed partial class BuildRunController
         if (part.IsMain)
         {
             // Its own program's, whichever configuration is chosen since.
-            await (session.Configurations.All.FirstOrDefault(c => c.Name == part.Run) is { } its ? RerunAsync(its) : RerunAsync());
+            await (Ran(part.Run) is { } its ? RerunAsync(its) : RerunAsync());
             return;
         }
         if (awaited.FirstOrDefault(a => a.Part == part && GoesOn(a)) is { } shutting)

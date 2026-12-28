@@ -1068,6 +1068,14 @@
     <value>Stop Program in Run Window</value>
     <comment>The title of the action app.runWindow.stop, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DebugWindowRerun" xml:space="preserve">
+    <value>Rerun Program in Debug Window</value>
+    <comment>The title of the action app.debugWindow.rerun, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DebugWindowStop" xml:space="preserve">
+    <value>Stop Program in Debug Window</value>
+    <comment>The title of the action app.debugWindow.stop, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="EditConfigurations" xml:space="preserve">
     <value>Edit Configurations…</value>
     <comment>The title of the action app.editConfigurations, as the menus, Find Action and its tips show it.</comment>

@@ -495,10 +495,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
 
         Border leftBar = ToolBars.Side(
-            Tool(AppActions.Rerun, IconKeys.Rerun, ActionTitles.Rerun),
+            Tool(AppActions.DebugWindowRerun, IconKeys.Rerun, ActionTitles.DebugWindowRerun),
             Tool(AppActions.Resume, IconKeys.Resume, ActionTitles.Resume),
             Tool(AppActions.Pause, IconKeys.Pause, ActionTitles.Pause),
-            Tool(AppActions.Stop, IconKeys.Stop, ActionTitles.Stop),
+            Tool(AppActions.DebugWindowStop, IconKeys.Stop, ActionTitles.DebugWindowStop),
             Tool(AppActions.Detach, IconKeys.Detach, ActionTitles.Detach),
             HotReloadTool(),
             ToolBars.Gap(),
@@ -1089,12 +1089,17 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             DebugState.Starting => DebuggingWords.StillTakingHold,
             _ => null,
         });
-        Grey(AppActions.Stop, model.NotLive());
+        // Each says which program it is for.
+        foreach ((string action, Words? why) in (ReadOnlySpan<(string, Words?)>)[(AppActions.DebugWindowStop, model.NotLive()), (AppActions.DebugWindowRerun, model.RerunWhyNot())])
+        {
+            ActionTips.About(tools[action], model.ShownProgram);
+            Grey(action, why);
+        }
     }
 
     /// <summary>The toolbar's actions <see cref="ShowStops"/> greys, Pause and Stop last.</summary>
     private static readonly string[] StopActions = [AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut,
-        AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume, AppActions.Pause, AppActions.Stop];
+        AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume, AppActions.Pause, AppActions.DebugWindowStop];
 
     /// <summary>The steps through code, Run to Cursor and Resume, which a recorded moment shown changes, saying under their
     /// tips what each does there: the steps and Run to Cursor go through the recording, Resume runs on from the live stop.</summary>

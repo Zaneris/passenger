@@ -935,6 +935,21 @@ public sealed class OutputView : DockPanel, IOwnKeys
 
     private Words? rerunRefused;
 
+    /// <summary>The name of the program it shows, which its Rerun's and Stop's tips say; null for none.</summary>
+    public string? Program
+    {
+        get => program?.English;
+        set
+        {
+            UiThread.Check();
+            program = value is null ? null : Words.Verbatim(value);
+            FollowRerun();
+            FollowStop();
+        }
+    }
+
+    private Words? program;
+
     private void FollowRerun()
     {
         if (rerun is null)
@@ -942,7 +957,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             return;
         }
         // Under the action's name and keys, which the keymap in force says again as it changes.
-        ActionTips.About(rerun, rerunRefused);
+        ActionTips.About(rerun, rerunRefused ?? program);
         rerun.IsEnabled = rerunRefused is null && (!running || RerunsWhileRunning);
     }
 
@@ -953,7 +968,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     {
         if (stop is not null)
         {
-            ActionTips.About(stop, WhyNotStop);
+            ActionTips.About(stop, WhyNotStop ?? program);
             stop.IsEnabled = WhyNotStop is null;
         }
     }

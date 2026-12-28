@@ -746,8 +746,22 @@ public partial class MainWindow
         Add(A.Stop, ActionTitles.Stop, ActionGroups.Run, _ => buildRun.Stop(), _ => buildRun.WhyNotStop(), ("Run", 0, 13));
         // The Run window's own, its console's buttons: the program of the tab it shows, the others running on.
         Add(A.RunWindowRerun, ActionTitles.RunWindowRerun, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RerunShownAsync()),
-            _ => buildRun.ShownConsole.RerunRefused ?? (buildRun.ShowsPart ? null : Unconfigured("run")));
-        Add(A.RunWindowStop, ActionTitles.RunWindowStop, ActionGroups.Run, _ => buildRun.StopShown(), _ => buildRun.ShownConsole.WhyNotStop);
+            _ => buildRun.ShownConsole.RerunRefused ?? buildRun.WhyNotRerunShown() ?? (buildRun.ShowsPart ? null : Unconfigured("run")), sharesKeys: true);
+        Add(A.RunWindowStop, ActionTitles.RunWindowStop, ActionGroups.Run, _ => buildRun.StopShown(), _ => buildRun.ShownConsole.WhyNotStop, sharesKeys: true);
+        // The Debug window's own, of the program whose tab it shows: one attached to last is attached to again.
+        Add(A.DebugWindowRerun, ActionTitles.DebugWindowRerun, ActionGroups.Run, c =>
+        {
+            if (AttachedShown)
+            {
+                actions!.Run(A.ReattachToProcess, c);
+            }
+            else if (session.Debug.Chosen is { } shown)
+            {
+                IdeErrors.Observe(buildRun.RerunDebuggedAsync(shown));
+            }
+        }, _ => WhyNotRerunDebugged(), sharesKeys: true);
+        Add(A.DebugWindowStop, ActionTitles.DebugWindowStop, ActionGroups.Run, _ => buildRun.StopDebugged(session.Debug.Chosen!), _ => session.Debug.Chosen is { IsLive: true } ? null
+            : session.Debug.Chosen is { } over ? Refusals.DebuggingEnded(over.Name) : Refusals.NothingDebugged, sharesKeys: true);
         // Every program debugged, where Stop ends the one chosen in the Debug window.
         Add(A.StopAll, ActionTitles.StopAll, ActionGroups.Run, context => IdeErrors.Observe(buildRun.StopAllAsync()), _ => buildRun.WhyNotStop(), ("Run", 0, 14));
         Add(A.StopWork, ActionTitles.StopWork, ActionGroups.Window, _ => work.Background?.Cancel(), _ => work.Background is null ? Refusals.NoBackgroundWork : null);
@@ -851,14 +865,17 @@ public partial class MainWindow
         file.Syntax is { } syntax ? Testing.TestsAtCaret.At(syntax.Current, line, testGutter.Knows) : testGutter.ScriptTestAt(file, line) ?? testGutter.WrittenTestAt(file, line);
 
     /// <summary>A key the keymap gives one action where another takes it by place (<see cref="AppActions.KeysIn"/>): New
-    /// Item in the Explorer, Rerun in the Run window, Edit Breakpoint on a breakpoint's line, Stop Statement in a console
+    /// Item in the Explorer, Rerun and Stop in the Run and Debug windows, Edit Breakpoint on a breakpoint's line, Stop Statement in a console
     /// running one, Query History in a console, New Branch in the Commit and Git windows, Cancel Build while one runs, View Designer in a form's file while the debugger has not stopped,
     /// Open in Browser on an HTML page, SVG, HTML or XAML Preview in a file of its kind. True once taken.</summary>
     private bool PlaceTakes(string action)
     {
         ActionContext context = actions!.Context();
         string? taken = Here(A.NewItem, ExplorerHasKeys(context))
-            ?? Here(A.Rerun, context.ToolWindow?.Id == ToolWindowIds.Run)
+            ?? Here(A.RunWindowRerun, context.ToolWindow?.Id == ToolWindowIds.Run)
+            ?? Here(A.RunWindowStop, context.ToolWindow?.Id == ToolWindowIds.Run)
+            ?? Here(A.DebugWindowRerun, context.ToolWindow?.Id == ToolWindowIds.Debug)
+            ?? Here(A.DebugWindowStop, context.ToolWindow?.Id == ToolWindowIds.Debug)
             ?? Here(A.DatabaseShowDdl, context.ToolWindow?.Id == ToolWindowIds.Database)
             ?? Here(A.DatabaseRunStop, context is { ToolWindow: null, File: { } sql } && database?.ConsoleOf(sql.Path) is { Running: true })
             ?? Here(A.DatabaseHistory, context is { ToolWindow: null, File: { } console } && database?.ConsoleOf(console.Path) is not null)
@@ -886,14 +903,16 @@ public partial class MainWindow
         bool Shows(ActionContext context, State.PaneKind kind) => context is { ToolWindow: null, File: { } shown } && Editors.KindOf(shown) == kind;
     }
 
-    /// <summary>Adds one of the window's actions, listed in one place of the menus if given.</summary>
+    /// <summary>Adds one of the window's actions, listed in one place of the menus if given; one that <paramref name="sharesKeys"/>
+    /// is run by another's where it applies (<see cref="AppActions.KeysIn"/>), and shows them.</summary>
     private void Add(string id, Words title, Words group, Action<ActionContext> run, Func<ActionContext, Words?>? whyNot = null, (string Path, int Group, int Order)? menu = null,
-        IReadOnlyList<string>? words = null, string? works = null) =>
+        IReadOnlyList<string>? words = null, string? works = null, bool sharesKeys = false) =>
         actions!.Add(new IdeAction(id, title, group, run)
         {
             WhyNot = whyNot ?? (_ => null),
             Menus = menu is { } at ? [new MenuPlace(at.Path, at.Group, at.Order)] : [],
             Words = words ?? [],
             Works = works,
+            KeysOf = sharesKeys ? () => AppActions.KeysIn(id) is var keys && keys != id ? keys : null : null,
         });
 }

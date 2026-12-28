@@ -1322,6 +1322,16 @@
         <target state="translated" state-qualifier="leveraged-mt">रन विंडो का प्रोग्राम रोकें</target>
         <note>The title of the action app.runWindow.stop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DebugWindowRerun">
+        <source>Rerun Program in Debug Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग विंडो का प्रोग्राम पुनः चलाएँ</target>
+        <note>The title of the action app.debugWindow.rerun, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DebugWindowStop">
+        <source>Stop Program in Debug Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग विंडो का प्रोग्राम रोकें</target>
+        <note>The title of the action app.debugWindow.stop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="EditConfigurations">
         <source>Edit Configurations…</source>
         <target state="translated" state-qualifier="leveraged-mt">कॉन्फ़िगरेशन संपादित करें…</target>

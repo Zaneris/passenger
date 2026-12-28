@@ -3387,6 +3387,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं चल रहा</target>
         <note>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</note>
       </trans-unit>
+      <trans-unit id="NothingToRerun">
+        <source>Rerun cannot start {program} again: no run configuration of the folder started it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} को फिर शुरू नहीं किया जा सकता: फ़ोल्डर के किसी रन कॉन्फ़िगरेशन ने इसे शुरू नहीं किया</target>
+        <note>Rerun in the Run or Debug window over a program no configuration started, a test run's or an export among them.</note>
+      </trans-unit>
       <trans-unit id="ContinuousTestingOffAt">
         <source>Continuous testing is off: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटीन्यूअस टेस्टिंग बंद है: {place} इसे चालू करता है</target>

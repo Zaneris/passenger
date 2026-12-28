@@ -191,7 +191,7 @@ public static class ListMenus
 
     private static MenuItem KeysOf(MenuItem item, string action)
     {
-        ActionRegistry.ShowKeys(item, AppActions.Keymap(), action);
+        ActionRegistry.ShowKeys(item, AppActions.Keymap(), AppActions.KeysIn(action));
         return item;
     }
 

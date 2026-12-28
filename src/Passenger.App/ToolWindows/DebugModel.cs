@@ -257,6 +257,12 @@ public sealed class DebugModel
     /// <summary>Why Detach greys now, as the action says it; null where it lets the program go.</summary>
     public Func<Words?> DetachWhyNot { get; set; } = () => null;
 
+    /// <summary>Why the window's Rerun can't start the program shown again.</summary>
+    public Func<Words?> RerunWhyNot { get; set; } = () => null;
+
+    /// <summary>The name of the program shown, which the tips of the window's Rerun and Stop say; null while it shows none.</summary>
+    public Words? ShownProgram => Chosen is { } shown ? Words.Verbatim(shown.Name) : null;
+
     /// <summary>Read Again, over Variables once every thread ran in an evaluation: the frame's values to be read anew.</summary>
     public event EventHandler? ReadAgainRequested;
 

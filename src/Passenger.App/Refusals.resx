@@ -2713,6 +2713,10 @@ The databases its files name</value>
     <value>Nothing is running</value>
     <comment>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</comment>
   </data>
+  <data name="NothingToRerun" xml:space="preserve">
+    <value>Rerun cannot start {program} again: no run configuration of the folder started it</value>
+    <comment>Rerun in the Run or Debug window over a program no configuration started, a test run's or an export among them.</comment>
+  </data>
   <data name="ContinuousTestingOffAt" xml:space="preserve">
     <value>Continuous testing is off: {place} turns it on</value>
     <comment>Why Tests Running This Line is greyed: continuous testing, which maps the tests to the lines they run, is off; {place} is where Continuous Testing is in the menus (Tests | Continuous Testing).</comment>

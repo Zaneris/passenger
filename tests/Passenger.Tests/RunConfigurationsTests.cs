@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Debugging;
 using Passenger.App.Explorer;
 using Passenger.App.Run;
 using Passenger.App.State;
@@ -151,6 +152,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         Flow.StepApart("a copy of a profile that cannot run kept by an earlier Passenger still runs and says it runs without it", () => new RunConfigurationsTests(folders, built), t => t.A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it());
         Flow.StepApart("a debugged program and a script have what they name run before and after them a project among it", () => new RunConfigurationsTests(folders, built), t => t.A_debugged_program_and_a_script_have_what_they_name_run_before_and_after_them_a_project_among_it());
         Flow.StepApart("one started while another waits for what runs before it leaves each its steps after", () => new RunConfigurationsTests(folders, built), t => t.One_started_while_another_waits_for_what_runs_before_it_leaves_each_its_steps_after());
+        Flow.StepApart("rerun and stop in a window act on the program it shows", () => new RunConfigurationsTests(folders, built), t => t.Rerun_and_Stop_in_a_window_act_on_the_program_it_shows());
         Flow.StepApart("a program starts while a shell command runs which goes on in its tab", () => new RunConfigurationsTests(folders, built), t => t.A_program_starts_while_a_shell_command_runs_which_goes_on_in_its_tab());
         Flow.StepApart("the persons own follow the files and folders moved and renamed and Undo takes them back", () => new RunConfigurationsTests(folders, built), t => t.The_persons_own_follow_the_files_and_folders_moved_and_renamed_and_Undo_takes_them_back());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
@@ -447,6 +449,66 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>Rerun's and Stop's keys in the Run and the Debug window act on the program the window shows (#3809), whichever
+    /// configuration is chosen since and whatever else runs, which goes on.</summary>
+    private void Rerun_and_Stop_in_a_window_act_on_the_program_it_shows()
+    {
+        SharedHello();
+        StepRecord record = new(Path.Combine(settings, "ran.txt"));
+        MainWindow window = Keeping();
+        try
+        {
+            window.Session.Configurations.Set(
+                [
+                    new() { Name = "Other", Kind = RunKind.Shell, TypedInPlace = true, Commands = record.Writes("Other") },
+                    new() { Name = "Waits", Kind = RunKind.Shell, TypedInPlace = true, Commands = OperatingSystem.IsWindows() ? "Start-Sleep 600" : "sleep 600" },
+                ], "Hello", window.Session.Projects);
+            Assert.True(Ui.Await(window.RunAsync(), "Hello to start", TimeSpan.FromMinutes(2)) is null, $"Hello did not start: {window.Status}");
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "Hello to end");
+            int? hello = window.Runner.ProcessId;
+            Assert.True(window.SelectConfiguration("Other"));
+            Keys(ToolWindowIds.Run, AppActions.Rerun);
+            Ui.WaitFor(() => window.Runner.ProcessId != hello && window.Runner.Ended.IsCompleted, () => $"Rerun in the Run window to run Hello, which it shows, again: {window.Status}", TimeSpan.FromMinutes(1));
+            Assert.Empty(record.Lines());
+
+            Assert.True(window.SelectConfiguration("Waits"));
+            Assert.True(Ui.Await(window.RunAsync(), "Waits to start") is null, $"Waits did not start: {window.Status}");
+            PartRun waits = window.RunParts.Single(p => p.Name == "Waits");
+            window.Debugger.Breakpoints.Toggle(PathNames.Canonical(Path.Combine(folder, "Hello/Program.cs")), 0);
+            Assert.True(window.SelectConfiguration("Hello"));
+            Assert.True(Ui.Await(window.DebugAsync(), "Hello's session to open", TimeSpan.FromMinutes(2)) is null, $"Hello was not debugged: {window.Status}");
+            DebugSession session = Stopped(null);
+            Assert.True(window.SelectConfiguration("Other"));
+            Keys(ToolWindowIds.Debug, AppActions.Rerun);
+            session = Stopped(session);
+            Keys(ToolWindowIds.Debug, AppActions.Stop);
+            Ui.WaitFor(() => session.State == DebugState.Ended && !window.Debugger.IsDebugging, "Stop in the Debug window to end Hello");
+            Ui.Settle();
+            Assert.True(waits.IsRunning, "Stop in the Debug window ended what the Run window shows too");
+            Assert.Empty(record.Lines());
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "the toolbar's Stop to end what runs");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Keys(string tool, string action)
+        {
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, tool == ToolWindowIds.Run ? AppActions.ShowRun : AppActions.ShowDebug);
+            Assert.Equal(tool, window.Actions.Context().ToolWindow?.Id);
+            Ui.Press(window, Ui.Shortcut(action), settle: false);
+        }
+
+        DebugSession Stopped(DebugSession? before)
+        {
+            Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } now && now != before, () => $"Hello to stop at its breakpoint{(before is null ? string.Empty : " again")}: {window.Status}", TimeSpan.FromMinutes(2));
+            return window.Debugger.Session!;
         }
     }
 

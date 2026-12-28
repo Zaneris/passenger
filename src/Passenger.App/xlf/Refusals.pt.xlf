@@ -3387,6 +3387,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Nada está em execução</target>
         <note>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</note>
       </trans-unit>
+      <trans-unit id="NothingToRerun">
+        <source>Rerun cannot start {program} again: no run configuration of the folder started it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não é possível iniciar {program} novamente: nenhuma configuração de execução da pasta o iniciou</target>
+        <note>Rerun in the Run or Debug window over a program no configuration started, a test run's or an export among them.</note>
+      </trans-unit>
       <trans-unit id="ContinuousTestingOffAt">
         <source>Continuous testing is off: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">O teste contínuo está desativado: {place} o ativa</target>
