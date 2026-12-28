@@ -19,19 +19,24 @@ public partial class ManagedDebugger
 
     /// <summary>Where a paused thread could go on from at a line, or a place in it given a column: the line's first statement
     /// (1-based, as its sequence point starts) and its IL offset, when the line is in the method its top frame runs, else a
-    /// statement of that method starting on the line beside another's; null otherwise. Throws, saying why, for a line of
-    /// code an update changed that the frame, still in the method's code from before it, does not run.</summary>
+    /// statement of that method starting on the line beside another's; null otherwise. Throws, saying why, for a line of code an
+    /// update changed that the frame, still in the method's code from before it, does not run, and for one of a method inside a
+    /// native call, whose stub the runtime may show above it.</summary>
     public (int Line, int Column, int ILOffset)? GotoTarget(int threadId, string filePath, int line, int? column = null)
     {
-        if (!_threads.TryGetValue(threadId, out ThreadInfo? info) || TopFrame(info.Thread) is not ICorDebugILFrame frame)
+        if (!_threads.TryGetValue(threadId, out ThreadInfo? info))
+        {
+            return null;
+        }
+        // Code the runtime made for itself, a native call's stub, has no module of the program's.
+        (ICorDebugILFrame? Frame, ModuleInfo? Module, bool IsTop) at = EnumerateFramesForThread(info.Thread)
+            .Select((each, above) => (Frame: each as ICorDebugILFrame, Module: each is ICorDebugILFrame il ? FindModule(il.Function.Module) : null, IsTop: above == 0))
+            .FirstOrDefault(each => each.Module is not null);
+        if (at is not { Frame: { } frame, Module: { } module })
         {
             return null;
         }
         ICorDebugFunction function = frame.Function;
-        if (FindModule(function.Module) is not { } module)
-        {
-            return null;
-        }
         int? version = module.MetadataReader.VersionOf(frame);
         (int, int?) running = (function.Token, version);
         ModuleMetadataReader.ResolvedBreakpoint? target = module.MetadataReader.ResolveBreakpoint(filePath, line, column, running: running);
@@ -43,6 +48,10 @@ public partial class ManagedDebugger
         if (target is not null && (target.Rewritten || (target.StartLine != line && RunsReplacedCode(function, version))))
         {
             throw new DebuggerException(DebuggerWords.LineInReplacedCode(line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        if (target is not null && !at.IsTop)
+        {
+            throw new DebuggerException(DebuggerWords.CannotGoOnThere(DebuggerWords.RuntimeCodeAbove));
         }
         return target is null ? null : (target.StartLine, target.StartColumn, target.ILOffset);
     }
