@@ -47,9 +47,10 @@ internal static class HeldTraceWords
     public const string Read = "read";
     public const int CaughtCollecting = 3;
 
-    /// <summary>What a test has the sampler do while it holds the program: end at once, or never let it go; and to end while it
-    /// writes a dump.</summary>
+    /// <summary>What a test has the sampler do while it holds the program: end at once, never let it go, or hold it long at each
+    /// look; and to end while it writes a dump.</summary>
     public const string Ends = "ends";
     public const string Stays = "stays";
+    public const string Slow = "slow";
     public const string EndsDumping = "endsdumping";
 }

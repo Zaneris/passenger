@@ -19,8 +19,15 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
     /// <summary>The most frames a stack is walked to, which only endless recursion passes.</summary>
     private const int Deepest = 2000;
 
+    /// <summary>How many times as long as it was held the program runs before it is held again, so never more than a fifth of its time,
+    /// however many threads it has or slow the machine is.</summary>
+    private const int RunsAfter = 4;
+
     /// <summary>The look at which a test's fault comes.</summary>
-    private const int FaultAt = 25;
+    private const int FaultAt = 10;
+
+    /// <summary>How much longer a test's slow look holds the program.</summary>
+    private const int SlowMs = 40;
 
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(5);
 
@@ -92,19 +99,18 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
         using CancellationTokenSource ended = CancellationTokenSource.CreateLinkedTokenSource(over);
         Thread watching = new(() => Watch(ended.Token)) { IsBackground = true, Name = "Lets a program held too long go", Priority = ThreadPriority.AboveNormal };
         watching.Start();
-        double due = clock.Elapsed.TotalMilliseconds;
         while (!ended.IsCancellationRequested && DotnetProcesses.Runs(program))
         {
-            Take();
+            double began = clock.Elapsed.TotalMilliseconds;
+            double heldMs = Take();
             if (Interlocked.Exchange(ref dump, null) is { } path)
             {
-                Clone(path);
+                heldMs += Clone(path);
             }
-            // A pass that took longer than the time between two is not caught up on: the program would be held on end.
-            due = Math.Max(due + every, clock.Elapsed.TotalMilliseconds);
-            if (due - clock.Elapsed.TotalMilliseconds is var left and >= 1)
+            double due = Math.Max(began + every, clock.Elapsed.TotalMilliseconds + RunsAfter * heldMs);
+            // Again where Windows ends a wait early, by its own coarser clock.
+            while (due - clock.Elapsed.TotalMilliseconds is var left and > 0 && !ended.Token.WaitHandle.WaitOne((int)Math.Ceiling(left)))
             {
-                ended.Token.WaitHandle.WaitOne((int)left);
             }
         }
     }
@@ -120,8 +126,8 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
     public void Dump(string path) => dump = path;
 
     /// <summary>The program cloned here, between two looks and on their thread, so it is never held by both; the clone is written
-    /// to the file while the looks go on.</summary>
-    private void Clone(string path)
+    /// to the file while the looks go on. For how many milliseconds it was held.</summary>
+    private double Clone(string path)
     {
         double at = clock.Elapsed.TotalMilliseconds;
         long began = Stopwatch.GetTimestamp();
@@ -133,9 +139,10 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
         catch (Win32Exception refused)
         {
             Undumped(refused);
-            return;
+            return Stopwatch.GetElapsedTime(began).TotalMilliseconds;
         }
-        Tell($"{HeldTraceWords.Cloned}\t{Said(at)}\t{Said(Stopwatch.GetElapsedTime(began).TotalMilliseconds)}");
+        double heldMs = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+        Tell($"{HeldTraceWords.Cloned}\t{Said(at)}\t{Said(heldMs)}");
         writing = new Thread(() =>
         {
             using (clone)
@@ -159,6 +166,7 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
             }
         }) { Name = "Writes the program's heap" };
         writing.Start();
+        return heldMs;
     }
 
     private static void Undumped(Exception why) => Console.WriteLine($"{HeldTraceWords.Undumped}\t{why.Message.ReplaceLineEndings(" ")}");
@@ -208,8 +216,8 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
         }
     }
 
-    /// <summary>The program held once and each thread's stack taken, written once it is let go.</summary>
-    private void Take()
+    /// <summary>The program held once and each thread's stack taken, written once it is let go. For how many milliseconds it was held.</summary>
+    private double Take()
     {
         List<(uint Thread, bool Finalizer, bool Pooled, List<(ClrMethod Method, ulong At)> Frames, ulong First)> caught = [];
         int unwalked = 0;
@@ -218,7 +226,7 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
         if (Kernel32.SuspendProcess(program.SafeHandle) != 0)
         {
             // Ending.
-            return;
+            return 0;
         }
         Interlocked.Exchange(ref held, began);
         try
@@ -226,6 +234,10 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
             if (fault is HeldTraceWords.Ends or HeldTraceWords.Stays && ++looks == FaultAt)
             {
                 Fail();
+            }
+            if (fault == HeldTraceWords.Slow)
+            {
+                Thread.Sleep(SlowMs);
             }
             runtime!.FlushCachedData();
             foreach (ClrThread thread in runtime.Threads.Where(t => t.IsAlive))
@@ -287,6 +299,7 @@ internal sealed class Recorder(Process program, TextWriter written, string? faul
                 written.Flush();
             }
         }
+        return heldMs;
     }
 
     private void Fail()

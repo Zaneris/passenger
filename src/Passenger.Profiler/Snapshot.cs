@@ -1057,9 +1057,9 @@ public sealed partial class Snapshot
     }
 
     /// <summary>A sample added to its thread's runs: the last one longer where it caught the same stack soon after.</summary>
-    private static void AddSample(List<SampleRun> taken, double at, int stack)
+    private static void AddSample(List<SampleRun> taken, double at, int stack, double longestGap = LongestGap)
     {
-        if (taken.Count > 0 && taken[^1] is { } run && run.Stack == stack && at >= run.FromMs && at - run.ToMs <= LongestGap)
+        if (taken.Count > 0 && taken[^1] is { } run && run.Stack == stack && at >= run.FromMs && at - run.ToMs <= longestGap)
         {
             taken[^1] = new SampleRun(run.FromMs, Math.Max(run.ToMs, at), stack, run.Count + 1);
         }

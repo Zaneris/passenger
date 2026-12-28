@@ -548,7 +548,7 @@ public sealed class NetFrameworkTests
                 string seen = $"{name}: {snapshot.Samples} samples, held {snapshot.HeldShare:P1}, unwalked {snapshot.Unwalked}, {snapshot.SampleMs:0.0} ms apart\n{string.Join('\n', snapshot.Methods.Select(m => $"{m.Name} {m.Self} {m.Total}"))}";
                 TestContext.Current.TestOutputHelper?.WriteLine(seen);
                 int heavy = Total("Program.Heavy("), light = Total("Program.Light("), main = Total("Program.Main(");
-                Assert.True(main > 20 && heavy > light && light > 0 && heavy + light > main / 2, $"The time is not where the program spent it: {seen}");
+                Assert.True(snapshot.Milliseconds(main) > 1000 && heavy > light && light > 0 && heavy + light > main / 2, $"The time is not where the program spent it: {seen}");
                 Assert.True(snapshot is { CutShort: null, HeldShare: > 0 and < 1, RanWhole: true }, $"The run is not whole, or not said to be held: {seen}");
                 Ui.WaitFor(() => window.ProfilerView.OwnLines.Count > 0, () => $"the program's own lines: {seen}");
                 Assert.Equal(ProfilerView.HeldSaid(snapshot)!.Shown, Assert.Single(window.ProfilerView.GetVisualDescendants().OfType<TextBlock>(), t => t is { Name: "ProfilerHeld", IsVisible: true }).Text);
@@ -852,6 +852,28 @@ public sealed class NetFrameworkTests
                     Ui.WaitFor(() => !window.IsRunning && window.Session.Profiled is null, "the program to end at Stop");
                 });
             }
+            Flow.Step("a program each look at which takes long runs four times as long before the next", () =>
+            {
+                Ui.WaitFor(() => window.SelectConfiguration("Ticks"), "Ticks' configuration");
+                ProfilingSession.SamplerFault = "slow";
+                try
+                {
+                    Ui.Launched(window, window.ProfileAsync(), "Ticks to be profiled", TimeSpan.FromMinutes(2));
+                }
+                finally
+                {
+                    ProfilingSession.SamplerFault = null;
+                }
+                Ui.WaitFor(() => Ticks().Tick > 20, "the program's first ticks");
+                Snapshot snapshot = Ui.Await(window.SnapshotAsync(), "the snapshot", TimeSpan.FromMinutes(1)).Snapshot!;
+                (double From, double Held)[] looks = [.. File.ReadLines(snapshot.TracePath).Select(l => l.Split('\t')).Where(l => l[0] == "pass").Select(l => (double.Parse(l[1], CultureInfo.InvariantCulture), double.Parse(l[2], CultureInfo.InvariantCulture)))];
+                Assert.True(looks.Length > 3 && looks.All(l => l.Held > 30), $"The looks were not made slow: {string.Join(", ", looks.Select(l => l.Held))}");
+                Assert.All(looks.Zip(looks.Skip(1)), two =>
+                    Assert.True(two.Second.From - two.First.From >= 5 * two.First.Held - 0.1, $"Held {two.First.Held} ms at {two.First.From} ms, the program was held again at {two.Second.From} ms"));
+                TestContext.Current.TestOutputHelper?.WriteLine($"slow: {looks.Length} looks, held {snapshot.HeldShare:P1}");
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => !window.IsRunning && window.Session.Profiled is null, "the program to end at Stop");
+            });
             Flow.Step("a Windows Forms app is profiled down to its own handler", () =>
             {
                 Ui.WaitFor(() => window.SelectConfiguration("Form"), "the app's configuration");

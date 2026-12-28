@@ -18,8 +18,8 @@ public sealed partial class Snapshot
 
     private int unwalked;
 
-    /// <summary>A thread caught in one pass: when, its stack, and where in memory the stack's first frame lay.</summary>
-    private readonly record struct HeldStack(double AtMs, int Stack, ulong First);
+    /// <summary>A thread caught in one pass: which, its stack, and where in memory the stack's first frame lay.</summary>
+    private readonly record struct HeldStack(int Pass, int Stack, ulong First);
 
     /// <summary>Reads the recording of a program on .NET Framework (<see cref="HeldTraceWords"/>). One cut short holds what was
     /// written before; one of another Passenger's making is a <see cref="ProfilerFailure"/>.</summary>
@@ -33,7 +33,7 @@ public sealed partial class Snapshot
         List<int[]> stacks = [];
         Dictionary<int, string> names = [];
         Dictionary<int, List<HeldStack>> threads = [];
-        Passes passes = default;
+        List<double> passes = [];
         double held = 0;
         double? end = null;
         bool givenUp = false;
@@ -68,11 +68,11 @@ public sealed partial class Snapshot
                         double at = Milliseconds(fields[1]);
                         held += Milliseconds(fields[2]);
                         unwalked += Number(fields[3]);
-                        passes = new Passes(passes.Count + 1, passes.Count == 0 ? at : passes.FirstMs, at);
+                        passes.Add(at);
                         foreach (string[] thread in fields.Skip(4).Select(t => t.Split(':')))
                         {
                             int id = Number(thread[0]);
-                            (threads.TryGetValue(id, out List<HeldStack>? taken) ? taken : threads[id] = []).Add(new HeldStack(at, Number(thread[1]), ulong.Parse(thread[2], NumberStyles.None, CultureInfo.InvariantCulture)));
+                            (threads.TryGetValue(id, out List<HeldStack>? taken) ? taken : threads[id] = []).Add(new HeldStack(passes.Count - 1, Number(thread[1]), ulong.Parse(thread[2], NumberStyles.None, CultureInfo.InvariantCulture)));
                         }
                         break;
                     case HeldTraceWords.Cloned:
@@ -90,6 +90,7 @@ public sealed partial class Snapshot
                 break;
             }
         }
+        (double apart, int[] until) = Even(passes);
         List<(int Thread, SampleRun[] Runs)> runs = [];
         foreach ((int thread, List<HeldStack> taken) in threads)
         {
@@ -98,20 +99,42 @@ public sealed partial class Snapshot
             List<SampleRun> made = [];
             foreach (HeldStack each in taken.Where((_, i) => whole[i]))
             {
-                AddSample(made, each.AtMs, each.Stack);
+                for (int sample = each.Pass == 0 ? 0 : until[each.Pass - 1]; sample < until[each.Pass]; sample++)
+                {
+                    AddSample(made, Math.Min(passes[0] + sample * apart, passes[^1]), each.Stack, Math.Max(LongestGap, 1.5 * apart));
+                }
             }
             if (made.Count > 0)
             {
                 runs.Add((thread, [.. made]));
             }
         }
-        double last = Math.Max(end ?? 0, passes.LastMs);
-        return new Snapshot(runs, stacks, table.Frames, names, [], [], [], null, null, Period(runs, passes), 0, last, trace, null)
+        double last = Math.Max(end ?? 0, passes.LastOrDefault());
+        return new Snapshot(runs, stacks, table.Frames, names, [], [], [], null, null, apart, 0, last, trace, null)
         {
             heldShare = last > 0 ? Math.Min(1, held / last) : 0,
             unwalked = unwalked,
             cutShort = givenUp ? ProfilerWords.HeldTooLong.Shown : end is null ? ProfilerWords.HeldCutShort.Shown : null,
         };
+    }
+
+    /// <summary>The passes as samples evenly apart, each the pass nearest it, so that one counts for as long as it stands for: they come
+    /// further apart where the program was held longer. How far apart, which is as near as two passes came, so none is
+    /// left out, and for each pass the number of the first sample after its own.</summary>
+    private static (double Apart, int[] Until) Even(IReadOnlyList<double> passes)
+    {
+        double apart = 1;
+        if (passes.Count > 1)
+        {
+            apart = Math.Max(1, passes.Zip(passes.Skip(1), (before, after) => after - before).Min());
+        }
+        int[] until = new int[passes.Count];
+        for (int i = 0; i < until.Length; i++)
+        {
+            double ends = i + 1 < passes.Count ? (passes[i] + passes[i + 1]) / 2 : passes[i] + apart / 2;
+            until[i] = (int)Math.Ceiling((ends - passes[0]) / apart - 1e-9);
+        }
+        return (apart, until);
     }
 
     /// <summary>Which of a thread's stacks were walked to its first frame, as far as those before and after tell: where a frame

@@ -36,6 +36,20 @@ public sealed class HeldTraceTests : IDisposable
         Assert.Equal((2, 0.12), (snapshot.Within(0, 30).Unwalked, snapshot.Within(0, 30).HeldShare));
     }
 
+    /// <summary>The program is held less often where each look at it takes longer: a look then stands for more of its time.</summary>
+    [Fact]
+    public void A_look_counts_for_as_long_as_it_stands_for()
+    {
+        Snapshot snapshot = Read([.. Named, "pass\t0\t1\t0\t7:0:900", "pass\t20\t1\t0\t7:0:900", "pass\t40\t1\t0\t7:0:900", "pass\t140\t20\t0\t7:1:900", "pass\t240\t20\t0\t7:1:900", "end\t250"]);
+        // Each look stands for the time nearer to it than to another: 5 samples of 20 ms, then 8.
+        HotSpot slept = snapshot.Methods.Single(m => m.Name.Contains("Sleep", StringComparison.Ordinal)), work = snapshot.Methods.Single(m => m.Name.Contains("Work", StringComparison.Ordinal));
+        Assert.Equal((20, 100.0, 160.0), (snapshot.SampleMs, snapshot.Milliseconds(work.Self), snapshot.Milliseconds(slept.Self)));
+        Assert.Equal(2, snapshot.Runs);
+        // Far apart from the first, as on a slow machine, one stack is still one stretch of the timeline.
+        Snapshot slow = Read([.. Named, "pass\t0\t40\t0\t7:0:900", "pass\t200\t40\t0\t7:0:900", "pass\t400\t40\t0\t7:0:900", "end\t450"]);
+        Assert.Equal((3, 200.0, 1), (slow.Samples, slow.SampleMs, slow.Runs));
+    }
+
     /// <summary>A thread the system calls into .NET on again and again begins each stack at a frame of its own: none of them lost its
     /// way.</summary>
     [Fact]
