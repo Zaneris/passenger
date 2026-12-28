@@ -1992,8 +1992,13 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             window.OpenFile(project.PathOf("Order.cs"));
             Ui.Settle();
 
-            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Screen.Ti");
-            Ui.Run(window, AppActions.QuickFix);
+            // #3803: Show Fixes' keys on the problem's row are its menu's Show Fixes, on that problem, not on what the caret stands on.
+            window.EditorArea.CodeEditor.Selections = SelectionSet.Single(0);
+            window.Perform(AppActions.ShowProblems);
+            Ui.Settle();
+            Avalonia.Controls.ListBox listed = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.ProblemsWindow).OfType<Avalonia.Controls.ListBox>().First();
+            Ui.Click(Ui.Row(listed, problems.Rows.First(r => r.Problem?.Message == Broken)));
+            Ui.Press(window, Ui.Shortcut(AppActions.QuickFix));
             const string Fix = "Let Domain Use Screens in passenger-layers.json";
             Ui.WaitFor(() => window.Assist.Offered.Contains(Fix), () => $"the layer rule's fix among [{string.Join(", ", window.Assist.Offered)}]");
             for (int i = 0; i < window.Assist.Offered.ToList().IndexOf(Fix); i++)

@@ -346,11 +346,6 @@ public partial class MainWindow : IdeWindow
         AddUnitTests();
         AddLinks();
         AddLocalHistory();
-        Bottom.Problems.FixRequested += (_, problem) =>
-        {
-            NavigateTo(problem.Path!, problem.Position);
-            Request(AppActions.QuickFix);
-        };
         assist.DebuggerValue = async (offset, cancel) => Editors.Active is { } shown && Debugging.XamlBreakpoints.Compiled(shown.Path)
             ? bindingValues!.HoverAt(shown, offset)
             : await session.Debug.HoverAt(offset, cancel);
@@ -384,6 +379,7 @@ public partial class MainWindow : IdeWindow
         AddContextMenus();
         AddProjectWindows();
         AddDiagramRefactorings();
+        AddProblemFixes();
         AddMainMenu();
         // Once every tool window is added, so the theme's default places each.
         FollowThemeLayout();

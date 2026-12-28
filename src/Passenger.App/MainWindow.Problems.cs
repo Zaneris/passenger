@@ -167,6 +167,45 @@ public partial class MainWindow
         : Bottom.Problems.SolutionErrors == 0 && session.CSharp.IsAnalysing ? Refusals.SolutionStillAnalysing
         : Refusals.NoSolutionErrors(Bottom.Problems.SolutionErrors))?.Shown;
 
+    /// <summary>Whether Show Fixes is being asked at a problem gone to, wherever the keys are by then.</summary>
+    private bool fixingProblem;
+
+    /// <summary>Show Fixes and Refactorings with the keys in Problems is its chosen row's, as its menu's Show Fixes: the problem gone
+    /// to, then its fixes; anywhere else, what it was. Added once every action is.</summary>
+    private void AddProblemFixes()
+    {
+        Bottom.Problems.FixRequested += (_, problem) =>
+        {
+            NavigateTo(problem.Path!, problem.Position);
+            fixingProblem = true;
+            try
+            {
+                Request(AppActions.QuickFix);
+            }
+            finally
+            {
+                fixingProblem = false;
+            }
+        };
+        actions!.Over(AppActions.QuickFix, action => action with
+        {
+            Run = context =>
+            {
+                if (!InProblems(context))
+                {
+                    action.Run(context);
+                }
+                else if (Bottom.Problems.Selected is { } problem)
+                {
+                    Bottom.Problems.Fix(problem);
+                }
+            },
+            WhyNot = context => !InProblems(context) ? action.WhyNot(context) : Bottom.Problems.Selected is { } problem ? Bottom.Problems.WhyNotFix(problem) : Refusals.NoRowChosen,
+        });
+
+        bool InProblems(ActionContext context) => !fixingProblem && !context.ByAgent && context.ToolWindow?.Id == ToolWindowIds.Problems;
+    }
+
     /// <summary>The Problems window's view, built as it is asked for; what it lists is <see cref="ToolViews.Problems"/>,
     /// kept while it is not.</summary>
     public ProblemsView ProblemsWindow => (ProblemsView)Dock[ToolWindowIds.Problems].Content;
