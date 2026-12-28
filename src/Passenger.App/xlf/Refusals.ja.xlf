@@ -3667,6 +3667,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{name} は .NET Framework ({framework}) で実行され、変更を受け付けるのはデバッグ中だけです。デバッグで開始してください</target>
         <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
       </trans-unit>
+      <trans-unit id="SigningPasswordByThePerson">
+        <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
+        <target state="translated" state-qualifier="leveraged-mt">署名に使う証明書のパスワードを入力できるのはユーザーだけです。ウィンドウで一度発行し、パスワードを保存してください</target>
+        <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

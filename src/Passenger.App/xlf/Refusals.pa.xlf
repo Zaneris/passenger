@@ -3667,6 +3667,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) ਉੱਤੇ ਚੱਲਦਾ ਹੈ, ਜੋ ਤਬਦੀਲੀਆਂ ਸਿਰਫ਼ ਡੀਬੱਗ ਹੋਣ ਵੇਲੇ ਲੈਂਦਾ ਹੈ: ਇਸਨੂੰ ਡੀਬੱਗ ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ</target>
         <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
       </trans-unit>
+      <trans-unit id="SigningPasswordByThePerson">
+        <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਉੱਤੇ ਦਸਤਖਤ ਕਰਨ ਵਾਲੇ ਸਰਟੀਫਿਕੇਟ ਦਾ ਪਾਸਵਰਡ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਦਿੰਦਾ ਹੈ: ਇਸਨੂੰ ਵਿੰਡੋ ਵਿੱਚ ਇੱਕ ਵਾਰ ਪਾਸਵਰਡ ਰੱਖਦੇ ਹੋਏ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰੋ</target>
+        <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

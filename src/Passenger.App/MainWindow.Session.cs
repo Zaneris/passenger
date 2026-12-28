@@ -107,6 +107,7 @@ public partial class MainWindow
         DevCertificates = DevCertificates,
         AskCertificate = AskCertificateAsync,
         AskReplace = AskReplaceAsync,
+        AskSigningPassword = AskSigningPasswordAsync,
         AskRunAgain = AskRunAgainAsync,
         AsksNoOne = AgentsOwn,
         Unseen = Unseen,

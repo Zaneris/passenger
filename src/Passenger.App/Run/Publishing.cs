@@ -20,16 +20,25 @@ public sealed record PublishProperties(IReadOnlyDictionary<string, string> Value
 /// <summary>A publish profile of a project: its name, its .pubxml and, for one that publishes elsewhere than to a folder
 /// (Web Deploy, FTP, Azure: its WebPublishMethod), that method, which Passenger does not publish by yet, or that the file does
 /// not read; one whose method is Container publishes the project's image (<see cref="Container"/>).</summary>
-public sealed record PublishProfileFile(string Name, string Path, Words? Remote, bool Container = false);
+public sealed record PublishProfileFile(string Name, string Path, Words? Remote, bool Container = false)
+{
+    /// <summary>Whether its method is ClickOnce, which publishes a project from before the SDK alone.</summary>
+    public bool ClickOnce { get; init; }
+
+    /// <summary>Why it can't publish such a project (<paramref name="older"/>), or any other, here; null where it can.</summary>
+    public Words? WhyNot(bool older) => older && ClickOnce ? OperatingSystem.IsWindows() ? null : LaunchWords.ClickOnceOnWindows
+        : Remote is { } method ? LaunchWords.ProfilePublishesBy(Name, method) : null;
+}
 
 /// <summary>What a publish makes: the app in a folder, its container image (the SDK's PublishContainer, into the engine on
-/// this machine or pushed to a registry), or an AppHost's files through Aspire's own publishers (Docker Compose's and the
-/// rest its code adds).</summary>
+/// this machine or pushed to a registry), an AppHost's files through Aspire's own publishers (Docker Compose's and the
+/// rest its code adds), or a folder ClickOnce installs an older project's app from.</summary>
 public enum PublishKind
 {
     Folder,
     Container,
     AppHost,
+    ClickOnce,
 }
 
 /// <summary>A publish to run: the project, the profile it publishes with (none for MSBuild's defaults), the configuration and
@@ -51,6 +60,9 @@ public sealed record PublishRequest(string Project, string? Profile, string? Con
     /// <summary>Whether an older project's profile asks for what is in the folder to be deleted (DeleteExistingFiles), which takes
     /// away what an earlier publish put there alone (<see cref="PublishedFolder"/>).</summary>
     public bool Clears { get; init; }
+
+    /// <summary>What signs a ClickOnce publish, once resolved; null for any other.</summary>
+    public ClickOnceSigning? Signing { get; init; }
 
     /// <summary>What it makes, the profile's (or the AppHost's) once resolved.</summary>
     public PublishKind Kind { get; init; }
@@ -141,7 +153,8 @@ public static partial class PublishProfiles
         MSBuildNames.WebPublishMethod, CarriedProperties.PublishProfileRootFolder, MSBuildNames.NETCoreSdkRuntimeIdentifier,
         CarriedProperties.ContainerRepository, MSBuildNames.ContainerImageTag, MSBuildNames.ContainerRegistry, MSBuildNames.AssemblyName,
         MSBuildNames.ContainerImageTags, MSBuildNames.ContainerRuntimeIdentifier, MSBuildNames.ContainerRuntimeIdentifiers,
-        MSBuildNames.DeleteExistingFiles,
+        MSBuildNames.DeleteExistingFiles, MSBuildNames.SignManifests, MSBuildNames.ManifestKeyFile, MSBuildNames.ManifestCertificateThumbprint,
+        MSBuildNames.ApplicationVersion, MSBuildNames.ApplicationRevision,
     ];
 
     /// <summary>What a profile's file names a folder publish by: Visual Studio's WebPublishMethod or PublishProtocol, or none.</summary>
@@ -154,11 +167,16 @@ public static partial class PublishProfiles
     /// <summary>The runtime identifier of the image the SDK makes where a publish names none: Linux on this machine's processor.</summary>
     public static string ImageRuntime { get; } = $"linux-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}";
 
-    /// <summary>The name a new profile is offered: FolderProfile (ContainerProfile for an image), as the SDK's profiles are
-    /// commonly named, with a number after it while one of that name is there.</summary>
-    public static string NewName(IReadOnlyCollection<PublishProfileFile> existing, bool container = false)
+    /// <summary>The name a new profile is offered: FolderProfile (ContainerProfile for an image, ClickOnceProfile for ClickOnce), as
+    /// the SDK's profiles are commonly named, with a number after it while one of that name is there.</summary>
+    public static string NewName(IReadOnlyCollection<PublishProfileFile> existing, PublishKind kind = PublishKind.Folder)
     {
-        string stem = container ? "ContainerProfile" : "FolderProfile";
+        string stem = kind switch
+        {
+            PublishKind.Container => "ContainerProfile",
+            PublishKind.ClickOnce => "ClickOnceProfile",
+            _ => "FolderProfile",
+        };
         for (int number = 0; ; number++)
         {
             string name = number == 0 ? stem : string.Create(CultureInfo.InvariantCulture, $"{stem}{number}");
@@ -232,6 +250,7 @@ public static partial class PublishProfiles
         {
             string? remote = null;
             bool container = false;
+            bool clickOnce = false;
             bool unread = false;
             try
             {
@@ -239,12 +258,13 @@ public static partial class PublishProfiles
                 remote = Methods.Select(raw.GetValueOrDefault).FirstOrDefault(m => m is { Length: > 0 } && !string.Equals(m, "FileSystem", StringComparison.OrdinalIgnoreCase));
                 container = string.Equals(remote, ContainerMethod, StringComparison.OrdinalIgnoreCase);
                 remote = container ? null : remote;
+                clickOnce = string.Equals(remote, ClickOnceMethod, StringComparison.OrdinalIgnoreCase);
             }
             catch (Exception error) when (error is XmlException or IOException or UnauthorizedAccessException)
             {
                 unread = true;
             }
-            found.Add(new PublishProfileFile(System.IO.Path.GetFileNameWithoutExtension(path), PathNames.Canonical(path), unread ? LaunchWords.ProfileFileUnread : remote, container));
+            found.Add(new PublishProfileFile(System.IO.Path.GetFileNameWithoutExtension(path), PathNames.Canonical(path), unread ? LaunchWords.ProfileFileUnread : remote, container) { ClickOnce = clickOnce });
         }
         return found;
     }
@@ -335,8 +355,8 @@ public static partial class PublishProfiles
                 {
                     return (null, LaunchWords.PublishProfileGone(request.Name, profile, file));
                 }
-                kind = string.Equals(raw.GetValueOrDefault(MSBuildNames.WebPublishMethod) ?? raw.GetValueOrDefault(MSBuildNames.PublishProtocol), ContainerMethod,
-                    StringComparison.OrdinalIgnoreCase) ? PublishKind.Container : PublishKind.Folder;
+                kind = MethodIs(raw, ContainerMethod) ? PublishKind.Container
+                    : project.Evaluated?.IsClassic == true && MethodIs(raw, ClickOnceMethod) ? PublishKind.ClickOnce : PublishKind.Folder;
                 configuration ??= raw.ContainsKey(MSBuildNames.Configuration) ? read.Values.GetValueOrDefault(MSBuildNames.Configuration)
                     : raw.GetValueOrDefault(MSBuildNames.LastUsedBuildConfiguration) is { Length: > 0 } last ? last : null;
             }
@@ -353,6 +373,7 @@ public static partial class PublishProfiles
                 Older = project.Evaluated?.IsClassic == true,
                 Clears = project.Evaluated?.IsClassic == true && Clears(read.Values),
                 Kind = kind,
+                Signing = kind == PublishKind.ClickOnce ? ClickOnceSigning.Of(project.Path, read.Values) : null,
                 BuiltInProfile = builtIn,
                 Image = kind == PublishKind.Container ? ImageOf(read.Values, request.Name) : null,
                 Registry = kind == PublishKind.Container && read.Values.GetValueOrDefault(MSBuildNames.ContainerRegistry) is { Length: > 0 } registry ? registry.Trim() : null,

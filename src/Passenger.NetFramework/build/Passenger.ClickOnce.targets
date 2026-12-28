@@ -1,0 +1,44 @@
+<Project>
+  <!-- ClickOnce for an older project, as MSBuild's own Publish makes it: .NET's MSBuild writes both manifests, and what it leaves to
+       .NET Framework's (the deployment manifest's word of the published application, and both signatures) Passenger's program does by
+       .NET Framework's own types. No setup.exe, which is made of Visual Studio's files. -->
+  <PropertyGroup>
+    <!-- MSBuild leaves the program itself beside the deployment manifest, over any of that name there: put with what a build makes. -->
+    <ClickOncePublishDir>$([MSBuild]::EnsureTrailingSlash('$(IntermediateOutputPath)'))clickonce\</ClickOncePublishDir>
+    <!-- Where an installed app looks for its updates: a place on this machine is never said, so it looks where it was installed from. -->
+    <_DeploymentUrl Condition="'$(UpdateUrl)' == '' And '$(InstallUrl)' == '' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(PublishUrl)', '^(https?:|\\\\)', System.Text.RegularExpressions.RegexOptions.IgnoreCase))"></_DeploymentUrl>
+  </PropertyGroup>
+
+  <Target Name="PassengerClickOnceChecked" BeforeTargets="SetGenerateManifests">
+    <Error Code="PNF0013" File="$(MSBuildProjectFullPath)" Condition="!$([MSBuild]::IsOSPlatform('Windows'))"
+           Text="ClickOnce is made on Windows: publish $(MSBuildProjectName) there, or to a folder" />
+    <Error Code="PNF0013" File="$(MSBuildProjectFullPath)" Condition="'$(SignManifests)' != 'true' Or ('$(ManifestKeyFile)' == '' And '$(ManifestCertificateThumbprint)' == '')"
+           Text="$(MSBuildProjectName) has no certificate to sign its ClickOnce manifests with: set SignManifests to true, and ManifestKeyFile to a certificate's .pfx file or ManifestCertificateThumbprint to the thumbprint of one of yours in Windows" />
+    <!-- MSBuild keeps those it made while no file of the project's changed since, so another profile's version would never be in them. -->
+    <Delete Files="@(ApplicationManifest);@(DeployManifest)" />
+  </Target>
+
+  <Target Name="PassengerClickOnceTo" BeforeTargets="_CopyFilesToPublishFolder">
+    <PropertyGroup>
+      <ClickOncePublishDir>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))</ClickOncePublishDir>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_DeploymentGenerateBootstrapper" />
+
+  <Target Name="_DeploymentSignClickOnceDeployment">
+    <PropertyGroup>
+      <_PassengerDeployed>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(ClickOncePublishDir)'))</_PassengerDeployed>
+      <_PassengerDeployment>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(OutDir)$(TargetDeployManifestFileName)'))</_PassengerDeployment>
+      <_PassengerManifestKey Condition="'$(ManifestKeyFile)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(ManifestKeyFile)'))</_PassengerManifestKey>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)passenger.clickonce.txt" Overwrite="true" Encoding="UTF-8"
+                      Lines="clickonce|$(_PassengerDeployment)|$(_PassengerDeployed)|$(_DeploymentApplicationFolderName)\$(_DeploymentTargetApplicationManifestFileName)|$(_DeploymentManifestTargetFrameworkVersion)|$(MSBuildProjectFullPath);signed|$(_PassengerManifestKey)|$(ManifestCertificateThumbprint)|$(ManifestTimestampUrl)" />
+    <Exec Command="&quot;$(MSBuildThisFileDirectory)Passenger.NetFramework.exe&quot; &quot;$(IntermediateOutputPath)passenger.clickonce.txt&quot;" WorkingDirectory="$(MSBuildProjectDirectory)"
+          StandardOutputImportance="low" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)passenger.clickonce.txt" />
+    </ItemGroup>
+    <Message Importance="high" Text="$(MSBuildProjectName) -&gt; $(_PassengerDeployed)$(TargetDeployManifestFileName)" />
+  </Target>
+</Project>

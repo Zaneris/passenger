@@ -3272,4 +3272,96 @@
     <value>What an earlier publish left could not be looked through: {why}</value>
     <comment>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</comment>
   </data>
+  <data name="ClickOnceTarget" xml:space="preserve">
+    <value>ClickOnce</value>
+    <comment>The publish dialog's target for an older .NET Framework project: an app people install by ClickOnce, Windows' own installer of .NET Framework apps. A name, not translated.</comment>
+  </data>
+  <data name="ClickOnceOnWindows" xml:space="preserve">
+    <value>ClickOnce is made on Windows: publish it there</value>
+    <comment>Why ClickOnce is greyed or refused off Windows.</comment>
+  </data>
+  <data name="ClickOnceVersionLabel" xml:space="preserve">
+    <value>Version</value>
+    <comment>The publish dialog's label of the version ClickOnce installs an app as.</comment>
+  </data>
+  <data name="ClickOnceVersionRefused" xml:space="preserve">
+    <value>ClickOnce's version is four numbers up to 65535, as in 1.0.0.1</value>
+    <comment>Why the publish dialog can't publish: the version typed is none ClickOnce takes.</comment>
+  </data>
+  <data name="CertificateLabel" xml:space="preserve">
+    <value>Certificate</value>
+    <comment>The publish dialog's label of the certificate file that signs what ClickOnce installs.</comment>
+  </data>
+  <data name="CertificatePlaceholder" xml:space="preserve">
+    <value>A .pfx file</value>
+    <comment>In the publish dialog's empty Certificate field.</comment>
+  </data>
+  <data name="CertificateFileSaid" xml:space="preserve">
+    <value>This certificate signs what is installed. If it has a password, Publish asks for it.</value>
+    <comment>Under the publish dialog's Certificate field, a file named in it. Publish is the button's name.</comment>
+  </data>
+  <data name="CertificateInWindows" xml:space="preserve">
+    <value>The project is signed by your certificate in Windows with the thumbprint {thumbprint}</value>
+    <comment>Under the publish dialog's empty Certificate field, where the project names a certificate in the person's Windows store by its thumbprint.</comment>
+  </data>
+  <data name="CertificateWanted" xml:space="preserve">
+    <value>ClickOnce installs what a certificate signs, and the project names none</value>
+    <comment>Under the publish dialog's empty Certificate field.</comment>
+  </data>
+  <data name="ClickOnceNeedsCertificate" xml:space="preserve">
+    <value>Choose the certificate (.pfx) that signs it</value>
+    <comment>Why the publish dialog can't publish by ClickOnce yet.</comment>
+  </data>
+  <data name="CertificateToSignWith" xml:space="preserve">
+    <value>Certificate to sign with</value>
+    <comment>The title of the panel that picks a certificate file for ClickOnce.</comment>
+  </data>
+  <data name="CertificateFiles" xml:space="preserve">
+    <value>Certificates</value>
+    <comment>The kind of file (.pfx, .p12) the panel that picks a certificate shows.</comment>
+  </data>
+  <data name="ClickOnceInstalls" xml:space="preserve">
+    <value>People install it, and later a higher version of it, by opening its .application file there. No setup.exe is made.</value>
+    <comment>Under the publish dialog's folder for ClickOnce. .application and setup.exe are file names.</comment>
+  </data>
+  <data name="ClickOnceUnsigned" xml:space="preserve">
+    <value>{name} has no certificate to sign it for ClickOnce: choose one in {publish}</value>
+    <comment>A ClickOnce publish refused: neither the project nor its profile names a certificate. {publish} is the action's title.</comment>
+  </data>
+  <data name="ClickOnceKeyGone" xml:space="preserve">
+    <value>{name} can't be signed for ClickOnce: {file} isn't there. Choose its certificate in {publish}</value>
+    <comment>A ClickOnce publish refused: the certificate file ({file}, a path) is missing. {publish} is the action's title.</comment>
+  </data>
+  <data name="AskingSigningPassword" xml:space="preserve">
+    <value>Waiting for the password of {file}</value>
+    <comment>The status bar while the password of a certificate file is asked for.</comment>
+  </data>
+  <data name="SigningPasswordNotGiven" xml:space="preserve">
+    <value>Not published: the password of {file} wasn't given</value>
+    <comment>A ClickOnce publish the person canceled at the question for its certificate's password.</comment>
+  </data>
+  <data name="SigningPasswordTitle" xml:space="preserve">
+    <value>Password of {file}</value>
+    <comment>The title of the question for a certificate file's password.</comment>
+  </data>
+  <data name="SigningPasswordAsked" xml:space="preserve">
+    <value>Publishing {name} signs it with {file}, which opens with its password.</value>
+    <comment>The question for a certificate file's password.</comment>
+  </data>
+  <data name="SigningPasswordLabel" xml:space="preserve">
+    <value>Password</value>
+    <comment>The label of a certificate file's password.</comment>
+  </data>
+  <data name="SigningPasswordWrong" xml:space="preserve">
+    <value>{file} doesn't open with this password</value>
+    <comment>Under the question for a certificate file's password.</comment>
+  </data>
+  <data name="KeepSigningPassword" xml:space="preserve">
+    <value>Keep it in the system's credential store</value>
+    <comment>A checkbox in the question for a certificate file's password: the store is Windows' Credential Manager.</comment>
+  </data>
+  <data name="SigningPasswordForNow" xml:space="preserve">
+    <value>It is used for this publish alone: this system has no credential store Passenger reaches.</value>
+    <comment>Under the password in that question, where it can't be kept.</comment>
+  </data>
 </root>

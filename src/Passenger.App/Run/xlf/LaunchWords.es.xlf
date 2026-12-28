@@ -4077,6 +4077,121 @@
         <target state="translated" state-qualifier="leveraged-mt">No se pudo revisar lo que dejó una publicación anterior: {why}</target>
         <note>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</note>
       </trans-unit>
+      <trans-unit id="ClickOnceTarget">
+        <source>ClickOnce</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce</target>
+        <note>The publish dialog's target for an older .NET Framework project: an app people install by ClickOnce, Windows' own installer of .NET Framework apps. A name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceOnWindows">
+        <source>ClickOnce is made on Windows: publish it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce se crea en Windows: publíquelo allí</target>
+        <note>Why ClickOnce is greyed or refused off Windows.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionLabel">
+        <source>Version</source>
+        <target state="translated" state-qualifier="leveraged-mt">Versión</target>
+        <note>The publish dialog's label of the version ClickOnce installs an app as.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionRefused">
+        <source>ClickOnce's version is four numbers up to 65535, as in 1.0.0.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">La versión de ClickOnce son cuatro números de hasta 65535, como 1.0.0.1</target>
+        <note>Why the publish dialog can't publish: the version typed is none ClickOnce takes.</note>
+      </trans-unit>
+      <trans-unit id="CertificateLabel">
+        <source>Certificate</source>
+        <target state="translated" state-qualifier="leveraged-mt">Certificado</target>
+        <note>The publish dialog's label of the certificate file that signs what ClickOnce installs.</note>
+      </trans-unit>
+      <trans-unit id="CertificatePlaceholder">
+        <source>A .pfx file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un archivo .pfx</target>
+        <note>In the publish dialog's empty Certificate field.</note>
+      </trans-unit>
+      <trans-unit id="CertificateFileSaid">
+        <source>This certificate signs what is installed. If it has a password, Publish asks for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este certificado firma lo que se instala. Si tiene contraseña, se le pedirá al publicar.</target>
+        <note>Under the publish dialog's Certificate field, a file named in it. Publish is the button's name.</note>
+      </trans-unit>
+      <trans-unit id="CertificateInWindows">
+        <source>The project is signed by your certificate in Windows with the thumbprint {thumbprint}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El proyecto se firma con su certificado de Windows con la huella digital {thumbprint}</target>
+        <note>Under the publish dialog's empty Certificate field, where the project names a certificate in the person's Windows store by its thumbprint.</note>
+      </trans-unit>
+      <trans-unit id="CertificateWanted">
+        <source>ClickOnce installs what a certificate signs, and the project names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce instala lo que firma un certificado, y el proyecto no indica ninguno</target>
+        <note>Under the publish dialog's empty Certificate field.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceNeedsCertificate">
+        <source>Choose the certificate (.pfx) that signs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elija el certificado (.pfx) que lo firma</target>
+        <note>Why the publish dialog can't publish by ClickOnce yet.</note>
+      </trans-unit>
+      <trans-unit id="CertificateToSignWith">
+        <source>Certificate to sign with</source>
+        <target state="translated" state-qualifier="leveraged-mt">Certificado para firmar</target>
+        <note>The title of the panel that picks a certificate file for ClickOnce.</note>
+      </trans-unit>
+      <trans-unit id="CertificateFiles">
+        <source>Certificates</source>
+        <target state="translated" state-qualifier="leveraged-mt">Certificados</target>
+        <note>The kind of file (.pfx, .p12) the panel that picks a certificate shows.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceInstalls">
+        <source>People install it, and later a higher version of it, by opening its .application file there. No setup.exe is made.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se instala, y más tarde una versión superior, abriendo allí su archivo .application. No se crea ningún setup.exe.</target>
+        <note>Under the publish dialog's folder for ClickOnce. .application and setup.exe are file names.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceUnsigned">
+        <source>{name} has no certificate to sign it for ClickOnce: choose one in {publish}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no tiene certificado que lo firme para ClickOnce: elija uno en {publish}</target>
+        <note>A ClickOnce publish refused: neither the project nor its profile names a certificate. {publish} is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceKeyGone">
+        <source>{name} can't be signed for ClickOnce: {file} isn't there. Choose its certificate in {publish}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no se puede firmar para ClickOnce: {file} no está ahí. Elija su certificado en {publish}</target>
+        <note>A ClickOnce publish refused: the certificate file ({file}, a path) is missing. {publish} is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="AskingSigningPassword">
+        <source>Waiting for the password of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esperando la contraseña de {file}</target>
+        <note>The status bar while the password of a certificate file is asked for.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordNotGiven">
+        <source>Not published: the password of {file} wasn't given</source>
+        <target state="translated" state-qualifier="leveraged-mt">No publicado: no se dio la contraseña de {file}</target>
+        <note>A ClickOnce publish the person canceled at the question for its certificate's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordTitle">
+        <source>Password of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Contraseña de {file}</target>
+        <note>The title of the question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordAsked">
+        <source>Publishing {name} signs it with {file}, which opens with its password.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Al publicar {name} se firma con {file}, que se abre con su contraseña.</target>
+        <note>The question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordLabel">
+        <source>Password</source>
+        <target state="translated" state-qualifier="leveraged-mt">Contraseña</target>
+        <note>The label of a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordWrong">
+        <source>{file} doesn't open with this password</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no se abre con esta contraseña</target>
+        <note>Under the question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="KeepSigningPassword">
+        <source>Keep it in the system's credential store</source>
+        <target state="translated" state-qualifier="leveraged-mt">Guardarla en el almacén de credenciales del sistema</target>
+        <note>A checkbox in the question for a certificate file's password: the store is Windows' Credential Manager.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordForNow">
+        <source>It is used for this publish alone: this system has no credential store Passenger reaches.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se usa solo para esta publicación: este sistema no tiene un almacén de credenciales al que Passenger acceda.</target>
+        <note>Under the password in that question, where it can't be kept.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

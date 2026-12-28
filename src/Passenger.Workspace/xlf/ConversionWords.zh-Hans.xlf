@@ -253,8 +253,8 @@
         <note>Something to look at in a project being converted, at its line.</note>
       </trans-unit>
       <trans-unit id="ClickOnceKept">
-        <source>ClickOnce publishing works only in Visual Studio: its settings stay, unused here</source>
-        <target state="translated" state-qualifier="leveraged-mt">ClickOnce 发布只能在 Visual Studio 中使用：其设置会保留，但在此不起作用</target>
+        <source>Once converted, Passenger can't publish it by ClickOnce, as it can now: its settings stay, unused here</source>
+        <target state="translated" state-qualifier="leveraged-mt">转换后，Passenger 不能再像现在这样用 ClickOnce 发布它：其设置会保留，但在此不起作用</target>
         <note>Something to look at in a project being converted, at its line.</note>
       </trans-unit>
       <trans-unit id="EventForWindows">

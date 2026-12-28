@@ -10,8 +10,9 @@ namespace Passenger.NetFramework;
 /// (<see cref="WebHost"/>), or writes the .resx files a build names as the .resources .NET Framework reads, by its own types:
 /// the pictures, fonts and other objects in them, and the project's libraries', as its designer saved them; or takes its
 /// controls' licences (<see cref="Licenses"/>), wraps the COM libraries it refers to (<see cref="ComWrappers"/>) or makes its
-/// workflows' classes (<see cref="Workflows"/>), or finds what its machine has installed (<see cref="InstalledLibraries"/>). For what a build asks it is given a file of lines, each a word for what it
-/// asks and what it is asked of, apart by "|", and says what fails as MSBuild reads an error.</summary>
+/// workflows' classes (<see cref="Workflows"/>), finds what its machine has installed (<see cref="InstalledLibraries"/>), or
+/// completes and signs what ClickOnce installs (<see cref="ClickOnce"/>). For what a build asks it is given a file of lines, each
+/// a word for what it asks and what it is asked of, apart by "|", and says what fails as MSBuild reads an error.</summary>
 internal static class Program
 {
     private const string Reference = "reference";
@@ -23,6 +24,8 @@ internal static class Program
     private const string Workflow = "workflows";
     private const string Installed = "installed";
     private const string Named = "named";
+    private const string Deployed = "clickonce";
+    private const string Signed = "signed";
 
     private static int Main(string[] arguments)
     {
@@ -82,6 +85,11 @@ internal static class Program
         if (lines.FirstOrDefault(l => l.Length == 3 && l[0] == Installed) is { } looked)
         {
             InstalledLibraries.Find(lines.Where(l => l.Length == 2 && l[0] == Named).Select(l => l[1]), new Version(looked[1]), looked[2]);
+        }
+        // clickonce|DEPLOYMENT MANIFEST|FOLDER|APPLICATION MANIFEST IN IT|VERSION OF .NET FRAMEWORK|PROJECT, and signed|KEY FILE|THUMBPRINT|TIMESTAMP'S ADDRESS.
+        if (lines.FirstOrDefault(l => l.Length == 6 && l[0] == Deployed) is { } deployed && lines.FirstOrDefault(l => l.Length == 4 && l[0] == Signed) is { } signed)
+        {
+            failed += ClickOnce.Complete(deployed[1], deployed[2], deployed[3], deployed[4], deployed[5], new Signer(signed[1], signed[2], signed[3])) ? 0 : 1;
         }
         return failed == 0 ? 0 : 1;
     }

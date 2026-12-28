@@ -4077,6 +4077,121 @@
         <target state="translated" state-qualifier="leveraged-mt">无法检查之前的发布留下的内容：{why}</target>
         <note>In the Build window after a publish: files of an earlier one may still be there; {why} the system's reason.</note>
       </trans-unit>
+      <trans-unit id="ClickOnceTarget">
+        <source>ClickOnce</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce</target>
+        <note>The publish dialog's target for an older .NET Framework project: an app people install by ClickOnce, Windows' own installer of .NET Framework apps. A name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceOnWindows">
+        <source>ClickOnce is made on Windows: publish it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce 在 Windows 上制作：请在那里发布</target>
+        <note>Why ClickOnce is greyed or refused off Windows.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionLabel">
+        <source>Version</source>
+        <target state="translated" state-qualifier="leveraged-mt">版本</target>
+        <note>The publish dialog's label of the version ClickOnce installs an app as.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceVersionRefused">
+        <source>ClickOnce's version is four numbers up to 65535, as in 1.0.0.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce 的版本是四个不超过 65535 的数字，例如 1.0.0.1</target>
+        <note>Why the publish dialog can't publish: the version typed is none ClickOnce takes.</note>
+      </trans-unit>
+      <trans-unit id="CertificateLabel">
+        <source>Certificate</source>
+        <target state="translated" state-qualifier="leveraged-mt">证书</target>
+        <note>The publish dialog's label of the certificate file that signs what ClickOnce installs.</note>
+      </trans-unit>
+      <trans-unit id="CertificatePlaceholder">
+        <source>A .pfx file</source>
+        <target state="translated" state-qualifier="leveraged-mt">一个 .pfx 文件</target>
+        <note>In the publish dialog's empty Certificate field.</note>
+      </trans-unit>
+      <trans-unit id="CertificateFileSaid">
+        <source>This certificate signs what is installed. If it has a password, Publish asks for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此证书为安装的内容签名。如果它有密码，发布时会询问。</target>
+        <note>Under the publish dialog's Certificate field, a file named in it. Publish is the button's name.</note>
+      </trans-unit>
+      <trans-unit id="CertificateInWindows">
+        <source>The project is signed by your certificate in Windows with the thumbprint {thumbprint}</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目由你在 Windows 中指纹为 {thumbprint} 的证书签名</target>
+        <note>Under the publish dialog's empty Certificate field, where the project names a certificate in the person's Windows store by its thumbprint.</note>
+      </trans-unit>
+      <trans-unit id="CertificateWanted">
+        <source>ClickOnce installs what a certificate signs, and the project names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce 安装由证书签名的内容，而项目没有指定证书</target>
+        <note>Under the publish dialog's empty Certificate field.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceNeedsCertificate">
+        <source>Choose the certificate (.pfx) that signs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">请选择为它签名的证书 (.pfx)</target>
+        <note>Why the publish dialog can't publish by ClickOnce yet.</note>
+      </trans-unit>
+      <trans-unit id="CertificateToSignWith">
+        <source>Certificate to sign with</source>
+        <target state="translated" state-qualifier="leveraged-mt">用于签名的证书</target>
+        <note>The title of the panel that picks a certificate file for ClickOnce.</note>
+      </trans-unit>
+      <trans-unit id="CertificateFiles">
+        <source>Certificates</source>
+        <target state="translated" state-qualifier="leveraged-mt">证书</target>
+        <note>The kind of file (.pfx, .p12) the panel that picks a certificate shows.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceInstalls">
+        <source>People install it, and later a higher version of it, by opening its .application file there. No setup.exe is made.</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开那里的 .application 文件即可安装，以后也以同样方式安装更高版本。不会生成 setup.exe。</target>
+        <note>Under the publish dialog's folder for ClickOnce. .application and setup.exe are file names.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceUnsigned">
+        <source>{name} has no certificate to sign it for ClickOnce: choose one in {publish}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 没有用于 ClickOnce 签名的证书：请在“{publish}”中选择一个</target>
+        <note>A ClickOnce publish refused: neither the project nor its profile names a certificate. {publish} is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceKeyGone">
+        <source>{name} can't be signed for ClickOnce: {file} isn't there. Choose its certificate in {publish}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法为 {name} 进行 ClickOnce 签名：{file} 不存在。请在“{publish}”中选择它的证书</target>
+        <note>A ClickOnce publish refused: the certificate file ({file}, a path) is missing. {publish} is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="AskingSigningPassword">
+        <source>Waiting for the password of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待 {file} 的密码</target>
+        <note>The status bar while the password of a certificate file is asked for.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordNotGiven">
+        <source>Not published: the password of {file} wasn't given</source>
+        <target state="translated" state-qualifier="leveraged-mt">未发布：没有提供 {file} 的密码</target>
+        <note>A ClickOnce publish the person canceled at the question for its certificate's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordTitle">
+        <source>Password of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 的密码</target>
+        <note>The title of the question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordAsked">
+        <source>Publishing {name} signs it with {file}, which opens with its password.</source>
+        <target state="translated" state-qualifier="leveraged-mt">发布 {name} 时会用 {file} 签名，打开该文件需要密码。</target>
+        <note>The question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordLabel">
+        <source>Password</source>
+        <target state="translated" state-qualifier="leveraged-mt">密码</target>
+        <note>The label of a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordWrong">
+        <source>{file} doesn't open with this password</source>
+        <target state="translated" state-qualifier="leveraged-mt">此密码无法打开 {file}</target>
+        <note>Under the question for a certificate file's password.</note>
+      </trans-unit>
+      <trans-unit id="KeepSigningPassword">
+        <source>Keep it in the system's credential store</source>
+        <target state="translated" state-qualifier="leveraged-mt">保存在系统的凭据存储中</target>
+        <note>A checkbox in the question for a certificate file's password: the store is Windows' Credential Manager.</note>
+      </trans-unit>
+      <trans-unit id="SigningPasswordForNow">
+        <source>It is used for this publish alone: this system has no credential store Passenger reaches.</source>
+        <target state="translated" state-qualifier="leveraged-mt">仅用于此次发布：此系统没有 Passenger 可以访问的凭据存储。</target>
+        <note>Under the password in that question, where it can't be kept.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

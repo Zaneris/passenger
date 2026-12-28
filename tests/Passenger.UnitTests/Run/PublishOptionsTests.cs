@@ -56,6 +56,29 @@ public class PublishOptionsTests
         Assert.Equal("there/", PublishProfiles.Options(raw, raw, null, older: true).Folder);
     }
 
+    /// <summary>An older project's ClickOnce profile names its method, and of its version and certificate what differs from the
+    /// project's; read back it is what was chosen, its folder by PublishDir, whose PublishUrl is where it is installed from.</summary>
+    [Fact]
+    public void An_older_projects_ClickOnce_profile_says_its_version_and_what_signs_it()
+    {
+        Dictionary<string, string> none = [];
+        PublishOptions project = PublishProfiles.Options(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["ApplicationVersion"] = "1.2.0.*", ["ApplicationRevision"] = "7", ["ManifestKeyFile"] = "old.pfx" }, none, null, older: true);
+        Assert.Equal(new ClickOnceApp("1.2.0.7", null), project.ClickOnce);
+        PublishOptions chosen = new("Release", null, null, false, false, false, false, "../out/", ClickOnce: new ClickOnceApp("1.2.0.7", null));
+        Assert.Equal([("LastUsedBuildConfiguration", "Release"), ("PublishDir", "../out/"), ("PublishProtocol", "ClickOnce")],
+            PublishProfiles.Properties(chosen, project, none, multiTargeted: false, fresh: true, older: true));
+        PublishOptions signed = chosen with { ClickOnce = new ClickOnceApp("1.2.1.0", "keys/own.pfx") };
+        Dictionary<string, string> written = new(StringComparer.OrdinalIgnoreCase) { ["PublishUrl"] = "http://example.com/app/" };
+        foreach ((string name, string? value) in PublishProfiles.Properties(signed, project, none, multiTargeted: false, fresh: true, older: true))
+        {
+            written[name] = value!;
+        }
+        Assert.Equal(signed, PublishProfiles.Options(written, written, null, older: true));
+        Assert.Null(PublishProfiles.Options(written, written, null).ClickOnce);
+        Assert.All((string[])["1.0.0", "1.0.0.65536", "1.0.0.a", "1.0.0.-1", "1.0.0.*", ""], version => Assert.False(ClickOnceApp.Takes(version), $"{version} was taken as ClickOnce's version"));
+        Assert.True(ClickOnceApp.Takes("1.0.0.65535"));
+    }
+
     [Fact]
     public void A_profile_says_the_deployment_chosen_for_it() => Cases.All(
         ("a new framework dependent single file profile says SelfContained false", A_new_framework_dependent_single_file_profile_says_SelfContained_false),

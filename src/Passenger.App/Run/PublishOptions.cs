@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Workspace;
@@ -7,7 +8,8 @@ namespace Passenger.App.Run;
 /// <summary>What a publish does, as the Publish dialog shows it and a profile keeps it: the configuration, the target
 /// framework (a multi-targeted project's), the runtime (none for a portable app), framework-dependent or self-contained, the
 /// SDK's single-file, ReadyToRun and trimming, the output folder as the profile names it (null while it is MSBuild's own
-/// default, which the profile then leaves to MSBuild), and a container profile's image (null for a folder's).</summary>
+/// default, which the profile then leaves to MSBuild), and a container profile's image or what ClickOnce installs (each null
+/// for any other's).</summary>
 public sealed record PublishOptions(
     string Configuration,
     string? Framework,
@@ -17,7 +19,16 @@ public sealed record PublishOptions(
     bool ReadyToRun,
     bool Trimmed,
     string? Folder,
-    ContainerImage? Image = null);
+    ContainerImage? Image = null,
+    ClickOnceApp? ClickOnce = null);
+
+/// <summary>What an older project's profile has ClickOnce install: its version, which an installed app is updated to where it is
+/// higher than its own, and the certificate file that signs it as the profile or project names it; null where it names none.</summary>
+public sealed record ClickOnceApp(string Version, string? KeyFile)
+{
+    /// <summary>Whether a version is one ClickOnce takes: four numbers, each up to 65535.</summary>
+    public static bool Takes(string version) => version.Split('.') is { Length: 4 } parts && parts.All(p => ushort.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out _));
+}
 
 /// <summary>A container profile's image as its profile names it: its repository and tag, several tags between semicolons
 /// (empty where it leaves them to the SDK: the assembly's name, latest), the registry it is pushed to (null for the engine
@@ -45,6 +56,18 @@ public static partial class PublishProfiles
     /// <summary>The method a profile that publishes the project's container image names (the SDK's DefaultContainer's).</summary>
     public const string ContainerMethod = "Container";
 
+    /// <summary>The method a profile names that publishes an app for ClickOnce to install, as Visual Studio writes it.</summary>
+    public const string ClickOnceMethod = "ClickOnce";
+
+    /// <summary>Whether a profile's file publishes by a method, its WebPublishMethod asked first.</summary>
+    private static bool MethodIs(IReadOnlyDictionary<string, string> raw, string method) =>
+        string.Equals(raw.GetValueOrDefault(MSBuildNames.WebPublishMethod) ?? raw.GetValueOrDefault(MSBuildNames.PublishProtocol), method, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The version ClickOnce gives what a project publishes: its ApplicationVersion, whose last number is its
+    /// ApplicationRevision where it is written as "*".</summary>
+    private static string VersionOf(IReadOnlyDictionary<string, string> evaluated) =>
+        Given(evaluated.GetValueOrDefault(MSBuildNames.ApplicationVersion))?.Replace("*", Given(evaluated.GetValueOrDefault(MSBuildNames.ApplicationRevision)) ?? "0", StringComparison.Ordinal) ?? "1.0.0.0";
+
     /// <summary>The configurations a project declares, as its build configurations are offered: the SDK's Debug and Release
     /// where its evaluation is not in.</summary>
     public static IReadOnlyList<string> DeclaredConfigurations(ProjectModel project) =>
@@ -65,21 +88,23 @@ public static partial class PublishProfiles
             : evaluated.GetValueOrDefault(MSBuildNames.LastUsedBuildConfiguration) ?? "Release";
         string? runtime = evaluated.GetValueOrDefault(MSBuildNames.RuntimeIdentifier);
         bool selfContained = True(evaluated, MSBuildNames.SelfContained) && runtime is not null;
-        string? folder = raw.GetValueOrDefault(FolderNamedBy(raw, older));
-        ContainerImage? image = string.Equals(raw.GetValueOrDefault(MSBuildNames.WebPublishMethod) ?? raw.GetValueOrDefault(MSBuildNames.PublishProtocol), ContainerMethod,
-            StringComparison.OrdinalIgnoreCase)
+        ClickOnceApp? clickOnce = older && (raw.Count == 0 || MethodIs(raw, ClickOnceMethod))
+            ? new ClickOnceApp(VersionOf(evaluated), True(evaluated, MSBuildNames.SignManifests) ? Given(evaluated.GetValueOrDefault(MSBuildNames.ManifestKeyFile)) : null) : null;
+        string? folder = raw.GetValueOrDefault(FolderNamedBy(raw, older, clickOnce is not null));
+        ContainerImage? image = MethodIs(raw, ContainerMethod)
             ? new ContainerImage(evaluated.GetValueOrDefault(CarriedProperties.ContainerRepository) ?? string.Empty,
                 Given(evaluated.GetValueOrDefault(MSBuildNames.ContainerImageTags)) ?? evaluated.GetValueOrDefault(MSBuildNames.ContainerImageTag) ?? string.Empty,
                 evaluated.GetValueOrDefault(MSBuildNames.ContainerRegistry) is { Length: > 0 } registry ? registry : null,
                 Given(evaluated.GetValueOrDefault(MSBuildNames.ContainerRuntimeIdentifiers)) ?? evaluated.GetValueOrDefault(MSBuildNames.ContainerRuntimeIdentifier) ?? string.Empty)
             : null;
         return new PublishOptions(configuration, framework, runtime, selfContained, True(evaluated, MSBuildNames.PublishSingleFile) && runtime is not null,
-            True(evaluated, MSBuildNames.PublishReadyToRun) && runtime is not null, True(evaluated, MSBuildNames.PublishTrimmed) && selfContained, image is null ? folder : null, image);
+            True(evaluated, MSBuildNames.PublishReadyToRun) && runtime is not null, True(evaluated, MSBuildNames.PublishTrimmed) && selfContained, image is null ? folder : null, image, clickOnce);
     }
 
     /// <summary>The property a profile names its folder by: PublishDir, but PublishUrl in one of a project from before the SDK, as
-    /// Visual Studio writes and publishes by it there, where the file has no PublishDir of its own.</summary>
-    private static string FolderNamedBy(IReadOnlyDictionary<string, string> raw, bool older) => older && !raw.ContainsKey(MSBuildNames.PublishDir) ? MSBuildNames.PublishUrl : MSBuildNames.PublishDir;
+    /// Visual Studio writes and publishes by it there, where the file has no PublishDir of its own and isn't ClickOnce's, whose
+    /// PublishUrl is where its app is installed from.</summary>
+    private static string FolderNamedBy(IReadOnlyDictionary<string, string> raw, bool older, bool clickOnce) => older && !clickOnce && !raw.ContainsKey(MSBuildNames.PublishDir) ? MSBuildNames.PublishUrl : MSBuildNames.PublishDir;
 
     private static string? Given(string? value) => value?.Trim() is { Length: > 0 } given ? given : null;
 
@@ -103,7 +128,19 @@ public static partial class PublishProfiles
             }
             if (options.Folder is { Length: > 0 } named)
             {
-                own.Add((FolderNamedBy(raw, older), named));
+                own.Add((FolderNamedBy(raw, older, options.ClickOnce is not null), named));
+            }
+            if (options.ClickOnce is { } app)
+            {
+                if (raw.ContainsKey(MSBuildNames.ApplicationVersion) || app.Version != before?.ClickOnce?.Version)
+                {
+                    own.Add((MSBuildNames.ApplicationVersion, app.Version));
+                }
+                if (app.KeyFile is { } key && (raw.ContainsKey(MSBuildNames.ManifestKeyFile) || key != before?.ClickOnce?.KeyFile))
+                {
+                    own.AddRange([(MSBuildNames.SignManifests, "true"), (MSBuildNames.ManifestKeyFile, key)]);
+                }
+                return fresh ? [.. own, (MSBuildNames.PublishProtocol, ClickOnceMethod)] : own;
             }
             return fresh ? [.. own, (MSBuildNames.WebPublishMethod, "FileSystem")] : own;
         }

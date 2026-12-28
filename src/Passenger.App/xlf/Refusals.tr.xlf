@@ -3667,6 +3667,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">{name}, değişiklikleri yalnızca hata ayıklanırken alan .NET Framework ({framework}) üzerinde çalışıyor: Hata Ayıkla ile başlatın</target>
         <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
       </trans-unit>
+      <trans-unit id="SigningPasswordByThePerson">
+        <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
+        <target state="translated" state-qualifier="leveraged-mt">Onu imzalayan sertifikanın parolasını yalnızca kişi verir: parolayı saklayarak pencerede bir kez yayımlayın</target>
+        <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -19,15 +19,16 @@ public sealed record PublishChoice(string Project, string Profile, string File, 
 
 /// <summary>Publish for one project, to a folder or as its container image: a publish profile of the project's (its .pubxml
 /// files, each read by MSBuild) or a new one, and what it publishes (configuration, framework, deployment, runtime, folder,
-/// single-file, ReadyToRun, trimming; an image's name, tag and registry, the SDK's Container method), with the dotnet
+/// single-file, ReadyToRun, trimming; an image's name, tag and registry, the SDK's Container method; an older project's
+/// version and certificate for ClickOnce), with the dotnet
 /// publish command that does the same. Save writes the profile (asking before it changes a file there); Publish saves it
 /// and closes with the publish to run. A profile that publishes elsewhere (Web Deploy, FTP, Azure) is listed and cannot be
 /// chosen yet.</summary>
 public sealed class PublishDialog : IdeWindow
 {
-    // Choices told apart by their places in their lists: the folder and the image, framework-dependent and self-contained,
-    // and a portable app's runtime first.
-    private const int ImageTarget = 1;
+    // Choices told apart by their places in their lists: the folder and what else the project publishes to (its image, or ClickOnce for an
+    // older project), framework-dependent and self-contained, and a portable app's runtime first.
+    private const int OtherTarget = 1;
     private const int SelfContainedMode = 1;
     private const int Portable = 0;
     private readonly ProjectModel project;
@@ -44,14 +45,19 @@ public sealed class PublishDialog : IdeWindow
     private readonly Func<PublishChoice, Task<Words?>> save;
 
     private readonly ComboBox profileBox = new FormDropDown();
-    private readonly ComboBox targetBox = new FormDropDown { ItemsSource = DropDown.Choices([LaunchWords.FolderTarget, LaunchWords.ImageTarget]), SelectedIndex = 0 };
+    private readonly ComboBox targetBox = new FormDropDown();
     private readonly TextBox repositoryBox = new();
     private readonly TextBox tagBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.TagsPlaceholder };
     private readonly TextBox runtimesBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.PlatformsPlaceholder };
     private readonly TextBox registryBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.RegistryPlaceholder };
     private readonly TextBlock imageSaid = FormRows.Note();
+    private readonly TextBox versionBox = new();
+    private readonly TextBox certificateBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.CertificatePlaceholder };
+    private readonly BrowseRow certificateRow;
+    private readonly TextBlock certificateSaid = FormRows.Note();
     private readonly Control folderRows;
     private readonly Control imageRows;
+    private readonly Control clickOnceRows;
     private readonly TextBox nameBox = new();
     private readonly Control nameRow;
     private readonly ComboBox configurationBox = new FormDropDown();
@@ -88,6 +94,10 @@ public sealed class PublishDialog : IdeWindow
 
     /// <summary>The folder's text as the dialog last showed it itself.</summary>
     private string? shownFolder;
+
+    /// <summary>What signs the profile's or the project's ClickOnce publish as it was read, a certificate in Windows by its thumbprint
+    /// among them.</summary>
+    private ClickOnceSigning? signing;
     private bool filling;
     private bool reading;
     private bool saving;
@@ -131,6 +141,16 @@ public sealed class PublishDialog : IdeWindow
                 FormRows.Of(LaunchWords.RegistryLabel, registryBox, [imageSaid]),
             },
         };
+        certificateRow = BrowseRow.Of(certificateBox, BrowseCertificateAsync);
+        clickOnceRows = new StackPanel
+        {
+            Spacing = FormRows.Between,
+            Children = { Row(LaunchWords.ClickOnceVersionLabel, versionBox), FormRows.Of(LaunchWords.CertificateLabel, certificateRow, [certificateSaid]) },
+        };
+        ComboBoxItem other = new() { [ShownWords.ContentProperty] = older ? LaunchWords.ClickOnceTarget : LaunchWords.ImageTarget };
+        ToolButtons.Grey(other, older && !OperatingSystem.IsWindows() ? LaunchWords.ClickOnceOnWindows : null);
+        targetBox.ItemsSource = (ComboBoxItem[])[new() { [ShownWords.ContentProperty] = LaunchWords.FolderTarget }, other];
+        targetBox.SelectedIndex = 0;
         Closing += (_, _) => reads?.Cancel();
 
         frameworkBox.ItemsSource = project.TargetFrameworks;
@@ -146,7 +166,7 @@ public sealed class PublishDialog : IdeWindow
                 Row(LaunchWords.ConfigurationLabel, configurationBox),
             },
         };
-        if (!older)
+        if (!older || !project.IsWebApplication)
         {
             fields.Children.Insert(fields.Children.Count - 1, Row(LaunchWords.TargetLabel, targetBox));
         }
@@ -174,6 +194,7 @@ public sealed class PublishDialog : IdeWindow
         fields.Children.Add(beforehandRow);
         fields.Children.Add(folderRows);
         fields.Children.Add(imageRows);
+        fields.Children.Add(clickOnceRows);
         if (!older)
         {
             fields.Children.Add(Row(LaunchWords.OptionsLabel, options, top: true));
@@ -197,15 +218,15 @@ public sealed class PublishDialog : IdeWindow
             if (!filling)
             {
                 // A new profile's offered name follows what it publishes, a name typed kept.
-                if (Chosen is null && ProfileName == PublishProfiles.NewName(profiles, !Container))
+                if (Chosen is null && ((PublishKind[])[PublishKind.Folder, PublishKind.Container, PublishKind.ClickOnce]).Any(kind => ProfileName == PublishProfiles.NewName(profiles, kind)))
                 {
-                    TypedText.Set(nameBox, PublishProfiles.NewName(profiles, Container));
+                    TypedText.Set(nameBox, PublishProfiles.NewName(profiles, Kind));
                 }
                 ShowTarget();
                 Changed();
             }
         };
-        foreach (TextBox box in (TextBox[])[repositoryBox, tagBox, runtimesBox, registryBox])
+        foreach (TextBox box in (TextBox[])[repositoryBox, tagBox, runtimesBox, registryBox, versionBox, certificateBox])
         {
             TypedText.Hear(box, () => Changed());
         }
@@ -274,8 +295,30 @@ public sealed class PublishDialog : IdeWindow
     /// <summary>Whether it publishes the project's container image (the SDK's Container method) rather than to a folder.</summary>
     public bool Container
     {
-        get => targetBox.SelectedIndex == ImageTarget;
-        set => targetBox.SelectedIndex = value ? ImageTarget : 0;
+        get => !older && targetBox.SelectedIndex == OtherTarget;
+        set => targetBox.SelectedIndex = value ? OtherTarget : 0;
+    }
+
+    /// <summary>Whether it publishes an older project's app for ClickOnce to install.</summary>
+    public bool ClickOnce
+    {
+        get => older && targetBox.SelectedIndex == OtherTarget;
+        set => targetBox.SelectedIndex = value ? OtherTarget : 0;
+    }
+
+    private PublishKind Kind => Container ? PublishKind.Container : ClickOnce ? PublishKind.ClickOnce : PublishKind.Folder;
+
+    /// <summary>The version ClickOnce installs it as, and the certificate file that signs it, each as typed.</summary>
+    public string AppVersion
+    {
+        get => versionBox.Text ?? string.Empty;
+        set => versionBox.Text = value;
+    }
+
+    public string Certificate
+    {
+        get => certificateBox.Text ?? string.Empty;
+        set => certificateBox.Text = value;
     }
 
     /// <summary>A container profile's image name, tag and registry as typed, empty where it leaves them to the SDK.</summary>
@@ -451,7 +494,8 @@ public sealed class PublishDialog : IdeWindow
     /// <summary>The options as the dialog shows them, the folder null while it is MSBuild's default or an image's.</summary>
     private PublishOptions Options() => new(Configuration, Framework, Runtime, SelfContained && Runtime is not null, !Container && SingleFile, ReadyToRun, Trimmed,
         !Container && folderNamed && OutputFolder.Trim() is { Length: > 0 } folder ? folder : null,
-        Container ? new ContainerImage(ImageName.Trim(), Several(ImageTag), Registry.Trim() is { Length: > 0 } registry ? registry : null, Several(Runtimes)) : null);
+        Container ? new ContainerImage(ImageName.Trim(), Several(ImageTag), Registry.Trim() is { Length: > 0 } registry ? registry : null, Several(Runtimes)) : null,
+        ClickOnce ? new ClickOnceApp(AppVersion.Trim(), Certificate.Trim() is { Length: > 0 } key ? key : null) : null);
 
     /// <summary>A field's values between semicolons as the SDK reads them: trimmed, none empty.</summary>
     private static string Several(string typed) => string.Join(';', typed.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
@@ -482,6 +526,11 @@ public sealed class PublishDialog : IdeWindow
         {
             return Refusals.NoOutputFolder;
         }
+        if (ClickOnce)
+        {
+            return !ClickOnceApp.Takes(AppVersion.Trim()) ? LaunchWords.ClickOnceVersionRefused
+                : Certificate.Trim().Length == 0 && signing?.Thumbprint is null ? LaunchWords.ClickOnceNeedsCertificate : null;
+        }
         if (Container && (ImageName.Trim().Contains(' ', StringComparison.Ordinal) || Several(ImageTag).Contains(' ', StringComparison.Ordinal)
             || Several(Runtimes).Contains(' ', StringComparison.Ordinal) || Registry.Trim().Contains(' ', StringComparison.Ordinal)))
         {
@@ -491,7 +540,7 @@ public sealed class PublishDialog : IdeWindow
     }
 
     /// <summary>The profiles in the project's folder for them, then New profile; the one named chosen, else the first that
-    /// publishes to a folder, else New profile.</summary>
+    /// publishes here, else New profile.</summary>
     private void ListProfiles(string? chosen)
     {
         filling = true;
@@ -502,15 +551,15 @@ public sealed class PublishDialog : IdeWindow
             foreach (PublishProfileFile each in profiles)
             {
                 ComboBoxItem item = new() { [ShownWords.ContentProperty] = each.Remote is null ? Words.Verbatim(each.Name) : LaunchWords.ProfileBy(each.Name, each.Remote), Tag = each };
-                ToolButtons.Grey(item, each.Remote is { } method ? LaunchWords.ProfilePublishesBy(each.Name, method) : null);
+                ToolButtons.Grey(item, each.WhyNot(older));
                 items.Add(item);
             }
             items.Add(new ComboBoxItem { [ShownWords.ContentProperty] = LaunchWords.NewProfile });
             profileBox.ItemsSource = items;
-            profileBox.SelectedItem = items.FirstOrDefault(i => i.Tag is PublishProfileFile p && string.Equals(p.Name, chosen, StringComparison.OrdinalIgnoreCase) && p.Remote is null)
-                ?? items.FirstOrDefault(i => i.Tag is PublishProfileFile { Remote: null })
+            profileBox.SelectedItem = items.FirstOrDefault(i => i.Tag is PublishProfileFile p && string.Equals(p.Name, chosen, StringComparison.OrdinalIgnoreCase) && p.WhyNot(older) is null)
+                ?? items.FirstOrDefault(i => i.Tag is PublishProfileFile p && p.WhyNot(older) is null)
                 ?? items[^1];
-            TypedText.Set(nameBox, PublishProfiles.NewName(profiles, Container));
+            TypedText.Set(nameBox, PublishProfiles.NewName(profiles, Kind));
         }
         finally
         {
@@ -577,6 +626,7 @@ public sealed class PublishDialog : IdeWindow
         loadedDestination = PublishProfiles.FolderOf(project.Path, answer.Values);
         visualStudioCopy = PublishProfiles.VisualStudioCopy(project.Path, answer.Values);
         clears = older && PublishProfiles.Clears(answer.Values);
+        signing = ClickOnceSigning.Of(project.Path, answer.Values);
         filling = true;
         try
         {
@@ -609,8 +659,10 @@ public sealed class PublishDialog : IdeWindow
             // A profile's target is its own; a new one's is the one chosen.
             if (profile is not null)
             {
-                Container = options.Image is not null;
+                targetBox.SelectedIndex = options.Image is not null || options.ClickOnce is not null ? OtherTarget : 0;
             }
+            TypedText.Set(versionBox, options.ClickOnce?.Version ?? string.Empty);
+            TypedText.Set(certificateBox, options.ClickOnce?.KeyFile ?? string.Empty);
             TypedText.Set(repositoryBox, options.Image?.Repository ?? string.Empty);
             TypedText.Set(tagBox, options.Image?.Tag ?? string.Empty);
             TypedText.Set(runtimesBox, options.Image?.Runtimes ?? string.Empty);
@@ -654,7 +706,7 @@ public sealed class PublishDialog : IdeWindow
         PublishOptions options = Options();
         PublishRequest request = new(project.Path, ProfileName.Length > 0 ? ProfileName : null, options.Configuration, options.Framework)
         {
-            Kind = Container ? PublishKind.Container : PublishKind.Folder,
+            Kind = Kind,
         };
         string repository = ImageName.Trim() is { Length: > 0 } named ? named : repositoryBox.PlaceholderText ?? string.Empty;
         string[] tags = Several(ImageTag) is { Length: > 0 } given ? given.Split(';') : ["latest"];
@@ -668,6 +720,8 @@ public sealed class PublishDialog : IdeWindow
             : BuildWords.MakesInEngine(made));
         ShownWords.Set(command, TextBlock.TextProperty,
             Words.Verbatim($"dotnet publish {ChildProcesses.Quote(System.IO.Path.GetRelativePath(open, project.Path))} {string.Join(' ', request.Command().Select(ChildProcesses.Quote))}"));
+        ShownWords.Set(certificateSaid, TextBlock.TextProperty, Certificate.Trim().Length > 0 ? LaunchWords.CertificateFileSaid
+            : signing?.Thumbprint is { } thumbprint ? LaunchWords.CertificateInWindows(thumbprint) : LaunchWords.CertificateWanted);
         if (folderNamed)
         {
             Destination = loaded is not null && options.Folder == loaded.Folder ? loadedDestination
@@ -714,8 +768,9 @@ public sealed class PublishDialog : IdeWindow
     private void ShowDestination()
     {
         ShownWords.Set(destination, TextBlock.TextProperty, Destination is { } at ? LaunchWords.PublishesTo(at) : null);
-        ShownWords.Set(copied, TextBlock.TextProperty, clears ? LaunchWords.PublishClears : visualStudioCopy is { } copy ? LaunchWords.VisualStudioCopies(copy) : null);
-        copied.IsVisible = (clears || visualStudioCopy is not null) && Destination is not null;
+        Words? also = ClickOnce ? LaunchWords.ClickOnceInstalls : clears ? LaunchWords.PublishClears : visualStudioCopy is { } copy ? LaunchWords.VisualStudioCopies(copy) : null;
+        ShownWords.Set(copied, TextBlock.TextProperty, also);
+        copied.IsVisible = also is not null && Destination is not null;
     }
 
     /// <summary>What can be chosen now: nothing while reading or saving; single-file and ReadyToRun with a runtime;
@@ -723,7 +778,8 @@ public sealed class PublishDialog : IdeWindow
     private void Enable()
     {
         bool idle = !reading && !saving && !moving && loaded is not null;
-        foreach (Control control in (Control[])[configurationBox, frameworkBox, deploymentBox, runtimeBox, folderBox, folderRow.Browse, nameBox, repositoryBox, tagBox, runtimesBox, registryBox])
+        foreach (Control control in (Control[])[configurationBox, frameworkBox, deploymentBox, runtimeBox, folderBox, folderRow.Browse, nameBox, repositoryBox, tagBox, runtimesBox, registryBox, versionBox, certificateBox,
+            certificateRow.Browse])
         {
             control.IsEnabled = idle;
         }
@@ -744,11 +800,13 @@ public sealed class PublishDialog : IdeWindow
 
     private void Say(Words? said) => ShownWords.Set(problem, TextBlock.TextProperty, said);
 
-    /// <summary>The rows of what it publishes to: a folder's, or an image's (which takes no single file, the SDK's own layout).</summary>
+    /// <summary>The rows of what it publishes to: a folder's, with ClickOnce's where it installs from there, or an image's (which
+    /// takes no single file, the SDK's own layout).</summary>
     private void ShowTarget()
     {
         folderRows.IsVisible = !Container;
         imageRows.IsVisible = Container;
+        clickOnceRows.IsVisible = ClickOnce;
         singleFileBox.IsVisible = !Container;
     }
 
@@ -778,6 +836,16 @@ public sealed class PublishDialog : IdeWindow
         if (await Pickers.FolderAsync(this, LaunchWords.FolderToPublishTo) is { } path)
         {
             OutputFolder = PublishProfiles.Named(project.Path, PathNames.Canonical(path), open);
+        }
+    }
+
+    private async Task BrowseCertificateAsync()
+    {
+        string folder = System.IO.Path.GetDirectoryName(project.Path)!;
+        if (await Pickers.FileAsync(this, LaunchWords.CertificateToSignWith, folder, [Pickers.Type(LaunchWords.CertificateFiles, ["*.pfx", "*.p12"])]) is { } path)
+        {
+            string full = PathNames.Canonical(path);
+            Certificate = PathNames.IsUnder(full, open) ? System.IO.Path.GetRelativePath(folder, full) : full;
         }
     }
 

@@ -2,6 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Xml.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -397,6 +400,82 @@ public sealed class OldFrameworkProjectsTests
                 Directory.EnumerateFiles(landing, "*", SearchOption.AllDirectories).Select(f => PathNames.Relative(f, landing)!).Order(StringComparer.Ordinal));
             string config = File.ReadAllText(Path.Combine(landing, "Web.config"));
             Assert.True(config.Contains("published", StringComparison.Ordinal) && !config.Contains("Secret", StringComparison.Ordinal), $"The transforms were not made:\n{config}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A program Visual Studio published by ClickOnce once builds as any other, on every system. A new profile publishes it for
+    /// ClickOnce on Windows, and says elsewhere that it is made there: signed by the project's own certificate file, whose password
+    /// is asked for, tried and, kept, asked for no more; no line of the build holds it, and one with nothing to sign with is refused.</summary>
+    [AvaloniaFact]
+    public void An_older_program_is_published_for_ClickOnce_to_install()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        const string password = "Grüße 1|2";
+        string folder = PathNames.Canonical(TestFolders.Create("old-once-"));
+        string project = TestFolders.Write(folder, "Tool/Tool.csproj", Project("Tool", "WinExe", ["System"], "<Compile Include=\"Program.cs\" />", "<Content Include=\"words.txt\" />")
+            .Replace("<OutputType>", "<PublishUrl>publish\\</PublishUrl><Install>true</Install><UpdateEnabled>true</UpdateEnabled><MapFileExtensions>true</MapFileExtensions><ApplicationRevision>3</ApplicationRevision>"
+                + "<ApplicationVersion>1.0.0.%2a</ApplicationVersion><BootstrapperEnabled>true</BootstrapperEnabled><GenerateManifests>true</GenerateManifests><OutputPath>bin\\Release\\</OutputPath><OutputType>", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Tool/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n    }\n}\n");
+        TestFolders.Write(folder, "Tool/words.txt", "words\n");
+        using (RSA key = RSA.Create(2048))
+        {
+            CertificateRequest asked = new("CN=Tests", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using X509Certificate2 made = asked.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+            File.WriteAllBytes(Path.Combine(folder, "Tool", "own.pfx"), made.Export(X509ContentType.Pfx, password));
+        }
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Projects is [{ Evaluated.IsClassic: true }], "the project read", Within(2));
+            BuildOutcome built = Ui.Await(window.Builds.BuildAsync(CancellationToken.None), "the build", Within(3));
+            Assert.True(built.Succeeded, $"A program once published by ClickOnce does not build: {string.Join('\n', built.Output)}");
+            PublishDialog dialog = window.ShowPublish(project)!;
+            Ui.WaitFor(() => !dialog.IsReading, "how the project publishes read", Within(1));
+            ComboBoxItem offered = Assert.Single(dialog.GetVisualDescendants().OfType<ComboBox>().SelectMany(c => c.Items.OfType<ComboBoxItem>()), i => Equals(i.Content, LaunchWords.ClickOnceTarget.Shown));
+            Assert.Equal(OperatingSystem.IsWindows(), offered.IsEnabled);
+            dialog.ClickOnce = true;
+            Assert.Equal("1.0.0.3", dialog.AppVersion);
+            Assert.Equal(LaunchWords.ClickOnceNeedsCertificate.Shown, dialog.Problem);
+            dialog.Certificate = "own.pfx";
+            dialog.OutputFolder = "../out/";
+            Ui.WaitFor(() => dialog.Problem.Length == 0, () => $"the dialog to take the certificate, where it says {dialog.Problem}");
+            string profile = dialog.ProfileName;
+            Task<string?> asks = dialog.PublishAsync();
+            Ui.WaitFor(() => window.LastPublish is not null || (asks.IsCompleted && asks.Result is not null), "the publish to begin", Within(1));
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Equal(LaunchWords.ClickOnceOnWindows.English, Ui.Await(window.LastPublish!, "the publish").Message.English);
+                return;
+            }
+            Ui.WaitFor(() => window.SigningQuestion is not null, "the certificate's password to be asked for", Within(1));
+            SigningPasswordDialog question = window.SigningQuestion!;
+            question.Password = "wrong";
+            Ui.Await(question.AcceptAsync(), "the password tried");
+            Assert.True(question.IsVisible && question.Problem.Length > 0, "A wrong password was taken");
+            question.Password = password;
+            question.Keeps = true;
+            Ui.Await(question.AcceptAsync(), "the password tried");
+            BuildOutcome published = Ui.Await(window.LastPublish!, "the publish", Within(3));
+            Assert.True(published.Succeeded, $"The program was not published: {published.Message.English}\n{string.Join('\n', published.Output)}");
+            window.BottomPanel.Build.Flush();
+            string log = window.BottomPanel.Build.Document.Snapshot.ToString();
+            Assert.True(log.Contains("Tool.application", StringComparison.Ordinal) && !log.Contains(password, StringComparison.Ordinal), $"The build says where its app is installed from, and never the password:\n{log}");
+            string landing = Path.Combine(folder, "out");
+            Assert.Equal(["Application Files/Tool_1_0_0_3/Tool.exe.deploy", "Application Files/Tool_1_0_0_3/Tool.exe.manifest", "Application Files/Tool_1_0_0_3/words.txt.deploy", "Tool.application"],
+                Directory.EnumerateFiles(landing, "*", SearchOption.AllDirectories).Select(f => PathNames.Relative(f, landing)!).Order(StringComparer.Ordinal));
+            Assert.All((string[])["Tool.application", "Application Files/Tool_1_0_0_3/Tool.exe.manifest"], file =>
+                Assert.Contains(XDocument.Load(Path.Combine(landing, file)).Descendants(), e => e.Name.LocalName == "X509Certificate"));
+
+            // Kept, it is asked for no more; with nothing named to sign with, nothing is published.
+            published = Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, profile)), "the publish again", Within(3));
+            Assert.True(published.Succeeded && window.SigningQuestion is null, $"With its password kept, the program was not published: {published.Message.English}");
+            string file = Path.Combine(folder, "Tool", "Properties", "PublishProfiles", $"{profile}.pubxml");
+            File.WriteAllText(file, File.ReadAllText(file).Replace("own.pfx", string.Empty, StringComparison.Ordinal));
+            Assert.Equal(LaunchWords.ClickOnceUnsigned(name: "Tool", publish: ActionTitles.Publish).English, Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, profile)), "the publish refused", Within(1)).Message.English);
         }
         finally
         {

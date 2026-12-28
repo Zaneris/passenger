@@ -3667,6 +3667,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} s’exécute sur .NET Framework ({framework}), qui n’accepte des modifications que pendant le débogage : lancez-le avec Déboguer</target>
         <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
       </trans-unit>
+      <trans-unit id="SigningPasswordByThePerson">
+        <source>The password of the certificate that signs it is the person's to give: publish it once in the window, keeping the password</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seule la personne donne le mot de passe du certificat qui le signe : publiez-le une fois dans la fenêtre en conservant le mot de passe</target>
+        <note>Why an agent's ClickOnce publish is refused: its certificate file has a password that isn't kept.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

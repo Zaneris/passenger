@@ -287,6 +287,13 @@ public static class MSBuildNames
     public const string PassengerPublishedList = "PassengerPublishedList";
     public const string PublishAot = "PublishAot";
 
+    // What signs an application ClickOnce installs, and its version.
+    public const string SignManifests = "SignManifests";
+    public const string ManifestKeyFile = "ManifestKeyFile";
+    public const string ManifestCertificateThumbprint = "ManifestCertificateThumbprint";
+    public const string ApplicationVersion = "ApplicationVersion";
+    public const string ApplicationRevision = "ApplicationRevision";
+
     /// <summary>"true" where System.Text.Json may still work out types as it runs, which trimming and native AOT turn off.</summary>
     public const string JsonReflection = "JsonSerializerIsReflectionEnabledByDefault";
 

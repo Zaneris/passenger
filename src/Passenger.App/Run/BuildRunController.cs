@@ -81,6 +81,10 @@ public sealed record BuildRunParts(
     /// once the start is stopped.</summary>
     public Func<string, string, IReadOnlyList<string>, CancellationToken, Task<bool>>? AskReplace { get; init; }
 
+    /// <summary>Asks the person for the password of the certificate file (its path) that signs a project's publish (its name): the
+    /// password, or null with why where nobody is asked; closed unanswered once the publish is stopped.</summary>
+    public Func<string, string, CancellationToken, Task<(SigningPassword? Given, Words? Unasked)>>? AskSigningPassword { get; init; }
+
     /// <summary>Plays a configuration whose game an engine's editor open on the project plays, Godot's or Unity's
     /// (<see cref="RunConfiguration.PlaysInEditor"/>), under the debugger where asked: null once it plays, else why not.</summary>
     public Func<RunConfiguration, bool, CancellationToken, Task<Words?>>? InEditor { get; init; }

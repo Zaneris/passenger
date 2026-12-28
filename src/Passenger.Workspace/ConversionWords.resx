@@ -213,7 +213,7 @@
     <comment>Something to look at in a project being converted, at its line.</comment>
   </data>
   <data name="ClickOnceKept" xml:space="preserve">
-    <value>ClickOnce publishing works only in Visual Studio: its settings stay, unused here</value>
+    <value>Once converted, Passenger can't publish it by ClickOnce, as it can now: its settings stay, unused here</value>
     <comment>Something to look at in a project being converted, at its line.</comment>
   </data>
   <data name="EventForWindows" xml:space="preserve">

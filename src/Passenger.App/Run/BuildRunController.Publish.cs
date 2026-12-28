@@ -89,7 +89,8 @@ public sealed partial class BuildRunController
                 return Said(new BuildOutcome(work.IsStopped ? BuildStatus.Stopped : BuildStatus.Refused, said));
             }
         }
-        return resolved is { Older: true, Folder: { } into } ? await PublishOlderAsync(resolved, into, work, cancel) : await StartPublishAsync(resolved, work, cancel);
+        return resolved is { Kind: PublishKind.ClickOnce, Signing: { } signing } ? await PublishClickOnceAsync(resolved, signing, work, cancel)
+            : resolved is { Older: true, Folder: { } into } ? await PublishOlderAsync(resolved, into, work, cancel) : await StartPublishAsync(resolved, work, cancel);
 
         BuildOutcome Refused(Words why) => Said(new BuildOutcome(BuildStatus.Refused, why));
     }
