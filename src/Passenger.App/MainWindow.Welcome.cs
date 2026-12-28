@@ -92,7 +92,7 @@ public partial class MainWindow
         made.RemoveMissingRequested += (_, _) => ForgetRecent(RecentSolutions.Where(row => row.Missing).Select(row => row.Path));
         made.RevealRequested += (_, row) => ShowInFileManager(row.Path);
         made.Unkept = RecentUnkept;
-        made.WorktreeChosen += (_, row) => TakeWorktree(row, newWindow: false);
+        made.WorktreeChosen += (_, row) => TakeWorktree(row.Worktree, newWindow: false);
         made.Show(RecentSolutions);
         made.Say(welcomeSays);
         made.MovedRequested += (_, _) => IdeErrors.Observe(OpenMovedAsync());

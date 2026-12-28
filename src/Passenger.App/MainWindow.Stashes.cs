@@ -56,20 +56,20 @@ public partial class MainWindow
     }
 
     /// <summary>A stash dropped, kept as one command of global Undo, whose Undo stores its commit back at the top of the list
-    /// and whose Redo drops it again; whether it was dropped.</summary>
-    public async Task<bool> DropStashAsync(StashInfo stash)
+    /// and whose Redo drops it again, the person's and an agent's alike.</summary>
+    public async Task<VcsOutcome> DropStashAsync(StashInfo stash)
     {
         VcsController vcs = session.Vcs;
         VcsOutcome dropped = await vcs.DropStashAsync(stash);
         if (!dropped.Succeeded || vcs != session.Vcs)
         {
-            return dropped.Succeeded;
+            return dropped;
         }
         string name = StashSaid.Of(stash.Message).Message;
         using CommandHistory.Recording made = Editors.Commands.Record(VcsWords.DropStashNamed(name));
         made.Also(new CommandHistory.Part(VcsWords.TheStash(name), _ => null, async redo => redo
             ? (await vcs.StashNowAsync(stash) is { } now ? (await vcs.DropStashAsync(now)).Problem : null)
             : await vcs.StashNowAsync(stash) is null ? await vcs.RestoreStashAsync(stash) : null));
-        return true;
+        return dropped;
     }
 }

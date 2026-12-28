@@ -551,7 +551,7 @@ public partial class MainWindow
             return null;
         }
         UnstashPopup popup = new(await session.Vcs.StashesAsync(), async (stash, pop) => (await session.Vcs.UnstashAsync(stash, pop)).Succeeded,
-            DropStashAsync, (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
+            async stash => (await DropStashAsync(stash)).Succeeded, (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
         popup.Done += (_, _) =>
         {
             // Escape may have closed it while a pop ran, and another popup taken its place since.

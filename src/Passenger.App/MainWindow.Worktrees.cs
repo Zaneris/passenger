@@ -109,7 +109,7 @@ public partial class MainWindow
         {
             if (chosen is { Here: false })
             {
-                TakeWorktree(chosen, popup.InNewWindow);
+                TakeWorktree(chosen.Worktree, popup.InNewWindow);
             }
         });
         return popup;
@@ -131,17 +131,17 @@ public partial class MainWindow
             Elsewhere: ShownElsewhere(w) is not null, Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made) { Removal = session.Vcs.RemovalOf(w) })];
     }
 
-    /// <summary>A worktree chosen of those listed: the window that shows it brought forward, else it opened
-    /// (<see cref="OpenWorktree"/>).</summary>
-    private void TakeWorktree(WorktreeRow chosen, bool newWindow)
+    /// <summary>A worktree chosen of those listed (Open Worktree…'s, the branches panel's): the window that shows it brought
+    /// forward, else it opened (<see cref="OpenWorktree"/>).</summary>
+    private void TakeWorktree(WorktreeInfo chosen, bool newWindow)
     {
-        if (ShownElsewhere(chosen.Worktree) is { } other)
+        if (ShownElsewhere(chosen) is { } other)
         {
             PassengerApp.BringForward(other);
         }
         else
         {
-            OpenWorktree(chosen.Worktree.Folder, newWindow);
+            OpenWorktree(chosen.Folder, newWindow);
         }
     }
 

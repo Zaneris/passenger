@@ -2593,6 +2593,13 @@ public sealed partial class VcsTests : IDisposable
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => Stashes() is ["On main: Count only"] && stashes.Stashes.Count == 1, () => $"Undo to put the dropped stash back ({window.Status})");
         Assert.Equal(kept, Git("rev-parse", "stash@{0}").Trim());
+
+        // One an agent drops comes back the same way.
+        Ui.Await(new Passenger.App.Mcp.PassengerTools(window).VcsStash("drop"), "an agent's drop of the stash");
+        Ui.Landed(() => !window.Vcs.IsBusy && Stashes().Length == 0 && stashes.Stashes.Count == 0, "the stash the agent dropped gone");
+        stashes.FocusRows();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => Stashes() is ["On main: Count only"], () => $"Undo to put back the stash an agent dropped ({window.Status})");
     }
 
     /// <summary>A folder holding another repository below its own: the Commit window has a tab of each, by its name, branch
@@ -3363,7 +3370,7 @@ public sealed partial class VcsTests : IDisposable
                 Assert.True(listed.Selected is { Here: false, Label.Shown: "feature" }, $"The list opens with {listed.Selected?.Label.Shown} chosen, so Enter would not open the next worktree");
                 return listed;
             }
-            void OpensApart(bool chosenAgain = false)
+            void OpensApart(Action? chosenAgain = null)
             {
                 Ui.WaitFor(() => PassengerApp.Windows.Any(w => w != window && w.WorkspaceModel is { } open && PathNames.Same(open.OpenedAs, expected)),
                     () => $"a window of its own on {expected}: the windows have {string.Join(", ", PassengerApp.Windows.Select(w => w.WorkspaceModel?.OpenedAs ?? w.Folder ?? "nothing"))} open");
@@ -3371,11 +3378,10 @@ public sealed partial class VcsTests : IDisposable
                 Assert.Equal(shown, window.Folder);
                 MainWindow other = PassengerApp.Windows.Single(w => w != window);
                 Assert.Equal(solution ? PathNames.Canonical(Path.Combine(tree, "src", "backend")) : tree, other.Folder);
-                if (chosenAgain)
+                if (chosenAgain is not null)
                 {
                     PassengerApp.BringForward(window);
-                    Listed(elsewhere: true);
-                    Ui.Press(window, "ENTER");
+                    chosenAgain();
                     Ui.WaitFor(() => PassengerApp.Front == other, () => $"the worktree's own window brought forward: {PassengerApp.Front?.Folder ?? "none"} is in front");
                     Assert.Equal(2, PassengerApp.Windows.Count);
                     Assert.Equal(shown, window.Folder);
@@ -3396,7 +3402,11 @@ public sealed partial class VcsTests : IDisposable
 
             Listed();
             Ui.Press(window, Ui.Command("ENTER"));
-            OpensApart(chosenAgain: true);
+            OpensApart(() =>
+            {
+                Listed(elsewhere: true);
+                Ui.Press(window, "ENTER");
+            });
 
             window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.NewWindow });
             WorktreesPopup popup = Listed();
@@ -3419,7 +3429,19 @@ public sealed partial class VcsTests : IDisposable
             OpensApart();
             window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.CurrentWindow });
             ChooseInPanel("Open in New Window");
-            OpensApart();
+            OpensApart(() => ChooseInPanel("Open"));
+
+            // One that shows something else of the worktree than this window does shows it all the same.
+            MainWindow showing = PassengerApp.OpenProject(solution ? tree : Path.Combine(tree, Below), OpenTarget.NewWindow, window);
+            Ui.Landed(() => showing.Vcs.Branch == "feature", "the repository of the window on something else of the worktree read");
+            PassengerApp.BringForward(window);
+            ChooseInPanel("Open");
+            Ui.WaitFor(() => PassengerApp.Front == showing, () => $"the window on the worktree brought forward: {PassengerApp.Front?.Folder ?? "none"} is in front");
+            Assert.Equal(2, PassengerApp.Windows.Count);
+            Assert.Equal(shown, window.Folder);
+            showing.Close();
+            Ui.Settle();
+
             ChooseInPanel("Open");
             Ui.WaitFor(() => window.WorkspaceModel is { } open && PathNames.Same(open.OpenedAs, expected),
                 () => $"this window on {expected}, as Open project in says: it has {window.WorkspaceModel?.OpenedAs ?? window.Folder ?? "nothing"} open");

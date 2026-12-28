@@ -19,7 +19,8 @@ Passenger.Workspace and Passenger.Packages are here too.
   change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for the window,
   `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); changes in the
   way of a checkout, merge, rebase, cherry-pick, revert or update are asked of by one question,
-  `MainWindow.PutBackAfterAsync`; a rollback goes through `MainWindow.RollBackAsync`, which Undo takes back; what is
+  `MainWindow.PutBackAfterAsync`; a rollback goes through `MainWindow.RollBackAsync`, which Undo takes back, as it does a stash dropped
+  (`MainWindow.DropStashAsync`) and a local branch deleted (`MainWindow.DeleteBranchAsync`); what is
   checked out is named by `VcsController.BranchNamed`; a project holding a package of a family
   `ProjectModel.InFamily`. A project that opens as the workspace is `WorkspaceModel.IsProject`
   (C#'s, Visual Basic's, F#'s); what reads C# alone asks `IsCSharpProject`. What git may not have is asked only through `GitAnswers.cs` (`Sure`, `EntryAtAsync`), never

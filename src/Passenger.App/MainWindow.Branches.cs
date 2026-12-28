@@ -35,7 +35,7 @@ public partial class MainWindow
         panel.PushTagRequested += (_, tag) => ObserveGit(PushTagAsync(tag));
         panel.DeleteRemoteTagRequested += (_, tag) => ObserveGit(DeleteRemoteTagAsync(tag));
         panel.NewWorktreeRequested += (_, branch) => ObserveGit(ShowNewWorktreeAsync(branch));
-        panel.OpenWorktreeRequested += (_, asked) => OpenWorktree(asked.Worktree.Folder, asked.NewWindow);
+        panel.OpenWorktreeRequested += (_, asked) => TakeWorktree(asked.Worktree, asked.NewWindow);
         panel.RemoveWorktreeRequested += (_, worktree) => ObserveGit(RemoveWorktreeAsync(worktree));
         panel.WhyNotRemoveWorktree = WhyNotRemoveWorktree;
         panel.PushToRequested += (_, branch) => ObserveGit(ShowPushAsync(branch, elsewhere: true));

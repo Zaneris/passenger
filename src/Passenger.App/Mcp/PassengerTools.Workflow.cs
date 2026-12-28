@@ -563,7 +563,7 @@ public sealed partial class PassengerTools
             {
                 "push" => await vcs.StashAsync(message),
                 "pop" or "apply" => await vcs.UnstashAsync(stash!, action == "pop"),
-                "drop" => await vcs.DropStashAsync(stash!),
+                "drop" => await window.DropStashAsync(stash!),
                 _ => throw new ArgumentException($"No stash action '{action}'; there are list, push, pop, apply and drop", nameof(action)),
             };
             if (done.Problem is { } failed)
