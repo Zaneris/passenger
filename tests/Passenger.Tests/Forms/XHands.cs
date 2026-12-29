@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Passenger.App.Godot;
 using SkiaSharp;
 
 namespace Passenger.Tests.Forms;
@@ -49,6 +50,8 @@ internal sealed unsafe partial class XHands(string display) : IHands
     /// any error, is to end the process, which runs every other test too.</summary>
     private static nint Opened(string display)
     {
+        // Or the server goes three minutes after it was last asked for, whoever draws there.
+        VirtualDisplays.Hold();
         XSetErrorHandler((nint)(delegate* unmanaged<nint, nint, int>)&Passed);
         return XOpenDisplay(display) is not 0 and nint opened ? opened : throw new InvalidOperationException($"no X server at {display}");
     }
@@ -436,5 +439,9 @@ internal sealed unsafe partial class XHands(string display) : IHands
         XSync(server, 0);
     });
 
-    public void Dispose() => XCloseDisplay(server);
+    public void Dispose()
+    {
+        XCloseDisplay(server);
+        VirtualDisplays.Release();
+    }
 }

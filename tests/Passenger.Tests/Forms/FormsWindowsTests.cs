@@ -77,7 +77,7 @@ public sealed class FormsWindowsTests
             Assert.StartsWith("surface move Left 6", await app.SaysAsync("surface move Left 6"));
             await hands.ButtonAsync("Left", down: false, x, y);
             await app.SaysAsync("surface up Left");
-            Assert.True(at is "40,30 1" or "41,31 1", $"pressed at 41,31 of the surface it hears {at}");
+            Assert.True(at is "40,30 1" or "41,31 1" || (IsBetweenPixels && at is "40,31 1" or "41,30 1"), $"pressed at 41,31 of the surface it hears {at}");
             await hands.ButtonAsync("Right", down: true, x, y);
             await hands.ButtonAsync("Right", down: false, x, y);
             await app.SaysAsync("surface down Right");
@@ -221,7 +221,9 @@ public sealed class FormsWindowsTests
             await UntilAsync(async () =>
             {
                 await app.AskAsync("mouse");
-                return await app.SaysAsync("mouse at ") == $"mouse at {x},{y}";
+                int[] told = [.. (await app.SaysAsync("mouse at "))["mouse at ".Length..].Split(',').Select(each => int.Parse(each, CultureInfo.InvariantCulture))];
+                int near = IsBetweenPixels ? 1 : 0;
+                return Math.Abs(told[0] - x) <= near && Math.Abs(told[1] - y) <= near;
             }, "the app doesn't hear of the mouse while its box is up");
             await PressAsync(hands, x, y);
             await app.SaysAsync("box said Yes");
@@ -262,6 +264,23 @@ public sealed class FormsWindowsTests
     {
         await hands.ButtonAsync("Left", down: true, x, y);
         await hands.ButtonAsync("Left", down: false, x, y);
+    }
+
+    /// <summary>Whether a window's corner can lie between two of the app's points, which are more than one of the screen's pixels and not twice as many: what stands there is a point
+    /// off, as nothing can stand on half a pixel.</summary>
+    private static bool IsBetweenPixels => FormsAppRun.Scale.Value is { } scale && scale != Math.Floor(scale);
+
+    /// <summary>The app counts as on any screen, and each window stands and is pressed where it says.</summary>
+    [Fact]
+    public async Task A_windows_forms_app_is_used_the_same_at_every_scale_of_a_screen()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "An X server's windows are Linux's");
+        await Cases.EachAsync([1.25, 1.5, 1.75, 2], async scale =>
+        {
+            FormsAppRun.Scale.Value = scale;
+            await A_windows_forms_app_runs_in_windows_of_the_system(seen: true);
+            await new FormsInsideTests().Windows_inside_an_apps_window_go_by_the_mouse_and_the_keys(seen: true);
+        });
     }
 
     /// <summary>Main only starts a thread and ends, and the thread's form comes long after: as with a splash screen, or a program whose

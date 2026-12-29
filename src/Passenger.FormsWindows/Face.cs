@@ -72,10 +72,9 @@ internal sealed class Face : Control
     /// <summary>What another program drags over the window, or drops there: the program says what it would do with it.</summary>
     private void Dragged(DragEventArgs e, bool isDropped)
     {
-        Point at = e.GetPosition(this);
         Clipped what = dragged ??= SystemClipboard.Of(e.DataTransfer);
         dragged = isDropped ? null : dragged;
-        e.DragEffects = (DragDropEffects)Heard.Dragged(window, new Win32.Point((int)Math.Floor(at.X), (int)Math.Floor(at.Y)), Held(e.KeyModifiers), (uint)e.DragEffects, isDropped, () => what);
+        e.DragEffects = (DragDropEffects)Heard.Dragged(window, At(e.GetPosition(this)), Held(e.KeyModifiers), (uint)e.DragEffects, isDropped, () => what);
         e.Handled = true;
     }
 
@@ -153,10 +152,13 @@ internal sealed class Face : Control
         pixels.Draw(context);
     }
 
-    private Win32.Point At(PointerEventArgs e)
+    private Win32.Point At(PointerEventArgs e) => At(e.GetPosition(this));
+
+    private Win32.Point At(Point at)
     {
-        Point at = e.GetPosition(this);
-        return new Win32.Point((int)Math.Floor(at.X), (int)Math.Floor(at.Y));
+        // X11 says which pixel it is, and Avalonia where that begins: at 125 % that is often in the point before the one the pixel shows.
+        double middle = OperatingSystem.IsMacOS() ? 0 : 0.5 / (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
+        return new Win32.Point((int)Math.Floor(at.X + middle), (int)Math.Floor(at.Y + middle));
     }
 
     /// <summary>The keys held, as Windows names them: a Mac's Command does what Control does on Windows, as well as its own Control.</summary>

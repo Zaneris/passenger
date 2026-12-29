@@ -21,6 +21,9 @@ internal sealed class FormsAppRun : IAsyncDisposable
     /// <summary>FormsApp as somebody else has it, built with the package Passenger.WindowsForms and started by its own file, in the place of the one passenger-forms runs.</summary>
     public static readonly AsyncLocal<string?> Packaged = new();
 
+    /// <summary>How many pixels of an X server's screen there are to one of the app's, as on a screen of 144 points an inch (1.5); none where it is as it is.</summary>
+    public static readonly AsyncLocal<double?> Scale = new();
+
     private readonly Process process;
     private readonly ConcurrentQueue<string> said = new();
     private readonly ConcurrentQueue<string> errors = new();
@@ -100,6 +103,11 @@ internal sealed class FormsAppRun : IAsyncDisposable
         }
         AtHome(start, home ?? PathNames.Canonical(TestFolders.Create("forms-home-")));
         IHands hands = seen ? new XHands(display!) : new UnseenHands(pipe);
+        if (seen && Scale.Value is { } scale)
+        {
+            start.Environment["AVALONIA_GLOBAL_SCALE_FACTOR"] = scale.ToString(CultureInfo.InvariantCulture);
+            hands = new ScaledHands(hands, scale);
+        }
         return new FormsAppRun(await ChildProcesses.StartAsync(start), hands);
     }
 
@@ -236,6 +244,38 @@ internal interface IHands : IDisposable
     Task StateAsync(string title, string state);
 
     Task CloseAsync(string title);
+}
+
+/// <summary>Hands on a screen that has more pixels than the app's own to a place: what is asked and told is in the app's.</summary>
+internal sealed class ScaledHands(IHands pixels, double scale) : IHands
+{
+    public bool HasManager => pixels.HasManager;
+
+    public async Task<IReadOnlyList<SystemWindow>> WindowsAsync() =>
+        [.. (await pixels.WindowsAsync()).Select(window => window with { Place = SKRectI.Create(Unit(window.Place.Left), Unit(window.Place.Top), Unit(window.Place.Width), Unit(window.Place.Height)) })];
+
+    public Task<string> PointerAsync() => pixels.PointerAsync();
+
+    public Task MoveAsync(int x, int y) => pixels.MoveAsync(Pixel(x), Pixel(y));
+
+    public Task ButtonAsync(string button, bool down, int x, int y) => pixels.ButtonAsync(button, down, Pixel(x), Pixel(y));
+
+    public Task TurnAsync(int notches, int x, int y) => pixels.TurnAsync(notches, Pixel(x), Pixel(y));
+
+    public Task KeyAsync(string key, string types, bool control = false, bool shift = false) => pixels.KeyAsync(key, types, control, shift);
+
+    public Task SizeAsync(string title, int width, int height) => pixels.SizeAsync(title, (int)Math.Round(width * scale), (int)Math.Round(height * scale));
+
+    public Task StateAsync(string title, string state) => pixels.StateAsync(title, state);
+
+    public Task CloseAsync(string title) => pixels.CloseAsync(title);
+
+    public void Dispose() => pixels.Dispose();
+
+    /// <summary>In the middle of one of the app's: at its edge the window's own place, a whole pixel too, would decide which it is.</summary>
+    private int Pixel(int unit) => (int)((unit + 0.5) * scale);
+
+    private int Unit(int pixel) => (int)Math.Round(pixel / scale);
 }
 
 /// <summary>The off-screen platform's, asked through a pipe (tests/FormsUnseen).</summary>
