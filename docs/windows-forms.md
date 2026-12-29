@@ -8,9 +8,11 @@ its forms, its code and its Windows build stay as they are. The .NET SDK builds,
   <EnableWindowsTargeting>true</EnableWindowsTargeting>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.2" />
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.3" />
 </ItemGroup>
 ```
+
+It is for apps of .NET 10 and .NET 11. One for .NET 9 or older moves to .NET 10 first (`TargetFramework`); until then it builds for Windows as before.
 
 Both go in the app's own project; its libraries need only `EnableWindowsTargeting`, which a `Directory.Build.props` can say for all.
 
@@ -41,7 +43,8 @@ NUnit's tests marked `[Apartment(ApartmentState.STA)]` run too, which NUnit alon
 
 ## GitHub Actions
 
-Builds, tests and publishes the app for the three systems, each on its own. Put it in `.github/workflows/build.yml`, with your app's folder in place of `App`:
+Builds, tests and publishes the app for the three systems, each on its own. Put it in `.github/workflows/build.yml`, with your app's project in place of
+`App/App.csproj`, and `10.0.x` in place of `11.0.x` where the app is for .NET 10:
 
 ```yaml
 name: Build
@@ -64,7 +67,7 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - run: dotnet test
-      - run: dotnet publish App -c Release -r ${{ matrix.for }} --self-contained -o out
+      - run: dotnet publish App/App.csproj -c Release -r ${{ matrix.for }} --self-contained -o out
       # A zip made by upload-artifact forgets which files are programs; a .tar.gz doesn't.
       - run: tar -czf App-${{ matrix.for }}.tar.gz -C out .
       - uses: actions/upload-artifact@v7
