@@ -767,6 +767,11 @@
         <target state="translated" state-qualifier="leveraged-mt">源生成器会从 {own} 生成 {written}，而 {own} 没有已知的名称能生成“{name}”</target>
         <note>Why a rename was not made, as a clause: {written} is the name a generator makes of the member {own}, {name} the new name, which no name of the member's would make.</note>
       </trans-unit>
+      <trans-unit id="ActionTaken">
+        <source>the controller {controller} has an action ''{name}'' already, which answers the same requests</source>
+        <target state="translated" state-qualifier="leveraged-mt">控制器 {controller} 已有响应相同请求的操作“{name}”</target>
+        <note>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</note>
+      </trans-unit>
       <trans-unit id="NameAlready">
         <source>{name} is its name already</source>
         <target state="translated" state-qualifier="leveraged-mt">名称已经是 {name}</target>

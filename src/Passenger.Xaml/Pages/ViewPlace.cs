@@ -84,6 +84,32 @@ public sealed record ViewPlace(string Site, string Area, string? Controller)
         return File.Exists(file) ? (file, Path.GetFileNameWithoutExtension(view)) : null;
     }
 
+    /// <summary>The place of a controller's views, by the file that declares it: the nearest folder over it that holds Views; null for none.</summary>
+    public static ViewPlace? OfController(string file, string controller, string area)
+    {
+        for (string? at = Path.GetDirectoryName(file); at is not null; at = Path.GetDirectoryName(at))
+        {
+            if (Directory.Exists(Path.Combine(at, Views)))
+            {
+                return new ViewPlace(SiteOf(at).Site, area, controller);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The views named after an action in its controller's own folder, one for a kind of browser (Pay.Mobile.cshtml) among them.</summary>
+    public IReadOnlyList<string> OwnOf(string action) => Folders().First() is var own && Controller is not null && Directory.Exists(own)
+        ? [.. Directory.EnumerateFiles(own, action + ".*").Where(f => Extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase) && StemOf(Path.GetFileName(f)).Equals(action, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)] : [];
+
+    private static string StemOf(string name) => name.IndexOf('.', StringComparison.Ordinal) is > 0 and int dot ? name[..dot] : name;
+
+    /// <summary>A view's name or address as it is once the view is named otherwise; null for one that isn't named so.</summary>
+    public static string? Renamed(string value, string old, string name)
+    {
+        int last = value.LastIndexOf('/') + 1;
+        return StemOf(value[last..]).Equals(old, StringComparison.OrdinalIgnoreCase) ? value[..last] + name + value[(last + old.Length)..] : null;
+    }
+
     /// <summary>Whether a file is a controller's, by its name.</summary>
     public static bool IsController(string path) => path.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase);
 

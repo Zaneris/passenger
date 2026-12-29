@@ -10,7 +10,7 @@ namespace Passenger.App.CSharp;
 
 /// <summary>The C# in a view of .NET Framework's Razor (ASP.NET MVC 5's .cshtml), as its class has it (<see cref="ViewChecks"/>): completion, Go
 /// to Declaration, Find Usages, Rename, the hover card and Parameter Info. Anywhere else in a view it passes to HTML's server.</summary>
-internal sealed class ViewAssist(AssistContext context, CodeCompletion completion, CodeNavigation navigation, CodeActions actions, XamlAssist xaml) : LanguageAssist, IServedSignatures, INamesCode
+internal sealed partial class ViewAssist(AssistContext context, CodeCompletion completion, CodeNavigation navigation, CodeActions actions, XamlAssist xaml) : LanguageAssist, IServedSignatures, INamesCode
 {
     /// <summary>The session's reading of the open views.</summary>
     public Func<ViewChecks?>? Checks { get; set; }
@@ -131,6 +131,17 @@ internal sealed class ViewAssist(AssistContext context, CodeCompletion completio
             return ((path, ServerPlaces.PositionOf(context.Editors, path, place.Range.Start)), null);
         }
         return (null, AssistWords.DeclaredOutsideCode(Words.Verbatim(named.Shown)));
+    }
+
+    public (int At, string Line) ImportOf(string text, string name)
+    {
+        // After the directives the view begins with.
+        int at = 0;
+        foreach (ViewPiece piece in ViewCode.Read(text).TakeWhile(p => p.Kind is ViewPieceKind.Directive or ViewPieceKind.Comment))
+        {
+            at = piece.Kind == ViewPieceKind.Directive && text.IndexOf('\n', piece.End) is >= 0 and int ends ? ends + 1 : at;
+        }
+        return (at, $"@using {name}");
     }
 
     public async Task<ServedCode?> CodeAsync(OpenDocument document) => ChecksOf(document) is { } checks ? await checks.ReadAsync(document) : null;

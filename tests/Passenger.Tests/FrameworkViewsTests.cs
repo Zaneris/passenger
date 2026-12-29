@@ -1,6 +1,7 @@
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.CSharp;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -23,14 +24,18 @@ public sealed class FrameworkViewsTests : FileColoursFolder
         namespace System.Web.Mvc
         {
             public abstract class ControllerBase { }
-            public abstract class Controller : ControllerBase { public string View() { return ""; } }
+            public abstract class Controller : ControllerBase { public string View() { return ""; } public string View(string viewName) { return ""; } public string RedirectToAction(string actionName) { return ""; } }
             public class NonActionAttribute : System.Attribute { }
+            public class ActionNameAttribute : System.Attribute { public ActionNameAttribute(string name) { } }
+            public abstract class ActionMethodSelectorAttribute : System.Attribute { }
+            public class HttpPostAttribute : ActionMethodSelectorAttribute { }
             public class HtmlHelper<TModel>
             {
                 public string Raw(string value) { return value; }
                 public string ActionLink(string linkText, string actionName) { return ""; }
                 public string ActionLink(string linkText, string actionName, string controllerName) { return ""; }
                 public string Partial(string partialViewName) { return ""; }
+                public System.IDisposable BeginForm(string actionName, string controllerName) { return null; }
             }
             public abstract class WebViewPage<TModel> : System.Web.WebPages.WebPageBase { public TModel Model { get; set; } public HtmlHelper<TModel> Html { get; set; } }
         }
@@ -77,6 +82,10 @@ public sealed class FrameworkViewsTests : FileColoursFolder
 
                 public string Pay() { return View(); }
 
+                public string Pay(int id) { return RedirectToAction("Pay"); }
+
+                public string Bill() { return View("Pay"); }
+
                 [System.Web.Mvc.NonAction]
                 public string Sum() { return ""; }
             }
@@ -107,6 +116,8 @@ public sealed class FrameworkViewsTests : FileColoursFolder
         TestFolders.Write(folder, "Controllers/HomeController.cs", Controllers);
         TestFolders.Write(folder, "Views/Shared/_Layout.cshtml", "<html></html>\n");
         TestFolders.Write(folder, "Views/Shared/_Row.cshtml", "<b></b>\n");
+        TestFolders.Write(folder, "Views/Home/Pay.cshtml", "<b></b>\n");
+        TestFolders.Write(folder, "Views/Home/Pay.Mobile.cshtml", "<i></i>\n");
         MainWindow window = Ui.OpenFolder(PathNames.Canonical(folder), autosaves: false);
         try
         {
@@ -143,7 +154,7 @@ public sealed class FrameworkViewsTests : FileColoursFolder
                 Ui.Run(window, AppActions.GoToRelated);
                 Ui.WaitFor(() => window.EditorArea.Active?.Path == view, () => $"the action's view: {window.Status}");
             });
-            Flow.Step("an action renamed takes the links to it along", () =>
+            Flow.Step("an action renamed takes along its other method, what names it and the views it shows", () =>
             {
                 window.OpenFile(controllers);
                 Ui.PlaceAfter(window.EditorArea.CodeEditor, "string Pa");
@@ -152,6 +163,9 @@ public sealed class FrameworkViewsTests : FileColoursFolder
                 window.KeyTextInput("Settle");
                 Ui.Press(window, "ENTER");
                 Ui.WaitFor(() => shown.Text.Snapshot.ToString().Contains("ActionLink(\"Pay\", \"Settle\")", StringComparison.Ordinal), () => $"the link renamed: {shown.Text.Snapshot}\n{window.Status}", TimeSpan.FromMinutes(1));
+                string code = window.EditorArea.Find(controllers)!.Text.Snapshot.ToString();
+                Assert.True(!code.Contains("Pay", StringComparison.Ordinal) && code.Contains("RedirectToAction(\"Settle\")", StringComparison.Ordinal) && code.Contains("View(\"Settle\")", StringComparison.Ordinal), code);
+                Ui.WaitFor(() => File.Exists(At("Views", "Home", "Settle.cshtml")) && File.Exists(At("Views", "Home", "Settle.Mobile.cshtml")), () => $"the action's views: {window.Status}", TimeSpan.FromMinutes(1));
             });
         }
         finally
@@ -160,6 +174,96 @@ public sealed class FrameworkViewsTests : FileColoursFolder
         }
 
         string At(params string[] parts) => PathNames.Canonical(Path.Combine([folder, .. parts]));
+    }
+
+    /// <summary>A controller as MVC's own scaffolding writes one: the POST is a method of another name that answers by the action's.</summary>
+    private const string Scaffolded = """
+        using System.Web.Mvc;
+
+        public class ItemsController : Controller
+        {
+            public string Index() { return View(); }
+
+            public string Delete(int? id) { return View(); }
+
+            [HttpPost, ActionName("Delete")]
+            public string DeleteConfirmed(int id) { return RedirectToAction("Delete"); }
+
+            [NonAction]
+            public string Delete(string kept) { return kept; }
+
+            private string Delete(int first, int second) { return Delete("x"); }
+        }
+
+        """;
+
+    /// <summary>An action is renamed with all that answers by its name, from wherever it is named, and nothing else with it.</summary>
+    [AvaloniaFact]
+    public void An_action_is_renamed_whole_from_its_method_its_attribute_or_a_link()
+    {
+        WriteSite("<p></p>\n");
+        TestFolders.Write(folder, "Controllers/ItemsController.cs", Scaffolded);
+        TestFolders.Write(folder, "Views/Items/Delete.cshtml", "@using (Html.BeginForm(\"Delete\", \"Items\"))\n{\n    <input type=\"submit\" />\n}\n@Html.ActionLink(\"All\", \"Index\")\n");
+        MainWindow window = Ui.OpenFolder(PathNames.Canonical(folder), autosaves: false);
+        string controller = PathNames.Canonical(Path.Combine(folder, "Controllers", "ItemsController.cs"));
+        try
+        {
+            window.OpenFile(controller);
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the site's code to be read", TimeSpan.FromMinutes(3));
+            Flow.Step("from its method: the POST keeps its name, what its attribute says follows, and the view with its form", () =>
+            {
+                Renames(controller, "string Del", "Delete", "Remove");
+                Holds("Remove", "DeleteConfirmed");
+            });
+            Flow.Step("from the form that names it", () =>
+            {
+                Renames(ViewOf("Remove"), "BeginForm(\"Rem", "Remove", "Drop");
+                Holds("Drop", "DeleteConfirmed");
+            });
+            Flow.Step("from the string its attribute holds", () =>
+            {
+                Renames(controller, "ActionName(\"Dr", "Drop", "Take");
+                Holds("Take", "DeleteConfirmed");
+            });
+            Flow.Step("the POST's own method is no action by its own name, and its rename changes nothing else", () =>
+            {
+                Renames(controller, "string DeleteCon", "DeleteConfirmed", "Confirm");
+                Holds("Take", "Confirm");
+            });
+            Flow.Step("a name another action has already is refused before anything is written", () =>
+            {
+                Renames(controller, "string Ta", "Take", "Index");
+                string why = AssistWords.ActionTaken(controller: Words.Verbatim("Items"), name: Words.Verbatim("Index")).Shown;
+                Ui.WaitFor(() => window.Status?.Contains(why, StringComparison.Ordinal) == true, () => $"why the name is refused: {window.Status}", TimeSpan.FromMinutes(1));
+                Holds("Take", "Confirm");
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        string ViewOf(string action) => PathNames.Canonical(Path.Combine(folder, "Views", "Items")) + Path.DirectorySeparatorChar + action + RazorFiles.Page;
+
+        void Renames(string file, string after, string old, string name)
+        {
+            window.OpenFile(file);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.Renaming == old, () => $"the rename box: {window.Status}", TimeSpan.FromMinutes(1));
+            window.KeyTextInput(name);
+            Ui.Press(window, "ENTER");
+        }
+
+        void Holds(string action, string post)
+        {
+            string code = Scaffolded.Replace("Delete(int? id)", action + "(int? id)", StringComparison.Ordinal).Replace("\"Delete\"", $"\"{action}\"", StringComparison.Ordinal).Replace("DeleteConfirmed", post, StringComparison.Ordinal);
+            Ui.WaitFor(() => Now(controller) == code && File.Exists(ViewOf(action)) && Now(ViewOf(action)).StartsWith($"@using (Html.BeginForm(\"{action}\", \"Items\"))", StringComparison.Ordinal),
+                () => $"{action} and {post}: {Now(controller)}\n{window.Status}", TimeSpan.FromMinutes(1));
+            Assert.Single(Directory.GetFiles(Path.GetDirectoryName(ViewOf(action))!));
+        }
+
+        string Now(string path) => window.EditorArea.Find(path)?.Text.Snapshot.ToString() ?? File.ReadAllText(path);
     }
 
     private void WriteSite(string view)
@@ -207,6 +311,21 @@ public sealed class FrameworkViewsTests : FileColoursFolder
                 Ui.WaitFor(() => shown.Text.Snapshot.ToString().Contains("<p>@Model.Buyerand", StringComparison.Ordinal) && shown.Markers.Count == 1, () => $"the member written: {shown.Text.Snapshot}", TimeSpan.FromMinutes(1));
                 Typed(" ");
                 Ui.WaitFor(() => shown.Markers.Count == 0, () => $"nothing marked: {string.Join("; ", shown.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(1));
+            });
+            Flow.Step("C#'s own fix is offered, the namespace it uses imported as a view imports one", () =>
+            {
+                Typing.Replace(window, "@Late(Model.Days)", "@Late(new System.Text.StringBuilder().Length)");
+                Typing.Replace(window, "new System.Text.StringBuilder", "new StringBuilder");
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "@Late(new String");
+                Ui.Run(window, AppActions.QuickFix);
+                Ui.WaitFor(() => window.Assist.Offered.Contains("using System.Text;"), () => $"the namespace's fix: {string.Join("; ", window.Assist.Offered)}", TimeSpan.FromMinutes(1));
+                for (int i = window.Assist.Offered.ToList().IndexOf("using System.Text;"); i > 0; i--)
+                {
+                    Ui.Press(window, "DOWN");
+                }
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Now(view).StartsWith("@model Order\n@using System.Linq\n@using System.Text\n@helper", StringComparison.Ordinal) && shown.Markers.Count == 0, () => $"the view's own import: {Now(view)}\n{window.Status}", TimeSpan.FromMinutes(1));
+                Typing.Replace(window, "new StringBuilder().Length", "Model.Days");
             });
             Flow.Step("a helper of the view's own is renamed where it is made and called", () =>
             {

@@ -166,6 +166,9 @@ internal interface INamesCode
 
     /// <summary>A file's C# as its text stands; null before the server has loaded.</summary>
     Task<ServedCode?> CodeAsync(OpenDocument document);
+
+    /// <summary>Where such a file imports a namespace, and what is written there, the line's break left to who writes it.</summary>
+    (int At, string Line) ImportOf(string text, string name);
 }
 
 /// <summary>The languages' own answers, asked in one order by every command: an address written in a comment or a string, an .http file's routes, an

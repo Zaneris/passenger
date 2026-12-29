@@ -86,8 +86,10 @@ public static class Handlers
     public const string XamlCodeSymbol = "Passenger.Roslyn.Extension.XamlCodeSymbol";
     public const string XamlCodeChecks = "Passenger.Roslyn.Extension.XamlCodeChecks";
     public const string XamlCodeHover = "Passenger.Roslyn.Extension.XamlCodeHover";
+    public const string XamlCodeFixes = "Passenger.Roslyn.Extension.XamlCodeFixes";
     public const string RazorViewCode = "Passenger.Roslyn.Extension.RazorViewCode";
     public const string RazorViewNames = "Passenger.Roslyn.Extension.RazorViewNames";
+    public const string ActionNames = "Passenger.Roslyn.Extension.ActionNames";
     public const string XamlCodeUses = "Passenger.Roslyn.Extension.XamlCodeUses";
     public const string XamlCodeRename = "Passenger.Roslyn.Extension.XamlCodeRename";
     public const string XamlCodeSignatures = "Passenger.Roslyn.Extension.XamlCodeSignatures";
@@ -129,7 +131,7 @@ public static class Handlers
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, JsonEndpoints, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
         ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, BlazorComponent, ComponentTakes, ComponentsMoved, CodeToBehind, BehindToCode, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         RazorOutlines, RazorSignposts,
-        RazorViewCode, RazorViewNames, MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
+        XamlCodeFixes, RazorViewCode, RazorViewNames, ActionNames, MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, Interceptions, UnityNames,
@@ -751,7 +753,58 @@ public sealed record RazorViewName(
     [property: JsonPropertyName("value")] string Value,
     [property: JsonPropertyName("controller")] string? Controller,
     [property: JsonPropertyName("declared")] NamedSymbol? Declared,
-    [property: JsonPropertyName("missing")] bool Missing);
+    [property: JsonPropertyName("missing")] bool Missing)
+{
+    /// <summary>The documentation ids of all it names, each method of an action's name.</summary>
+    [JsonPropertyName("ids")]
+    public IReadOnlyList<string> Ids { get; init; } = [];
+}
+
+/// <summary>An action of ASP.NET MVC 5, whose names in the folder's C# are asked for: the one a method answers by its own name, the method given by
+/// its documentation id and the file that declares it; <paramref name="Action"/>, one that method answers by; or the one a string at a
+/// place of the file names. <paramref name="Name"/> is the name it is to have.</summary>
+public sealed record ActionNamesAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("id")] string? Id = null,
+    [property: JsonPropertyName("action")] string? Action = null,
+    [property: JsonPropertyName("at")] Place? At = null,
+    [property: JsonPropertyName("name")] string? Name = null);
+
+/// <summary>The action's controller and area, null for none found, and its name; the method that has that name itself, null where each is
+/// given it by an attribute; the documentation ids of all that answer by it; where the other methods of the name are declared and called; and where C# names the action by a string, or a
+/// view that holds its name.</summary>
+public sealed record ActionNamesFound(
+    [property: JsonPropertyName("controller")] string? Controller,
+    [property: JsonPropertyName("area")] string? Area,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("method")] NamedSymbol? Method,
+    [property: JsonPropertyName("ids")] IReadOnlyList<string> Ids,
+    [property: JsonPropertyName("others")] IReadOnlyList<CodePlace> Others,
+    [property: JsonPropertyName("uses")] IReadOnlyList<ActionNameUse> Uses)
+{
+    /// <summary>Whether it answers with the view of its own name.</summary>
+    [JsonPropertyName("showsOwnView")]
+    public bool ShowsOwnView { get; init; }
+
+    /// <summary>Whether another action of the controller has the name it is to have, and answers the same requests.</summary>
+    [JsonPropertyName("isTaken")]
+    public bool IsTaken { get; init; }
+}
+
+/// <summary>A string of the folder's C# that names an action or a view, between its quotes, and the controller and the area it stands in.</summary>
+public sealed record ActionNameUse(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("start")] Place Start,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("kind")] RazorNameKind Kind,
+    [property: JsonPropertyName("value")] string Value)
+{
+    [JsonPropertyName("controller")]
+    public string? Controller { get; init; }
+
+    [JsonPropertyName("area")]
+    public string Area { get; init; } = string.Empty;
+}
 
 /// <summary>An x:Code block's code, and for each of its characters and its end the offset in the XAML file it is written at.</summary>
 public sealed record XamlCodeBlock(
@@ -837,6 +890,18 @@ public sealed record XamlCodeColour(
     [property: JsonPropertyName("start")] int Start,
     [property: JsonPropertyName("end")] int End,
     [property: JsonPropertyName("type")] string Type);
+
+/// <summary>The fixes offered of code that stands within markup.</summary>
+public sealed record XamlCodeFixesFound(
+    [property: JsonPropertyName("fixes")] IReadOnlyList<XamlCodeFix> Fixes);
+
+/// <summary>A fix by its title, in the server's language, and what it changes: the markup's code, by its offsets, the solution's own files,
+/// and the namespaces the markup is to import.</summary>
+public sealed record XamlCodeFix(
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("written")] IReadOnlyList<XamlCodeEdit> Written,
+    [property: JsonPropertyName("files")] IReadOnlyList<FileChange> Files,
+    [property: JsonPropertyName("namespaces")] IReadOnlyList<string> Namespaces);
 
 public sealed record XamlCodeCheck(
     [property: JsonPropertyName("start")] int Start,

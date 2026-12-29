@@ -557,11 +557,49 @@ internal sealed partial class CodeActions
         (OpenDocument file, int offset) = (place.File, place.At.Caret);
         await context.Languages.ReadyAsync(file);
         List<Offer> own = OwnOffers(place, OwnFixes(file, offset));
+        own.AddRange((await ServedFixesAsync(file, offset)).Select(f => OwnOffer(file, f, fixes: true)));
         if (EditorFixesAsked is { } asked)
         {
             own.AddRange((await asked(file, offset)).Select(f => OwnOffer(file, f, fixes: false)));
         }
         return own;
+    }
+
+    /// <summary>C#'s fixes for the problems of the code in a page's or a view's markup on the line of a place.</summary>
+    private async Task<IReadOnlyList<EditorFix>> ServedFixesAsync(OpenDocument file, int offset)
+    {
+        TextSnapshot text = file.Text.Snapshot;
+        if (context.Languages.NamesCode(file) is not { } names || await names.CodeAsync(file) is not { } code)
+        {
+            return [];
+        }
+        List<EditorFix> fixes = [];
+        foreach (string title in (await code.FixesAsync(context, offset)).Select(f => f.Title))
+        {
+            EditorFix fix = new(Words.Verbatim(title), Words.Verbatim(string.Empty), new TextRange(offset, 0), string.Empty) { Elsewhere = (_, _) => ServedFixAsync(names, file, offset, title) };
+            fixes.Add(fix with { Again = now => now == text ? fix : null });
+        }
+        return fixes;
+    }
+
+    /// <summary>One of those fixes made, asked for anew so that it is of all files as they stand.</summary>
+    private async Task<RefactorOutcome> ServedFixAsync(INamesCode names, OpenDocument file, int offset, string title)
+    {
+        Words named = Words.Verbatim(title);
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        Dictionary<string, int?> versions = context.Languages.Xaml.CSharpVersions();
+        TextSnapshot read = file.Text.Snapshot;
+        if (await names.CodeAsync(file) is not { } code || (await code.FixesAsync(context, offset)).FirstOrDefault(f => f.Title == title) is not { } fix || code.Text != read.ToString())
+        {
+            return RefactorOutcome.Refused(AssistWords.NoLongerFits(named));
+        }
+        List<Roslyn.Extension.XamlCodeEdit> written = [.. fix.Written];
+        foreach (string space in fix.Namespaces)
+        {
+            (int at, string line) = names.ImportOf(code.Text, space);
+            written.Add(new Roslyn.Extension.XamlCodeEdit(at, at, line + "\n"));
+        }
+        return await ApplyEditAsync(XamlAssist.EditOf(file.Path, read, written.OrderBy(w => w.Start), fix.Files, versions), asked, named, named);
     }
 
     /// <summary>The problems a file's text is marked with on the line of an offset.</summary>

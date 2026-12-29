@@ -38,6 +38,14 @@ public sealed class McpWebFormsTests : McpRig
             await Call(client, McpTools.ApplyCodeAction, new(At("SendAll")) { ["title"] = title });
             Assert.Contains("protected void SendAll(object sender, EventArgs e)", File.ReadAllText(code), StringComparison.Ordinal);
 
+            // C#'s own fix, whose namespace a page imports in its own way.
+            TestFolders.Write(folder, "Made.aspx", "<%@ Page Language=\"C#\" %>\n<%= new MemoryStream().Length %>\n");
+            Dictionary<string, object?> made = new() { ["path"] = "Made.aspx", ["line"] = 2, ["column"] = 10 };
+            string offered = Text(await Call(client, McpTools.CodeActions, made));
+            Assert.Contains("using System.IO;", offered, StringComparison.Ordinal);
+            await Call(client, McpTools.ApplyCodeAction, new(made) { ["title"] = "using System.IO;" });
+            Assert.StartsWith("<%@ Page Language=\"C#\" %>\n<%@ Import Namespace=\"System.IO\" %>\n<%= new", File.ReadAllText(Path.Combine(folder, "Made.aspx")), StringComparison.Ordinal);
+
             await Call(client, McpTools.Rename, new(At("Total")) { ["newName"] = "Sum" });
             Assert.Contains("<%= Sum() %>", File.ReadAllText(page), StringComparison.Ordinal);
             Assert.Contains("protected int Sum()", File.ReadAllText(code), StringComparison.Ordinal);

@@ -187,14 +187,10 @@ internal sealed partial class XamlAssist : IServedSignatures
         {
             return RefactorOutcome.Refused(Refusals.EditedMeanwhile(AssistWords.Renamed, [Path.GetFileName(file.Path)]));
         }
-        Dictionary<string, int?> versions = new(StringComparer.Ordinal);
+        Dictionary<string, int?> versions = CSharpVersions();
         Roslyn.Extension.XamlCodeRenamed? renamed;
         try
         {
-            foreach (OpenDocument open in context.Editors.Documents.Where(d => d.Language == Languages.Language.CSharp))
-            {
-                versions[DocumentUris.FromPath(open.Path)] = open.Text.Version;
-            }
             renamed = await session.XamlCodeRenameAsync(file.Path, file.Text, file.Code, offset, name);
         }
         catch (LanguageServerFailed failed)
@@ -205,14 +201,26 @@ internal sealed partial class XamlAssist : IServedSignatures
         {
             return new RefactorOutcome(AssistWords.CannotBeRenamed, null, [], []);
         }
+        JsonElement edit = EditOf(file.Path, read, renamed.Written, renamed.Files, versions);
+        return await RenamedAsync(edit, old, name, asked,
+            _ => [.. new[] { file.Path }.Concat(renamed.Files.Select(f => PathNames.Canonical(f.Path))).Distinct(PathNames.Comparer)]);
+    }
+
+    /// <summary>The versions of the open C# files, for an edit about to be asked for.</summary>
+    internal Dictionary<string, int?> CSharpVersions() =>
+        context.Editors.Documents.Where(d => d.Language == Languages.Language.CSharp).ToDictionary(d => DocumentUris.FromPath(d.Path), d => (int?)d.Text.Version, StringComparer.Ordinal);
+
+    /// <summary>A change of code that stands within a file's markup, by its offsets, and of the solution's own files, as one server's edit;
+    /// an open file's for the version it was asked of.</summary>
+    internal static JsonElement EditOf(string path, TextSnapshot read, IEnumerable<Roslyn.Extension.XamlCodeEdit> written, IEnumerable<Roslyn.Extension.FileChange> files, IReadOnlyDictionary<string, int?> versions)
+    {
         ServerLines lines = ServerLines.Of(read);
-        string uri = DocumentUris.FromPath(file.Path);
         List<object> changes = [new
         {
-            textDocument = new { uri, version = (int?)null },
-            edits = renamed.Written.Select(e => new LspTextEdit(lines.RangeOf(TextRange.FromBounds(e.Start, e.End)), e.Text)).ToList(),
+            textDocument = new { uri = DocumentUris.FromPath(path), version = (int?)null },
+            edits = written.Select(e => new LspTextEdit(lines.RangeOf(TextRange.FromBounds(e.Start, e.End)), e.Text)).ToList(),
         }];
-        foreach (Roslyn.Extension.FileChange changed in renamed.Files)
+        foreach (Roslyn.Extension.FileChange changed in files)
         {
             string at = DocumentUris.FromPath(PathNames.Canonical(changed.Path));
             changes.Add(new
@@ -221,9 +229,7 @@ internal sealed partial class XamlAssist : IServedSignatures
                 edits = changed.Edits.Select(e => new LspTextEdit(new LspRange(new LspPosition(e.Start.Line, e.Start.Character), new LspPosition(e.End.Line, e.End.Character)), e.Text)).ToList(),
             });
         }
-        JsonElement edit = JsonSerializer.SerializeToElement(new { documentChanges = changes }, Json.Options);
-        return await RenamedAsync(edit, old, name, asked,
-            _ => [.. new[] { file.Path }.Concat(renamed.Files.Select(f => PathNames.Canonical(f.Path))).Distinct(PathNames.Comparer)]);
+        return JsonSerializer.SerializeToElement(new { documentChanges = changes }, Json.Options);
     }
 
     /// <summary>The hover card of a place in x:Code in Markdown, as C#'s hover gives it of the page's class there; null outside

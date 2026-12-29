@@ -624,6 +624,10 @@
     <value>a source generator makes {written} of {own}, and no name of {own}''s is known to make ''{name}''</value>
     <comment>Why a rename was not made, as a clause: {written} is the name a generator makes of the member {own}, {name} the new name, which no name of the member's would make.</comment>
   </data>
+  <data name="ActionTaken" xml:space="preserve">
+    <value>the controller {controller} has an action ''{name}'' already, which answers the same requests</value>
+    <comment>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</comment>
+  </data>
   <data name="NameAlready" xml:space="preserve">
     <value>{name} is its name already</value>
     <comment>Said where a rename asks for the name a symbol has: {name} is that name.</comment>

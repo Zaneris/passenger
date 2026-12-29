@@ -179,6 +179,22 @@ internal sealed class ViewChecks(Func<RoslynSession?> server, Func<OpenDocument,
         }
     }
 
+    /// <summary>The names of actions, controllers and views in the views that hold a name, each with where it stands in its view as that is held.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<Roslyn.Extension.RazorViewName> Names)>> ViewNamesAsync(string name, Func<string, TextSnapshot?>? held)
+    {
+        IReadOnlyList<string> asked = Views;
+        Func<string, string?> read = texts().Text;
+        List<(string, TextSnapshot, IReadOnlyList<Roslyn.Extension.RazorViewName>)> found = [];
+        foreach ((string path, TextSnapshot text) in await BackgroundWork.Run(() => PageChecks.Naming(asked, name, read, held)))
+        {
+            if (await ReadAsync(path, text.ToString(), null) is { } code && await NamesAsync(code, null) is { } names)
+            {
+                found.Add((path, text, names.Names));
+            }
+        }
+        return found;
+    }
+
     /// <summary>Where the folder's views name a symbol by its documentation id, each as its text stands, or as <paramref name="held"/> has it;
     /// only those that hold its name are read.</summary>
     public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(string name, string id, Func<string, TextSnapshot?>? held = null)
@@ -200,7 +216,7 @@ internal sealed class ViewChecks(Func<RoslynSession?> server, Func<OpenDocument,
             // An action by the string that names it too.
             List<TextRange> uses = [.. await code.UsesAsync(server(), id)];
             uses.AddRange(id.StartsWith("M:", StringComparison.Ordinal) && await NamesAsync(code, null) is { } named
-                ? named.Names.Where(n => n.Declared?.Id == id && n.Value == name).Select(n => TextRange.FromBounds(n.Start, n.End)) : []);
+                ? named.Names.Where(n => n.Ids.Contains(id) && n.Value.Equals(name, StringComparison.OrdinalIgnoreCase)).Select(n => TextRange.FromBounds(n.Start, n.End)) : []);
             if (uses.Count > 0)
             {
                 found.Add((path, text, [.. uses.Distinct().OrderBy(u => u.Start)]));

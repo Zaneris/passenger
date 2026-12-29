@@ -507,7 +507,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     }
 
     /// <summary>Also rename files to reflect this change, offered in Rename's box once the server says the name is a type's
-    /// declared in files named after it, while the box is open; asked again where it could not (<see
+    /// declared in files named after it, or an MVC action's that shows a view named so, while the box is open; asked again where it could not (<see
     /// cref="AssistContext.AnsweredAsync"/>), only of the text the box was opened on.</summary>
     private async Task OfferFileRenamesAsync(RenameBox box, OpenDocument document, LspDocument served, TextSnapshot text, int offset)
     {
@@ -519,12 +519,13 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         try
         {
             await context.AnsweredAsync(document, served,
-                (lsp, asking) => document.Text.Snapshot == text ? TypeRename.NamedAsync(context.Editors, folder, lsp, offset, asking) : Task.FromResult<TypeRename.Named?>(null),
-                named =>
+                async (lsp, asking) => document.Text.Snapshot != text ? null : await TypeRename.NamedAsync(context.Editors, folder, lsp, offset, asking) is { } type ? type.Files
+                    : (await context.Languages.Views.ActionViewsAsync(document, lsp, offset, asking))?.Files,
+                files =>
                 {
-                    if (named is { Files.Count: > 0 } && popups.Modal == box)
+                    if (files is { Count: > 0 } && popups.Modal == box)
                     {
-                        box.OfferFiles(named.Files, RenameSettings.RenameFiles);
+                        box.OfferFiles(files, RenameSettings.RenameFiles);
                         popups.Place(box, offset, above: true);
                     }
                 }, open);
@@ -660,6 +661,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// either.</summary>
     internal async Task<RefactorOutcome?> RenameNamedAsync(INamesCode names, OpenDocument document, int offset, string name, bool renameFiles, Patience? patience)
     {
+        if (await context.Languages.Views.ActionNamedAsync(document, offset, name) is ({ } action, _))
+        {
+            return await RenameActionAsync(action, name, renameFiles, patience);
+        }
         if (await names.NamedAtAsync(document, offset) is not (string old, _, { } declared))
         {
             return null;
@@ -680,12 +685,22 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// <summary>Rename's box for such a name in the file shown; <paramref name="none"/> said where the place names nothing of the folder's C#.</summary>
     internal async Task AskNamedRenameAsync(INamesCode names, OpenDocument shown, int caret, Words none)
     {
-        if (await names.NamedAtAsync(shown, caret) is not (string old, int start, _))
+        (string Name, int Start)? at = await context.Languages.Views.ActionNamedAsync(shown, caret) is ({ } action, int link) ? (action.Name, link)
+            : await names.NamedAtAsync(shown, caret) is (string named, int begins, _) ? (named, begins) : null;
+        if (at is not (string old, int start))
         {
             context.Say(none);
             return;
         }
-        AskRename(shown, start, old, async (held, name, patience) => await RenameNamedAsync(names, shown, held.Offset, name, RenameSettings.RenameFiles, patience) ?? RefactorOutcome.Refused(none));
+        RenameBox box = new(old);
+        AskRename(shown, start, box, async (held, name, patience) =>
+            await RenameNamedAsync(names, shown, held.Offset, name, RenameSettings.RenameFiles, patience) ?? RefactorOutcome.Refused(none));
+        box.RenamesFilesChanged += (_, on) => RenameSettings = RenameSettings with { RenameFiles = on };
+        if (await context.Languages.Views.ActionViewsAsync(shown, null, start) is { Files: { Count: > 0 } files } && popups.Modal == box)
+        {
+            box.OfferFiles(files, RenameSettings.RenameFiles);
+            popups.Place(box, start, above: true);
+        }
     }
 
     /// <summary>What the folder's C# declares at <paramref name="declared"/> (Roslyn's line and column), read as
@@ -770,6 +785,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return twice is not null ? RefactorOutcome.Refused(Refusals.NotApplied(Renaming, Words.Verbatim(twice))) : await RenameInScriptAsync(script, memberAt, name, patience);
         }
+        // A string that names an MVC action renames the action.
+        if (document.Language == Languages.Language.CSharp && await context.Languages.Views.ActionNamedAsync(document, at.Offset, name) is ({ } action, _))
+        {
+            return await RenameActionAsync(action, name, renameFiles, patience);
+        }
         // A named element's field is made from its XAML, so it is renamed as the element is, there and in the code-behind.
         IReadOnlyList<LspLocation> definitions = document.Language == Languages.Language.CSharp ? await context.Now(document).DefinitionAsync(at.Offset) : [];
         if (document.Language == Languages.Language.CSharp && await context.Languages.Xaml.NamedElementOfAsync(document, definitions, at.Offset) is { Path: { } elementFile } element)
@@ -783,6 +803,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         // Asked before the rename, where the type is declared still.
         TypeRename.Named? type = component?.Type ?? (context.WebOf(document) is null && context.CSharp?.Session?.Folder is { } folder
             ? await TypeRename.NamedAsync(context.Editors, folder, context.Now(document), at.Offset) : null);
+        ViewAssist.ActionViews? views = type is null && document.Language == Languages.Language.CSharp ? await context.Languages.Views.ActionViewsAsync(document, context.Now(document), at.Offset) : null;
         TextSnapshot text = document.Text.Snapshot;
         string old = component?.Type.Type ?? text.GetText(RenamedAt(document, text, at.Offset));
         if (context.WebOf(document) is null && !IsIdentifier(document, name))
@@ -856,7 +877,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             edit = TypeRename.With(edit, carried.Edits);
         }
-        TakenAlong along = type is null ? new(edit, []) : await TakenAlongAsync(type, name, renameFiles, edit, asked);
+        TakenAlong along = type is not null ? await TakenAlongAsync(type, name, renameFiles, edit, asked) : views is not null && renameFiles
+            ? await WithViewsAsync(views, name, edit, asked) : new(edit, []);
         edit = along.Edit;
         List<(string From, string To)> moves = [.. along.Moves];
         IReadOnlyList<RefactoredFile> edited = await WorkspaceEdits.FilesAsync(context.Editors, edit, asked);
@@ -865,6 +887,39 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, overtaken));
         }
+        return await MadeAsync(old, name, edit, moves, edited, asked);
+    }
+
+    /// <summary>A rename's edit with the views of an action that go along, and what names them.</summary>
+    private async Task<TakenAlong> WithViewsAsync(ViewAssist.ActionViews views, string name, System.Text.Json.JsonElement edit, Asked asked) =>
+        new(TypeRename.With(edit, await context.Languages.Views.ViewRenameAsync(views, name, path => WorkspaceEdits.Answered(context.Editors, asked)(path))),
+            [.. views.Files.Select(f => (From: f, To: TypeRename.Renamed(f, name))).Where(m => m.From != m.To)]);
+
+    /// <summary>An action of ASP.NET MVC 5 renamed from a string that names it: as its method is where one has its name, else in every string
+    /// alone, its methods keeping their own names.</summary>
+    private async Task<RefactorOutcome> RenameActionAsync(Roslyn.Extension.ActionNamesFound action, string name, bool renameFiles, Patience? patience)
+    {
+        if (action.Method is { Path: { } path, At: { } at } method)
+        {
+            return await RenameDeclaredAsync(new Passenger.Xaml.Metadata.SourcePlace(PathNames.Canonical(path), at.Line, at.Character), method.Name, name, renameFiles, patience);
+        }
+        if (action.Name == name)
+        {
+            return new RefactorOutcome(AssistWords.NameAlready(Words.Verbatim(name)), null, [], []);
+        }
+        if (ViewAssist.Taken(action, name) is { } taken)
+        {
+            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, taken));
+        }
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        System.Text.Json.JsonElement edit = TypeRename.With(NoEdit, await context.Languages.Views.ActionStringsAsync(action, name, path => WorkspaceEdits.Answered(context.Editors, asked)(path)));
+        TakenAlong along = renameFiles && await ViewAssist.ViewsOfAsync(action) is { } views ? await WithViewsAsync(views, name, edit, asked) : new(edit, []);
+        return await MadeAsync(action.Name, name, along.Edit, [.. along.Moves], await WorkspaceEdits.FilesAsync(context.Editors, along.Edit, asked), asked);
+    }
+
+    /// <summary>A rename's edit made and its files moved, as one command: what it came to.</summary>
+    private async Task<RefactorOutcome> MadeAsync(string old, string name, System.Text.Json.JsonElement edit, List<(string From, string To)> moves, IReadOnlyList<RefactoredFile> edited, Asked asked)
+    {
         List<string> dropped = [];
         using CommandHistory.Recording recording = context.Editors.Commands.Record(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)));
         TypeRename.Applied applied;
@@ -916,7 +971,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         return new TakenAlong(edit, moves);
     }
 
-    /// <summary>A type's rename's edit with what it takes along (<see cref="TakenAlongAsync"/>), and the files it moves.</summary>
+    /// <summary>A rename's edit with what it takes along (a type's <see cref="TakenAlongAsync"/>, an action's views), and the files it moves.</summary>
     private sealed record TakenAlong(System.Text.Json.JsonElement Edit, IReadOnlyList<(string From, string To)> Moves);
 
     /// <summary>The game engines' projects following the files a change moved or deleted within its command: those its edit

@@ -304,7 +304,7 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
             ServerLines lines = ServerLines.Of(file.Text);
             string uri = DocumentUris.FromPath(file.Path);
             return file.Uses.Select(use => new LspLocation(uri, lines.RangeOf(use)));
-        })];
+        }), .. await context.Languages.Views.ActionUsesAsync(named)];
     }
 
     /// <summary>The edits the folder's pages take as a symbol its code declares is renamed: a method an event is given, a control's field,
@@ -346,6 +346,8 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
         IdeErrors.Observe(actions.AskNamedRenameAsync(this, shown, caret, PageWords.RenamesWhat));
         return true;
     }
+
+    public (int At, string Line) ImportOf(string text, string name) => (PageFile.Read(text).Main is { } main && text.IndexOf('\n', main.End) is >= 0 and int ends ? ends + 1 : 0, $"<%@ Import Namespace=\"{name}\" %>");
 
     public async Task<ServedCode?> CodeAsync(OpenDocument document) => Checks?.Invoke() is { } checks && await checks.ReadAsync(document) is { } read ? read.Code : null;
 

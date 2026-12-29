@@ -78,6 +78,10 @@ internal sealed record ServedCode(string Path, string Text, Roslyn.Extension.Xam
     public async Task<IReadOnlyList<TextRange>> UsesAtAsync(AssistContext context, int offset) =>
         Server(context) is { } server && await AskedAsync(() => server.XamlCodeUsesAsync(Path, Code, string.Empty, at: offset)) is { } found ? [.. found.Uses.Select(u => TextRange.FromBounds(u.Start, u.End))] : [];
 
+    /// <summary>The fixes of the problems on the line of a place, by the server.</summary>
+    public async Task<IReadOnlyList<Roslyn.Extension.XamlCodeFix>> FixesAsync(AssistContext context, int offset) =>
+        Server(context) is { } server && await AskedAsync(() => server.XamlCodeFixesAsync(Path, Text, Code, offset)) is { } found ? found.Fixes : [];
+
     /// <summary>What C# finds in the code, and its colours; null before the server has loaded.</summary>
     public async Task<Roslyn.Extension.XamlCodeChecksFound?> ChecksAsync(RoslynSession? server) =>
         server is { IsLoaded: true } ? await AskedAsync(() => server.XamlCodeChecksAsync(Path, Code)) : null;

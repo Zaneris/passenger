@@ -660,6 +660,17 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     public async Task<Roslyn.Extension.RazorViewNamesFound?> RazorViewNamesAsync(Roslyn.Extension.RazorViewNamesAsked asked, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null ? await ExtensionAsync<Roslyn.Extension.RazorViewNamesFound>(Roslyn.Extension.Handlers.RazorViewNames, asked, cancel).ConfigureAwait(false) : null;
 
+    /// <summary>The fixes of the problems on the line of a place in code within markup (Passenger's extension's
+    /// <see cref="Roslyn.Extension.XamlCodeFixes"/>); null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.XamlCodeFixesFound?> XamlCodeFixesAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeFixesFound>(Roslyn.Extension.Handlers.XamlCodeFixes, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel).ConfigureAwait(false) : null;
+
+    /// <summary>What of the folder's C# goes with an action of ASP.NET MVC 5 (Passenger's extension's <see cref="Roslyn.Extension.ActionNames"/>);
+    /// null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.ActionNamesFound?> ActionNamesAsync(Roslyn.Extension.ActionNamesAsked asked, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null ? await ExtensionAsync<Roslyn.Extension.ActionNamesFound>(Roslyn.Extension.Handlers.ActionNames, asked, cancel).ConfigureAwait(false) : null;
+
     /// <summary>What completion offers at a place (an offset of the file) in a XAML page's x:Code (Passenger's extension's
     /// <see cref="Roslyn.Extension.XamlCodeCompletion"/>); null when the server has no extension to ask.</summary>
     public async Task<Roslyn.Extension.MauiCompletions?> XamlCodeCompletionAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>

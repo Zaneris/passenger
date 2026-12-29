@@ -58,11 +58,18 @@ internal sealed partial class CodeActions
         {
             return new Carried([], unmade.Said);
         }
+        (IReadOnlyList<PlacedEdits> inStrings, Words? taken) = await context.Languages.Views.ActionRenameAsync(symbol, own);
+        if (taken is not null)
+        {
+            return new Carried([], taken);
+        }
         return new Carried(
         [
             .. inXaml.Select(f => new PlacedEdits(f.Path, f.Edits)), .. inScenes, .. inAssets,
             // An event's method, a control's ID, a page's class.
             .. (await context.Languages.Pages.CodeRenameAsync(symbol, own, asked)).Select(f => new PlacedEdits(f.Path, f.Edits)),
+            // An MVC action's name in strings, and its other methods.
+            .. inStrings,
             // Godot's other names for it in the code.
             .. godot is { Uses.Count: > 0 } ? CSharpAssist.GodotNameEdits(godot, written).Select(f => new PlacedEdits(f.Path, f.Edits)) : [],
             .. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => new PlacedEdits(file.Key, [.. file.Select(u =>

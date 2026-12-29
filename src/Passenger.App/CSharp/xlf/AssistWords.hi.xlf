@@ -767,6 +767,11 @@
         <target state="translated" state-qualifier="leveraged-mt">एक सोर्स जेनरेटर {own} से {written} बनाता है, और {own} का कोई ऐसा नाम ज्ञात नहीं जिससे “{name}” बने</target>
         <note>Why a rename was not made, as a clause: {written} is the name a generator makes of the member {own}, {name} the new name, which no name of the member's would make.</note>
       </trans-unit>
+      <trans-unit id="ActionTaken">
+        <source>the controller {controller} has an action ''{name}'' already, which answers the same requests</source>
+        <target state="translated" state-qualifier="leveraged-mt">कंट्रोलर {controller} में पहले से ‘{name}’ नाम का ऐक्शन है, जो उन्हीं अनुरोधों का जवाब देता है</target>
+        <note>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</note>
+      </trans-unit>
       <trans-unit id="NameAlready">
         <source>{name} is its name already</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} पहले से इसका नाम है</target>

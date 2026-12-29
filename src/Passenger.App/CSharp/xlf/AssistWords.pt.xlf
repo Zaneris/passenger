@@ -767,6 +767,11 @@
         <target state="translated" state-qualifier="leveraged-mt">um gerador de origem cria {written} a partir de {own}, e não se conhece nenhum nome de {own} que gere “{name}”</target>
         <note>Why a rename was not made, as a clause: {written} is the name a generator makes of the member {own}, {name} the new name, which no name of the member's would make.</note>
       </trans-unit>
+      <trans-unit id="ActionTaken">
+        <source>the controller {controller} has an action ''{name}'' already, which answers the same requests</source>
+        <target state="translated" state-qualifier="leveraged-mt">o controlador {controller} já tem uma ação “{name}” que responde aos mesmos pedidos</target>
+        <note>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</note>
+      </trans-unit>
       <trans-unit id="NameAlready">
         <source>{name} is its name already</source>
         <target state="translated" state-qualifier="leveraged-mt">O nome já é {name}</target>
