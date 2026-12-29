@@ -250,7 +250,9 @@
     </ItemGroup>
     <WriteLinesToFile File="$(_PassengerWorkflowAt).txt" Lines="@(_PassengerWorkflowLine)" Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true" />
   </Target>
-  <Target Name="PassengerWorkflowsMade" DependsOnTargets="PassengerWorkflowsAsked" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '@(XamlAppDef)' != ''"
+  <!-- Not before a restore has brought the reference assemblies (PassengerReferencesHeld says so): the step finds none of the types, and its errors would stand for the project's. -->
+  <Target Name="PassengerWorkflowsMade" DependsOnTargets="PassengerWorkflowsAsked"
+          Condition="$([MSBuild]::IsOSPlatform('Windows')) And '@(XamlAppDef)' != '' And ('$(PassengerReferencesPackage)' == '' Or '$(PassengerReferences)' != '')"
           Inputs="$(_PassengerWorkflowAt).txt;$(PassengerHelper);@(XamlAppDef);@(Compile);@(ReferencePath)" Outputs="$(_PassengerWorkflowAt).made">
     <Exec Command="&quot;$(MSBuildThisFileDirectory)Passenger.NetFramework.exe&quot; &quot;$(_PassengerWorkflowAt).txt&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" StandardOutputImportance="low" />
   </Target>
