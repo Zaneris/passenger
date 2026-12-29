@@ -27,14 +27,14 @@ public sealed class WebView2Tests
         ["origins: a frame of the web's in the program's page"] = "starting A/framing.html NewDocument by the user | source new | loading | title 'Framing' | read | completed True Unknown 200 ; A/framing.html 'Framing' back - ; "
             + "program GET A/framing.html | server GET B/framed.html | program OPTIONS A/left from B",
         ["back"] = "starting app:/one.html BackOrForward by the user | source new | loading | title 'One' | read | completed True Unknown 200 ; app:/one.html 'One' - forward",
-        // It has no word for what holds itself, tells a day by its text, and a function in a list or an object not at all; a Mac's then gives nothing of a list.
+        // It has no word for what holds itself, tells a day by its text, and a function in a list or an object not at all; a Mac's then gives nothing of a list, and before macOS 27 nothing of the object.
         ["free: window"] = "{}",
         ["free: new Date(0)"] = Day,
-        ["free: ({f(){},a:1,u:undefined,d:new Date(0),n:NaN})"] = OperatingSystem.IsMacOS() ? "{}" : $$"""{"a":1,"d":{{Day}},"n":null}""",
+        ["free: ({f(){},a:1,u:undefined,d:new Date(0),n:NaN})"] = OperatingSystem.IsMacOS() && !OperatingSystem.IsMacOSVersionAtLeast(27) ? "{}" : $$"""{"a":1,"d":{{Day}},"n":null}""",
         ["free: [function(){},1]"] = OperatingSystem.IsMacOS() ? "{}" : "[1]",
         ["ruled: window"] = "{}",
         ["ruled: new Date(0)"] = Day,
-        ["ruled: ({f(){},a:1,u:undefined,d:new Date(0),n:NaN})"] = OperatingSystem.IsMacOS() ? "{}" : $$"""{"a":1,"d":{{Day}},"n":null}""",
+        ["ruled: ({f(){},a:1,u:undefined,d:new Date(0),n:NaN})"] = OperatingSystem.IsMacOS() && !OperatingSystem.IsMacOSVersionAtLeast(27) ? "{}" : $$"""{"a":1,"d":{{Day}},"n":null}""",
         ["ruled: [function(){},1]"] = OperatingSystem.IsMacOS() ? "{}" : "[1]",
     };
 
