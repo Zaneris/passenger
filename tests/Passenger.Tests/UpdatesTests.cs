@@ -981,7 +981,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     {
         using IDisposable theme = TestsTheme();
         string running = $"{Bumped(1, 0)}-preview.1";
-        string since = Patched();
+        // One whose notes no build carries, as the next patch release's come with this branch once it is out.
+        string since = $"{Version.Parse(Patched()).ToString(2)}.999";
         foreach (bool? gets in (bool?[])[null, false])
         {
             github.Answer = Listed(Made($"v{running}", prerelease: true), Made($"v{since}", body: SecurityNotes(since)));
