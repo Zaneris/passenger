@@ -41,8 +41,9 @@ under MIT, for work and personal projects alike, with no account, no license key
 - **CPU and memory profiling:** call trees, flame graphs, and heap snapshots compared.
 - **DB Deck, for your databases:** SQLite, PostgreSQL, SQL Server, MySQL, MongoDB, Redis, DynamoDB, Azure's and AWS's
   and more, browsed, queried with completion from the live schema, and edited in one transaction.
-- **Designers and live trees:** a Windows Forms designer on Windows, drawn by Windows Forms itself, XAML previews for
-  Avalonia, WPF and .NET MAUI as you type, the running app's Live Visual Tree, WinUI's too, and XAML Hot Reload.
+- **Designers and live trees:** a Windows Forms designer on Windows, macOS and Linux, drawn by Windows Forms itself,
+  XAML previews for Avalonia, WPF and .NET MAUI as you type, the running app's Live Visual Tree, WinUI's too, and XAML
+  Hot Reload.
 - **Coverage and continuous testing:** the lines and branches a test run reached, marked in the gutter, and the tests
   your edit reaches rerun as you save.
 - **An IDE your AI agent can drive:** Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent builds, tests,
@@ -172,13 +173,13 @@ Windows, XAML Preview draws WPF files, and a debugged WPF app's Live Visual Tree
 which styles and triggers set it, with Break When Value Changes and its failed bindings. Elsewhere a WPF
 project builds for its code help and says it runs only on Windows.
 
-On Windows, a Windows Forms form's design shows beside its code, drawn by Windows Forms itself as you type: drag
-controls in from the Toolbox, place, anchor and dock them, edit their properties and events, and every change is written
-to the `.Designer.cs` as Windows Forms' own designer writes it, one step of Undo. WinUI's XAML completes and is checked
-as you type, `{x:Bind}` against the page's code, and its packaged and unpackaged apps run and debug with Hot Reload.
-A .NET MAUI page previews as a phone, tablet or desktop on every system, drawn again as you edit a view it includes, and
-XAML Hot Reload reaches it running on an Android device or emulator, an iOS simulator or the Mac. The website's
-[designers page](https://passenger-ide.net/designers) has the rest.
+A Windows Forms form's design shows beside its code on every system, in C# and Visual Basic, drawn by Windows Forms
+itself as you type: drag controls in from the Toolbox, place, anchor and dock them, edit their properties and events,
+and every change is written to the `.Designer.cs` or `.Designer.vb` as Windows Forms' own designer writes it, one step
+of Undo. WinUI's XAML completes and is checked as you type, `{x:Bind}` against the page's code, and its packaged and
+unpackaged apps run and debug with Hot Reload. A .NET MAUI page previews as a phone, tablet or desktop on every system,
+drawn again as you edit a view it includes, and XAML Hot Reload reaches it running on an Android device or emulator, an
+iOS simulator or the Mac. The website's [designers page](https://passenger-ide.net/designers) has the rest.
 
 ### Containers and Aspire
 
