@@ -1063,9 +1063,9 @@
         <note>The title of the action app.explorer.addDockerSupport, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UpgradeFramework">
-        <source>Upgrade .NET Framework Projects…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Atualizar projetos do .NET Framework…</target>
-        <note>The title of the action app.explorer.upgradeFramework, as the menus, Find Action and its tips show it: .NET Framework projects written in today's project format and, where the person wants it, moved to modern .NET.</note>
+        <source>Upgrade Projects to a Newer .NET…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Atualizar projetos para um .NET mais recente…</target>
+        <note>The title of the action app.explorer.upgradeFramework, as the menus, Find Action and its tips show it: projects of .NET Framework written in today's project format and, where the person wants it, moved to modern .NET, and projects of an older .NET moved to a newer one.</note>
       </trans-unit>
       <trans-unit id="FormsAnywhere">
         <source>Run Windows Forms Apps on macOS and Linux…</source>

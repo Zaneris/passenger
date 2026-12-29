@@ -9,9 +9,9 @@ namespace Passenger.App.Mcp;
 
 public sealed partial class PassengerTools
 {
-    private const string UpgradeFramework = "upgrade_net_framework", RunFormsAnywhere = "forms_anywhere";
+    private const string UpgradeProjects = "upgrade_dotnet", RunFormsAnywhere = "forms_anywhere";
 
-    /// <summary>Upgrade .NET Framework Projects for an agent, by the window's own look and writes (MainWindow.SolutionSteps.cs): what
+    /// <summary>Upgrade Projects to a Newer .NET for an agent, by the window's own look and writes (MainWindow.SolutionSteps.cs): what
     /// it would change in each project and why, what a person has to look at and what stays, or, once the person let the
     /// call go on, that written as one command of Undo and built.</summary>
     private async Task<RefactorAnswer> UpgradeFrameworkAsync(string? path, JsonElement? options, bool describe, CancellationToken cancel)
@@ -21,7 +21,7 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException(refused.English);
         }
-        return await StepAsync(UpgradeFramework, new FrameworkUpgrade(), window.UpgradeScope(project), MainWindow.UpgradeWording, options, describe, cancel);
+        return await StepAsync(UpgradeProjects, new FrameworkUpgrade(), window.UpgradeScope(project), MainWindow.UpgradeWording, options, describe, cancel);
     }
 
     /// <summary>Run Windows Forms Apps on macOS and Linux for an agent, the same way: described, it is the list of what works on Windows alone, which an agent then sees to by its

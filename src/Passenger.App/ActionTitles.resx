@@ -861,8 +861,8 @@
     <comment>The title of the action app.explorer.addDockerSupport, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="UpgradeFramework" xml:space="preserve">
-    <value>Upgrade .NET Framework Projects…</value>
-    <comment>The title of the action app.explorer.upgradeFramework, as the menus, Find Action and its tips show it: .NET Framework projects written in today's project format and, where the person wants it, moved to modern .NET.</comment>
+    <value>Upgrade Projects to a Newer .NET…</value>
+    <comment>The title of the action app.explorer.upgradeFramework, as the menus, Find Action and its tips show it: projects of .NET Framework written in today's project format and, where the person wants it, moved to modern .NET, and projects of an older .NET moved to a newer one.</comment>
   </data>
   <data name="FormsAnywhere" xml:space="preserve">
     <value>Run Windows Forms Apps on macOS and Linux…</value>

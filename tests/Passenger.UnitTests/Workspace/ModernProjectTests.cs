@@ -19,6 +19,37 @@ public class ModernProjectTests
         ("the newest where none is supported long", () => Assert.Equal([11, 10], ModernProject.Offered(11, new DateTime(2029, 1, 1)))),
         ("none for an older SDK", () => Assert.Empty(ModernProject.Offered(9, new DateTime(2026, 12, 1)))));
 
+    private static readonly (int Major, bool Supported)[] InDecember2026 = [(3, false), (5, false), (8, false), (9, false), (10, true), (11, true), (12, true)];
+
+    [Fact]
+    public void A_release_is_supported_three_years_where_that_is_long_and_two_elsewhere() => Cases.All([.. InDecember2026.Select(row => ($".NET {row.Major}", (Action)(() =>
+        Assert.Equal(row.Supported, ModernProject.IsSupported(row.Major, new DateTime(2026, 12, 29))))))]);
+
+    /// <summary>By the version its tag has, so not where the tag has none or the image isn't .NET's own.</summary>
+    [Fact]
+    public void A_dockerfile_tells_the_images_of_an_older_dotnet_with_their_lines()
+    {
+        string folder = Directory.CreateTempSubdirectory("images-").FullName;
+        try
+        {
+            Dictionary<string, string> files = new()
+            {
+                ["Dockerfile"] = "FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS run\nFROM mcr.microsoft.com/dotnet/sdk:12.0 AS build\nFROM mcr.microsoft.com/dotnet/sdk:latest\nFROM example.com/dotnet/sdk:8.0\n",
+                ["Dockerfile.dev"] = "# Tools\r\nFROM mcr.microsoft.com/dotnet/sdk:9.0\r\n", ["Program.cs"] = "// mcr.microsoft.com/dotnet/sdk:8.0",
+            };
+            foreach ((string name, string text) in files)
+            {
+                File.WriteAllText(Path.Combine(folder, name), text);
+            }
+            Assert.Equal([("Dockerfile", 1, "mcr.microsoft.com/dotnet/aspnet:8.0-alpine"), ("Dockerfile.dev", 2, "mcr.microsoft.com/dotnet/sdk:9.0")],
+                ContainerImages.Before(10, folder, File.ReadAllText).Select(n => (Path.GetFileName(n.Path), n.Line, n.Named)));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     [Fact]
     public void A_project_takes_its_new_framework_and_packages_and_keeps_what_is_its_own() => Assert.Equal(
         "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>WinExe</OutputType>\n    <TargetFramework>net10.0-windows</TargetFramework>\n    <UseWindowsForms>true</UseWindowsForms>\n    <Ours>1</Ours>\n  </PropertyGroup>\n"

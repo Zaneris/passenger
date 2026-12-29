@@ -138,7 +138,8 @@ What the window, its actions, its state and its words keep to.
   reference`; a project's Properties is a `ProjectSetting` a row, read by `ProjectSettings` from the evaluation and
   checked by another before it is written; what a file says over a row is a `SaidOver`, whose line leads there; a step that moves a solution on is an `ISolutionStep`, shown by `SolutionStepDialog` and written only by
   `MainWindow.MakeStepAsync`, a classic project converted only by `ClassicConversion`, held to `Differs` over the
-  host's `makes` (#3268), moved to modern .NET only by `FrameworkUpgrade`, to a release `ModernTypes.Knows` alone (one
+  host's `makes` (#3268), one of .NET Framework or of an older .NET
+  moved on only by `FrameworkUpgrade` (`Takes`; never one another program loads), to a release `ModernTypes.Knows` alone (one
   without a table of what it lacks would find nothing missing), what is left for a person kept in `UpgradeNotes`
   (#3541); templates drive what is offered (`ProjectTemplates`; a template's constraints read only through
   `TemplateConstraints`, a refused one listed greyed saying why; New Item and New Project choose a form through one

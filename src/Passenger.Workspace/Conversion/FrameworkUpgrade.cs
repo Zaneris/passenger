@@ -4,12 +4,13 @@ using Passenger.Host;
 
 namespace Passenger.Workspace;
 
-/// <summary>The step that takes a solution on from .NET Framework: its classic projects in the SDK's format
-/// (<see cref="ClassicProjects"/>), then each project on modern .NET, those that use each other together. What a project uses that
-/// modern .NET hasn't is found first, so the move is proposed only where nothing of it surely fails to compile, and what is
-/// left for a person is listed with its place whether the project moves or not.</summary>
-/// <param name="older">Whether it takes on from a .NET older than those offered instead, .NET 5 to 9 and .NET Core, whose code already is as modern .NET has it but for what a later one took away.</param>
-public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
+/// <summary>The step that takes a solution on from .NET Framework and from a .NET older than those offered: its classic projects in
+/// the SDK's format (<see cref="ClassicProjects"/>), then each project on modern .NET, those that use each other together. What a
+/// project uses that modern .NET hasn't is found first, so the move is proposed only where nothing of it surely fails to compile,
+/// and what is left for a person is listed with its place whether the project moves or not. The code of one on .NET Core or .NET 5
+/// to 9 already is as modern .NET has it, but for what a later one took away.</summary>
+/// <param name="olderAlone">Whether it leaves .NET Framework's projects as they are.</param>
+public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
 {
     /// <summary>The id of the change to modern .NET, which may be left out.</summary>
     public const string ModernChange = "modern";
@@ -26,12 +27,22 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
     private readonly ConcurrentDictionary<string, Task<ProjectModel>> read = new(PathNames.Comparer);
 
     /// <summary>Whether a project is one to upgrade, as its own file says, whatever a solution knows of it.</summary>
-    public static bool Takes(string project, string text) => WorkspaceModel.IsCSharpProject(project) && (ClassicProject.Read(text) is not null || (ModernProject.From(text) is { } from && !IsOlder(from)));
+    public static bool Takes(string project, string text) => WorkspaceModel.IsCSharpProject(project) && (ClassicProject.Read(text) is not null || ModernProject.From(text) is not null);
+
+    /// <summary>The same of a project as MSBuild has it: a classic one, or one for a single framework it moves from, wherever that is said.</summary>
+    public static bool Takes(ProjectModel project) => project.IsClassic || (WorkspaceModel.IsCSharpProject(project.Path) && project.TargetFrameworks is [{ } only] && ModernProject.Moves(only) && !IsForHost(project));
+
+    /// <summary>Whether another program loads what it builds and says for which .NET: Godot its game's, Azure Functions an app's that runs in its own process.</summary>
+    public static bool IsForHost(ProjectModel project) => project.GodotFolder is not null
+        || project.Evaluated?.Dependencies.Any(framework => framework.Packages.Any(package => package.Name.Equals("Microsoft.NET.Sdk.Functions", StringComparison.OrdinalIgnoreCase))) == true;
 
     /// <summary>Whether a framework is .NET's own, and not .NET Framework's.</summary>
     private static bool IsOlder(string framework) => FrameworkNames.VersionOf(framework) is not null;
 
-    private bool IsMovable(string text) => ModernProject.From(text) is { } from && IsOlder(from) == older;
+    private bool IsMovable(ProjectModel project, string text) => ModernProject.From(text) is { } from && IsLeft(from) && !IsForHost(project);
+
+    /// <summary>Whether this step moves projects from a framework.</summary>
+    private bool IsLeft(string framework) => !olderAlone || IsOlder(framework);
 
     public async Task<SolutionPlan> LookAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel = default)
     {
@@ -60,9 +71,13 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
                 continue;
             }
             string? text = plan?.Writes.FirstOrDefault(w => PathNames.Same(w.Path, project.Path))?.After ?? (plan is null ? look.Read(project.Path) : null);
-            if (text is not null && !choices.LeftOut.Contains(project.Path) && IsMovable(text))
+            if (text is not null && !choices.LeftOut.Contains(project.Path) && IsMovable(project, text))
             {
                 movable.Add((project, text));
+            }
+            else if (plan is null && text is not null && !choices.LeftOut.Contains(project.Path) && Takes(project) && IsLeft(project.TargetFrameworks[0]) && ModernProject.From(text) is null)
+            {
+                plans[project.Path] = ProjectPlan.LeftWhole(project.Path, ConversionWords.LeftFrameworkElsewhere);
             }
             else if (plan is null && choices.LeftOut.Contains(project.Path))
             {
@@ -77,6 +92,10 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
         IReadOnlyList<int> offered = ModernProject.Offered(VersionOrder.Major(host.Version) ?? 0, DateTime.Today);
         if (offered.Count == 0)
         {
+            foreach ((ProjectModel model, _) in movable)
+            {
+                plans.TryAdd(model.Path, ProjectPlan.LeftWhole(model.Path, ConversionWords.LeftSdk(first: ModernProject.Release(ModernProject.First), version: host.Version)));
+            }
             return Of(null, []);
         }
         int major = choices.Major is { } chosen && offered.Contains(chosen) ? chosen : offered[0];
@@ -205,11 +224,11 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
     /// it names its framework where only a person knows what to say instead.</summary>
     private Words? Held(SolutionLook look, List<string> group, Dictionary<string, Found> each, int major)
     {
-        // A library of an older .NET serves a newer, so one of those is held only by what uses it; between .NET Framework and .NET neither serves the other.
-        foreach (ProjectModel other in look.All.Where(p => !group.Contains(p.Path, PathNames.Comparer) && p.TargetFrameworks.Count > 0
-            && (older ? p.TargetFrameworks.Any(f => FrameworkNames.Major(f) < major) : p.TargetFrameworks.All(FrameworkNames.IsNetFramework))))
+        foreach (ProjectModel other in look.All.Where(p => !group.Contains(p.Path, PathNames.Comparer) && p.TargetFrameworks.Count > 0))
         {
-            if (group.Any(p => (!older && References(look, p, other.Path)) || References(look, other.Path, p)))
+            // A library of an older .NET serves a newer, so one of those is held only by what uses it; between .NET Framework and .NET neither serves the other.
+            bool isFramework = other.TargetFrameworks.All(FrameworkNames.IsNetFramework), isBefore = other.TargetFrameworks.Any(f => FrameworkNames.Major(f) < major);
+            if (group.Any(p => IsOlder(ModernProject.From(each[p].Text)!) ? isBefore && References(look, other.Path, p) : isFramework && (References(look, p, other.Path) || References(look, other.Path, p))))
             {
                 return ConversionWords.ModernHeldBy(other.Name);
             }
@@ -235,9 +254,9 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
         List<FrameworkUse> uses = [.. code.SelectMany(c => c.Uses)];
         bool forms = text.Contains($"<{MSBuildNames.UseWindowsForms}>true", StringComparison.OrdinalIgnoreCase) || uses.Any(u => u.Place is { Desktop: TypePlace.Forms, Package: null, Hollow: false });
         bool wpf = uses.Any(u => u.Place is { Desktop: TypePlace.Wpf, Package: null });
-        if (older)
+        if (ModernProject.From(text) is { } from && IsOlder(from))
         {
-            (code, uses) = Later(code, uses, ModernProject.From(text)!);
+            (code, uses) = Later(code, uses, from);
             (forms, wpf) = (FrameworkNames.UsesWindowsForms(model.DesktopReferences()), FrameworkNames.UsesWpf(model.DesktopReferences()));
         }
         List<PlannedNote> notes = [];
@@ -255,6 +274,10 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
             {
                 notes.Add(new PlannedNote(model.Path, line, note) { Named = id });
             }
+        }
+        if (ModernProject.From(text) is { } leaves && IsOlder(leaves))
+        {
+            notes.AddRange(ContainerImages.Before(major, model.Folder, look.Read));
         }
         List<(string, string)> added = [];
         List<PlannedNote> notLookedUp = [];
@@ -323,7 +346,9 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
     {
         string project = plan.Project;
         int breaks = of.Notes.Count(n => n.Breaks);
-        string from = ModernProject.From(of.Text)!, target = ModernProject.TargetOf(major, of.Forms || of.Wpf, from);
+        string from = ModernProject.From(of.Text)!;
+        bool older = IsOlder(from);
+        string target = ModernProject.TargetOf(major, of.Forms || of.Wpf, from);
         Words what = ConversionWords.ModernTarget(framework: ModernProject.Release(major), from: ModernProject.Left(from));
         IReadOnlyList<string> others = [.. group.Where(p => p != project).Select(Path.GetFileNameWithoutExtension).OfType<string>()];
         Words? why = stays ?? (breaks > 0 ? ConversionWords.ModernBreaks(breaks) : others.Count > 0 ? ConversionWords.ModernTogether(others.Count) : null);

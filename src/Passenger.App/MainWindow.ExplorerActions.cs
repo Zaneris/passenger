@@ -466,7 +466,7 @@ public partial class MainWindow
         }
         if (node.Kind == NodeKind.Solution)
         {
-            entries.AddRange([Item(A.ManageNuGetForSolution), Item(A.EditSolutionFile), .. MayHoldFramework ? [Item(A.UpgradeFramework)] : (MenuEntry[])[], separator]);
+            entries.AddRange([Item(A.ManageNuGetForSolution), Item(A.EditSolutionFile), .. MayUpgrade ? [Item(A.UpgradeFramework)] : (MenuEntry[])[], separator]);
         }
         // A Godot project's page, from its project's row, its project.godot's or its folder's.
         if (GodotProjectOfRow(node) is not null)
@@ -487,7 +487,7 @@ public partial class MainWindow
             entries.AddRange([Item(A.DatabaseRunFile), separator]);
         }
         // A project file the solution doesn't hold is upgraded as well.
-        if (node is { Kind: NodeKind.File, Path: { } beside } && WorkspaceModel.IsCSharpProject(beside) && FrameworkOf(beside))
+        if (node is { Kind: NodeKind.File, Path: { } beside } && WorkspaceModel.IsCSharpProject(beside) && UpgradesOf(beside))
         {
             entries.AddRange([Item(A.UpgradeFramework), separator]);
         }
@@ -499,7 +499,7 @@ public partial class MainWindow
         {
             bool unloaded = node.Path is { } project && Explorer.Tree.Unloaded.Contains(project);
             entries.AddRange([new MenuEntry(null, MainMenu.TargetFrameworks), separator]);
-            entries.AddRange([Item(A.ManageNuGet), Item(A.ManageUserSecrets), Item(A.EditProjectFile), Item(A.ProjectProperties), .. node.Path is { } own && FrameworkOf(own) ? [Item(A.UpgradeFramework)] : (MenuEntry[])[],
+            entries.AddRange([Item(A.ManageNuGet), Item(A.ManageUserSecrets), Item(A.EditProjectFile), Item(A.ProjectProperties), .. node.Path is { } own && UpgradesOf(own) ? [Item(A.UpgradeFramework)] : (MenuEntry[])[],
                 Item(unloaded ? A.ReloadProject : A.UnloadProject), separator]);
         }
         if (node is { Kind: NodeKind.File, Shared: not null })

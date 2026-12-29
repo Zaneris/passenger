@@ -31,12 +31,19 @@ public static class ModernProject
     /// <summary>Whether a .NET is supported long: each even release, for three years from the November it comes in.</summary>
     public static bool IsLongTerm(int major) => major % 2 == 0;
 
+    /// <summary>Whether Microsoft still supports a .NET on a day: three years from the November it comes in where that is long, else two.</summary>
+    public static bool IsSupported(int major, DateTime day) => day < new DateTime(2015 + major + (IsLongTerm(major) ? 3 : 2), 11, 1);
+
+    /// <summary>Whether a project on one target framework alone moves from it: .NET Framework's, or a .NET's older than <see cref="First"/> for no system but Windows.</summary>
+    public static bool Moves(string framework) => FrameworkNames.IsNetFramework(framework.Split('-')[0])
+        || (FrameworkNames.Major(framework) < First && FrameworkNames.PlatformOf(framework) is null or "windows");
+
     /// <summary>The .NET releases an SDK builds for that a project may move to, those whose missing types are known, the one to offer first at the front: the newest
     /// supported long and still so on a day, then the others, newest first.</summary>
     public static IReadOnlyList<int> Offered(int sdk, DateTime today)
     {
         List<int> each = [.. Enumerable.Range(First, Math.Max(sdk - First + 1, 0)).Where(ModernTypes.Knows).Reverse()];
-        int? lasting = each.Where(m => IsLongTerm(m) && today < new DateTime(2015 + m + 3, 11, 1)).Select(m => (int?)m).FirstOrDefault();
+        int? lasting = each.Where(m => IsLongTerm(m) && IsSupported(m, today)).Select(m => (int?)m).FirstOrDefault();
         return lasting is { } first ? [first, .. each.Where(m => m != first)] : each;
     }
 
@@ -58,7 +65,7 @@ public static class ModernProject
     public static Words Left(string framework) => Words.Code(FrameworkNames.VersionOf(framework) is not { } version ? ".NET Framework"
         : version.Major < 5 ? $".NET Core {version.ToString(2)}" : $".NET {Said(version.Major)}");
 
-    /// <summary>The project's text read, and its one target framework where that is .NET Framework's, or a .NET's older than <see cref="First"/> for no system but Windows; null for any other project.</summary>
+    /// <summary>The project's text read, and its one target framework where it moves from that (<see cref="Moves"/>); null for any other project.</summary>
     internal static (XmlText Xml, XElement At, string Framework)? Read(string text)
     {
         try
@@ -66,8 +73,7 @@ public static class ModernProject
             XmlText xml = new(text);
             return Properties(xml).Where(p => p.Name.LocalName is MSBuildNames.TargetFramework or MSBuildNames.TargetFrameworks).ToList() is [{ } only]
                 && !ProjectItems.Conditioned(only) && !ProjectItems.Conditioned(only.Parent!) && only.Value.Trim() is var framework
-                && (FrameworkNames.IsNetFramework(framework.Split('-')[0]) || (FrameworkNames.Major(framework) < First && FrameworkNames.PlatformOf(framework) is null or "windows"))
-                    ? (xml, only, framework) : null;
+                && Moves(framework) ? (xml, only, framework) : null;
         }
         catch (System.Xml.XmlException)
         {

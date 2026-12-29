@@ -14,35 +14,35 @@
   </resheader>
   <data name="UpgradeAbout" xml:space="preserve">
     <value>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Upgrade, and one Undo takes it all back.</value>
-    <comment>Over the list of projects in Upgrade .NET Framework Projects: how many it converts and how many it can't.</comment>
+    <comment>Over the list of projects in Upgrade Projects to a Newer .NET: how many it converts and how many it can't.</comment>
   </data>
   <data name="UpgradeNone" xml:space="preserve">
     <value>None of these projects can be upgraded; each says why.</value>
-    <comment>Over the list of projects in Upgrade .NET Framework Projects, where it can convert none.</comment>
+    <comment>Over the list of projects in Upgrade Projects to a Newer .NET, where it can convert none.</comment>
   </data>
   <data name="Looking" xml:space="preserve">
     <value>Looking at the projects…</value>
-    <comment>In Upgrade .NET Framework Projects, while the projects are read.</comment>
+    <comment>In Upgrade Projects to a Newer .NET, while the projects are read.</comment>
   </data>
   <data name="Upgrade" xml:space="preserve">
     <value>Upgrade</value>
     <comment>The button that converts the projects ticked.</comment>
   </data>
   <data name="UpgradeCommand" xml:space="preserve">
-    <value>Upgrade from .NET Framework</value>
+    <value>Upgrade to a newer .NET</value>
     <comment>What Undo and Local History name the conversion of projects.</comment>
   </data>
   <data name="NothingTicked" xml:space="preserve">
     <value>No project is ticked</value>
     <comment>Why Convert is greyed: every project is left out.</comment>
   </data>
-  <data name="NoClassic" xml:space="preserve">
-    <value>No project is on .NET Framework</value>
-    <comment>Why Upgrade .NET Framework Projects is greyed.</comment>
+  <data name="UpgradeTakes" xml:space="preserve">
+    <value>This upgrades projects for .NET Framework, or for a single .NET older than {release}</value>
+    <comment>Why Upgrade Projects to a Newer .NET is greyed, on a project or with no such project in the solution. {release} is such as .NET 10.</comment>
   </data>
-  <data name="SdkAlready" xml:space="preserve">
-    <value>{project} isn''t on .NET Framework</value>
-    <comment>Why Upgrade .NET Framework Projects is greyed on a project.</comment>
+  <data name="UpgradeHost" xml:space="preserve">
+    <value>{project} is loaded by another program, which sets the .NET it is for</value>
+    <comment>Why Upgrade Projects to a Newer .NET is greyed on a Godot game or an Azure Functions app that runs in its host.</comment>
   </data>
   <data name="AtLine" xml:space="preserve">
     <value>Line {line, number}: {what}</value>
@@ -103,6 +103,10 @@
   <data name="ClassicBanner" xml:space="preserve">
     <value>{count, plural, one {{project} is} other {# projects are}} in the format from before .NET''s SDK, which builds here as it is.</value>
     <comment>A banner over the editor on a solution with such projects, which need no converting; a link after it converts them.</comment>
+  </data>
+  <data name="UnsupportedBanner" xml:space="preserve">
+    <value>{count, plural, one {{project} is for {release}, which Microsoft no longer supports.} other {# projects are for versions of .NET that Microsoft no longer supports.}}</value>
+    <comment>A banner over the editor on a solution with such projects; a link after it upgrades them. {release} is such as .NET 8 or .NET Core 3.1.</comment>
   </data>
   <data name="FormsMake" xml:space="preserve">
     <value>Change</value>
@@ -171,6 +175,10 @@
   <data name="FormsServes" xml:space="preserve">
     <value>On macOS and Linux Windows Forms runs for .NET {oldest} and {newest}, and this app is for {framework}</value>
     <comment>Why an app stays for Windows alone: {oldest} and {newest} are 10 and 11, {framework} its target framework, as net8.0-windows.</comment>
+  </data>
+  <data name="FormsUpgradeFirst" xml:space="preserve">
+    <value>On macOS and Linux Windows Forms runs for .NET {oldest} and {newest}, not for .NET Framework: use {action} first</value>
+    <comment>Why an app of .NET Framework stays for Windows alone, and why the command is greyed where the solution has only such apps. {action} is the command that moves it, named as in the menus, without a period after it.</comment>
   </data>
   <data name="FormsWithWpf" xml:space="preserve">
     <value>{project} uses WPF, which runs only on Windows</value>

@@ -43,7 +43,7 @@ public sealed class LoneProjectsTests : IDisposable
         Assert.Equal(projects[1], WorkspaceModel.Read(root, projects[1]).ProjectFile);
     }
 
-    /// <summary>Upgrade .NET Framework Projects reads C# alone, so a Visual Basic project of the old format is none it takes.</summary>
+    /// <summary>Upgrade Projects to a Newer .NET reads C# alone, so a Visual Basic project of the old format is none it takes.</summary>
     [Fact]
     public void Only_a_C_sharp_project_of_the_old_format_is_one_to_upgrade() => Cases.Each<(string File, bool Taken)>([("Shop.csproj", true), ("Till.vbproj", false), ("Sums.fsproj", false)], row =>
     {

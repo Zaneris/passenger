@@ -166,7 +166,7 @@
     <NUnitThreeAdapterVersion>4.6.0</NUnitThreeAdapterVersion>
     <!-- The compiler of .NET 10's first SDK (10.0.100), the oldest whose apps take Passenger.WindowsForms' analyzers. -->
     <OldestSdkRoslynVersion>5.0.0</OldestSdkRoslynVersion>
-    <!-- What a project Upgrade .NET Framework Projects wrote resolves for the pictures in its resources, for UpgradeFrameworkTests: the
+    <!-- What a project Upgrade Projects to a Newer .NET wrote resolves for the pictures in its resources, for UpgradeFrameworkTests: the
          package that builds them, at the version it writes (ClassicConversion.PicturesVersion), and what that brings. -->
     <NetFrameworkPicturesVersion>11.0.1</NetFrameworkPicturesVersion>
     <NetFrameworkPicturesMemoryVersion>4.6.3</NetFrameworkPicturesMemoryVersion>

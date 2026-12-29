@@ -18,7 +18,7 @@ using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
-/// <summary>Upgrade .NET Framework Projects over a solution Visual Studio made: a Windows Forms app with a picture, an icon, a
+/// <summary>Upgrade Projects to a Newer .NET over a solution Visual Studio made: a Windows Forms app with a picture, an icon, a
 /// manifest and a build event, a library of its own with a NuGet package and a text resource, a second app on 4.5 that has to
 /// move for its picture, a WPF app and one that uses it, which both stay, as does one on an assembly nothing says the file of.
 /// The look writes nothing; the upgrade is one command Undo takes back byte for byte; what builds then is the program there
@@ -149,17 +149,17 @@ public sealed class UpgradeFrameworkTests
             Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, "the solution's classic projects to be evaluated");
             Dictionary<string, byte[]> before = Files(folder);
             PassengerTools tools = new(window);
-            RefactorAnswer looked = Ui.Await(tools.Refactor("upgrade_net_framework", describe: true, options: Options("Shop:modern", "Till:modern")), "the look for an agent", TimeSpan.FromMinutes(3));
+            RefactorAnswer looked = Ui.Await(tools.Refactor("upgrade_dotnet", describe: true, options: Options("Shop:modern", "Till:modern")), "the look for an agent", TimeSpan.FromMinutes(3));
             Assert.Equal(["Core/Core.csproj", "Core/packages.config", "Shop/Shop.csproj", "Till/App.config", "Till/Till.csproj"], looked.Files.Select(f => f.Path.Replace('\\', '/')).Order(StringComparer.Ordinal));
             Assert.Contains(looked.NotApplied, n => n.Contains("Kiosk.csproj", StringComparison.Ordinal) && n.Contains(ConversionWords.LeftWpf.English, StringComparison.Ordinal));
             Same(before, folder, "An agent's look changed");
-            RefactorAnswer made = Ui.Await(tools.Refactor("upgrade_net_framework", options: Options("Till", "Core:modern")), "an agent's conversion", TimeSpan.FromMinutes(6));
+            RefactorAnswer made = Ui.Await(tools.Refactor("upgrade_dotnet", options: Options("Till", "Core:modern")), "an agent's conversion", TimeSpan.FromMinutes(6));
             Assert.Equal(StepWords.ConvertedBuilt(2).English, made.Said);
             Assert.DoesNotContain(made.Files, f => f.Path.Contains("Till", StringComparison.Ordinal));
 
             // Whether it builds isn't asked: Windows Forms' references are in no test's reach.
             string form = Path.Combine(folder, "Till", "MainForm.cs");
-            Ui.Await(tools.Refactor("upgrade_net_framework", path: "Till/Till.csproj", options: System.Text.Json.JsonSerializer.SerializeToElement(new { release = 11 })), "an agent's move to .NET 11", TimeSpan.FromMinutes(6));
+            Ui.Await(tools.Refactor("upgrade_dotnet", path: "Till/Till.csproj", options: System.Text.Json.JsonSerializer.SerializeToElement(new { release = 11 })), "an agent's move to .NET 11", TimeSpan.FromMinutes(6));
             Assert.Contains(CodeFixes.DesignerSavesMark, File.ReadAllText(form), StringComparison.Ordinal);
             Words done = ConversionWords.DesignerSavesDone(count: 1, from: ModernProject.Left("net48"), framework: ModernProject.Release(11));
             Ui.WaitFor(() => window.BottomPanel.Problems.UpgradeProblems.Any(p => p.Path == form && p.Worded?.English == done.English), "the Upgrade tab to say what was marked in the form");
@@ -199,18 +199,18 @@ public sealed class UpgradeFrameworkTests
             dialog.Close();
 
             PassengerTools tools = new(window);
-            Exception refused = Assert.ThrowsAny<Exception>(() => Ui.Await(tools.Refactor("upgrade_net_framework", describe: true, path: "Before/Core.csproj"), "a project that isn't there to be refused"));
+            Exception refused = Assert.ThrowsAny<Exception>(() => Ui.Await(tools.Refactor("upgrade_dotnet", describe: true, path: "Before/Core.csproj"), "a project that isn't there to be refused"));
             Assert.Contains(ConversionWords.LeftGone(PathNames.Shown(gone, null)).English, refused.ToString(), StringComparison.Ordinal);
-            RefactorAnswer all = Ui.Await(tools.Refactor("upgrade_net_framework", describe: true), "the look at all the solution holds", TimeSpan.FromMinutes(3));
+            RefactorAnswer all = Ui.Await(tools.Refactor("upgrade_dotnet", describe: true), "the look at all the solution holds", TimeSpan.FromMinutes(3));
             Assert.Contains(all.NotApplied, n => n.Contains(ConversionWords.LeftGone(PathNames.Shown(gone, null)).English, StringComparison.Ordinal));
             Assert.Contains(all.NotApplied, n => n.Contains("Kiosk.csproj", StringComparison.Ordinal) && n.Contains(ConversionWords.LeftWpf.English, StringComparison.Ordinal));
             // Named as the solution names it, and by its path with what it references, of which the solution knows nothing either.
             foreach ((string asked, string[] files) in new[] { ("Core", (string[])["Core/Core.csproj", "Core/packages.config"]), ("Shop/Shop.csproj", ["Core/Core.csproj", "Core/packages.config", "Shop/Shop.csproj"]) })
             {
-                RefactorAnswer looked = Ui.Await(tools.Refactor("upgrade_net_framework", describe: true, path: asked), $"the look at {asked}", TimeSpan.FromMinutes(3));
+                RefactorAnswer looked = Ui.Await(tools.Refactor("upgrade_dotnet", describe: true, path: asked), $"the look at {asked}", TimeSpan.FromMinutes(3));
                 Assert.Empty(files.Except(looked.Files.Select(f => f.Path.Replace('\\', '/'))));
             }
-            RefactorAnswer made = Ui.Await(tools.Refactor("upgrade_net_framework", path: "Core", options: Options("Core:modern")), "the conversion of a project the solution doesn't hold", TimeSpan.FromMinutes(6));
+            RefactorAnswer made = Ui.Await(tools.Refactor("upgrade_dotnet", path: "Core", options: Options("Core:modern")), "the conversion of a project the solution doesn't hold", TimeSpan.FromMinutes(6));
             Assert.Equal(StepWords.ConvertedBuilt(1).English, made.Said);
         }
         finally
@@ -225,7 +225,7 @@ public sealed class UpgradeFrameworkTests
 
     private static SolutionStepDialog Opened(MainWindow window, string? project)
     {
-        Assert.True(window.ShowUpgrade(project) is not null, $"Upgrade .NET Framework Projects did not open: {window.Status}");
+        Assert.True(window.ShowUpgrade(project) is not null, $"Upgrade Projects to a Newer .NET did not open: {window.Status}");
         SolutionStepDialog dialog = Assert.Single(window.OwnedWindows.OfType<SolutionStepDialog>());
         Ui.WaitFor(() => dialog.Plans.Count > 0, "the look at the projects", TimeSpan.FromMinutes(3));
         return DialogButtonsTests.Check(dialog);
@@ -360,6 +360,68 @@ public sealed class UpgradeFrameworkTests
     }
 
     private static int Lines(string? text) => text!.TrimEnd().Split('\n').Length;
+
+    /// <summary>Projects of older .NETs move as .NET Framework's do, by a banner that says once that nobody supports them any more; one that says its framework in a file for
+    /// all, or whose host sets it, says that instead.</summary>
+    [AvaloniaFact]
+    public void An_older_dotnet_nobody_supports_any_more_is_said_once_and_moves_on_the_same_way()
+    {
+        string folder = Older();
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Banner banner = window.FindControl<Banner>("ClassicBanner")!;
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsEvaluated) == 5, "the solution's projects to be evaluated");
+            Ui.WaitFor(() => banner.Said == StepWords.UnsupportedBanner(count: 3, project: "Rules", release: ModernProject.Left("net9.0")).Shown, () => $"the banner over .NETs out of support: {banner.Said}");
+            Ui.ClickButton(window, WindowWords.HideBanner.Shown);
+            Assert.True(banner.Said is null, "The banner stays once hidden");
+            string At(string name) => window.Session.Projects.Single(p => p.Name == name).Path;
+            Assert.Equal((StepWords.UpgradeHost(window.Session.ProjectShown(At("Jobs"))), StepWords.UpgradeTakes(ModernProject.Release(ModernProject.First))), (window.WhyNotUpgrade(At("Jobs")), window.WhyNotUpgrade(At("Now"))));
+
+            SolutionStepDialog dialog = Opened(window, null);
+            ProjectPlan Plan(string name) => dialog.Plans.Single(p => p.Name == name);
+            Assert.Equal(["Rules", "Shop", "Tool"], dialog.Plans.Select(p => p.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(ConversionWords.LeftFrameworkElsewhere, Plan("Tool").Left);
+            Assert.Single(Plan("Shop").Notes, n => n.Path == Path.Combine(folder, "Shop", "Dockerfile"));
+            dialog.Release.SelectedIndex = dialog.Looked.Offered.ToList().IndexOf(11);
+            Ui.WaitFor(() => Plan("Shop").Target == "net11.0" && Plan("Rules").Target == "net11.0", "both to move together");
+
+            Ui.Click(dialog.Make);
+            Ui.WaitFor(() => window.StepResult is not null, "the upgrade to begin");
+            Words? said = Ui.Await(window.StepResult!, "the upgrade and its build", TimeSpan.FromMinutes(6));
+            Assert.True(said == StepWords.ConvertedBuilt(2), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}");
+            Assert.Contains("<TargetFramework>net11.0</TargetFramework>", File.ReadAllText(At("Rules")), StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static string Older()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("older-"));
+        void Write(string path, string text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(folder, path))!);
+            File.WriteAllText(Path.Combine(folder, path), text);
+        }
+        static string Sdk(string output, string framework, string items = "") => $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>{output}</OutputType>\n{framework}  </PropertyGroup>\n{items}</Project>\n";
+        static string For(string framework) => $"    <TargetFramework>{framework}</TargetFramework>\n";
+        Write("Older.sln", SolutionFile("Rules", "Shop", "Tool", "Jobs", "Now"));
+        Write("Rules/Rules.csproj", Sdk("Library", For("net9.0")));
+        Write("Rules/Rule.cs", "namespace Rules;\n\npublic static class Rule\n{\n    public static int Most => 3;\n}\n");
+        Write("Shop/Shop.csproj", Sdk("Exe", For("net8.0"), "  <ItemGroup>\n    <ProjectReference Include=\"../Rules/Rules.csproj\" />\n  </ItemGroup>\n"));
+        Write("Shop/Program.cs", "System.Console.WriteLine(Rules.Rule.Most);\n");
+        Write("Shop/Dockerfile", "FROM mcr.microsoft.com/dotnet/runtime:8.0\n");
+        Write("Tool/Tool.csproj", Sdk("Library", string.Empty));
+        Write("Tool/Directory.Build.props", $"<Project>\n  <PropertyGroup>\n{For("net8.0")}  </PropertyGroup>\n</Project>\n");
+        Write("Jobs/Jobs.csproj", Sdk("Library", For("net8.0"), "  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Sdk.Functions\" Version=\"4.4.0\" />\n  </ItemGroup>\n"));
+        Write("Now/Now.csproj", Sdk("Library", For("net11.0")));
+        File.WriteAllText(Path.Combine(folder, "nuget.config"), TestRun.Feedless);
+        return folder;
+    }
 
     private static string SolutionFile(params string[] projects) => "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n"
         + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{Guid(i + 1)}\"\nEndProject\n")) + "Global\nEndGlobal\n";

@@ -152,6 +152,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਇਹ ਨਹੀਂ ਜਾਣ ਸਕਿਆ ਕਿ {package} ਆਧੁਨਿਕ .NET ਉੱਤੇ ਕੰਮ ਕਰਦਾ ਹੈ ਜਾਂ ਨਹੀਂ</target>
         <note>Something to look at in a project being upgraded, at a package reference's line.</note>
       </trans-unit>
+      <trans-unit id="ImageBefore">
+        <source>{image} is older than {framework}, which the program then needs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{image} {framework} ਤੋਂ ਪੁਰਾਣਾ ਹੈ, ਜੋ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਫਿਰ ਚਾਹੀਦਾ ਹੋਵੇਗਾ</target>
+        <note>Something to look at in a project being upgraded, at the line of its Dockerfile that names a container image, such as mcr.microsoft.com/dotnet/aspnet:8.0. {framework} is such as .NET 10.</note>
+      </trans-unit>
       <trans-unit id="TypeGone">
         <source>{type} isn''t in modern .NET</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} ਆਧੁਨਿਕ .NET ਵਿੱਚ ਨਹੀਂ ਹੈ</target>
@@ -341,6 +346,16 @@
         <source>It doesn''t say plainly which .NET Framework it targets</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਸਾਫ਼ ਨਹੀਂ ਦੱਸਦਾ ਕਿ ਇਹ ਕਿਸ .NET Framework ਲਈ ਹੈ</target>
         <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftFrameworkElsewhere">
+        <source>Its own file doesn''t name one target framework: change it where it is set, such as in Directory.Build.props</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸਦੀ ਆਪਣੀ ਫ਼ਾਈਲ ਇੱਕੋ ਟਾਰਗੇਟ ਫਰੇਮਵਰਕ ਨਹੀਂ ਦੱਸਦੀ: ਜਿੱਥੇ ਉਹ ਲਿਖਿਆ ਹੈ ਉੱਥੇ ਬਦਲੋ, ਜਿਵੇਂ Directory.Build.props ਵਿੱਚ</target>
+        <note>Why a project isn't upgraded.</note>
+      </trans-unit>
+      <trans-unit id="LeftSdk">
+        <source>Moving it takes the SDK of {first} or later, and this folder uses {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਦਲਣ ਲਈ {first} ਜਾਂ ਉਸ ਤੋਂ ਬਾਅਦ ਦਾ SDK ਚਾਹੀਦਾ ਹੈ, ਅਤੇ ਇਹ ਫੋਲਡਰ {version} ਵਰਤਦਾ ਹੈ</target>
+        <note>Why a project isn't upgraded. {first} is such as .NET 10, {version} an SDK's version such as 8.0.404.</note>
       </trans-unit>
       <trans-unit id="LeftTarget">
         <source>Its own build step {target} takes the place of one of the .NET SDK''s</source>

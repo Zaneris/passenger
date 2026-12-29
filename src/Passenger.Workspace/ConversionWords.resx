@@ -132,6 +132,10 @@
     <value>Passenger couldn''t tell whether {package} works on modern .NET</value>
     <comment>Something to look at in a project being upgraded, at a package reference's line.</comment>
   </data>
+  <data name="ImageBefore" xml:space="preserve">
+    <value>{image} is older than {framework}, which the program then needs</value>
+    <comment>Something to look at in a project being upgraded, at the line of its Dockerfile that names a container image, such as mcr.microsoft.com/dotnet/aspnet:8.0. {framework} is such as .NET 10.</comment>
+  </data>
   <data name="TypeGone" xml:space="preserve">
     <value>{type} isn''t in modern .NET</value>
     <comment>Something to look at in code being upgraded, at the line that uses a type of .NET Framework's.</comment>
@@ -283,6 +287,14 @@
   <data name="LeftVersion" xml:space="preserve">
     <value>It doesn''t say plainly which .NET Framework it targets</value>
     <comment>Why a project isn't converted.</comment>
+  </data>
+  <data name="LeftFrameworkElsewhere" xml:space="preserve">
+    <value>Its own file doesn''t name one target framework: change it where it is set, such as in Directory.Build.props</value>
+    <comment>Why a project isn't upgraded.</comment>
+  </data>
+  <data name="LeftSdk" xml:space="preserve">
+    <value>Moving it takes the SDK of {first} or later, and this folder uses {version}</value>
+    <comment>Why a project isn't upgraded. {first} is such as .NET 10, {version} an SDK's version such as 8.0.404.</comment>
   </data>
   <data name="LeftTarget" xml:space="preserve">
     <value>Its own build step {target} takes the place of one of the .NET SDK''s</value>

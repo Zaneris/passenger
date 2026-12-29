@@ -30,7 +30,7 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
     private Task<string?>? goes;
 
     /// <summary>What takes on an app of an older .NET, whose evaluations it keeps between looks.</summary>
-    private readonly FrameworkUpgrade upgrade = new(older: true);
+    private readonly FrameworkUpgrade upgrade = new(olderAlone: true);
 
     /// <summary>Whether a solution has a Windows Forms app on modern .NET, whatever it lacks.</summary>
     public static bool Takes(ProjectModel project) => project is { IsRunnable: true, IsTestProject: false, IsClassic: false } && FrameworkNames.UsesWindowsForms(project.DesktopReferences());
@@ -40,7 +40,7 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
         List<ProjectModel> older = [.. look.Projects.Where(app => Takes(app) && !app.TargetFrameworks.Any(FormsPackage.Serves) && !choices.LeftOut.Contains(app.Path) && WhyWindows(app, look) is null)];
         if (older.Count == 0)
         {
-            return await ServedAsync(look, choices, cancel).ConfigureAwait(false);
+            return await ServedAsync(look, choices, [], cancel).ConfigureAwait(false);
         }
         // What uses such an app moves with it, its tests among them; a library it uses serves a newer .NET as it is.
         SolutionPlan raised = await upgrade.LookAsync(look with { Projects = [.. look.All.Where(project => older.Contains(project) || Uses(project, older, look))] }, choices, cancel).ConfigureAwait(false);
@@ -54,7 +54,7 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
         Dictionary<string, ProjectModel> models = look.All.Concat(look.Projects).DistinctBy(project => project.Path, PathNames.Comparer).Select(project => moves.GetValueOrDefault(project.Path)?.Target is { } target
             ? project with { TargetFrameworks = [target] } : project).ToDictionary(project => project.Path, PathNames.Comparer);
         SolutionLook moved = look with { Projects = [.. look.Projects.Select(project => models[project.Path])], All = [.. look.All.Select(project => models[project.Path])], Read = path => written.TryGetValue(path, out string? after) ? after : look.Read(path) };
-        SolutionPlan served = await ServedAsync(moved, choices, cancel).ConfigureAwait(false);
+        SolutionPlan served = await ServedAsync(moved, choices, raised.Projects.Where(plan => plan.Left is not null).ToDictionary(plan => plan.Project, plan => plan.Left!, PathNames.Comparer), cancel).ConfigureAwait(false);
         List<ProjectPlan> plans = [.. served.Projects.Select(plan => moves.Remove(plan.Project, out ProjectPlan? move) ? Together(move, plan) : plan)];
         plans.AddRange(moves.Values.Where(move => move.Target is not null).Select(Said));
         return new SolutionPlan(plans) { Offered = [.. raised.Offered.Where(major => FormsPackage.Serves(ModernProject.TargetOf(major, forms: true)))], Major = raised.Major };
@@ -86,7 +86,8 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
     }
 
     /// <summary>What is changed in projects as they are for a .NET the package serves, and which apps stay as they are for another.</summary>
-    private async Task<SolutionPlan> ServedAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel)
+    /// <param name="unmoved">Why an app of an older .NET can't move to one the package serves.</param>
+    private async Task<SolutionPlan> ServedAsync(SolutionLook look, PlanChoices choices, Dictionary<string, Words> unmoved, CancellationToken cancel)
     {
         List<ProjectModel> apps = [.. look.Projects.Where(Takes)];
         Dictionary<string, Words> stays = new(PathNames.Comparer);
@@ -94,7 +95,7 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
         {
             if (WhyNot(app, look) is { } why)
             {
-                stays[app.Path] = why;
+                stays[app.Path] = unmoved.GetValueOrDefault(app.Path) ?? why;
             }
         }
         // Each once, a library before what is built with it; then what else the solution builds for Windows, its tests among them, which have to build elsewhere with the rest.
@@ -251,7 +252,11 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
     }
 
     /// <summary>Why an app stays for Windows alone; null for one the package runs.</summary>
-    private static Words? WhyNot(ProjectModel app, SolutionLook look) => WhyWindows(app, look) ?? (app.TargetFrameworks.Any(FormsPackage.Serves) ? null : StepWords.FormsServes(oldest: FormsPackage.Oldest, newest: FormsPackage.Newest, framework: app.TargetFrameworks.FirstOrDefault() ?? string.Empty));
+    private static Words? WhyNot(ProjectModel app, SolutionLook look) => WhyWindows(app, look) ?? (app.TargetFrameworks.Any(FormsPackage.Serves) ? null
+        : app.TargetFrameworks.All(FrameworkNames.IsNetFramework) ? UpgradeFirst : StepWords.FormsServes(oldest: FormsPackage.Oldest, newest: FormsPackage.Newest, framework: app.TargetFrameworks.FirstOrDefault() ?? string.Empty));
+
+    /// <summary>What moves an app of .NET Framework to where the package serves it.</summary>
+    public static Words UpgradeFirst { get; } = StepWords.FormsUpgradeFirst(oldest: FormsPackage.Oldest, newest: FormsPackage.Newest, action: ActionTitles.UpgradeFramework);
 
     /// <summary>What of an app or of what it is built with is there on Windows alone, whatever its .NET: WPF, or a COM component that no build of dotnet's takes a reference to; null where
     /// nothing is.</summary>

@@ -107,18 +107,20 @@ public sealed class FormsAnywhereTests
     public async Task An_app_stays_where_what_it_needs_does_and_says_why()
     {
         const string Forms = FrameworkNames.WindowsForms;
-        ProjectModel goods = Project("Goods", "Library", FormsPackage.Framework), till = Project("Till", "WinExe", FormsPackage.Framework, goods), old = Project("Old", "WinExe", "net9.0-windows"),
+        ProjectModel goods = Project("Goods", "Library", FormsPackage.Framework), till = Project("Till", "WinExe", FormsPackage.Framework, goods), old = Project("Old", "WinExe", "net9.0-windows"), desk = Project("Desk", "WinExe", "net48"),
             tests = Project("Tests", "Exe", FormsPackage.Framework, till);
-        ProjectModel[] all = [till, goods, old, tests];
+        ProjectModel[] all = [till, goods, old, desk, tests];
         FormsAnywhere step = new((_, _) => Task.FromResult(WindowsPlaces.None), () => Task.FromResult<string?>(null), solution: null, isWhole: true);
-        SolutionLook look = new([till, old], all, _ => new Dictionary<string, string>(), (_, _) => throw new InvalidOperationException("nothing is evaluated"),
+        SolutionLook look = new([till, old, desk], all, _ => new Dictionary<string, string>(), (_, _) => throw new InvalidOperationException("nothing is evaluated"),
             path => all.Any(each => PathNames.Same(each.Path, path)) ? "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup />\n</Project>\n" : null, null!, null!);
 
         SolutionPlan proposed = await step.LookAsync(look, PlanChoices.Proposed, TestContext.Current.CancellationToken);
         Assert.Equal([FormsAnywhere.TargetingChange], Of(proposed, "Goods").Changes.Select(c => c.Id));
         Assert.Equal([FormsAnywhere.PackageChange, FormsAnywhere.TargetingChange], Of(proposed, "Till").Changes.Select(c => c.Id));
         Assert.Equal([FormsAnywhere.TargetingChange], Of(proposed, "Tests").Changes.Select(c => c.Id));
-        Assert.Contains(Of(proposed, "Old").Notes, n => n.What == StepWords.FormsServes(oldest: Workspace.WinForms.FormsPackage.Oldest, newest: Workspace.WinForms.FormsPackage.Newest, framework: "net9.0-windows"));
+        // Neither says its framework itself, so nothing moves the first, and another step does the second.
+        Assert.Contains(Of(proposed, "Old").Notes, n => n.What == ConversionWords.LeftFrameworkElsewhere);
+        Assert.Contains(FormsAnywhere.UpgradeFirst, Of(proposed, "Desk").Notes.Select(n => n.What).Append(Of(proposed, "Desk").Left));
 
         // One with a component of COM's builds with Visual Studio alone, whatever its .NET.
         SolutionLook components = look with { Read = path => look.Read(path)?.Replace("</Project>", PathNames.Same(path, till.Path) ? "  <ItemGroup>\n    <COMReference Include=\"Ledger.Interop\" />\n  </ItemGroup>\n</Project>" : "</Project>", StringComparison.Ordinal) };

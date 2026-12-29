@@ -5,17 +5,17 @@
       <trans-unit id="UpgradeAbout">
         <source>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Upgrade, and one Undo takes it all back.</source>
         <target state="translated" state-qualifier="leveraged-mt">{projects, plural, one {# projet change} many {# de projets changent} other {# projets changent}}{left, plural, =0 {} one {, # reste tel quel} many {, # de projets restent tels quels} other {, # restent tels quels}}. Rien n’est écrit avant que vous choisissiez Mettre à niveau, et une seule annulation rétablit tout.</target>
-        <note>Over the list of projects in Upgrade .NET Framework Projects: how many it converts and how many it can't.</note>
+        <note>Over the list of projects in Upgrade Projects to a Newer .NET: how many it converts and how many it can't.</note>
       </trans-unit>
       <trans-unit id="UpgradeNone">
         <source>None of these projects can be upgraded; each says why.</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucun de ces projets ne peut être mis à niveau ; chacun dit pourquoi.</target>
-        <note>Over the list of projects in Upgrade .NET Framework Projects, where it can convert none.</note>
+        <note>Over the list of projects in Upgrade Projects to a Newer .NET, where it can convert none.</note>
       </trans-unit>
       <trans-unit id="Looking">
         <source>Looking at the projects…</source>
         <target state="translated" state-qualifier="leveraged-mt">Lecture des projets…</target>
-        <note>In Upgrade .NET Framework Projects, while the projects are read.</note>
+        <note>In Upgrade Projects to a Newer .NET, while the projects are read.</note>
       </trans-unit>
       <trans-unit id="Upgrade">
         <source>Upgrade</source>
@@ -23,8 +23,8 @@
         <note>The button that converts the projects ticked.</note>
       </trans-unit>
       <trans-unit id="UpgradeCommand">
-        <source>Upgrade from .NET Framework</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mettre à niveau depuis .NET Framework</target>
+        <source>Upgrade to a newer .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mettre à niveau vers un .NET plus récent</target>
         <note>What Undo and Local History name the conversion of projects.</note>
       </trans-unit>
       <trans-unit id="NothingTicked">
@@ -32,15 +32,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Aucun projet n’est coché</target>
         <note>Why Convert is greyed: every project is left out.</note>
       </trans-unit>
-      <trans-unit id="NoClassic">
-        <source>No project is on .NET Framework</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucun projet n’utilise .NET Framework</target>
-        <note>Why Upgrade .NET Framework Projects is greyed.</note>
+      <trans-unit id="UpgradeTakes">
+        <source>This upgrades projects for .NET Framework, or for a single .NET older than {release}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cette commande met à niveau les projets pour .NET Framework, ou pour un seul .NET antérieur à {release}</target>
+        <note>Why Upgrade Projects to a Newer .NET is greyed, on a project or with no such project in the solution. {release} is such as .NET 10.</note>
       </trans-unit>
-      <trans-unit id="SdkAlready">
-        <source>{project} isn''t on .NET Framework</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} n’utilise pas .NET Framework</target>
-        <note>Why Upgrade .NET Framework Projects is greyed on a project.</note>
+      <trans-unit id="UpgradeHost">
+        <source>{project} is loaded by another program, which sets the .NET it is for</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} est chargé par un autre programme, qui fixe son .NET</target>
+        <note>Why Upgrade Projects to a Newer .NET is greyed on a Godot game or an Azure Functions app that runs in its host.</note>
       </trans-unit>
       <trans-unit id="AtLine">
         <source>Line {line, number}: {what}</source>
@@ -116,6 +116,11 @@
         <source>{count, plural, one {{project} is} other {# projects are}} in the format from before .NET''s SDK, which builds here as it is.</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project} est} many {# de projets sont} other {# projets sont}} au format d’avant le SDK .NET, qui se génère ici tel quel.</target>
         <note>A banner over the editor on a solution with such projects, which need no converting; a link after it converts them.</note>
+      </trans-unit>
+      <trans-unit id="UnsupportedBanner">
+        <source>{count, plural, one {{project} is for {release}, which Microsoft no longer supports.} other {# projects are for versions of .NET that Microsoft no longer supports.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project} est pour {release}, que Microsoft ne prend plus en charge.} many {# de projets sont pour des versions de .NET que Microsoft ne prend plus en charge.} other {# projets sont pour des versions de .NET que Microsoft ne prend plus en charge.}}</target>
+        <note>A banner over the editor on a solution with such projects; a link after it upgrades them. {release} is such as .NET 8 or .NET Core 3.1.</note>
       </trans-unit>
       <trans-unit id="FormsMake">
         <source>Change</source>
@@ -201,6 +206,11 @@
         <source>On macOS and Linux Windows Forms runs for .NET {oldest} and {newest}, and this app is for {framework}</source>
         <target state="translated" state-qualifier="leveraged-mt">Sous macOS et Linux, Windows Forms s’exécute pour .NET {oldest} et {newest}, et cette application est pour {framework}</target>
         <note>Why an app stays for Windows alone: {oldest} and {newest} are 10 and 11, {framework} its target framework, as net8.0-windows.</note>
+      </trans-unit>
+      <trans-unit id="FormsUpgradeFirst">
+        <source>On macOS and Linux Windows Forms runs for .NET {oldest} and {newest}, not for .NET Framework: use {action} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sous macOS et Linux, Windows Forms fonctionne avec .NET {oldest} et {newest}, pas avec .NET Framework : utilisez d’abord « {action} »</target>
+        <note>Why an app of .NET Framework stays for Windows alone, and why the command is greyed where the solution has only such apps. {action} is the command that moves it, named as in the menus, without a period after it.</note>
       </trans-unit>
       <trans-unit id="FormsWithWpf">
         <source>{project} uses WPF, which runs only on Windows</source>

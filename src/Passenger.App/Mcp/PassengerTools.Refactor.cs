@@ -23,7 +23,7 @@ public sealed partial class PassengerTools
     private static readonly JsonSerializerOptions DialogJson = new(JsonSerializerDefaults.Web);
 
     private const string RefactorKinds = "change_signature, safe_delete, move, extract_interface, pull_members_up, push_members_down, introduce_field, "
-        + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup, upgrade_net_framework, forms_anywhere";
+        + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup, upgrade_dotnet, forms_anywhere";
 
     [McpServerTool(Name = McpTools.Refactor, Title = "Refactor across the solution", Destructive = true), Description(
         "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn). " +
@@ -38,7 +38,7 @@ public sealed partial class PassengerTools
         "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
         "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
         "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats any file.\n" +
-        "upgrade_net_framework ({release: 10} too), forms_anywhere (Windows Forms on macOS and Linux too): path's project, or all; {leaveOut: [project or project:change], take}.\nWithout " +
+        "upgrade_dotnet (.NET Framework too; {release: 10}), forms_anywhere (Windows Forms on macOS and Linux too): path's project, or all; {leaveOut: [project or project:change], take}.\nWithout " +
         "options, change_signature, move, extract_interface, pull_members_up and push_members_down " +
         "answer as describe true does for any. Applied, it answers each file changed, the lines its edits start on, and what it " +
         "left alone.\nIn a GDScript: extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
@@ -75,7 +75,7 @@ public sealed partial class PassengerTools
         }
         switch (named)
         {
-            case UpgradeFramework:
+            case UpgradeProjects:
                 return await UpgradeFrameworkAsync(path, given, describe, cancel);
             case RunFormsAnywhere:
                 return await FormsAnywhereAsync(path, given, describe, cancel);
@@ -136,7 +136,7 @@ public sealed partial class PassengerTools
             "extract_function" or "extract_method" => ("Extract Function", null),
             "optimize_imports" => ("Optimize Imports", null),
             "code_cleanup" => ("Code Cleanup", null),
-            UpgradeFramework => (StepWords.UpgradeCommand.English, null),
+            UpgradeProjects => (StepWords.UpgradeCommand.English, null),
             RunFormsAnywhere => (StepWords.FormsCommand.English, null),
             _ => (kind, null),
         };

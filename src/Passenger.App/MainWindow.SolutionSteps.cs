@@ -19,7 +19,7 @@ namespace Passenger.App;
 
 /// <summary>The steps that move a solution on (<see cref="ISolutionStep"/>), one way for each: the look in a dialog that writes
 /// nothing, what is agreed to written as one command Undo takes back whole, then the projects built, and what is left for the
-/// person listed in Problems. The first is Upgrade .NET Framework Projects, on a project, on the solution, and from the banner
+/// person listed in Problems. The first is Upgrade Projects to a Newer .NET, on a project, on the solution, and from the banner
 /// over one that holds any of the classic format.</summary>
 public partial class MainWindow
 {
@@ -39,7 +39,7 @@ public partial class MainWindow
         {
             WhyNot = c => WhyNotUpgrade(UpgradedFrom(c)),
             Menus = [new MenuPlace("Tools", 1, 3)],
-            Words = ["SDK-style", ".NET Framework", "csproj", "packages.config", "Upgrade Project", "Migrate"],
+            Words = ["SDK-style", ".NET Framework", "csproj", "packages.config", "Upgrade .NET Framework Projects", "TargetFramework", "Migrate"],
         });
         actions.Add(new IdeAction(AppActions.FormsAnywhere, ActionTitles.FormsAnywhere, ActionGroups.Explorer, c => ShowFormsAnywhere(UpgradedFrom(c)))
         {
@@ -86,20 +86,21 @@ public partial class MainWindow
         return upgradeNotes.LocateAsync(TextOnDisk, written);
     }
 
-    /// <summary>Whether a project is upgraded by <see cref="FrameworkUpgrade"/>: a classic one, or one of the SDK's on .NET Framework
-    /// alone.</summary>
-    private bool OnFramework(ProjectModel project) => session.Workspace?.IsUnitys(project) != true
-        && (project.IsClassic || (WorkspaceModel.IsCSharpProject(project.Path) && project.TargetFrameworks is [{ } only] && FrameworkNames.IsNetFramework(only)));
+    /// <summary>Whether a project is upgraded by <see cref="FrameworkUpgrade"/>, but Unity's, which Unity writes.</summary>
+    private bool IsUpgraded(ProjectModel project) => session.Workspace?.IsUnitys(project) != true && FrameworkUpgrade.Takes(project);
 
     /// <summary>The solution's projects of the classic format, but Unity's, which Unity writes.</summary>
     private IEnumerable<ProjectModel> Classic => session.Projects.Where(p => p.IsClassic && session.Workspace?.IsUnitys(p) != true);
 
-    /// <summary>Whether the solution holds a project on .NET Framework, or may: one MSBuild hasn't evaluated yet, as right after opening, is asked of its file by the look
-    /// itself, off the window's thread.</summary>
-    private bool MayHoldFramework => session.Projects.Any(p => p.IsEvaluated ? OnFramework(p) : p.Exists && WorkspaceModel.IsCSharpProject(p.Path) && session.Workspace?.IsUnitys(p) != true);
+    /// <summary>The solution's projects for a .NET that Microsoft no longer supports, which the upgrade moves on.</summary>
+    private IEnumerable<ProjectModel> Unsupported => session.Projects.Where(p => !p.IsClassic && IsUpgraded(p) && FrameworkNames.Major(p.TargetFrameworks[0]) is { } major && !ModernProject.IsSupported(major, DateTime.Today));
 
-    /// <summary>Whether a project is on .NET Framework as its own file says, which stands whether or not the solution holds it and MSBuild has evaluated it.</summary>
-    private bool FrameworkOf(string project) => session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { IsEvaluated: true } evaluated ? OnFramework(evaluated)
+    /// <summary>Whether the solution holds a project to upgrade, or may: one MSBuild hasn't evaluated yet, as right after opening, is asked of its file by the look
+    /// itself, off the window's thread.</summary>
+    private bool MayUpgrade => session.Projects.Any(p => p.IsEvaluated ? IsUpgraded(p) : p.Exists && WorkspaceModel.IsCSharpProject(p.Path) && session.Workspace?.IsUnitys(p) != true);
+
+    /// <summary>Whether a project is one to upgrade as its own file says, which stands whether or not the solution holds it and MSBuild has evaluated it.</summary>
+    private bool UpgradesOf(string project) => session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { IsEvaluated: true } evaluated ? IsUpgraded(evaluated)
         : session.Workspace?.IsUnitys(ProjectModel.Unevaluated(project)) != true && TextNow(project) is { } text && FrameworkUpgrade.Takes(project, text);
 
     private string? UpgradedFrom(ActionContext context) =>
@@ -113,16 +114,21 @@ public partial class MainWindow
 
     private void ShowClassicBanner()
     {
-        List<ProjectModel> classic = [.. Classic];
-        ClassicBanner.Say(classic.Count == 0 || BannerHidden(ClassicKey()) ? null : StepWords.ClassicBanner(count: classic.Count, project: classic[0].Name));
+        List<ProjectModel> classic = [.. Classic], unsupported = classic.Count > 0 ? [] : [.. Unsupported];
+        ClassicBanner.Say(classic.Count + unsupported.Count == 0 || BannerHidden(ClassicKey()) ? null
+            : classic.Count > 0 ? StepWords.ClassicBanner(count: classic.Count, project: classic[0].Name)
+            : StepWords.UnsupportedBanner(count: unsupported.Count, project: unsupported[0].Name, release: ModernProject.Left(unsupported[0].TargetFrameworks[0])));
     }
 
-    internal Words? WhyNotUpgrade(string? project) =>
+    public Words? WhyNotUpgrade(string? project) =>
         Folder is null ? Refusals.NoFolder
-        : Untrusted() ?? (project is null ? MayHoldFramework ? null : Gone(null) ?? StepWords.NoClassic
-            : FrameworkOf(project) ? Refusals.ReadOnlyProject(project) : Gone(project) ?? StepWords.SdkAlready(session.ProjectShown(project)));
+        : Untrusted() ?? (project is null ? MayUpgrade ? null : Gone(null) ?? NotUpgraded
+            : UpgradesOf(project) ? Refusals.ReadOnlyProject(project) : Gone(project)
+                ?? (session.Projects.Any(p => PathNames.Same(p.Path, project) && FrameworkUpgrade.IsForHost(p)) ? StepWords.UpgradeHost(session.ProjectShown(project)) : NotUpgraded));
 
-    /// <summary>Upgrade .NET Framework Projects on a project and those it references, or on every one of the solution's: the look,
+    private static Words NotUpgraded { get; } = StepWords.UpgradeTakes(ModernProject.Release(ModernProject.First));
+
+    /// <summary>Upgrade Projects to a Newer .NET on a project and those it references, or on every one of the solution's: the look,
     /// then what is agreed to. Null, saying why, where there is nothing to upgrade.</summary>
     public SolutionStepDialog? ShowUpgrade(string? project)
     {
@@ -141,8 +147,11 @@ public partial class MainWindow
     internal IReadOnlyList<ProjectModel> UpgradeScope(string? project) =>
         project is null ? session.Projects : ClassicProjects.With(session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) ?? ProjectModel.Unevaluated(project), session.Projects);
 
+    /// <summary>Why there is no app to take: those of the classic format are for .NET Framework, from which another step moves them first.</summary>
+    private Words NoFormsApp => Classic.Any(p => FrameworkNames.UsesWindowsForms(p.DesktopReferences())) ? FormsAnywhere.UpgradeFirst : StepWords.FormsNoApp;
+
     public Words? WhyNotFormsAnywhere(string? project) => Folder is null ? Refusals.NoFolder
-        : Untrusted() ?? (FormsScope(project).Count == 0 ? project is null ? Gone(null) ?? StepWords.FormsNoApp : StepWords.FormsNoApp : project is null ? null : Refusals.ReadOnlyProject(project));
+        : Untrusted() ?? (FormsScope(project).Count == 0 ? project is null ? Gone(null) ?? NoFormsApp : NoFormsApp : project is null ? null : Refusals.ReadOnlyProject(project));
 
     /// <summary>The Windows Forms apps the step takes: one, or all the solution's.</summary>
     internal IReadOnlyList<ProjectModel> FormsScope(string? project) => [.. session.Projects.Where(p => FormsAnywhere.Takes(p) && (project is null || PathNames.Same(p.Path, project)))];
