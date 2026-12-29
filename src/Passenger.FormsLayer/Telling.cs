@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 using Passenger.WindowsForms;
 
 namespace Passenger.FormsLayer;
@@ -30,6 +32,15 @@ internal static partial class Telling
                 Kept.Value?.WriteLine(written < Most ? line : "passenger-forms: this file is full, and what comes after isn't kept");
             }
         }
+    }
+
+    /// <summary>The same where .NET lacks its library of languages, without which it ends the program as the console opens any output by its encoding: the bytes alone.</summary>
+    public static void SayBare(string line)
+    {
+        const int ErrorOutput = 2;
+        using SafeFileHandle output = new(ErrorOutput, ownsHandle: false);
+        using FileStream bytes = new(output, FileAccess.Write, bufferSize: 0);
+        bytes.Write(Encoding.UTF8.GetBytes(line + "\n"));
     }
 
     private static StreamWriter? Made()

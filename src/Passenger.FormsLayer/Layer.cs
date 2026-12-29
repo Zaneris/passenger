@@ -29,10 +29,17 @@ public static class Layer
             Telling.Say("passenger-forms: under dotnet watch, a method edited while the app runs calls Windows itself until the next build, so what the package does in its place fails there; press Ctrl+R in dotnet watch to build and start it again, or run the app from Passenger");
         }
         string? shown = AppContext.GetData(WindowsForms.App.WindowsData) as string;
+        Action<string> says = Telling.Say;
+        if (OperatingSystem.IsLinux() && !HasIcu())
+        {
+            // .NET has the last word on it, by a look of its own.
+            says = Telling.SayBare;
+            says("passenger-forms: no libicu is found on this system, which its package manager has, and .NET ends a program without it");
+        }
         if (shown is null && OperatingSystem.IsLinux() && Lacking() is { } lacking)
         {
             // It is the system's to have, and whoever starts the app is told so, and not where in the code that was found.
-            Telling.Say($"passenger-forms: this app can't show its windows: {lacking}");
+            says($"passenger-forms: this app can't show its windows: {lacking}");
             Environment.Exit(1);
         }
         Start(own, shown is { Length: 0 } ? null : shown ?? Path.Combine(own, "Passenger.FormsWindows.dll"));
@@ -59,6 +66,16 @@ public static class Layer
         string[] missing = [.. new[] { "libfontconfig.so.1", "libX11.so.6", "libICE.so.6", "libSM.so.6" }.Where(library => !NativeLibrary.TryLoad(library, out _))];
         return missing.Length > 0 ? $"this system has no {string.Join(", ", missing)}, which its package manager has"
             : string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Display)) ? $"there is no display here ({Display} names none)" : null;
+    }
+
+    /// <summary>Whether .NET is likely to find the library of languages it ends a program without, at the first text that asks for one: by the names it mostly has, or where the
+    /// app says it needs none or brings its own.</summary>
+    private static bool HasIcu()
+    {
+        const int First = 50, Last = 120;
+        return (AppContext.TryGetSwitch("System.Globalization.Invariant", out bool isWithout) && isWithout) || AppContext.GetData("System.Globalization.AppLocalIcu") is not null
+            || new[] { "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "DOTNET_SYSTEM_GLOBALIZATION_APPLOCALICU", "CLR_ICU_VERSION_OVERRIDE" }.Any(name => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)))
+            || NativeLibrary.TryLoad("libicuuc.so", out _) || Enumerable.Range(First, Last - First).Reverse().Any(version => NativeLibrary.TryLoad($"libicuuc.so.{version}", out _));
     }
 
     /// <summary>The library that answers for one of Windows'; zero for any other.</summary>
