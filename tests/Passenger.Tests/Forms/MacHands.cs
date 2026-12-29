@@ -15,7 +15,7 @@ internal sealed partial class MacHands : IHands
     private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(40);
 
     /// <summary>Where each key a test presses lies on the keyboard.</summary>
-    private static readonly Dictionary<string, ushort> Places = new() { ["A"] = 0, ["C"] = 8, ["N"] = 45, ["Y"] = 16, ["K"] = 40, ["Enter"] = 36, ["Return"] = 36, ["Escape"] = 53 };
+    private static readonly Dictionary<string, ushort> Places = new() { ["A"] = 0, ["C"] = 8, ["N"] = 45, ["Y"] = 16, ["K"] = 40, ["Enter"] = 36, ["Return"] = 36, ["Escape"] = 53, ["Q"] = 12 };
 
     private readonly nint program;
     private bool isHeld;
@@ -200,6 +200,28 @@ internal sealed partial class MacHands : IHands
         _ = AXUIElementSetAttributeValue(program, name, CFBooleanTrue);
         CFRelease(name);
         Assert.True(await Waiting.UntilAsync(() => Task.FromResult(Of(program, "AXFrontmost") is not 0 and nint front && CFBooleanGetValue(front) != 0), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "macOS doesn't bring the program to the front");
+    }
+
+    /// <summary>What stands in the program's own menu, beside the apple; the last quits it.</summary>
+    public IReadOnlyList<string> AppMenu() => [.. Items().Select(item => Text(Of(item, "AXTitle"))).Where(title => title.Length > 0)];
+
+    /// <summary>Has an item of it chosen, as an assistive program does.</summary>
+    public void Choose(string title)
+    {
+        nint press = Written("AXPress");
+        _ = AXUIElementPerformAction(Items().First(item => Text(Of(item, "AXTitle")) == title), press);
+        CFRelease(press);
+    }
+
+    private IEnumerable<nint> Items() => Children(Children(Children(Of(program, "AXMenuBar")).ElementAt(1)).First());
+
+    private static IEnumerable<nint> Children(nint element)
+    {
+        nint all = element == 0 ? 0 : Of(element, "AXChildren");
+        for (nint i = 0, count = all == 0 ? 0 : CFArrayGetCount(all); i < count; i++)
+        {
+            yield return CFArrayGetValueAtIndex(all, i);
+        }
     }
 
     /// <summary>Which of the program's windows has the keys, by its title.</summary>

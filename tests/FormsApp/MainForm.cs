@@ -434,6 +434,31 @@ internal sealed class MainForm : Form
             case "close":
                 Close();
                 break;
+            case "keeps":
+                // keeps TIMES: so often the form says no as it is to close.
+                closes.Keeps = int.Parse(asked[1]);
+                Program.Say("keeps");
+                break;
+            case "asks-to-close":
+                // Asks the person as it is to close, by a box that stands until they answer.
+                FormClosing += (_, e) => e.Cancel = MessageBox.Show(this, "Leave what isn't saved?", "Leave", MessageBoxButtons.YesNo) == DialogResult.No;
+                Program.Say("asks to close");
+                break;
+            case "fails-to-close":
+                // Can't save as it is to close.
+                FormClosing += (_, _) => throw new IOException("no room is left");
+                Program.Say("fails to close");
+                break;
+            case "hides":
+                closes.Hides = true;
+                Program.Say("hides");
+                break;
+            case "own-quit":
+                // A shortcut of the app's own on the key a Mac quits by.
+                ToolStripMenuItem own = new("Own", null, (_, _) => Program.Say("own quit")) { ShortcutKeys = Keys.Control | Keys.Q };
+                MainMenuStrip!.Items.Add(own);
+                Program.Say("own quit there");
+                break;
         }
     }
 
@@ -475,6 +500,27 @@ internal sealed class MainForm : Form
     {
         base.OnClientSizeChanged(e);
         Program.Say($"form size {ClientSize.Width},{ClientSize.Height} {WindowState}");
+    }
+
+    /// <summary>What the form does as it is to close: keeps itself open so many times, or hides, as an app does that lives by its icon.</summary>
+    private (int Keeps, bool Hides) closes;
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        Program.Say($"form closing {e.CloseReason}");
+        if (closes.Hides && e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            Hide();
+            Program.Say("form hidden");
+        }
+        else if (closes.Keeps > 0)
+        {
+            e.Cancel = true;
+            closes.Keeps--;
+            Program.Say("form stays");
+        }
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)

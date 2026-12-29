@@ -30,6 +30,11 @@ internal abstract class WindowSystem
     {
     }
 
+    /// <summary>A key of the system's own that the program had first, and left (<see cref="ThreadInput.LeftOver"/>).</summary>
+    public virtual void LeftOver(int key)
+    {
+    }
+
     /// <summary>Makes the system's own sound for what a person can't do now.</summary>
     public virtual void Beep()
     {

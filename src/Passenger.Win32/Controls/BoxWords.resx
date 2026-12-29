@@ -520,4 +520,24 @@
     <value>Nex&amp;t</value>
     <comment>An item of the menu a window inside an app's main one has under its icon: goes on to the next window of the app. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
   </data>
+  <data name="MenuAbout" xml:space="preserve">
+    <value>About {name}</value>
+    <comment>The first item of an app's own menu on a Mac, with the app's name in the place of {name}: shows macOS' panel about the app.</comment>
+  </data>
+  <data name="MenuHide" xml:space="preserve">
+    <value>Hide {name}</value>
+    <comment>Of an app's own menu on a Mac, with the app's name in the place of {name}: hides the app's windows, as in every Mac app.</comment>
+  </data>
+  <data name="MenuHideOthers" xml:space="preserve">
+    <value>Hide Others</value>
+    <comment>Of an app's own menu on a Mac: hides the windows of all other apps, as in every Mac app.</comment>
+  </data>
+  <data name="MenuShowAll" xml:space="preserve">
+    <value>Show All</value>
+    <comment>Of an app's own menu on a Mac: shows all apps' hidden windows again, as in every Mac app.</comment>
+  </data>
+  <data name="MenuQuit" xml:space="preserve">
+    <value>Quit {name}</value>
+    <comment>The last of an app's own menu on a Mac, with the app's name in the place of {name}: ends the app, as in every Mac app.</comment>
+  </data>
 </root>

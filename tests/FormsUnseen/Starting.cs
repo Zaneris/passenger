@@ -112,13 +112,13 @@ internal static class Hands
         }
     }
 
-    /// <summary>Does a thing once the mouse isn't on its way over a window that has just opened.</summary>
+    /// <summary>Does a thing once the mouse isn't on its way over a window that has just opened, and a key only once a window has the keys: the program may have said that it is there before.</summary>
     private static async Task<string> InTurnAsync(string[] words)
     {
         const int Soon = 5;
         while (true)
         {
-            if (await Dispatcher.UIThread.InvokeAsync(() => isTold ? null : Do(words)) is { } done)
+            if (await Dispatcher.UIThread.InvokeAsync(() => isTold || (words[0] is "key" or "made" && !Windows.Any(window => window.IsActive)) ? null : Do(words)) is { } done)
             {
                 return done;
             }
@@ -355,6 +355,10 @@ internal static class Hands
             case "away":
                 // The person presses on another program: the window in front is so no longer.
                 Away();
+                return "done";
+            case "quit":
+                // The person quits by a Mac's menu.
+                Quitting.Quit();
                 return "done";
             case "beeps":
                 // How often the program has had the system make its sound.

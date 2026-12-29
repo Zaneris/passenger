@@ -210,6 +210,9 @@ internal sealed class FormsAppRun : IAsyncDisposable
         return process.ExitCode;
     }
 
+    /// <summary>Has the system ask the app to end, as it does where a person signs out.</summary>
+    public void Terminate() => OwnProcess.Of(process).Terminate();
+
     public async ValueTask DisposeAsync()
     {
         ChildProcesses.Kill(process);

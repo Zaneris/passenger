@@ -29,6 +29,7 @@ Publish for each system on that system where you can: only a Mac can seal an app
 - Not every control and not every function of Windows is there. The build warns where your code calls one it knows to be missing.
 - A `WebBrowser` or a `WebView2` shows its pages in the system's own web view: WebKit on a Mac, and on Linux WebKitGTK 4.1, which has to be installed there. Going to pages, scripts, messages both ways, the program's objects and dialogs work with a `WebView2`; answering a page's requests, cookies, downloads and printing to PDF don't yet, and the build names each such call.
 - Typing Chinese, Japanese and Korean through the system's input method has been tried little so far: Chinese alone, and on Linux.
+- GNOME gives the title bar of every dialog a minimize button, a message box's too: it draws those itself and asks no app.
 - A form mirrored whole for a language read from the right (`RightToLeftLayout`) is drawn unmirrored ([#3759](https://github.com/Zaneris/passenger/issues/3759)). Controls with `RightToLeft` alone are read from the right.
 
 An app that uses WPF beside Windows Forms is for Windows alone, and its build says so.

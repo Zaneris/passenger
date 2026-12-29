@@ -637,6 +637,31 @@
         <target state="translated" state-qualifier="leveraged-mt">अगली</target>
         <note>An item of the menu a window inside an app's main one has under its icon: goes on to the next window of the app. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
       </trans-unit>
+      <trans-unit id="MenuAbout">
+        <source>About {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} के बारे में</target>
+        <note>The first item of an app's own menu on a Mac, with the app's name in the place of {name}: shows macOS' panel about the app.</note>
+      </trans-unit>
+      <trans-unit id="MenuHide">
+        <source>Hide {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} छिपाएँ</target>
+        <note>Of an app's own menu on a Mac, with the app's name in the place of {name}: hides the app's windows, as in every Mac app.</note>
+      </trans-unit>
+      <trans-unit id="MenuHideOthers">
+        <source>Hide Others</source>
+        <target state="translated" state-qualifier="leveraged-mt">अन्य छिपाएँ</target>
+        <note>Of an app's own menu on a Mac: hides the windows of all other apps, as in every Mac app.</note>
+      </trans-unit>
+      <trans-unit id="MenuShowAll">
+        <source>Show All</source>
+        <target state="translated" state-qualifier="leveraged-mt">सभी दिखाएँ</target>
+        <note>Of an app's own menu on a Mac: shows all apps' hidden windows again, as in every Mac app.</note>
+      </trans-unit>
+      <trans-unit id="MenuQuit">
+        <source>Quit {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} से बाहर निकलें</target>
+        <note>The last of an app's own menu on a Mac, with the app's name in the place of {name}: ends the app, as in every Mac app.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -234,9 +234,13 @@ internal sealed class MessageQueue
         }
     }
 
+    /// <summary>What is to be done once this thread waits for a message in the middle of what it is asked now: it has a question to the person, or a loop of its own.</summary>
+    public Action? Asks { get; set; }
+
     /// <summary>Waits for a message to come or a timer to fall due, at most so long in milliseconds (forever for -1); whether one did.</summary>
     public bool Wait(int most)
     {
+        Asks?.Invoke();
         int asked = most;
         lock (gate)
         {

@@ -35,6 +35,9 @@ internal static class BoxWords
     /// <summary>What a window's own menu says.</summary>
     public const string MenuRestore = nameof(MenuRestore), MenuMove = nameof(MenuMove), MenuSize = nameof(MenuSize), MenuMinimize = nameof(MenuMinimize), MenuMaximize = nameof(MenuMaximize), MenuClose = nameof(MenuClose), MenuNext = nameof(MenuNext);
 
+    /// <summary>What a Mac's menu of the app says of it.</summary>
+    public const string MenuAbout = nameof(MenuAbout), MenuHide = nameof(MenuHide), MenuHideOthers = nameof(MenuHideOthers), MenuShowAll = nameof(MenuShowAll), MenuQuit = nameof(MenuQuit);
+
     private static readonly ResourceManager Held = new("Passenger.Win32.Controls.BoxWords", typeof(BoxWords).Assembly);
     private static readonly Lazy<CultureInfo> Language = new(() => Of(SystemLanguages.Read()));
 

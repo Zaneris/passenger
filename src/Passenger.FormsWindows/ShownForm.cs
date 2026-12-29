@@ -166,6 +166,7 @@ internal sealed class WindowForm : ShownForm
             closing.Cancel = !ends;
             if (!ends)
             {
+                Quitting.Stays(window.Handle);
                 Heard.CloseAsked(window.Handle);
             }
         };
@@ -187,6 +188,10 @@ internal sealed class WindowForm : ShownForm
 
     /// <summary>Whether it is a menu or a tip, which never has the keys itself.</summary>
     public bool IsQuiet => now.IsQuiet;
+
+    public nint Handle => now.Handle;
+
+    public bool IsOwned => owner is not null;
 
     public override bool IsShown => shell.IsVisible;
 
@@ -252,6 +257,7 @@ internal sealed class WindowForm : ShownForm
         else if (!asked.IsShown && shell.IsVisible)
         {
             shell.Hide();
+            Quitting.Gone(now.Handle);
         }
         puts = false;
 
@@ -476,6 +482,7 @@ internal sealed class WindowForm : ShownForm
     public override void End()
     {
         ends = true;
+        Quitting.Gone(now.Handle);
         settling.Stop();
         moving.Stop();
         shell.Close();

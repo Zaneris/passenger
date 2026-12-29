@@ -13,8 +13,8 @@
   <ItemGroup>
     <!-- What has the keys in a window is one of the program's things, no control of Avalonia's: a window's peer says which by an interface
          whose members Avalonia keeps to itself (ShellPeer), those the compiler
-         made for its event among them. The Avalonia this is built on is the one carried beside it. -->
-    <Publicize Include="Avalonia.Controls" MemberPattern="^Avalonia\.Automation\.Provider\.IRootProvider\..*" />
+         made for its event among them. So is the word that the person quits (Quitting). The Avalonia this is built on is the one carried beside it. -->
+    <Publicize Include="Avalonia.Controls" MemberPattern="^Avalonia\.(Automation\.Provider\.IRootProvider|Platform\.IPlatformLifetimeEventsImpl)\..*" />
     <!-- And Avalonia's bridge to Linux's accessibility bus, as the IDE has it (AtSpi/AccessibilityBus.cs). -->
     <Publicize Include="Avalonia.FreeDesktop.AtSpi" />
     <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />

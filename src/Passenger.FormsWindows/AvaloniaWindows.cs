@@ -169,6 +169,18 @@ internal sealed class AvaloniaWindows : WindowSystem
     /// which on macOS begins later.</summary>
     public static Action<FilesAsked, Action<FilesChosen>>? Panels { get; set; }
 
+    public override void LeftOver(int key) => Do(() =>
+    {
+        if (key == MacQuit.Quits)
+        {
+            Quitting.Quit();
+        }
+        else
+        {
+            MacQuit.Hide();
+        }
+    });
+
     /// <summary>What makes the system's sound; nothing where nobody sees the program.</summary>
     public static Action? Beeps { get; set; }
 
@@ -341,7 +353,17 @@ internal sealed class FormsApplication : Application
     /// <summary>A Mac's menu bar and its Dock call the app by this.</summary>
     public FormsApplication() => Name = Starting.Title;
 
-    public override void Initialize() => Styles.Add(new Style(root => root.OfType<PopupRoot>())
+    public override void Initialize()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            // Avalonia takes it once, as it is set up.
+            NativeMenu.SetMenu(this, MacQuit.Menu());
+        }
+        Styled();
+    }
+
+    private void Styled() => Styles.Add(new Style(root => root.OfType<PopupRoot>())
     {
         Setters = { new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<PopupRoot>((root, _) => new ContentPresenter { [~ContentPresenter.ContentProperty] = root[~ContentControl.ContentProperty] })) },
     });

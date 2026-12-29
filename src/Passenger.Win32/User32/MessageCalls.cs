@@ -97,7 +97,11 @@ internal static unsafe class MessageCalls
 
     public static void PostQuitMessage(int code) => Desk.Mine.Quit(code);
 
-    public static nint CallWindowProcW(delegate* unmanaged<nint, uint, nint, nint, nint> procedure, nint window, uint message, nint w, nint l) => procedure == null ? 0 : procedure(window, message, w, l);
+    public static nint CallWindowProcW(delegate* unmanaged<nint, uint, nint, nint, nint> procedure, nint window, uint message, nint w, nint l)
+    {
+        Desk.Mine.Input.LeftOver(message, w);
+        return procedure == null ? 0 : procedure(window, message, w, l);
+    }
 
     public static int GetMessageW(Message* into, nint window, uint first, uint last)
     {
@@ -186,5 +190,9 @@ internal static unsafe class MessageCalls
         }
     }
 
-    public static nint DefWindowProcW(nint handle, uint message, nint w, nint l) => Desk.Of(handle) is { } window ? DefaultProcedure.Answer(window, message, w, l) : 0;
+    public static nint DefWindowProcW(nint handle, uint message, nint w, nint l)
+    {
+        Desk.Mine.Input.LeftOver(message, w);
+        return Desk.Of(handle) is { } window ? DefaultProcedure.Answer(window, message, w, l) : 0;
+    }
 }

@@ -75,6 +75,8 @@ internal static unsafe class DefaultProcedure
                 return Print(window, w, (uint)l);
             case Wm.SystemCommand:
                 return HookCalls.May(HookCalls.Commands, w, l) ? Command(window, (int)w & 0xFFFF, l) : 0;
+            case Wm.QueryEndSession:
+                return 1;
             case Wm.Close:
                 WindowCalls.DestroyWindow(window.Handle);
                 return 0;

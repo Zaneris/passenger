@@ -187,6 +187,7 @@ internal sealed class Face : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         began = e;
+        Quitting.Stays(window);
         Pressed?.Invoke();
         Press(e, down: true);
     }
@@ -234,6 +235,7 @@ internal sealed class Face : Control
     /// nothing held, where Windows says Control and Alt: a program whose shortcut is Control+Alt+Q would take the @ of a German keyboard for it.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        Quitting.Stays(window);
         Tell();
         int key = KeyNumbers.Of(e);
         if (key != 0)

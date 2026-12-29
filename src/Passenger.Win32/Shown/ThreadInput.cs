@@ -91,6 +91,19 @@ internal sealed class ThreadInput
 
     public nint Active { get; set; }
 
+    /// <summary>A key that is a Mac's own with Command, Q or H, on its way through the program; 0 for none.</summary>
+    private int offered;
+
+    /// <summary>A message has come to the system's own procedure. A key the program was offered first is left over then: nothing of the program's took it.</summary>
+    public void LeftOver(uint message, nint w)
+    {
+        if (offered != 0 && message == Wm.KeyDown && w == offered)
+        {
+            offered = 0;
+            WindowSystem.It?.LeftOver((int)w);
+        }
+    }
+
     /// <summary>The window the thread asked the system to bring to the front last, and when, until the system says that it is there; none.</summary>
     private (nint Window, long At) comes;
 
@@ -317,6 +330,7 @@ internal sealed class ThreadInput
         bool system = (alt && !input.Held.HasFlag(HeldKeys.Control)) || key == VirtualKey.F10 || Focus == 0;
         bool extended = input.Key is VirtualKey.RightControl or VirtualKey.RightAlt or (>= VirtualKey.PageUp and <= VirtualKey.Down) or VirtualKey.Insert or VirtualKey.Delete or VirtualKey.Divide;
         bool before = !input.IsDown || down[key];
+        offered = input.IsDown && key is 'Q' or 'H' && input.Held == (HeldKeys.Control | HeldKeys.Command) ? key : 0;
         uint told = Repeat | (extended ? Extended : 0) | (alt && (input.IsDown || key != VirtualKey.Alt) ? WithAlt : 0) | (before ? Before : 0) | (input.IsDown ? 0 : Up);
         return new Meaning(new Message { Window = window.Handle, Number = (input.IsDown ? Wm.KeyDown : Wm.KeyUp) + (system ? ToSystem : 0), W = key, L = (nint)told }, window);
     }
