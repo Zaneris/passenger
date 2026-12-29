@@ -103,16 +103,17 @@ internal sealed class FormsAppRun : IAsyncDisposable
         return new FormsAppRun(await ChildProcesses.StartAsync(start), hands);
     }
 
-    /// <summary>The app in real windows of a Mac, which nothing here presses.</summary>
-    public static async Task<FormsAppRun> OnScreenAsync()
+    /// <summary>The app in real windows of a Mac.</summary>
+    public static async Task<FormsAppRun> OnScreenAsync(params string[] arguments)
     {
-        ProcessStartInfo start = ChildProcesses.FormsCommand(Built("FormsApp"), []);
+        ProcessStartInfo start = ChildProcesses.FormsCommand(Built("FormsApp"), arguments);
         int program = start.ArgumentList.IndexOf(Built("FormsApp"));
         start.ArgumentList.Insert(program, Built("Passenger.FormsWindows"));
         start.ArgumentList.Insert(program, "--windows");
         (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);
         AtHome(start, PathNames.Canonical(TestFolders.Create("forms-home-")));
-        return new FormsAppRun(await ChildProcesses.StartAsync(start), new MacHands());
+        Process started = await ChildProcesses.StartAsync(start);
+        return new FormsAppRun(started, new MacHands(started.Id));
     }
 
     /// <summary>What the app says next that begins so; all before it is passed over, into a list where one is given.</summary>

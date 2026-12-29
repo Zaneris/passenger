@@ -18,8 +18,7 @@ public sealed class FormsWindowsTests
     public async Task A_windows_forms_app_runs_in_windows_of_the_system(bool seen)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own windows");
-        Assert.SkipWhen(seen && !OperatingSystem.IsLinux(), "An X server's windows are Linux's");
-        await using FormsAppRun? started = await FormsAppRun.StartAsync(seen);
+        await using FormsAppRun? started = await InWindowsAsync(seen);
         Assert.SkipWhen(started is null, "Xvfb is not installed, so no X server draws to memory here");
         FormsAppRun app = started;
         IHands hands = app.Hands;
@@ -84,6 +83,14 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("surface down Right");
             await hands.TurnAsync(-1, x, y);
             await app.SaysAsync("surface wheel -120");
+            if (hands is MacHands mac)
+            {
+                List<string> told = [];
+                await mac.StrokeAsync(pixels: 10, times: 10);
+                await app.SaysAsync("surface wheel 120", told);
+                await app.SaysAsync("surface wheel 120", told);
+                Assert.All(told.Where(each => each.StartsWith("surface wheel", StringComparison.Ordinal)), each => Assert.Equal("surface wheel 120", each));
+            }
         });
         await Flow.StepAsync("the keys go to the control with the focus, with what they type", async () =>
         {
@@ -126,6 +133,18 @@ public sealed class FormsWindowsTests
             await app.AskAsync("title Renamed");
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Renamed"), "the window keeps the form's old title");
         });
+        if (hands is MacHands)
+        {
+            await Flow.StepAsync("a person sizes it by its corner no further than its least", async () =>
+            {
+                await hands.SizeAsync("Renamed", 100, 100);
+                SKRectI least = default;
+                await UntilAsync(async () => (least = (await hands.WindowsAsync()).Single(window => window.Title == "Renamed").Place).Width < 300, () => $"the window stays {least}");
+                Assert.True(least is { Width: >= 230, Height: >= 160 }, $"the window is smaller than the form lets it be: {least}");
+                await app.AskAsync("size 380 300");
+                await app.SaysAsync("sized 380,300");
+            });
+        }
         if (hands.HasManager)
         {
             await Flow.StepAsync("a window made small or large by the system or the app is so to both", async () =>
@@ -253,12 +272,19 @@ public sealed class FormsWindowsTests
     public async Task A_form_a_thread_opens_once_main_has_ended_is_shown_and_used(bool seen)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own windows");
-        Assert.SkipWhen(seen && !OperatingSystem.IsLinux(), "An X server's windows are Linux's");
-        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen, "late");
+        await using FormsAppRun? app = await InWindowsAsync(seen, "late");
         Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
         await app.SaysAsync("Main ends");
         SKRectI yes = FormsAppRun.Place(await app.SaysAsync("late shown yes at "));
-        await PressOnceOverAsync(app, yes, "late over yes");
+        if (app.Hands is MacHands)
+        {
+            // The form comes long after the start and behind the program that is in front, which alone hears of the mouse there: the first press is the button's all the same.
+            await PressAsync(app.Hands, yes.MidX, yes.MidY);
+        }
+        else
+        {
+            await PressOnceOverAsync(app, yes, "late over yes");
+        }
         await app.SaysAsync("late yes");
         await app.SaysAsync("late ends");
         Assert.Equal(0, await app.EndsAsync());
@@ -1422,6 +1448,20 @@ public sealed class FormsWindowsTests
             // macOS names a folder below /private without that.
             return PathNames.Canonical(told.Split(';')[Folder]);
         }
+    }
+
+    /// <summary>The app with nobody seeing it, in an X server of the test's, or on a runner's own Mac; null where there is no X server.</summary>
+    private static Task<FormsAppRun?> InWindowsAsync(bool seen, params string[] arguments)
+    {
+        if (!seen || !OperatingSystem.IsMacOS())
+        {
+            return FormsAppRun.StartAsync(seen, arguments);
+        }
+        Assert.SkipUnless(TestRun.OnRunner, "Takes the pointer and the keys of a Mac's own screen, which a runner's alone is for");
+        Assert.SkipUnless(MacHands.MayPress && MacHands.MaySee, $"macOS lets no test press its mouse ({MacHands.MayPress}) and see its windows ({MacHands.MaySee}) here");
+        return OnScreenAsync();
+
+        async Task<FormsAppRun?> OnScreenAsync() => await FormsAppRun.OnScreenAsync(arguments);
     }
 
     /// <summary>A press as a person makes one on what has just come up: once the mouse is over it and it shows that.</summary>

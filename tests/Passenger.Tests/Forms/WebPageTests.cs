@@ -265,7 +265,7 @@ public sealed class WebPageTests
     [Fact]
     public async Task What_a_page_says_and_asks_comes_up_in_the_apps_own_box()
     {
-        Assert.SkipUnless(OperatingSystem.IsLinux(), "Nothing presses a key on a runner Mac's own screen yet");
+        Assert.SkipWhen(OperatingSystem.IsMacOS() && TestRun.OnRunner && !(MacHands.MayPress && MacHands.MaySee), "macOS lets no test press its keys and see its windows here");
         string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "says.html");
         await File.WriteAllTextAsync(page, """
             <title>says</title><script>
@@ -286,8 +286,9 @@ public sealed class WebPageTests
         async Task AnswerAsync(string key)
         {
             Assert.True(await Waiting.UntilAsync(async () => (await app.Hands.WindowsAsync()).Count > before, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "no box came up for what the page says");
-            XHands hands = (XHands)app.Hands;
-            hands.Front((await app.Hands.WindowsAsync()).Select(each => each.Title).First(title => title is not ("Forms app" or "Tries")));
+            await ((app.Hands as MacHands)?.FrontAsync() ?? Task.CompletedTask);
+            // An X server without a window manager gives the keys to nobody by itself.
+            (app.Hands as XHands)?.Front((await app.Hands.WindowsAsync()).Select(each => each.Title).First(title => title is not ("Forms app" or "Tries")));
             await app.Hands.KeyAsync(key, string.Empty);
             Assert.True(await Waiting.UntilAsync(async () => (await app.Hands.WindowsAsync()).Count == before, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "the box stays up once it is answered");
         }
