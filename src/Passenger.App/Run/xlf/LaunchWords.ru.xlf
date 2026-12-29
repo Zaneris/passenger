@@ -17,6 +17,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Добавить</target>
         <note>The button that puts the package in and goes on with the start.</note>
       </trans-unit>
+      <trans-unit id="LookAtSolutionAnswer">
+        <source>Look at the Solution…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Посмотреть решение…</target>
+        <note>The button beside Add that opens the look at everything a solution needs for its Windows Forms apps to run on macOS and Linux, in place of the start.</note>
+      </trans-unit>
+      <trans-unit id="FormsNeedsMore">
+        <source>More of the solution needs changing before all of it works on macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтобы всё решение работало в macOS и Linux, в нём нужно изменить ещё кое-что.</target>
+        <note>A sentence after the question, where other projects, or places in the code, still work on Windows alone.</note>
+      </trans-unit>
       <trans-unit id="CannotRunHere">
         <source>{configuration} cannot run here: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Не удаётся запустить конфигурацию «{configuration}» на этом компьютере: {why}</target>

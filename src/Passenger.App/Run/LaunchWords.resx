@@ -24,6 +24,14 @@
     <value>Add</value>
     <comment>The button that puts the package in and goes on with the start.</comment>
   </data>
+  <data name="LookAtSolutionAnswer" xml:space="preserve">
+    <value>Look at the Solution…</value>
+    <comment>The button beside Add that opens the look at everything a solution needs for its Windows Forms apps to run on macOS and Linux, in place of the start.</comment>
+  </data>
+  <data name="FormsNeedsMore" xml:space="preserve">
+    <value>More of the solution needs changing before all of it works on macOS and Linux.</value>
+    <comment>A sentence after the question, where other projects, or places in the code, still work on Windows alone.</comment>
+  </data>
   <data name="CannotRunHere" xml:space="preserve">
     <value>{configuration} cannot run here: {why}</value>
     <comment>A run configuration this machine cannot run, and why.</comment>

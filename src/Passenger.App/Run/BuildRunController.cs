@@ -102,7 +102,7 @@ public sealed record BuildRunParts(
 
     /// <summary>Asks whether a Windows Forms project (its name) is given the package it runs with on macOS and Linux, for a start of
     /// it; false once the start is stopped meanwhile.</summary>
-    public Func<string, CancellationToken, Task<bool>>? AskFormsPackage { get; init; }
+    public Func<ProjectModel, CancellationToken, Task<bool>>? AskFormsPackage { get; init; }
 
     /// <summary>Whether nobody is at the window to ask (an agent's own IDE, <c>--mcp</c>): what would ask the person takes the
     /// way that asks nothing, saying so.</summary>

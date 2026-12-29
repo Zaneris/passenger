@@ -39,7 +39,7 @@ public sealed partial class BuildRunController
             BackgroundWork.End();
             try
             {
-                return await ask(project.Shown, stop);
+                return await ask(project, stop);
             }
             finally
             {

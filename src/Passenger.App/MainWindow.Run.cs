@@ -31,14 +31,7 @@ public partial class MainWindow
         RunAgainQuestion = question;
         try
         {
-            using CancellationTokenRegistration closing = stop.Register(() => UiThread.Post(() =>
-            {
-                if (question.IsVisible)
-                {
-                    question.Close(null);
-                }
-            }));
-            Words? answer = await question.ShowDialog<Words?>(this);
+            Words? answer = await AnswerAsync(question, stop);
             if (answer is not null && question.NotAgain)
             {
                 ApplySettings(settings with { AskBeforeRerun = false });
@@ -54,10 +47,60 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Asks whether a Windows Forms project is given the package it runs with here, for a start of it; no once the start
-    /// is stopped meanwhile.</summary>
-    private Task<bool> AskFormsPackageAsync(string project, CancellationToken stop) =>
-        AskAsync(new ConfirmDialog(LaunchWords.AddFormsPackageTitle(FormsPackage.Id), LaunchWords.AddFormsPackageAsked(project: project, package: FormsPackage.Id), LaunchWords.AddPackageAnswer) { Lasting = false }, stop);
+    /// <summary>The way on chosen for a start; null for none, or once the start is stopped meanwhile.</summary>
+    private async Task<Words?> AnswerAsync(ChoiceDialog question, CancellationToken stop)
+    {
+        using CancellationTokenRegistration closing = stop.Register(() => UiThread.Post(() =>
+        {
+            if (question.IsVisible)
+            {
+                question.Close(null);
+            }
+        }));
+        return await question.ShowDialog<Words?>(this);
+    }
+
+    /// <summary>Asks whether a Windows Forms project is given the package it runs with here, for a start of it; no once the start is stopped meanwhile. Where its solution needs more
+    /// than that, the look at all of it is offered beside (<see cref="ShowFormsAnywhere"/>), which takes the start's place.</summary>
+    private async Task<bool> AskFormsPackageAsync(ProjectModel project, CancellationToken stop)
+    {
+        Words title = LaunchWords.AddFormsPackageTitle(FormsPackage.Id), asked = LaunchWords.AddFormsPackageAsked(project: project.Shown, package: FormsPackage.Id), add = LaunchWords.AddPackageAnswer;
+        if (!await NeedsMoreThanPackageAsync(project, stop))
+        {
+            return await AskAsync(new ConfirmDialog(title, asked, add) { Lasting = false }, stop);
+        }
+        Words look = LaunchWords.LookAtSolutionAnswer;
+        Words? answer = await AnswerAsync(new ChoiceDialog(title, Words.Joined(" ", asked, LaunchWords.FormsNeedsMore), [add, look], add), stop);
+        if (answer == look)
+        {
+            UiThread.Post(() => ShowFormsAnywhere(null));
+        }
+        return answer == add;
+    }
+
+    /// <summary>How long a start's question waits to hear whether the code has places that work on Windows alone.</summary>
+    private static readonly TimeSpan PlacesWait = TimeSpan.FromSeconds(3);
+
+    /// <summary>Whether a solution has more to see to than one app's package before all of it builds and runs here: other projects for Windows that don't say they are built elsewhere, or
+    /// places in the app's code that work on Windows alone, which are looked for only once C# has loaded, as a start waits for no load.</summary>
+    private async Task<bool> NeedsMoreThanPackageAsync(ProjectModel project, CancellationToken stop)
+    {
+        IReadOnlyList<ProjectModel> own = ClassicProjects.With(project, session.Projects);
+        if (session.Projects.Any(other => other.WindowsTargeting && !own.Any(each => PathNames.Same(each.Path, other.Path))))
+        {
+            return true;
+        }
+        using CancellationTokenSource looking = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        looking.CancelAfter(Waits.Of(PlacesWait));
+        try
+        {
+            return session.CSharp is { IsReady: true } && (await WindowsPlacesAsync([.. own.Select(each => each.Path)], looking.Token)).Places.Count > 0;
+        }
+        catch (OperationCanceledException) when (looking.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
 
     private static Words StopAndRerun => WindowWords.StopAndRerunAnswer;
     private static Words StopAlone => WindowWords.StopAnswer;

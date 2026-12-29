@@ -130,10 +130,23 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             foreach ((string start, Func<Task<Words?>> begins) in new (string, Func<Task<Words?>>)[] { ("Run", () => window.RunAsync()), ("Debug", () => window.DebugAsync()), ("Profile", () => window.ProfileAsync()) })
             {
                 Task<Words?> begun = begins();
-                Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any() || begun.IsCompleted, $"{start} to offer the package");
-                ConfirmDialog offer = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>()));
-                Ui.Press(offer, "ESCAPE");
+                Ui.Press(Offered(begun, start), "ESCAPE");
                 Assert.Equal(noForms, Ui.Await(begun, $"{start}'s refusal")?.English);
+            }
+            // The solution's other projects need more than this app's package, so the look at all of it is offered too, in the start's place.
+            Task<Words?> looking = window.RunAsync();
+            Ui.ClickButton(Offered(looking, "Run"), LaunchWords.LookAtSolutionAnswer.Shown);
+            Assert.Equal(noForms, Ui.Await(looking, "Run giving way to the look")?.English);
+            Ui.WaitFor(() => window.OwnedWindows.OfType<Passenger.App.Conversion.SolutionStepDialog>().Any(), "the look at the whole solution");
+            Passenger.App.Conversion.SolutionStepDialog look = window.OwnedWindows.OfType<Passenger.App.Conversion.SolutionStepDialog>().Single();
+            Ui.WaitFor(() => look.Plans.Count > 0, "what the look comes to", TimeSpan.FromMinutes(2));
+            Assert.Contains(look.Plans, plan => plan.Name == "Forms" && plan.Writes.Count > 0);
+            look.Close();
+
+            ChoiceDialog Offered(Task<Words?> begun, string start)
+            {
+                Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any() || begun.IsCompleted, $"{start} to offer the package");
+                return DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<ChoiceDialog>()));
             }
             apps.AssertAsMade();
             Assert.True(window.SelectConfiguration("Gallery"));
