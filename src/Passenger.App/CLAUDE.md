@@ -34,7 +34,7 @@ What the window, its actions, its state and its words keep to.
   change that may make or delete a file runs in `AssistContext.ChangeFilesAsync`.
 - **Saves land in order.** A save Windows refuses while another program holds the file lands in the background
   (`FileText.Landed`); what hands files to another program (a build, Git, a restore, an agent) waits for it
-  (`SaveAllLandedAsync`); a change writing closed files is done once its writes landed (`WorkspaceEdits.LandedAsync`).
+  (`SaveAllLandedAsync`), and for what a save has the IDE make (`EditorArea.MakesOnSave`); a change writing closed files is done once its writes landed (`WorkspaceEdits.LandedAsync`).
   Text no save took is kept only through `UnsavedTexts` and `LocalHistory.KeepUnsaved`; whether a close is the
   system's is `SystemEnd.Ends`, never `CloseReason` alone.
 - **A file shown read-only refuses every change** (`TextDocument.IsReadOnly`, set only by `OpenDocument`; by where it

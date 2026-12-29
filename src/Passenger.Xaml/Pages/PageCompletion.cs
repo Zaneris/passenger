@@ -1,4 +1,5 @@
 using Passenger.Text;
+using Passenger.Xaml.Features;
 using Passenger.Xaml.Metadata;
 
 namespace Passenger.Xaml.Pages;
@@ -14,11 +15,16 @@ public enum PageItemKind
     Value,
     File,
     Namespace,
+    Handler,
 }
 
 /// <summary>An item a page's completion offers: what its row says, what it is and is of, what it writes, a snippet's <c>$1</c> where
 /// the caret goes, null for its label alone, and its declaration as C# writes it, for the card beside it.</summary>
-public sealed record PageItem(string Label, PageItemKind Kind, string? Detail = null, string? Writes = null, string? Code = null);
+public sealed record PageItem(string Label, PageItemKind Kind, string? Detail = null, string? Writes = null, string? Code = null)
+{
+    /// <summary>Whether what goes at the caret it leaves is offered too: an attribute whose value is one of a few, or an event's method.</summary>
+    public bool Reopens { get; init; }
+}
 
 /// <summary>What may go at a place of a page (<see cref="At"/>): from <paramref name="Start"/> on, narrowed by the characters
 /// <paramref name="WordCharacters"/> as much as by a name's.</summary>
@@ -26,6 +32,9 @@ public sealed record PageItems(int Start, IReadOnlyList<PageItem> Items, string 
 {
     /// <summary>Whether nothing else may go there: a control's own properties or a collection's items, and no element of HTML's.</summary>
     public bool Alone { get; init; }
+
+    /// <summary>For an event's value, the method of a name that is none yet, made in the page's code as it is chosen; it is listed first.</summary>
+    public XamlFix? Creates { get; init; }
 
     private const string RunAtServer = "runat=\"server\"";
     private const string NamePath = ".:-/~\\";
@@ -117,7 +126,7 @@ public sealed record PageItems(int Start, IReadOnlyList<PageItem> Items, string 
 
     private static PageItems? InTag(PageFile page, PageTag tag, int caret, PageControls? controls)
     {
-        ClrType? type = controls?.Of(tag)?.Type;
+        ClrType? type = controls?.TypeOf(tag);
         if (ValueAt(tag.Attributes, caret) is { } valued)
         {
             if (valued.Name.Equals("runat", StringComparison.OrdinalIgnoreCase))
@@ -128,6 +137,10 @@ public sealed record PageItems(int Start, IReadOnlyList<PageItem> Items, string 
             {
                 return null;
             }
+            if (property.IsEvent)
+            {
+                return PageHandlers.Offered(page, tag, valued, property, controls);
+            }
             IReadOnlyList<PageItem> values = property.Member.Has("IDReferenceProperty")
                 ? [.. page.Tags.Where(t => t.RunsAtServer && t != tag).SelectMany(t => t.Attributes.Where(a => a.Name.Equals("ID", StringComparison.OrdinalIgnoreCase) && a.Value is { Length: > 0 })
                     .Select(a => new PageItem(a.Value!, PageItemKind.Value, t.Name))).DistinctBy(i => i.Label, StringComparer.OrdinalIgnoreCase)]
@@ -136,7 +149,7 @@ public sealed record PageItems(int Start, IReadOnlyList<PageItem> Items, string 
         }
         HashSet<string> written = [with(StringComparer.OrdinalIgnoreCase), .. tag.Attributes.Where(a => a.Value is not null).Select(a => a.Name)];
         List<PageItem> items = type is null ? [] : [.. controls!.AttributesOf(type).Where(p => p.Browsable && !written.Contains(p.Name)).DistinctBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(p => new PageItem(p.Name, p.IsEvent ? PageItemKind.Event : PageItemKind.Property, p.Member.Type.Display, $"{p.Name}=\"$1\"", PageNamed.Declared(p.Member)))];
+            .Select(p => new PageItem(p.Name, p.IsEvent ? PageItemKind.Event : PageItemKind.Property, p.Member.Type.Display, $"{p.Name}=\"$1\"", PageNamed.Declared(p.Member)) { Reopens = p.IsEvent || controls.ValuesOf(p).Count > 0 })];
         if (!written.Contains("runat"))
         {
             items.Add(new PageItem("runat", PageItemKind.Property, null, RunAtServer));
@@ -144,7 +157,7 @@ public sealed record PageItems(int Start, IReadOnlyList<PageItem> Items, string 
         return AttributesAt(tag.Attributes, caret, items);
     }
 
-    private static PageAttribute? ValueAt(IReadOnlyList<PageAttribute> attributes, int caret) => attributes.FirstOrDefault(a => a.Value is not null && a.ValueStart <= caret && caret <= a.ValueEnd);
+    internal static PageAttribute? ValueAt(IReadOnlyList<PageAttribute> attributes, int caret) => attributes.FirstOrDefault(a => a.Value is not null && a.ValueStart <= caret && caret <= a.ValueEnd);
 
     /// <summary>The attributes for a name being written at a place, or none written there yet.</summary>
     private static PageItems? AttributesAt(IReadOnlyList<PageAttribute> attributes, int caret, IReadOnlyList<PageItem> items) =>

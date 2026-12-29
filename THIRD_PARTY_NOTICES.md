@@ -1941,6 +1941,17 @@ b761b4cd5718a7118f2c95eb55f181d0a5f004f1), running in the Game window: © Godot 
 score and words in its Montserrat, under the SIL Open Font License 1.1. `tools/site-shots/samples.py` fetches the game to
 take them; Passenger carries none of it.
 
+## Two Web Forms pages and their designer files
+
+The tests write a page's designer file again and compare it with Visual Studio's own. Two pages and the files Visual Studio wrote
+for them are in `tests/Passenger.Tests/Designers`; Passenger carries neither:
+
+- `Login.aspx` and `Login.aspx.designer.cs` from https://github.com/dotnet/systemweb-adapters
+  (`samples/AuthRemoteFormsAuth/AuthRemoteFormsAuthFramework` at commit f9f44e1a790bf9fa12d8af4f4f45a99c9f4093b5): Copyright (c) .NET Foundation.
+  All rights reserved, MIT licence.
+- `404.aspx` and `404.aspx.designer.vb` from https://github.com/gaepdit/geco (`GECO` at commit
+  07e078c8d17d4032cbad0eeaefc108e4377bb28d), released into the public domain under the Unlicense.
+
 ## JustyBase's Netezza catalog SQL
 
 The catalog queries DB Deck reads IBM Netezza through — its columns from `_v_relation_column`, its distribution keys

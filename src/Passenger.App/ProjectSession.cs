@@ -2338,7 +2338,23 @@ public sealed class ProjectSession : IAsyncDisposable
     internal Unity.ShaderLabChecks ShaderLab { get; } = new();
 
     /// <summary>The open Web Forms pages read for their directives and server controls (<see cref="WebForms.PageChecks"/>).</summary>
-    internal WebForms.PageChecks Pages => field ??= new WebForms.PageChecks(Xaml, document => Web?.For(document), () => setup.Editors.Texts(), () => Folder);
+    internal WebForms.PageChecks Pages => field ??= new WebForms.PageChecks(Xaml, document => Web?.For(document), () => setup.Editors.Texts(), () => Folder, () => (Index.Root, Index.Files),
+        SiteReferences.WhyNot);
+
+    /// <summary>What the pages of a web site of no project file know .NET Framework's controls by, brought as the first lacks it.</summary>
+    private WebForms.SiteReferences SiteReferences
+    {
+        get
+        {
+            if (field is null)
+            {
+                field = new WebForms.SiteReferences(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "siteReferences"));
+                field.Ended += (_, _) => Pages.Changed();
+                TrustChanged += (_, _) => Pages.Changed();
+            }
+            return field;
+        }
+    }
 
     /// <summary>The open Unity assets' references into actions assets checked through the linked Unity Editor (<see cref="Unity.UnityAssetChecks"/>).</summary>
     internal Unity.UnityAssetChecks UnityChecks => field ??= new Unity.UnityAssetChecks(

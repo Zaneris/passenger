@@ -553,25 +553,29 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return ((path, target.Range is { } range ? PositionIn(path, range.Start) : new TextPosition(0, 0)), null);
         }
-        if (target.Type is { } type)
+        // A library's own XAML is asked of the project it is read for.
+        return target.Type is { } type ? await TypePlaceAsync(type, target.Member, file?.Types.AssemblyName, file is null ? null : file.Project.Inputs.ReadFor ?? file.Path) : (null, null);
+    }
+
+    /// <summary>Where a type or a member of it is declared, as a file named <paramref name="from"/> of the project whose assembly is
+    /// <paramref name="own"/> names it: its source, generated code's copy, a library's, else decompiled; and why where it is none.</summary>
+    internal async Task<((string Path, TextPosition Position)? Place, Words? Said)> TypePlaceAsync(ClrType type, ClrMember? member, string? own, string? from)
+    {
+        // The project's own types: those its C# declares, those generated code alone declares, and its build's.
+        if ((type.Origin.AssemblyPath is null || type.Origin.AssemblyName == own) && await GeneratedPlaceAsync(type, member) is { } generated)
         {
-            // The project's own types: those its C# declares, those generated code alone declares, and its build's.
-            if ((type.Origin.AssemblyPath is null || type.Origin.AssemblyName == file?.Types.AssemblyName) && await GeneratedPlaceAsync(type, target.Member) is { } generated)
-            {
-                return (generated, null);
-            }
-            if (type.Origin.Place is { } declared)
-            {
-                return ((declared.Path, ServerPlaces.PositionOf(context.Editors, declared.Path, new LspPosition(declared.Line, declared.Column))), null);
-            }
-            if (file is not null && await LibraryPlaceAsync(type, target.Member, file) is { } served)
-            {
-                return (served, null);
-            }
-            (string Path, TextPosition Position)? opened = await BackgroundWork.Run(() => LibrarySources.Decompile(type, target.Member));
-            return opened is { } decompiled ? (decompiled, null) : (null, AssistWords.NotDecompiled(Words.Verbatim(type.FullName), Words.Verbatim(type.Origin.AssemblyName)));
+            return (generated, null);
         }
-        return (null, null);
+        if (type.Origin.Place is { } declared)
+        {
+            return ((declared.Path, ServerPlaces.PositionOf(context.Editors, declared.Path, new LspPosition(declared.Line, declared.Column))), null);
+        }
+        if (from is not null && await LibraryPlaceAsync(type, member, from) is { } served)
+        {
+            return (served, null);
+        }
+        (string Path, TextPosition Position)? opened = await BackgroundWork.Run(() => LibrarySources.Decompile(type, member));
+        return opened is { } decompiled ? (decompiled, null) : (null, AssistWords.NotDecompiled(Words.Verbatim(type.FullName), Words.Verbatim(type.Origin.AssemblyName)));
     }
 
     /// <summary>Whether a XAML name leads to a library's type or member, which <see cref="LibraryPlaceAsync"/> asks the C#
@@ -584,9 +588,9 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// server reads on from as it reads C#. Null where no server can say (none runs, it has yet to load the folder, or it
     /// runs without Passenger's extension) or the compilation of the file's project has no such type: Passenger's own
     /// decompiled copy goes there in its place.</summary>
-    private async Task<(string Path, TextPosition Position)?> LibraryPlaceAsync(ClrType type, ClrMember? member, XamlFile file)
+    private async Task<(string Path, TextPosition Position)?> LibraryPlaceAsync(ClrType type, ClrMember? member, string from)
     {
-        if (await LibraryDeclaredAsync(type, member, file) is not { } place)
+        if (await LibraryDeclaredAsync(type, member, from) is not { } place)
         {
             return null;
         }
@@ -596,7 +600,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Where the C# language server declares a library's type or member a XAML file names (<see
     /// cref="LibraryPlaceAsync"/>), in the server's lines.</summary>
-    private async Task<LspLocation?> LibraryDeclaredAsync(ClrType type, ClrMember? member, XamlFile file)
+    private async Task<LspLocation?> LibraryDeclaredAsync(ClrType type, ClrMember? member, string from)
     {
         string? kind = member?.Kind switch
         {
@@ -606,9 +610,8 @@ internal sealed partial class XamlAssist : LanguageAssist
             MemberKind.Event => "E",
             _ => null,
         };
-        // A library's own XAML is asked of the project it is read for.
         return context.CSharp is { } csharp
-            ? await csharp.LibraryDeclaredAsync(file.Project.Inputs.ReadFor ?? file.Path, type.FullName, kind is null ? null : member!.Name, kind)
+            ? await csharp.LibraryDeclaredAsync(from, type.FullName, kind is null ? null : member!.Name, kind)
             : null;
     }
 
@@ -739,7 +742,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             usages.AddRange(await DeclaredUsesAsync(declared));
         }
-        else if (symbol.Targets.FirstOrDefault(t => NamesLibrary(t, file)) is { Type: { } type } library && await LibraryDeclaredAsync(type, library.Member, file) is { } served)
+        else if (symbol.Targets.FirstOrDefault(t => NamesLibrary(t, file)) is { Type: { } type } library && await LibraryDeclaredAsync(type, library.Member, file.Project.Inputs.ReadFor ?? file.Path) is { } served)
         {
             usages.AddRange(await DeclaredUsesAsync(new SourcePlace(DocumentUris.ToPath(served.Uri), served.Range.Start.Line, served.Range.Start.Character)));
         }
@@ -760,8 +763,8 @@ internal sealed partial class XamlAssist : LanguageAssist
     ];
 
     /// <summary>The usages of the C# symbol declared at a place of the folder's code, as Find Usages finds them from its
-    /// declaration: the server's, from the file as the editor has it, with XAML's; none from a server not loaded.</summary>
-    private async Task<IReadOnlyList<LspLocation>> DeclaredUsesAsync(SourcePlace declared)
+    /// declaration: the server's, from the file as the editor has it, with XAML's and Web Forms pages'; none from a server not loaded.</summary>
+    internal async Task<IReadOnlyList<LspLocation>> DeclaredUsesAsync(SourcePlace declared)
     {
         if (context.CSharp?.Session is not { IsLoaded: true } session || context.Editors.TextOf(declared.Path) is not { } text)
         {
@@ -773,7 +776,8 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             LspDocument server = open is not null && context.CSharp?.For(open)?.Lsp is { } attached ? attached : shown = session.Open(declared.Path, new TextDocument(text.ToString()));
             int offset = server.OffsetOf(new LspPosition(declared.Line, declared.Column));
-            return [.. await server.ReferencesAsync(offset), .. await CodeUsesAsync(await server.SymbolAtAsync(offset), declared.Path)];
+            Roslyn.Extension.NamedSymbol? named = await server.SymbolAtAsync(offset);
+            return [.. await server.ReferencesAsync(offset), .. await CodeUsesAsync(named, declared.Path), .. await context.Languages.Pages.CodeUsesAsync(named)];
         }
         catch (LanguageServerFailed)
         {

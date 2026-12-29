@@ -79,14 +79,19 @@ public sealed record ProjectInputs(
         }
         string framework = "net" + (named ?? "4.0").Replace(".", string.Empty, StringComparison.Ordinal);
         IReadOnlyList<string> bin = BinOf(folder);
-        return new ProjectInputs(configPath, SiteAssembly, framework, [.. SiteFramework(folder, framework), .. bin], [], SourceFilesOf(folder), [], null, [])
+        IReadOnlyList<string>? restored = RestoredFramework(folder, framework);
+        return new ProjectInputs(configPath, SiteAssembly, framework, [.. restored ?? WindowsFramework(), .. bin], [], SourceFilesOf(folder), [], null, [])
         {
-            Site = new SiteInputs(BinStamp(bin), ProjectFolders.Under(folder).Any(f => FilesIn(f, "*.vb").Count > 0)),
+            Site = new SiteInputs(BinStamp(bin), ProjectFolders.Under(folder).Any(f => FilesIn(f, "*.vb").Count > 0))
+            {
+                Lacks = restored is null ? NetFrameworkBuilds.Referenced.FirstOrDefault(f => Ordered(f) >= Ordered(framework)) ?? NetFrameworkBuilds.Referenced[^1] : null,
+            },
         };
     }
 
-    /// <summary>Whether a site's Bin holds other assemblies than as it was read, which no watcher tells: false for a project.</summary>
-    public bool IsBehindBin => Site is { } site && BinStamp(BinOf(Folder)) != site.Bin;
+    /// <summary>Whether a site has other assemblies than as it was read, which no watcher tells: its Bin's, or .NET Framework's, which a
+    /// restore brought since. False for a project.</summary>
+    public bool IsBehindBin => Site is { } site && (BinStamp(BinOf(Folder)) != site.Bin || site.Lacks is not null && RestoredFramework(Folder, TargetFramework!) is not null);
 
     private static IReadOnlyList<string> BinOf(string folder)
     {
@@ -102,21 +107,18 @@ public sealed record ProjectInputs(
 
     private static string BinStamp(IEnumerable<string> bin) => string.Join('|', bin.Select(f => $"{f}:{FileStamp.Of(f)}"));
 
-    /// <summary>The assemblies of the .NET Framework a site is compiled for: the reference assemblies a restore of any project put in the
-    /// package cache, of its version or the nearest after it, else on Windows those of the framework itself, which is there. None
-    /// of an older version, which lacks what the site may use.</summary>
-    private static IEnumerable<string> SiteFramework(string folder, string framework)
+    /// <summary>The reference assemblies of the .NET Framework a site is compiled for, which a restore put in the package cache: its
+    /// version's or the nearest after it; null where none is there. None of an older version, which lacks what the site may use.</summary>
+    private static IReadOnlyList<string>? RestoredFramework(string folder, string framework)
     {
-        const string Package = "microsoft.netframework.referenceassemblies.";
         string cache = NuGetSettings.PackageCache(folder);
         int asked = Ordered(framework);
         try
         {
-            IEnumerable<(string Name, string Path)> packages = Directory.Exists(cache)
-                ? Directory.EnumerateDirectories(cache, Package + "net*").Select(d => (Name: Path.GetFileName(d)[Package.Length..], Path: d)) : [];
-            foreach ((string name, string path) in packages.Where(p => FrameworkNames.IsNetFramework(p.Name) && Ordered(p.Name) >= asked).OrderBy(p => Ordered(p.Name)))
+            foreach (string name in NetFrameworkBuilds.Referenced.Where(f => Ordered(f) >= asked))
             {
-                foreach ((_, string version) in VersionOrder.NewestFirst(Directory.EnumerateDirectories(path)).Select(v => (Path.GetFileName(v), v)))
+                string package = Path.Combine(cache, (NetFrameworkBuilds.ReferencesPackage + name).ToLowerInvariant());
+                foreach (string version in Directory.Exists(package) ? VersionOrder.NewestFirst(Directory.EnumerateDirectories(package)) : [])
                 {
                     string assemblies = Path.Combine(version, "build", FrameworkNames.NetFramework, FrameworkNames.NetFrameworkVersion(name)!);
                     if (Directory.Exists(assemblies))
@@ -130,6 +132,13 @@ public sealed record ProjectInputs(
         {
             // As a cache that holds none.
         }
+        return null;
+    }
+
+    /// <summary>On Windows, the assemblies of the .NET Framework that is part of it, by which a site is read until a restore brings its
+    /// version's; none elsewhere.</summary>
+    private static IEnumerable<string> WindowsFramework()
+    {
         if (!OperatingSystem.IsWindows())
         {
             return [];
@@ -759,4 +768,9 @@ public sealed record ProjectInputs(
 
 /// <summary>What a web site of no project file is read with beside a project's inputs: its Bin as it was read
 /// (<see cref="ProjectInputs.IsBehindBin"/>), and whether it holds Visual Basic, which isn't read.</summary>
-public sealed record SiteInputs(string Bin, bool HoldsBasic);
+public sealed record SiteInputs(string Bin, bool HoldsBasic)
+{
+    /// <summary>The framework (net48) whose reference assemblies no restore has brought yet, by which its controls are known; null once
+    /// they are there.</summary>
+    public string? Lacks { get; init; }
+}

@@ -13,4 +13,7 @@
 - `Pages`: Web Forms pages, over the same types (`XamlService.SiteAsync`; `PagesDialect` holds no XAML): a page is read only
   through `PageFile` (its code found by `PageCode` alone), what a tag names only through `PageControls`, whose prefixes come
   of `PageConfig` and the page's Register directives. Nothing is marked whose type isn't known (`PageControl.Missing`,
-  `IsWhole`), nor what a project of another language than C# may have since its last build (`XamlProject.Unread`).
+  `IsWhole`), nor what a project of another language than C# may have since its last build (`XamlProject.Unread`). A web
+  site of no project file is read by its Web.config (`ProjectInputs.OfSite`); a designer file is written only by
+  `PageDesigner`, in the file's own style, as Visual Studio writes it; where a page names its code `PageNavigation` and
+  `PageUses`.

@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis.CSharp;
+using Passenger.Text;
 using Passenger.Xaml.Features;
 using Passenger.Xaml.Metadata;
 using Passenger.Xaml.Pages;
@@ -18,6 +19,11 @@ public sealed class PagesTests
             public interface IAttributeAccessor { }
             public class Control : System.Object { public string ID { get; set; } public bool Visible { get; set; } public event System.EventHandler Load; [Browsable(false)] public string UniqueID { get; } }
             public class UserControl : Control, IAttributeAccessor { }
+            public class Page : Control { protected void Render(object sender, object e) { } }
+        }
+        namespace System.Web.UI.HtmlControls
+        {
+            public class HtmlInputText : System.Web.UI.Control, System.Web.UI.IAttributeAccessor { public string Value { get; set; } public event System.EventHandler ServerChange; }
         }
         namespace System.Web.UI.WebControls
         {
@@ -41,13 +47,30 @@ public sealed class PagesTests
             public class Check : WebControl { [IDReferenceProperty] public string For { get; set; } }
             public class Bare : System.Web.UI.Control { public int Size { get; set; } }
             public abstract class Base : WebControl { }
+            public class Content : System.Web.UI.Control { }
+            [ParseChildren(true)] public class Panel : System.Web.UI.Control { [TemplateInstance(TemplateInstance.Single)] public System.Web.UI.ITemplate Once { get; set; } public System.Web.UI.ITemplate Each { get; set; } }
             [ControlBuilder(typeof(object))] public class Holder : System.Web.UI.Control { }
         }
         """;
 
     private const string Site = """
-        namespace Shop { public class Card : System.Web.UI.UserControl { public int Days { get; set; } } }
+        namespace Shop { public class Card : System.Web.UI.UserControl { public int Days { get; set; } } public partial class Bill : System.Web.UI.Page { } public class Whole : System.Web.UI.Page { } }
         namespace Shop.Controls { public class Star : System.Web.UI.Control { public int Points { get; set; } } public class Half : Vendor.Missing { } }
+        """;
+
+    private const string Code = """
+        namespace Shop
+        {
+            public partial class Orders : System.Web.UI.Page
+            {
+                protected void Pay_Click(object sender, object e)
+                {
+                }
+
+                protected void Reset(int day) { }
+            }
+        }
+
         """;
 
     private const string Config = """
@@ -59,7 +82,8 @@ public sealed class PagesTests
 
     private static readonly string Root = Path.Combine(Path.GetTempPath(), $"passenger-pages-{Guid.NewGuid():N}");
 
-    private static readonly TypeSystem Types = new([], [SourceTypes.Read("web.cs", SystemWeb, "System.Web", CSharpParseOptions.Default), SourceTypes.Read("site.cs", Site, "Shop", CSharpParseOptions.Default)], "Shop");
+    private static readonly TypeSystem Types = new([], [SourceTypes.Read("web.cs", SystemWeb, "System.Web", CSharpParseOptions.Default), SourceTypes.Read("site.cs", Site, "Shop", CSharpParseOptions.Default),
+        SourceTypes.Read("Orders.aspx.designer.cs", "namespace Shop { public partial class Orders { protected global::System.Web.UI.WebControls.Button Pay; } }", "Shop", CSharpParseOptions.Default), SourceTypes.Read("Orders.aspx.cs", Code, "Shop", CSharpParseOptions.Default)], "Shop");
 
     /// <summary>A page read with a caret at its '|', where it has one.</summary>
     private static (PageFile Page, int Caret, PageControls Controls) Read(string text, params string[] unread)
@@ -180,4 +204,159 @@ public sealed class PagesTests
         Assert.True((config with { DefaultLanguage = null }).IsVisualBasic(PageFile.Read("<%-- a --%><%@ Page\n Language=\"vb\" %>")));
         Assert.Null(PageConfig.Read("<configuration><system.web>", Root, Root));
     }
+
+    private const string OrdersPage = "<%@ Page CodeBehind=\"Orders.aspx.cs\" Inherits=\"Shop.Orders\" %>";
+
+    [Fact]
+    public void A_pages_names_lead_to_files_types_members_and_handlers() => Assert.All((IEnumerable<(string Text, string? Leads)>)
+    [
+        ("<%@ Page CodeBehind=\"Orders.as|px.cs\" %>", "file Orders.aspx.cs"),
+        ("<%@ Page MasterPageFile=\"~/Gone.ma|ster\" %>", null),
+        ("<%@ Page Inherits=\"Shop.Or|ders\" %>", "Shop.Orders"),
+        ("<%@ Page Title=\"Or|ders\" %>", null),
+        ("<uc:Ca|rd runat=\"server\" />", "file Card.ascx"),
+        ("<uc:Lo|st runat=\"server\" />", null),
+        ("<asp:But|ton runat=\"server\" />", "System.Web.UI.WebControls.Button"),
+        ("<asp:Button Te|xt=\"Pay\" />", "Button.Text"),
+        ("<asp:Button Text=\"Pa|y\" />", null),
+        (OrdersPage + "<asp:Button OnClick=\"Pay|_Click\" runat=\"server\" />", "Orders.Pay_Click"),
+        (OrdersPage + "<asp:Button OnClick=\"G|one\" runat=\"server\" />", null),
+        (OrdersPage + "<input type=\"text\" onserverchange=\"Pay|_Click\" runat=\"server\" />", "Orders.Pay_Click"),
+        (OrdersPage + "<asp:Button ID=\"Pa|y\" runat=\"server\" />", "Orders.Pay"),
+        (OrdersPage + "<asp:Check For=\"Pa|y\" runat=\"server\" />", "Orders.Pay"),
+        ("<inp|ut type=\"text\" runat=\"server\" />", "System.Web.UI.HtmlControls.HtmlInputText"),
+        ("<inp|ut type=\"text\" />", null),
+    ], each =>
+    {
+        (PageFile page, int caret, PageControls controls) = Read(each.Text);
+        XamlTarget? target = PageNavigation.At(page, caret, controls, Path.Combine(Root, "Page.aspx"), Root, f => Path.GetFileName(f) is "Orders.aspx.cs" or "Card.ascx")?.Targets.Single();
+        Assert.Equal(each.Leads, target is { Path: { } file } ? "file " + Path.GetFileName(file) : target?.Name);
+    });
+
+    /// <summary>An event takes the methods of the page's class that fit it, and a new one named as Visual Studio names it, made in the
+    /// class's own file, never its designer's.</summary>
+    [Fact]
+    public void An_event_offers_its_methods_and_makes_a_new_one()
+    {
+        (PageFile page, int caret, PageControls controls) = Read(OrdersPage + "<asp:Button ID=\"Send\" OnClick=\"|\" runat=\"server\" />");
+        PageItems offered = PageItems.At(page, caret, controls, _ => [])!;
+        Assert.Equal(["Send_Click", "Pay_Click"], offered.Items.Select(i => i.Label));
+        Assert.Equal("Orders.aspx.cs", offered.Creates!.Path);
+        string made = TextEdit.Applied(Code, offered.Creates.Edits(Code));
+        Assert.Contains("""
+                    protected void Reset(int day) { }
+
+                    protected void Send_Click(object sender, object e)
+                    {
+
+                    }
+                }
+            """.ReplaceLineEndings("\n"), made, StringComparison.Ordinal);
+        (page, caret, controls) = Read(OrdersPage + "<asp:Button ID=\"Pay\" OnClick=\"|\" runat=\"server\" />");
+        Assert.Null(PageItems.At(page, caret, controls, _ => [])!.Creates);
+    }
+
+    /// <summary>A method no code of the page's has is marked, with a fix that makes it, only where all its code is read.</summary>
+    [Fact]
+    public void An_event_given_no_method_is_wrong_where_the_code_is_known() => Assert.All((IEnumerable<(string Text, bool Marked)>)
+    [
+        (OrdersPage + "<asp:Button OnClick=\"Gone\" runat=\"server\" />", true),
+        (OrdersPage + "<asp:Button OnClick=\"Pay_Click\" runat=\"server\" />", false),
+        (OrdersPage + "<asp:Button OnClick=\"\" runat=\"server\" />", false),
+        (OrdersPage + "<script runat=\"server\">void Gone(object a, object b) { }</script><asp:Button OnClick=\"Gone\" runat=\"server\" />", false),
+        ("<asp:Button OnClick=\"Gone\" runat=\"server\" />", false),
+        ("<%@ Page Inherits=\"Vendor.Unread\" %><asp:Button OnClick=\"Gone\" runat=\"server\" />", false),
+    ], each =>
+    {
+        (PageFile page, _, PageControls controls) = Read(each.Text);
+        IReadOnlyList<XamlDiagnostic> found = PageDiagnostics.Of(page, controls);
+        Assert.Equal(each.Marked, found.Count == 1);
+        Assert.Equal(each.Marked ? 1 : 0, found.Sum(d => d.Fixes.Count));
+    });
+
+    [Fact]
+    public void A_designer_file_has_a_field_for_each_control_outside_a_template()
+    {
+        const string Markup = "<asp:Content ID=\"Main\" runat=\"server\"><asp:Button ID=\"Pay\" runat=\"server\" /><input id=\"Name\" type=\"text\" runat=\"server\" /><p id=\"plain\"></p>"
+            + "<asp:Panel ID=\"Box\" runat=\"server\"><Once><asp:Label ID=\"Kept\" runat=\"server\" /></Once><Each><asp:Label ID=\"Row\" runat=\"server\" /></Each></asp:Panel><uc:Card ID=\"Card\" runat=\"server\" /></asp:Content>";
+        (PageFile page, _, PageControls controls) = Read(Markup);
+        IReadOnlyList<PageDesigner.Field> fields = PageDesigner.FieldsOf(page, controls)!;
+        Assert.Equal(["System.Web.UI.WebControls.Button Pay", "System.Web.UI.HtmlControls.HtmlInputText Name", "System.Web.UI.WebControls.Panel Box", "System.Web.UI.WebControls.Label Kept", "Shop.Card Card"],
+            fields.Select(f => $"{f.Type} {f.Name}"));
+        (page, _, controls) = Read(Markup + "<out:Thing ID=\"Unread\" runat=\"server\" />");
+        Assert.Null(PageDesigner.FieldsOf(page, controls));
+    }
+
+    /// <summary>A designer file is written in its own style, whichever Visual Studio's, holds what else its class does, and stays the very
+    /// text it is where its fields are the page's already.</summary>
+    [Fact]
+    public void A_designer_file_is_written_in_its_own_style()
+    {
+        const string Old = "namespace Shop\r\n{\r\n    \r\n    public partial class Orders\r\n    {\r\n        \r\n        /// <summary>\r\n        /// Gone control.\r\n        /// </summary>\r\n"
+            + "        protected global::System.Web.UI.WebControls.Label Gone;\r\n        \r\n        public new Shop.Gone Master { get { return null; } }\r\n        \r\n        public void Own() { }\r\n    }\r\n}\r\n";
+        PageDesigner.Members members = new([new("Pay", "System.Web.UI.WebControls.Button"), new("Mine", "System.Web.UI.WebControls.Label")], [new("Master", "Shop.Site")]);
+        string made = PageDesigner.Written(Old, "Shop.Orders", members, name => name == "Mine", basic: false)!;
+        Assert.Equal("namespace Shop\r\n{\r\n    \r\n    public partial class Orders\r\n    {\r\n        \r\n        /// <summary>\r\n        /// Pay control.\r\n        /// </summary>\r\n"
+            + "        /// <remarks>\r\n        /// Auto-generated field.\r\n        /// To modify move field declaration from designer file to code-behind file.\r\n        /// </remarks>\r\n"
+            + "        protected global::System.Web.UI.WebControls.Button Pay;\r\n        \r\n        /// <summary>\r\n        /// Master property.\r\n        /// </summary>\r\n        /// <remarks>\r\n        /// Auto-generated property.\r\n        /// </remarks>\r\n"
+            + "        public new Shop.Site Master {\r\n            get {\r\n                return ((Shop.Site)(base.Master));\r\n            }\r\n        }\r\n        \r\n        public void Own() { }\r\n    }\r\n}\r\n", made);
+        Assert.Same(made, PageDesigner.Written(made, "Shop.Orders", members, name => name == "Mine", basic: false));
+        Assert.Null(PageDesigner.Written(Old, "Shop.Other", members, _ => false, basic: false));
+    }
+
+    /// <summary>A page of a web application project whose designer file isn't there lacks it where its class can take one.</summary>
+    [Fact]
+    public void A_page_lacks_its_designer_file_where_its_class_may_take_one() => Assert.All((IEnumerable<(string Directive, bool Lacks)>)
+    [
+        ("<%@ Page CodeBehind=\"Page.aspx.cs\" Inherits=\"Shop.Bill\" %>", true),
+        ("<%@ Page CodeFile=\"Page.aspx.cs\" Inherits=\"Shop.Bill\" %>", false),
+        ("<%@ Page CodeBehind=\"Page.aspx.cs\" Inherits=\"Shop.Whole\" %>", false),
+    ], each =>
+    {
+        (PageFile page, _, PageControls controls) = Read(each.Directive + "<asp:Button ID=\"Pay\" runat=\"server\" />");
+        string path = Path.Combine(Root, "Page.aspx");
+        (string Path, string Text)? lacking = PageDesigner.Lacking(page, controls, path, Root, file => Path.GetFileName(file) == "site.cs" ? Site : null);
+        Assert.Equal(each.Lacks ? path + ".designer.cs" : null, lacking?.Path);
+        if (lacking is { Text: { } text })
+        {
+            Assert.Contains("the code is regenerated. \n", text, StringComparison.Ordinal);
+            Assert.Contains("\n\nnamespace Shop\n{\n\n\n    public partial class Bill\n    {\n\n        /// <summary>\n        /// Pay control.\n", text, StringComparison.Ordinal);
+            Assert.EndsWith("        protected global::System.Web.UI.WebControls.Button Pay;\n    }\n}\n", text, StringComparison.Ordinal);
+        }
+    });
+
+    [Fact]
+    public void A_visual_basic_designer_file_is_written_as_its_own()
+    {
+        const string Field = "\n    '''<summary>\n    '''Pay control.\n    '''</summary>\n    '''<remarks>\n    '''Auto-generated field.\n    '''To modify move field declaration from designer file to code-behind file.\n    '''</remarks>\n"
+            + "    Protected WithEvents Pay As Global.System.Web.UI.WebControls.Button\n";
+        const string Master = "\n    '''<summary>\n    '''Master property.\n    '''</summary>\n    '''<remarks>\n    '''Auto-generated property.\n    '''</remarks>\n"
+            + "    Public Shadows ReadOnly Property Master() As Shop.Site\n        Get\n            Return CType(MyBase.Master, Shop.Site)\n        End Get\n    End Property\n";
+        const string Opens = "Option Strict On\n\nPartial Public Class Orders\n", Closes = "End Class\n";
+        PageDesigner.Members members = new([new("Pay", "System.Web.UI.WebControls.Button")], [new("Master", "Shop.Site")]);
+        string whole = Opens + Field + Master + Closes;
+        Assert.Equal(whole, PageDesigner.Written(Opens + Closes, "Shop.Orders", members, _ => false, basic: true));
+        Assert.Same(whole, PageDesigner.Written(whole, "Shop.Orders", members, _ => false, basic: true));
+        Assert.Equal(Opens + Field + Closes, PageDesigner.Written(whole, "Shop.Orders", members with { Properties = [] }, _ => false, basic: true));
+        // What no designer writes is the person's: the file is left as it is.
+        Assert.Null(PageDesigner.Written(Opens + "    Private days As Integer = 4\n" + Closes, "Shop.Orders", members, _ => false, basic: true));
+    }
+
+    /// <summary>Where a page names a symbol of the code, written over with each '^' as a rename writes it: its own name, and nothing else's.</summary>
+    [Fact]
+    public void A_page_names_a_symbol_of_the_code_where_a_rename_reaches() => Assert.All((IEnumerable<(string Symbol, string Text, string Renamed)>)
+    [
+        ("M:Shop.Orders.Pay_Click(System.Object,System.Object)", "<asp:Button ID=\"Pay_Click\" Text=\"Pay_Click\" OnClick=\"Pay_Click\" runat=\"server\" />", "<asp:Button ID=\"Pay_Click\" Text=\"Pay_Click\" OnClick=\"^\" runat=\"server\" />"),
+        ("F:Shop.Orders.Pay", "<asp:Button ID=\"Pay\" Text=\"Pay\" runat=\"server\" /><asp:Check For=\"Pay\" runat=\"server\" /><p id=\"Pay\"></p>", "<asp:Button ID=\"^\" Text=\"Pay\" runat=\"server\" /><asp:Check For=\"^\" runat=\"server\" /><p id=\"Pay\"></p>"),
+        ("F:Shop.Other.Pay", "<asp:Button ID=\"Pay\" runat=\"server\" />", "<asp:Button ID=\"Pay\" runat=\"server\" />"),
+        ("P:Shop.Controls.Star.Points", "<shop:Star Points=\"4\" runat=\"server\" />", "<shop:Star ^=\"4\" runat=\"server\" />"),
+        ("P:Shop.Card.Days", "<uc:Card Days=\"4\" runat=\"server\" />", "<uc:Card ^=\"4\" runat=\"server\" />"),
+        ("T:Shop.Controls.Star", "<shop:Star runat=\"server\"><b>Star</b></shop:Star>", "<shop:^ runat=\"server\"><b>Star</b></shop:^>"),
+        ("T:Shop.Orders", "<p>Orders</p>", "<p>Orders</p>"),
+    ], each =>
+    {
+        (PageFile page, _, PageControls controls) = Read(OrdersPage + each.Text);
+        string renamed = TextEdit.Applied(page.Text, PageUses.Of(page, controls, PageSymbol.Of(each.Symbol)!).Select(r => new TextEdit(r.Start, r.Length, "^")));
+        Assert.EndsWith((each.Symbol == "T:Shop.Orders" ? OrdersPage.Replace("Shop.Orders", "Shop.^", StringComparison.Ordinal) : OrdersPage) + each.Renamed, renamed, StringComparison.Ordinal);
+    });
 }

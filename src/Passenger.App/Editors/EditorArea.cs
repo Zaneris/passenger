@@ -1177,8 +1177,45 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Saves every changed file, then waits for the saves still landing (<see cref="LandedAsync"/>): what the IDE
     /// does before it hands the files to another program. Null once each is on disk, else why not: a file that could not be
     /// saved at once is named as one whose save never landed is, nothing waited for.</summary>
-    public Task<Words?> SaveAllLandedAsync(Working? work, CancellationToken stopping) =>
-        SaveAllSaying() is { } unsaved ? Task.FromResult<Words?>(unsaved) : LandedAsync(work, stopping);
+    public async Task<Words?> SaveAllLandedAsync(Working? work, CancellationToken stopping)
+    {
+        if (SaveAllSaying() is { } unsaved)
+        {
+            return unsaved;
+        }
+        if (making.Count > 0)
+        {
+            await Task.WhenAll([.. making.Select(m => m.Ended())]).WaitAsync(stopping).Ended();
+        }
+        return await LandedAsync(work, stopping);
+    }
+
+    /// <summary>What saves have the IDE make beside the files saved, each still under way.</summary>
+    private readonly HashSet<Task> making = [];
+
+    /// <summary>A file the IDE makes of one just saved (a page's designer file), which what hands files to another program waits for as for
+    /// the save itself (<see cref="SaveAllLandedAsync"/>).</summary>
+    public void MakesOnSave(Task made)
+    {
+        UiThread.Check();
+        if (!made.IsCompleted)
+        {
+            making.Add(made);
+        }
+        IdeErrors.Observe(MadeAsync());
+
+        async Task MadeAsync()
+        {
+            try
+            {
+                await made;
+            }
+            finally
+            {
+                making.Remove(made);
+            }
+        }
+    }
 
     /// <summary>Waits off the window's thread for every save still landing (<see cref="FileText.Landed(string)"/>), so the
     /// program the IDE hands the files to next (a build, Git, a restore, an agent's shell) reads what was saved, never the

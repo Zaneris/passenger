@@ -200,7 +200,7 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
     public XamlAssist Xaml => xaml;
 
     /// <summary>Where Passenger finds the C# symbol at an offset of a C# file used beside the places its server found
-    /// (<paramref name="served"/>): where XAML names it, a Godot game's scenes and other names for it, less those the
+    /// (<paramref name="served"/>): where XAML or a Web Forms page names it, a Godot game's scenes and other names for it, less those the
     /// server found too (a Godot member's uses by its other names hold those of the generated one), and a Unity project's
     /// assets. <paramref name="reading"/> is told as a project's XAML is read, by work a person waits on.</summary>
     public async Task<IReadOnlyList<LspLocation>> UsedBesideServerAsync(OpenDocument document, LspDocument lsp, int offset, IReadOnlyList<LspLocation> served,
@@ -208,17 +208,19 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
     {
         using ChangeTracker waited = new(document.Text);
         return [.. await xaml.CodeUsesAsync(document, lsp, offset, reading), .. DocumentUris.Besides(await csharp.GodotUsesAsync(document, lsp, waited.MapOffset(offset)), served),
-            .. await csharp.UnityUsesAsync(document, lsp, waited.MapOffset(offset))];
+            .. await csharp.UnityUsesAsync(document, lsp, waited.MapOffset(offset)),
+            .. pages.MayUseCodeOf(document) ? await pages.CodeUsesAsync(await lsp.SymbolAtAsync(waited.MapOffset(offset))) : []];
     }
 
     /// <summary>Whether a C# file's symbols may be used where its server can't see (<see cref="UsedBesideServerAsync"/>): in
-    /// XAML a project using it may hold, in a Godot game, or in a Unity project's assets.</summary>
-    public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document) || csharp.InUnityProject(document);
+    /// XAML a project using it may hold, in a Godot game, in a Unity project's assets, or in a Web Forms page.</summary>
+    public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document) || csharp.InUnityProject(document)
+        || pages.MayUseCodeOf(document);
 
     /// <summary><see cref="MayBeUsedBesideServer"/> once the folders of the projects using the file are walked, where none was
     /// yet, so no file of projects holding no XAML is.</summary>
     public async Task<bool> IsUsedBesideServerAsync(OpenDocument document) =>
-        csharp.InGodotGame(document) || csharp.InUnityProject(document) || await xaml.HoldsXamlUsingAsync(document);
+        csharp.InGodotGame(document) || csharp.InUnityProject(document) || pages.MayUseCodeOf(document) || await xaml.HoldsXamlUsingAsync(document);
 
     public ComposeAssist Compose => compose;
 

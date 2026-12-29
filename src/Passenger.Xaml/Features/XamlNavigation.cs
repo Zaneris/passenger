@@ -664,11 +664,11 @@ public static class XamlNavigation
         return target.Name;
     }
 
-    private static XamlTarget TypeTarget(ClrType type) => new(XamlTargetKind.Type, type.FullName) { Type = type, Place = type.Origin.Place };
+    internal static XamlTarget TypeTarget(ClrType type) => new(XamlTargetKind.Type, type.FullName) { Type = type, Place = type.Origin.Place };
 
     private static XamlTarget MemberTarget(XamlProperty property) =>
         property.Declaration is { } member ? MemberTarget(member) : new XamlTarget(XamlTargetKind.Type, property.Owner.FullName) { Type = property.Owner, Place = property.Owner.Origin.Place };
 
-    private static XamlTarget MemberTarget(ClrMember member) =>
+    internal static XamlTarget MemberTarget(ClrMember member) =>
         new(XamlTargetKind.Member, $"{member.DeclaringType.Name}.{member.Name}") { Type = member.DeclaringType, Member = member, Place = member.Place };
 }

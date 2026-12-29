@@ -76,6 +76,11 @@ public sealed class PageControls
         return new PageControl(name, null, null, judged && Knows(prefix) && prefixes.Any(p => p.Prefix.Equals(prefix, StringComparison.OrdinalIgnoreCase)));
     }
 
+    /// <summary>The type the server makes of a tag: its control's, or that of an element of HTML's it runs; null for one it sends as it is
+    /// written, and one not known.</summary>
+    public ClrType? TypeOf(PageTag tag) => tag.Prefix is not null ? Of(tag)?.Type
+        : tag.RunsAtServer && PageItems.PropertyOf(this, tag) is null ? Types.Find(PageElements.ClassOf(tag)) : null;
+
     /// <summary>Every control a prefix offers, each once by its name: those a page can make, abstract types and those of another
     /// assembly left out.</summary>
     public IEnumerable<PageControl> Under(string prefix) =>

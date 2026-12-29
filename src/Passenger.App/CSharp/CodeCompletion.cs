@@ -1189,6 +1189,10 @@ internal sealed partial class CodeCompletion
             if (item.AdditionalTextEdits is not { Count: > 0 } && linked.Length == 0)
             {
                 Editor.InsertSnippet(TextRange.FromBounds(start, Math.Max(start, caret)), snippet);
+                if (item.Reopens)
+                {
+                    IdeErrors.Observe(Start(null));
+                }
                 return;
             }
             insert = snippet.Text;

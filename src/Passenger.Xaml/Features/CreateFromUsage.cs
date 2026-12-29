@@ -44,7 +44,7 @@ public static class CreateFromUsage
     public static XamlFix? Property(XamlFile file, ClrType owner, string name, XmlAttribute attribute, bool last)
     {
         if (!owner.IsFromSource || owner.Kind is not (ClrTypeKind.Class or ClrTypeKind.Struct) || !SyntaxFacts.IsValidIdentifier(name)
-            || SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None || SourceFile(file, owner) is not { } path
+            || SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None || SourceFile(file.Types, owner) is not { } path
             || file.Types.ParsingOf(path) is not { } parsing)
         {
             return null;
@@ -91,6 +91,23 @@ public static class CreateFromUsage
             Detail = Words.Verbatim($"{name}.cs, IValueConverter"),
             Others = [new XamlFileChange(path, null, made)],
         };
+    }
+
+    /// <summary>The fix that makes a method of a page's class for an event a control gives it, as Visual Studio writes one; null for a
+    /// class whose code isn't read, a name that can't be a method's or an event of a type not known.</summary>
+    /// <param name="title">The fix's own, given the file the method goes in.</param>
+    public static XamlFix? Handler(TypeSystem types, ClrType owner, string name, ClrMember given, Func<string, Words> title)
+    {
+        if (!owner.IsFromSource || !SyntaxFacts.IsValidIdentifier(name) || SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None || SourceFile(types, owner) is not { } path
+            || types.ParsingOf(path) is not { } parsing || types.Resolve(given.Type)?.Members.FirstOrDefault(m => m.Name == "Invoke") is not { Type.Name: "System.Void" } called)
+        {
+            return null;
+        }
+        List<string> usings = [];
+        IEnumerable<string> takes = called.Parameters.Select((p, i) => $"{CSharp(types, p, usings, nullable: false)} {(i == 0 ? "sender" : i == 1 ? "e" : "arg" + i.ToString(CultureInfo.InvariantCulture))}");
+        string signature = $"protected void {name}({string.Join(", ", takes)})";
+        Planned method = new($"{signature}\n{{\n\n}}", Placement.Method, [.. usings.Distinct(StringComparer.Ordinal).Where(u => !types.GlobalUsings.Contains(u))], false, Words.Verbatim(name));
+        return new XamlFix(title(Path.GetFileName(path)), path, text => Edits(text, owner, method, parsing)) { Detail = Words.Code(signature) };
     }
 
     /// <summary>What a new member is written as, where in its type it goes, what it needs (usings, a partial class), and
@@ -217,12 +234,12 @@ public static class CreateFromUsage
     private static string Nullable(string type, bool reference, bool nullable) => reference && nullable ? type + "?" : type;
 
     /// <summary>The file a type is written in that a new member goes in: the one named after it, else its first part's,
-    /// never what a build generated.</summary>
-    private static string? SourceFile(XamlFile file, ClrType owner)
+    /// never what a build or a designer writes.</summary>
+    private static string? SourceFile(TypeSystem types, ClrType owner)
     {
-        List<string> paths = [.. file.Types.PlacesOf(owner.FullName).Select(p => p.Path)
-            .Where(p => !p.Replace('\\', '/').Contains("/obj/", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal)];
-        if (paths.Count == 0 && owner.Origin.Place is { } place)
+        List<string> paths = [.. types.PlacesOf(owner.FullName).Select(p => p.Path)
+            .Where(p => !p.Replace('\\', '/').Contains("/obj/", StringComparison.OrdinalIgnoreCase) && !p.EndsWith(".designer.cs", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal)];
+        if (paths.Count == 0 && owner.Origin.Place is { } place && !place.Path.EndsWith(".designer.cs", StringComparison.OrdinalIgnoreCase))
         {
             paths.Add(place.Path);
         }

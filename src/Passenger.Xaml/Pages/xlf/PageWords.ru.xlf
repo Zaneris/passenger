@@ -17,10 +17,40 @@
         <target state="translated" state-qualifier="leveraged-mt">Ни в чём из того, что обозначает префикс «{prefix}», нет элемента управления «{name}»</target>
         <note>A Web Forms page's problem, marked in the editor; {name} the tag's name after its prefix.</note>
       </trans-unit>
+      <trans-unit id="NewIn">
+        <source>New in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новый в {file}</target>
+        <note>Beside a method's name in a Web Forms page's completion list: choosing it makes the method, which the page's code hasn't yet. {file} the code file (Orders.aspx.cs).</note>
+      </trans-unit>
       <trans-unit id="NotRunAtServer">
         <source>{name} is sent to the browser as written: it is a control only with {attribute}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} отправляется в браузер как написано: элементом управления он становится только с {attribute}</target>
         <note>A Web Forms page's problem, marked in the editor; {name} a control's tag (asp:Label), {attribute} runat="server".</note>
+      </trans-unit>
+      <trans-unit id="CreateDesignerFix">
+        <source>Create {file}, with a field for each control</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать {file} с полем для каждого элемента управления</target>
+        <note>A Web Forms page's quick fix, on its directive: the designer file through which the page's code reaches its controls isn't there. {file} its name (Orders.aspx.designer.cs).</note>
+      </trans-unit>
+      <trans-unit id="CreateHandlerFix">
+        <source>Create ''{name}'' in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать «{name}» в {file}</target>
+        <note>A Web Forms page's quick fix: a control's event names a method its code lacks. {name} the method made, {file} the code file it is made in (Orders.aspx.cs).</note>
+      </trans-unit>
+      <trans-unit id="FrameworkUnrestored">
+        <source>.NET Framework''s controls aren''t known here: {package}, the NuGet package Passenger knows them by, couldn''t be restored. {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Элементы управления .NET Framework здесь неизвестны: не удалось восстановить {package}, пакет NuGet, по которому Passenger их знает. {why}</target>
+        <note>Marked once in a Web Forms page of a web site with no project file. {package} a NuGet package's name, {why} NuGet's own words.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkUntrusted">
+        <source>.NET Framework''s controls aren''t known here yet: Passenger restores {package}, the NuGet package it knows them by, once this folder is trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Элементы управления .NET Framework здесь пока неизвестны: Passenger восстановит {package}, пакет NuGet, по которому он их знает, как только этой папке будет оказано доверие</target>
+        <note>Marked once in a Web Forms page of a web site with no project file, in a folder the person hasn't trusted. {package} a NuGet package's name.</note>
+      </trans-unit>
+      <trans-unit id="HandlerUnknown">
+        <source>{type} has no method ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {type} нет метода «{name}»</target>
+        <note>A Web Forms page's problem, marked in the editor: a control's event names a method its code lacks. {type} the page's class, {name} the method.</note>
       </trans-unit>
       <trans-unit id="PropertyUnknown">
         <source>{type} has no property ''{name}''</source>
@@ -46,6 +76,11 @@
         <source>As {assembly} was last built, {when}: build it for what changed since</source>
         <target state="translated" state-qualifier="leveraged-mt">По последней сборке {assembly}, {when}: соберите проект, чтобы увидеть, что изменилось с тех пор</target>
         <note>On the hover card of a server control of a Visual Basic project's own in a Web Forms page; {assembly} its assembly, {when} a day and time.</note>
+      </trans-unit>
+      <trans-unit id="RenamesWhat">
+        <source>In a page, Rename renames a control''s ID, an event''s method, and a control, a property or a class of the site''s own C#</source>
+        <target state="translated" state-qualifier="leveraged-mt">На странице переименовываются ID элемента управления, метод события, а также элемент управления, свойство или класс из собственного кода C# сайта</target>
+        <note>The status bar, where Rename is asked for at a place of a Web Forms page that names nothing it renames. An ID is the name a page gives a control.</note>
       </trans-unit>
     </body>
   </file>

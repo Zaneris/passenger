@@ -24,9 +24,33 @@
     <value>Nothing the prefix ''{prefix}'' stands for has a control ''{name}''</value>
     <comment>A Web Forms page's problem, marked in the editor; {name} the tag's name after its prefix.</comment>
   </data>
+  <data name="NewIn" xml:space="preserve">
+    <value>New in {file}</value>
+    <comment>Beside a method's name in a Web Forms page's completion list: choosing it makes the method, which the page's code hasn't yet. {file} the code file (Orders.aspx.cs).</comment>
+  </data>
   <data name="NotRunAtServer" xml:space="preserve">
     <value>{name} is sent to the browser as written: it is a control only with {attribute}</value>
     <comment>A Web Forms page's problem, marked in the editor; {name} a control's tag (asp:Label), {attribute} runat="server".</comment>
+  </data>
+  <data name="CreateDesignerFix" xml:space="preserve">
+    <value>Create {file}, with a field for each control</value>
+    <comment>A Web Forms page's quick fix, on its directive: the designer file through which the page's code reaches its controls isn't there. {file} its name (Orders.aspx.designer.cs).</comment>
+  </data>
+  <data name="CreateHandlerFix" xml:space="preserve">
+    <value>Create ''{name}'' in {file}</value>
+    <comment>A Web Forms page's quick fix: a control's event names a method its code lacks. {name} the method made, {file} the code file it is made in (Orders.aspx.cs).</comment>
+  </data>
+  <data name="FrameworkUnrestored" xml:space="preserve">
+    <value>.NET Framework''s controls aren''t known here: {package}, the NuGet package Passenger knows them by, couldn''t be restored. {why}</value>
+    <comment>Marked once in a Web Forms page of a web site with no project file. {package} a NuGet package's name, {why} NuGet's own words.</comment>
+  </data>
+  <data name="FrameworkUntrusted" xml:space="preserve">
+    <value>.NET Framework''s controls aren''t known here yet: Passenger restores {package}, the NuGet package it knows them by, once this folder is trusted</value>
+    <comment>Marked once in a Web Forms page of a web site with no project file, in a folder the person hasn't trusted. {package} a NuGet package's name.</comment>
+  </data>
+  <data name="HandlerUnknown" xml:space="preserve">
+    <value>{type} has no method ''{name}''</value>
+    <comment>A Web Forms page's problem, marked in the editor: a control's event names a method its code lacks. {type} the page's class, {name} the method.</comment>
   </data>
   <data name="PropertyUnknown" xml:space="preserve">
     <value>{type} has no property ''{name}''</value>
@@ -47,5 +71,9 @@
   <data name="AsLastBuilt" xml:space="preserve">
     <value>As {assembly} was last built, {when}: build it for what changed since</value>
     <comment>On the hover card of a server control of a Visual Basic project's own in a Web Forms page; {assembly} its assembly, {when} a day and time.</comment>
+  </data>
+  <data name="RenamesWhat" xml:space="preserve">
+    <value>In a page, Rename renames a control''s ID, an event''s method, and a control, a property or a class of the site''s own C#</value>
+    <comment>The status bar, where Rename is asked for at a place of a Web Forms page that names nothing it renames. An ID is the name a page gives a control.</comment>
   </data>
 </root>

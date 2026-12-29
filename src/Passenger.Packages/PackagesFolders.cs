@@ -152,11 +152,7 @@ public static partial class PackagesFolders
     public static async Task<PackagesRestored> RestoreAsync(IReadOnlyList<UnrestoredPackages> lacking, string root, string scratch, CancellationToken cancel = default)
     {
         ClassicPackage[] wanted = [.. lacking.SelectMany(l => l.Packages).DistinctBy(p => NameOf(p), StringComparer.OrdinalIgnoreCase)];
-        string project = Path.Combine(scratch, "packages.csproj");
-        AtomicFile.Write(project, System.Text.Encoding.UTF8.GetBytes(ProjectFor(wanted, root)));
-        ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", project, "--nologo"], root), limit: TimeSpan.FromMinutes(30), cancel: cancel).ConfigureAwait(false);
-        string said = $"{ran.Output}\n{ran.Error}";
-        List<Words> errors = ran.Succeeded ? [] : ErrorsOf(said) is { Count: > 0 } named ? [.. named.Select(Words.Verbatim)] : [Words.Verbatim(said.Trim())];
+        IReadOnlyList<Words> errors = await DownloadAsync(wanted, root, scratch, cancel).ConfigureAwait(false);
         string cache = NuGetSettings.PackageCache(root);
         List<string> scripted = [];
         foreach (UnrestoredPackages of in lacking)
@@ -177,6 +173,18 @@ public static partial class PackagesFolders
             }
         }
         return new PackagesRestored(errors, scripted);
+    }
+
+    /// <summary>Brings packages into the cache as a restore of <paramref name="root"/> would, by its configuration and SDK, from a project
+    /// made in <paramref name="scratch"/>; why it couldn't, none once each is there.</summary>
+    public static async Task<IReadOnlyList<Words>> DownloadAsync(IEnumerable<ClassicPackage> wanted, string root, string scratch, CancellationToken cancel = default)
+    {
+        Directory.CreateDirectory(scratch);
+        string project = Path.Combine(scratch, "packages.csproj");
+        AtomicFile.Write(project, System.Text.Encoding.UTF8.GetBytes(ProjectFor(wanted, root)));
+        ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", project, "--nologo"], root), limit: TimeSpan.FromMinutes(30), cancel: cancel).ConfigureAwait(false);
+        string said = $"{ran.Output}\n{ran.Error}";
+        return ran.Succeeded ? [] : ErrorsOf(said) is { Count: > 0 } named ? [.. named.Select(Words.Verbatim)] : [Words.Verbatim(said.Trim())];
     }
 
     /// <summary>A project that downloads each package at its one version and references none, restored by the configuration of

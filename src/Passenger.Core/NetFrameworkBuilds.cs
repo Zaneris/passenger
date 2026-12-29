@@ -22,6 +22,15 @@ public static class NetFrameworkBuilds
     [IdentifierHome]
     public const string Watched = "PASSENGER_WATCHED";
 
+    /// <summary>The package whose name with a framework's short one after it (net48) is that framework's reference assemblies.</summary>
+    public const string ReferencesPackage = "Microsoft.NETFramework.ReferenceAssemblies.";
+
+    /// <summary>The version of it a build is given, as Passenger.NetFramework.targets says (WebFormsFrameworkTests).</summary>
+    public const string ReferencesVersion = "1.0.3";
+
+    /// <summary>The frameworks it is there for, oldest first.</summary>
+    public static readonly IReadOnlyList<string> Referenced = ["net20", "net35", "net40", "net45", "net451", "net452", "net46", "net461", "net462", "net47", "net471", "net472", "net48", "net481"];
+
     /// <summary>Where the files lie, beside the app.</summary>
     public static string Folder { get; } = Path.Combine(AppContext.BaseDirectory, MSBuildNames.NetFrameworkFolder);
 

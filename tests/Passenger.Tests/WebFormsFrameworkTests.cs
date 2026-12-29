@@ -1,5 +1,6 @@
 using Passenger.Core;
 using Passenger.Packages;
+using Passenger.Tests.Debugging.Helpers;
 using Passenger.Xaml.Metadata;
 using Passenger.Xaml.Pages;
 
@@ -79,18 +80,51 @@ public sealed class WebFormsFrameworkTests
         return Path.Combine(Directory.EnumerateDirectories(package).First(), "build", FrameworkNames.NetFramework, "v4.8");
     }
 
+    /// <summary>The controls a page may use of .NET Framework 4.8 alone.</summary>
+    private static PageControls Controls(PageFile page)
+    {
+        AssemblyTypes[] assemblies = [.. Directory.EnumerateFiles(ReferenceAssemblies(), "*.dll").Select(AssemblyTypes.Get).OfType<AssemblyTypes>()];
+        string root = Path.Combine(Path.GetTempPath(), "no-such-site"), path = Path.Combine(root, "Page.aspx");
+        PageConfig config = PageConfig.Of(path, root, _ => null);
+        return new PageControls(new TypeSystem(assemblies, [], "Shop"), config.With(page, path, root), _ => null, config.Whole, new HashSet<string>(assemblies.Select(a => a.Name), StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>A site with no project file is brought the reference assemblies a classic project's build takes.</summary>
+    [Fact]
+    public void The_reference_assemblies_a_site_is_brought_are_a_classic_projects()
+    {
+        string targets = File.ReadAllText(Path.Combine(Debuggees.Root, "src", "Passenger.NetFramework", "build", "Passenger.NetFramework.targets"));
+        Assert.Contains($">{NetFrameworkBuilds.ReferencesVersion}</PassengerReferencesVersion>", targets, StringComparison.Ordinal);
+        Assert.Contains($">{NetFrameworkBuilds.ReferencesPackage}$(PassengerReferencesFor)<", targets, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Nothing_in_a_page_of_the_frameworks_own_controls_used_rightly_is_marked()
     {
-        string folder = ReferenceAssemblies();
-        AssemblyTypes[] assemblies = [.. Directory.EnumerateFiles(folder, "*.dll").Select(AssemblyTypes.Get).OfType<AssemblyTypes>()];
-        TypeSystem types = new(assemblies, [], "Shop");
-        string root = Path.Combine(Path.GetTempPath(), "no-such-site"), path = Path.Combine(root, "Page.aspx");
         PageFile page = PageFile.Read(Page);
-        PageConfig config = PageConfig.Of(path, root, _ => null);
-        PageControls controls = new(types, config.With(page, path, root), _ => null, config.Whole, new HashSet<string>(assemblies.Select(a => a.Name), StringComparer.OrdinalIgnoreCase));
+        PageControls controls = Controls(page);
         // A control whose type weren't known would say nothing here.
         Assert.All(page.Tags.Where(t => t.Prefix is not (null or "svg") && !Others.Contains(t.Name)), tag => Assert.True(controls.Of(tag)?.Type is not null, $"{tag.Name} is not known"));
         Assert.Empty(PageDiagnostics.Of(page, controls).Select(p => $"{Page.Substring(p.Range.Start, p.Range.Length)}: {p.Message.English}"));
+    }
+
+    /// <summary>A designer file Visual Studio wrote, its members taken out and written again from its page, is the file it was, byte for byte,
+    /// and is left alone as it is: one of each language (THIRD_PARTY_NOTICES.md says whose).</summary>
+    [Theory]
+    [InlineData("Login.aspx", "cs", "FormsAuth.Login", null)]
+    [InlineData("404.aspx", "vb", "GECO.Http404Page", "GECO.MainLayout")]
+    public void A_designer_file_is_written_as_visual_studio_wrote_it(string name, string language, string className, string? master)
+    {
+        string files = Path.Combine(Debuggees.Root, "tests", "Passenger.Tests", "Designers");
+        string theirs = File.ReadAllText(Path.Combine(files, $"{name}.designer.{language}.txt"));
+        PageFile page = PageFile.Read(File.ReadAllText(Path.Combine(files, name + ".txt")));
+        PageDesigner.Members members = PageDesigner.MembersOf(page, Controls(page), _ => master)!;
+        Assert.NotEmpty(members.Fields);
+        string emptied = Written(theirs, new PageDesigner.Members([], []));
+        Assert.DoesNotContain(members.Fields[0].Name, emptied, StringComparison.Ordinal);
+        Assert.Equal(theirs, Written(emptied, members));
+        Assert.Same(theirs, Written(theirs, members));
+
+        string Written(string text, PageDesigner.Members held) => PageDesigner.Written(text, className, held, _ => false, basic: language == "vb")!;
     }
 }

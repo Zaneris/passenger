@@ -33,6 +33,9 @@ public sealed record PageTag(string Name, int Start, int End, bool Ended, bool C
     /// <summary>The tag's name after its prefix.</summary>
     public string LocalName => Name[(Name.IndexOf(':') + 1)..];
 
+    /// <summary>Where the name stands in the tag that ends it; null for one closed at once, or not ended.</summary>
+    public int? EndName { get; internal set; }
+
     /// <summary>Whether the server makes it: what a browser is sent as written otherwise.</summary>
     public bool RunsAtServer => Attributes.Any(a => a.Name.Equals("runat", StringComparison.OrdinalIgnoreCase) && string.Equals(a.Value?.Trim(), "server", StringComparison.OrdinalIgnoreCase));
 }
@@ -116,7 +119,7 @@ public sealed class PageFile
             string name = markup[named..nameEnd];
             if (ends)
             {
-                Close(open, name);
+                Close(open, name, named);
                 at = nameEnd;
                 continue;
             }
@@ -148,13 +151,16 @@ public sealed class PageFile
     }
 
     /// <summary>An end tag's element ended, those left open in it with it; one that ends none passed over.</summary>
-    private static void Close(Stack<PageTag> open, string name)
+    private static void Close(Stack<PageTag> open, string name, int at)
     {
         if (open.Any(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
-            while (!open.Pop().Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            PageTag closed = open.Pop();
+            while (!closed.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
             {
+                closed = open.Pop();
             }
+            closed.EndName = at;
         }
     }
 

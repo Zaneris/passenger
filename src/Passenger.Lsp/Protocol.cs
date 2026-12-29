@@ -299,6 +299,10 @@ public sealed class CompletionItem
     [JsonIgnore]
     public Words? Said { get; init; }
 
+    /// <summary>Whether the list is asked for again once an item no server gave is written, for what goes at the caret it leaves.</summary>
+    [JsonIgnore]
+    public bool Reopens { get; init; }
+
     private InsertTextFormat? insertTextFormat;
     private LspTextEdit? textEdit;
     private JsonElement? data;

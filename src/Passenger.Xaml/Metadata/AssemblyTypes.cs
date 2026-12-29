@@ -28,7 +28,7 @@ public sealed class AssemblyTypes
         "ObsoleteAttribute", "EditorBrowsableAttribute", "ConstructorArgumentAttribute", "TypeConverterAttribute", "AssignBindingAttribute",
         "InheritDataTypeFromItemsAttribute", "TemplateContentAttribute", "DataTypeAttribute", "ControlTemplateAttribute",
         "TrimSurroundingWhitespaceAttribute", "WhitespaceSignificantCollectionAttribute", "UsableDuringInitializationAttribute", "ExtensionMarkerAttribute",
-        "ParseChildrenAttribute", "PersistenceModeAttribute", "ControlBuilderAttribute", "BrowsableAttribute", "IDReferencePropertyAttribute",
+        "ParseChildrenAttribute", "PersistenceModeAttribute", "ControlBuilderAttribute", "BrowsableAttribute", "IDReferencePropertyAttribute", "TemplateInstanceAttribute",
     };
 
     private readonly PEReader pe;
@@ -504,8 +504,8 @@ public sealed class AssemblyTypes
                 string name = reader.GetString(method.Name);
                 bool isStatic = (method.Attributes & MethodAttributes.Static) != 0;
                 bool constructor = name == ".ctor";
-                // Of the other methods, only an attached property's getter and setter and an attached event's adder are XAML's, and what a collection takes a page's.
-                bool adds = !isStatic && name == "Add";
+                // Of the other methods, only an attached property's getter and setter and an attached event's adder are XAML's, and what a collection takes, and a delegate, a page's.
+                bool adds = !isStatic && (name == "Add" || name == "Invoke" && type.Kind == ClrTypeKind.Delegate);
                 if (!constructor && !adds && !(isStatic && (name.StartsWith("Get", StringComparison.Ordinal) || name.StartsWith("Set", StringComparison.Ordinal)
                     || (name.StartsWith("Add", StringComparison.Ordinal) && name.EndsWith("Handler", StringComparison.Ordinal)))))
                 {

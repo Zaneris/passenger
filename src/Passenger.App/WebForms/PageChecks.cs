@@ -14,13 +14,17 @@ namespace Passenger.App.WebForms;
 
 /// <summary>A Web Forms page read as its text stood: its directives and tags, the controls it may use (null while its project's types
 /// are read, or for a page of no project), and the site it is in.</summary>
-internal sealed record PageRead(PageFile Page, PageControls? Controls, XamlProject? Project, string Root);
+internal sealed record PageRead(PageFile Page, PageControls? Controls, XamlProject? Project, string Root)
+{
+    /// <summary>The designer file the page lacks, for a page of a web application project (<see cref="PageDesigner.Lacking"/>); null for none.</summary>
+    public (string Path, string Text)? Lacking { get; init; }
+}
 
 /// <summary>Each open Web Forms page, control, master page or handler read by Passenger (<see cref="PageFile"/>), its server controls by
 /// the types of its project as XAML's are (<see cref="XamlService.SiteAsync"/>), as it opens, once its typing pauses and as what
 /// it is read against changes: what is wrong marked beside its HTML server's marks (<see cref="WebDocument.ShowBeside"/>), and its
 /// code coloured in the language its site's configuration gives it. A UI-thread object.</summary>
-internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocument?> webOf, Func<OpenTexts> texts, Func<string?> folder) : OpenFileChecks<PageChecks.Kept>(TypingPauses.WebChecks)
+internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocument?> webOf, Func<OpenTexts> texts, Func<string?> folder, Func<(string? Root, IReadOnlyList<string> Files)> files, Func<string, Words?> whyUnreferenced) : OpenFileChecks<PageChecks.Kept>(TypingPauses.WebChecks)
 {
     /// <summary>Who checks a page, as an agent is told while a check is under way.</summary>
     public const string Checker = "Passenger's reading of the page";
@@ -31,7 +35,7 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
     /// <summary>What it last read of an open page, at the text's version it read.</summary>
     internal sealed class Kept
     {
-        public (int Version, PageRead Read)? Last { get; set; }
+        public (int Version, PageRead Read, IReadOnlyList<XamlDiagnostic> Problems)? Last { get; set; }
     }
 
     public static bool IsPage(OpenDocument document) => document.Language == Language.WebForms || document.Language == Language.WebHandler;
@@ -62,11 +66,22 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
             Mark(document, reading, await ReadAsync(document.Path, text, null));
         }
         PageFound found = await ReadAsync(document.Path, text, await project);
-        if (Mark(document, reading, found))
+        if (found.Read.Project?.Inputs.Site?.Lacks is { } framework && whyUnreferenced(framework) is { } why && NamedFirst(found.Read.Page) is { } at)
         {
-            kept.Last = (reading.Version, found.Read);
+            // Said once, on the page's directive: each control's own card says no more than that it isn't known.
+            found = found with { Problems = [.. found.Problems, new XamlDiagnostic(at, XamlSeverity.Note, why)] };
         }
+        if (!Stands(document, reading))
+        {
+            return;
+        }
+        kept.Last = (reading.Version, found.Read, found.Problems);
+        Mark(document, reading, found);
     }
+
+    /// <summary>Where what is said of a page as a whole is marked: its directive's name, else its first tag's.</summary>
+    private static TextRange? NamedFirst(PageFile page) => page.Main is { Name.Length: > 0 } main ? new TextRange(main.NameStart, main.Name.Length)
+        : page.Tags.FirstOrDefault(t => t.Name.Length > 0) is { } first ? new TextRange(first.NameStart, first.Name.Length) : null;
 
     private bool Mark(OpenDocument document, Reading reading, PageFound found)
     {
@@ -76,7 +91,7 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
         }
         document.BasicByDefault = found.Basic;
         IReadOnlyList<Marker> marks = [.. found.Problems.OrderBy(p => p.Range.Start)
-            .Select(p => new Marker(p.Range, p.Severity == XamlSeverity.Error ? MarkerKind.Error : MarkerKind.Warning, p.Message.English) { Worded = p.Message })];
+            .Select(p => new Marker(p.Range, p.Severity switch { XamlSeverity.Error => MarkerKind.Error, XamlSeverity.Warning => MarkerKind.Warning, _ => MarkerKind.Info }, p.Message.English) { Worded = p.Message })];
         if (webOf(document) is { } web)
         {
             web.ShowBeside(marks);
@@ -97,16 +112,69 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
         TextSnapshot text = document.Text.Snapshot;
         int version = document.Text.Version;
         XamlProject? project = await xaml.SiteAsync(document.Path);
-        if (kept.Last is ({ } read, { } last) && read == version && last.Project == project)
+        if (kept.Last is ({ } read, { } last, _) && read == version && last.Project == project)
         {
             return last;
         }
         PageFound found = await ReadAsync(document.Path, text, project);
         if (document.Text.Version == version)
         {
-            kept.Last = (version, found.Read);
+            kept.Last = (version, found.Read, found.Problems);
         }
         return found.Read;
+    }
+
+    /// <summary>The problems of an open page as its text stands; none before they are found.</summary>
+    public IReadOnlyList<XamlDiagnostic> ProblemsOf(OpenDocument document) => KeptOf(document) is { Last: ({ } version, _, { } problems) } && version == document.Text.Version ? problems : [];
+
+    /// <summary>An open page as it was last read; null where its text changed since.</summary>
+    public PageRead? LatestOf(OpenDocument document) => KeptOf(document) is { Last: ({ } version, { } read, _) } && version == document.Text.Version ? read : null;
+
+    private IReadOnlyList<string>? listed;
+    private IReadOnlyList<string> pages = [];
+
+    /// <summary>The folder's Web Forms pages, by its files as they are listed; read again only as those change.</summary>
+    public IReadOnlyList<string> Pages
+    {
+        get
+        {
+            UiThread.Check();
+            if (files() is ({ } root, { } now) && now != listed)
+            {
+                listed = now;
+                pages = [.. now.Where(f => Language.ForPath(f) is var language && (language == Language.WebForms || language == Language.WebHandler)).Select(f => Path.Combine(root, f))];
+            }
+            return pages;
+        }
+    }
+
+    /// <summary>Where the folder's pages name a symbol of their code (<see cref="PageUses"/>), each read against its project as its text
+    /// stands, or as <paramref name="held"/> has it; only those that hold its name are.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(PageSymbol symbol, Func<string, TextSnapshot?>? held = null)
+    {
+        IReadOnlyList<string> asked = Pages;
+        if (asked.Count == 0)
+        {
+            return [];
+        }
+        Func<string, string?> read = texts().Text;
+        IReadOnlyList<(string Path, TextSnapshot Text)> naming = await BackgroundWork.Run(() => (IReadOnlyList<(string, TextSnapshot)>)[.. asked
+            .Select(p => (Path: p, Text: held?.Invoke(p) ?? (read(p) is { } text ? TextSnapshot.From(text) : null)))
+            .Where(p => p.Text?.ToString().Contains(symbol.Name, StringComparison.Ordinal) == true).Select(p => (p.Path, p.Text!))]);
+        List<(string, TextSnapshot, IReadOnlyList<TextRange>)> found = [];
+        foreach ((string path, TextSnapshot text) in naming)
+        {
+            if (await xaml.SiteAsync(path) is not { } project)
+            {
+                continue;
+            }
+            PageRead page = (await ReadAsync(path, text, project)).Read;
+            if (await BackgroundWork.Run(() => PageUses.Of(page.Page, page.Controls!, symbol)) is { Count: > 0 } uses)
+            {
+                found.Add((path, text, uses));
+            }
+        }
+        return found;
     }
 
     /// <summary>What a read of a page found: the page, what is wrong in it, and whether its code is Visual Basic's where it doesn't say.</summary>
@@ -123,7 +191,10 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
             PageFile page = PageFile.Read(text.ToString());
             PageConfig config = PageConfig.Of(path, root, read);
             PageControls? controls = project is null ? null : new PageControls(project.Types, config.With(page, path, root), read, config.Whole, Known(project));
-            return new PageFound(new PageRead(page, controls, project, root), PageDiagnostics.Of(page, controls), PageConfig.IsBasic(config.DefaultLanguage));
+            return new PageFound(new PageRead(page, controls, project, root)
+            {
+                Lacking = controls is null || project!.Inputs.Site is not null ? null : PageDesigner.Lacking(page, controls, path, root, read),
+            }, PageDiagnostics.Of(page, controls), PageConfig.IsBasic(config.DefaultLanguage));
         });
     }
 

@@ -103,6 +103,43 @@ public sealed class WebFormsControlsTests : FileColoursFolder
         }
     }
 
+    /// <summary>A web site whose machine has no reference assemblies yet, as a Mac's: they come by a restore from the folder's own feeds as
+    /// its page opens, and its controls are known; where the feeds don't have them the page says so, once.</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_site_is_brought_the_reference_assemblies_its_controls_are_known_by_or_says_why_not(bool fed)
+    {
+        const string Package = "microsoft.netframework.referenceassemblies.net48";
+        TestFolders.Write(folder, "nuget.config", "<configuration>\n  <config><add key=\"globalPackagesFolder\" value=\"cache\" /></config>\n  <packageSources><clear /><add key=\"feed\" value=\"feed\" /></packageSources>\n</configuration>\n");
+        string feed = Directory.CreateDirectory(Path.Combine(folder, "feed")).FullName;
+        if (fed)
+        {
+            string held = Directory.EnumerateFiles(Path.GetFullPath(Path.Combine(WebFormsFrameworkTests.ReferenceAssemblies(), "..", "..", "..")), "*.nupkg").Single();
+            File.Copy(held, Path.Combine(feed, Path.GetFileName(held)));
+        }
+        TestFolders.Write(folder, "Site/Web.config", Config(string.Empty, "<compilation targetFramework=\"4.8\" />"));
+        TestFolders.Write(folder, "Site/Default.aspx", "<%@ Page Language=\"C#\" %>\n<asp:Labl runat=\"server\" />\n");
+        MainWindow window = Ui.OpenFolder(PathNames.Canonical(folder), languageServer: false, autosaves: false);
+        try
+        {
+            window.OpenFile(PathNames.Canonical(Path.Combine(folder, "Site", "Default.aspx")));
+            Ui.Settle();
+            OpenDocument page = window.EditorArea.Active!;
+            // Windows' own .NET Framework knows the control meanwhile, and where no package comes.
+            string[] expected = [.. fed ? [] : (string[])["Page"], .. fed || OperatingSystem.IsWindows() ? (string[])["asp:Labl"] : []];
+            Ui.WaitFor(() => Directory.Exists(Path.Combine(folder, "cache", Package)) == fed && Marked().SequenceEqual(expected),
+                () => $"the page marked at {string.Join(", ", expected)}: {string.Join("; ", page.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(3));
+            Assert.Equal(fed ? 0 : 1, page.Markers.Count(m => m.Kind == MarkerKind.Info));
+
+            string[] Marked() => [.. page.Markers.OrderBy(m => m.Range.Start).Select(m => page.Text.Snapshot.GetText(m.Range.Start, m.Range.Length))];
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A Visual Basic site of the format from before the SDK, whose code Passenger doesn't read: its own controls are known from
     /// its last build, which their card says, and before one nothing of them is marked, .NET Framework's own being known.</summary>
     [AvaloniaFact]

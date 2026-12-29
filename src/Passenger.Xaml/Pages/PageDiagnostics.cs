@@ -20,13 +20,13 @@ public static class PageDiagnostics
         {
             foreach (PageTag tag in page.Tags)
             {
-                Tag(tag, controls, found);
+                Tag(page, tag, controls, found);
             }
         }
         return found;
     }
 
-    private static void Tag(PageTag tag, PageControls controls, List<XamlDiagnostic> found)
+    private static void Tag(PageFile page, PageTag tag, PageControls controls, List<XamlDiagnostic> found)
     {
         TextRange name = new(tag.NameStart, tag.Name.Length);
         if (tag is { Prefix: not null, Ended: false, Attributes.Count: 0 })
@@ -75,6 +75,16 @@ public static class PageDiagnostics
                 if (!controls.TakesAny(type) && attribute.Value is not null && !Reaches(controls, type, attribute.Name))
                 {
                     found.Add(new XamlDiagnostic(new TextRange(attribute.NameStart, attribute.Name.Length), XamlSeverity.Error, PageWords.PropertyUnknown(name: Words.Verbatim(attribute.Name), type: Words.Verbatim(type.Name))));
+                }
+            }
+            else if (property.IsEvent)
+            {
+                if (attribute is { HasCode: false, Value: { Length: > 0 } handler } && PageHandlers.Lacks(page, controls, handler.Trim(), out ClrType owner))
+                {
+                    found.Add(new XamlDiagnostic(new TextRange(attribute.ValueStart, handler.Length), XamlSeverity.Error, PageWords.HandlerUnknown(name: Words.Verbatim(handler.Trim()), type: Words.Verbatim(owner.Name)))
+                    {
+                        Fixes = PageHandlers.Creates(controls, owner, handler.Trim(), property.Member) is { } create ? [create] : [],
+                    });
                 }
             }
             else if (attribute is { HasCode: false, Value: { } value } && controls.Refuses(property, value))
