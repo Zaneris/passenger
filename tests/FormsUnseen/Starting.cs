@@ -306,6 +306,10 @@ internal static class Hands
             case "picture":
                 Named(asked[1]).CaptureRenderedFrame()?.Save(asked[2], Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
                 return "done";
+            case "scale":
+                // scale TITLE PERCENT: the window is on a screen of another scale from now on.
+                Named(asked[1]).SetRenderScaling(Number(asked[2]) / 100.0);
+                return "done";
             case "compose":
                 // compose AT TEXT: what an input method composes where the program types, as a system tells it.
                 Window composes = Windows.First(window => window.IsActive);

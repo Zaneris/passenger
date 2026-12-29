@@ -95,6 +95,14 @@ internal sealed class MainForm : Form
             case "where":
                 Where();
                 break;
+            case "paint":
+                Refresh();
+                foreach (Control each in Controls)
+                {
+                    each.Refresh();
+                }
+                Program.Say("painted");
+                break;
             case "size":
                 ClientSize = new Size(int.Parse(asked[1]), int.Parse(asked[2]));
                 Program.Say($"sized {ClientSize.Width},{ClientSize.Height}");

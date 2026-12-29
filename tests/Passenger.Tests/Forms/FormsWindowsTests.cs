@@ -430,6 +430,51 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>A form that comes to a screen of another scale is drawn anew in that screen's own pixels, and not its picture enlarged or made smaller: it is, byte for byte, the
+    /// one that the app draws there when it is told to draw all of it.</summary>
+    [Fact]
+    public async Task A_form_is_drawn_anew_on_each_screen_of_another_scale_it_goes_to()
+    {
+        const int Wide = 300, Whole = 100;
+        int[] scales = [125, 150, 175, 200];
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own windows");
+        string folder = PathNames.Canonical(TestFolders.Create("forms-scales-"));
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        Dictionary<int, byte[]> drawn = [];
+        foreach (int percent in scales.Prepend(Whole))
+        {
+            await ToAsync(percent);
+            await app.AskAsync("paint");
+            await app.SaysAsync("painted");
+            // Shown once the app has gone on after drawing it.
+            await app.AskAsync("where");
+            await app.SaysAsync("there");
+            drawn[percent] = await PictureAsync(percent);
+        }
+        Assert.Equal(drawn.Count, drawn.Values.Select(Convert.ToBase64String).Distinct().Count());
+        // From the largest down, from one to the next but one, and to the first again.
+        foreach (int percent in new[] { 150, 125, 200, Whole, 175, 125, 150, Whole, 200, 175 })
+        {
+            await ToAsync(percent);
+            await UntilAsync(async () => (await PictureAsync(percent)).AsSpan().SequenceEqual(drawn[percent]), $"at {percent} % the form is another than the app draws there");
+        }
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+
+        Task ToAsync(int percent) => ((UnseenHands)app.Hands).OfDeskAsync($"scale Forms_app {percent}");
+
+        // By its pixels: a file could say the same ones otherwise.
+        async Task<byte[]> PictureAsync(int percent)
+        {
+            string file = Path.Combine(folder, $"at-{percent}.png");
+            await ((UnseenHands)app.Hands).OfDeskAsync($"picture Forms_app {file}");
+            using SKBitmap picture = SKBitmap.Decode(file);
+            Assert.True(picture.Width == Wide * percent / Whole, $"at {percent} % the window has {picture.Width} pixels across");
+            return picture.Bytes;
+        }
+    }
+
     /// <summary>The system's dialogs for a color and a font, which are the program's own windows here: chosen in by the keys, applied, refused and left.</summary>
     [Fact]
     public async Task A_person_chooses_a_color_and_a_font()
