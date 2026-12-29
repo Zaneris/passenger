@@ -21,13 +21,39 @@ public sealed partial class LinkedAppsTests(PublishedApps apps)
         Cases.Each(PublishedApps.Frameworks.SelectMany(f => (string[])["", Guarded], (f, p) => (Framework: f, Properties: p)), row =>
         {
             string program = Path.Combine(apps.Of("Checks", row.Framework, row.Properties), "Checks.exe");
-            Ran ran = PublishedApps.Run(program, ["one", "zwei ü"]);
+            Ran ran = PublishedApps.Run(program, Checked);
             Assert.True(ran.Code == 0 && Ok().Count(ran.Said) == 10, $"exit {ran.Code}:\n{ran.Said}");
+            Ran plain = PublishedApps.Run(Path.Combine(apps.WithoutAot("Checks", row.Framework), "Checks.exe"), Checked);
+            Assert.Equal((plain.Code, plain.Said), (ran.Code, ran.Said));
             // What nobody catches ends it, with every method on the way named.
             Ran crashed = PublishedApps.Run(program, ["crash"]);
             Assert.True(crashed.Code == Stopped && crashed.Said.Contains("InvalidOperationException: meant", StringComparison.Ordinal) && Deep().Count(crashed.Said) == 4, $"exit {crashed.Code}:\n{crashed.Said}");
         });
     }
+
+    /// <summary>What the program that checks itself is started with, and looks for.</summary>
+    private static readonly string[] Checked = ["one", "zwei ü"];
+
+    /// <summary>A container of the smallest Windows, which has no C++ runtime: the program is all that comes to it.</summary>
+    [Fact]
+    public void A_program_runs_on_a_windows_that_has_no_cpp_runtime()
+    {
+        apps.Needed();
+        string image = Environment.GetEnvironmentVariable(BareVariable) ?? string.Empty;
+        Assert.SkipWhen(image.Length == 0, $"{BareVariable} names no image of a Windows without a C++ runtime");
+        Ran InIt(string folder, params string[] command) => PublishedApps.Run("docker", ["run", "--rm", "-v", $@"{folder}:C:\app:ro", image, .. command], null, TimeSpan.FromMinutes(10));
+        Cases.Each(PublishedApps.Frameworks, framework =>
+        {
+            string folder = apps.Of("Checks", framework);
+            Ran runtime = InIt(folder, "cmd", "/c", @"if exist C:\Windows\System32\vcruntime140.dll (echo has one) else (echo has none)");
+            Assert.Contains("has none", runtime.Said, StringComparison.Ordinal);
+            Ran ran = InIt(folder, [@"C:\app\Checks.exe", .. Checked]);
+            Assert.True(ran.Code == 0 && Ok().Count(ran.Said) == 10, $"exit {ran.Code}:\n{ran.Said}");
+        });
+    }
+
+    /// <summary>The container image for that, of the Windows it runs on.</summary>
+    private const string BareVariable = "PASSENGER_AOT_BARE_IMAGE";
 
     [Fact]
     public void A_web_api_answers_with_the_server_garbage_collector_and_its_runtime_events_heard()

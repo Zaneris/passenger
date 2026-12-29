@@ -67,6 +67,14 @@ public sealed class PublishedApps : IDisposable
             return to;
         })).Value;
 
+    /// <summary>The same app published with its .NET beside it and compiled as it runs, for what it says then.</summary>
+    public string WithoutAot(string app, string framework) => made.GetOrAdd($"{app} {framework} plain", _ => new Lazy<string>(() =>
+    {
+        (string to, Ran ran) = Publish(app, framework, Runtime, "<PublishAot>false</PublishAot><SelfContained>true</SelfContained>");
+        Assert.True(ran.Code == 0 && !ran.Said.Contains("Linking with Passenger.AotLinker", StringComparison.Ordinal), $"{app} was not published plainly for {framework}:\n{ran.Said}");
+        return to;
+    })).Value;
+
     /// <summary>What a publish says, whether or not it succeeds.</summary>
     public (string To, Ran Ran) Publish(string app, string framework, string runtime, string properties, string? instead = null)
     {

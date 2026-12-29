@@ -16,6 +16,8 @@ Microsoft's static C++ runtime.
 
 **It links** programs and libraries for `win-x64` and `win-arm64`, on Windows, with .NET 10 and later.
 
+**The app it links** needs of Windows what .NET itself needs, and no C++ runtime installed beside it.
+
 **This is an early preview**, for trying your app and telling us what doesn't work yet
 [on GitHub](https://github.com/Zaneris/passenger/issues):
 

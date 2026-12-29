@@ -105,7 +105,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, windows-2022, windows-11-arm]
+        include:
+          # A Windows with no C++ runtime, as a container each x64 machine can run: the smallest, of its own version.
+          - os: windows-latest
+            bare: mcr.microsoft.com/windows/nanoserver:ltsc2025
+          - os: windows-2022
+            bare: mcr.microsoft.com/windows/nanoserver:ltsc2022
+          - os: windows-11-arm
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -122,9 +128,12 @@ jobs:
           name: Passenger.AotLinker
           path: packed
 
-      # The package's name is given, so none of them skips for want of it: only the changed return address does, on a machine without shadow stacks.
+      # The package's name is given, so none of them skips for want of it: the changed return address does on a machine without shadow stacks, and the
+      # Windows without a C++ runtime on Arm64, whose machines run no containers of Windows.
       - name: Publish with it, run and attack
         shell: bash
+        env:
+          PASSENGER_AOT_BARE_IMAGE: ${{ matrix.bare }}
         run: |
           dotnet build tests/Passenger.AotLinkerTests -c Release
           export PASSENGER_AOT_PACKAGE="$(cygpath -w "$(ls "$PWD"/packed/*.nupkg)")"
