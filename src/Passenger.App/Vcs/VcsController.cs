@@ -145,7 +145,11 @@ public sealed class VcsController : IDisposable
     /// <summary>Why nothing goes to a remote or comes from one (Push, Fetch, Update Project, a branch's Update and Push…, a
     /// remote's branch deleted): the repository is in a folder not trusted, where git reaches no remote, as it could not
     /// be kept from running what the repository's settings for one name (<see cref="UntrustedGit"/>); null otherwise.</summary>
-    public Words? WhyNotRemote => git is { } repository && !WorkspaceTrust.Trusts(repository.Root) ? Refusals.Untrusted : null;
+    public Words? WhyNotRemote => WhyNotUntrusted;
+
+    /// <summary>Why nothing is rebased and no worktree removed: the repository is in a folder not trusted, and a rebase runs a
+    /// list, and a removal a git, that settings of its own lead; null otherwise.</summary>
+    public Words? WhyNotUntrusted => git is { } repository && !WorkspaceTrust.Trusts(repository.Root) ? Refusals.Untrusted : null;
 
     /// <summary>Why Rollback cannot put <paramref name="changes"/> back: in a folder not trusted, git would write out one it
     /// stores through a filter, which runs only once the folder is trusted (<see cref="FileChange.Unfiltered"/>), as the last
@@ -2125,6 +2129,10 @@ public sealed class VcsController : IDisposable
         {
             return Task.FromResult(Report(false, VcsWords.RebaseDetached));
         }
+        if (WhyNotUntrusted is { } untrusted)
+        {
+            return Task.FromResult(Report(false, untrusted));
+        }
         return SignedSwitchAsync((repository, signer) => repository.RebaseAsync(onto.Ref.FullName, signer: signer), VcsWords.RebasedOn(Words.Verbatim(current), Words.Verbatim(onto.Name)), VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
 
@@ -2135,12 +2143,17 @@ public sealed class VcsController : IDisposable
         {
             return Task.FromResult(Report(false, VcsWords.RebaseDetached));
         }
+        if (WhyNotUntrusted is { } untrusted)
+        {
+            return Task.FromResult(Report(false, untrusted));
+        }
         return SignedSwitchAsync((repository, signer) => repository.RebaseAsync(current, branch.Name, signer), VcsWords.CheckedOutAndRebased(Words.Verbatim(branch.Name), Words.Verbatim(current)), VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
 
     /// <summary>Why Interactively Rebase from Here cannot plan a rebase now: no working tree, or git in the middle of
     /// something; null where it can.</summary>
     public Words? WhyNotInteractiveRebase => git is null ? NoRepository
+        : WhyNotUntrusted is { } untrusted ? untrusted
         : Merge.UnderWay is { } underWay ? VcsWords.FinishOrAbortFirst(underWay)
         : IsBusy ? VcsWords.GitBusy
         : null;
@@ -2211,7 +2224,7 @@ public sealed class VcsController : IDisposable
     /// whose commit is made already; null where it stopped for conflicts.</summary>
     public Words? WhyNotSkip => Merge.Operation is not MergeOperation.Rebase ? VcsWords.NoRebaseInProgress
         : Merge.Stop is not null ? VcsWords.StoppedCommitMade(Merge.UnderWay ?? Words.Verbatim(string.Empty))
-        : null;
+        : WhyNotUntrusted;
 
     /// <summary>Rename of a local branch.</summary>
     public Task<VcsOutcome> RenameBranchAsync(BranchInfo branch, string name) =>
@@ -2524,6 +2537,10 @@ public sealed class VcsController : IDisposable
     public async Task<VcsOutcome> RemoveWorktreeAsync(WorktreeInfo worktree)
     {
         UiThread.Check();
+        if (WhyNotUntrusted is { } untrusted)
+        {
+            return Report(false, untrusted);
+        }
         string folder = PathNames.Canonical(worktree.Folder);
         // A work of its own, so Open Worktree… opens meanwhile.
         if (Busy($"{AppActions.Worktrees} {folder}", VcsWords.RemovingWorktree(Words.Verbatim(worktree.Name)), out Working? work, stoppable: false) is { } underWay)
@@ -3314,6 +3331,10 @@ public sealed class VcsController : IDisposable
         if (Conflicts.Count > 0)
         {
             return Report(false, VcsWords.ResolveToContinue);
+        }
+        if (WhyNotUntrusted is { } untrusted)
+        {
+            return Report(false, untrusted);
         }
         return await RebaseOnAsync(AppActions.ContinueRebase, VcsWords.ContinuingRebase, (repository, signer) => repository.ContinueRebaseAsync(signer));
     }

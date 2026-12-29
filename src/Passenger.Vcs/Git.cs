@@ -1214,10 +1214,15 @@ public sealed partial class Git
     /// <summary>Abort Merge, Abort Rebase and the like: the tree back as it was before the operation began. A file edited after
     /// its conflict was marked resolved, for which git refuses all but a rebase's abort, is first put back as it was marked,
     /// <see cref="Writing"/> told of it as it stands.</summary>
-    public Task<GitResult> AbortAsync(MergeOperation operation)
+    public async Task<GitResult> AbortAsync(MergeOperation operation)
     {
         string command = operation.Command() ?? throw new ArgumentException("Nothing is under way to abort", nameof(operation));
-        return WritingOutAsync(() => AbortedAsync(operation), async () =>
+        // What was set aside is put back through a status of a commit nobody here has read.
+        if (!WorkspaceTrust.Trusts(Root) && await SetAsideAsync())
+        {
+            return GitResult.Refusal(UntrustedGit.Unanswered(Root, "what is under way set changes aside"), Withheld);
+        }
+        return await WritingOutAsync(() => AbortedAsync(operation), async () =>
         {
             IReadOnlyList<string> edited = operation is MergeOperation.Rebase ? [] : await EditedSinceStagedAsync();
             if (edited.Count > 0 && await OnFilesAsync(["checkout"], edited) is { Succeeded: false } refused)
@@ -1238,6 +1243,11 @@ public sealed partial class Git
         async Task<IReadOnlyList<string>> ChangedAsync(params string[] of) =>
             Sure(await RunAsync(Root, ["diff", .. of, "--name-only", "--no-renames", "--diff-filter=u", "-z", "--"])).Output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
     }
+
+    /// <summary>Whether the merge or the rebase under way set changes aside, whatever they hold.</summary>
+    private async Task<bool> SetAsideAsync() =>
+        ((string[])["rebase-merge", "rebase-apply"]).Any(state => System.IO.Path.Exists(System.IO.Path.Combine(GitDir, state, "autostash")))
+        || await CommitOfAsync("MERGE_AUTOSTASH") is not null;
 
     /// <summary>The files an abort writes out: those that differ from the commit it puts the tree back to (a rebase's branch
     /// as it was, a sequence of picks' first head, else HEAD), and those its autostash puts back.</summary>
@@ -3569,8 +3579,12 @@ public sealed partial class Git
             return (null, NotInstalled);
         }
         ProcessStartInfo start = ChildProcesses.Command(git, arguments, folder);
-        bool makes = CommandAt(arguments) is >= 0 and int at && arguments[at] is "clone" or "init";
-        if (!makes && (reaching is not null || !WorkspaceTrust.Trusts(folder)) && await UntrustedGit.FitAsync(start, git, folder) is { } why)
+        string[] command = CommandAt(arguments) is >= 0 and int at ? [.. arguments.Skip(at)] : [];
+        bool makes = command is ["clone" or "init", ..], trusted = WorkspaceTrust.Trusts(folder);
+        // A worktree is removed by a status git starts in it, with settings of its own.
+        bool writes = WritesWorkTree(arguments) || command is ["worktree", "remove", ..];
+        // One read as data in a trusted folder whose settings can't be answered for runs by them, as its others do.
+        if (!makes && (reaching is not null || !trusted) && await UntrustedGit.FitAsync(start, git, folder, writes ? command : null) is { } why && !trusted)
         {
             return (null, Directory.Exists(folder) ? GitResult.Refusal(why, Withheld) : Gone(folder));
         }

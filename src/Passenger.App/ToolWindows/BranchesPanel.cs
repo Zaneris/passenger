@@ -315,7 +315,7 @@ public sealed class BranchesPanel : DockPanel
         Add(ToolWindowWords.NewWorktreeFrom(it), () => NewWorktreeRequested?.Invoke(this, branch), vcs.WhyNotNewWorktree);
         if (branch.Kind == RefKind.Local && !isCurrent)
         {
-            Add(current is null ? ToolWindowWords.CheckoutAndRebaseOntoCurrent : ToolWindowWords.CheckoutAndRebaseOnto(current), () => CheckoutAndRebaseRequested?.Invoke(this, branch), detached);
+            Add(current is null ? ToolWindowWords.CheckoutAndRebaseOntoCurrent : ToolWindowWords.CheckoutAndRebaseOnto(current), () => CheckoutAndRebaseRequested?.Invoke(this, branch), detached ?? vcs.WhyNotUntrusted);
         }
         Separate();
         if (!isCurrent)
@@ -326,7 +326,7 @@ public sealed class BranchesPanel : DockPanel
         Separate();
         if (!isCurrent && branch.Kind != RefKind.Tag)
         {
-            Add(current is null ? ToolWindowWords.RebaseCurrentOntoSelected : ToolWindowWords.RebaseOnto(current: current, branch: it), () => RebaseRequested?.Invoke(this, branch), detached);
+            Add(current is null ? ToolWindowWords.RebaseCurrentOntoSelected : ToolWindowWords.RebaseOnto(current: current, branch: it), () => RebaseRequested?.Invoke(this, branch), detached ?? vcs.WhyNotUntrusted);
         }
         if (!isCurrent)
         {
@@ -430,6 +430,7 @@ public sealed class BranchesPanel : DockPanel
         _ when Going(worktree, vcs) is { } going => going,
         { IsMain: true } => ToolWindowWords.MainWorktree(worktree.Name),
         { Locked: { } reason } => reason.Length > 0 ? ToolWindowWords.WorktreeLockedFor(worktree.Name, Words.Verbatim(reason)) : ToolWindowWords.WorktreeLocked(worktree.Name),
+        _ when vcs.WhyNotUntrusted is { } untrusted => untrusted,
         _ when vcs.Shows(worktree) => ToolWindowWords.WorktreeShownRemove(worktree.Name),
         _ => elsewhere?.Invoke(worktree),
     };

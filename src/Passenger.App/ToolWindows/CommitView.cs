@@ -1362,7 +1362,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         ShowSteps();
         continueRebase.IsVisible = vcs.Merge.Operation is MergeOperation.Rebase;
         // Only where it stopped for conflicts: at an edit its commit is made already.
-        skipCommit.IsVisible = vcs.WhyNotSkip is null;
+        skipCommit.IsVisible = RebaseWaits;
         ShownWords.Set(abort, ContentControl.ContentProperty, AbortOf(vcs.Merge.Operation)?.Title);
         // A merge under way gives the commit that finishes it the message git wrote for it, until it ends.
         string? merging = vcs.Merge.CommitsWhole ? vcs.Merge.Message : null;
@@ -1670,7 +1670,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private bool RebaseWaits => vcs.Merge is { Operation: MergeOperation.Rebase, Stop: null };
 
     /// <summary>What can be done of what is under way: while a rebase waits, Continue Rebase (greyed until its conflicts are
-    /// solved), Skip Commit and Abort Rebase as buttons in place of the message, its options and Commit; else links over them.</summary>
+    /// solved), Skip Commit and Abort Rebase as buttons in place of the message, its options and Commit; else links over them.
+    /// The first two wait for the folder's trust.</summary>
     private void ShowSteps()
     {
         bool waits = RebaseWaits;
@@ -1685,7 +1686,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
         continueRebase.Classes.Set(StyleClasses.Primary, waits);
         steps.ItemSpacing = waits ? Gaps.Normal : Gaps.Wide;
         steps.Margin = new Thickness(0, waits ? Gaps.Tight : 0, 0, waits ? ListRow.TextStart : 0);
-        ToolButtons.Grey(continueRebase, waits && vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null);
+        ToolButtons.Grey(continueRebase, waits && vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : vcs.WhyNotUntrusted);
+        ToolButtons.Grey(skipCommit, vcs.WhyNotUntrusted);
     }
 
     /// <summary>Commit and Commit and Push… greyed while no commit can be made (and the push while none can go), their tips
