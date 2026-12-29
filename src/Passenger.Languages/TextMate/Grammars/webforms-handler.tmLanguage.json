@@ -3,31 +3,91 @@
   "scopeName": "source.webforms-handler",
   "patterns": [
     {
-      "include": "#vb"
-    },
-    {
       "include": "text.html.webforms#comment"
     },
     {
-      "include": "text.html.webforms#directive"
+      "include": "#directive"
     },
     {
       "include": "source.cs"
     }
   ],
   "repository": {
-    "vb": {
-      "begin": "(?=<%\\s*@[^%]*\\b(?i:language)\\s*=\\s*[\"']?(?i:vb)\\b)",
-      "end": "(?!)",
+    "directive": {
+      "name": "meta.directive.webforms",
+      "begin": "(<%)\\s*(@)\\s*([A-Za-z]+(?!\\s*=))?",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.delimiter.webforms"
+        },
+        "2": {
+          "name": "keyword.other.delimiter.webforms"
+        },
+        "3": {
+          "name": "keyword.other.directive.webforms"
+        }
+      },
+      "end": "%>",
+      "endCaptures": {
+        "0": {
+          "name": "keyword.other.delimiter.webforms"
+        }
+      },
       "patterns": [
         {
-          "include": "text.html.webforms#comment"
+          "comment": "The language the directive says, to the page's end.",
+          "name": "meta.page.vb.webforms",
+          "begin": "(?i)\\b(language)\\s*=\\s*([\"']?(?:vb|vbs|visualbasic)\\b[\"']?)",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.other.attribute-name.html"
+            },
+            "2": {
+              "name": "string.quoted.double.html"
+            }
+          },
+          "end": "(?!)",
+          "patterns": [
+            {
+              "name": "meta.directive.rest.webforms",
+              "begin": "\\G",
+              "end": "%>",
+              "endCaptures": {
+                "0": {
+                  "name": "keyword.other.delimiter.webforms"
+                }
+              },
+              "patterns": [
+                {
+                  "match": "\"[^\"]*\"",
+                  "name": "string.quoted.double.html"
+                },
+                {
+                  "match": "'[^']*'",
+                  "name": "string.quoted.single.html"
+                },
+                {
+                  "match": "[A-Za-z_][\\w:.-]*",
+                  "name": "entity.other.attribute-name.html"
+                }
+              ]
+            },
+            {
+              "include": "source.asp.vb.net"
+            }
+          ]
         },
         {
-          "include": "text.html.webforms#directive"
+          "match": "\"[^\"]*\"",
+          "name": "string.quoted.double.html"
         },
         {
-          "include": "source.asp.vb.net"
+          "match": "'[^']*'",
+          "name": "string.quoted.single.html"
+        },
+        {
+          "match": "[A-Za-z_][\\w:.-]*",
+          "name": "entity.other.attribute-name.html"
         }
       ]
     }

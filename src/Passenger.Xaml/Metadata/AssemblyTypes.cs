@@ -20,7 +20,7 @@ public sealed class AssemblyTypes
 
     private static readonly FileMemo<AssemblyTypes> OwnCache = new();
 
-    /// <summary>The attributes a XAML dialect reads, by their short names; every other is left unread.</summary>
+    /// <summary>The attributes a XAML dialect or a Web Forms page reads, by their short names; every other is left unread.</summary>
     private static readonly HashSet<string> Wanted = new(StringComparer.Ordinal)
     {
         "XmlnsDefinitionAttribute", "XmlnsPrefixAttribute", "ContentPropertyAttribute", "ContentAttribute", "TemplatePartAttribute",
@@ -28,6 +28,7 @@ public sealed class AssemblyTypes
         "ObsoleteAttribute", "EditorBrowsableAttribute", "ConstructorArgumentAttribute", "TypeConverterAttribute", "AssignBindingAttribute",
         "InheritDataTypeFromItemsAttribute", "TemplateContentAttribute", "DataTypeAttribute", "ControlTemplateAttribute",
         "TrimSurroundingWhitespaceAttribute", "WhitespaceSignificantCollectionAttribute", "UsableDuringInitializationAttribute", "ExtensionMarkerAttribute",
+        "ParseChildrenAttribute", "PersistenceModeAttribute", "ControlBuilderAttribute", "BrowsableAttribute", "IDReferencePropertyAttribute",
     };
 
     private readonly PEReader pe;
@@ -503,8 +504,9 @@ public sealed class AssemblyTypes
                 string name = reader.GetString(method.Name);
                 bool isStatic = (method.Attributes & MethodAttributes.Static) != 0;
                 bool constructor = name == ".ctor";
-                // Of the other methods, only an attached property's getter and setter and an attached event's adder are XAML's.
-                if (!constructor && !(isStatic && (name.StartsWith("Get", StringComparison.Ordinal) || name.StartsWith("Set", StringComparison.Ordinal)
+                // Of the other methods, only an attached property's getter and setter and an attached event's adder are XAML's, and what a collection takes a page's.
+                bool adds = !isStatic && name == "Add";
+                if (!constructor && !adds && !(isStatic && (name.StartsWith("Get", StringComparison.Ordinal) || name.StartsWith("Set", StringComparison.Ordinal)
                     || (name.StartsWith("Add", StringComparison.Ordinal) && name.EndsWith("Handler", StringComparison.Ordinal)))))
                 {
                     continue;
@@ -531,7 +533,7 @@ public sealed class AssemblyTypes
                         signature.ParameterTypes, parameterNames, ReadAttributes(method.GetCustomAttributes())));
                     continue;
                 }
-                members.Add(new ClrMember(type, name, MemberKind.Method, signature.ReturnType, true, true, false, signature.ParameterTypes, parameterNames));
+                members.Add(new ClrMember(type, name, MemberKind.Method, signature.ReturnType, isStatic, true, false, signature.ParameterTypes, parameterNames));
             }
             foreach (PropertyDefinitionHandle propertyHandle in definition.GetProperties())
             {

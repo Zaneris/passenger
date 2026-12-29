@@ -54,6 +54,14 @@ public sealed record ProjectInputs(
 {
     public string Folder => Path.GetDirectoryName(ProjectPath)!;
 
+    /// <summary>Whether its code is C#, which is read as it stands.</summary>
+    public bool IsCSharp => ProjectPath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether it is built for .NET Framework, as its restore or, for one of the format from before the SDK, its project
+    /// file says.</summary>
+    public bool IsNetFramework => TargetFramework is { } framework ? FrameworkNames.IsNetFramework(framework) : PropertyValue(MSBuildNames.TargetFrameworkVersion) is not null
+        || PropertyValue(MSBuildNames.TargetFramework) is { } named && FrameworkNames.IsNetFramework(named);
+
     /// <summary>Whether the project references a package, by its id.</summary>
     public bool Uses(string package) => Packages.Contains(package, StringComparer.OrdinalIgnoreCase);
 
@@ -581,7 +589,7 @@ public sealed record ProjectInputs(
     public IReadOnlyList<string> Builds()
     {
         string? chosen = PreviewFramework;
-        bool netFramework = (chosen ?? TargetFramework) is { } previewed && FrameworkNames.IsNetFramework(previewed);
+        bool netFramework = chosen is null ? IsNetFramework : FrameworkNames.IsNetFramework(chosen);
         string[] names = netFramework ? [AssemblyName + ".exe", AssemblyName + ".dll"] : [AssemblyName + ".dll"];
         List<string> found = [];
         if (TargetPath is { } evaluated && File.Exists(evaluated))

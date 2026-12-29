@@ -102,7 +102,7 @@ public sealed class Language
     /// grammars that embed others, and of <see cref="StringsAlone"/>, and by the scopes of <see cref="EmbeddedAs"/>.</summary>
     private static readonly Lazy<Dictionary<string, string>> GrammarFiles = new(() =>
     {
-        Dictionary<string, string> files = All.Select(l => l.Grammar).OfType<GrammarFile>()
+        Dictionary<string, string> files = All.SelectMany(l => (GrammarFile?[])[l.Grammar, l.BasicGrammar]).OfType<GrammarFile>()
             .DistinctBy(g => g.Scope).ToDictionary(g => g.Scope, g => g.File, StringComparer.Ordinal);
         foreach ((string scope, string file) in Included)
         {
@@ -130,7 +130,7 @@ public sealed class Language
         LanguageService service = LanguageService.None, MarkupKind markup = MarkupKind.None, bool reindentsPaste = true, bool parsed = false, bool tabs = false,
         bool spacesAlone = false, HashSet<string>? blockWords = null, Func<TextSnapshot, IReadOnlySet<int>>? literals = null,
         Func<TextSnapshot, IReadOnlySet<int>>? continued = null, Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless = null,
-        BlockReading blocks = BlockReading.Indentation, bool stops = false)
+        BlockReading blocks = BlockReading.Indentation, bool stops = false, GrammarFile? basic = null)
     {
         Id = id;
         Name = name;
@@ -153,6 +153,7 @@ public sealed class Language
         this.blockless = blockless;
         Blocks = blocks;
         HoldsBreakpoints = stops;
+        BasicGrammar = basic;
         All.Add(this);
     }
 
@@ -258,7 +259,7 @@ public sealed class Language
     public static readonly Language WebForms = new("webforms", "Web Forms",
         [.. ((string[])["*.aspx", "*.ascx", "*.master", "*.asax"]).Select(glob => new FilePattern(glob, Html.Id))], block: ("<%--", "--%>"),
         grammar: new("text.html.webforms", "webforms.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html, markup: MarkupKind.WebForms,
-        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements);
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements, basic: new("text.html.webforms.vb", "webforms-vb.tmLanguage.json", Tags.Html));
 
     /// <summary>A handler or a service of .NET Framework's: a directive that names its class, and the class where it is written there.</summary>
     public static readonly Language WebHandler = new("webhandler", "ASP.NET Handler", ["*.ashx", "*.asmx", "*.svc"], line: "//", block: ("/*", "*/"),
@@ -414,6 +415,13 @@ public sealed class Language
     public BlockReading Blocks { get; }
 
     internal GrammarFile? Grammar { get; }
+
+    /// <summary>What colours a file of it whose code is Visual Basic's where the file itself doesn't say (a page of a site whose
+    /// configuration does); null for a language whose files hold no such code.</summary>
+    internal GrammarFile? BasicGrammar { get; }
+
+    /// <summary>Whether a file of it may hold Visual Basic without saying so (<see cref="Highlighters.For"/>).</summary>
+    public bool MayHoldBasic => BasicGrammar is not null;
 
     /// <summary>What colours a file of the language a line at a time in place of a grammar; null for one coloured otherwise.</summary>
     internal Func<TextDocument, IHighlighter>? Colours { get; }

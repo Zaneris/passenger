@@ -113,7 +113,7 @@ public sealed class CodeAssist
         context.Languages = new LanguageAssists(editors, new LinkAssist(context), new HttpAssist(context, navigation, completion), new EditorConfigAssist(context, completion, navigation),
             new GitAttributesAssist(context, completion), new GitIgnoreAssist(context, completion), new MSBuildAssist(context, popups, completion), xaml,
             new ComposeAssist(context, popups, completion, navigation, actions), new SettingsAssist(context, completion, navigation),
-            new CssClassAssist(context, popups, completion, navigation, actions), gdscript, new AppHostAssist(context, popups, completion, navigation, actions), new WebAssist(context, popups, completion, parameterInfo, actions),
+            new CssClassAssist(context, popups, completion, navigation, actions), new PageAssist(context, completion), gdscript, new AppHostAssist(context, popups, completion, navigation, actions), new WebAssist(context, popups, completion, parameterInfo, actions),
             new GodotShaderAssist(context, completion, navigation, csharp), new ShaderLabAssist(context, completion, navigation), new GodotAssist(context, popups, completion, navigation, actions, csharp),
             new GherkinAssist(context, popups, completion, navigation, actions), new UnityAssetAssist(context, navigation), new SqlAssist(context, completion),
             new MigrationAssist(context, navigation), csharp);
@@ -850,6 +850,13 @@ public sealed class CodeAssist
     {
         get => context.Languages.AppHosts.Checks;
         set => context.Languages.AppHosts.Checks = value;
+    }
+
+    /// <summary>The session's reading of each open Web Forms page, which its code help answers from.</summary>
+    internal Func<WebForms.PageChecks?>? Pages
+    {
+        get => context.Languages.Pages.Checks;
+        set => context.Languages.Pages.Checks = value;
     }
 
     /// <summary>The solution's projects, which a Dockerfile's project is found among.</summary>

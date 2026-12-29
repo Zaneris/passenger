@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../PageWords.resx">
+    <body>
+      <trans-unit id="DirectiveUnknown">
+        <source>''{name}'' is no directive of ASP.NET''s</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{name}» no es una directiva de ASP.NET</target>
+        <note>A Web Forms page's problem, marked in the editor; {name} what follows &lt;%@.</note>
+      </trans-unit>
+      <trans-unit id="PrefixUnknown">
+        <source>No Register directive and no Web.config names the prefix ''{prefix}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna directiva Register ni ningún Web.config nombra el prefijo «{prefix}»</target>
+        <note>A Web Forms page's problem, marked in the editor; {prefix} a tag's prefix (uc1 of uc1:Card).</note>
+      </trans-unit>
+      <trans-unit id="ControlUnknown">
+        <source>Nothing the prefix ''{prefix}'' stands for has a control ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada de lo que representa el prefijo «{prefix}» tiene un control «{name}»</target>
+        <note>A Web Forms page's problem, marked in the editor; {name} the tag's name after its prefix.</note>
+      </trans-unit>
+      <trans-unit id="NotRunAtServer">
+        <source>{name} is sent to the browser as written: it is a control only with {attribute}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se envía al navegador tal como está escrito: solo es un control con {attribute}</target>
+        <note>A Web Forms page's problem, marked in the editor; {name} a control's tag (asp:Label), {attribute} runat="server".</note>
+      </trans-unit>
+      <trans-unit id="PropertyUnknown">
+        <source>{type} has no property ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} no tiene ninguna propiedad «{name}»</target>
+        <note>A Web Forms page's problem, marked in the editor; {type} a control's type, {name} the attribute or element written on it.</note>
+      </trans-unit>
+      <trans-unit id="ValueRefused">
+        <source>''{value}'' is no value of {property}, which takes {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{value}» no es un valor de {property}, que admite {type}</target>
+        <note>A Web Forms page's problem, marked in the editor; {property} the attribute, {type} its type (bool, HorizontalAlign).</note>
+      </trans-unit>
+      <trans-unit id="ControlUnbuilt">
+        <source>What {name} is isn''t known, so nothing in it is marked. The project may need a build first</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se sabe qué es {name}, por lo que no se marca nada en él. Puede que haya que compilar antes el proyecto</target>
+        <note>On the hover card of a server control in a Web Forms page whose type isn't known; {name} its tag.</note>
+      </trans-unit>
+      <trans-unit id="UserControlUnbuilt">
+        <source>The control in {file}, whose class isn''t known, so nothing in it is marked. The project may need a build first</source>
+        <target state="translated" state-qualifier="leveraged-mt">El control de {file}, cuya clase no se conoce, por lo que no se marca nada en él. Puede que haya que compilar antes el proyecto</target>
+        <note>On the hover card of a user control in a Web Forms page whose class isn't known; {file} its .ascx file.</note>
+      </trans-unit>
+      <trans-unit id="AsLastBuilt">
+        <source>As {assembly} was last built, {when}: build it for what changed since</source>
+        <target state="translated" state-qualifier="leveraged-mt">Según la última compilación de {assembly}, {when}: compílelo para ver lo que ha cambiado desde entonces</target>
+        <note>On the hover card of a server control of a Visual Basic project's own in a Web Forms page; {assembly} its assembly, {when} a day and time.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

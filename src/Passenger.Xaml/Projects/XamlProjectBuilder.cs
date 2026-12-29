@@ -53,6 +53,9 @@ public sealed class XamlProjectBuilder
     private readonly Dictionary<string, XamlFileSummary?> theirs = new(StringComparer.Ordinal);
     private IReadOnlyList<AssemblyTypes> assemblies = [];
     private IReadOnlySet<string> themeKeys = new HashSet<string>();
+
+    /// <summary>The builds read for projects of other languages than C#, with when each was made (<see cref="LastBuilds"/>).</summary>
+    private Dictionary<AssemblyTypes, DateTime> lastBuilds = [];
     private IReadOnlyList<string> assets = [];
     private XamlProject? built;
 
@@ -120,7 +123,8 @@ public sealed class XamlProjectBuilder
     /// <summary>The dialect a project's XAML is in, by the framework it references: MAUI's for <c>UseMaui</c> or MAUI's controls
     /// (whose Avalonia handlers bring Avalonia's package, its Windows head the Windows App SDK's), Avalonia's for its package,
     /// WinUI's for the Windows App SDK's WinUI (<c>UseWinUI</c>, said before a restore), WPF's for WPF's shared framework
-    /// (<c>UseWPF</c>, likewise) or .NET Framework's assembly of it; null for any other.</summary>
+    /// (<c>UseWPF</c>, likewise) or .NET Framework's assembly of it; none's but its types for a web application of .NET
+    /// Framework's (<see cref="PagesDialect"/>); null for any other.</summary>
     public static XamlDialect? DialectOf(ProjectInputs inputs)
     {
         if (inputs.Uses("Microsoft.Maui.Controls") || string.Equals(inputs.PropertyValue(MSBuildNames.UseMaui), "true", StringComparison.OrdinalIgnoreCase))
@@ -137,7 +141,7 @@ public sealed class XamlProjectBuilder
         }
         bool wpf = FrameworkNames.UsesWpf(inputs.FrameworkReferences)
             || string.Equals(inputs.PropertyValue(MSBuildNames.UseWPF), "true", StringComparison.OrdinalIgnoreCase);
-        return wpf ? WpfDialect.Instance : null;
+        return wpf ? WpfDialect.Instance : inputs is { IsNetFramework: true, ReadFor: null } && Pages.PageConfig.IsSite(inputs.Folder) ? PagesDialect.Instance : null;
     }
 
     /// <summary>Whether a file is one of the project's XAML files.</summary>
@@ -157,9 +161,11 @@ public sealed class XamlProjectBuilder
             // A library's XAML reads its own assembly's internal types, as its compiler did.
             string? library = inputs.LibraryAssembly;
             assemblies = [.. inputs.References.AsParallel().AsOrdered().Select(r => r == library ? AssemblyTypes.Own(r) : AssemblyTypes.Get(r)).OfType<AssemblyTypes>()];
-            themeKeys = ThemeKeys(assemblies, Dialect.ThemeFiles(inputs.References));
             referenced = [];
             CollectReferences(inputs, new HashSet<string>(PathNames.Comparer) { inputs.ProjectPath });
+            lastBuilds = LastBuilds();
+            assemblies = [.. assemblies, .. lastBuilds.Keys];
+            themeKeys = ThemeKeys(assemblies, Dialect.ThemeFiles(inputs.References));
             beyond = [.. new[] { Reading(() => Beyond(inputs, own: true, ParsingOf(inputs))) }
                 .Concat(referenced.Select(r => Reading(() => Beyond(r, own: false, ParsingOf(r))))).OfType<MadeOutsideCode>()];
             written = Written();
@@ -185,6 +191,21 @@ public sealed class XamlProjectBuilder
             }
             return built = Make();
         }
+    }
+
+    /// <summary>The newest build of each project whose own code is not read, one of another language than C#, with when it was made: of
+    /// this one and those it references. What they declare is known as of it.</summary>
+    private Dictionary<AssemblyTypes, DateTime> LastBuilds()
+    {
+        Dictionary<AssemblyTypes, DateTime> builds = [];
+        foreach (ProjectInputs project in new[] { inputs }.Concat(referenced).Where(p => p.ReadFor is null && !p.IsCSharp))
+        {
+            if (project.Builds() is [{ } newest, ..] && AssemblyTypes.Get(newest) is { } made)
+            {
+                builds[made] = File.GetLastWriteTime(newest);
+            }
+        }
+        return builds;
     }
 
     /// <summary>One file read as the project loads; null for one the reader trips on, said to <see cref="failed"/>, so the
@@ -378,8 +399,10 @@ public sealed class XamlProjectBuilder
     {
         Dictionary<string, XamlFileSummary> own = new(files, StringComparer.Ordinal);
         IReadOnlyList<(string AssemblyName, string Folder)> beside = [.. referenced.Select(r => (r.AssemblyName, r.Folder))];
-        XamlProject alone = new(inputs, types, Dialect, own, assets, themeKeys, beside);
-        return beside.Count == 0 ? alone : new XamlProject(inputs, types, Dialect, own, assets, themeKeys, beside) { Merged = MergedBy(alone) };
+        IReadOnlySet<string> unread = new[] { inputs }.Concat(referenced).Where(p => p.ReadFor is null && !p.IsCSharp).Select(p => p.AssemblyName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, DateTime> built = lastBuilds.ToDictionary(b => b.Key.Name, b => b.Value, StringComparer.OrdinalIgnoreCase);
+        XamlProject alone = new(inputs, types, Dialect, own, assets, themeKeys, beside) { LastBuilds = built, Unread = unread };
+        return beside.Count == 0 ? alone : new XamlProject(inputs, types, Dialect, own, assets, themeKeys, beside) { Merged = MergedBy(alone), LastBuilds = built, Unread = unread };
     }
 
     /// <summary>The files of the projects referenced that the project's own include, and those they do in turn, each read from

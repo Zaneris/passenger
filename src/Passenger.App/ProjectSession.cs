@@ -2335,6 +2335,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The open Unity shaders read as ShaderLab, their mistakes marked (<see cref="Unity.ShaderLabChecks"/>).</summary>
     internal Unity.ShaderLabChecks ShaderLab { get; } = new();
 
+    /// <summary>The open Web Forms pages read for their directives and server controls (<see cref="WebForms.PageChecks"/>).</summary>
+    internal WebForms.PageChecks Pages => field ??= new WebForms.PageChecks(Xaml, document => Web?.For(document), () => setup.Editors.Texts(), () => Folder);
+
     /// <summary>The open Unity assets' references into actions assets checked through the linked Unity Editor (<see cref="Unity.UnityAssetChecks"/>).</summary>
     internal Unity.UnityAssetChecks UnityChecks => field ??= new Unity.UnityAssetChecks(
         path => CompanionsOf(path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity ? (UnityAssets, unity.Folder) : null,
@@ -2844,7 +2847,7 @@ public sealed class ProjectSession : IAsyncDisposable
             checks.Add(Passenger.App.MSBuild.MSBuildDocument.Checker);
         }
         foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document), ShaderLab.CheckOf(document), UnityChecks.CheckOf(document),
-            AppHostChecks.CheckOf(document)])
+            AppHostChecks.CheckOf(document), Pages.CheckOf(document)])
         {
             if (check is not null)
             {
@@ -2929,6 +2932,7 @@ public sealed class ProjectSession : IAsyncDisposable
         yield return (ShaderLab.Attach, ShaderLab.Detach);
         yield return (UnityChecks.Attach, UnityChecks.Detach);
         yield return (AppHostChecks.Attach, AppHostChecks.Detach);
+        yield return (Pages.Attach, Pages.Detach);
     }
 
     /// <summary>What the folder's watcher heard may change the folder's read: a solution, an import or a program written, or
@@ -3407,6 +3411,7 @@ public sealed class ProjectSession : IAsyncDisposable
         ShaderLab.Dispose();
         UnityChecks.Dispose();
         AppHostChecks.Dispose();
+        Pages.Dispose();
         return parts;
     }
 

@@ -132,10 +132,10 @@ internal sealed partial class CssClassAssist(AssistContext context, PopupPlaceme
     /// <summary>Whether a stylesheet is a markup file's own scoped one.</summary>
     private static bool ScopedOwn(string markup, string sheet) => PathNames.Same(markup + ".css", sheet);
 
-    /// <summary>Whether a file writes its classes as Razor does, as HTML does, or is neither (null).</summary>
+    /// <summary>Whether a file writes its classes as Razor does (a server control's CssClass as a component's), as HTML does, or is neither (null).</summary>
     private static bool? Razor(OpenDocument document) =>
-        RazorFiles.Is(document.Path) ? true
-        : document.Language == Languages.Language.Html || document.Language == Languages.Language.WebForms ? false
+        RazorFiles.Is(document.Path) || document.Language == Languages.Language.WebForms ? true
+        : document.Language == Languages.Language.Html ? false
         : null;
 
     /// <summary>Where the class written at an offset begins and ends, read from the text near it.</summary>

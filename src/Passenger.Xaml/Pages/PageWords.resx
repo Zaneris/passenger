@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DirectiveUnknown" xml:space="preserve">
+    <value>''{name}'' is no directive of ASP.NET''s</value>
+    <comment>A Web Forms page's problem, marked in the editor; {name} what follows &lt;%@.</comment>
+  </data>
+  <data name="PrefixUnknown" xml:space="preserve">
+    <value>No Register directive and no Web.config names the prefix ''{prefix}''</value>
+    <comment>A Web Forms page's problem, marked in the editor; {prefix} a tag's prefix (uc1 of uc1:Card).</comment>
+  </data>
+  <data name="ControlUnknown" xml:space="preserve">
+    <value>Nothing the prefix ''{prefix}'' stands for has a control ''{name}''</value>
+    <comment>A Web Forms page's problem, marked in the editor; {name} the tag's name after its prefix.</comment>
+  </data>
+  <data name="NotRunAtServer" xml:space="preserve">
+    <value>{name} is sent to the browser as written: it is a control only with {attribute}</value>
+    <comment>A Web Forms page's problem, marked in the editor; {name} a control's tag (asp:Label), {attribute} runat="server".</comment>
+  </data>
+  <data name="PropertyUnknown" xml:space="preserve">
+    <value>{type} has no property ''{name}''</value>
+    <comment>A Web Forms page's problem, marked in the editor; {type} a control's type, {name} the attribute or element written on it.</comment>
+  </data>
+  <data name="ValueRefused" xml:space="preserve">
+    <value>''{value}'' is no value of {property}, which takes {type}</value>
+    <comment>A Web Forms page's problem, marked in the editor; {property} the attribute, {type} its type (bool, HorizontalAlign).</comment>
+  </data>
+  <data name="ControlUnbuilt" xml:space="preserve">
+    <value>What {name} is isn''t known, so nothing in it is marked. The project may need a build first</value>
+    <comment>On the hover card of a server control in a Web Forms page whose type isn't known; {name} its tag.</comment>
+  </data>
+  <data name="UserControlUnbuilt" xml:space="preserve">
+    <value>The control in {file}, whose class isn''t known, so nothing in it is marked. The project may need a build first</value>
+    <comment>On the hover card of a user control in a Web Forms page whose class isn't known; {file} its .ascx file.</comment>
+  </data>
+  <data name="AsLastBuilt" xml:space="preserve">
+    <value>As {assembly} was last built, {when}: build it for what changed since</value>
+    <comment>On the hover card of a server control of a Visual Basic project's own in a Web Forms page; {assembly} its assembly, {when} a day and time.</comment>
+  </data>
+</root>

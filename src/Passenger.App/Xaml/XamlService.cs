@@ -215,6 +215,26 @@ public sealed class XamlService : IDisposable
         return !disposed && IsXaml(path) && ProjectOf(path) is { } loading ? loading.Loaded : Task.FromResult<XamlProject?>(null);
     }
 
+    /// <summary>The project a Web Forms page is in, read for the types it names as XAML's are, its load begun if it has not been, as
+    /// it stands; null for a page of none, or of one that isn't .NET Framework's.</summary>
+    public async Task<XamlProject?> SiteAsync(string path)
+    {
+        UiThread.Check();
+        while (!disposed && (Listed?.Invoke(path) ?? ProjectFile(path, "*.csproj", "*.vbproj")) is { } project)
+        {
+            XamlLoading loading = LoadingOf(project);
+            if (await loading.Loaded is null)
+            {
+                return null;
+            }
+            if (projects.GetValueOrDefault(project) == loading && await loading.Builder is { } builder)
+            {
+                return builder.Current;
+            }
+        }
+        return null;
+    }
+
     /// <summary>An open XAML file's text as it stands, by its path; null when it is not open.</summary>
     public TextSnapshot? OpenText(string path)
     {
@@ -359,7 +379,7 @@ public sealed class XamlService : IDisposable
         {
             XamlLoading loading = changed.Key;
             List<string> files = [.. changed];
-            if (files.Any(f => f.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(f) == "project.assets.json"))
+            if (files.Any(f => f.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(f) == "project.assets.json"))
             {
                 Reload(loading);
                 continue;
@@ -411,10 +431,15 @@ public sealed class XamlService : IDisposable
     }
 
     /// <summary>A build ended: each open XAML file takes the XAML compiler's problems in it, in place of the last build's,
-    /// those of a multi-targeted project's inner builds shown for the framework chosen alone.</summary>
+    /// those of a multi-targeted project's inner builds shown for the framework chosen alone. A site whose own types are
+    /// known as of a build is read again.</summary>
     public void Built(IReadOnlyList<Run.Problem> problems)
     {
         UiThread.Check();
+        foreach (XamlLoading loading in projects.Values.Where(l => l.Loaded.IsCompletedSuccessfully && l.Loaded.Result is { Dialect: Passenger.Xaml.Dialects.PagesDialect, Unread.Count: > 0 }).ToList())
+        {
+            Reload(loading);
+        }
         foreach (XamlDocument document in documents.Values)
         {
             document.Built(problems.Where(p => p.Path is { } path && PathNames.Same(path, document.Document.Path)), ChosenFramework(document));
@@ -1169,13 +1194,15 @@ public sealed class XamlService : IDisposable
 
     /// <summary>A file's project: the nearest folder at or above it with a C# project file, in the person's folders
     /// (<see cref="FoldersUp"/>).</summary>
-    private static string? ProjectFile(string path)
+    private static string? ProjectFile(string path) => ProjectFile(path, "*.csproj");
+
+    private static string? ProjectFile(string path, params string[] named)
     {
         foreach (string at in Path.GetDirectoryName(Path.GetFullPath(path)) is { } start ? FoldersUp.From(start) : [])
         {
             try
             {
-                string? found = Directory.EnumerateFiles(at, "*.csproj").Order(StringComparer.Ordinal).FirstOrDefault(f => FoldersUp.Found(at, Path.GetFileName(f)) is not null);
+                string? found = named.SelectMany(n => Directory.EnumerateFiles(at, n)).Order(StringComparer.Ordinal).FirstOrDefault(f => FoldersUp.Found(at, Path.GetFileName(f)) is not null);
                 if (found is not null)
                 {
                     return found;

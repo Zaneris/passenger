@@ -215,6 +215,14 @@ public sealed class XamlProject
     /// full paths: where a theme's library keeps the resources an app merges in.</summary>
     public IReadOnlyDictionary<string, XamlFileSummary> Merged { get; init; } = new Dictionary<string, XamlFileSummary>();
 
+    /// <summary>The assemblies whose types are known as of a build alone, their projects being of another language than C#, by name,
+    /// with when each was built.</summary>
+    public IReadOnlyDictionary<string, DateTime> LastBuilds { get; init; } = new Dictionary<string, DateTime>();
+
+    /// <summary>The names of the assemblies of its own and of the projects it references whose code isn't read: those of
+    /// <see cref="LastBuilds"/>, and those not built.</summary>
+    public IReadOnlySet<string> Unread { get; init; } = new HashSet<string>();
+
     /// <summary>What a XAML file says, one of the project's own or merged from a project it references; null for any other.</summary>
     public XamlFileSummary? FileAt(string path) => Files.GetValueOrDefault(path) ?? Merged.GetValueOrDefault(path);
 

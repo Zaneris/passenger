@@ -12,10 +12,11 @@ namespace Passenger.Languages;
 public static class Highlighters
 {
     /// <param name="options">A C# file's preprocessor symbols (<see cref="CSharpParsing"/>), a Debug build's when not given.</param>
-    public static IHighlighter? For(Language language, TextDocument document, CSharpParseOptions? options = null) =>
+    /// <param name="basic">Whether its code is Visual Basic's where it doesn't say (<see cref="Language.BasicGrammar"/>).</param>
+    public static IHighlighter? For(Language language, TextDocument document, CSharpParseOptions? options = null, bool basic = false) =>
         language.Parsed ? new CSharpHighlighter(document, options)
         : language.Colours is { } colours ? colours(document)
-        : language.Grammar is { } grammar ? TextMateHighlighter.For(grammar, document, language.LineComment)
+        : (basic ? language.BasicGrammar ?? language.Grammar : language.Grammar) is { } grammar ? TextMateHighlighter.For(grammar, document, language.LineComment)
         : null;
 
     /// <summary>What finds a file's folds: its server's answers where its language folds so, beside its grammar's runs of

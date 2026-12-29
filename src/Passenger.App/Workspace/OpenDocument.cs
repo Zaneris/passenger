@@ -1069,6 +1069,30 @@ public sealed class OpenDocument : Observable
         ReadConventions();
     }
 
+    /// <summary>Whether the file's code is Visual Basic's where it doesn't say, as its site's configuration does
+    /// (<see cref="Languages.Language.MayHoldBasic"/>): coloured so from then on.</summary>
+    public bool BasicByDefault
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+            field = value;
+            if (!Language.MayHoldBasic)
+            {
+                return;
+            }
+            LetGoOfFinder();
+            (parser as IDisposable)?.Dispose();
+            parser = Parser();
+            finder = Finder();
+            Highlighter = parser;
+        }
+    }
+
     /// <summary>What the .editorconfig files over the file say of it, as last read.</summary>
     public EditorConfig Conventions { get; private set; }
 
@@ -1475,7 +1499,7 @@ public sealed class OpenDocument : Observable
     /// <paramref name="options"/>, another language's TextMate grammar); null for a language with neither.</summary>
     private IHighlighter? Parser(CSharpParseOptions? options = null)
     {
-        IHighlighter? colours = Highlighters.For(Language, Text, options);
+        IHighlighter? colours = Highlighters.For(Language, Text, options, BasicByDefault);
         if (colours is CSharpHighlighter csharp)
         {
             csharp.Parsed += (_, parsed) => Parsed?.Invoke(this, parsed);

@@ -483,7 +483,11 @@ public partial class MainWindow
         Dock[ToolWindowIds.Problems].Title = ToolWindowTitles.Problems;
         Explorer.Tree.Unloaded = next.Unloaded;
         next.CSharpChanged += (_, _) => WhileBound(next, () => OnCSharpChanged(next.CSharp));
-        next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () => assist.XamlProjectRead(project));
+        next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () =>
+        {
+            assist.XamlProjectRead(project);
+            next.Pages.Changed();
+        });
         next.MSBuild.Message += (_, message) => WhileBound(next, () => status.Text = message);
         if (next.Web is { } web)
         {

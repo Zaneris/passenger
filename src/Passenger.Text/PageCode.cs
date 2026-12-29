@@ -21,30 +21,33 @@ public static class PageCode
     /// word as long, as a script or a style it stands in is wrong without one, and everything else spaces.</summary>
     public static void Blank(Span<char> page)
     {
-        for (int at = 0; page[at..].IndexOf('<') is var next and >= 0;)
+        for (int at = 0; Next(page, at) is { } piece; at = piece.End)
+        {
+            Cover(page[piece.Start..piece.End], piece.Kind == PagePieceKind.Value ? 'x' : ' ');
+        }
+    }
+
+    /// <summary>The first of a page's pieces of code from a place on, one not ended going to the page's end; null for no more.</summary>
+    public static PagePiece? Next(ReadOnlySpan<char> page, int from)
+    {
+        for (int at = from; page[at..].IndexOf('<') is var next and >= 0; at++)
         {
             at += next;
             ReadOnlySpan<char> rest = page[at..];
             if (rest.StartsWith(Opens))
             {
-                bool comment = rest.StartsWith(CommentOpens);
-                bool value = rest.Length > Opens.Length && rest[Opens.Length] is '=' or ':' or '#' or '$';
-                string closes = comment ? CommentCloses : Closes;
-                int from = comment ? CommentOpens.Length : Opens.Length;
-                int length = rest[from..].IndexOf(closes) is var end and >= 0 ? from + end + closes.Length : rest.Length;
-                Cover(page.Slice(at, length), value ? 'x' : ' ');
-                at += length;
+                PagePieceKind kind = rest.StartsWith(CommentOpens) ? PagePieceKind.Comment : rest[Opens.Length..].TrimStart() is ['@', ..] ? PagePieceKind.Directive
+                    : rest.Length > Opens.Length && rest[Opens.Length] is '=' or ':' or '#' or '$' ? PagePieceKind.Value : PagePieceKind.Statements;
+                string closes = kind == PagePieceKind.Comment ? CommentCloses : Closes;
+                int inside = kind == PagePieceKind.Comment ? CommentOpens.Length : Opens.Length;
+                return new PagePiece(kind, at, at + (rest[inside..].IndexOf(closes) is var end and >= 0 ? inside + end + closes.Length : rest.Length));
             }
-            else if (ServerCode(rest) is var (start, stop))
+            if (ServerCode(rest) is var (start, stop))
             {
-                Cover(page[(at + start)..(at + stop)], ' ');
-                at += stop;
-            }
-            else
-            {
-                at++;
+                return new PagePiece(PagePieceKind.Script, at + start, at + stop);
             }
         }
+        return null;
     }
 
     /// <summary>Where the code of a script the server runs begins and ends, <paramref name="tag"/> beginning at a tag; null for any
@@ -82,3 +85,18 @@ public static class PageCode
         }
     }
 }
+
+/// <summary>What a piece of a page's code is.</summary>
+public enum PagePieceKind
+{
+    Directive,
+    Comment,
+    Statements,
+    Value,
+
+    /// <summary>What a script the server runs holds, its tags left out.</summary>
+    Script,
+}
+
+/// <summary>A piece of a page's code by where it stands, its own marks with it.</summary>
+public readonly record struct PagePiece(PagePieceKind Kind, int Start, int End);

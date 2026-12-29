@@ -159,14 +159,14 @@ internal abstract class LanguageAssist
 
 /// <summary>The languages' own answers, asked in one order by every command: an address written in a comment or a string, an .http file's routes, an
 /// .editorconfig's keys, a .gitattributes' attributes, a .gitignore's paths, an MSBuild file's,
-/// XAML's, a compose file's, a settings file's configuration, a page's stylesheets' classes, a GDScript's own reading
+/// XAML's, a compose file's, a settings file's configuration, a page's stylesheets' classes, a Web Forms page's directives and controls, a GDScript's own reading
 /// while Godot's server has not started, an AppHost of another language's resource names, a web language's, a Godot shader's, a Unity shader's, a Godot scene's, a .feature file's (and a C# step
 /// definition's steps), a Unity asset's, a SQL file's, a migration's tables, then C#'s, Razor's and any file left; the first that answers is the command's.</summary>
 internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, HttpAssist http, EditorConfigAssist editorConfig, GitAttributesAssist gitAttributes, GitIgnoreAssist gitIgnore, MSBuildAssist msbuild, XamlAssist xaml, ComposeAssist compose, SettingsAssist settings,
-    CssClassAssist classes, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, ShaderLabAssist shaderLab, GodotAssist godot, GherkinAssist gherkin, UnityAssetAssist unity, SqlAssist sql,
+    CssClassAssist classes, PageAssist pages, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, ShaderLabAssist shaderLab, GodotAssist godot, GherkinAssist gherkin, UnityAssetAssist unity, SqlAssist sql,
     MigrationAssist migrations, CSharpAssist csharp)
 {
-    private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, gdscript, appHosts, web, shaders,
+    private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, pages, gdscript, appHosts, web, shaders,
         shaderLab, godot, gherkin, unity, sql, migrations, csharp];
 
     public AppHostAssist AppHosts => appHosts;
@@ -176,6 +176,8 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
     public GherkinAssist Gherkin => gherkin;
 
     public CssClassAssist Classes => classes;
+
+    public PageAssist Pages => pages;
 
     public GodotShaderAssist Shaders => shaders;
 
