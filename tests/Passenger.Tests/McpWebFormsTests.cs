@@ -35,7 +35,8 @@ public sealed class McpWebFormsTests : McpRig
         string folder = PathNames.Canonical(TestFolders.Create("web-forms-mcp-")), page = Path.Combine(folder, "Orders.aspx"), code = page + ".cs";
         try
         {
-            TestFolders.Write(folder, "Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <Reference Include=\"System.Web\" />\n  </ItemGroup>\n</Project>\n");
+            // It names a file that nobody wrote, as an old project may, which no question waits for.
+            TestFolders.Write(folder, "Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <Reference Include=\"System.Web\" />\n    <Compile Include=\"Unwritten.cs\" />\n  </ItemGroup>\n</Project>\n");
             TestFolders.Write(folder, "Web.config", "<configuration><system.web><compilation targetFramework=\"4.8\" /></system.web></configuration>\n");
             TestFolders.Write(folder, "Orders.aspx", Page);
             TestFolders.Write(folder, "Orders.aspx.cs", Code);
