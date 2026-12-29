@@ -303,6 +303,7 @@ public partial class MainWindow
             OfferAgents();
         }
         WatchUpdates(next.CheckForUpdates);
+        FollowPreviews(before, next);
         FollowLocalHistory(next.KeepLocalHistory);
         if (next.KeepRecentSolutions != before.KeepRecentSolutions)
         {

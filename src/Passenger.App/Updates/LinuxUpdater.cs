@@ -130,7 +130,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         }
         if (await PackageOfAsync(executable, cancel).ConfigureAwait(false) is { } package)
         {
-            return new UpdatedElsewhere(UpdatesWords.SystemPackage(Words.Verbatim(package.Manager), Words.Verbatim(package.Name)), Download: false);
+            return new UpdatedElsewhere(UpdatesWords.SystemPackage(Words.Verbatim(package.Manager), Words.Verbatim(package.Name)), Download: false) { OfPreview = UpdatesWords.PreviewNotPackaged };
         }
         if (kind == InstallKind.Unpacked || !File.Exists(Path.Combine(Folder, "install.sh")))
         {

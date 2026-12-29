@@ -671,7 +671,8 @@ public sealed class McpReachTests : McpRig
         List<string> answered = [];
         foreach ((string name, object value, Words why) in named.Select(n => (n, (object)"/tmp/elsewhere", Refusals.SettingNamesProgram(n)))
             .Concat(servers.Select(n => (n, n == "symbolServers" ? (object)!new AppSettings().SymbolServers : "http://127.0.0.1:9/", Refusals.SettingNamesServers(n))))
-            .Append(("checkForUpdates", (object)false, Refusals.UpdateChecksAreThePersons)))
+            .Append(("checkForUpdates", (object)false, Refusals.UpdateChecksAreThePersons))
+            .Append(("getPreviewReleases", (object)true, Refusals.PreviewsAreThePersons)))
         {
             CallToolResult refused = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { [name] = value } });
             if (refused.IsError != true || !Text(refused).Contains(why.English, StringComparison.Ordinal))
@@ -687,6 +688,7 @@ public sealed class McpReachTests : McpRig
             $"A program's setting refused was kept all the same: {string.Join(", ", settings.Select(s => s.GetRawText()))}");
         Assert.True(Value("symbolServers").GetBoolean() == new AppSettings().SymbolServers && Value("symbolServerAddresses").GetString() == "https://symbols.example.com/",
             $"The symbol servers refused were changed all the same: {Value("symbolServers")}, {Value("symbolServerAddresses")}");
+        Assert.True(Value("getPreviewReleases").GetBoolean() == new AppSettings().GetsPreviews(Product.Version), $"An agent's settings_set refused set Get preview releases all the same: {Value("getPreviewReleases")}");
         Assert.True(Value("checkForUpdates").GetBoolean(), "An agent's settings_set refused turned update checks off all the same, so no security release would be heard of");
     }
 }

@@ -277,6 +277,16 @@
         <target state="translated" state-qualifier="leveraged-mt">O Passenger pergunta ao GitHub qual é a versão mais recente ao iniciar e uma vez por dia. Quando sai uma mais nova, um Passenger instalado a baixa, confere-a com o SHA-256 que a versão informa e a instala ao reiniciar; uma cópia compilada do código-fonte avisa na barra de status que ela saiu. Nada é enviado além das solicitações, que informam o Passenger e a versão dele.</target>
         <note>Settings row note: CheckForUpdates.</note>
       </trans-unit>
+      <trans-unit id="GetPreviewReleasesLabel">
+        <source>Get preview releases</source>
+        <target state="translated" state-qualifier="leveraged-mt">Receber versões de pré-lançamento</target>
+        <note>Settings row label: GetPreviewReleases. A preview release is a version of Passenger published before it is finished (1.0.0-preview.1).</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesNote">
+        <source>A preview is a version of Passenger published before it is finished, for people who want to try what comes next. On, Passenger offers the newest preview or release, whichever is newer; off, releases alone. Until you set it, it is on in a preview and off in a release, so a preview is updated to the next ones and then to the finished release.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Um pré-lançamento é uma versão do Passenger publicada antes de ficar pronta, para quem quer experimentar o que vem a seguir. Ativado, o Passenger oferece o pré-lançamento ou a versão estável mais recente, o que for mais novo; desativado, somente versões estáveis. Enquanto você não o alterar, fica ativado em um pré-lançamento e desativado em uma versão estável; assim, um pré-lançamento é atualizado para os seguintes e depois para a versão pronta.</target>
+        <note>Settings row note: GetPreviewReleases.</note>
+      </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileLabel">
         <source>Always select opened file</source>
         <target state="translated" state-qualifier="leveraged-mt">Sempre selecionar o arquivo aberto</target>
@@ -1806,6 +1816,11 @@
         <source>updates check new version release newer download github automatic install restart</source>
         <target state="translated" state-qualifier="leveraged-mt">atualizações verificar atualizar nova versão lançamento mais recente baixar automático instalar reiniciar</target>
         <note>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesWords">
+        <source>preview previews prerelease pre-release beta early updates new version release newer</source>
+        <target state="translated" state-qualifier="leveraged-mt">pré-lançamento pré-lançamentos prévia beta antecipada atualizações nova versão mais recente</target>
+        <note>Settings' search: the words that find the row “Get preview releases”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileWords">
         <source>explorer solution view tree follow track sync locate active file tab autoscroll from source</source>

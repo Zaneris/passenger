@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Passenger.App.Settings;
 using Passenger.App.Updates;
 using Passenger.Core;
 using Passenger.Editor;
@@ -55,8 +56,8 @@ public partial class MainWindow
     /// further, while it still stands (<see cref="FollowAsked"/>).</summary>
     private (MainWindow Asker, Words Said)? askedSaid;
 
-    /// <summary>The release announced, for a window that keeps no state; the person's keeps it in the store.</summary>
-    private string? announcedHere;
+    /// <summary>What was told of releases, for a window that keeps no state; the person's keeps it in the store.</summary>
+    private UpdatesState toldHere = new();
 
     /// <summary>What the checks keep of GitHub's list of releases, for a window that keeps no state; the person's keeps it in
     /// the store.</summary>
@@ -84,6 +85,9 @@ public partial class MainWindow
     /// <summary>Where this window asks for the latest release: GitHub's, or the one PASSENGER_RELEASES names, unless
     /// one is given.</summary>
     public ReleaseFeed Releases { get; init; } = ReleaseFeed.Default;
+
+    /// <summary>The version of this copy, which a release offered is newer than and whether it gets previews may follow.</summary>
+    public string RunningVersion { get; init; } = Product.Version;
 
     /// <summary>How this copy installs a newer release, or null for one that only says it is out: every window but the
     /// person's own (App gives it this copy's, which the window after it takes as it closes), and theirs too when
@@ -216,7 +220,7 @@ public partial class MainWindow
         }
         shownRelease = from.shownRelease ?? shownRelease;
         byHand = from.byHand ?? byHand;
-        announcedHere ??= from.announcedHere;
+        toldHere = from.toldHere;
         listingHere ??= from.listingHere;
         answeredAt ??= from.answeredAt;
         failedChecks = from.failedChecks;
@@ -294,6 +298,42 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Follows Get preview releases in the window watching for updates: a preview found, downloading or made ready is
+    /// dropped as it goes off, and the latest release asked for anew, once a download under way has ended, and told whatever
+    /// was told before.</summary>
+    private void FollowPreviews(AppSettings before, AppSettings next)
+    {
+        if (!watchesUpdates || before.PreviewsFor(RunningVersion) == next.PreviewsFor(RunningVersion))
+        {
+            return;
+        }
+        ToldOfReleases = ToldOfReleases with { Announced = null, AnnouncedPreview = null };
+        // A check with no download yet asks again by itself (AskReleasesAsync).
+        Task? under = downloading is null ? null : ownCheck;
+        if (!next.GetsPreviews(RunningVersion) && shownRelease is { Preview: true })
+        {
+            Discard();
+            HideNotice();
+        }
+        if (next.CheckForUpdates)
+        {
+            IdeErrors.Observe(AskAfterAsync(under));
+        }
+    }
+
+    /// <summary>The window's own check, once <paramref name="under"/> has ended.</summary>
+    private async Task AskAfterAsync(Task? under)
+    {
+        if (under is not null)
+        {
+            await under.Ended();
+        }
+        if (updateTimer is not null && !updatesEnd.IsCancellationRequested)
+        {
+            AskForUpdates();
+        }
+    }
+
     /// <summary>When the next look comes, counted from now: sooner after a check that failed, by how many did in a row.</summary>
     private void LookNext()
     {
@@ -353,49 +393,15 @@ public partial class MainWindow
             askedSaid = (asker, said);
             checking?.Tell(succeeded, said);
         }
-        ReleaseFeed feed = Releases;
-        CancellationToken end = updatesEnd.Token;
-        GitHubListing kept = GitHubKept;
-        TimeProvider clock = UpdateClock;
-        ReleaseCheck check = await BackgroundWork.Run(() => Updates.Releases.AskAsync(feed, Product.Version, kept, clock, end));
-        if (end.IsCancellationRequested)
+        if (await AskReleasesAsync() is not var (check, elsewhere))
         {
             return;
         }
-        if (check.Kept != kept)
-        {
-            GitHubKept = check.Kept;
-        }
         ReleaseAnswer answer = check.Answer;
-        bool failed = answer is ReleaseAnswer.Failed;
-        answeredAt = failed ? null : UpdateClock.GetUtcNow();
-        failedChecks = failed ? failedChecks + 1 : 0;
-        LookNext();
-        IdeErrors.Write($"Updates: {answer.Said}{(failed && updateTimer is { } next ? $"; asks again in {Durations.Said(next.Interval)}" : string.Empty)}");
-        UpdatedElsewhere? elsewhere = SelfUpdate is null ? updatesElsewhere : null;
-        if (answer is ReleaseAnswer.Newer && SelfUpdate is { } installs && settings.CheckForUpdates)
-        {
-            try
-            {
-                elsewhere = await BackgroundWork.Run(() => installs.ElsewhereAsync(end));
-            }
-            catch (OperationCanceledException) when (end.IsCancellationRequested)
-            {
-                return;
-            }
-            if (end.IsCancellationRequested)
-            {
-                return;
-            }
-            if (elsewhere is not null)
-            {
-                IdeErrors.Write($"Updates: this copy does not install it: {elsewhere.Why.English}");
-            }
-        }
         switch (answer)
         {
             case ReleaseAnswer.Newer { Release: var release } when SelfUpdate is { } updater && settings.CheckForUpdates && elsewhere is null:
-                Announced = release.Version;
+                Announce(release);
                 if (readyRelease?.Version == release.Version)
                 {
                     ShowReady(release);
@@ -427,10 +433,10 @@ public partial class MainWindow
                 }
                 break;
             case ReleaseAnswer.Newer { Release: var release }:
-                bool told = Announced is { } before && VersionOrder.Instance.Compare(release.Version, before) <= 0;
+                bool told = (release.Preview ? ToldOfReleases.AnnouncedPreview : ToldOfReleases.Announced) is { } before && VersionOrder.Instance.Compare(release.Version, before) <= 0;
                 if (asked || !told)
                 {
-                    ShowUpdate(release, elsewhere is { Download: false } ? release.Page : release.Link, elsewhere?.Why);
+                    ShowUpdate(release, elsewhere is { Download: false } ? release.Page : release.Link, elsewhere?.WhyFor(release));
                 }
                 Words offered = Offered(release);
                 if (asker is null)
@@ -439,7 +445,7 @@ public partial class MainWindow
                 }
                 if (!told)
                 {
-                    Announced = release.Version;
+                    Announce(release);
                     if (release.Security is not null && asker is null)
                     {
                         Say(offered, new StatusPlace(UpdatesWords.OpenItsReleasePage, () => Browse(release.Page)));
@@ -453,12 +459,68 @@ public partial class MainWindow
             case ReleaseAnswer.Failed { Reason: var reason } when asker is not null:
                 Found(false, UpdatesWords.CouldNotCheck(reason));
                 break;
+            case ReleaseAnswer.Current when check.Below is { } lacking && !(Notes with { Version = lacking.Version }).Exists:
+                SayLacking(lacking, asker is null ? null : lacks => Found(true, lacks));
+                break;
             case ReleaseAnswer.Current when asker is not null:
                 Found(true, UpToDate);
                 break;
             case ReleaseAnswer.Current:
                 FollowAsked(UpToDate);
                 break;
+        }
+    }
+
+    /// <summary>What asking for the latest release came to, with what this copy leaves a newer one to where it does: asked
+    /// again where the person changed whether previews are among them meanwhile. Null once the window has closed.</summary>
+    private async Task<(ReleaseCheck Check, UpdatedElsewhere? Elsewhere)?> AskReleasesAsync()
+    {
+        ReleaseFeed feed = Releases;
+        CancellationToken end = updatesEnd.Token;
+        TimeProvider clock = UpdateClock;
+        string running = RunningVersion;
+        while (true)
+        {
+            PreviewsTaken previews = settings.PreviewsFor(running);
+            GitHubListing kept = GitHubKept;
+            ReleaseCheck check = await BackgroundWork.Run(() => Updates.Releases.AskAsync(feed, running, previews, kept, clock, end));
+            if (end.IsCancellationRequested)
+            {
+                return null;
+            }
+            if (check.Kept != kept)
+            {
+                GitHubKept = check.Kept;
+            }
+            bool failed = check.Answer is ReleaseAnswer.Failed;
+            answeredAt = failed ? null : UpdateClock.GetUtcNow();
+            failedChecks = failed ? failedChecks + 1 : 0;
+            LookNext();
+            IdeErrors.Write($"Updates: {check.Answer.Said}{(failed && updateTimer is { } next ? $"; asks again in {Durations.Said(next.Interval)}" : string.Empty)}");
+            UpdatedElsewhere? elsewhere = SelfUpdate is null ? updatesElsewhere : null;
+            if (check.Answer is ReleaseAnswer.Newer { Release: var release } && SelfUpdate is { } installs && settings.CheckForUpdates)
+            {
+                try
+                {
+                    elsewhere = await BackgroundWork.Run(() => installs.ElsewhereAsync(end));
+                }
+                catch (OperationCanceledException) when (end.IsCancellationRequested)
+                {
+                    return null;
+                }
+                if (end.IsCancellationRequested)
+                {
+                    return null;
+                }
+                if (elsewhere is not null)
+                {
+                    IdeErrors.Write($"Updates: this copy does not install it: {elsewhere.WhyFor(release).English}");
+                }
+            }
+            if (settings.PreviewsFor(running) == previews)
+            {
+                return (check, elsewhere);
+            }
         }
     }
 
@@ -689,7 +751,7 @@ public partial class MainWindow
         }
         Words? why = state.Updates.Value.NotInstalled is { } kept ? Words.Of(kept, typeof(UpdatesWords).Assembly) : null;
         state.Updates.Set(state.Updates.Value with { Installing = null, NotInstalled = null });
-        if (installing == Product.Version)
+        if (installing == RunningVersion)
         {
             status.Text = UpdatesWords.UpdatedTo(installing);
             IdeErrors.Write($"Updates: Passenger {installing} was installed as the last session ended");
@@ -711,23 +773,48 @@ public partial class MainWindow
     private void SayNotInstalled(string installing, Words? why)
     {
         Say(why is null ? UpdatesWords.DidNotInstallSeeLog(installing, MainMenu.PlaceOf("Help", ActionTitles.ShowLog(FileManager.Name))) : UpdatesWords.DidNotInstall(installing, why), LogPlace);
-        IdeErrors.Write($"Updates: Passenger {installing} was to install as the last session ended, but this is {Product.Version}{(why is null ? string.Empty : $": {why.English}")}");
+        IdeErrors.Write($"Updates: Passenger {installing} was to install as the last session ended, but this is {RunningVersion}{(why is null ? string.Empty : $": {why.English}")}");
     }
 
-    /// <summary>The newest version announced: the store's in the window a person uses, so a restart does not say it
-    /// again.</summary>
-    private string? Announced
+    /// <summary>Tells a preview's copy, once, that a stable security release out since has fixes it lacks, which its next preview
+    /// brings, with that release's page: no notes of it came with this build, as they do with what is in one. A person who asked
+    /// is told it (<paramref name="found"/>) each time.</summary>
+    private void SayLacking(ListedSecurity lacking, Action<Words>? found)
     {
-        get => keepsSettings ? state!.Updates.Value.Announced : announcedHere;
+        Words lacks = UpdatesWords.PreviewLacksFix(Words.Verbatim(lacking.Version));
+        if (found is not null)
+        {
+            found(lacks);
+        }
+        else if (ToldOfReleases.LackingSaid is { } before && VersionOrder.Instance.Compare(lacking.Version, before) <= 0)
+        {
+            return;
+        }
+        else
+        {
+            Uri page = new(ReleaseFeed.GitHubReleases, $"releases/tag/{Uri.EscapeDataString(lacking.Tag)}");
+            Say(lacks, new StatusPlace(UpdatesWords.OpenItsReleasePage, () => Browse(page)));
+        }
+        ToldOfReleases = ToldOfReleases with { LackingSaid = lacking.Version };
+    }
+
+    /// <summary>What the person was told of releases, each once: the store's in the window a person uses, so a restart does
+    /// not say it again.</summary>
+    private UpdatesState ToldOfReleases
+    {
+        get => keepsSettings ? state!.Updates.Value : toldHere;
         set
         {
-            announcedHere = value;
+            toldHere = value;
             if (keepsSettings)
             {
-                state!.Updates.Set(state.Updates.Value with { Announced = value });
+                state!.Updates.Set(value);
             }
         }
     }
+
+    private void Announce(LatestRelease release) =>
+        ToldOfReleases = release.Preview ? ToldOfReleases with { AnnouncedPreview = release.Version } : ToldOfReleases with { Announced = release.Version };
 
     /// <summary>What the checks keep of GitHub's list of releases: the store's in the window a person uses, so a restart
     /// neither asks before GitHub said to nor takes the whole list again where it has not changed.</summary>
@@ -861,6 +948,18 @@ public partial class MainWindow
         foreach (MainWindow window in PassengerApp.Windows.Where(w => w != this).Append(this))
         {
             window.ShowNotice(said);
+        }
+    }
+
+    /// <summary>No notice in any window: what it offered is no longer.</summary>
+    private void HideNotice()
+    {
+        shownRelease = null;
+        said = null;
+        notice = UpdateNotice.Available;
+        foreach (MainWindow window in PassengerApp.Windows.Append(this))
+        {
+            window.UpdateButton.IsVisible = false;
         }
     }
 

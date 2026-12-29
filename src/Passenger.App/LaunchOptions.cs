@@ -100,6 +100,9 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     /// <summary>The flag asking for <see cref="NewWindow"/>, which the taskbar's New Window task starts Passenger with.</summary>
     public const string NewWindowFlag = "--new-window";
 
+    /// <summary>The flag alone, which says what this Passenger is (<see cref="Product.Named"/>) and starts nothing.</summary>
+    public const string VersionFlag = "--version";
+
     public static LaunchOptions Empty { get; } = new(null, [], null, null, null);
 
     /// <summary>Whether the argument at <paramref name="at"/> is, on macOS, a key of AppKit's argument domain before its value

@@ -432,6 +432,23 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     [KeepsOrSends]
     public bool CheckForUpdates { get; init; } = true;
 
+    /// <summary>Get preview releases as the person set it, or null where they set none, which follows the copy: on in a
+    /// preview, off in a stable release (<see cref="GetsPreviews"/>).</summary>
+    [KeepsOrSends]
+    public bool? GetPreviewReleases { get; init; }
+
+    /// <summary>Whether a copy of the version <paramref name="running"/> is offered previews.</summary>
+    public bool GetsPreviews(string running) => PreviewsFor(running) != Updates.PreviewsTaken.None;
+
+    /// <summary>Which previews a copy of the version <paramref name="running"/> is offered: a preview's copy whose person set
+    /// nothing gets them until a stable release is newer, and is on stable releases from there on.</summary>
+    public Updates.PreviewsTaken PreviewsFor(string running) => GetPreviewReleases switch
+    {
+        true => Updates.PreviewsTaken.Every,
+        false => Updates.PreviewsTaken.None,
+        null => Passenger.Core.VersionOrder.IsPrerelease(running) ? Updates.PreviewsTaken.UntilStable : Updates.PreviewsTaken.None,
+    };
+
     /// <summary>How much of a Run, Build or Debug console's text is kept, in KB, the oldest lines dropped past
     /// it.</summary>
     public int ConsoleBufferKb { get; init; } = ToolWindows.OutputView.DefaultLimitKb;
@@ -756,13 +773,14 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>Why a setting (a property's name) is the person's alone to change, in Refusals' words naming it as
     /// settings.json does (<paramref name="name"/>), which settings_set refuses an agent: whether agents are let in and
-    /// where, whether Passenger hears of its own releases (security releases among them), whether Local History keeps
+    /// where, whether Passenger hears of its own releases (security releases among them) and of previews, whether Local History keeps
     /// what an agent's changes write over, whether the solutions opened are kept, a program Passenger runs
     /// (<see cref="NamingPrograms"/>), a server it asks (<see cref="NamingServers"/>); null for one an agent may change.</summary>
     public static Passenger.Core.Words? PersonsAlone(string property, string name) =>
         property == nameof(McpServer) ? Refusals.McpServerIsThePersons
         : property == nameof(AgentFolders) ? Refusals.AgentFoldersAreThePersons
         : property == nameof(CheckForUpdates) ? Refusals.UpdateChecksAreThePersons
+        : property == nameof(GetPreviewReleases) ? Refusals.PreviewsAreThePersons
         : property == nameof(KeepLocalHistory) ? Refusals.LocalHistoryIsThePersons
         : property == nameof(KeepRecentSolutions) ? Refusals.RecentSolutionsAreThePersons
         : NamingPrograms.Contains(property) ? Refusals.SettingNamesProgram(name)
@@ -831,6 +849,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(GodotExecutable)] = PersonsOwn.Reach, [nameof(UnityEditor)] = PersonsOwn.Reach, [nameof(EslintPackage)] = PersonsOwn.Reach,
         [nameof(PrettierPackage)] = PersonsOwn.Reach,
         [nameof(SymbolServers)] = PersonsOwn.Reach, [nameof(SymbolServerAddresses)] = PersonsOwn.Reach, [nameof(CheckForUpdates)] = PersonsOwn.Reach,
+        [nameof(GetPreviewReleases)] = PersonsOwn.Reach,
         [nameof(WebRuntime)] = PersonsOwn.Reach, [nameof(Eslint)] = PersonsOwn.Reach, [nameof(Prettier)] = PersonsOwn.Reach,
         [nameof(DownloadJsonSchemas)] = PersonsOwn.Reach, [nameof(DownloadStylesheets)] = PersonsOwn.Reach, [nameof(DockerHubTags)] = PersonsOwn.Reach,
         [nameof(BuildKitChecks)] = PersonsOwn.Reach, [nameof(ThemeSources)] = PersonsOwn.Reach, [nameof(ShowInDiscord)] = PersonsOwn.Reach,

@@ -145,7 +145,8 @@ What the window, its actions, its state and its words keep to.
   `TemplateConstraints`, a refused one listed greyed saying why; New Item and New Project choose a form through one
   `TemplateList.TypeRow`; no `dotnet new` for a folder not trusted). Updates are checked once, by
   `MainWindow.UpdatesOwner`, the latest release read from its own `Passenger-release.json` (`tools/release-file.py`),
-  GitHub's API only where that can't be read, with its ETag and never before GitHub's word (`GitHubListing`), and
+  GitHub's API only where that can't be read, or for a copy that gets previews (`AppSettings.PreviewsFor`, never the
+  version's label by itself), with its ETag and never before GitHub's word (`GitHubListing`), and
   installed through `InPlaceUpdater.Install` or `VelopackUpdater`, only an installed copy updating itself
   (`Updater.OfThisCopy`), as root only as `RootInstalls` decides; What's New from `docs/release-notes/X.Y.Z.md` and
   its languages (`ReleaseNotes`), a machine's translation marked by its first line `<!-- leveraged-mt: … -->`, taken

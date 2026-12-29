@@ -932,9 +932,9 @@ public sealed partial class SettingsDialog : IdeWindow
                 }
             },
             [Declared.OpenProjectIn] = AddOpenProjectIn,
-            [Declared.CheckForUpdates] = () =>
+            [Declared.GetPreviewReleases] = () =>
             {
-                Add(Declared.CheckForUpdates);
+                Add(Declared.GetPreviewReleases);
                 AddTrust();
             },
             [Declared.DiscordShows] = AddDiscord,

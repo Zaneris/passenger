@@ -140,7 +140,7 @@ public sealed class PassengerFolderTests : IDisposable
     {
         AppSettings persons = new()
         {
-            KeepLocalHistory = false, KeepRecentSolutions = false, SymbolServers = false, DownloadJsonSchemas = false, DockerHubTags = false, CheckForUpdates = false,
+            KeepLocalHistory = false, KeepRecentSolutions = false, SymbolServers = false, DownloadJsonSchemas = false, DockerHubTags = false, CheckForUpdates = false, GetPreviewReleases = true,
             ShowInDiscord = false, OfferAgents = false, DownloadStylesheets = true, Theme = ThemeChoice.Dark, ReformatOnSave = true,
         };
         AppSettings agents = AppSettings.Reaching(persons);

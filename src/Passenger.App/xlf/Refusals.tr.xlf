@@ -2802,6 +2802,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Güncelleştirmeleri denetle ayarını Ayarlar’da yalnızca kişi değiştirir, asla bir ajan değil: kapatılırsa Passenger, bir güvenlik sürümü dâhil hiçbir yeni sürümden haberdar olmaz</target>
         <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
       </trans-unit>
+      <trans-unit id="PreviewsAreThePersons">
+        <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ön sürümleri al ayarını Ayarlar’da yalnızca kişi değiştirir, asla bir ajan değil: Passenger’ın tamamlanmamış sürümlerinin yüklenip yüklenmeyeceğini belirler</target>
+        <note>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
+      </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting}, Passenger’ın çalıştırdığı bir programı veya yüklediği kodu adlandırır: onu Ayarlar’da kişi ayarlar, asla bir ajan değil</target>

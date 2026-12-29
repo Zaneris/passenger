@@ -974,6 +974,9 @@ public sealed class CommandLineTests : IDisposable
             await heard;
         }
 
+        ChildResult said = await ChildProcesses.RunAsync(ChildProcesses.Command(Passenger, [LaunchOptions.VersionFlag], folder), cancel: TestContext.Current.CancellationToken);
+        Assert.True(said.Succeeded && said.Output.Trim() == $"Passenger {Product.Named}", $"Asked for its version, Passenger did not say it whole and end: {said.Output}{said.Error}");
+
         (int code, string error) = await Run(". --size 960x500 --scale 1 --screenshot out.png");
         Assert.True(code == 0 && File.Exists(Path.Combine(folder, "out.png")), $"The screenshot named from the folder it was started in was not written there: exit code {code}\n{error}");
     }

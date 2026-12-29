@@ -60,7 +60,7 @@ public sealed partial class PassengerTools
                 : language ? [.. LanguageSetting.Values.OfType<string>()] : font?.Choices;
             return new SettingInfo(p.Key, JsonSerializer.SerializeToElement(values[p.Key]), SettingKind(p.Value), choices, range?.Min, range?.Max)
             {
-                Note = font?.Note ?? ThemeNote(p.Value.Name) ?? (vimKeys ? VimKeysNote() : null) ?? (language ? LanguageNote : null) ?? ThemesUntilSet(own[p.Key], values[p.Key]),
+                Note = font?.Note ?? ThemeNote(p.Value.Name) ?? (vimKeys ? VimKeysNote() : null) ?? (language ? LanguageNote : null) ?? UntilSet(p.Value.Name, own[p.Key], values[p.Key]),
                 EditorConfig = over.GetValueOrDefault(p.Key),
             };
         })]);
@@ -106,7 +106,7 @@ public sealed partial class PassengerTools
             (double Min, double Max)? range = SettingRange(name, SettingProperties[name]);
             string? note = JsonNode.DeepEquals(now[name], wanted[name]) ? null
                 : range is { } bounds ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"brought into its range, {bounds.Min} to {bounds.Max}") : "set back to what Settings allows";
-            return new SettingChange(name, JsonSerializer.SerializeToElement(was[name]), JsonSerializer.SerializeToElement(shown[name]), note ?? ThemesUntilSet(now[name], shown[name]));
+            return new SettingChange(name, JsonSerializer.SerializeToElement(was[name]), JsonSerializer.SerializeToElement(shown[name]), note ?? UntilSet(SettingProperties[name].Name, now[name], shown[name]));
         })];
     });
 
@@ -138,9 +138,11 @@ public sealed partial class PassengerTools
     /// <summary>How the language the window's words are in is given: a tag of its choices, as Settings lists them.</summary>
     private const string LanguageNote = "null follows the system's languages; a language no installed font draws is refused, as Settings greys it";
 
-    /// <summary>What says a value in force is the theme's, where the person's own is unset.</summary>
-    private static string? ThemesUntilSet(JsonNode? own, JsonNode? inForce) =>
-        own is null && inForce is not null ? "the theme's until set; null follows the theme again" : null;
+    /// <summary>What says where a value in force comes from while the person's own is unset: the theme, or this copy.</summary>
+    private static string? UntilSet(string property, JsonNode? own, JsonNode? inForce) =>
+        own is not null || inForce is null ? null
+            : property == nameof(AppSettings.GetPreviewReleases) ? "follows this copy until set: on in a preview, off in a stable release"
+            : "the theme's until set; null follows the theme again";
 
     /// <summary>How a theme or code colour scheme is named, with some of Passenger's themes repository's.</summary>
     private static string? ThemeNote(string property) => property switch

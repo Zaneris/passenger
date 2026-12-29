@@ -96,17 +96,25 @@ public abstract class Setting
     private string? memberPath;
 }
 
-/// <summary>A setting on or off, edited by a check box.</summary>
-public sealed class ToggleSetting(Func<AppSettings, bool> get, Func<AppSettings, bool, AppSettings> set, SettingRow? row = null) : Setting(row)
+/// <summary>A setting on or off, edited by a check box; one that <paramref name="follows"/> something while the person set
+/// none shows what that gives, and a tick put back before it is kept leaves it unset.</summary>
+public sealed class ToggleSetting(Func<AppSettings, bool> get, Func<AppSettings, bool, AppSettings> set, SettingRow? row = null,
+    (Func<AppSettings, bool> Given, Func<AppSettings, AppSettings> Unset)? follows = null) : Setting(row)
 {
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
         CheckBox box = new() { IsChecked = get(now) };
-        box.IsCheckedChanged += (_, _) => change(s => set(s, box.IsChecked == true));
+        box.IsCheckedChanged += (_, _) =>
+        {
+            bool on = box.IsChecked == true;
+            change(s => follows is { } followed && !followed.Given(now) && on == get(now) ? followed.Unset(s) : set(s, on));
+        };
         return box;
     }
 
     public override AppSettings Clamp(AppSettings settings) => settings;
+
+    public override AppSettings FilledIn(AppSettings settings) => follows is { } followed && !followed.Given(settings) ? set(settings, get(settings)) : settings;
 
     public override AppSettings Other(AppSettings settings) => set(settings, !get(settings));
 

@@ -104,6 +104,10 @@
     <value>This copy of Passenger is a package a package manager installed: the package manager updates it.</value>
     <comment>Why this copy does not install a newer release itself: a package manager it does not name installed it and updates it.</comment>
   </data>
+  <data name="PreviewNotPackaged" xml:space="preserve">
+    <value>This copy of Passenger is a package a package manager installed, and previews don't come through package managers: the portable build on the release's page runs beside it.</value>
+    <comment>Why this copy does not install a newer preview (a version published before it is finished, 1.0.0-preview.2) itself: a package manager installed it.</comment>
+  </data>
   <data name="NotPutBack" xml:space="preserve">
     <value>{failed}, and the Passenger installed could not be put back ({back}): it is in {aside}, and Passenger {version} in {release}</value>
     <comment>Why an update was not installed: the release could not take the install's place ({failed}), nor could the install be put back ({back}); {aside} is where the install was left, {release} where the release was.</comment>
@@ -375,6 +379,10 @@
   <data name="SecurityUpdateFixes" xml:space="preserve">
     <value>Passenger {version} is a security update: {fixes}</value>
     <comment>Words on a security update: {version} is its version, {fixes} what its release notes say it fixes, as written.</comment>
+  </data>
+  <data name="PreviewLacksFix" xml:space="preserve">
+    <value>This preview lacks a security fix that Passenger {version} has. A new preview will bring it</value>
+    <comment>The status bar in a preview (a version of Passenger published before it is finished): a stable security release, {version}, came out after it.</comment>
   </data>
   <data name="InstallAsSoonAsYouCan" xml:space="preserve">
     <value>Install it as soon as you can.</value>

@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Packages;
@@ -47,6 +48,9 @@ public sealed record ReleaseFeed(Uri Listing, TimeSpan Timeout)
 /// opens, this system's download when the release has it, else the release's page.</summary>
 public sealed record LatestRelease(string Version, string Tag, Uri Link, string? Asset)
 {
+    /// <summary>Whether it is a preview of a release still to come ("1.0.0-preview.2").</summary>
+    public bool Preview => VersionOrder.IsPrerelease(Version);
+
     /// <summary>The release's page on GitHub, its notes.</summary>
     public Uri Page { get; init; } = ReleaseFeed.GitHubReleases;
 
@@ -71,8 +75,8 @@ public abstract record ReleaseAnswer(string Said)
     /// <summary>A release newer than the running one, offered.</summary>
     public sealed record Newer(LatestRelease Release, string Said) : ReleaseAnswer(Said);
 
-    /// <summary>Nothing newer to offer: the latest is this version or an older one, a pre-release or a draft, or there is
-    /// no release at all.</summary>
+    /// <summary>Nothing newer to offer: the latest is this version or an older one, a pre-release this copy doesn't get or a
+    /// draft, or there is no release at all.</summary>
     public sealed record Current(string Said) : ReleaseAnswer(Said);
 
     /// <summary>The question went unanswered or its answer did not read: no network, a refusal, an error, no answer in
@@ -80,8 +84,26 @@ public abstract record ReleaseAnswer(string Said)
     public sealed record Failed(Words Reason, string Said) : ReleaseAnswer(Said);
 }
 
+/// <summary>Which previews a check offers (<see cref="Settings.AppSettings.PreviewsFor"/>).</summary>
+public enum PreviewsTaken
+{
+    /// <summary>None: stable releases alone.</summary>
+    None,
+
+    /// <summary>Those before the next stable release, which goes first once it is out: a preview's copy whose person set nothing.</summary>
+    UntilStable,
+
+    /// <summary>Every one: the newest release wins, a preview or not.</summary>
+    Every,
+}
+
 /// <summary>What a check came to, and what it keeps of GitHub's list of releases for the next.</summary>
-public sealed record ReleaseCheck(ReleaseAnswer Answer, GitHubListing Kept);
+public sealed record ReleaseCheck(ReleaseAnswer Answer, GitHubListing Kept)
+{
+    /// <summary>For a preview's copy, the newest stable security release its version is above by order alone (0.5.11 under
+    /// 1.0.0-preview.1): one out after the preview was made has fixes it lacks. Null where there is none.</summary>
+    public ListedSecurity? Below { get; init; }
+}
 
 /// <summary>What a check reads of the releases, the latest release's own file or GitHub's list of them, whatever version
 /// runs: the newest release offered (null where none is, <paramref name="Unoffered"/> saying why for the log) and the newest
@@ -94,12 +116,24 @@ public sealed record ListedRelease(string Version, string Tag, Uri Page, IReadOn
 /// <summary>A security release: its version, its tag and what it fixes (<see cref="ReleaseNotes.SecurityOf"/>).</summary>
 public sealed record ListedSecurity(string Version, string Tag, string Fixes);
 
+/// <summary>What GitHub's list says of previews: the newest and the newest security release it holds, null where none is, and
+/// the ETag of the list they were read from.</summary>
+public sealed record PreviewListing(string ETag, ListedRelease? Latest, ListedSecurity? Security);
+
 /// <summary>What a check keeps of GitHub's list of releases, across restarts: the list as last read and the ETag GitHub
 /// gave it, which the next question sends, so a list unchanged comes back as 304 Not Modified without its body; and the
 /// moment GitHub's API said to ask no sooner than, before which no check asks it.</summary>
 public sealed record GitHubListing(string? ETag = null, ReleaseListing? Read = null, DateTimeOffset? AskAfter = null)
 {
     public static GitHubListing None { get; } = new();
+
+    /// <summary>The previews as last read, with the ETag of their own list: a Passenger that knows no previews may have kept
+    /// a newer list's since, leaving these as they were.</summary>
+    public PreviewListing? Previews { get; init; }
+
+    /// <summary>The previews of the list <see cref="ETag"/> names; null where that list was read by a Passenger that knows none.</summary>
+    [JsonIgnore]
+    public PreviewListing? PreviewsRead => Previews is { } read && read.ETag == ETag ? read : null;
 
     /// <summary>The longest GitHub's word is taken for: a day, as long as checks are apart, where GitHub asks an hour at
     /// most; a longer wait kept is a clock set back since.</summary>
@@ -112,9 +146,9 @@ public sealed record GitHubListing(string? ETag = null, ReleaseListing? Read = n
 /// <summary>Finds the latest release: its own file first (<see cref="ReleaseFeed.Latest"/>), read through GitHub's download
 /// link, which its API's limit of questions from a network does not count; GitHub's API's list of releases only where that
 /// file can't be read (a release before it carried one), as GitHub asks: with the ETag of the list as last read, and not
-/// again before the moment its answer named (<see cref="GitHubListing"/>). Each a GET as <see cref="OutboundHttp"/> makes
-/// it, with no token. Pre-releases and drafts are never offered, whether GitHub marks them so or their tag carries a
-/// pre-release label, and say nothing of security.</summary>
+/// again before the moment its answer named (<see cref="GitHubListing"/>). A copy that gets previews asks that list too, as
+/// the link never leads to one. Each a GET as <see cref="OutboundHttp"/> makes it, with no token. Drafts are never offered,
+/// nor any pre-release but a preview (<c>v1.0.0-preview.1</c>), which only such a copy hears of.</summary>
 public static partial class Releases
 {
     /// <summary>The feed's own timeout, or a download's stall, is the one that applies.</summary>
@@ -159,39 +193,54 @@ public static partial class Releases
     }
 
     /// <summary>The latest release's download for this system and its own processor (<see cref="ThisSystemsAsset"/>), else
-    /// the latest release's page.</summary>
-    public static Uri ThisSystemsDownload => new(ReleaseFeed.GitHubReleases, ThisSystemsAsset() is { } asset ? $"releases/latest/download/{asset}" : "releases/latest");
+    /// the latest release's page; a preview's copy is led to that preview's own.</summary>
+    public static Uri ThisSystemsDownload => DownloadFor(Product.Version);
 
-    /// <summary>Asks the feed for the latest release and compares it with <paramref name="running"/>, off the caller's
-    /// thread, GitHub's list asked as <paramref name="kept"/> allows, on <paramref name="clock"/>'s time, with what the check
-    /// keeps of it for the next. Never throws: a failure, the feed's timeout and <paramref name="cancel"/> included, is an
-    /// answer.</summary>
-    public static async Task<ReleaseCheck> AskAsync(ReleaseFeed feed, string running, GitHubListing kept, TimeProvider clock, CancellationToken cancel)
+    /// <summary><see cref="ThisSystemsDownload"/> of a copy of the version <paramref name="running"/>.</summary>
+    public static Uri DownloadFor(string running) => new(ReleaseFeed.GitHubReleases, (ThisSystemsAsset(), VersionOrder.IsPrerelease(running)) switch
+    {
+        ({ } asset, false) => $"releases/latest/download/{asset}",
+        (null, false) => "releases/latest",
+        ({ } asset, true) => $"releases/download/v{running}/{asset}",
+        (null, true) => $"releases/tag/v{running}",
+    });
+
+    /// <summary>Asks the feed for the latest release, <paramref name="previews"/> among them where it says, and compares it
+    /// with <paramref name="running"/>, off the caller's thread, GitHub's list asked as <paramref name="kept"/> allows, on
+    /// <paramref name="clock"/>'s time, with what the check keeps of it for the next. Never throws: a failure, the feed's
+    /// timeout and <paramref name="cancel"/> included, is an answer.</summary>
+    public static async Task<ReleaseCheck> AskAsync(ReleaseFeed feed, string running, PreviewsTaken previews, GitHubListing kept, TimeProvider clock, CancellationToken cancel)
     {
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(feed.Timeout);
         Uri asking = feed.Latest;
+        ReleaseAnswer.Newer? stable = null;
         try
         {
             OwnRead own = await ReadOwnAsync(feed, limit.Token).ConfigureAwait(false);
             if (own.Listing is { } listing)
             {
-                return new(Compare(listing, running), kept);
+                ReleaseAnswer latest = Compare(listing, running);
+                stable = latest as ReleaseAnswer.Newer;
+                if (previews == PreviewsTaken.None || (previews == PreviewsTaken.UntilStable && stable is not null))
+                {
+                    return new(latest, kept) { Below = SecurityBelow(listing, running) };
+                }
             }
             Words why = own.Why ?? UpdatesWords.NoAnswerGiven;
-            string unread = $"{feed.Latest} could not be read: {why.English}";
+            string because = own.Listing is null ? $"{feed.Latest} could not be read: {why.English}" : "this copy gets previews";
             if (kept.Holds(clock.GetUtcNow()) is { } until)
             {
                 Words waits = UpdatesWords.TakesNoQuestions(Moments.Words(until));
-                return new(new ReleaseAnswer.Failed(own.Missing ? waits : Clauses.Then(why, waits),
-                    $"did not ask {feed.Listing} for the latest release, which GitHub asked not to before {Moments.Said(until)}, as {unread}"), kept);
+                return new(Else(stable, new ReleaseAnswer.Failed(own.Missing || own.Listing is not null ? waits : Clauses.Then(why, waits),
+                    $"did not ask {feed.Listing} for the latest release, which GitHub asked not to before {Moments.Said(until)}, as {because}")), kept);
             }
             asking = feed.Listing;
-            return await AskGitHubAsync(feed, running, kept, clock, unread, limit.Token).ConfigureAwait(false);
+            return await AskGitHubAsync(feed, running, previews, own.Listing, kept, clock, because, limit.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            return new(Failed(asking, UpdatesWords.NoAnswerIn(Durations.Words(feed.Timeout))), kept);
+            return new(Else(stable, Failed(asking, UpdatesWords.NoAnswerIn(Durations.Words(feed.Timeout)))), kept);
         }
         catch (OperationCanceledException)
         {
@@ -199,9 +248,18 @@ public static partial class Releases
         }
         catch (NotSupportedException error)
         {
-            return new(Failed(asking, RefusedException.Of(error)), kept);
+            return new(Else(stable, Failed(asking, RefusedException.Of(error))), kept);
         }
     }
+
+    /// <summary>What a check answers whose question of previews failed: the newer stable release found before it, its line
+    /// for the log saying so, else the failure.</summary>
+    private static ReleaseAnswer Else(ReleaseAnswer.Newer? stable, ReleaseAnswer.Failed failed) =>
+        stable is null ? failed : stable with { Said = $"{stable.Said}; previews are not known: {failed.Said}" };
+
+    /// <summary>What <see cref="ReleaseCheck.Below"/> is of the stable releases read.</summary>
+    private static ListedSecurity? SecurityBelow(ReleaseListing stable, string running) =>
+        VersionOrder.IsPrerelease(running) && stable.Security is { } security && VersionOrder.Instance.Compare(security.Version, running) < 0 ? security : null;
 
     /// <summary>The latest release's own file, read, or why not: <see cref="OwnRead.Missing"/> where the latest release
     /// carries none (one from before the file, or no release at all).</summary>
@@ -245,48 +303,69 @@ public static partial class Releases
 
     /// <summary>Asks GitHub's list of releases, with the ETag of the list <paramref name="kept"/>, a 304 Not Modified read from
     /// it, and keeps what the answer says: the list and its ETag, and when GitHub said to ask again, which a refusal for its
-    /// limit is said by. <paramref name="unread"/> is why the release's own file was not read, for the log.</summary>
-    private static async Task<ReleaseCheck> AskGitHubAsync(ReleaseFeed feed, string running, GitHubListing kept, TimeProvider clock, string unread, CancellationToken cancel)
+    /// limit is said by. <paramref name="own"/> is what the latest release's own file said, where it was read, and
+    /// <paramref name="because"/> why the list is asked, for the log.</summary>
+    private static async Task<ReleaseCheck> AskGitHubAsync(ReleaseFeed feed, string running, PreviewsTaken previews, ReleaseListing? own, GitHubListing kept, TimeProvider clock,
+        string because, CancellationToken cancel)
     {
+        ReleaseAnswer.Newer? stable = own is null ? null : Compare(own, running) as ReleaseAnswer.Newer;
         Words missing = UpdatesWords.NoReleases(Words.Verbatim(feed.Listing.ToString()));
         using HttpRequestMessage request = OutboundHttp.Request(HttpMethod.Get, feed.Listing);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(GitHubJson));
-        if (kept.Read is not null && EntityTagHeaderValue.TryParse(kept.ETag, out EntityTagHeaderValue? etag))
+        // Unchanged tells nothing of previews to a reading that knows none.
+        ReleaseListing? known = previews == PreviewsTaken.None || kept.PreviewsRead is not null ? kept.Read : null;
+        if (known is not null && EntityTagHeaderValue.TryParse(kept.ETag, out EntityTagHeaderValue? etag))
         {
             request.Headers.IfNoneMatch.Add(etag);
         }
         OutboundAnswer answer = await OutboundHttp.AskAsync(Http, request, ListingLimit, UpdatesWords.ListOfReleases, missing, cancel).ConfigureAwait(false);
         DateTimeOffset now = clock.GetUtcNow();
         GitHubListing next = kept with { AskAfter = AskAgainAt(answer, now) };
-        string from = $"from {feed.Listing}, as {unread}";
-        if (answer.Status == HttpStatusCode.NotModified && kept.Read is { } same)
+        string from = $"from {feed.Listing}, as {because}";
+        if (answer.Status == HttpStatusCode.NotModified && known is not null)
         {
-            return new(From(Compare(same, running), $"{from}; the list is as it was last read"), next);
+            return Newest(own ?? known, kept.PreviewsRead, running, previews, $"{from}; the list is as it was last read", next);
         }
         if (answer.Bytes is not { } bytes)
         {
             if (answer.Status == HttpStatusCode.NotFound)
             {
-                return new(new ReleaseAnswer.Current($"{missing.English}, as {unread}"), next);
+                return new(own is null ? new ReleaseAnswer.Current($"{missing.English}, as {because}") : Compare(own, running), next);
             }
             Words why = answer.Why ?? UpdatesWords.NoAnswerGiven;
-            return new(Failed(feed.Listing, next.Holds(now) is { } until ? UpdatesWords.TakesNoQuestions(Moments.Words(until)) : why, $"{why.English}; {unread}"), next);
+            return new(Else(stable, Failed(feed.Listing, next.Holds(now) is { } until ? UpdatesWords.TakesNoQuestions(Moments.Words(until)) : why, $"{why.English}; {because}")), next);
         }
         try
         {
             GitHubRelease[]? releases = JsonSerializer.Deserialize<GitHubRelease[]>(bytes, Json);
             if (releases is null)
             {
-                return new(Failed(feed.Listing, UpdatesWords.NotReleases(Words.Verbatim("null"))), next);
+                return new(Else(stable, Failed(feed.Listing, UpdatesWords.NotReleases(Words.Verbatim("null")))), next);
             }
             ReleaseListing listing = Listed(releases);
             string? given = answer.Headers?.ETag?.ToString();
-            return new(From(Compare(listing, running), from), next with { ETag = given, Read = given is null ? null : listing });
+            PreviewListing listed = PreviewsListed(releases, given ?? string.Empty);
+            return Newest(own ?? listing, listed, running, previews, from,
+                next with { ETag = given, Read = given is null ? null : listing, Previews = given is null ? null : listed });
         }
         catch (JsonException error)
         {
-            return new(Failed(feed.Listing, UpdatesWords.NotReleases(RefusedException.Of(error))), next);
+            return new(Else(stable, Failed(feed.Listing, UpdatesWords.NotReleases(RefusedException.Of(error)))), next);
         }
+    }
+
+    /// <summary>The newer of the latest stable release and the newest preview, where <paramref name="previews"/> are offered,
+    /// compared with <paramref name="running"/>: a stable release goes before any preview for a copy that takes them until
+    /// one. Its line for the log says <paramref name="from"/>.</summary>
+    private static ReleaseCheck Newest(ReleaseListing stable, PreviewListing? listed, string running, PreviewsTaken previews, string from, GitHubListing next)
+    {
+        ReleaseAnswer answer = Compare(stable, running);
+        if (previews != PreviewsTaken.None && listed?.Latest is { } preview && !(previews == PreviewsTaken.UntilStable && answer is ReleaseAnswer.Newer)
+            && (stable.Latest is not { } release || VersionOrder.Instance.Compare(preview.Version, release.Version) > 0))
+        {
+            answer = Compare(new ReleaseListing(preview, listed.Security), running);
+        }
+        return new(answer with { Said = $"{answer.Said} ({from})" }, next) { Below = SecurityBelow(stable, running) };
     }
 
     /// <summary>The moment GitHub's answer says to ask no sooner than: its Retry-After where it refused, else its limit's
@@ -314,39 +393,58 @@ public static partial class Releases
     private static string? Header(HttpResponseHeaders headers, string name) =>
         headers.TryGetValues(name, out IEnumerable<string>? values) ? values.FirstOrDefault()?.Trim() : null;
 
-    /// <summary>An answer from GitHub's list, its line for the log saying so.</summary>
-    private static ReleaseAnswer From(ReleaseAnswer answer, string from) => answer with { Said = $"{answer.Said} ({from})" };
-
-    /// <summary>The newest release listed and the newest security release up to it, read whatever version runs.</summary>
+    /// <summary>The newest stable release listed and the newest security release up to it, read whatever version runs.</summary>
     private static ReleaseListing Listed(IReadOnlyList<GitHubRelease?> listed)
     {
-        List<(GitHubRelease Release, string Version)> offered = [];
-        foreach (GitHubRelease? listing in listed)
+        IReadOnlyList<(GitHubRelease Release, string Version)> offered = NewestFirst(listed, Offered);
+        return offered.Count > 0 ? new(Of(offered[0].Release, offered[0].Version), SecurityIn(offered))
+            : new(null, null, listed.Count == 0 ? "no release is out"
+                : $"no release listed is offered, each a draft, a pre-release or no version: {string.Join(", ", listed.Select(r => $"'{r?.TagName}'"))}");
+    }
+
+    /// <summary>The newest preview of the list <paramref name="etag"/> names and the newest security release it holds: one of
+    /// a version up to its own that was out by the time it was, as a preview lacks what a release fixed after it.</summary>
+    private static PreviewListing PreviewsListed(IReadOnlyList<GitHubRelease?> listed, string etag)
+    {
+        if (NewestFirst(listed, Previewed) is not [var (preview, version), ..])
         {
-            if (listing is not null && Offered(listing) is { } version)
+            return new(etag, null, null);
+        }
+        return new(etag, Of(preview, version), SecurityIn(NewestFirst(listed, release => Offered(release) ?? Previewed(release))
+            .Where(r => VersionOrder.Instance.Compare(r.Version, version) <= 0 && (r.Release.PublishedAt is not { } at || preview.PublishedAt is not { } then || at <= then))));
+    }
+
+    /// <summary>The releases listed that <paramref name="versionOf"/> gives a version, newest first.</summary>
+    private static IReadOnlyList<(GitHubRelease Release, string Version)> NewestFirst(IReadOnlyList<GitHubRelease?> listed, Func<GitHubRelease, string?> versionOf)
+    {
+        List<(GitHubRelease Release, string Version)> found = [];
+        foreach (GitHubRelease? release in listed)
+        {
+            if (release is not null && versionOf(release) is { } version)
             {
-                offered.Add((listing, version));
+                found.Add((release, version));
             }
         }
-        if (offered.Count == 0)
-        {
-            return new(null, null, listed.Count == 0 ? "no release is out"
-                : $"no release listed is offered, each a draft, a pre-release or no version: {string.Join(", ", listed.Select(r => $"'{r?.TagName}'"))}");
-        }
-        offered = [.. offered.OrderByDescending(r => r.Version, VersionOrder.Instance)];
-        (GitHubRelease release, string number) = offered[0];
-        ReleaseFile[] files = [.. (release.Assets ?? []).Select(a => a.Name is { Length: > 0 } name && WebAddress.Of(a.BrowserDownloadUrl) is { } url
-            ? new ReleaseFile(name, url, a.Size) : null).OfType<ReleaseFile>()];
-        ListedSecurity? security = null;
-        foreach ((GitHubRelease marked, string version) in offered)
+        return [.. found.OrderByDescending(r => r.Version, VersionOrder.Instance)];
+    }
+
+    /// <summary>A release of GitHub's list, its page and the files it carries.</summary>
+    private static ListedRelease Of(GitHubRelease release, string version) =>
+        new(version, release.TagName!, WebAddress.Of(release.HtmlUrl) ?? ReleaseFeed.GitHubReleases,
+            [.. (release.Assets ?? []).Select(a => a.Name is { Length: > 0 } name && WebAddress.Of(a.BrowserDownloadUrl) is { } url
+                ? new ReleaseFile(name, url, a.Size) : null).OfType<ReleaseFile>()]);
+
+    /// <summary>The first of these releases whose notes mark it a security release, or null.</summary>
+    private static ListedSecurity? SecurityIn(IEnumerable<(GitHubRelease Release, string Version)> newestFirst)
+    {
+        foreach ((GitHubRelease marked, string version) in newestFirst)
         {
             if (marked.Body is { } body && ReleaseNotes.SecurityOf(body) is { } fixes)
             {
-                security = new(version, marked.TagName!, fixes);
-                break;
+                return new(version, marked.TagName!, fixes);
             }
         }
-        return new(new ListedRelease(number, release.TagName!, WebAddress.Of(release.HtmlUrl) ?? ReleaseFeed.GitHubReleases, files), security);
+        return null;
     }
 
     /// <summary>The latest release offered where it is newer than <paramref name="running"/>, a security update where the
@@ -380,6 +478,9 @@ public static partial class Releases
     private static string? Offered(string? tag) =>
         Tag().Match(tag ?? string.Empty) is { Success: true } version && !version.Groups["label"].Success ? version.Groups["version"].Value : null;
 
+    /// <summary>A preview's version ("1.0.0-preview.1"), null for a draft and for any other release.</summary>
+    private static string? Previewed(GitHubRelease release) => !release.Draft && PreviewTag().Match(release.TagName ?? string.Empty) is { Success: true } preview ? preview.Groups[1].Value : null;
+
     private static ReleaseAnswer.Failed Failed(Uri asked, Words reason, string? detail = null) =>
         new(reason, $"could not ask {asked} for the latest release: {detail ?? reason.English}");
 
@@ -387,6 +488,10 @@ public static partial class Releases
     /// metadata after it or not.</summary>
     [GeneratedRegex(@"^[vV]?(?<version>\d+(?:\.\d+){1,3})(?<label>-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")]
     private static partial Regex Tag();
+
+    /// <summary>A preview's tag, as the release workflow takes one (tools/release-common.sh).</summary>
+    [GeneratedRegex(@"^v(\d+\.\d+\.\d+-preview\.[1-9]\d*)$")]
+    private static partial Regex PreviewTag();
 
     /// <summary>What a release's own file says (tools/release-file.py): its format, its tag, its files by name and size, and
     /// the newest security release up to it with its notes.</summary>
@@ -400,8 +505,8 @@ public static partial class Releases
     private sealed record OwnRead(ReleaseListing? Listing, Words? Why, bool Missing);
 
     /// <summary>What Passenger reads of GitHub's release: its tag and page, whether it is a draft or a pre-release, its
-    /// downloads by name, and its notes.</summary>
-    private sealed record GitHubRelease(string? TagName, string? HtmlUrl, bool Draft, bool Prerelease, GitHubAsset[]? Assets, string? Body);
+    /// downloads by name, its notes, and when it came out.</summary>
+    private sealed record GitHubRelease(string? TagName, string? HtmlUrl, bool Draft, bool Prerelease, GitHubAsset[]? Assets, string? Body, DateTimeOffset? PublishedAt);
 
     private sealed record GitHubAsset(string? Name, string? BrowserDownloadUrl, long Size);
 }

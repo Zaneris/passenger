@@ -2245,6 +2245,10 @@ The databases its files name</value>
     <value>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</value>
     <comment>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</comment>
   </data>
+  <data name="PreviewsAreThePersons" xml:space="preserve">
+    <value>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</value>
+    <comment>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</comment>
+  </data>
   <data name="SettingNamesProgram" xml:space="preserve">
     <value>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</value>
     <comment>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</comment>

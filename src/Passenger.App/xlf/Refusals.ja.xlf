@@ -2802,6 +2802,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">[更新を確認する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、Passenger は新しいリリースを知ることができず、セキュリティ リリースも同様です</target>
         <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
       </trans-unit>
+      <trans-unit id="PreviewsAreThePersons">
+        <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">[プレビュー リリースを受け取る] を設定で変更するのはユーザーのみで、エージェントは変更しません: 完成前の Passenger をインストールするかどうかを決める設定です</target>
+        <note>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
+      </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} は Passenger が実行するプログラム、または読み込むコードを指定します: 設定するのはユーザーのみで、エージェントは設定しません</target>

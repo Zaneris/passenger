@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -87,6 +88,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Flow.StepApart("a release whose notes mark it a security release is named one saying what it fixes and one unmarked is said as before", () => new UpdatesTests(images), t => t.A_release_whose_notes_mark_it_a_security_release_is_named_one_saying_what_it_fixes_and_one_unmarked_is_said_as_before());
         Flow.StepApart("a release after a security release this version lacks is a security update in that releases words", () => new UpdatesTests(images), t => t.A_release_after_a_security_release_this_version_lacks_is_a_security_update_in_that_releases_words());
         await Flow.StepApartAsync("a 0 3 4 is told 0 4 1 is a security update in 0 4 0s words and a 0 4 0 that it is out", () => new UpdatesTests(images), t => t.A_0_3_4_is_told_0_4_1_is_a_security_update_in_0_4_0s_words_and_a_0_4_0_that_it_is_out());
+        await Flow.StepApartAsync("a preview is offered to a copy that gets them alone and a stable release goes first where the person set nothing", () => new UpdatesTests(images), t => t.A_preview_is_offered_to_a_copy_that_gets_them_alone_and_a_stable_release_goes_first_where_the_person_set_nothing());
+        await Flow.StepApartAsync("a list kept by a Passenger that knows no previews is read whole again for them", () => new UpdatesTests(images), t => t.A_list_kept_by_a_Passenger_that_knows_no_previews_is_read_whole_again_for_them());
+        Flow.StepApart("get preview releases turned on offers the newest preview and turned off drops it for the latest release", () => new UpdatesTests(images), t => t.Get_preview_releases_turned_on_offers_the_newest_preview_and_turned_off_drops_it_for_the_latest_release());
+        Flow.StepApart("an installed preview is updated to the next preview and then to the stable release", () => new UpdatesTests(images), t => t.An_installed_preview_is_updated_to_the_next_preview_and_then_to_the_stable_release());
+        Flow.StepApart("a preview is told once of a security release out since whose fixes it lacks", () => new UpdatesTests(images), t => t.A_preview_is_told_once_of_a_security_release_out_since_whose_fixes_it_lacks());
         Flow.StepApart("an installed Passenger offers to restart into a security release at once when it is ready", () => new UpdatesTests(images), t => t.An_installed_Passenger_offers_to_restart_into_a_security_release_at_once_when_it_is_ready());
         Flow.StepApart("an agents click on Restart to Update in the persons window restarts nothing and is told why", () => new UpdatesTests(images), t => t.An_agents_click_on_Restart_to_Update_in_the_persons_window_restarts_nothing_and_is_told_why());
         Flow.StepApart("restart to Update answers its click at once each stage said and a window kept open puts it back saying why", () => new UpdatesTests(images), t => t.Restart_to_Update_answers_its_click_at_once_each_stage_said_and_a_window_kept_open_puts_it_back_saying_why());
@@ -774,14 +780,231 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Made("v0.3.4", body: "Passenger 0.3.4 fixes things.\n"));
         ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
 
-        ReleaseAnswer older = (await Releases.AskAsync(feed, "0.3.4", GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
+        ReleaseAnswer older = (await Releases.AskAsync(feed, "0.3.4", PreviewsTaken.None, GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Assert.True(older is ReleaseAnswer.Newer { Release: { Version: "0.4.1", Security: SecurityFixes } },
             $"A Passenger 0.3.4, which lacks 0.4.0's security fixes, was not told 0.4.1 brings them: {older.Said}");
         Assert.True(github.Checks == 1 && github.Listings == 0, $"Passenger asked {github.Checks} times for the latest release's own file and {github.Listings} times for GitHub's list, not once for the file alone");
 
-        ReleaseAnswer current = (await Releases.AskAsync(feed, "0.4.0", GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
+        ReleaseAnswer current = (await Releases.AskAsync(feed, "0.4.0", PreviewsTaken.None, GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Assert.True(current is ReleaseAnswer.Newer { Release: { Version: "0.4.1", Security: null } },
             $"A Passenger 0.4.0, which has 0.4.0's security fixes, was told 0.4.1 is other than an update with none: {current.Said}");
+    }
+
+    /// <summary>GitHub's list with previews in it, to copies of each version and choice: a pre-release that is no preview goes
+    /// to none, a copy that gets no previews never asks the list, and a preview says a security release's fixes only where that
+    /// was out by the time it was. No answer from the list still offers a newer stable release.</summary>
+    private async Task A_preview_is_offered_to_a_copy_that_gets_them_alone_and_a_stable_release_goes_first_where_the_person_set_nothing()
+    {
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
+        async Task<ReleaseCheck> Asked(string running, PreviewsTaken previews) =>
+            await Releases.AskAsync(feed, running, previews, GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken);
+        DateTimeOffset first = new(2027, 1, 2, 0, 0, 0, TimeSpan.Zero);
+        JsonObject[] Before() =>
+        [
+            Made("v1.0.0-rc.1", prerelease: true, published: first.AddDays(9)),
+            Made("v1.0.0-preview.3", draft: true),
+            Made("v0.5.11", body: SecurityNotes("0.5.11"), published: first.AddDays(3)),
+            Made("v1.0.0-preview.10", prerelease: true, published: first.AddDays(2)),
+            Made("v1.0.0-preview.2", prerelease: true, published: first.AddDays(1)),
+            Made("v0.5.10", body: SecurityNotes("0.5.10"), published: first),
+        ];
+        List<string> wrong = [];
+        async Task Offered(string when, string running, PreviewsTaken previews, string? expected, bool security)
+        {
+            ReleaseAnswer answer = (await Asked(running, previews)).Answer;
+            LatestRelease? offered = (answer as ReleaseAnswer.Newer)?.Release;
+            if (answer is ReleaseAnswer.Failed || offered?.Version != expected || (offered?.Security is not null) != security)
+            {
+                wrong.Add($"{when}, a {running} that gets {previews} was offered {offered?.Version ?? "nothing"}, not {expected ?? "nothing"}: {answer.Said}");
+            }
+        }
+
+        github.Answer = Listed(Before());
+        await Offered("with previews out", "0.5.10", PreviewsTaken.None, "0.5.11", security: true);
+        await Offered("with previews out", "1.0.0-preview.2", PreviewsTaken.None, null, security: false);
+        Assert.True(github.Listings == 0, $"A copy that gets no previews asked GitHub's list {github.Listings} times");
+        await Offered("with previews out", "0.5.10", PreviewsTaken.Every, "1.0.0-preview.10", security: false);
+        await Offered("with previews out", "0.5.9", PreviewsTaken.Every, "1.0.0-preview.10", security: true);
+        await Offered("with previews out", "1.0.0-preview.2", PreviewsTaken.UntilStable, "1.0.0-preview.10", security: false);
+        await Offered("with previews out", "1.0.0-preview.10", PreviewsTaken.UntilStable, null, security: false);
+        await Offered("with previews out", "1.1.0", PreviewsTaken.Every, null, security: false);
+
+        github.Answer = Listed([Made("v1.1.0-preview.1", prerelease: true, published: first.AddDays(20)), Made("v1.0.0", published: first.AddDays(19)), .. Before()]);
+        await Offered("with 1.0.0 out", "0.5.10", PreviewsTaken.None, "1.0.0", security: true);
+        await Offered("with 1.0.0 out", "1.0.0-preview.2", PreviewsTaken.None, "1.0.0", security: false);
+        await Offered("with 1.0.0 out", "1.0.0-preview.2", PreviewsTaken.UntilStable, "1.0.0", security: false);
+        await Offered("with 1.0.0 out", "1.0.0-preview.2", PreviewsTaken.Every, "1.1.0-preview.1", security: false);
+        await Offered("with 1.0.0 out", "1.0.0", PreviewsTaken.None, null, security: false);
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+
+        (_, string own) = StandIn.OwnFile(github.Answer.Body)!.Value;
+        github.Own = new StandIn.Reply(200, own);
+        github.Answer = new StandIn.Reply(500, "");
+        ReleaseAnswer without = (await Asked("0.5.10", PreviewsTaken.Every)).Answer;
+        Assert.True(without is ReleaseAnswer.Newer { Release.Version: "1.0.0" }, $"With GitHub's list failing, a copy that gets previews was not offered the stable 1.0.0: {without.Said}");
+        ReleaseAnswer unknown = (await Asked("1.0.0", PreviewsTaken.Every)).Answer;
+        Assert.True(unknown is ReleaseAnswer.Failed, $"With GitHub's list failing, a 1.0.0 that gets previews was told more than that its check failed: {unknown.Said}");
+    }
+
+    /// <summary>What an older Passenger kept of GitHub's list, and one gone back to keeps after a newer, knows no previews: the
+    /// list is read whole for them, not taken as unchanged by its ETag, and by it again from then on.</summary>
+    private async Task A_list_kept_by_a_Passenger_that_knows_no_previews_is_read_whole_again_for_them()
+    {
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
+        github.Answer = Listed(Made("v1.0.0-preview.2", prerelease: true), Made("v0.5.10")) with { ETag = "\"listed-2\"" };
+        ReleaseListing older = new(new ListedRelease("0.5.10", "v0.5.10", ReleaseFeed.GitHubReleases, []), null);
+        foreach (GitHubListing kept in (GitHubListing[])
+            [new("\"listed-2\"", older), new("\"listed-2\"", older) { Previews = new("\"listed-1\"", null, null) }])
+        {
+            int asked = github.Listings;
+            ReleaseCheck check = await Asked(kept);
+            Assert.True(check.Answer is ReleaseAnswer.Newer { Release.Version: "1.0.0-preview.2" }, $"A list kept without its previews hid the newest: {check.Answer.Said}");
+            // As the state keeps it, a restart later.
+            GitHubListing restarted = JsonSerializer.Deserialize<GitHubListing>(JsonSerializer.Serialize(check.Kept))!;
+            check = await Asked(restarted);
+            Assert.True(github.Listings == asked + 2 && Head(github.ListingRequests[^1]).Contains("If-None-Match: \"listed-2\"") && check.Answer is ReleaseAnswer.Newer { Release.Version: "1.0.0-preview.2" },
+                $"The list read with its previews was not asked again by its ETag, or not read from what was kept: {check.Answer.Said}");
+        }
+
+        async Task<ReleaseCheck> Asked(GitHubListing kept) =>
+            await Releases.AskAsync(feed, "1.0.0-preview.1", PreviewsTaken.UntilStable, kept, TimeProvider.System, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>A stable copy hears of a preview only once Get preview releases is on, downloads it as any release, and drops it
+    /// as the setting goes off, a stable release out since still announced. A preview's copy that never replaces itself says so,
+    /// and one of a package manager's that previews don't come through it.</summary>
+    private void Get_preview_releases_turned_on_offers_the_newest_preview_and_turned_off_drops_it_for_the_latest_release()
+    {
+        using IDisposable theme = TestsTheme();
+        string next = Bumped(1, 0);
+        string preview = $"{next}-preview.2";
+        github.Answer = Listed(Made($"v{preview}", prerelease: true), Made($"v{Product.Version}"));
+        HeldUpdater updater = new(TestFolders.Create("preview-update-"));
+        MainWindow window = Started(updater);
+        window.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(Notice(window) is null && github.Listings == 0, $"With Get preview releases never set, a stable copy asked GitHub's list {github.Listings} times and {UpdatesSaid(window)}");
+
+        SettingsDialog dialog = window.ShowSettings();
+        Ui.Settle();
+        dialog.Query = "preview releases";
+        Ui.Settle();
+        Assert.Contains(SettingsWords.GetPreviewReleasesLabel.Shown, dialog.Shown);
+        CheckBox box = SettingsTests.Editor<CheckBox>(dialog, SettingsWords.GetPreviewReleasesLabel.Shown);
+        Assert.False(box.IsChecked, "Get preview releases is on in a stable copy whose person never set it");
+        box.IsChecked = true;
+        box.IsChecked = false;
+        dialog.Ok();
+        Ui.Settle();
+        Assert.True(window.Settings.GetPreviewReleases is null, "A tick put back before Settings closed was kept as the person's choice");
+
+        window.ApplySettings(window.Settings with { GetPreviewReleases = true });
+        Ui.WaitFor(() => Notice(window) == UpdatesWords.RestartToUpdateTo(preview).Shown, () => $"Get preview releases turned on to offer {preview}: {UpdatesSaid(window)}");
+        window.ApplySettings(window.Settings with { GetPreviewReleases = false });
+        Ui.WaitFor(() => Notice(window) is null && window.UpdateReady is null, () => $"the preview made ready to be dropped as Get preview releases went off: {UpdatesSaid(window)}");
+
+        // Above the running version, below the preview said before.
+        string stable = Patched();
+        github.Answer = Listed(Made($"v{preview}", prerelease: true), Made($"v{stable}"), Made($"v{Product.Version}"));
+        window.Close();
+        window = Started();
+        Assert.True(window.Settings.GetPreviewReleases is false, "Get preview releases turned off was not kept");
+        window.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(Notice(window) == UpdatesWords.AvailableNotice(stable).Shown, $"v{stable} was not announced, as a preview above it was before: {UpdatesSaid(window)}");
+        window.ApplySettings(window.Settings with { GetPreviewReleases = null });
+        window.Close();
+
+        string data = Path.Combine(settings, "Passenger", ThisCopy.DataName);
+        foreach (UpdatedElsewhere elsewhere in (UpdatedElsewhere[])[Updater.Portable(data, Releases.ThisSystemsAsset(portable: true)), Updater.Packaged(new PackageManagerMark("AUR", "yay -Syu passenger-ide-bin"))])
+        {
+            MainWindow copy = Started(elsewhere: elsewhere, running: $"{next}-preview.1");
+            copy.WatchForUpdates();
+            CheckForUpdates(copy);
+            Words why = elsewhere.OfPreview ?? elsewhere.Why;
+            Assert.True(Notice(copy) == UpdatesWords.AvailableNotice(preview).Shown && (ToolTip.GetTip(copy.FindControl<Button>("UpdateButton")!) as string ?? string.Empty).Contains(why.Shown, StringComparison.Ordinal),
+                $"A preview's copy that never replaces itself was not told of {preview} and why: {UpdatesSaid(copy)}");
+            Assert.True(copy.UpdateShown?.Link.AbsoluteUri == $"https://github.com/Zaneris/passenger/releases/tag/v{preview}", $"It links {copy.UpdateShown?.Link}, not the preview's page");
+            copy.Close();
+        }
+        Assert.NotNull(Updater.Packaged(new PackageManagerMark(null, null)).OfPreview);
+    }
+
+    /// <summary>A version above the running one by its last number alone.</summary>
+    private static string Patched()
+    {
+        string[] parts = Product.Version.Split('-')[0].Split('.');
+        return $"{parts[0]}.{parts[1]}.{int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) + 1}";
+    }
+
+    /// <summary>A preview its installer put in place, whose person set nothing: made ready and, where a test can see it (macOS
+    /// and Linux), installed as the next preview, then as the stable release, from which on a preview is no longer offered.</summary>
+    private void An_installed_preview_is_updated_to_the_next_preview_and_then_to_the_stable_release()
+    {
+        using IDisposable theme = TestsTheme();
+        string stable = Bumped(1, 0);
+        string running = $"{stable}-preview.1";
+        InstalledCopy copy = InstalledCopy.Make(images, TestFolders.Create("installed-"), running);
+        List<JsonObject> releases = [Made($"v{Product.Version}")];
+        foreach (string newer in (string[])[$"{stable}-preview.2", stable])
+        {
+            releases.Insert(0, Made($"v{newer}", prerelease: newer != stable, files: copy.Update(newer)));
+            github.Answer = Listed([.. releases.Select(release => (JsonObject)release.DeepClone())]);
+            MainWindow window = Started(copy.Updater(), running: running);
+            window.WatchForUpdates();
+            Ui.WaitFor(() => Notice(window) == UpdatesWords.RestartToUpdateTo(newer).Shown, () => $"a {running} installed to offer Restart to Update to {newer}: {UpdatesSaid(window)}");
+            Assert.True(copy.Holds(newer), $"{newer} is offered but not where it installs from");
+            if (copy.InstalledVersion is null)
+            {
+                window.Close();
+                continue;
+            }
+            window.Close();
+            Ended(window);
+            window.InstallUpdate();
+            Assert.True(copy.InstalledVersion == newer, $"The {running} closed with {newer} ready is {copy.InstalledVersion}: {Ui.IdeLog()}");
+            running = newer;
+        }
+        string later = $"{Bumped(1, 1)}-preview.1";
+        releases.Insert(0, Made($"v{later}", prerelease: true));
+        github.Answer = Listed([.. releases.Select(release => (JsonObject)release.DeepClone())]);
+        MainWindow landed = Started(running: stable);
+        landed.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(Notice(landed) is null, $"Once on the stable {stable}, with nothing set, the copy is offered a preview: {UpdatesSaid(landed)}");
+        landed.Close();
+    }
+
+    /// <summary>A stable security release above a preview only by when it came out: the preview says once that it lacks its fix,
+    /// whether or not it gets previews, asked it says so again, and offers nothing; one whose notes came with the build is in it.</summary>
+    private void A_preview_is_told_once_of_a_security_release_out_since_whose_fixes_it_lacks()
+    {
+        using IDisposable theme = TestsTheme();
+        string running = $"{Bumped(1, 0)}-preview.1";
+        string since = Patched();
+        foreach (bool? gets in (bool?[])[null, false])
+        {
+            github.Answer = Listed(Made($"v{running}", prerelease: true), Made($"v{since}", body: SecurityNotes(since)));
+            MainWindow window = Started(running: running);
+            window.ApplySettings(window.Settings with { GetPreviewReleases = gets });
+            Words lacks = UpdatesWords.PreviewLacksFix(Words.Verbatim(since));
+            string? before = window.Status;
+            window.WatchForUpdates();
+            Ui.Settle();
+            Assert.True(Notice(window) is null, $"A preview above v{since} by its number was offered it: {UpdatesSaid(window)}");
+            Assert.True(window.Status == (gets is null ? lacks.Shown : before), $"v{since}'s fixes missing from {running} were to be said at the first start and at no other: {UpdatesSaid(window)}");
+            CheckForUpdates(window);
+            Assert.Equal(lacks.Shown, window.Status);
+            window.Close();
+        }
+
+        string carried = VersionOrder.NewestFirst(Directory.EnumerateFiles(ReleaseNotes.CarriedFolder, "*.md").Select(Path.GetFileNameWithoutExtension).OfType<string>())
+            .First(version => VersionOrder.Instance.Compare(version, running) < 0 && !VersionOrder.IsPrerelease(version));
+        github.Answer = Listed(Made($"v{carried}", body: SecurityNotes(carried)));
+        MainWindow holding = Started(running: running);
+        CheckForUpdates(holding);
+        Assert.Equal(MainWindow.UpToDate.Shown, holding.Status);
+        holding.Close();
     }
 
     private void An_installed_Passenger_offers_to_restart_into_a_security_release_at_once_when_it_is_ready()
@@ -2426,15 +2649,15 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     /// within the limit a person's Passenger gives GitHub, scaled to the run, or the test's own (a stand-in held to not
     /// answering); with the updater of a copy installed in a test folder, or, as every window but the person's own, none;
     /// counting a day between checks on the test's clock, looking whether one is due as often as the test says, and after
-    /// failed checks as soon as it says (only at each look where it says how often to look alone).</summary>
+    /// failed checks as soon as it says (only at each look where it says how often to look alone); of the version given.</summary>
     private MainWindow Started(Updater? updater = null, TimeSpan? feedLimit = null, TimeProvider? clock = null, TimeSpan? look = null, UpdatedElsewhere? elsewhere = null,
-        IReadOnlyList<TimeSpan>? retries = null)
+        IReadOnlyList<TimeSpan>? retries = null, string? running = null)
     {
         ReleaseFeed feed = new(github.Listing, feedLimit ?? ReleaseFeed.AnswerLimit.Scaled());
         MainWindow window = new()
         {
             Width = 1200, Height = 800, StateFolder = settings, Releases = feed, SelfUpdate = updater, UpdatesElsewhere = elsewhere,
-            UpdateClock = clock ?? TimeProvider.System, UpdateLook = look ?? TimeSpan.FromHours(1),
+            RunningVersion = running ?? Product.Version, UpdateClock = clock ?? TimeProvider.System, UpdateLook = look ?? TimeSpan.FromHours(1),
             UpdateRetries = retries ?? (look is null ? [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)] : []),
         };
         window.Show();
@@ -2518,7 +2741,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
     /// <summary>A release as GitHub's API gives it, with every download a release publishes; the files given are the
     /// stand-in's to serve, by their names, and the rest GitHub's, which no test downloads.</summary>
-    private JsonObject Made(string tag, bool prerelease = false, bool draft = false, IReadOnlyDictionary<string, byte[]>? files = null, string? body = null)
+    private JsonObject Made(string tag, bool prerelease = false, bool draft = false, IReadOnlyDictionary<string, byte[]>? files = null, string? body = null, DateTimeOffset? published = null)
     {
         JsonArray assets = [];
         foreach (string name in Downloads.Union(files?.Keys ?? []))
@@ -2540,6 +2763,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             ["prerelease"] = prerelease,
             ["assets"] = assets,
             ["body"] = body,
+            ["published_at"] = published,
         };
         return release;
     }
@@ -2643,15 +2867,15 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     /// version, and the files a newer release carries for its update.</summary>
     private abstract class InstalledCopy
     {
-        public static InstalledCopy Make(DiskImages images, string folder)
+        public static InstalledCopy Make(DiskImages images, string folder, string? running = null)
         {
             Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows() || OperatingSystem.IsLinux(),
                 "Passenger installs updates itself on macOS, Windows and Linux alone");
             if (OperatingSystem.IsLinux())
             {
-                return new LinuxInstall(folder);
+                return new LinuxInstall(folder, running: running);
             }
-            return OperatingSystem.IsMacOS() ? new AppBundle(images, folder) : new VelopackInstall(folder);
+            return OperatingSystem.IsMacOS() ? new AppBundle(images, folder, running: running) : new VelopackInstall(folder, running);
         }
 
         /// <summary>The copy's updater, as a start of the copy makes it.</summary>
@@ -2688,7 +2912,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         /// <param name="folder">The test's folder, which holds Passenger's state and, unless another is given, its Applications.</param>
         /// <param name="applications">Where the app is installed, when not in the folder's Applications.</param>
         /// <param name="state">Passenger's state folder, when not the folder's state.</param>
-        public AppBundle(DiskImages images, string folder, string? applications = null, string? state = null)
+        /// <param name="running">The version installed, when not the running one.</param>
+        public AppBundle(DiskImages images, string folder, string? applications = null, string? state = null, string? running = null)
         {
             this.images = images;
             this.folder = folder;
@@ -2696,7 +2921,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Bundle = Path.Combine(Applications, "Passenger.app");
             Staging = Path.Combine(state ?? Path.Combine(folder, "state"), "updates");
             ImageFolder = Path.Combine(folder, "temporary", "updates");
-            Make(Bundle, Product.Version);
+            Make(Bundle, running ?? Product.Version);
         }
 
         public string Applications { get; }
@@ -2900,8 +3125,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         private readonly string packages;
         private readonly string channel = $"win-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}";
 
-        public VelopackInstall(string folder)
+        private readonly string running;
+
+        public VelopackInstall(string folder, string? running = null)
         {
+            this.running = running ?? Product.Version;
             root = Directory.CreateDirectory(Path.Combine(folder, "PassengerIDE")).FullName;
             current = Directory.CreateDirectory(Path.Combine(root, "current")).FullName;
             packages = Directory.CreateDirectory(Path.Combine(root, "packages")).FullName;
@@ -2920,7 +3148,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         /// <summary>The install's updater, reading Velopack's log at <paramref name="log"/> where one is given, its Update.exe
         /// <paramref name="update"/> where one stands in for it.</summary>
         public Updater Updater(string? log, string? update = null) =>
-            new VelopackUpdater(new TestVelopackLocator("PassengerIDE", Product.Version, packages, current, root, update ?? Path.Combine(root, "Update.exe"), channel), log);
+            new VelopackUpdater(new TestVelopackLocator("PassengerIDE", running, packages, current, root, update ?? Path.Combine(root, "Update.exe"), channel), log);
 
         public override string Package(string version) => $"PassengerIDE-{version}-{channel}-full.nupkg";
 
@@ -2962,13 +3190,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         private readonly bool forEveryone;
         private readonly Dictionary<string, byte[]> archives = new(StringComparer.Ordinal);
 
-        public LinuxInstall(string folder, bool forEveryone = false)
+        public LinuxInstall(string folder, bool forEveryone = false, string? running = null)
         {
             this.folder = PathNames.Canonical(folder);
             this.forEveryone = forEveryone;
             Home = Directory.CreateDirectory(Path.Combine(this.folder, "home")).FullName;
             Staging = Path.Combine(this.folder, "state", "updates");
-            string first = Unpacked(Path.Combine(this.folder, "first"), Product.Version);
+            string first = Unpacked(Path.Combine(this.folder, "first"), running ?? Product.Version);
             if (forEveryone)
             {
                 Install = Path.Combine(Directory.CreateDirectory(Path.Combine(this.folder, "opt")).FullName, "passenger");

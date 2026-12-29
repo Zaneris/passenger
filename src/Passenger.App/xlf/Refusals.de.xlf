@@ -2802,6 +2802,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">„Nach Updates suchen“ ändert die Person in den Einstellungen, nie ein Agent: Ausgeschaltet erfährt Passenger von keiner neueren Version, auch von keiner Sicherheitsversion</target>
         <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
       </trans-unit>
+      <trans-unit id="PreviewsAreThePersons">
+        <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Vorabversionen erhalten“ ändert die Person in den Einstellungen, nie ein Agent: Die Einstellung entscheidet, ob unfertige Versionen von Passenger installiert werden</target>
+        <note>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
+      </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} nennt ein Programm, das Passenger ausführt, oder Code, den es lädt: Die Person legt es in den Einstellungen fest, nie ein Agent</target>

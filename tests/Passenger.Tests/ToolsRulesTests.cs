@@ -432,7 +432,7 @@ public sealed partial class ToolsRulesTests
         await using UpdatesTests.StandIn github = new() { Own = new(200, File.ReadAllText(Path.Combine(assets, Passenger.App.Updates.ReleaseFeed.OwnFile))) };
         Passenger.App.Updates.ReleaseFeed feed = new(github.Listing, Passenger.App.Updates.ReleaseFeed.AnswerLimit.Scaled());
         async Task<Passenger.App.Updates.ReleaseAnswer> Asked(string running) => (await Passenger.App.Updates.Releases.AskAsync(feed, running,
-            Passenger.App.Updates.GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
+            Passenger.App.Updates.PreviewsTaken.None, Passenger.App.Updates.GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Passenger.App.Updates.ReleaseAnswer older = await Asked("0.0.9");
         Assert.True(older is Passenger.App.Updates.ReleaseAnswer.Newer { Release: { Version: "0.2.0", Tag: "v0.2.0", Security: "Agents reach only the open folder: a path outside it is refused" } release }
             && release.File(asset) is { Size: 5 } download && download.Url == new Uri(github.Downloads, $"v0.2.0/{asset}") && release.File(ReleaseSums.Name) is not null

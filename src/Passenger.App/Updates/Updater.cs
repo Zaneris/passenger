@@ -460,7 +460,7 @@ public abstract class Updater
             ({ } named, null) => UpdatesWords.PackagedByManager(Words.Verbatim(named)),
             (null, { } command) => UpdatesWords.PackagedCommandByNone(Words.Verbatim(command)),
             _ => UpdatesWords.PackagedByNone,
-        }, Download: false);
+        }, Download: false) { OfPreview = UpdatesWords.PreviewNotPackaged };
 
     /// <summary>The updater of the running copy, or null with why it cannot update itself: portable or a package manager's
     /// (<see cref="LeftElsewhere"/>), not in a disk image's app bundle or an installer's folder, or where it cannot replace
@@ -511,7 +511,14 @@ public sealed record OtherCopy(int ProcessId, string? Folder)
 /// <summary>A copy whose updates come from elsewhere: what the person is told in place of a download, and whether the
 /// notice still links this system's download (a copy that would update itself once installed) or only the release's
 /// page (a package manager's copy, which nothing else may write over).</summary>
-public sealed record UpdatedElsewhere(Words Why, bool Download);
+public sealed record UpdatedElsewhere(Words Why, bool Download)
+{
+    /// <summary>What it says of a preview, where that isn't <see cref="Why"/>: a package manager is told of none.</summary>
+    public Words? OfPreview { get; init; }
+
+    /// <summary>What it says of <paramref name="release"/>.</summary>
+    public Words WhyFor(LatestRelease release) => release.Preview && OfPreview is { } preview ? preview : Why;
+}
 
 /// <summary>What downloading an update came to, with a line for the IDE's log.</summary>
 public abstract record UpdateOutcome(string Said)

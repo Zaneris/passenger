@@ -232,6 +232,14 @@
     <value>Passenger asks GitHub for its latest release when it starts and once a day. When a newer one is out, an installed Passenger downloads it, checks it against the SHA-256 the release gives, and installs it when it restarts; a copy built from source says in the status bar that it is out. Nothing is sent but the requests, which name Passenger and its version.</value>
     <comment>Settings row note: CheckForUpdates.</comment>
   </data>
+  <data name="GetPreviewReleasesLabel" xml:space="preserve">
+    <value>Get preview releases</value>
+    <comment>Settings row label: GetPreviewReleases. A preview release is a version of Passenger published before it is finished (1.0.0-preview.1).</comment>
+  </data>
+  <data name="GetPreviewReleasesNote" xml:space="preserve">
+    <value>A preview is a version of Passenger published before it is finished, for people who want to try what comes next. On, Passenger offers the newest preview or release, whichever is newer; off, releases alone. Until you set it, it is on in a preview and off in a release, so a preview is updated to the next ones and then to the finished release.</value>
+    <comment>Settings row note: GetPreviewReleases.</comment>
+  </data>
   <data name="AlwaysSelectOpenedFileLabel" xml:space="preserve">
     <value>Always select opened file</value>
     <comment>Settings row label: AlwaysSelectOpenedFile.</comment>
@@ -1455,6 +1463,10 @@
   <data name="CheckForUpdatesWords" xml:space="preserve">
     <value>updates check new version release newer download github automatic install restart</value>
     <comment>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="GetPreviewReleasesWords" xml:space="preserve">
+    <value>preview previews prerelease pre-release beta early updates new version release newer</value>
+    <comment>Settings' search: the words that find the row “Get preview releases”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="AlwaysSelectOpenedFileWords" xml:space="preserve">
     <value>explorer solution view tree follow track sync locate active file tab autoscroll from source</value>

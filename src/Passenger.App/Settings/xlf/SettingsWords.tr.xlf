@@ -277,6 +277,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger başlarken ve günde bir kez GitHub’a en son sürümünü sorar. Daha yenisi çıktığında yüklü bir Passenger onu indirir, sürümün verdiği SHA-256 ile denetler ve yeniden başlatıldığında yükler; kaynaktan derlenmiş bir kopya ise durum çubuğunda yenisinin çıktığını söyler. İsteklerden başka hiçbir şey gönderilmez; istekler yalnızca Passenger’ı ve sürümünü adlandırır.</target>
         <note>Settings row note: CheckForUpdates.</note>
       </trans-unit>
+      <trans-unit id="GetPreviewReleasesLabel">
+        <source>Get preview releases</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ön sürümleri al</target>
+        <note>Settings row label: GetPreviewReleases. A preview release is a version of Passenger published before it is finished (1.0.0-preview.1).</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesNote">
+        <source>A preview is a version of Passenger published before it is finished, for people who want to try what comes next. On, Passenger offers the newest preview or release, whichever is newer; off, releases alone. Until you set it, it is on in a preview and off in a release, so a preview is updated to the next ones and then to the finished release.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ön sürüm, Passenger’ın tamamlanmadan önce, gelecek yenilikleri denemek isteyenler için yayımlanan bir sürümüdür. Açıkken Passenger en yeni ön sürümü veya en yeni kararlı sürümü, hangisi daha yeniyse onu sunar; kapalıyken yalnızca kararlı sürümleri sunar. Siz değiştirmedikçe ön sürümde açık, kararlı sürümde kapalıdır; böylece bir ön sürüm sonraki ön sürümlere, ardından tamamlanmış sürüme güncelleştirilir.</target>
+        <note>Settings row note: GetPreviewReleases.</note>
+      </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileLabel">
         <source>Always select opened file</source>
         <target state="translated" state-qualifier="leveraged-mt">Açılan dosyayı her zaman seç</target>
@@ -1806,6 +1816,11 @@
         <source>updates check new version release newer download github automatic install restart</source>
         <target state="translated" state-qualifier="leveraged-mt">güncelleştirmeler güncelleme denetle yeni sürüm daha yeni indir github otomatik yükle yeniden başlat</target>
         <note>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesWords">
+        <source>preview previews prerelease pre-release beta early updates new version release newer</source>
+        <target state="translated" state-qualifier="leveraged-mt">ön sürüm ön sürümler önizleme beta erken güncelleştirmeler güncelleme yeni sürüm daha yeni</target>
+        <note>Settings' search: the words that find the row “Get preview releases”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileWords">
         <source>explorer solution view tree follow track sync locate active file tab autoscroll from source</source>

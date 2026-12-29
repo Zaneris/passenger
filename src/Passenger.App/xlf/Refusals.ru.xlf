@@ -2802,6 +2802,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Настройку «Проверять обновления» может менять только пользователь, а не агент: если её выключить, Passenger не узнает о новых выпусках, в том числе с исправлениями безопасности</target>
         <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
       </trans-unit>
+      <trans-unit id="PreviewsAreThePersons">
+        <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Настройку «Получать предварительные версии» может менять только пользователь, а не агент: она решает, устанавливать ли незавершённые версии Passenger</target>
+        <note>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
+      </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} указывает программу, которую запускает Passenger, или загружаемый им код: это задаёт пользователь в настройках, но не агент</target>

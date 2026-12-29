@@ -117,6 +117,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Эта копия Passenger установлена менеджером пакетов: он её и обновляет.</target>
         <note>Why this copy does not install a newer release itself: a package manager it does not name installed it and updates it.</note>
       </trans-unit>
+      <trans-unit id="PreviewNotPackaged">
+        <source>This copy of Passenger is a package a package manager installed, and previews don't come through package managers: the portable build on the release's page runs beside it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Эта копия Passenger установлена менеджером пакетов, а предварительные версии через менеджеры пакетов не распространяются: переносимая сборка со страницы выпуска работает рядом с этой копией.</target>
+        <note>Why this copy does not install a newer preview (a version published before it is finished, 1.0.0-preview.2) itself: a package manager installed it.</note>
+      </trans-unit>
       <trans-unit id="NotPutBack">
         <source>{failed}, and the Passenger installed could not be put back ({back}): it is in {aside}, and Passenger {version} in {release}</source>
         <target state="translated" state-qualifier="leveraged-mt">{failed}, и установленный Passenger не удалось вернуть на место ({back}): он находится в {aside}, а Passenger {version} — в {release}</target>
@@ -456,6 +461,11 @@
         <source>Passenger {version} is a security update: {fixes}</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger {version} — обновление безопасности: {fixes}</target>
         <note>Words on a security update: {version} is its version, {fixes} what its release notes say it fixes, as written.</note>
+      </trans-unit>
+      <trans-unit id="PreviewLacksFix">
+        <source>This preview lacks a security fix that Passenger {version} has. A new preview will bring it</source>
+        <target state="translated" state-qualifier="leveraged-mt">В этой предварительной версии нет исправления безопасности, которое есть в Passenger {version}. Оно появится в новой предварительной версии</target>
+        <note>The status bar in a preview (a version of Passenger published before it is finished): a stable security release, {version}, came out after it.</note>
       </trans-unit>
       <trans-unit id="InstallAsSoonAsYouCan">
         <source>Install it as soon as you can.</source>

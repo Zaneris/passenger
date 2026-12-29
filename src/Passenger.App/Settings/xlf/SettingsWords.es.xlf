@@ -277,6 +277,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger pide a GitHub su última versión al iniciarse y una vez al día. Cuando sale una más reciente, un Passenger instalado la descarga, la comprueba con el SHA-256 que da la versión y la instala al reiniciarse; una copia compilada desde el código fuente indica en la barra de estado que ha salido. No se envía nada más que las solicitudes, que nombran Passenger y su versión.</target>
         <note>Settings row note: CheckForUpdates.</note>
       </trans-unit>
+      <trans-unit id="GetPreviewReleasesLabel">
+        <source>Get preview releases</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recibir versiones preliminares</target>
+        <note>Settings row label: GetPreviewReleases. A preview release is a version of Passenger published before it is finished (1.0.0-preview.1).</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesNote">
+        <source>A preview is a version of Passenger published before it is finished, for people who want to try what comes next. On, Passenger offers the newest preview or release, whichever is newer; off, releases alone. Until you set it, it is on in a preview and off in a release, so a preview is updated to the next ones and then to the finished release.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una versión preliminar es una versión de Passenger publicada antes de estar terminada, para quienes quieren probar lo que viene. Activado, Passenger ofrece la versión preliminar o la versión estable más reciente, la que sea más nueva; desactivado, solo versiones estables. Mientras no lo cambie, está activado en una versión preliminar y desactivado en una estable, de modo que una versión preliminar se actualiza a las siguientes y después a la versión terminada.</target>
+        <note>Settings row note: GetPreviewReleases.</note>
+      </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileLabel">
         <source>Always select opened file</source>
         <target state="translated" state-qualifier="leveraged-mt">Seleccionar siempre el archivo abierto</target>
@@ -1806,6 +1816,11 @@
         <source>updates check new version release newer download github automatic install restart</source>
         <target state="translated" state-qualifier="leveraged-mt">actualizaciones buscar nueva versión más reciente descargar github automático instalar reiniciar</target>
         <note>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesWords">
+        <source>preview previews prerelease pre-release beta early updates new version release newer</source>
+        <target state="translated" state-qualifier="leveraged-mt">versión preliminar versiones preliminares beta anticipada actualizaciones nueva versión más reciente</target>
+        <note>Settings' search: the words that find the row “Get preview releases”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileWords">
         <source>explorer solution view tree follow track sync locate active file tab autoscroll from source</source>

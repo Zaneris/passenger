@@ -277,6 +277,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger शुरू होने पर और दिन में एक बार GitHub से अपनी नवीनतम रिलीज़ पूछता है। जब कोई नई रिलीज़ आती है, तो इंस्टॉल किया गया Passenger उसे डाउनलोड करता है, रिलीज़ के दिए SHA-256 से उसकी जाँच करता है, और पुनरारंभ पर इंस्टॉल करता है; सोर्स से बनी कॉपी स्थिति पट्टी में बताती है कि वह आ गई है। अनुरोधों के अलावा कुछ नहीं भेजा जाता, जिनमें Passenger और उसका संस्करण होता है।</target>
         <note>Settings row note: CheckForUpdates.</note>
       </trans-unit>
+      <trans-unit id="GetPreviewReleasesLabel">
+        <source>Get preview releases</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू रिलीज़ पाएँ</target>
+        <note>Settings row label: GetPreviewReleases. A preview release is a version of Passenger published before it is finished (1.0.0-preview.1).</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesNote">
+        <source>A preview is a version of Passenger published before it is finished, for people who want to try what comes next. On, Passenger offers the newest preview or release, whichever is newer; off, releases alone. Until you set it, it is on in a preview and off in a release, so a preview is updated to the next ones and then to the finished release.</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू Passenger का वह संस्करण है जो पूरा होने से पहले जारी किया जाता है, उन लोगों के लिए जो आगे आने वाली चीज़ें आज़माना चाहते हैं। चालू होने पर Passenger सबसे नया प्रीव्यू या सबसे नई रिलीज़ देता है, जो भी ज़्यादा नई हो; बंद होने पर केवल रिलीज़। जब तक आप इसे नहीं बदलते, यह प्रीव्यू में चालू और रिलीज़ में बंद रहता है, इसलिए प्रीव्यू अगले प्रीव्यू पर और फिर पूरी हो चुकी रिलीज़ पर अपडेट होता है।</target>
+        <note>Settings row note: GetPreviewReleases.</note>
+      </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileLabel">
         <source>Always select opened file</source>
         <target state="translated" state-qualifier="leveraged-mt">खुली फ़ाइल हमेशा चुनें</target>
@@ -1806,6 +1816,11 @@
         <source>updates check new version release newer download github automatic install restart</source>
         <target state="translated" state-qualifier="leveraged-mt">अपडेट जाँच नया संस्करण रिलीज़ डाउनलोड इंस्टॉल पुनरारंभ</target>
         <note>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesWords">
+        <source>preview previews prerelease pre-release beta early updates new version release newer</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू पूर्वावलोकन बीटा प्रीरिलीज़ अपडेट नया संस्करण रिलीज़</target>
+        <note>Settings' search: the words that find the row “Get preview releases”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileWords">
         <source>explorer solution view tree follow track sync locate active file tab autoscroll from source</source>

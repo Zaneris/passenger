@@ -277,6 +277,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger 在启动时及每天一次向 GitHub 查询其最新版本。有更新的版本发布时，已安装的 Passenger 会下载它，按该版本提供的 SHA-256 校验，并在重新启动时安装；从源代码生成的副本则在状态栏中提示新版本已发布。除这些请求外不发送任何内容，请求中只包含 Passenger 及其版本。</target>
         <note>Settings row note: CheckForUpdates.</note>
       </trans-unit>
+      <trans-unit id="GetPreviewReleasesLabel">
+        <source>Get preview releases</source>
+        <target state="translated" state-qualifier="leveraged-mt">获取预览版</target>
+        <note>Settings row label: GetPreviewReleases. A preview release is a version of Passenger published before it is finished (1.0.0-preview.1).</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesNote">
+        <source>A preview is a version of Passenger published before it is finished, for people who want to try what comes next. On, Passenger offers the newest preview or release, whichever is newer; off, releases alone. Until you set it, it is on in a preview and off in a release, so a preview is updated to the next ones and then to the finished release.</source>
+        <target state="translated" state-qualifier="leveraged-mt">预览版是在完成之前发布的 Passenger 版本，供想要试用后续内容的人使用。开启后，Passenger 提供最新的预览版或最新的正式版，以较新者为准；关闭后，仅提供正式版。在您进行设置之前，它在预览版中开启，在正式版中关闭，因此预览版会先更新到后续预览版，然后更新到完成的正式版。</target>
+        <note>Settings row note: GetPreviewReleases.</note>
+      </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileLabel">
         <source>Always select opened file</source>
         <target state="translated" state-qualifier="leveraged-mt">始终选择打开的文件</target>
@@ -1806,6 +1816,11 @@
         <source>updates check new version release newer download github automatic install restart</source>
         <target state="translated" state-qualifier="leveraged-mt">更新 检查 新版本 发布 版本 下载 自动 安装 重新启动 升级</target>
         <note>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="GetPreviewReleasesWords">
+        <source>preview previews prerelease pre-release beta early updates new version release newer</source>
+        <target state="translated" state-qualifier="leveraged-mt">预览版 预发行版 测试版 抢先 更新 新版本 发布 版本</target>
+        <note>Settings' search: the words that find the row “Get preview releases”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileWords">
         <source>explorer solution view tree follow track sync locate active file tab autoscroll from source</source>

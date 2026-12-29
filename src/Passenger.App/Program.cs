@@ -45,6 +45,11 @@ internal static class Program
         {
             Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         }
+        if (args is [LaunchOptions.VersionFlag])
+        {
+            Console.WriteLine($"Passenger {Product.Named}");
+            return 0;
+        }
         // Run by git as an interactive rebase's sequence editor, first, as git's other helpers share its environment.
         if (Passenger.Vcs.RebaseTodo.Write(args) is int written)
         {

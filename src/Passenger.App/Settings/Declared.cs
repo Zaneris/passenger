@@ -176,6 +176,10 @@ public static class Declared
         new(D.GeneralPage, SettingsWords.CheckForUpdatesLabel, SettingsWords.CheckForUpdatesWords,
             SettingsWords.CheckForUpdatesNote));
 
+    public static readonly ToggleSetting GetPreviewReleases = new(s => s.GetsPreviews(Product.Version), (s, v) => s with { GetPreviewReleases = v },
+        new(D.GeneralPage, SettingsWords.GetPreviewReleasesLabel, SettingsWords.GetPreviewReleasesWords, SettingsWords.GetPreviewReleasesNote),
+        follows: (s => s.GetPreviewReleases is not null, s => s with { GetPreviewReleases = null }));
+
     public static readonly ChoiceSetting<DiscordShown> DiscordShows = new(s => s.DiscordShows, (s, v) => s with { DiscordShows = v },
         Named<DiscordShown>(D.DiscordChoices));
 
