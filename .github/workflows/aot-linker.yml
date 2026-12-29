@@ -131,6 +131,21 @@ jobs:
           name: Passenger.AotLinker
           path: packed
 
+      # Not every machine has it running as a job begins.
+      - name: The container engine
+        if: matrix.bare
+        shell: pwsh
+        run: |
+          foreach ($try in 1..40) {
+            docker version 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) { docker version; exit 0 }
+            Start-Service docker -ErrorAction Continue
+            Start-Sleep 3
+          }
+          Get-Service docker
+          Write-Output "::error::The container engine didn't come, so no Windows without a C++ runtime can be tried"
+          exit 1
+
       # The package's name is given, so none of them skips for want of it: the changed return address does on a machine without shadow stacks, and the
       # Windows without a C++ runtime on Arm64, whose machines run no containers of Windows.
       - name: Publish with it, run and attack
