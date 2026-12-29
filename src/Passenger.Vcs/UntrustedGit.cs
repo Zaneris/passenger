@@ -42,6 +42,11 @@ internal static class UntrustedGit
     /// the commit it goes to are read as the index's are, as a git it starts may enter them (<see cref="Reached"/>).</param>
     public static async Task<Words?> FitAsync(ProcessStartInfo start, string git, string folder, IReadOnlyList<string>? writing = null)
     {
+        // Before any git: each asks the disk of what these files name as it starts.
+        if (await BackgroundWork.Run(() => GitPointers.Away(folder)) is { } away)
+        {
+            return Unanswered(folder, away);
+        }
         if ((writing is null ? [] : Reached(writing)) is not { } reached)
         {
             return Unanswered(folder, $"git {writing![0]} goes where no commit named tells");
@@ -85,6 +90,10 @@ internal static class UntrustedGit
             if (read.Count > MostSubmodules + 1)
             {
                 return GitWords.UntrustedManySubmodules(MostSubmodules);
+            }
+            if (read.Count > 1 && await BackgroundWork.Run(() => GitPointers.Away(repository)) is { } astray)
+            {
+                return Unanswered(repository, astray);
             }
             ChildResult listed;
             ChildResult staged;
