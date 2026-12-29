@@ -188,6 +188,10 @@ internal unsafe partial class EditBox
             case VirtualKey.PageUp or VirtualKey.PageDown when IsMultiline:
                 Page(key == VirtualKey.PageUp ? -1 : 1, shift);
                 break;
+            case VirtualKey.Tab when control && IsMultiline:
+                // Tab alone goes on to the next control, unless the program has it be written.
+                Change("\t");
+                break;
             case VirtualKey.Delete when shift && !control && !option:
                 Desk.Send(Window, Wm.Cut);
                 break;

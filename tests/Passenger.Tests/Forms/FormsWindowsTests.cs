@@ -1075,6 +1075,9 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("lines holds [aか] 2+0");
             await hands.HeldAsync("Enter", "-", "None");
             await app.SaysAsync("lines holds [aか|]");
+            // A tab, which alone goes on to the next box.
+            await hands.HeldAsync("Tab", "-", "Control");
+            await app.SaysAsync("lines holds [aか|\t]");
         });
         await Flow.StepAsync("what is composed stands in place of what is chosen, which goes only once it is done", async () =>
         {
