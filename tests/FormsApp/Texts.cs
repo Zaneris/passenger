@@ -9,7 +9,10 @@ internal sealed class Texts : Form
         TextBox line = new() { Name = "line", Bounds = new Rectangle(10, 10, 200, 23) };
         TextBox lines = new() { Name = "lines", Bounds = new Rectangle(10, 40, 200, 80), Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical };
         TextBox secret = new() { Name = "secret", Bounds = new Rectangle(10, 130, 200, 23), UseSystemPasswordChar = true };
-        Controls.AddRange([line, lines, secret]);
+        // Takes figures alone, as apps have it: a letter's key is suppressed before it types.
+        TextBox figures = new() { Name = "figures", Bounds = new Rectangle(10, 160, 200, 23) };
+        figures.KeyDown += (_, key) => key.SuppressKeyPress = key.KeyCode is >= Keys.A and <= Keys.Z;
+        Controls.AddRange([line, lines, secret, figures]);
         foreach (TextBox box in Controls)
         {
             box.TextChanged += (_, _) => Say(box, "holds");

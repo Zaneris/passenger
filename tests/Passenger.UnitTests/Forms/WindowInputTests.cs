@@ -779,6 +779,20 @@ public sealed unsafe class WindowInputTests
         Heard.Key(top, 'N', HeldKeys.None, true, string.Empty);
         Heard.Typed(top, "n");
         Assert.Equal("one key 4E | one char 6E", Told());
+        // One whose characters the program took out of the queue, as a KeyDown that suppresses it has done, types nothing later either; the next key does.
+        Heard.Key(top, 'N', HeldKeys.None, true, string.Empty);
+        Message message;
+        Assert.NotEqual(0, MessageCalls.PeekMessageW(&message, 0, Wm.KeyDown, Wm.KeyDown, 1));
+        Assert.Equal(0, MessageCalls.PeekMessageW(&message, 0, Wm.Char, Wm.Char, 1));
+        Heard.Typed(top, "n");
+        // Typed on meanwhile: that is the next key's, and stays.
+        Heard.Key(top, '1', HeldKeys.None, true, string.Empty);
+        Heard.Typed(top, "1");
+        Assert.Equal(0, MessageCalls.PeekMessageW(&message, 0, Wm.Char, Wm.Char, 1));
+        Assert.Equal("one key 31 | one char 31", Told());
+        Heard.Key(top, 'N', HeldKeys.None, true, string.Empty);
+        Heard.Typed(top, "n");
+        Assert.Equal("one key 4E | one char 6E", Told());
         Heard.Key(top, Shift, HeldKeys.Shift, true, string.Empty);
         Told();
         MessageCalls.PostMessageW(one, Wm.KeyDown, 'N', 1);

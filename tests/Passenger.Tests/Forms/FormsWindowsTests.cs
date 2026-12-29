@@ -347,6 +347,22 @@ public sealed class FormsWindowsTests
                 await app.SaysAsync(says);
             }
         });
+        await Flow.StepAsync("a field that suppresses letters as their keys go down holds the figures alone", async () =>
+        {
+            await app.AskAsync("texts");
+            SKRectI figures = FormsAppRun.Place(await app.SaysAsync("figures at "));
+            await app.SaysAsync("texts there");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Texts"), "\"Texts\" has no window");
+            await PressAsync(hands, figures.MidX, figures.MidY);
+            await app.SaysAsync("figures pressed, with the keys");
+            foreach (string key in new[] { "A", "1", "B", "2" })
+            {
+                await hands.KeyAsync(hands is UnseenHands && char.IsDigit(key[0]) ? $"D{key}" : key, key.ToLowerInvariant());
+            }
+            await app.SaysAsync("figures holds [12]");
+            await hands.CloseAsync("Texts");
+            await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Texts"), "the form stays once it is closed");
+        });
         await Flow.StepAsync("an icon of the system's is saved and read again", async () =>
         {
             await app.AskAsync("icon");

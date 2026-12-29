@@ -55,6 +55,9 @@ internal sealed class ThreadInput
     /// <summary>The key a person pressed that was taken last: what it types comes with it or apart from it, and is no program's to make up.</summary>
     private (uint Number, nint Key, uint Time) pressedLast;
 
+    /// <summary>Whether the program has taken the characters of that key out of the queue, as Windows Forms does for one a KeyDown suppresses: what comes late of it goes too.</summary>
+    private bool isUntyped;
+
     /// <summary>What an input method composes for the window with the keys now, and where its cursor is in it; nothing for most.</summary>
     public (string Text, int At) Composed { get; private set; } = (string.Empty, 0);
 
@@ -245,18 +248,26 @@ internal sealed class ThreadInput
                 return true;
             }
         }
+        isUntyped |= remove && (first, last) == (Wm.Char, Wm.Char);
         return TakeRest(window, first, last, remove, out message);
     }
 
     private (Input Input, Meaning Meaning)? Next(nint window, Window? within, uint first, uint last)
     {
+        bool isKeyBefore = false;
         foreach (Input input in Waiting)
         {
+            if (input is LateCharacter && isKeyBefore)
+            {
+                // Its own key is still to be taken: there is no such character yet.
+                continue;
+            }
+            isKeyBefore |= input is KeyPressed { IsDown: true };
             if (input is KeyPressed or LateCharacter ? !Overlaps(Wm.KeyDown, Wm.LastKey) : input is TextComposed ? !Overlaps(Wm.StartComposition, Wm.Composition) : !Overlaps(Wm.NcMouseMove, Wm.MouseLeave))
             {
                 continue;
             }
-            if (MeaningOf(input) is not { } meaning)
+            if ((input is LateCharacter && isUntyped) || MeaningOf(input) is not { } meaning)
             {
                 LetGo(input);
             }
@@ -521,7 +532,7 @@ internal sealed class ThreadInput
         if (input is KeyPressed key)
         {
             typed = key.IsDown ? (meaning.Message, TextOf(key)) : null;
-            pressedLast = (number, meaning.Message.W, input.Time);
+            (pressedLast, isUntyped) = ((number, meaning.Message.W, input.Time), false);
             return true;
         }
         if (input is not PointerInput pointer)
