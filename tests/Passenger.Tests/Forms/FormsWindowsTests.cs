@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Passenger.Core;
 using SkiaSharp;
 
@@ -463,6 +464,10 @@ public sealed class FormsWindowsTests
             drawn[percent] = await PictureAsync(percent);
         }
         Assert.Equal(drawn.Count, drawn.Values.Select(Convert.ToBase64String).Distinct().Count());
+        // One drawn small and enlarged is four times the same, or smoothed, which leaves no more than half of any edge.
+        Assert.False(IsDoubled(drawn[200], Wide * 2), "at 200 % each pixel is only four times the one of 100 %");
+        (int hardest, int before) = (Hardest(drawn[200], Wide * 2), Hardest(drawn[Whole], Wide));
+        Assert.True(hardest * 4 > before * 3, $"at 200 % the hardest edge is {hardest}, and {before} at 100 %");
         // From the largest down, from one to the next but one, and to the first again.
         foreach (int percent in new[] { 150, 125, 200, Whole, 175, 125, 150, Whole, 200, 175 })
         {
@@ -473,6 +478,22 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
 
         Task ToAsync(int percent) => ((UnseenHands)app.Hands).OfDeskAsync($"scale Forms_app {percent}");
+
+        static bool IsDoubled(byte[] picture, int wide)
+        {
+            ReadOnlySpan<int> pixels = MemoryMarshal.Cast<byte, int>(picture);
+            for (int at = 0; at + 1 < pixels.Length; at += at % wide + 2 >= wide ? wide + 2 : 2)
+            {
+                if (pixels[at] != pixels[at + 1])
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // The most that one pixel's green differs from its neighbor's.
+        static int Hardest(byte[] picture, int wide) => Enumerable.Range(1, picture.Length / 4 - 1).Where(at => at % wide != 0).Max(at => Math.Abs(picture[at * 4 + 1] - picture[(at - 1) * 4 + 1]));
 
         // By its pixels: a file could say the same ones otherwise.
         async Task<byte[]> PictureAsync(int percent)
