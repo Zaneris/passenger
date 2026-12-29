@@ -313,7 +313,7 @@ internal static unsafe class WindowCalls
         }
         return at?.Handle ?? 0;
 
-        bool Over(Window window) => window.IsVisible && window.IsEnabled && new Rect(0, 0, window.Bounds.Width, window.Bounds.Height).Offset(window.Corner.X, window.Corner.Y).Holds(point);
+        bool Over(Window window) => window.IsVisible && window.IsEnabled && window.IsAt(point);
     }
 
     /// <summary>The window right in another that a point of its client area is on, passing over those asked to be (CWP_); itself where
@@ -403,12 +403,50 @@ internal static unsafe class WindowCalls
         {
             return 0;
         }
-        if ((flags & Color) != 0)
-        {
-            Failures.Tell("SetLayeredWindowAttributes lets no one color be seen through (Form.TransparencyKey)");
-        }
+        SeenThrough through = window.Through ??= new SeenThrough();
+        through.Give(null);
+        (through.IsByColor, through.Clear) = (true, (flags & Color) != 0 ? Contexts.ColorOf(key) : null);
         window.Opacity = (flags & Alpha) != 0 ? alpha / (double)byte.MaxValue : 1;
-        Shown.Follow(window);
+        Shown.SeesThrough(window);
+        return 1;
+    }
+
+    /// <summary>Gives a window its picture whole, each pixel as solid as it says, in the place of what it draws; its place and size with it, of which the program is not told.</summary>
+    public static int UpdateLayeredWindow(nint handle, nint screen, Point* to, Size* size, nint source, Point* from, uint key, Blending* blend, uint flags)
+    {
+        const uint Color = 0x1, Alpha = 0x2;
+        if (Desk.Of(handle) is not { } window)
+        {
+            return LastError.Is(LastError.InvalidWindow);
+        }
+        if (!window.HasExtended(ExtendedStyle.Layered) || window.Through?.IsByColor == true || (source != 0 && DeviceContext.Of(source) is null))
+        {
+            return LastError.Is(LastError.WrongParameter);
+        }
+        (int left, int top) = to == null ? (window.Bounds.Left, window.Bounds.Top) : (to->X, to->Y);
+        (int width, int height) = size == null ? (window.Bounds.Width, window.Bounds.Height) : (size->Width, size->Height);
+        if (width < 0 || height < 0)
+        {
+            return LastError.Is(LastError.WrongParameter);
+        }
+        SeenThrough through = window.Through ??= new SeenThrough();
+        if (width == 0 || height == 0)
+        {
+            // The window stays as large as it was, with nothing to be seen.
+            through.GiveNone();
+            Shown.SeesThrough(window);
+            return LastError.Is(LastError.NotWorking);
+        }
+        (int x, int y) = from == null ? (0, 0) : (from->X, from->Y);
+        // A part that isn't all in its bitmap leaves the picture as it was, and is no failure.
+        if (DeviceContext.Of(source) is { } drawn && new Rect(x, y, x + width, y + height) is var part && SeenThrough.IsIn(drawn, part))
+        {
+            bool blends = (flags & Alpha) != 0 && blend != null;
+            through.Give(SeenThrough.Of(drawn, part, blends && blend->IsByPixel != 0, blends ? blend->Whole : byte.MaxValue, (flags & Color) != 0 ? Contexts.ColorOf(key) : null));
+        }
+        window.Bounds = new Rect(left, top, left + width, top + height);
+        window.Client = new Rect(0, 0, width, height);
+        Shown.SeesThrough(window);
         return 1;
     }
 
@@ -533,6 +571,7 @@ internal static unsafe class WindowCalls
         }
         window.Shape = Handles.Of<GdiRegion>(region)?.Region;
         Handles.Remove(region);
+        Shown.SeesThrough(window);
         WindowKeeper.Put(window, 0, default, Place.NoMove | Place.NoSize | Place.NoZOrder | Place.NoActivate | Place.FrameChanged | Place.NoClientSize | Place.NoClientMove | (redraw != 0 ? 0 : Place.NoRedraw));
         return 1;
     }

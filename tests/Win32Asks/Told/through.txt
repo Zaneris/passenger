@@ -1,0 +1,58 @@
+a shape = 3 behind, 20 shaped, 60 shaped, 100 shaped; at {X=240,Y=220,Width=136,Height=80}
+a shape, pressed at 3 = behind 43,23
+a shape, pressed at 20 = shaped 20,40
+a shape, pressed at 60 = shaped 60,40
+a shape, pressed at 100 = shaped 100,40
+the shape taken back = 3 shaped, 20 shaped, 60 shaped, 100 shaped; at {X=240,Y=220,Width=136,Height=80}
+a color for none = 3 behind, 20 behind, 60 panel, 100 behind; at {X=240,Y=220,Width=136,Height=80}
+a color for none, pressed at 3 = behind 43,23
+a color for none, pressed at 20 = behind 60,60
+a color for none, pressed at 60 = panel 20,20
+a color for none, pressed at 100 = behind 140,60
+half seen through besides = 3 behind, 20 behind, 60 panel, 100 behind; at {X=240,Y=220,Width=136,Height=80}
+the color taken back = 3 keyed, 20 keyed, 60 panel, 100 keyed; at {X=240,Y=220,Width=136,Height=80}
+layered, and nothing given yet = 3 layered, 20 layered, 60 layered, 100 layered; at {X=240,Y=220,Width=136,Height=80}
+given a picture = 1 0, at 240,220,360,300
+a picture = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=136,Height=80}
+a picture, pressed at 3 = behind 43,23
+a picture, pressed at 20 = behind 60,60
+a picture, pressed at 60 = layered 60,40
+a picture, pressed at 100 = layered 100,40
+the form painted since = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given half of all of it = 1 0, at 240,220,360,300
+half of all of it = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given elsewhere and smaller = 1 0, at 250,230,310,270
+elsewhere and smaller = 3 behind, 20 behind, 60 layered, 100 behind; at {X=240,Y=220,Width=120,Height=80}
+given where it is = 1 0, at 250,230,310,270
+where it is = 3 behind, 20 behind, 60 layered, 100 behind; at {X=240,Y=220,Width=120,Height=80}
+given opaque = 1 0, at 240,220,360,300
+opaque = 3 layered, 20 layered, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given with a color for none = 1 0, at 240,220,360,300
+with a color for none = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given another, whole = 1 0, at 240,220,360,300
+another, whole = 3 layered, 20 layered, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given a part of it = 1 0, at 240,220,340,280
+a part of it = 3 layered, 20 layered, 60 layered, 100 behind; at {X=240,Y=220,Width=120,Height=80}
+given the first again = 1 0, at 240,220,360,300
+the first again = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given from a point before it = 1 0, at 240,220,360,300
+from a point before it = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given from far before it = 1 0, at 240,220,360,300
+from far before it = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given from a point within, past its end = 1 0, at 240,220,360,300
+from a point within, past its end = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given from past its end = 1 0, at 240,220,360,300
+from past its end = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given larger than it is = 1 0, at 240,220,480,300
+larger than it is = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+given of no width = 0 31, at 240,220,480,300
+of no width = 3 behind, 20 behind, 60 behind, 100 behind; at {X=240,Y=220,Width=120,Height=80}
+given of no size = 0 31, at 240,220,480,300
+of no size = 3 behind, 20 behind, 60 behind, 100 behind; at {X=240,Y=220,Width=120,Height=80}
+given of less than none = 0 87, at 240,220,480,300
+of less than none = 3 behind, 20 behind, 60 behind, 100 behind; at {X=240,Y=220,Width=120,Height=80}
+given whole once more = 1 0, at 240,220,360,300
+shown again = 3 behind, 20 behind, 60 layered, 100 layered; at {X=240,Y=220,Width=120,Height=80}
+then by SetLayeredWindowAttributes = 1
+given after that = 0 87, at 240,220,360,300
+given a window not layered = 0 87, at 240,220,376,300

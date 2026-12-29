@@ -42,14 +42,11 @@ internal static unsafe partial class PageCut
         }
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private readonly record struct Part(short Left, short Top, ushort Width, ushort Height);
-
     /// <summary>Cuts the window that holds the page's, or that itself where none does: what is cut out of a window is neither drawn nor pressed, nor is any window in it there.</summary>
     private static void OnX(nint server, nint view, nint top, double scale, Rect[]? parts)
     {
-        const int Bounding = 0, Put = 0, InNoOrder = 0;
-        Part[] pixels = [.. (parts ?? []).Select(part => (Left: (short)Math.Floor(part.Left * scale), Top: (short)Math.Floor(part.Top * scale), Part: part)).Select(each => new Part(each.Left, each.Top, (ushort)(Math.Ceiling(each.Part.Right * scale) - each.Left), (ushort)(Math.Ceiling(each.Part.Bottom * scale) - each.Top)))];
+        WindowCut.Part[]? pixels = parts is null ? null
+            : [.. parts.Select(part => (Left: (short)Math.Floor(part.Left * scale), Top: (short)Math.Floor(part.Top * scale), Part: part)).Select(each => new WindowCut.Part(each.Left, each.Top, (ushort)(Math.Ceiling(each.Part.Right * scale) - each.Left), (ushort)(Math.Ceiling(each.Part.Bottom * scale) - each.Top)))];
         nint root, holder;
         nint* children = null;
         uint count;
@@ -61,19 +58,42 @@ internal static unsafe partial class PageCut
         {
             _ = XFree(children);
         }
-        nint window = holder == top || holder == root ? view : holder;
-        if (parts is null)
+        const int Bounding = 0;
+        Shape(server, holder == top || holder == root ? view : holder, Bounding, pixels);
+        _ = XSync(server, 0);
+    }
+
+    /// <summary>Has a window of the X server's take presses, and be seen, no further than parts of it; all of it for null.</summary>
+    public static void Shape(nint window, WindowCut.Part[]? pressed, WindowCut.Part[]? seen)
+    {
+        const int Bounding = 0, Input = 2;
+        try
         {
-            XShapeCombineMask(server, window, Bounding, 0, 0, 0, Put);
-        }
-        else
-        {
-            fixed (Part* all = pixels)
+            if (Server.Value is not 0 and nint server)
             {
-                XShapeCombineRectangles(server, window, Bounding, 0, 0, all, pixels.Length, Put, InNoOrder);
+                Shape(server, window, Input, pressed);
+                Shape(server, window, Bounding, seen);
+                _ = XSync(server, 0);
             }
         }
-        _ = XSync(server, 0);
+        catch (Exception missing) when (missing is DllNotFoundException or EntryPointNotFoundException)
+        {
+            Failures.Of("a window that is partly seen through", missing);
+        }
+    }
+
+    private static void Shape(nint server, nint window, int kind, WindowCut.Part[]? parts)
+    {
+        const int Put = 0, InNoOrder = 0;
+        if (parts is null)
+        {
+            XShapeCombineMask(server, window, kind, 0, 0, 0, Put);
+            return;
+        }
+        fixed (WindowCut.Part* all = parts)
+        {
+            XShapeCombineRectangles(server, window, kind, 0, 0, all, parts.Length, Put, InNoOrder);
+        }
     }
 
     /// <summary>What shows of each view that is cut, for the presses on it, and how high it is.</summary>
@@ -163,7 +183,7 @@ internal static unsafe partial class PageCut
     private static partial void gtk_widget_queue_draw(nint widget);
 
     [LibraryImport(Shapes)]
-    private static partial void XShapeCombineRectangles(nint server, nint window, int kind, int x, int y, Part* parts, int count, int how, int order);
+    private static partial void XShapeCombineRectangles(nint server, nint window, int kind, int x, int y, WindowCut.Part* parts, int count, int how, int order);
 
     [LibraryImport(Shapes)]
     private static partial void XShapeCombineMask(nint server, nint window, int kind, int x, int y, nint mask, int how);

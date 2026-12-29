@@ -126,6 +126,9 @@ internal sealed class MainForm : Form
             case "large":
                 Large.Do(asked);
                 break;
+            case "through":
+                SeenThrough.Do(asked[1]);
+                break;
             case "quiet":
                 new Quiet { Text = "Quiet" }.Show();
                 break;

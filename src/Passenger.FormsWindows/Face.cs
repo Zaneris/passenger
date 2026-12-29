@@ -146,9 +146,12 @@ internal sealed class Face : Control
         return finalSize;
     }
 
+    /// <summary>What the program's picture lies on, where that is seen through; the mouse is on it everywhere.</summary>
+    public IBrush Ground { get; set; } = Brushes.Transparent;
+
     public override void Render(DrawingContext context)
     {
-        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+        context.FillRectangle(Ground, new Rect(Bounds.Size));
         pixels.Draw(context);
     }
 

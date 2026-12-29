@@ -212,6 +212,14 @@ internal sealed class WindowForm : ShownForm
             shell.TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
             shell.Opacity = asked.Opacity;
         }
+        if (asked.IsSeenThrough || before.IsSeenThrough)
+        {
+            shell.TransparencyLevelHint = asked.IsSeenThrough || asked.Opacity < 1 ? [WindowTransparencyLevel.Transparent] : [WindowTransparencyLevel.None];
+            if (!asked.IsSeenThrough)
+            {
+                cut.To(shell, null, 1, blends: true);
+            }
+        }
         if (asked.State == ShownState.Normal && (!shell.IsVisible || !Same(asked.Place, before.Place)))
         {
             GoTo(asked.Place);
@@ -311,6 +319,16 @@ internal sealed class WindowForm : ShownForm
             now = now with { Place = actual };
             Heard.Placed(now.Handle, actual);
         }
+    }
+
+    private readonly WindowCut cut = new();
+
+    /// <summary>What of the window is seen, in its picture's pixels. Where the screen blends no windows, what is seen in part stands on white and not on nothing, which is black.</summary>
+    public void Cut(WindowCut.Part[] seen, double scale)
+    {
+        bool blends = shell.ActualTransparencyLevel == WindowTransparencyLevel.Transparent;
+        Face.Ground = blends ? Brushes.Transparent : Brushes.White;
+        cut.To(shell, seen, shell.RenderScaling / scale, blends);
     }
 
     private bool IsBeingFramed => !isFramed && now.State == ShownState.Normal && Stopwatch.GetElapsedTime(shownAt) < ToFrame;

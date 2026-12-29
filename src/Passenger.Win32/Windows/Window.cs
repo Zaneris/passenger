@@ -58,6 +58,11 @@ internal sealed class Window
     /// <summary>The region it is cut to (SetWindowRgn), its own from its bounds' corner; null where it is its whole.</summary>
     public SKRegion? Shape { get; set; }
 
+    /// <summary>How a top window is seen through besides that; null where it is as it is drawn.</summary>
+    public SeenThrough? Through { get; set; }
+
+    public bool IsSeenThrough => Parent is null && (Shape is not null || Through is { Clear: not null } or { Given: not null });
+
     public Surface? Pixels { get; set; }
 
     /// <summary>How many pixels a top window draws for each of its units, across and down.</summary>
@@ -151,7 +156,8 @@ internal sealed class Window
     public Point PixelCorner => new(Corner.X - Top.Bounds.Left, Corner.Y - Top.Bounds.Top);
 
     /// <summary>Whether a point of the screen is on it, within the region it is cut to.</summary>
-    public bool IsAt(Point at) => new Rect(0, 0, Bounds.Width, Bounds.Height).Offset(Corner.X, Corner.Y).Holds(at) && Shape?.Contains(at.X - Corner.X, at.Y - Corner.Y) != false;
+    public bool IsAt(Point at) => new Rect(0, 0, Bounds.Width, Bounds.Height).Offset(Corner.X, Corner.Y).Holds(at)
+        && (Parent is null ? !SeenThrough.IsClearAt(this, at.X - Corner.X, at.Y - Corner.Y) : Shape?.Contains(at.X - Corner.X, at.Y - Corner.Y) != false);
 
     public bool Has(uint style) => (Style & style) == style;
 

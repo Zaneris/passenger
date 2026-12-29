@@ -347,6 +347,12 @@ internal static unsafe class WindowKeeper
         {
             TellMirrored(change.After);
             window.ExtendedStyle = Edged(window.Style, change.After);
+            if (window.Through is not null && !window.HasExtended(ExtendedStyle.Layered))
+            {
+                window.Through.Give(null);
+                (window.Through, window.Opacity) = (null, 1);
+                Shown.SeesThrough(window);
+            }
         }
         else
         {

@@ -67,7 +67,7 @@ internal static class Shown
             State = isKept || window.Has(Style.Minimize) ? ShownState.Minimized : window.Has(Style.Maximize) ? ShownState.Maximized : ShownState.Normal,
             IsQuiet = window.IsQuiet, IsTool = window.HasExtended(ExtendedStyle.ToolWindow), CanMinimize = window.Has(Style.MinimizeBox), CanMaximize = window.Has(Style.MaximizeBox), CanClose = window.Has(Style.SystemMenu),
             IsListed = window.HasExtended(ExtendedStyle.AppWindow) || (window.Owner == 0 && !window.HasExtended(ExtendedStyle.ToolWindow)), IsTopmost = window.HasExtended(ExtendedStyle.Topmost), IsEnabled = window.IsEnabled,
-            Opacity = window.Opacity, Least = least, Most = most,
+            Opacity = window.Opacity, IsSeenThrough = window.IsSeenThrough, Least = least, Most = most,
         };
     }
 
@@ -176,6 +176,16 @@ internal static class Shown
         }
     }
 
+    /// <summary>A window is seen through otherwise than before: the system is told, and it is shown anew though nothing of it was drawn.</summary>
+    public static void SeesThrough(Window window)
+    {
+        if (window.Parent is null && window != Desk.Desktop && !window.Destroyed)
+        {
+            Follow(window);
+            Painter.PixelsOf(window).IsDrawnOn = true;
+        }
+    }
+
     /// <summary>Shows what was drawn on the calling thread's windows since they were shown last; while the thread is busy, only once in
     /// a while.</summary>
     public static void DrawMine(bool atOnce)
@@ -201,7 +211,17 @@ internal static class Shown
                 {
                     Caret caret = Desk.Mine.Caret;
                     caret.Lay(window, pixels.Bitmap, pixels.Scale);
-                    system.Draw(window.Handle, pixels.Bitmap, shown, isWhole ? shown : SKRectI.Intersect(shown, caret.PartOf(window, pixels.Bitmap, pixels.Scale)), pixels.Scale);
+                    if (window.IsSeenThrough)
+                    {
+                        (SKBitmap picture, float scale) = SeenThrough.Of(window, pixels);
+                        SKRectI seen = window.Through?.Given is null ? shown : picture.Info.Rect;
+                        system.Draw(window.Handle, picture, seen, seen, scale);
+                        picture.Dispose();
+                    }
+                    else
+                    {
+                        system.Draw(window.Handle, pixels.Bitmap, shown, isWhole ? shown : SKRectI.Intersect(shown, caret.PartOf(window, pixels.Bitmap, pixels.Scale)), pixels.Scale);
+                    }
                     caret.Lay(window, pixels.Bitmap, pixels.Scale);
                 }
             }

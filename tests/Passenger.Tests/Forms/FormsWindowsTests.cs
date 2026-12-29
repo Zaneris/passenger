@@ -283,6 +283,40 @@ public sealed class FormsWindowsTests
         });
     }
 
+    /// <summary>Cut to a shape, by a color that stands for none, and as a picture with a see-through of its own, as splash screens and windows with round corners are.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_window_is_seen_through_where_it_is_clear_and_a_press_there_is_the_one_behinds(bool seen)
+    {
+        const uint Lime = 0x00FF00, Blue = 0x0000FF, Lightest = 0x60;
+        (int clear, int half, int solid, int down) = (650, 730, 800, 240);
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own windows");
+        await using FormsAppRun? started = await InWindowsAsync(seen);
+        Assert.SkipWhen(started is null, "Xvfb is not installed, so no X server draws to memory here");
+        FormsAppRun app = started;
+        await app.SaysAsync("there");
+        await Cases.EachAsync(["shape", "color", "picture"], async kind =>
+        {
+            await app.AskAsync($"through {kind}");
+            await app.SaysAsync($"{kind} there");
+            await UntilAsync(async () => (await app.Hands.WindowsAsync()).Any(window => window.Title == "over"), "the window that is seen through isn't there");
+            if (app.Hands is XHands hands)
+            {
+                (uint through, uint own) = (0, 0);
+                await UntilAsync(() => Task.FromResult((through = hands.ColorAt(clear, down)) == Lime && (own = hands.ColorAt(solid, down)) == Blue), () => $"where it is clear {through:X6} is seen, and {own:X6} where it is not");
+                // No compositor blends windows there: what is half clear stands on white, and not on black.
+                Assert.True(kind != "picture" || hands.ColorAt(half, down) >> 16 > Lightest, $"what is half clear is seen as {hands.ColorAt(half, down):X6}");
+            }
+            await PressAsync(app.Hands, clear, down);
+            await app.SaysAsync("behind pressed at 50,40");
+            await PressAsync(app.Hands, solid, down);
+            await app.SaysAsync("over pressed at 160,20");
+            await app.AskAsync("through none");
+            await app.SaysAsync("none there");
+        });
+    }
+
     /// <summary>Main only starts a thread and ends, and the thread's form comes long after: as with a splash screen, or a program whose
     /// forms each have a thread.</summary>
     [Theory]

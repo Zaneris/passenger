@@ -178,6 +178,9 @@ internal sealed record ShownWindow(nint Handle, bool IsShown, Rect Place, string
     /// <summary>How much of it hides what is behind, from 0 to 1.</summary>
     public double Opacity { get; init; }
 
+    /// <summary>Whether its pixels say each how solid it is, and a press goes through it where nothing is seen.</summary>
+    public bool IsSeenThrough { get; init; }
+
     /// <summary>The least and the most it may be sized to; zero where nothing holds it.</summary>
     public Size Least { get; init; }
 

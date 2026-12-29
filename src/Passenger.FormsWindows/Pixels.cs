@@ -63,7 +63,8 @@ internal sealed class Pixels
     private static unsafe WriteableBitmap Copied(SKBitmap from, SKRectI part, WriteableBitmap? before)
     {
         PixelSize size = new(part.Width, part.Height);
-        WriteableBitmap copy = before?.PixelSize == size ? before : new WriteableBitmap(size, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+        AlphaFormat solid = from.AlphaType == SKAlphaType.Premul ? AlphaFormat.Premul : AlphaFormat.Opaque;
+        WriteableBitmap copy = before?.PixelSize == size && before.AlphaFormat == solid ? before : new WriteableBitmap(size, new Vector(96, 96), PixelFormat.Bgra8888, solid);
         using ILockedFramebuffer into = copy.Lock();
         byte* source = (byte*)from.GetPixels() + (part.Top * from.RowBytes) + (part.Left * 4);
         for (int row = 0; row < size.Height; row++)

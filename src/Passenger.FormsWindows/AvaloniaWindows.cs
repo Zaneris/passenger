@@ -192,6 +192,11 @@ internal sealed class AvaloniaWindows : WindowSystem
         {
             return;
         }
+        if (OperatingSystem.IsLinux() && pixels.AlphaType == SKAlphaType.Premul)
+        {
+            WindowCut.Part[] seen = WindowCut.Of(pixels, part);
+            With(window, form => (form as WindowForm)?.Cut(seen, scale));
+        }
         if (changed != part && picture.Patch(pixels, part, changed))
         {
             With(window, form => form.Face.Patched());

@@ -17,6 +17,13 @@ internal struct Size(int width, int height)
     public int Width = width, Height = height;
 }
 
+/// <summary>BLENDFUNCTION: how solid all of a picture is, and whether each of its pixels says so itself.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct Blending
+{
+    public byte Does, Flags, Whole, IsByPixel;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 internal struct Rect(int left, int top, int right, int bottom)
 {
