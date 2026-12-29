@@ -88,7 +88,6 @@ pub fn takes_this_value(region: Region, planned: usize) -> bool {
     region.u8(planned + plan::FLAGS) & plan_flags::HAS_THIS != 0 && region.u8(planned + plan::VALUES) == value_kind::THIS_VALUE
 }
 
-/// A hooked function's entry, by its index.
 /// Says something more of a planned method, whatever another thread says of it at once.
 pub fn flag(region: Region, planned: usize, flags: u8) {
     if let Some(all) = region.atomic8(planned + plan::FLAGS) {
@@ -101,6 +100,7 @@ pub fn untold(region: Region, planned: usize) {
     flag(region, planned, plan_flags::UNTOLD);
 }
 
+/// A hooked function's entry, by its index.
 pub fn entry(region: Region, index: u32) -> usize {
     region.u64(header::FUNCTIONS_OFFSET) as usize + index as usize * function::SIZE
 }

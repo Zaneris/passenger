@@ -366,6 +366,7 @@ public partial class ManagedDebugger
             HoldsAgain = () => HoldBegins(),
             ClearStarts = ClearStartsAsync,
             Log = logger,
+            PlacesGiven = PlacesGiven,
             TellThreads = logger is null ? null : thread => logger(WhereThreadsStand(thread)),
         };
         _asyncStepper = new AsyncStepper(this);
@@ -461,6 +462,8 @@ public partial class ManagedDebugger
             await OnAnyEvent(this, callbackEvent).ConfigureAwait(false);
             if (callbackEvent is EvalCompleteCorDebugManagedCallbackEventArgs or EvalExceptionCorDebugManagedCallbackEventArgs && !abandoned)
             {
+                // The program's code ran, whose reads lie in the ring with the rest.
+                ForgetLines();
                 return callbackEvent;
             }
         }
@@ -2361,6 +2364,9 @@ internal sealed class EvalStatus
     internal int? ThreadId { get; set; }
 
     internal bool IsRunning => ThreadId is not null;
+
+    /// <summary>Asked as a method is given values, what to do as it ends where it changed one of them (<see cref="ManagedDebugger.PlacesGiven"/>).</summary>
+    internal Func<ICorDebugFunction, IReadOnlyList<ICorDebugValue>, Action?>? PlacesGiven { get; init; }
 
     /// <summary>When each evaluation's end came from the runtime (a <see cref="System.Diagnostics.Stopwatch"/> timestamp), taken
     /// on its callback thread, so the time the program took is told from the time the debugger took to hear it.</summary>

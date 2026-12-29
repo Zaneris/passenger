@@ -235,18 +235,24 @@ unsafe fn hand_object<const MOST: usize>(object: *const u64, site: u32) {
 
 unsafe extern "C" fn hand_struct(value: *const u64, site: u32) {
     unsafe {
-        if PAGE - (value as usize & (PAGE - 1)) >= STRUCT { keep(site, STRUCT / 8, value) } else { keep(site, STRUCT / 8, over_a_page(value).as_ptr()) }
+        if PAGE - (value as usize & (PAGE - 1)) >= STRUCT {
+            return keep(site, STRUCT / 8, value);
+        }
+        let (copied, words) = over_a_page(value);
+        keep(site, words, copied.as_ptr())
     }
 }
 
 /// A struct's first bytes where they go on past the page they begin in, which a small one at an object's end may lie at: past it, only what
-/// can be read.
-unsafe fn over_a_page(value: *const u64) -> [u64; STRUCT / 8] {
+/// can be read. With how many whole words those are, no more being known.
+unsafe fn over_a_page(value: *const u64) -> ([u64; STRUCT / 8], usize) {
     let mut copied = [0u64; STRUCT / 8];
-    if !platform::copy_readable(value as *const u8, copied.as_mut_ptr() as *mut u8, STRUCT) {
-        unsafe { core::ptr::copy_nonoverlapping(value as *const u8, copied.as_mut_ptr() as *mut u8, PAGE - (value as usize & (PAGE - 1))) };
+    if platform::copy_readable(value as *const u8, copied.as_mut_ptr() as *mut u8, STRUCT) {
+        return (copied, STRUCT / 8);
     }
-    copied
+    let words = (PAGE - (value as usize & (PAGE - 1))) / 8;
+    unsafe { core::ptr::copy_nonoverlapping(value as *const u8, copied.as_mut_ptr() as *mut u8, 8 * words) };
+    (copied, words)
 }
 
 /// Whether a method's signature can hand a read over, and how well: a this and an int best, no value of a struct's or a
@@ -831,11 +837,13 @@ mod tests {
             let field = at.byte_add(MOST - 16) as *mut u64;
             field.write(7);
             field.add(1).write(8);
-            assert_eq!(over_a_page(field)[..], [7, 8, 0, 0, 0, 0, 0, 0]);
+            let (copied, words) = over_a_page(field);
+            assert_eq!(copied[..words], [7, 8], "more is told of a struct than can be read, or less");
             // Where the next page can be read, all of it.
             let across = at.byte_add(PAGE - 16) as *mut u64;
             across.add(7).write(9);
-            assert_eq!(over_a_page(across)[7], 9);
+            let (copied, words) = over_a_page(across);
+            assert_eq!((copied[7], words), (9, 8));
         }
     }
 

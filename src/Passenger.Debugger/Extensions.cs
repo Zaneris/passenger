@@ -164,18 +164,26 @@ public static class Extensions
 
     internal static async Task<ICorDebugValue?> CallParameterizedFunctionAsync(this ICorDebugEval eval, Func<Task<CorDebugManagedCallbackEventArgs>> processEventsUntilEvalEventFunc, EvalStatus evalStatus, ICorDebugFunction corDebugFunction, int typeParamCount, ICorDebugType[]? typeParameterArgs, int paramCount, ICorDebugValue[] corDebugValues, bool throwOnException = false)
     {
-        return await RunEvalAsync(eval, processEventsUntilEvalEventFunc, evalStatus, throwOnException,
-            () => eval.CallParameterizedFunction(corDebugFunction, typeParamCount, typeParameterArgs, paramCount, corDebugValues),
-            e =>
-            {
-                int getResultResult = e.Eval.TryGetResult(out ICorDebugValue? result);
-                if (getResultResult is not Cor.CORDBG_S_FUNC_EVAL_HAS_NO_RESULT && result is null)
+        Action? ended = evalStatus.PlacesGiven?.Invoke(corDebugFunction, corDebugValues);
+        try
+        {
+            return await RunEvalAsync(eval, processEventsUntilEvalEventFunc, evalStatus, throwOnException,
+                () => eval.CallParameterizedFunction(corDebugFunction, typeParamCount, typeParameterArgs, paramCount, corDebugValues),
+                e =>
                 {
-                    Marshal.ThrowExceptionForHR(getResultResult);
-                }
+                    int getResultResult = e.Eval.TryGetResult(out ICorDebugValue? result);
+                    if (getResultResult is not Cor.CORDBG_S_FUNC_EVAL_HAS_NO_RESULT && result is null)
+                    {
+                        Marshal.ThrowExceptionForHR(getResultResult);
+                    }
 
-                return result;
-            });
+                    return result;
+                });
+        }
+        finally
+        {
+            ended?.Invoke();
+        }
     }
 
     internal static async Task<ICorDebugValue?> NewParameterizedObjectNoConstructorAsync(this ICorDebugEval eval, Func<Task<CorDebugManagedCallbackEventArgs>> processEventsUntilEvalEventFunc, EvalStatus evalStatus, ICorDebugClass pClass, int nTypeArgs, ICorDebugType[]? ppTypeArgs, bool throwOnException = false)

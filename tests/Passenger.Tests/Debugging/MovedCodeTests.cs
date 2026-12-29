@@ -33,6 +33,7 @@ public sealed partial class MovedCodeTests(ITestOutputHelper output)
             foreach ((string what, Func<Built, Task> step) in new (string, Func<Built, Task>)[]
             {
                 ("debugging", DebuggingAsync), ("breakpoints in either copy of a loop", EitherCopyAsync), ("Hot Reload", HotReloadAsync), ("what the person changes", ChangedByHandAsync),
+                ("what an expression changes", ChangedByExpressionsAsync),
             })
             {
                 try
@@ -311,10 +312,77 @@ public sealed partial class MovedCodeTests(ITestOutputHelper output)
         Assert.True(ran.Contains(first) && ran.Contains(first + 1) && ran.Contains(first + 2), $"lines {string.Join(", ", ran)} are told, where those before the change were recorded");
     }
 
+    /// <summary>A local changed as the program stands in a call by what is evaluated there: by a breakpoint's own condition, after the person
+    /// set one or not, by a struct's own method and by one given a ref with no word for it. Each line is told with the locals as they were
+    /// there, or says that they aren't known, and those before the change are told.</summary>
+    private async Task ChangedByExpressionsAsync(Built app)
+    {
+        if (app.Major < RuntimePrograms.Installed.Max(runtime => Version.Parse(Path.GetFileName(runtime)).Major))
+        {
+            // The debugger's own part, the same on each.
+            return;
+        }
+        List<string> wrong = [];
+        foreach ((string how, string? stopped, string? passing, string n, string own) in new[]
+        {
+            ("nothing", null, null, "2", "2"),
+            ("a condition's assignment after the person's", "n = 40", "(n = 500) < 0", "500", "2"),
+            ("a condition's struct's method", null, "pair.Grow(100) < 0", "2", "102"),
+            ("a condition's struct's method after the person's", "n = 40", "pair.Grow(100) < 0", "41", "102"),
+            ("a watch's struct's method", "pair.Grow(100)", null, "2", "102"),
+            ("a condition's extension given a ref", null, "n.Bump() < 0", "102", "2"),
+        })
+        {
+            await using DebugSession session = await LaunchedAsync(app, "written", null, hotReload: false);
+            int began = app.Line("written"), passed = app.Line("passed");
+            await session.BreakpointsAsync(app.Source, [new DapSourceBreakpoint(began), new DapSourceBreakpoint(app.Line("read")), .. passing is null ? Array.Empty<DapSourceBreakpoint>() : [new DapSourceBreakpoint(passed, Condition: passing)]]);
+            await session.ConfigurationDoneAsync();
+            int thread = (await session.WaitForStoppedEvent()).ThreadId!.Value;
+            await session.StepOverAsync(thread).WaitForStoppedEvent();
+            await session.StepOverAsync(thread).WaitForStoppedEvent();
+            if (stopped is not null)
+            {
+                await session.EvaluateAsync((await session.TopFrameAsync(thread)).Id, stopped);
+            }
+            await session.ContinueAsync();
+            StoppedEvent read = await session.WaitForStoppedEvent();
+            Assert.True(read.Line == app.Line("read"), $"{how}: stopped at line {read.Line} for {read.Reason} ({read.Text ?? read.Description}), not once Written had returned");
+            // The call has returned, so nothing of its frame's tells against what is told of it.
+            Assert.Equal((int.Parse(n, CultureInfo.InvariantCulture) + int.Parse(own, CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture),
+                (await session.LocalsAsync(read)).Single(local => local.Name == "got").Value);
+            TimelineResponse timeline = await session.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(thread));
+            DapMoment call = timeline.Moments.Single(moment => moment.Kind == DapMomentKinds.Call && moment.Said.Format.StartsWith("Written", StringComparison.Ordinal));
+            LinesResponse lines = await session.RequestAsync<LinesResponse>(DapCommands.Lines, new LinesArguments(call.Index));
+            List<string> told = [];
+            foreach ((int line, int place) in lines.At.Index())
+            {
+                int at = lines.Places[place].Line;
+                SnapshotEvent shown = await session.RequestAsync<SnapshotEvent>(DapCommands.Moment, new MomentArguments(call.Index, line));
+                List<DapVariable> rows = [.. shown.Values.SelectMany(each => each.Value)];
+                string? Known(string name) => rows.FirstOrDefault(row => row.Name == name) is { ValueWords: null } row ? row.Value : null;
+                told.Add($"{at - began}: n {Known("n")}, own {Known("Own")}");
+                if (at > passed && (Known("n") is { } is_ && is_ != n || Known("Own") is { } its && its != own))
+                {
+                    wrong.Add($"{how}: line {at - began} is told with n {Known("n")} and pair's {Known("Own")}, where they were {n} and {own}");
+                }
+            }
+            output.WriteLine($"  {how}: {string.Join("; ", told)}");
+            if (!lines.At.Any(place => lines.Places[place].Line == began + 1) || how == "nothing" && !told.Exists(line => line.EndsWith($"n {n}, own {own}", StringComparison.Ordinal)))
+            {
+                wrong.Add($"{how}: too little is told: {string.Join("; ", told)}");
+            }
+        }
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
     /// <summary>The program debugged with its calls recorded, and what its code reads as <paramref name="reads"/> says.</summary>
     private async Task<DebugSession> LaunchedAsync(Built app, string what, string? reads, bool hotReload)
     {
-        DebugSession session = DebugSession.ForLaunch(output);
+        // What is compared is what the debugger shows, however long a loaded machine takes to evaluate it.
+        DebugSession session = DebugSession.ForLaunch(output, environment: new Dictionary<string, string>
+        {
+            [AdapterEnvironment.EvaluationTimeoutVariable] = TimeSpan.FromMinutes(10).TotalMilliseconds.ToString(CultureInfo.InvariantCulture),
+        });
         await session.InitializeAsync();
         await session.RequestAsync(DapCommands.Launch, new LaunchArguments
         {
@@ -423,6 +491,10 @@ public static class Program
                 await Cases.Awaited(list, 2);
                 Cases.Catches(null, "x");
                 return 0;
+            case "written":
+                int got = Writes.Written(1);
+                Console.WriteLine(got); // read
+                return 0;
             case "reload":
                 Edits.Edited(list);
                 Edits.Kept(list);
@@ -509,6 +581,40 @@ public static class Cases
             throw new InvalidOperationException(before.ToString(CultureInfo.InvariantCulture));
         }
         return before;
+    }
+}
+
+public struct Pair
+{
+    public int Own;
+    public Pair(int own) { Own = own; }
+    public int Grow(int by) { Own += by; return Own; }
+}
+
+public static class Writes
+{
+    public static int Bump(this ref int number)
+    {
+        number += 100;
+        return number;
+    }
+
+    private static int Next(int value)
+    {
+        return value + 1;
+    }
+
+    public static int Written(int given)
+    {
+        int n = given; // written
+        Pair pair = new Pair(2);
+        n = Next(n);
+        int once = n + pair.Own;
+        int last = once + 1; // passed
+        int then = last + once;
+        int more = then + last;
+        Console.WriteLine(more);
+        return n + pair.Own;
     }
 }
 

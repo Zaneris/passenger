@@ -76,7 +76,7 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
             $"An exception breakpoint with no handler scenario was answered as one that stops: {inactive}");
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2, ["remove"] = true });
         JsonElement ranTo = await Call(client, McpTools.DebugContinue, new() { ["path"] = "Program.cs", ["line"] = 4 });
-        Assert.StartsWith("Program.cs:4:", ranTo.GetProperty("location").GetString(), StringComparison.Ordinal);
+        Assert.True(ranTo.TryGetProperty("location", out JsonElement ranToAt) && ranToAt.GetString()!.StartsWith("Program.cs:4:", StringComparison.Ordinal), $"Running to line 4 answered {ranTo}");
         Assert.Equal("11", Local(ranTo, "total"));
         // Moves in a row, each answered with its own stop, never the one before it.
         foreach (int to in new[] { 3, 4, 3, 4, 3 })

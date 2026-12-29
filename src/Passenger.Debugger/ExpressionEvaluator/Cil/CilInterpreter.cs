@@ -887,6 +887,11 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         ICorDebugValue[] callArguments = new ICorDebugValue[method.Signature.ParameterTypes.Length + (method.IsStatic ? 0 : 1)];
         List<(ICilLocation Location, ICilLocation Lent)> temporaryByRefArguments = [];
         (ICilLocation Home, ICorDebugValue Box)? constrainedCopyBack = null;
+        if (argumentValues.Index().Any(given => method.Signature.ParameterTypes[given.Index].EndsWith('&') && given.Item.Location is IDebuggeeLocation place && place.Read().Struct is null))
+        {
+            // Where a call stands is told by its numbers, so before the method may write one it is given a ref to, as an extension's this with no word for it.
+            debugger.SettleLines();
+        }
         for (int argument = 0; argument < argumentValues.Length; argument++)
         {
             callArguments[argument + (method.IsStatic ? 0 : 1)] = method.Signature.ParameterTypes[argument].EndsWith('&')
@@ -953,6 +958,11 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             SynchronizeEvaluationClosures(run.Closures.Select(CilValue.FromVirtual), handles);
             if (constrainedCopyBack is { } copy)
             {
+                if (copy.Home is IDebuggeeLocation { Value: var home } && home.UnwrapDebugValue() is ICorDebugGenericValue was && copy.Box.UnwrapDebugValue() is ICorDebugGenericValue now
+                    && !was.GetValueAsBytes().AsSpan().SequenceEqual(now.GetValueAsBytes()))
+                {
+                    debugger.SettleLines();
+                }
                 copy.Home.Write(CilValue.FromDebuggeeValue(copy.Box.UnwrapDebugValue()));
             }
         }

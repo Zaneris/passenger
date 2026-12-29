@@ -5,7 +5,7 @@ using Passenger.Languages.CSharp;
 namespace Passenger.Debugger;
 
 /// <summary>Whether an expression evaluated at a stop may change a local of the program's, by its syntax alone: a breakpoint's is asked at each
-/// hit, and read once.</summary>
+/// hit, and read once. What a method it calls writes, only the call tells (<see cref="ManagedDebugger.PlacesGiven"/>).</summary>
 internal sealed class ExpressionWrites
 {
     /// <summary>The most expressions remembered, past any a person's breakpoints and watches hold.</summary>
@@ -25,8 +25,9 @@ internal sealed class ExpressionWrites
             }
             _known[expression] = may = CodeBrackets.Expression(expression)?.DescendantNodesAndSelf().Any(node => node switch
             {
-                // What an object made is given is no local's.
-                AssignmentExpressionSyntax { Parent: not InitializerExpressionSyntax } or RefExpressionSyntax => true,
+                // What an object made, or a record's copy, is given is no local's; an array's or a list's element may be an assignment itself.
+                AssignmentExpressionSyntax { Parent.RawKind: (int)SyntaxKind.ObjectInitializerExpression or (int)SyntaxKind.WithInitializerExpression } => false,
+                AssignmentExpressionSyntax or RefExpressionSyntax => true,
                 ArgumentSyntax argument => argument.RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword,
                 _ => node.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression or SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression or SyntaxKind.AddressOfExpression,
             }) == true;

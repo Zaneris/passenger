@@ -152,13 +152,19 @@ public partial class ManagedDebugger
             int past = KeptReads.Since(region, run.Thread, settled.Mark, run.Position).Count;
             return [Walk(all with { Reads = [.. all.Reads.SkipLast(past)] }, false).Read(static (_, _) => false) with { Gap = LineGap.Untold }];
         }
-        Replayed since = Walk(new CallReads([.. KeptReads.Since(region, run.Thread, settled.Mark, run.Position)], false), true).Read(OpenIn(region, run.Position, method));
+        IReadOnlyList<KeptRead> read = KeptReads.Since(region, run.Thread, settled.Mark, run.Position);
+        if (settled.Closed is { } closed)
+        {
+            // Changed again by a breakpoint's own expression, the program going on: no more is told past that.
+            read = [.. read.SkipLast(KeptReads.Since(region, run.Thread, closed, run.Position).Count)];
+        }
+        Replayed since = Walk(new CallReads([.. read], false), true).Read(settled.Closed is null ? OpenIn(region, run.Position, method) : static (_, _) => false);
         return since.Lines.Count == 0 ? before : [.. before, since];
     }
 
     /// <summary>The parts of a run told before the person changed something as it stood, null for one a breakpoint's own expression changed, and
-    /// how far its thread had written its reads then.</summary>
-    private sealed record SettledRun(List<Replayed>? Parts, ReadsMark Mark);
+    /// how far its thread had written its reads then; <paramref name="Closed"/>, how far as such an expression changed it after the person did.</summary>
+    private sealed record SettledRun(List<Replayed>? Parts, ReadsMark Mark, ReadsMark? Closed = null);
 
     /// <summary>The runs something was changed under as they stood, by their records' positions, until their calls are let go of.</summary>
     private readonly Dictionary<ulong, SettledRun> _settled = [];
@@ -185,7 +191,7 @@ public partial class ManagedDebugger
         foreach (ThreadInfo thread in _threads.Values)
         {
             ulong[] open = [.. RecorderSlots.Open(region, (uint)thread.Thread.Id).Select(call => call.Position)
-                .Where(position => position != RecorderLayout.NoPosition && (stands || !_settled.ContainsKey(position))).OrderDescending()];
+                .Where(position => position != RecorderLayout.NoPosition && (stands || _settled.GetValueOrDefault(position) is null or { Parts: not null, Closed: null })).OrderDescending()];
             if (open.Length == 0)
             {
                 continue;
@@ -193,12 +199,44 @@ public partial class ManagedDebugger
             ReadsMark mark = KeptReads.MarkOf(region, (uint)thread.Thread.Id);
             foreach ((int at, ulong position) in open.Index())
             {
-                _settled[position] = stands ? new SettledRun(at < MostSettled ? PartsNow(region, position) : [], mark) : new SettledRun(null, mark);
+                _settled[position] = stands ? new SettledRun(at < MostSettled ? PartsNow(region, position) : [], mark)
+                    : _settled.TryGetValue(position, out SettledRun? before) ? before with { Closed = mark } : new SettledRun(null, mark);
             }
         }
         LetSettledGo(region);
         _callLines.Clear();
     }
+
+    /// <summary>What an evaluation gives a method of the program's own structs where they lie, which it may change with no assignment written
+    /// (<c>pair.Grow(1)</c>): what is to be done as it ends, the lines settled where one was; null for nothing. Settled after, as a
+    /// struct is none of what tells where a call stands.</summary>
+    internal Action? PlacesGiven(ICorDebugFunction function, IReadOnlyList<ICorDebugValue> given)
+    {
+        if (_recorder is not { } region || !TellsLines)
+        {
+            return null;
+        }
+        // One in no memory is in optimized code, whose lines aren't told.
+        List<(ulong Address, byte[] Was)> places = [.. given.OfType<ICorDebugGenericValue>().Where(value => value.Type == CorElementType.VALUETYPE)
+            .Select(value => (Address: value.TryGetAddress(out CORDB_ADDRESS address) is Cor.S_OK ? address.Value : 0, value.Size)).Where(place => place.Address != 0)
+            .Select(place => (place.Address, BytesAt(place.Address, (int)place.Size)))];
+        // A constructor fills what the evaluation itself makes.
+        if (places.Count == 0 || FindModule(function.Module)?.MetadataReader.IsConstructor(function.Token) == true)
+        {
+            return null;
+        }
+        ulong collections = region.Read64(RecorderLayout.Header.Collections);
+        return () =>
+        {
+            // One in an object may lie elsewhere once a collection ran.
+            if (region.Read64(RecorderLayout.Header.Collections) != collections || places.Any(place => !BytesAt(place.Address, place.Was.Length).AsSpan().SequenceEqual(place.Was)))
+            {
+                SettleLines();
+            }
+        };
+    }
+
+    private byte[] BytesAt(ulong address, int count) => _process is ICorDebugProcess5 process ? Read(process, address, count) : [];
 
     /// <summary>A running call's lines up to where it stands, what follows not known.</summary>
     private List<Replayed> PartsNow(RecorderRegion region, ulong position)

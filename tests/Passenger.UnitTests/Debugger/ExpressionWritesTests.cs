@@ -22,6 +22,10 @@ public sealed class ExpressionWritesTests
     [InlineData("(flags & mask) == 0 && c != '='", false)]
     [InlineData("a - -b + +c", false)]
     [InlineData("new Pair { A = n }.A", false)]
+    [InlineData("pair with { A = n }", false)]
+    [InlineData("new Pair { A = (n = 5) }.A", true)]
+    [InlineData("new[] { n = 5 }", true)]
+    [InlineData("new List<int> { (n = 5) }", true)]
     [InlineData("$\"{n} of {total}\"", false)]
     public void An_expression_writes_only_where_it_assigns(string expression, bool writes) => Assert.Equal(writes, new ExpressionWrites().May(expression));
 

@@ -306,6 +306,13 @@ fn lay(body: &[u8], tokens: &dyn Tokens, into: &Into, first_site: u32) -> Option
         reached[target] = true;
     }
     let handled = if !tiny && flags & 8 != 0 { clauses(body, code_at + code_size)? } else { Vec::new() };
+    // Each of a clause's ends is where an instruction begins, or the code's end; its handler and its filter begin in the code.
+    begins[code_size] = true;
+    let stands = |offset: u32| begins.get(offset as usize) == Some(&true);
+    let begun = |offset: u32| stands(offset) && (offset as usize) < code_size;
+    if !handled.iter().all(|c| begun(c.from) && begun(c.handler) && c.from.checked_add(c.length).is_some_and(stands) && c.handler.checked_add(c.handler_length).is_some_and(stands) && (c.flags & 1 == 0 || begun(c.class))) {
+        return None;
+    }
 
     let found = finds::found(code, &all, &reached, &handled, tokens, locals)?;
     if !(0..all.len()).any(|n| found.at(n)) {
@@ -460,8 +467,9 @@ fn lay(body: &[u8], tokens: &dyn Tokens, into: &Into, first_site: u32) -> Option
     let mut laid: Vec<[u32; 6]> = Vec::with_capacity(handled.len());
     for c in &handled {
         for went in places.iter().take(1 + loops.holds(c) as usize) {
-            let [from, end, handler, handler_end] = [c.from, c.from + c.length, c.handler, c.handler + c.handler_length].map(|offset| went.get(offset as usize).copied().unwrap_or(0));
-            let class = if c.flags & 1 != 0 { *went.get(c.class as usize)? } else { c.class };
+            let laid_at = |offset: u32| went.get(offset as usize).copied();
+            let (from, end, handler, handler_end) = (laid_at(c.from)?, laid_at(c.from + c.length)?, laid_at(c.handler)?, laid_at(c.handler + c.handler_length)?);
+            let class = if c.flags & 1 != 0 { laid_at(c.class)? } else { c.class };
             laid.push([c.flags, from, end.checked_sub(from)?, handler, handler_end.checked_sub(handler)?, class]);
         }
     }
@@ -762,6 +770,13 @@ mod tests {
         let mut body = [&0x301Bu16.to_le_bytes()[..], &8u16.to_le_bytes(), &(code.len() as u32).to_le_bytes(), &0u32.to_le_bytes(), &code].concat();
         body.resize(body.len().next_multiple_of(4), 0);
         body.extend_from_slice(&[1, 16, 0, 0, 0, 0, 0, 0, 8, 8, 0, 3, 5, 0, 0, 1]);
+        // A clause that begins or ends within an instruction, or past the code, isn't understood: its from, length, handler and its length.
+        for (at, to) in [(6, 1), (8, 7), (9, 10), (11, 2), (11, 200)] {
+            let mut other = body.clone();
+            let clause = body.len() - 12;
+            other[clause + at - 4] = to;
+            assert!(matches!(moved(&other, &Given, &into(TWO), 0), Moved::Untold), "a clause whose byte {at} says {to} is laid somewhere");
+        }
         let made = moved_of(&body, &Given, &into(TWO), 0).unwrap();
         let went = |old: u32| made.map.iter().find(|m| m.0 == old).unwrap().1;
         let code = &made.body[12..12 + word(&made.body, 4).unwrap() as usize];
