@@ -137,6 +137,11 @@ internal sealed class MainForm : Form
                 ClientSize = new Size(int.Parse(asked[1]), int.Parse(asked[2]));
                 Program.Say($"sized {ClientSize.Width},{ClientSize.Height}");
                 break;
+            case "most":
+                // most WIDTH HEIGHT: no larger than that, its frame included; 0 for no such bound.
+                MaximumSize = new Size(int.Parse(asked[1]), int.Parse(asked[2]));
+                Program.Say("most set");
+                break;
             case "state":
                 WindowState = Enum.Parse<FormWindowState>(asked[1]);
                 break;

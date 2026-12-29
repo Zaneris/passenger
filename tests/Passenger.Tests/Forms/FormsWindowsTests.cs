@@ -145,6 +145,36 @@ public sealed class FormsWindowsTests
                 await app.AskAsync("size 380 300");
                 await app.SaysAsync("sized 380,300");
             });
+            await Flow.StepAsync("nor further than its most", async () =>
+            {
+                await AskAsync("most 500 420", "most set");
+                await hands.SizeAsync("Renamed", 760, 520);
+                SKRectI most = default;
+                await UntilAsync(async () => (most = (await hands.WindowsAsync()).Single(window => window.Title == "Renamed").Place).Width > 440, () => $"the window stays {most}");
+                Assert.True(most is { Width: <= 500, Height: <= 420 }, $"the window is larger than the form lets it be: {most}");
+                await AskAsync("most 0 0", "most set");
+                await AskAsync("size 380 300", "sized 380,300");
+            });
+            await Flow.StepAsync("a form the app makes large covers the free part of the screen, and is itself again after that", async () =>
+            {
+                const int Wide = 900;
+                SKRectI before = await PlaceAsync();
+                await app.AskAsync("state Maximized");
+                await UntilAsync(async () => (await PlaceAsync()).Width > Wide, "the window stays as small as it was");
+                await app.AskAsync("where");
+                Assert.EndsWith("Maximized", await app.SaysAsync("form at "), StringComparison.Ordinal);
+                await app.AskAsync("state Normal");
+                SKRectI after = default;
+                await UntilAsync(async () => (after = await PlaceAsync()) == before, () => $"the window was at {before}, and is at {after}");
+            });
+
+            async Task AskAsync(string asked, string says)
+            {
+                await app.AskAsync(asked);
+                await app.SaysAsync(says);
+            }
+
+            async Task<SKRectI> PlaceAsync() => (await hands.WindowsAsync()).Single(window => window.Title == "Renamed").Place;
         }
         if (hands.HasManager)
         {
