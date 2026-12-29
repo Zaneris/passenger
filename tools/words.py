@@ -7,8 +7,7 @@ each language of a translation file under src/, as its build does (WordsResource
 
 A release's notes (docs/release-notes/X.Y.Z.md) are translated in each language carried, docs/release-notes/<tag>/X.Y.Z.md,
 which What's New shows in that language, each naming the English it was translated from; a release is held to them apart
-from the words (--notes), as notes are written at its end. A preview's (X.Y.Z-preview.N) are in English alone. Its command
-line is main's.
+from the words (--notes), as notes are written at its end. A preview's (X.Y.Z-preview.N) are in English alone.
 """
 import functools
 import hashlib
