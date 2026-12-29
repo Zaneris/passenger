@@ -72,6 +72,7 @@ public partial class MainWindow
     /// <summary>The session's programs and builds go now, so a server lets go of its port; the rest are asked to end.</summary>
     private void EndChildren()
     {
+        StopLooking();
         Ended = session.CloseAsync(
             ("the solution left before", ending),
             ("the terminal", terminal?.CloseAllAsync() ?? Task.CompletedTask),
@@ -255,7 +256,7 @@ public partial class MainWindow
     {
         if (await StopHeldAskedAsync(held, WindowWords.StopAndOpen, Opening, Path.GetFileName(folder)))
         {
-            await OpenFolder(path, opened: opened);
+            await OpenAnsweredAsync(path, opened);
         }
     }
 }

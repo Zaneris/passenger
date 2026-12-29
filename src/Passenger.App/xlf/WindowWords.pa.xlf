@@ -678,6 +678,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">ਗ਼ੈਰ-ਭਰੋਸੇਯੋਗ ਰਹਿੰਦਿਆਂ ਤੁਸੀਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਪੜ੍ਹ ਅਤੇ ਸੋਧ ਸਕਦੇ ਹੋ, ਅਤੇ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦੇ, ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚੱਲਦਾ।</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{count, plural, one {A link in it leads to another computer} other {Links in it lead to other computers}} ({computers}), which opening the folder contacts, trusted or not.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਇਸ ਦਾ ਇੱਕ ਲਿੰਕ ਦੂਜੇ ਕੰਪਿਊਟਰ ਵੱਲ ਲੈ ਜਾਂਦਾ ਹੈ} other {ਇਸ ਦੇ ਲਿੰਕ ਦੂਜੇ ਕੰਪਿਊਟਰਾਂ ਵੱਲ ਲੈ ਜਾਂਦੇ ਹਨ}} ({computers})। ਫੋਲਡਰ ਖੋਲ੍ਹਣ 'ਤੇ Passenger ਉੱਥੇ ਕਨੈਕਟ ਕਰਦਾ ਹੈ, ਭਾਵੇਂ ਤੁਸੀਂ ਇਸ 'ਤੇ ਭਰੋਸਾ ਕਰੋ ਜਾਂ ਨਾ।</target>
+        <note>The question a folder asks before it opens where links in it lead to other computers: that opening it, whichever way, contacts them; {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਸੀਂ {repository}/{folder} ਖੋਲ੍ਹਿਆ ਹੈ: ਇਸ 'ਤੇ ਭਰੋਸਾ ਕਰਨ ਨਾਲ ਉਸ Git ਰਿਪੋਜ਼ਟਰੀ, {repository}, 'ਤੇ ਵੀ ਭਰੋਸਾ ਹੁੰਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਇਹ ਹੈ, ਅਤੇ ਜਿਸ ਦੀਆਂ ਬਿਲਡ ਫ਼ਾਈਲਾਂ (Directory.Build.props, Directory.Packages.props) {name} ਦੇ ਪ੍ਰੋਜੈਕਟ ਸ਼ਾਮਲ ਕਰਦੇ ਹਨ।</target>

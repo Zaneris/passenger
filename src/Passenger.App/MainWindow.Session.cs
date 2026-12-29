@@ -133,12 +133,18 @@ public partial class MainWindow
     /// session left first (the person asked first where that stops a program Hot Reload changed), the new one made once
     /// what it ran has ended. Done once open, given up or taken over by a later open. <paramref name="opener"/>, the agent
     /// whose open it is, stays let in; <paramref name="opened"/> runs once the session has begun or been read again.</summary>
-    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null) =>
-        RemoteVolume.Of(path) is { } volume ? OpenOnShareAsync(volume, path, opener, opened) : OpenFolder(path, opener, opened, asked: false);
+    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null) => OpenFolder(path, opener, opened, looked: false);
+
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/> gone on with once the person answered what leaving
+    /// the open folder asked: the folder was looked at for links (<see cref="OpenOnceLookedAsync"/>) before they were asked.</summary>
+    private Task OpenAnsweredAsync(string path, Action? opened) => OpenFolder(path, null, opened, looked: true);
+
+    private Task OpenFolder(string path, Mcp.AgentConnection? opener, Action? opened, bool looked) =>
+        RemoteVolume.Of(path) is { } volume ? OpenOnShareAsync(volume, path, opener, opened, looked) : OpenFolder(path, opener, opened, looked, asked: false);
 
     /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/> of a folder on a share, opened once the share
     /// says that it is there, at once where it does; the status bar says so where it isn't answering, and nothing opens.</summary>
-    private async Task OpenOnShareAsync(RemoteVolume volume, string path, Mcp.AgentConnection? opener, Action? opened)
+    private async Task OpenOnShareAsync(RemoteVolume volume, string path, Mcp.AgentConnection? opener, Action? opened, bool looked)
     {
         Task<bool> answers = volume.AnswersAsync();
         Synchronously.Run(() => answers.EndedWithin(RemoteVolume.AtOnce));
@@ -155,16 +161,17 @@ public partial class MainWindow
         Task open;
         using (volume.Work())
         {
-            open = OpenFolder(path, opener, opened, asked: false);
+            open = OpenFolder(path, opener, opened, looked, asked: false);
         }
         await open;
     }
 
-    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/>, the share of the folder left
-    /// <paramref name="asked"/> already whether it is there.</summary>
-    private Task OpenFolder(string path, Mcp.AgentConnection? opener, Action? opened, bool asked)
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/>, the folder <paramref name="looked"/> at already
+    /// for links to another computer, the share of the folder left <paramref name="asked"/> already whether it is there.</summary>
+    private Task OpenFolder(string path, Mcp.AgentConnection? opener, Action? opened, bool looked, bool asked)
     {
         UiThread.Check();
+        StopLooking();
         string named = PathNames.Canonical(path);
         bool fileNamed = File.Exists(named) && WorkspaceModel.Opens(named);
         string opening = fileNamed ? Path.GetDirectoryName(named)! : named;
@@ -173,6 +180,10 @@ public partial class MainWindow
             ReadAgain(opening, fileNamed ? named : null);
             opened?.Invoke();
             return Task.CompletedTask;
+        }
+        if (!looked && !WorkspaceTrust.Trusts(opening))
+        {
+            return OpenOnceLookedAsync(path, opening, opener, opened);
         }
         // Another folder's files are its own: this one's are kept with it and close, saved.
         if (session.Folder is not null)
@@ -196,7 +207,7 @@ public partial class MainWindow
             }
             if (!asked && AskedOfVolume() is { } answers)
             {
-                return OnceVolumeAskedAsync(answers, () => OpenFolder(path, opener, opened, asked: true));
+                return OnceVolumeAskedAsync(answers, () => OpenFolder(path, opener, opened, looked: true, asked: true));
             }
             if (!LeaveFolder(gone: LeaveAway()))
             {
@@ -298,10 +309,11 @@ public partial class MainWindow
         Remember(openAsked);
         IdeErrors.Observe(KeepSnapshotsAsync());
         // Untrusted, the folder is asked of once the window has it, nothing of its code begun meanwhile.
-        if (!opened.Trusted)
+        if (!opened.Trusted && answeredFor != folder)
         {
             AskTrust(folder);
         }
+        answeredFor = null;
         RunWaitingToOpen(folder);
         if (opener is null)
         {
@@ -333,6 +345,7 @@ public partial class MainWindow
     private void EndSession(bool gone = false)
     {
         ProjectSession leaving = session;
+        StopLooking();
         readmeClosed = false;
         terminalNames = gone ? terminalNames : [];
         IdeErrors.Write($"Closed {leaving.Folder}");

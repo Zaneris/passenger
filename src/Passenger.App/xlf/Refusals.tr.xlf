@@ -337,6 +337,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">{template}, oluşturduğu projeyi geri yükler ve bunu yapmaması söylenemez; bu, bu klasörün MSBuild dosyalarını çalıştırırdı: önce klasöre güvenin</target>
         <note>A project template that restores what it makes, with no option to skip that, refused in a folder not trusted.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{folder} stays closed: {count, plural, one {a link in it leads to another computer} other {links in it lead to other computers}} ({computers}), which opening it contacts, so only the person opens it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} kapalı kalıyor: {count, plural, one {içindeki bir bağlantı başka bir bilgisayara gidiyor} other {içindeki bağlantılar başka bilgisayarlara gidiyor}} ({computers}) ve açıldığında bu adrese bağlanılır, bu yüzden onu yalnızca kişi açar</target>
+        <note>An agent asked to open a folder not trusted that holds links to other computers; {folder} is its name, {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustIsThePersons">
         <source>Only the person trusts a folder, with Trust Folder over the editors</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir klasöre yalnızca kişi, düzenleyicilerin üzerindeki Klasöre Güven ile güvenir</target>

@@ -337,6 +337,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{template} 会还原它创建的项目且无法禁止，这会运行此文件夹的 MSBuild 文件：请先信任该文件夹</target>
         <note>A project template that restores what it makes, with no option to skip that, refused in a folder not trusted.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{folder} stays closed: {count, plural, one {a link in it leads to another computer} other {links in it lead to other computers}} ({computers}), which opening it contacts, so only the person opens it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 未打开：{count, plural, other {其中的链接指向其他计算机}} ({computers})，打开它会连接到该地址，因此只能由用户本人打开</target>
+        <note>An agent asked to open a folder not trusted that holds links to other computers; {folder} is its name, {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustIsThePersons">
         <source>Only the person trusts a folder, with Trust Folder over the editors</source>
         <target state="translated" state-qualifier="leveraged-mt">只有用户才能通过编辑器上方的“信任文件夹”信任文件夹</target>

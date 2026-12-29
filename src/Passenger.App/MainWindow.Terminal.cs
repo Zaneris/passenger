@@ -124,7 +124,7 @@ public partial class MainWindow
     {
         if (await TerminalAskedAsync(Opening, Path.GetFileName(folder)))
         {
-            Task opens = OpenFolder(path, opened: opened);
+            Task opens = OpenAnsweredAsync(path, opened);
             terminalAgreed = false;
             await opens;
         }

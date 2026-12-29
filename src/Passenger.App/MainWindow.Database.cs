@@ -1553,7 +1553,7 @@ public partial class MainWindow
     {
         if (await DatabaseAskedAsync(DatabaseWords.AsFolderOpens(Path.GetFileName(folder))))
         {
-            await OpenFolder(path, opened: opened);
+            await OpenAnsweredAsync(path, opened);
         }
     }
 

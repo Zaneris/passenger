@@ -216,22 +216,30 @@ public partial class MainWindow
     /// <summary>Asks whether the person trusts a folder about to open, so it opens on what its .passenger keeps, which is read
     /// for a trusted folder alone; false where they closed the question unanswered. True unasked where a folder opened there
     /// would ask nothing.</summary>
-    private Task<bool> AsksTrustFirstAsync(string folder) =>
-        WorkspaceTrust.Trusts(folder) || AgentsOwn || (keepsWorkspace && Store().Trust.Value.Answered(folder)) ? Task.FromResult(true) : AnswersTrustAsync(folder);
+    private async Task<bool> AsksTrustFirstAsync(string folder)
+    {
+        if (WorkspaceTrust.Trusts(folder) || AgentsOwn)
+        {
+            return true;
+        }
+        IReadOnlyList<LinkAway> away = await LinksNotToldAsync(folder, CancellationToken.None);
+        return (away.Count == 0 && keepsWorkspace && Store().Trust.Value.Answered(folder)) || await AnswersTrustAsync(folder, away);
+    }
 
-    /// <summary>The trust question asked over the window and its answer taken: whether there was one, or nobody was asked.</summary>
-    private async Task<bool> AnswersTrustAsync(string folder)
+    /// <summary>The trust question asked over the window and its answer taken, naming what the folder's links lead to
+    /// (<paramref name="away"/>) before it opens: whether there was one, or nobody was asked of a folder with none.</summary>
+    private async Task<bool> AnswersTrustAsync(string folder, IReadOnlyList<LinkAway>? away = null)
     {
         AskingTrust?.Close();
         WorkspaceTrustDialog dialog;
         try
         {
-            dialog = new WorkspaceTrustDialog(folder);
+            dialog = new WorkspaceTrustDialog(folder, away);
         }
         catch (AgentRefusedException)
         {
             // Opened by an agent's action, which asks the person nothing: the banner offers Trust Folder.
-            return true;
+            return away is not { Count: > 0 };
         }
         AskingTrust = dialog;
         dialog.Closed += (_, _) =>
@@ -239,6 +247,10 @@ public partial class MainWindow
             if (AskingTrust == dialog)
             {
                 AskingTrust = null;
+            }
+            if (dialog.Answered is not null && away is { Count: > 0 })
+            {
+                KeepLinksTold(dialog.Trusting, away);
             }
             switch (dialog.Answered)
             {

@@ -91,7 +91,7 @@ public partial class MainWindow
     {
         if (await LetGoAskedAsync(Opening, Path.GetFileName(folder)))
         {
-            await OpenFolder(path, opened: opened);
+            await OpenAnsweredAsync(path, opened);
         }
     }
 }
