@@ -101,7 +101,7 @@ internal static class Hands
                     "page" => await Dispatcher.UIThread.InvokeAsync(() => UnseenPage.Do(words[1..])),
                     "icon-rows" => await Icons.Held.RowsAsync(),
                     "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
-                    _ => await Dispatcher.UIThread.InvokeAsync(() => Do(words)),
+                    _ => await InTurnAsync(words),
                 });
             }
         }
@@ -111,6 +111,23 @@ internal static class Hands
             Environment.FailFast("the pipe's end: " + e);
         }
     }
+
+    /// <summary>Does a thing once the mouse isn't on its way over a window that has just opened.</summary>
+    private static async Task<string> InTurnAsync(string[] words)
+    {
+        const int Soon = 5;
+        while (true)
+        {
+            if (await Dispatcher.UIThread.InvokeAsync(() => isTold ? null : Do(words)) is { } done)
+            {
+                return done;
+            }
+            await Task.Delay(Soon);
+        }
+    }
+
+    /// <summary>Whether an opened window is being told of the mouse at rest over it.</summary>
+    private static bool isTold;
 
     private static string Whole(double number) => ((int)Math.Round(number)).ToString(CultureInfo.InvariantCulture);
 
@@ -205,13 +222,19 @@ internal static class Hands
         Desktop.Stood(opened, opened.WindowState);
         if (rests is { } at && Under(at) == opened)
         {
+            // A move does what waits before it: a press that came meanwhile would have the mouse back where it was, off the button, before it is let go.
+            isTold = true;
             try
             {
                 opened.MouseMove(new Point(at.X - opened.Position.X, at.Y - opened.Position.Y));
             }
             catch (ObjectDisposedException)
             {
-                // A move runs what the window has waiting first, which closed it.
+                // What waited closed it.
+            }
+            finally
+            {
+                isTold = false;
             }
         }
     }, DispatcherPriority.Background);
