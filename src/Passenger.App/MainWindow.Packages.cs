@@ -329,12 +329,20 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A nuget.config written, made or deleted on disk: the folder's sources read again, once they have been, and
-    /// listed again in the NuGet window when it is built.</summary>
+    /// <summary>A nuget.config written, made or deleted on disk: the folder's sources are read again.</summary>
     private void PackageSourcesChanged(FolderChanges changes)
     {
-        if (session.Packages.Sources != PackageSourceSet.None
-            && changes.Paths.Any(p => Path.GetFileName(p).Equals("nuget.config", StringComparison.OrdinalIgnoreCase)))
+        if (changes.Paths.Any(p => Path.GetFileName(p).Equals("nuget.config", StringComparison.OrdinalIgnoreCase)))
+        {
+            ReadPackageSourcesAgain();
+        }
+    }
+
+    /// <summary>The folder's package sources read again, once they have been, and listed again in the NuGet window when it is
+    /// built: a nuget.config changed, or the folder's trust, which the feeds only the folder names wait for.</summary>
+    private void ReadPackageSourcesAgain()
+    {
+        if (session.Packages.Sources != PackageSourceSet.None)
         {
             IdeErrors.Observe(nuget is { } view ? view.ReloadSourcesAsync() : session.Packages.ReloadSourcesAsync());
         }

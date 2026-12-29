@@ -58,6 +58,11 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
             t.The_nuget_window_on_a_test_folder_finds_no_feed_audit_source_or_mapping_in_effect_but_the_runs_clearing_file_above_it();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<PackageSourcesTests>("a feed only the folder names is asked once the folder is trusted, the person's own before", t =>
+        {
+            t.A_feed_only_the_folder_names_is_asked_once_the_folder_is_trusted_and_the_persons_own_before();
+            OpenWindows.CloseAll();
+        });
         Flow.Step("deleting a feed says first which patterns lose it and which another feed takes, and Undo brings the file back", () =>
         {
             Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config();
@@ -264,6 +269,67 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         finally
         {
             TestFolders.Delete(apart);
+        }
+    }
+
+    /// <summary>In a folder not trusted a search asks the feeds whose address the person's own nuget.config names, and says of each
+    /// other, a folder of packages too, that it waits; the trust has them asked, and once it is taken back they are not. On Windows,
+    /// where the person's file is never a test's to write, all of them wait.</summary>
+    private void A_feed_only_the_folder_names_is_asked_once_the_folder_is_trusted_and_the_persons_own_before()
+    {
+        using StandInFeed own = new();
+        own.Add("Passenger.Own", "1.0.0");
+        string named = $"<add key=\"mine\" value=\"{own.Index}\" protocolVersion=\"3\" allowInsecureConnections=\"true\" />";
+        string With(string text) => text.Insert(text.IndexOf("<clear />", StringComparison.Ordinal) + "<clear />".Length, named);
+        File.WriteAllText(config, With(File.ReadAllText(config)));
+        string? personal = OperatingSystem.IsWindows() ? null : Path.Combine(Environment.GetEnvironmentVariable("DOTNET_CLI_HOME")!, ".nuget", "NuGet", "NuGet.Config");
+        string? was = personal is null ? null : File.ReadAllText(personal);
+        if (personal is not null)
+        {
+            File.WriteAllText(personal, With(was!));
+        }
+        string root = Core.PathNames.Canonical(folder);
+        using IDisposable asked = WorkspaceTrust.Ask(root);
+        try
+        {
+            MainWindow window = Ui.OpenFolder(root, languageServer: false);
+            Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            window.Perform(AppActions.ShowNuGet);
+            NuGetView nuget = window.NuGet;
+            Ui.Landed(() => nuget.PackageSources.Feeds.Count == 3, "the folder's package sources read");
+            string[] waiting = personal is null ? ["mine", "local", "private"] : ["local", "private"];
+            Found(personal is null ? [] : ["Passenger.Own"]);
+            FeedSearch said = Ui.Await(((FeedSet)window.Session.Packages.Chosen(FeedSet.All)).SearchEachAsync("passenger", false, CancellationToken.None), "what each feed says of a search");
+            Assert.Equal(waiting.Select(name => (name, NuGetWords.WaitsForTrust)), said.Failed);
+            Assert.True(feed.Requests.Count == 0 && (personal is not null || own.Requests.Count == 0), "A feed only the folder names was asked before the folder was trusted");
+
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            Ui.Landed(() => nuget.Rows.Count == 4, () => $"the search made again once the folder is trusted: {string.Join(", ", Ids(nuget))}");
+            Assert.True(feed.Requests.Count > 0, "The trust had the folder's feed asked nothing");
+
+            WorkspaceTrust.TakeBack(root);
+            Ui.WaitFor(() => !window.Session.Trusted, "the folder's trust taken back");
+            Ui.Settle();
+            int before = feed.Requests.Count;
+            Found(personal is null ? [] : ["Passenger.Own"]);
+            Assert.Equal(before, feed.Requests.Count);
+            window.Close();
+
+            void Found(string[] ids)
+            {
+                nuget.Query = "passenger";
+                Task searched = nuget.RefreshAsync();
+                Ui.Landed(() => searched.IsCompleted, "the search");
+                Assert.Equal(ids, Ids(nuget));
+            }
+        }
+        finally
+        {
+            if (personal is not null)
+            {
+                File.WriteAllText(personal, was);
+            }
         }
     }
 

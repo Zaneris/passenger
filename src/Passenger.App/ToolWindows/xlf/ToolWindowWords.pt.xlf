@@ -3079,6 +3079,11 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">desabilitado</target>
         <note>After a feed in the Sources tab's summary: a restore does not use it.</note>
       </trans-unit>
+      <trans-unit id="FeedWaits">
+        <source>not trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">não confiável</target>
+        <note>After a feed in the Sources tab's summary: only the folder's nuget.config names it, and it is asked nothing until the person trusts the folder. Short, in a narrow column.</note>
+      </trans-unit>
       <trans-unit id="FeedFrom">
         <source>{enabled, select, true {Enabled} other {Disabled}}, from {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">{enabled, select, true {Habilitado} other {Desabilitado}}, origem: {from}</target>

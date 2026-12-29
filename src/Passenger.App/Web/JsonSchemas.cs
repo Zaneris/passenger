@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Passenger.App.Settings;
 using Passenger.Core;
 
@@ -7,22 +8,27 @@ namespace Passenger.App.Web;
 /// Node.js project (package.json, tsconfig.json, jsconfig.json, appsettings.json, launchSettings.json and a file-based
 /// program's .run.json, global.json) take SchemaStore's, and compose files the Compose specification's, carried under
 /// <c>web/schemas/</c> with those they refer to and never downloaded. A schema a file names itself (its <c>$schema</c>) is
-/// downloaded in a trusted folder while Settings allow it, over HTTP or HTTPS, kept for the process, or read from a file on this machine's own
+/// downloaded for a trusted file while Settings allow it, kept for the process, or read from a file on this machine's own
 /// disks (<see cref="FoundPaths.OfFileAddress"/>), never another machine's or a share's; <c>PASSENGER_SCHEMAS</c> names
 /// another place to ask for them. The JSON server asks here for every schema, a file's too, and the YAML server, through
 /// Passenger's preload (<see cref="YamlPreload"/>), for every schema's file and one over HTTP. Called on any thread.</summary>
 /// <param name="download">Whether Settings allow it.</param>
-/// <param name="trusted">Whether the folder is trusted, whose files name the schemas.</param>
-public sealed class JsonSchemas(Func<bool> download, Func<bool> trusted)
+/// <param name="trusted">Whether a file that is trusted names a schema's address.</param>
+public sealed class JsonSchemas(Func<bool> download, Func<string, Task<bool>> trusted)
 {
-    private volatile bool heldBack;
+    /// <summary>The addresses refused for want of trust since a server was last started again for them.</summary>
+    private readonly ConcurrentDictionary<string, bool> heldBack = new(StringComparer.Ordinal);
 
-    /// <summary>Whether a schema was refused since this was last asked, the folder not being trusted: a server that was told so asks no more by itself.</summary>
-    public bool TakeHeldBack()
+    /// <summary>Whether an address refused for want of trust is one now wanted, all then let go of: a server that was told so asks no
+    /// more by itself, so it starts again.</summary>
+    public bool TakeHeldBack(Func<string, bool> wanted)
     {
-        bool held = heldBack;
-        heldBack = false;
-        return held;
+        if (!heldBack.Keys.Any(wanted))
+        {
+            return false;
+        }
+        heldBack.Clear();
+        return true;
     }
 
     [IdentifierHome]
@@ -90,9 +96,9 @@ public sealed class JsonSchemas(Func<bool> download, Func<bool> trusted)
         {
             throw new RefusedException(WebWords.HttpOnly(uri));
         }
-        if (!trusted())
+        if (!await trusted(uri))
         {
-            heldBack = true;
+            heldBack[uri] = true;
             throw new RefusedException(WebWords.NotDownloadedUntrusted(uri));
         }
         if (!download())

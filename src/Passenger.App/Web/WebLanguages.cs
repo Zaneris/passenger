@@ -125,7 +125,7 @@ public sealed class WebLanguages : IAsyncDisposable
         linting = Linting(now);
         asksDockerHub = now.DockerHubTags;
         trusted = WorkspaceTrust.Trusts(folder);
-        Schemas = new JsonSchemas(() => settings().DownloadJsonSchemas, () => WorkspaceTrust.Trusts(folder));
+        Schemas = new JsonSchemas(() => settings().DownloadJsonSchemas, NamedByTrustedAsync);
         Tools = new FolderTools(folder, settings, FindNodeAsync);
         Prettier = new PrettierService(folder, settings, FindNodeAsync);
         Checks = new Containers.EngineChecks(engine ?? (() => Containers.ContainerEngine.Shared), now.BuildKitChecks);
@@ -278,7 +278,37 @@ public sealed class WebLanguages : IAsyncDisposable
     public static string Name(WebServerKind kind) => WebServers.Of(kind).Name;
 
     /// <summary>Gives an open file its server's features, now or once the server has started (starting it if it has not).</summary>
-    public void Attach(OpenDocument document) => Attach(document, CarriedMarks.None);
+    public void Attach(OpenDocument document)
+    {
+        UiThread.Check();
+        // A schema refused to a file of another folder is one a trusted file now names: the servers told so ask for it again.
+        string? text = null;
+        if (AsksSchemas(document) && WorkspaceTrust.Trusts(folder) && WorkspaceTrust.Trusts(document.Path)
+            && Schemas.TakeHeldBack(uri => (text ??= document.Text.Snapshot.ToString()).Contains(uri, StringComparison.Ordinal)))
+        {
+            foreach ((ServerPlace place, NodeServer server) in servers.Where(s => WebServers.Of(s.Key.Kind).AsksSchemas).ToList())
+            {
+                Replace(place, server);
+            }
+        }
+        Attach(document, CarriedMarks.None);
+    }
+
+    private static bool AsksSchemas(OpenDocument document) => LanguageOf(document.Path) is { } language && WebServers.Of(language.Kind).AsksSchemas;
+
+    /// <summary>Whether a schema's address may be asked for, on any thread: the folder is trusted, and so is an open file that names
+    /// it. A server doesn't say which file asks, so one no open file names, as a schema's own reference to another, is asked for only
+    /// while every open file that takes schemas is trusted.</summary>
+    private async Task<bool> NamedByTrustedAsync(string uri)
+    {
+        if (!WorkspaceTrust.Trusts(folder))
+        {
+            return false;
+        }
+        (string Path, Text.TextSnapshot Text)[] open = await UiThread.InvokeAsync(() => documents.Keys.Where(AsksSchemas).Select(d => (d.Path, d.Text.Snapshot)).ToArray());
+        ILookup<bool, string> naming = open.Where(d => d.Text.ToString().Contains(uri, StringComparison.Ordinal)).Select(d => d.Path).ToLookup(WorkspaceTrust.Trusts);
+        return naming.Contains(true) || (!naming.Contains(false) && open.All(d => WorkspaceTrust.Trusts(d.Path)));
+    }
 
     /// <summary><see cref="Attach(OpenDocument)"/>, the marks of Passenger's own reading its last server had shown as that one
     /// showed them (<see cref="WebDocument.Carried"/>): beside the new one's, and a GDScript's until the new one speaks.</summary>
@@ -770,7 +800,7 @@ public sealed class WebLanguages : IAsyncDisposable
         trusted = true;
         Tools.Reset();
         IdeErrors.Observe(Prettier.ResetAsync());
-        bool asksAgain = Schemas.TakeHeldBack();
+        bool asksAgain = Schemas.TakeHeldBack(_ => true);
         foreach ((ServerPlace place, NodeServer server) in servers.Where(s => WebServers.Of(s.Key.Kind) is var kind && (kind.RunsFolders || (asksAgain && kind.AsksSchemas))).ToList())
         {
             Replace(place, server);

@@ -95,6 +95,7 @@ public partial class MainWindow
             // The Unit Tests, NuGet and Problems windows say what the projects hold, which are read only while the folder is trusted.
             FindTests();
             nuget?.SayEmpty();
+            ReadPackageSourcesAgain();
             ShowUncheckedProblems();
             // DB Deck's connections the folder's files name wait for its trust, their rows greyed meanwhile.
             databaseExplorer?.FollowTrust();

@@ -62,7 +62,7 @@ public sealed class FeedsTable : EditableTable
     }
 
     /// <summary>The feeds a restore uses, in its order, under their titles: each its name, its source and, where it is
-    /// disabled, that it is, the file naming it in its tip; a feed disabled dimmed.</summary>
+    /// disabled or waits for the folder's trust, that it is, the file naming it in its tip; either dimmed.</summary>
     public static Border Summary(IEnumerable<FeedSource> feeds)
     {
         ColumnTitles titles = ColumnTitles.Of("2*,3*,100", [ToolWindowWords.FeedNameColumn, ToolWindowWords.FeedSourceColumn]);
@@ -73,8 +73,8 @@ public sealed class FeedsTable : EditableTable
             Border line = titles.Ruled(
                 new TextBlock { Text = feed.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0) },
                 new TextBlock { Classes = { StyleClasses.Muted }, Text = feed.Source, TextTrimming = PathTrimming.LastNames, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0) },
-                new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = feed.Enabled ? null : ToolWindowWords.FeedDisabled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis });
-            ListRow.Dim(line.Child!, !feed.Enabled);
+                new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = !feed.Enabled ? ToolWindowWords.FeedDisabled : feed.Waits ? ToolWindowWords.FeedWaits : null, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+            ListRow.Dim(line.Child!, !feed.Enabled || feed.Waits);
             string enabled = feed.Enabled ? "true" : "false";
             Words said = feed.Credentials is { } held ? ToolWindowWords.FeedFromWith(enabled, from, Words.Verbatim(held.Username)) : ToolWindowWords.FeedFrom(enabled, from);
             ShownWords.Set(line, ToolTip.TipProperty, feed.Withheld is { } withheld ? ToolWindowWords.FeedWithheld(said, withheld) : said);

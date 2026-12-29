@@ -3079,6 +3079,11 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">отключён</target>
         <note>After a feed in the Sources tab's summary: a restore does not use it.</note>
       </trans-unit>
+      <trans-unit id="FeedWaits">
+        <source>not trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">нет доверия</target>
+        <note>After a feed in the Sources tab's summary: only the folder's nuget.config names it, and it is asked nothing until the person trusts the folder. Short, in a narrow column.</note>
+      </trans-unit>
       <trans-unit id="FeedFrom">
         <source>{enabled, select, true {Enabled} other {Disabled}}, from {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">{enabled, select, true {Включён} other {Отключён}}, из {from}</target>

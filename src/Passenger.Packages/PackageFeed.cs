@@ -40,6 +40,21 @@ public sealed class FeedUnserved(Words why) : InvalidOperationException(why.Engl
     public Words Why => why;
 }
 
+/// <summary>A feed asked nothing, as only the nuget.config of a folder that isn't trusted names it.</summary>
+public sealed class FeedUntrusted() : InvalidOperationException(NuGetWords.WaitsForTrust.English), IWordedFailure
+{
+    public Words Why => NuGetWords.WaitsForTrust;
+
+    /// <summary>Refuses a feed that waits for a folder's trust (<see cref="FeedSource.WaitsFor"/>) while the folder has none.</summary>
+    internal static void Check(string? waitsFor)
+    {
+        if (waitsFor is not null && !WorkspaceTrust.Trusts(waitsFor))
+        {
+            throw new FeedUntrusted();
+        }
+    }
+}
+
 /// <summary>A folder feed whose folder is not there, in Passenger's own words.</summary>
 public sealed class FeedFolderGone(Words why) : DirectoryNotFoundException(why.English), IWordedFailure
 {
@@ -487,12 +502,16 @@ public sealed class FeedClient
     /// <summary>The folder whose trust lets the person's own account sign in (<see cref="FeedSource.AccountFor"/>); null for never.</summary>
     public string? AccountFor { get; init; }
 
+    /// <summary>The folder without whose trust the feed is asked nothing (<see cref="FeedSource.WaitsFor"/>); null for a feed of the person's.</summary>
+    public string? WaitsFor { get; init; }
+
     private bool TakesAccount => AccountFor is { } folder && WorkspaceTrust.Trusts(folder);
 
     /// <summary>A GET of one of the feed's URLs, answered (whatever its status) once credentials have been tried. Until the
     /// feed has taken them, credentials are tried by one request at a time, and none it refused are tried again.</summary>
     public async Task<HttpResponseMessage> GetAsync(Uri url, CancellationToken cancel)
     {
+        FeedUntrusted.Check(WaitsFor);
         if (url.Scheme == Uri.UriSchemeHttp && !AllowInsecure)
         {
             throw new FeedUnanswered(NuGetWords.OverHttp(Words.Verbatim(Name)));
@@ -1039,6 +1058,9 @@ public sealed class FolderFeed(string folder, string? name = null) : IPackageFee
 {
     public string Name => name ?? folder;
 
+    /// <summary>As a feed's over HTTP: a folder may be another machine's (<see cref="FeedClient.WaitsFor"/>).</summary>
+    public string? WaitsFor { get; init; }
+
     public Task<IReadOnlyList<PackageSummary>> SearchAsync(string query, bool prerelease, CancellationToken cancel) => BackgroundWork.Run(() =>
         (IReadOnlyList<PackageSummary>)[.. Read(prerelease).Select(p => p.Package)
             .Where(p => query.Trim().Length == 0 || p.Id.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -1111,6 +1133,7 @@ public sealed class FolderFeed(string folder, string? name = null) : IPackageFee
     /// a file that is no package passed over.</summary>
     private IEnumerable<(XElement Metadata, string File)> Nuspecs()
     {
+        FeedUntrusted.Check(WaitsFor);
         if (!Directory.Exists(folder))
         {
             throw new FeedFolderGone(NuGetWords.NoFolder(Words.Verbatim(Name), Words.Verbatim(folder)));
@@ -1164,9 +1187,9 @@ public static class PackageFeeds
         if (!source.IsHttp)
         {
             string path = Uri.TryCreate(source.Source, UriKind.Absolute, out Uri? uri) && uri.IsFile ? uri.LocalPath : source.Source;
-            return new FolderFeed(path, source.Name);
+            return new FolderFeed(path, source.Name) { WaitsFor = source.WaitsFor };
         }
-        FeedClient client = new(source.Name, new Uri(source.Source), http, source.Credentials, source.AllowInsecure, source.SkipCertificateCheck) { Withheld = source.Withheld, AccountFor = source.AccountFor };
+        FeedClient client = new(source.Name, new Uri(source.Source), http, source.Credentials, source.AllowInsecure, source.SkipCertificateCheck) { Withheld = source.Withheld, AccountFor = source.AccountFor, WaitsFor = source.WaitsFor };
         bool v3 = source.ProtocolVersion == 3 || new Uri(source.Source).AbsolutePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
         return v3 ? new V3Feed(client) : new V2Feed(client);
     }

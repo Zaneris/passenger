@@ -107,6 +107,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੀ nuget.config ਵਿੱਚ ਕੋਈ ਨਹੀਂ, ਅਤੇ ਤੁਹਾਡਾ ਖਾਤਾ ਅਜਿਹੇ ਫੋਲਡਰ ਤੋਂ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ ਜਿਸ 'ਤੇ ਤੁਸੀਂ ਭਰੋਸਾ ਨਹੀਂ ਕੀਤਾ</target>
         <note>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ": the account the person is signed in to the computer with goes to a feed only from a trusted folder.</note>
       </trans-unit>
+      <trans-unit id="WaitsForTrust">
+        <source>named by this folder''s nuget.config, so it is asked once you trust the folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ ਨਾਮ ਇਸ ਫੋਲਡਰ ਦੀ nuget.config ਵਿੱਚ ਹੈ, ਇਸ ਲਈ ਫੋਲਡਰ ’ਤੇ ਭਰੋਸਾ ਕਰਨ ਤੋਂ ਬਾਅਦ ਹੀ ਇਸ ਨੂੰ ਪੁੱਛਿਆ ਜਾਵੇਗਾ</target>
+        <note>Why a NuGet feed did not answer, as a clause after the feed's name ("own: …").</note>
+      </trans-unit>
       <trans-unit id="GivenRefused">
         <source>{feed} refused the credentials given for it (401 Unauthorized)</source>
         <target state="translated" state-qualifier="leveraged-mt">{feed} ਨੇ ਇਸ ਲਈ ਦਿੱਤੇ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਅਸਵੀਕਾਰ ਕੀਤੇ (401 Unauthorized)</target>
