@@ -108,6 +108,79 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
+    /// <summary>On Windows an older WPF app's windows are looked into as it is debugged, an element leading to its XAML, and the time
+    /// its own method takes is told as it is profiled: both read its symbols, which its project asks for as Visual Studio wrote it.</summary>
+    [AvaloniaFact]
+    public void On_windows_an_older_wpf_app_is_looked_into_as_it_is_debugged_and_profiled()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs only on Windows");
+        using IDisposable hang = Limits.BeginHang();
+        string folder = PathNames.Canonical(TestFolders.Create("old-wpf-"));
+        const string names = "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
+        TestFolders.Write(folder, "Desk/Desk.csproj", Project("Desk", "WinExe", ["System", "System.Core", "System.Xaml", "WindowsBase", "PresentationCore", "PresentationFramework"],
+            "<ApplicationDefinition Include=\"App.xaml\" />", "<Page Include=\"Main.xaml\" />", "<Compile Include=\"Main.xaml.cs\" />"));
+        TestFolders.Write(folder, "Desk/App.xaml", $"<Application x:Class=\"Desk.App\" {names} StartupUri=\"Main.xaml\" />\n");
+        string page = TestFolders.Write(folder, "Desk/Main.xaml", $"<Window x:Class=\"Desk.Main\" {names} Width=\"300\" Height=\"200\">\n    <StackPanel>\n        <Button x:Name=\"Go\" Content=\"Go\" />\n    </StackPanel>\n</Window>\n");
+        TestFolders.Write(folder, "Desk/Main.xaml.cs", """
+            using System;
+            using System.Windows;
+            using System.Windows.Threading;
+
+            namespace Desk
+            {
+                public partial class Main : Window
+                {
+                    private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
+
+                    public Main()
+                    {
+                        InitializeComponent();
+                        timer.Tick += (sender, e) => Work();
+                        timer.Start();
+                    }
+
+                    private static void Work()
+                    {
+                        for (DateTime ends = DateTime.UtcNow.AddMilliseconds(30); DateTime.UtcNow < ends;)
+                        {
+                        }
+                    }
+                }
+            }
+
+            """);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Flow.Step("its window's elements are in the Live Visual Tree, and one goes to its line of the page", () =>
+            {
+                Ui.Launched(window, window.DebugAsync(), "Debug of the app", Within(4));
+                Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Go"), () => $"the button in the tree: {window.LiveApp?.State} {window.LiveApp?.Problem}; {window.Status}", Within(2));
+                window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Go");
+                Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Go" && window.LiveDetails.GoToSource is not null, "the button's details, with its place");
+                Ui.Click(window.LiveDetails.GoToSource!);
+                Assert.Equal((page, 2), (window.EditorArea.Active?.Path, window.EditorArea.CodeEditor.CaretPosition.Line));
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugging to end at Stop");
+            });
+            Flow.Step("its own method's time is told", () =>
+            {
+                Ui.Launched(window, window.ProfileAsync(), "Profile of the app", Within(4));
+                Ui.Hold(TimeSpan.FromSeconds(10), "the app being sampled");
+                Passenger.Profiler.Snapshot snapshot = Ui.Await(window.SnapshotAsync(), "the snapshot", Within(1)).Snapshot!;
+                Assert.True(snapshot.CutShort is null && snapshot.Methods.Any(m => m.Name.Contains("Main.Work(", StringComparison.Ordinal) && m.Total > 0),
+                    $"{snapshot.Samples} samples, held {snapshot.HeldShare:P1}, unwalked {snapshot.Unwalked}, {snapshot.CutShort}: {string.Join(", ", snapshot.Methods.Take(20).Select(m => $"{m.Name} {m.Total}"))}\n"
+                    + string.Join('\n', File.ReadLines(snapshot.TracePath).Where(l => l.StartsWith("pass", StringComparison.Ordinal)).Take(40).Select(l => string.Join(' ', l.Split('\t').Take(4)))));
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => window.Session.Profiled is null, "the app to end at Stop");
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>On Windows an older program takes edits as it is debugged (a method's body, then a class of its own), its project
     /// saying full for its symbols as Visual Studio writes it. A newer project that says it, whose PDB is then in Windows' own
     /// format, is told why it takes none, the language server living on (Roslyn's native reader ended it).</summary>
