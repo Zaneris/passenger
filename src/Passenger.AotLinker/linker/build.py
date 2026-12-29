@@ -4,9 +4,10 @@ runs on, by Microsoft's compiler, with its C++ runtime inside. Two files are our
 each in the place of one of lld's, and the build files that name those are changed to match; all else is as LLVM released it.
 
     build.py SOURCES.tar.xz WORK OUT
-    build.py --address
+    build.py --version
 
 WORK is made, and may be left for a next run; OUT gets lld-link.exe and the licences of what is in it.
+--version says which release of LLVM's it takes, for the workflow that downloads it (aot-linker.yml).
 """
 import argparse
 import glob
@@ -118,15 +119,9 @@ def read_text(path):
         return read.read()
 
 
-class Address(argparse.Action):
-    def __call__(self, parser, *_):
-        print(f"https://github.com/llvm/llvm-project/releases/download/llvmorg-{VERSION}/llvm-project-{VERSION}.src.tar.xz")
-        parser.exit()
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--address", action=Address, nargs=0, help="where LLVM's release has the sources, and nothing else")
+    parser.add_argument("--version", action="version", version=VERSION, help="the release of LLVM's it takes, and nothing else")
     parser.add_argument("sources")
     parser.add_argument("work")
     parser.add_argument("out")

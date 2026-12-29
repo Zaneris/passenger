@@ -44,11 +44,14 @@ jobs:
           path: linker
           key: aot-linker-${{ matrix.for }}-${{ hashFiles('src/Passenger.AotLinker/linker/**') }}
 
+      # The address of LLVM's sources stands here, as this build alone fetches them, to make our own linker: nothing of Passenger's does or names it to
+      # a person, which RefusalsTests holds src to. Which release, and its SHA-256, build.py says.
       - name: Build it
         if: steps.before.outputs.cache-hit != 'true'
         shell: bash
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/llvm.tar.xz" "$(python src/Passenger.AotLinker/linker/build.py --address)"
+          version=$(python src/Passenger.AotLinker/linker/build.py --version | tr -d '\r')
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/llvm.tar.xz" "https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/llvm-project-$version.src.tar.xz"
           python src/Passenger.AotLinker/linker/build.py "$RUNNER_TEMP/llvm.tar.xz" "$RUNNER_TEMP/llvm" linker
 
       - name: Keep it for the next run
