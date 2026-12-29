@@ -154,6 +154,10 @@ internal static class Shown
     {
         if (window.IsVisible && Told.ContainsKey(window.Handle))
         {
+            if (window.Thread == Environment.CurrentManagedThreadId)
+            {
+                Desk.Mine.Input.Comes(window.Handle);
+            }
             WindowSystem.It?.Front(window.Handle);
         }
     }

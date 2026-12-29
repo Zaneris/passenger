@@ -20,6 +20,11 @@ internal abstract class WindowSystem
     /// <summary>Brings a window to the front and gives it the keys.</summary>
     public abstract void Front(nint window);
 
+    /// <summary>Says once more, after a while, that a window is in front, if it still is.</summary>
+    public virtual void LookAgain(nint window, TimeSpan after)
+    {
+    }
+
     /// <summary>Asks for the person's eye for a window that isn't in front, or takes that back.</summary>
     public virtual void Call(nint window, bool does)
     {

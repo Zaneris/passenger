@@ -153,6 +153,14 @@ internal sealed class AvaloniaWindows : WindowSystem
 
     public override void Front(nint window) => With(window, form => form.Front());
 
+    public override void LookAgain(nint window, TimeSpan after) => Do(() => DispatcherTimer.RunOnce(() => With(window, form =>
+    {
+        if (form is WindowForm { IsActive: true } && !Forms.Any(other => other != form && other.IsActive))
+        {
+            Heard.Activated(window, true);
+        }
+    }), after));
+
     public override void Call(nint window, bool does) => With(window, form => form.Call(does));
 
     public override void TakeAlong(nint window, int edge) => With(window, form => form.TakeAlong(edge));

@@ -359,6 +359,12 @@ internal static class Hands
             case "beeps":
                 // How often the program has had the system make its sound.
                 return beeps.ToString(CultureInfo.InvariantCulture);
+            case "late":
+                // late TITLE: the system's word that this window is in front, on its way while the program shows another one over it.
+                nint first = ((AvaloniaWindows)WindowSystem.It!).Handles.Single(handle => Desk.Of(handle)!.Text.Replace(' ', '_') == asked[1]);
+                SpinWait.SpinUntil(() => Desk.Tops.Count(top => top.IsVisible) > 1, TimeSpan.FromSeconds(20));
+                Heard.Activated(first, true);
+                return "done";
             case "queue":
                 // queue there|gone|cups: whether the system has printers, which stand in for real ones; or CUPS' own library, where it is told of a server that does.
                 if (asked[1] == "cups" && Environment.GetEnvironmentVariable("CUPS_SERVER")?.StartsWith("127.0.0.1:", StringComparison.Ordinal) != true)

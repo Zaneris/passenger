@@ -1,3 +1,4 @@
+using System.Diagnostics;
 namespace Passenger.Win32;
 
 /// <summary>What the person does to one thread's windows: which of them has the keys, the front and the mouse, the keys as they
@@ -89,6 +90,24 @@ internal sealed class ThreadInput
     }
 
     public nint Active { get; set; }
+
+    /// <summary>The window the thread asked the system to bring to the front last, and when, until the system says that it is there; none.</summary>
+    private (nint Window, long At) comes;
+
+    /// <summary>How long the system may take to bring a window to the front. One that is not there by then isn't given the front.</summary>
+    public static readonly TimeSpan ToFront = TimeSpan.FromSeconds(1);
+
+    public void Comes(nint window) => comes = (window, Stopwatch.GetTimestamp());
+
+    /// <summary>Whether what the system says of a window, that it is in front, is of before the thread asked for the one that is active now.</summary>
+    public bool IsLate(nint window)
+    {
+        if (window == comes.Window)
+        {
+            comes = default;
+        }
+        return comes.Window != 0 && comes.Window == Active && Stopwatch.GetElapsedTime(comes.At) < ToFront;
+    }
 
     public nint Capture { get; set; }
 

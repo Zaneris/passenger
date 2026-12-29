@@ -387,7 +387,15 @@ internal sealed class WindowForm : ShownForm
 
     public override void Call(bool does) => Attention.Call(shell.TryGetPlatformHandle(), does);
 
-    public override void Front() => shell.Activate();
+    public override void Front()
+    {
+        if (shell.IsActive)
+        {
+            // Said by no event then, and the program waits for the word.
+            Heard.Activated(now.Handle, true);
+        }
+        shell.Activate();
+    }
 
     /// <summary>What the window owns stands over it, as on Windows and on a Linux desktop: a dialog it waits for, a tool window. A Mac brings the window that was pressed in front of
     /// all others as the button goes up, before the program hears of that, so a dialog would stand behind it, unseen and with the keys; NSApplication's preventWindowOrdering as it

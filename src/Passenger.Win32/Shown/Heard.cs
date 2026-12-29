@@ -49,6 +49,12 @@ internal static class Heard
             top.IsRefused = false;
             return;
         }
+        if (active && Desk.Mine.Input.IsLate(top.Handle))
+        {
+            // The program has asked for another since. Believed, that one would lose the front for a moment, by which its open lists close, and at times the window itself.
+            WindowSystem.It?.LookAgain(top.Handle, ThreadInput.ToFront);
+            return;
+        }
         if (active)
         {
             Desk.Activate(top);

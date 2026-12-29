@@ -665,6 +665,26 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>A form that opens as the one before it has only just come keeps the front: the system's word that the first is there comes when the program has gone on already.</summary>
+    [Fact]
+    public async Task A_form_opened_over_one_that_has_just_come_stays_in_front()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows tells of its windows as it shows them");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        Task<string> late = ((UnseenHands)app.Hands).OfDeskAsync("late Forms_app");
+        await app.AskAsync("choices");
+        List<string> said = [];
+        await app.SaysAsync("choices there", said);
+        Assert.Equal("done", await late);
+        await Waiting.ForAsync(TimeSpan.FromSeconds(1.5), "the word is asked for again after a second", TestContext.Current.CancellationToken);
+        await app.AskAsync("where");
+        await app.SaysAsync("form at ", said);
+        Assert.DoesNotContain("choices behind", said);
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>A combo box's list comes up in a window of its own, over the program's and without taking the front from it; a row is chosen in it by the mouse and
     /// by the keys, and a press beside it is nobody's.</summary>
     [Fact]
