@@ -56,6 +56,7 @@ public sealed partial class FormsAreasTests
     [Fact]
     public void All_that_dotnet_has_for_windows_alone_is_under_a_line()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "What an app has beside it off Windows is made on the other systems alone");
         string[] forms = [.. Directory.EnumerateFiles(Path.Combine(Path.GetDirectoryName(FormsAppRun.Built("Passenger.FormsHost"))!, "winforms"), "*.dll")];
         List<string> none = [];
         int looked = 0;
