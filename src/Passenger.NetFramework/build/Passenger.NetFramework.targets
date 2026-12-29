@@ -175,8 +175,12 @@
         <Written>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '%(_PassengerResx.OutputResource)'))</Written>
       </_PassengerResx>
     </ItemGroup>
-    <Error Code="PNF0002" File="@(_PassengerResx->'%(FullPath)')" Condition="'@(_PassengerResx)' != '' And !$([MSBuild]::IsOSPlatform('Windows'))"
-           Text="@(_PassengerResx->'%(Filename)%(Extension)', ', ') holds pictures or other objects, which only .NET Framework itself writes for a program of its own: build $(MSBuildProjectName) on Windows" />
+    <ItemGroup Condition="'@(_PassengerResx)' != '' And !$([MSBuild]::IsOSPlatform('Windows'))">
+      <PassengerWindowsAlone Include="PNF0002" In="@(_PassengerResx->'%(FullPath)')"
+                             Said="@(_PassengerResx->'%(Filename)%(Extension)', ', ') holds pictures or other objects, which only .NET Framework itself writes for a program of its own: build $(MSBuildProjectName) on Windows" />
+      <EmbeddedResource Remove="@(_PassengerResx)" />
+      <_PassengerResx Remove="@(_PassengerResx)" />
+    </ItemGroup>
     <MakeDir Directories="$(IntermediateOutputPath)" Condition="'@(_PassengerResx)' != ''" />
     <WriteLinesToFile File="$(IntermediateOutputPath)passenger.resources.txt" Overwrite="true" Encoding="UTF-8" Condition="'@(_PassengerResx)' != ''"
                       Lines="@(ReferencePath->'reference|%(FullPath)');@(_PassengerResx->'resx|%(FullPath)|%(Written)')" />
@@ -190,5 +194,18 @@
   </Target>
 
   <Import Project="$(MSBuildThisFileDirectory)Passenger.Languages.targets" Condition="'$(PassengerNetFramework)' == 'true'" />
+
+  <!-- What Windows alone makes of a project fails its build elsewhere, once its code is compiled: the program goes nowhere, but
+       its classes lie with the libraries they use where the form designer draws the project's own controls from. A project of
+       the SDK's is refused alike, and told no such place, as nothing of these files' is added to it. -->
+  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true' And !$([MSBuild]::IsOSPlatform('Windows'))">
+    <PassengerDrawnFrom>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)passenger.drawn', '$(TargetFileName)'))</PassengerDrawnFrom>
+  </PropertyGroup>
+  <Target Name="PassengerWindowsAlone" AfterTargets="CoreCompile" Condition="'@(PassengerWindowsAlone)' != '' And '$(DesignTimeBuild)' != 'true'">
+    <Copy SourceFiles="@(IntermediateAssembly);@(ReferenceCopyLocalPaths)" DestinationFolder="$([System.IO.Path]::GetDirectoryName('$(PassengerDrawnFrom)'))" SkipUnchangedFiles="true"
+          Condition="'$(PassengerDrawnFrom)' != ''" />
+    <Error Code="%(PassengerWindowsAlone.Identity)" File="%(PassengerWindowsAlone.In)" Text="%(PassengerWindowsAlone.Said)" />
+  </Target>
+
   <Import Project="$(MSBuildThisFileDirectory)Passenger.Publish.targets" Condition="'$(PassengerNetFramework)' == 'true'" />
 </Project>

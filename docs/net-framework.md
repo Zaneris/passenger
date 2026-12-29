@@ -17,6 +17,7 @@ own or NuGet's cache has to have `Microsoft.NETFramework.ReferenceAssemblies`.
 | --- | --- | --- |
 | Editing: completion, errors, fixes, renames, usages | yes | yes |
 | Building programs, libraries, services, Windows Forms, WPF, web and WCF projects and tests | yes | yes |
+| Windows Forms designed, with the project's own controls and its libraries' once it was built, licensed ones too | yes | yes |
 | `packages.config`: restored, and changed in the NuGet window | yes | yes |
 | Entity Framework models (`.edmx`) and SQL Server database projects built | yes | yes |
 | Code made again as you save: settings, resources, T4 templates (`.tt`), and an Entity Framework 6 model's classes, once its project was built | yes | yes |

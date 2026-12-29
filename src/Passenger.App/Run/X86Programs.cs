@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Reflection.PortableExecutable;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
@@ -23,8 +24,8 @@ public static class X86Programs
         string.Equals(properties.GetValueOrDefault(MSBuildNames.PlatformTarget), AppHosts.X86, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether a built assembly loads only into a 32-bit x86 process, by its header: one built for x86 requires 32
-    /// bits, where one built for AnyCPU preferring 32 bits requires and prefers them, and any process loads it. False for a
-    /// file that is no assembly or could not be read.</summary>
+    /// bits, where one built for AnyCPU preferring 32 bits requires and prefers them, and is no x86 build
+    /// (<see cref="TakePreferenceOff(string)"/>). False for a file that is no assembly or could not be read.</summary>
     public static bool Requires(Stream assembly)
     {
         try
@@ -36,6 +37,43 @@ public static class X86Programs
         {
             return false;
         }
+    }
+
+    /// <summary>Has a copy of a build's programs say no preference for 32 bits, as an older .NET Framework project's do unless it says
+    /// otherwise: Windows maps no such file into a 64-bit process of modern .NET's, whatever else is in it.</summary>
+    public static void TakePreferenceOff(string copy)
+    {
+        foreach (string program in Directory.EnumerateFiles(copy, "*.exe"))
+        {
+            using FileStream file = new(program, FileMode.Open, FileAccess.ReadWrite);
+            TakePreferenceOff(file);
+        }
+    }
+
+    /// <summary><see cref="TakePreferenceOff(string)"/> of one program; what is no assembly is left as it is.</summary>
+    public static void TakePreferenceOff(Stream program)
+    {
+        const int FlagsInHeader = 16;
+        const CorFlags Preference = CorFlags.Requires32Bit | CorFlags.Prefers32Bit;
+        long at;
+        CorFlags flags;
+        try
+        {
+            using PEReader read = new(program, PEStreamOptions.LeaveOpen);
+            if (read.PEHeaders.CorHeader is not { } header || (header.Flags & Preference) != Preference)
+            {
+                return;
+            }
+            (at, flags) = (read.PEHeaders.CorHeaderStartOffset + FlagsInHeader, header.Flags & ~Preference);
+        }
+        catch (BadImageFormatException)
+        {
+            return;
+        }
+        Span<byte> written = stackalloc byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32LittleEndian(written, (int)flags);
+        program.Position = at;
+        program.Write(written);
     }
 
     /// <summary><see cref="Requires(Stream)"/> of a built assembly's file; false where it could not be read.</summary>

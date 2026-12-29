@@ -441,6 +441,9 @@ internal sealed class Designer(Assembly? project) : IDisposable
             {
                 Resources = [.. FormResources.Elements(files.FirstOrDefault(f => f.Culture.Length == 0)?.Text)
                     .Where(e => !e.Key.Name.EndsWith(".TrayLocation", StringComparison.Ordinal)).Select(e => new DesignResourceChange(e.Key.Kind, e.Key.Name, e.Value))],
+                // A project's own classes are licensed by nobody.
+                Licensed = type.Assembly != project && TypeDescriptor.GetAttributes(type)[typeof(LicenseProviderAttribute)] is LicenseProviderAttribute { LicenseProvider: not null }
+                    ? $"{type.FullName}, {type.Assembly.FullName}" : null,
             };
         }
         catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException

@@ -17,14 +17,17 @@
     <ItemGroup>
       <_LicxFile Remove="@(_LicxFile)" Condition="$([System.IO.File]::ReadAllText('%(FullPath)').Trim()) == ''" />
     </ItemGroup>
+    <ItemGroup Condition="'@(_LicxFile)' != '' And !$([MSBuild]::IsOSPlatform('Windows'))">
+      <PassengerWindowsAlone Include="PNF0005" In="@(_LicxFile->'%(FullPath)')"
+                             Said="The controls @(_LicxFile->'%(Filename)%(Extension)', ', ') names give their licences on Windows alone, where .NET Framework makes them: build $(MSBuildProjectName) on Windows" />
+      <_LicxFile Remove="@(_LicxFile)" />
+    </ItemGroup>
   </Target>
 
   <!-- In place of MSBuild's target of the name, whose task is the Windows SDK's program: the controls' licences, taken by
        Passenger's on Windows. -->
   <Target Name="CompileLicxFiles" Condition="'@(_LicxFile)' != ''" DependsOnTargets="$(CompileLicxFilesDependsOn);PassengerHelped"
           Inputs="$(MSBuildAllProjects);@(_LicxFile);@(ReferencePathWithRefAssemblies);@(ReferenceDependencyPaths)" Outputs="$(IntermediateOutputPath)$(TargetFileName).licenses">
-    <Error Code="PNF0005" File="@(_LicxFile->'%(FullPath)')" Condition="!$([MSBuild]::IsOSPlatform('Windows'))"
-           Text="The controls @(_LicxFile->'%(Filename)%(Extension)', ', ') names give their licences on Windows alone, where .NET Framework makes them: build $(MSBuildProjectName) on Windows" />
     <WriteLinesToFile File="$(IntermediateOutputPath)passenger.licenses.txt" Overwrite="true" Encoding="UTF-8"
                       Lines="@(ReferencePath->'reference|%(FullPath)');@(ReferenceDependencyPaths->'reference|%(FullPath)');@(_LicxFile->'licx|%(FullPath)');licenses|$(TargetFileName)|$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)$(TargetFileName).licenses'))" />
     <Exec Command="&quot;$(PassengerHelper)&quot; &quot;$(IntermediateOutputPath)passenger.licenses.txt&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" StandardOutputImportance="low" />

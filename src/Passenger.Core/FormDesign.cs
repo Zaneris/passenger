@@ -469,6 +469,9 @@ public sealed record ToolboxEntry(string Name, string Type, DesignerSaid Group)
 public sealed record ToolboxMaking(IReadOnlyList<string> Lines, IReadOnlyList<string> Fields)
 {
     public IReadOnlyList<DesignResourceChange> Resources { get; init; } = [];
+
+    /// <summary>The kind with its assembly's whole name, as a project's licenses.licx names one whose maker licenses it; null for any other.</summary>
+    public string? Licensed { get; init; }
 }
 
 /// <summary>A kind of component as a localizable form's .resx keeps one, as data: the kind as the form's code names it (empty

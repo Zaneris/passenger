@@ -76,6 +76,10 @@ internal sealed class FormDesignHost : IDisposable
             Build = copied.Build;
             shadow = copied.Shadow;
             assembly = Path.Combine(copied.Shadow, Path.GetFileName(built));
+            if (OperatingSystem.IsWindows())
+            {
+                await BackgroundWork.Run(() => X86Programs.TakePreferenceOff(copied.Shadow));
+            }
         }
         string[] compiled = forms is null ? [] : ["--forms", forms];
         (ProcessStartInfo? start, Words? refused) = OperatingSystem.IsWindows() ? await ChildPreviewHost.CommandAsync(Program, assembly, PackageFolders.All, compiled)

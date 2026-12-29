@@ -28,6 +28,20 @@ public sealed class X86ProgramsTests
             (CorFlags.ILOnly | CorFlags.Requires32Bit | CorFlags.Prefers32Bit, false),
             (null, false),
         ], row => A_built_assembly_loads_only_into_a_32_bit_process_where_its_header_requires_32_bits(row.Item1, row.Item2))),
+        ("a copy that prefers 32 bits says so no more, and any other is left as it is", () => Cases.Each<(CorFlags, CorFlags)>(
+        [
+            (CorFlags.ILOnly | CorFlags.Requires32Bit | CorFlags.Prefers32Bit, CorFlags.ILOnly),
+            (CorFlags.ILOnly | CorFlags.Requires32Bit, CorFlags.ILOnly | CorFlags.Requires32Bit),
+            (CorFlags.ILOnly, CorFlags.ILOnly),
+        ], row =>
+        {
+            using MemoryStream copy = Built(row.Item1);
+            byte[] before = copy.ToArray();
+            X86Programs.TakePreferenceOff(copy);
+            copy.Position = 0;
+            using PEReader read = new(copy, PEStreamOptions.LeaveOpen);
+            Assert.Equal((row.Item2, row.Item1 == row.Item2), (read.PEHeaders.CorHeader!.Flags, before.AsSpan().SequenceEqual(copy.ToArray())));
+        })),
         ("the x86 net is where the x86 apphost looks first its own variables over the ides", The_x86_net_is_where_the_x86_apphost_looks_first_its_own_variables_over_the_ides),
         ("the x64 net an arm64 machine emulates is where its apphost looks as the x86 ones does", The_x64_net_an_arm64_machine_emulates_is_where_its_apphost_looks_as_the_x86_ones_does),
         ("without a variable for x86 the ides dotnet root is passed over for the registered then the default folder", Without_a_variable_for_x86_the_ides_dotnet_root_is_passed_over_for_the_registered_then_the_default_folder),

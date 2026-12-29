@@ -236,6 +236,7 @@ public partial class MainWindow
                 form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations")
             {
                 Root = form => form.Language == DesignerLanguage.VisualBasic ? ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.RootNamespace) : null,
+                Licences = form => ProjectModel.Owning(projects, form.Designer) is { } licensed ? LicencesOf(licensed, form.Language) : null,
                 Declares = form => ProjectModel.Owning(projects, form.Designer) is { } own ? (own.Evaluated?.AssemblyName ?? own.Name, SourceComponents.Of(own, form.Language)) : null,
             };
         });
@@ -1024,9 +1025,26 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The assembly a form's project's last build made; null where it has none. Read off the window's thread.</summary>
+    /// <summary>The assembly a form's project's last build made, or left unfinished where only Windows can finish it, the later of the
+    /// two; null where it has none. Read off the window's thread.</summary>
     private static string? BuiltFor(IReadOnlyList<ProjectModel> projects, FormFiles files) =>
-        ProjectModel.Owning(projects, files.Designer)?.Property(Passenger.Host.CarriedProperties.TargetPath) is { } built && File.Exists(built) ? built : null;
+        ProjectModel.Owning(projects, files.Designer) is not { } project ? null
+            : ((string?[])[project.Property(Passenger.Host.CarriedProperties.TargetPath), project.Property(Passenger.Host.CarriedProperties.PassengerDrawnFrom)])
+                .OfType<string>().Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
+
+    /// <summary>The licenses.licx of a .NET Framework project: the one it has, else in the folder of its properties, as Visual Studio makes
+    /// it, for one of the format from before the SDK; none for one of the SDK's that has none, nor for any other. Read off the window's thread.</summary>
+    private static string? LicencesOf(ProjectModel project, DesignerLanguage language)
+    {
+        const string Named = "licenses.licx";
+        if (!project.TargetFrameworks.Any(FrameworkNames.IsNetFramework))
+        {
+            return null;
+        }
+        string properties = Path.Combine(project.Folder, language == DesignerLanguage.VisualBasic ? "My Project" : "Properties");
+        return project.Evaluated?.Items.FirstOrDefault(i => PathNames.HasExtension(i.Path, [".licx"]))?.Path
+            ?? (project.Evaluated?.IsClassic == true ? Path.Combine(Directory.Exists(properties) ? properties : project.Folder, Named) : null);
+    }
 
     /// <summary>The reference assembly of the Windows Forms a form's project is compiled against; null where its evaluation has
     /// not landed, or names none. Read off the window's thread.</summary>

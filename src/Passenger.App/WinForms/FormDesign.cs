@@ -690,6 +690,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             write = (title, made) => writes(title, [.. made.Select(c => c is { Edits: { } edits } && PathNames.Same(c.Path, files.Designer)
                 ? c with { Edits = text => text == found ? [TextEdit.Between(found, TextEdit.Applied(was, edits(was)))] : [] } : c)]);
         }
+        if (edit is { Kind: DesignEditKinds.Add, Type: { } added } && held.Licences is { } licences && await BackgroundWork.Run(() => licences(files)) is { } list)
+        {
+            // With the control, so one Undo takes both back; what it is licensed by is known once its making is.
+            Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> writes = write;
+            write = (title, made) => writes(title, [.. made, .. Licensed(list, templates.GetValueOrDefault(added)?.Licensed, Newline(was))]);
+        }
         string? resx = texts(files.Resources)?.ToString();
         // A localizable form is edited as the plain form it stands for in its language, then written back localized.
         if (FormLocalization.IsLocalizable(resx) || edit is { Kind: DesignEditKinds.Set, Components: [""], Member: Localizing })
@@ -1699,6 +1705,25 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
     }
 
+    /// <summary>The line of a licensed kind put in the file its project's build takes licences by, made where there is none; nothing where
+    /// the kind is licensed by nobody or named there already, whatever version that says.</summary>
+    private IEnumerable<XamlFileChange> Licensed(string list, string? kind, string newline)
+    {
+        if (kind is null)
+        {
+            yield break;
+        }
+        string? there = texts(list)?.ToString();
+        if (there is null)
+        {
+            yield return new XamlFileChange(list, null, kind + newline);
+        }
+        else if (!there.Split('\n').Any(l => l.Split(',')[0].Trim() == kind.Split(',')[0]))
+        {
+            yield return new XamlFileChange(list, now => now == there ? [new TextEdit(now.Length, 0, $"{(now.Length == 0 || now.EndsWith('\n') ? string.Empty : newline)}{kind}{newline}")] : []);
+        }
+    }
+
     /// <summary>The line break a text writes, CRLF where it has one, as a file made beside it takes it.</summary>
     private static string Newline(string text) => text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
 
@@ -1977,4 +2002,8 @@ public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles,
 
     /// <summary>The namespace its project puts every class of its in without its files' saying so; none but in Visual Basic.</summary>
     public Func<FormFiles, string?>? Root { get; init; }
+
+    /// <summary>The file that names the licensed controls a .NET Framework project's build takes licences of (licenses.licx), there or to be
+    /// made; none for any other project, whose build takes none.</summary>
+    public Func<FormFiles, string?>? Licences { get; init; }
 }

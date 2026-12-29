@@ -356,6 +356,10 @@ public static class CarriedProperties
     /// (src/Passenger.NetFramework), as they say once the project reads them.</summary>
     public const string PassengerDatabase = "PassengerDatabase";
 
+    /// <summary>Where a .NET Framework project's build off Windows leaves the assembly it can't finish there, beside its libraries, as
+    /// Passenger's own files say: what the form designer draws the project's own controls from.</summary>
+    public const string PassengerDrawnFrom = "PassengerDrawnFrom";
+
     public static readonly IReadOnlyList<string> Names =
     [
         EnableDefaultItems, EnableDefaultCompileItems, EnableDefaultSqlItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
@@ -366,7 +370,7 @@ public static class CarriedProperties
         AndroidApplication, Configurations, Platforms, AzureFunctionsVersion, EnableAvaloniaXamlCompilation, MSBuildNames.UseMaui,
         MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, MSBuildNames.ImplicitUsings, XamlDebuggingInformation, UnityPlatformInclude, RestoreSuccess, PassengerFormsOwnProgram, PassengerDatabase,
         MSBuildNames.RuntimeIdentifier, MSBuildNames.PlatformTarget, MSBuildNames.NETCoreSdkRuntimeIdentifier,
-        MSBuildNames.ProjectTypeGuids,
+        MSBuildNames.ProjectTypeGuids, PassengerDrawnFrom,
     ];
 }
 

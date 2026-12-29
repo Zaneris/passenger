@@ -81,8 +81,11 @@ public partial class MainWindow
             {
                 continue;
             }
+            // Under a file the project had already too: a form's .resx, made once the form has its first picture.
+            ILookup<string?, string> had = (held.Key.Evaluated?.Items ?? []).Select(i => i.Path).ToLookup(Path.GetDirectoryName, PathNames.Comparer);
             Dictionary<string, string> parents = held.GroupBy(Path.GetDirectoryName, PathNames.Comparer)
-                .SelectMany(folder => FileNesting.Parents([.. folder], project: null, byName: true)).ToDictionary(p => p.Key, p => p.Value, PathNames.Comparer);
+                .SelectMany(folder => FileNesting.Parents([.. folder.Union(had[folder.Key], PathNames.Comparer)], project: null, byName: true).Where(p => folder.Contains(p.Key, PathNames.Comparer)))
+                .ToDictionary(p => p.Key, p => p.Value, PathNames.Comparer);
             if (ExistingItems.Needed(held.Key, text, [.. held], parents) is { Count: > 0 } items)
             {
                 yield return (held.Key.Path, items);

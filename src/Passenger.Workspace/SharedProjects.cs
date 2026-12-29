@@ -353,7 +353,7 @@ public static class SharedProjects
     public static string TypeOf(string file) => RazorFiles.Is(file) ? MSBuildNames.Content : System.IO.Path.GetExtension(file).ToLowerInvariant() switch
     {
         ".cs" or ".vb" => MSBuildNames.Compile,
-        ".resx" => MSBuildNames.EmbeddedResource,
+        ".resx" or ".licx" => MSBuildNames.EmbeddedResource,
         _ => MSBuildNames.None,
     };
 
