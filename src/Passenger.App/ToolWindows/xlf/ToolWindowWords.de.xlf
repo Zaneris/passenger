@@ -470,739 +470,739 @@
       </trans-unit>
       <trans-unit id="DeclarationGroup">
         <source>Declaration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Deklaration</target>
+        <target state="translated">Deklaration</target>
         <note>The Find window's group of a symbol's declarations.</note>
       </trans-unit>
       <trans-unit id="WriteGroup">
         <source>Write access</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schreibzugriff</target>
+        <target state="translated">Schreibzugriff</target>
         <note>The Find window's group of the usages writing to a symbol.</note>
       </trans-unit>
       <trans-unit id="ReadGroup">
         <source>Read access</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lesezugriff</target>
+        <target state="translated">Lesezugriff</target>
         <note>The Find window's group of the usages reading a symbol.</note>
       </trans-unit>
       <trans-unit id="InvocationGroup">
         <source>Invocation</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufruf</target>
+        <target state="translated">Aufruf</target>
         <note>The Find window's group of the usages calling a symbol.</note>
       </trans-unit>
       <trans-unit id="ImportGroup">
         <source>Usage in import</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwendung in Import</target>
+        <target state="translated">Verwendung in einem Import</target>
         <note>The Find window's group of the usages importing a symbol (a using directive).</note>
       </trans-unit>
       <trans-unit id="UsageGroup">
         <source>Usage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwendung</target>
+        <target state="translated">Verwendung</target>
         <note>The Find window's group of a symbol's other usages.</note>
       </trans-unit>
       <trans-unit id="GeneratedCodeGroup">
         <source>Generated code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Generierter Code</target>
+        <target state="translated">Generierter Code</target>
         <note>The Find window's group of the usages in generated code, after those in the person's own.</note>
       </trans-unit>
       <trans-unit id="UsagesCounted">
         <source>{count, plural, one {# usage} other {# usages}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Verwendung} other {# Verwendungen}}</target>
+        <target state="translated">{count, plural, one {# Verwendung} other {# Verwendungen}}</target>
         <note>How many usages a group of the Find window has.</note>
       </trans-unit>
       <trans-unit id="DeclarationsCounted">
         <source>{count, plural, one {# declaration} other {# declarations}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Deklaration} other {# Deklarationen}}</target>
+        <target state="translated">{count, plural, one {# Deklaration} other {# Deklarationen}}</target>
         <note>How many declarations a group of the Find window has where it holds a symbol's declarations alone, which no count of its usages counts.</note>
       </trans-unit>
       <trans-unit id="MatchesCounted">
         <source>{count, plural, one {# match} other {# matches}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Treffer} other {# Treffer}}</target>
+        <target state="translated">{count, plural, one {# Treffer} other {# Treffer}}</target>
         <note>How many matches a group of the Find window has, for a search of text.</note>
       </trans-unit>
       <trans-unit id="OnlyYourUsages">
         <source>Show only usages in your code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Verwendungen in deinem Code anzeigen</target>
+        <target state="translated">Nur Verwendungen in deinem Code anzeigen</target>
         <note>The tip of the Find window's toggle showing the usages in the person's own code alone.</note>
       </trans-unit>
       <trans-unit id="OnlyGeneratedUsages">
         <source>Show only usages in generated code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Verwendungen in generiertem Code anzeigen</target>
+        <target state="translated">Nur Verwendungen in generiertem Code anzeigen</target>
         <note>The tip of the Find window's toggle showing the usages in generated code alone.</note>
       </trans-unit>
       <trans-unit id="CopyLine">
         <source>Copy Line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeile kopieren</target>
+        <target state="translated">Zeile kopieren</target>
         <note>A usage's menu item in the Find window, copying its line's code.</note>
       </trans-unit>
       <trans-unit id="NoUsagesInYourCode">
         <source>No usages in your code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Verwendungen in deinem Code</target>
+        <target state="translated">Keine Verwendungen in deinem Code</target>
         <note>The Find window's words when a search's usages are all in generated code and only the person's own are shown.</note>
       </trans-unit>
       <trans-unit id="UsagesShownHere">
         <source>A symbol's usages show here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier werden die Verwendungen eines Symbols angezeigt</target>
+        <target state="translated">Hier werden die Verwendungen eines Symbols angezeigt</target>
         <note>The Find window's words before a search, above a link to Find Usages.</note>
       </trans-unit>
       <trans-unit id="FilterMoments">
         <source>Filter moments</source>
-        <target state="translated" state-qualifier="leveraged-mt">Momente filtern</target>
+        <target state="translated">Momente filtern</target>
         <note>The name of the Debug window's Timeline tab's search field.</note>
       </trans-unit>
       <trans-unit id="NoMomentFits">
         <source>No recorded moment fits the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein aufgezeichneter Moment entspricht dem Filter</target>
+        <target state="translated">Kein aufgezeichneter Moment entspricht dem Filter</target>
         <note>The Timeline tab's words when its filter hides every recorded moment.</note>
       </trans-unit>
       <trans-unit id="FilterModules">
         <source>Filter modules</source>
-        <target state="translated" state-qualifier="leveraged-mt">Module filtern</target>
+        <target state="translated">Module filtern</target>
         <note>The name of the Modules window's search field.</note>
       </trans-unit>
       <trans-unit id="VersionColumn">
         <source>Version</source>
-        <target state="translated" state-qualifier="leveraged-mt">Version</target>
+        <target state="translated">Version</target>
         <note>The title of the Modules window's column of each module's version.</note>
       </trans-unit>
       <trans-unit id="SymbolsColumn">
         <source>Symbols</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbole</target>
+        <target state="translated">Symbole</target>
         <note>The title of the Modules window's column saying whether a module's symbols are loaded.</note>
       </trans-unit>
       <trans-unit id="UserCodeColumn">
         <source>User code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benutzercode</target>
+        <target state="translated">Benutzercode</target>
         <note>The title of the Modules window's column saying whether Just My Code takes a module for the user's own code.</note>
       </trans-unit>
       <trans-unit id="PathColumn">
         <source>Path</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pfad</target>
+        <target state="translated">Pfad</target>
         <note>The title of the Modules window's column of each module's file.</note>
       </trans-unit>
       <trans-unit id="ModulesShownHere">
         <source>The modules of a program being debugged show here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier werden die Module eines debuggten Programms angezeigt</target>
+        <target state="translated">Hier werden die Module eines Programms angezeigt, das debuggt wird</target>
         <note>The Modules window's words while nothing is debugged.</note>
       </trans-unit>
       <trans-unit id="NoModuleYet">
         <source>The program has loaded no module yet</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Programm hat noch kein Modul geladen</target>
+        <target state="translated">Das Programm hat noch kein Modul geladen</target>
         <note>The Modules window's words while the program debugged has loaded none.</note>
       </trans-unit>
       <trans-unit id="NoModuleFits">
         <source>No module fits the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Modul entspricht dem Filter</target>
+        <target state="translated">Kein Modul entspricht dem Filter</target>
         <note>The Modules window's words when its filter hides every module.</note>
       </trans-unit>
       <trans-unit id="Yes">
         <source>Yes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ja</target>
+        <target state="translated">Ja</target>
         <note>A table's cell saying yes (the Modules window's User code).</note>
       </trans-unit>
       <trans-unit id="No">
         <source>No</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nein</target>
+        <target state="translated">Nein</target>
         <note>A table's cell saying no (the Modules window's User code).</note>
       </trans-unit>
       <trans-unit id="SymbolsLoaded">
         <source>Loaded</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geladen</target>
+        <target state="translated">Geladen</target>
         <note>A module's symbols in the Modules window: its own, from a PDB.</note>
       </trans-unit>
       <trans-unit id="SymbolsDecompiled">
         <source>Decompiled</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dekompiliert</target>
+        <target state="translated">Dekompiliert</target>
         <note>A module's symbols in the Modules window: made by decompiling it.</note>
       </trans-unit>
       <trans-unit id="SymbolsNotLoaded">
         <source>Not loaded</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht geladen</target>
+        <target state="translated">Keine</target>
         <note>A module's symbols in the Modules window: none yet.</note>
       </trans-unit>
       <trans-unit id="DynamicModule">
         <source>{module}: made as the program runs, with no file</source>
-        <target state="translated" state-qualifier="leveraged-mt">{module}: zur Laufzeit des Programms erstellt, ohne Datei</target>
+        <target state="translated">{module}: zur Laufzeit des Programms erstellt, ohne Datei</target>
         <note>A module's tip in the Modules window when the program made it as it ran.</note>
       </trans-unit>
       <trans-unit id="NoSymbolsTip">
         <source>No symbols: a frame in it shows no source until it is decompiled</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Symbole: Ein Frame darin zeigt keinen Quellcode, bis das Modul dekompiliert ist</target>
+        <target state="translated">Keine Symbole: Für Frames aus diesem Modul wird erst Quellcode angezeigt, wenn es dekompiliert ist</target>
         <note>A module's tip in the Modules window when its symbols are not loaded.</note>
       </trans-unit>
       <trans-unit id="SymbolsLoadedTip">
         <source>Symbols loaded</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbole geladen</target>
+        <target state="translated">Symbole geladen</target>
         <note>A module's tip in the Modules window: its symbols are its own.</note>
       </trans-unit>
       <trans-unit id="SymbolsDecompiledTip">
         <source>Symbols decompiled</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbole dekompiliert</target>
+        <target state="translated">Symbole dekompiliert</target>
         <note>A module's tip in the Modules window: its symbols were made by decompiling it.</note>
       </trans-unit>
       <trans-unit id="SymbolsFrom">
         <source>{symbols}, from {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{symbols}, aus {file}</target>
+        <target state="translated">{symbols}, aus {file}</target>
         <note>A module's tip in the Modules window: its symbols, then the file they came from.</note>
       </trans-unit>
       <trans-unit id="SymbolsBy">
         <source>{symbols}, {source}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{symbols}, {source}</target>
+        <target state="translated">{symbols}, {source}</target>
         <note>A module's tip in the Modules window: its symbols, then where they came from as the debugger says it (embedded).</note>
       </trans-unit>
       <trans-unit id="UserCodeTip">
         <source>User code: Just My Code steps into it and stops in it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benutzercode: „Nur eigenen Code“ springt hinein und hält darin an</target>
+        <target state="translated">Benutzercode: Mit „Nur eigenen Code“ führt ein Einzelschritt hinein, und das Programm hält darin an</target>
         <note>A module's tip in the Modules window when it is the user's own code.</note>
       </trans-unit>
       <trans-unit id="NotUserCodeTip">
         <source>Not user code: Just My Code steps over it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Benutzercode: „Nur eigenen Code“ überspringt ihn</target>
+        <target state="translated">Kein Benutzercode: Mit „Nur eigenen Code“ wird er übersprungen</target>
         <note>A module's tip in the Modules window when it is not the user's own code.</note>
       </trans-unit>
       <trans-unit id="OptimizedTip">
         <source>Compiled optimized</source>
-        <target state="translated" state-qualifier="leveraged-mt">Optimiert kompiliert</target>
+        <target state="translated">Mit Optimierung kompiliert</target>
         <note>A module's tip in the Modules window when the runtime compiles it optimized.</note>
       </trans-unit>
       <trans-unit id="UnoptimizedTip">
         <source>Compiled unoptimized, for debugging</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht optimiert kompiliert, zum Debuggen</target>
+        <target state="translated">Ohne Optimierung kompiliert, zum Debuggen</target>
         <note>A module's tip in the Modules window when the runtime compiles it for debugging.</note>
       </trans-unit>
       <trans-unit id="LoadedAt">
         <source>Loaded at {address}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geladen an Adresse {address}</target>
+        <target state="translated">Geladen an Adresse {address}</target>
         <note>A module's tip in the Modules window: where its image lies in memory.</note>
       </trans-unit>
       <trans-unit id="LinesApart">
         <source>{first}
 {then}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first}
+        <target state="translated">{first}
 {then}</target>
         <note>Lines of a tip, each on a line of its own.</note>
       </trans-unit>
       <trans-unit id="NoPausedThreads">
         <source>No paused threads</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine angehaltenen Threads</target>
+        <target state="translated">Keine angehaltenen Threads</target>
         <note>The Debug window's list of threads while none is paused.</note>
       </trans-unit>
       <trans-unit id="Threads">
         <source>Threads</source>
-        <target state="translated" state-qualifier="leveraged-mt">Threads</target>
+        <target state="translated">Threads</target>
         <note>The name of the Debug window's list of the paused program's threads, for a screen reader.</note>
       </trans-unit>
       <trans-unit id="StoppedThread">
         <source>{thread}, stopped here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{thread}, hier angehalten</target>
+        <target state="translated">{thread}, hier angehalten</target>
         <note>A row of the Debug window's list of threads, as a screen reader names it, for the thread the program stopped on, which the row marks; {thread} its name (Main Thread).</note>
       </trans-unit>
       <trans-unit id="Frames">
         <source>Frames</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufliste</target>
+        <target state="translated">Aufrufliste</target>
         <note>The name of the Debug window's list of the chosen thread's frames (its call stack), for a screen reader.</note>
       </trans-unit>
       <trans-unit id="EvaluateField">
         <source>Evaluate expression</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausdruck auswerten</target>
+        <target state="translated">Ausdruck auswerten</target>
         <note>The name of the Debug window's field for an expression to evaluate, for a screen reader.</note>
       </trans-unit>
       <trans-unit id="EvaluateWithKey">
         <source>Evaluate expression ({enter})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausdruck auswerten ({enter})</target>
+        <target state="translated">Ausdruck auswerten ({enter})</target>
         <note>The Debug window's field for an expression to evaluate, while empty; {enter} is the key that evaluates it.</note>
       </trans-unit>
       <trans-unit id="EvaluateOrWatch">
         <source>Evaluate expression ({enter}) or add a watch ({keys})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auswerten ({enter}) oder Überwachung hinzufügen ({keys})</target>
+        <target state="translated">Auswerten ({enter}) oder Überwachung hinzufügen ({keys})</target>
         <note>The Debug window's field for an expression, while empty; {enter} is the key that evaluates it, {keys} those that add it as a watch.</note>
       </trans-unit>
       <trans-unit id="CopyStack">
         <source>Copy Stack</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufliste kopieren</target>
+        <target state="translated">Aufrufliste kopieren</target>
         <note>A menu item of the Debug window's frames or a snapshot, copying every frame a line.</note>
       </trans-unit>
       <trans-unit id="FrameCopied">
         <source>{frame} in {path}:{line}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{frame} in {path}:{line}</target>
+        <target state="translated">{frame} in {path}:{line}</target>
         <note>A frame's line of the stack Copy Stack copies: {frame} its method as the frames name it (Shop.dll!Shop.Pricing.Discount(int quantity, decimal unit)), {path} its file's full path, {line} the line its code is on.</note>
       </trans-unit>
       <trans-unit id="FramesOf">
         <source>{count, plural, one {# frame of {owners}} other {# frames of {owners}}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Frame von {owners}} other {# Frames von {owners}}}</target>
+        <target state="translated">{count, plural, one {# Frame von {owners}} other {# Frames von {owners}}}</target>
         <note>A row of the Debug window's frames standing for a run of frames outside the person's own code, which opening lists; {owners} whose code they are, listed: .NET, or a library's assembly name (Avalonia.Controls, .NET and Avalonia.Base).</note>
       </trans-unit>
       <trans-unit id="ShowAllFrames">
         <source>Show All Frames</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Frames anzeigen</target>
+        <target state="translated">Alle Frames anzeigen</target>
         <note>A check item of the Debug window's frames menu: every frame a row of its own, the runs outside the person's code no longer folded into one row.</note>
       </trans-unit>
       <trans-unit id="DebuggerTab">
         <source>Debugger</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debugger</target>
+        <target state="translated">Debugger</target>
         <note>The Debug window's tab of the frames and values.</note>
       </trans-unit>
       <trans-unit id="ConsoleTab">
         <source>Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Konsole</target>
+        <target state="translated">Konsole</target>
         <note>The tab of a debugged or run program's console.</note>
       </trans-unit>
       <trans-unit id="MemoryTab">
         <source>Memory</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arbeitsspeicher</target>
+        <target state="translated">Arbeitsspeicher</target>
         <note>The Debug window's tab of the paused program's memory.</note>
       </trans-unit>
       <trans-unit id="SnapshotsTab">
         <source>Snapshots</source>
-        <target state="translated" state-qualifier="leveraged-mt">Momentaufnahmen</target>
+        <target state="translated">Momentaufnahmen</target>
         <note>The Debug window's tab of the snapshots taken.</note>
       </trans-unit>
       <trans-unit id="TimelineTab">
         <source>Timeline</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeitachse</target>
+        <target state="translated">Zeitachse</target>
         <note>The Debug window's pane of the calls recorded, over the frames, as a screen reader names its list.</note>
       </trans-unit>
       <trans-unit id="ReadAgain">
         <source>Read Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erneut lesen</target>
+        <target state="translated">Erneut lesen</target>
         <note>The link over the Debug window's values that reads them anew, once every thread ran in an evaluation.</note>
       </trans-unit>
       <trans-unit id="AllSnapshots">
         <source>All Snapshots</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Momentaufnahmen</target>
+        <target state="translated">Alle Momentaufnahmen</target>
         <note>The link over a snapshot's values in the Debug window back to the list of snapshots.</note>
       </trans-unit>
       <trans-unit id="ShowFramesAndValues">
         <source>Show Frames and Values</source>
-        <target state="translated" state-qualifier="leveraged-mt">Frames und Werte anzeigen</target>
+        <target state="translated">Frames und Werte anzeigen</target>
         <note>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</note>
       </trans-unit>
       <trans-unit id="SnapshotNamed">
         <source>Snapshot {number} of {point}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Momentaufnahme {number} von {point}</target>
+        <target state="translated">Momentaufnahme {number} von {point}</target>
         <note>A snapshot's row in the Debug window's Snapshots, before what it read, as its banner names it: {number} its number among the folder's snapshots, {point} its snapshot point's place (Program.cs:12).</note>
       </trans-unit>
       <trans-unit id="SnapshotTaken">
         <source>{time} · {program} · {thread} · held {paused}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{time} · {program} · {thread} · {paused} angehalten</target>
+        <target state="translated">{time} · {program} · {thread} · {paused} angehalten</target>
         <note>A snapshot's row in the Debug window, after its point: when it was taken, the program, the thread, and how long the program was held.</note>
       </trans-unit>
       <trans-unit id="MomentsLed">
         <source>{moments, plural, one {# moment led} other {# moments led}} to this stop ({recorded, number} recorded in all)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{moments, plural, one {# Moment führte} other {# Momente führten}} zu diesem Halt ({recorded, number} insgesamt aufgezeichnet)</target>
+        <target state="translated">{moments, plural, one {# Moment führte} other {# Momente führten}} zu diesem Halt ({recorded, number} insgesamt aufgezeichnet)</target>
         <note>What the Debug window's Timeline says over its moments: how many recorded moments of the stopped thread's run led to its stop, of how many the program recorded, a clause.</note>
       </trans-unit>
       <trans-unit id="MomentsLetGo">
         <source>{kept}; {dropped, number} were let go, the oldest of the methods called most first, as a recording keeps {most, number} moments and {size} of values</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kept}; {dropped, number} wurden verworfen, zuerst die ältesten der am häufigsten aufgerufenen Methoden, da eine Aufzeichnung {most, number} Momente und {size} an Werten behält</target>
+        <target state="translated">{kept}; {dropped, number} wurden verworfen, zuerst die ältesten der am häufigsten aufgerufenen Methoden, denn eine Aufzeichnung behält höchstens {most, number} Momente und {size} an Werten</target>
         <note>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps. Past them, the methods holding the most moments (a query's lambda called thousands of times) let their oldest go first, so a method called a few times keeps its calls.</note>
       </trans-unit>
       <trans-unit id="TimelineSaid">
         <source>{what}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what}.</target>
+        <target state="translated">{what}.</target>
         <note>What the Debug window's Timeline says over its moments, a sentence: {what} how many led to the stop (MomentsLed), and what it let go.</note>
       </trans-unit>
       <trans-unit id="TimelineLeftOut">
         <source>{said} Past {limit, number} calls a second a method records, {count, plural, one {# call was} other {# calls were}} left out, the most of {method}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} Über die {limit, number} Aufrufe pro Sekunde hinaus, die eine Methode aufzeichnet, {count, plural, one {wurde # Aufruf} other {wurden # Aufrufe}} ausgelassen, die meisten von {method}.</target>
+        <target state="translated">{said} {count, plural, one {# Aufruf wurde} other {# Aufrufe wurden}} nicht aufgezeichnet, die meisten von {method}: Eine Aufzeichnung erfasst je Methode höchstens {limit, number} Aufrufe pro Sekunde.</target>
         <note>What the Debug window's Timeline says over its moments ({said}, TimelineSaid), then the calls the recording left out as their method was called more than {limit} times a second (a setting), {method} the method that left out the most (a name, as Update).</note>
       </trans-unit>
       <trans-unit id="TimelineLeftOutDeep">
         <source>{said} {count, plural, one {# call wasn't recorded} other {# calls weren't recorded}}: a recording follows a thread's calls {depth, number} deep.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} {count, plural, one {# Aufruf wurde} other {# Aufrufe wurden}} nicht aufgezeichnet: Eine Aufzeichnung folgt den Aufrufen eines Threads bis zu einer Tiefe von {depth, number}.</target>
+        <target state="translated">{said} {count, plural, one {# Aufruf wurde} other {# Aufrufe wurden}} nicht aufgezeichnet: Eine Aufzeichnung erfasst verschachtelte Aufrufe eines Threads nur bis zu einer Tiefe von {depth, number}.</target>
         <note>What the Debug window's Timeline says over its moments ({said}), then the calls the recording left out, none of them shown, as they ran deeper than it follows a thread's calls ({depth}, calls one inside another).</note>
       </trans-unit>
       <trans-unit id="TimelineUnhooked">
         <source>{said} Calls of {count, plural, one {# method} other {# methods}} weren't recorded: a recording follows at most {most, number} methods.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} Aufrufe von {count, plural, one {# Methode} other {# Methoden}} wurden nicht aufgezeichnet: Eine Aufzeichnung folgt höchstens {most, number} Methoden.</target>
+        <target state="translated">{said} Aufrufe von {count, plural, one {# Methode} other {# Methoden}} wurden nicht aufgezeichnet: Eine Aufzeichnung erfasst höchstens {most, number} Methoden.</target>
         <note>What the Debug window's Timeline says over its moments ({said}), then the methods none of whose calls the recording kept, compiled after it was following as many methods as it can ({most}).</note>
       </trans-unit>
       <trans-unit id="EarlierMoments">
         <source>{count, plural, one {# earlier moment} other {# earlier moments}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# früherer Moment} other {# frühere Momente}}</target>
+        <target state="translated">{count, plural, one {# früherer Moment} other {# frühere Momente}}</target>
         <note>A row at the top of the Debug window's Timeline standing for the moments recorded before those it lists, which choosing it lists.</note>
       </trans-unit>
       <trans-unit id="LaterMoments">
         <source>{count, plural, one {# later moment} other {# later moments}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# späterer Moment} other {# spätere Momente}}</target>
+        <target state="translated">{count, plural, one {# späterer Moment} other {# spätere Momente}}</target>
         <note>A row of the Debug window's Timeline standing for the moments recorded after those it lists, which choosing it lists.</note>
       </trans-unit>
       <trans-unit id="LiveStopRow">
         <source>Live stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktueller Halt</target>
+        <target state="translated">Aktueller Halt</target>
         <note>The last row of the Debug window's Timeline: where the program is stopped now, after every moment recorded; choosing it shows its values again.</note>
       </trans-unit>
       <trans-unit id="MomentWhere">
         <source>{place} · {before}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} · {before}</target>
+        <target state="translated">{place} · {before}</target>
         <note>A recorded moment's row in the Debug window's Timeline, after what happened: where ({place}: Shop.cs:53) and how long before the stop ({before}: BeforeTheStop).</note>
       </trans-unit>
       <trans-unit id="BeforeTheStop">
         <source>−{time}</source>
-        <target state="translated" state-qualifier="leveraged-mt">−{time}</target>
+        <target state="translated">−{time}</target>
         <note>How long before the program's stop a moment was recorded, in a Timeline row: {time} the while (600 ms), with a minus sign before it.</note>
       </trans-unit>
       <trans-unit id="ThisMethod">
         <source>This Method</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Methode</target>
+        <target state="translated">Diese Methode</target>
         <note>The Debug window's Timeline's segment listing the recorded calls of one method, the one the caret is in.</note>
       </trans-unit>
       <trans-unit id="AllMoments">
         <source>All Moments</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Momente</target>
+        <target state="translated">Alle Momente</target>
         <note>The Debug window's Timeline's segment listing every moment recorded before the stop.</note>
       </trans-unit>
       <trans-unit id="FilterCalls">
         <source>Filter calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufe filtern</target>
+        <target state="translated">Aufrufe filtern</target>
         <note>The name of the Debug window's Timeline's search field while it lists one method's calls.</note>
       </trans-unit>
       <trans-unit id="CallsSaid">
         <source>{calls, plural, one {# call} other {# calls}} of {method}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{calls, plural, one {# Aufruf} other {# Aufrufe}} von {method}</target>
+        <target state="translated">{calls, plural, one {# Aufruf} other {# Aufrufe}} von {method}</target>
         <note>What the Debug window's Timeline says beside its filter of one method's calls recorded in the run, {method} its name (PriceAsync), a clause.</note>
       </trans-unit>
       <trans-unit id="CallsFiltered">
         <source>{said}. The filter shows {shown, number, integer} of {all, number, integer}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said}. Der Filter zeigt {shown, number, integer} von {all, number, integer}.</target>
+        <target state="translated">{said}. Der Filter zeigt {shown, number, integer} von {all, number, integer}.</target>
         <note>What the Timeline says over a method's calls while its filter has words: what it says of them all ({said}, CallsSaid), then how many of them the filter shows.</note>
       </trans-unit>
       <trans-unit id="Plotting">
         <source>{said} · plotting {column}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} · {column} im Diagramm</target>
+        <target state="translated">{said} · {column} im Diagramm</target>
         <note>What the Timeline says over a method's calls while one of their columns is plotted: {said} (CallsSaid), then the column's name ({column}: an argument's, or Result).</note>
       </trans-unit>
       <trans-unit id="NoMethodChosen">
         <source>Put the caret in a method to list its recorded calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">Setze den Cursor in eine Methode, um ihre aufgezeichneten Aufrufe aufzulisten</target>
+        <target state="translated">Setze den Cursor in eine Methode, um ihre aufgezeichneten Aufrufe aufzulisten</target>
         <note>The Debug window's Timeline's words where it lists one method's calls and the caret is in no method.</note>
       </trans-unit>
       <trans-unit id="ReadingCalls">
         <source>Reading the recorded calls…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufgezeichnete Aufrufe werden gelesen…</target>
+        <target state="translated">Aufgezeichnete Aufrufe werden gelesen…</target>
         <note>The Debug window's Timeline's words while it reads one method's recorded calls.</note>
       </trans-unit>
       <trans-unit id="NoCallFits">
         <source>No recorded call fits the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein aufgezeichneter Aufruf entspricht dem Filter</target>
+        <target state="translated">Kein aufgezeichneter Aufruf entspricht dem Filter</target>
         <note>The Debug window's Timeline's words when its filter hides every call of its method.</note>
       </trans-unit>
       <trans-unit id="NoCallsOf">
         <source>No call of {method} was recorded in this run</source>
-        <target state="translated" state-qualifier="leveraged-mt">In dieser Ausführung wurde kein Aufruf von {method} aufgezeichnet</target>
+        <target state="translated">In dieser Ausführung wurde kein Aufruf von {method} aufgezeichnet</target>
         <note>The Debug window's Timeline's words where it lists one method's calls and none was recorded, {method} its name (PriceAsync).</note>
       </trans-unit>
       <trans-unit id="MomentColumn">
         <source>Moment</source>
-        <target state="translated" state-qualifier="leveraged-mt">Moment</target>
+        <target state="translated">Moment</target>
         <note>The title of the Debug window's Timeline's column of each call's moment number (#37).</note>
       </trans-unit>
       <trans-unit id="CalledFromColumn">
         <source>Called from</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufgerufen von</target>
+        <target state="translated">Aufrufer</target>
         <note>The title of the Debug window's Timeline's column of where each call was made (Program.cs:13).</note>
       </trans-unit>
       <trans-unit id="ResultColumn">
         <source>Result</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ergebnis</target>
+        <target state="translated">Ergebnis</target>
         <note>The title of the Debug window's Timeline's column of what each call returned or threw, or that it runs still.</note>
       </trans-unit>
       <trans-unit id="TookColumn">
         <source>Took</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dauer</target>
+        <target state="translated">Dauer</target>
         <note>The title of the Debug window's Timeline's column of how long each call ran (6.1 ms).</note>
       </trans-unit>
       <trans-unit id="CallThrew">
         <source>threw</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausnahme ausgelöst</target>
+        <target state="translated">Ausnahme ausgelöst</target>
         <note>In the Debug window's Timeline's Result column: the call ended by an exception that went out of it, its words not read.</note>
       </trans-unit>
       <trans-unit id="CallRunning">
         <source>running at the stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">läuft beim Halt</target>
+        <target state="translated">läuft beim Halt noch</target>
         <note>In the Debug window's Timeline's Result column: the call has not ended, the stopped thread is inside it.</note>
       </trans-unit>
       <trans-unit id="EarlierCalls">
         <source>{count, plural, one {# earlier call} other {# earlier calls}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# früherer Aufruf} other {# frühere Aufrufe}}</target>
+        <target state="translated">{count, plural, one {# früherer Aufruf} other {# frühere Aufrufe}}</target>
         <note>A row at the top of the Debug window's Timeline's calls standing for the calls recorded before those it lists, which choosing it lists.</note>
       </trans-unit>
       <trans-unit id="LaterCalls">
         <source>{count, plural, one {# later call} other {# later calls}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# späterer Aufruf} other {# spätere Aufrufe}}</target>
+        <target state="translated">{count, plural, one {# späterer Aufruf} other {# spätere Aufrufe}}</target>
         <note>A row at the bottom of the Debug window's Timeline's calls standing for the calls recorded after those it lists, which choosing it lists.</note>
       </trans-unit>
       <trans-unit id="CallSaid">
         <source>Moment {number, number, integer}, called from {caller}: {values}; {result}; took {took}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Moment {number, number, integer}, aufgerufen von {caller}: {values}; {result}; Dauer {took}</target>
+        <target state="translated">Moment {number, number, integer}, aufgerufen von {caller}: {values}; {result}; Dauer {took}</target>
         <note>As a screen reader names a row of the Debug window's Timeline's calls: its moment number, where it was called from (Program.cs:13), its arguments (order = O-3), what it returned or threw, how long it ran.</note>
       </trans-unit>
       <trans-unit id="TookHeld">
         <source>{took}, held {held} by the debugger</source>
-        <target state="translated" state-qualifier="leveraged-mt">{took}, vom Debugger {held} angehalten</target>
+        <target state="translated">{took}, vom Debugger {held} angehalten</target>
         <note>A recorded call's time as a screen reader says it in its row of the Debug window's Timeline (CallSaid's {took}), where the debugger held the program while it ran: the time the program took ({took}: 0.2 ms), that hold left out, and how long it held it ({held}: 23.5 ms).</note>
       </trans-unit>
       <trans-unit id="CallHeldTip">
         <source>Held {held} by the debugger as it ran (a stop, a breakpoint's condition or message, an evaluation), left out of the {took} it took</source>
-        <target state="translated" state-qualifier="leveraged-mt">Während der Ausführung vom Debugger {held} angehalten (ein Halt, Bedingung oder Meldung eines Haltepunkts, eine Auswertung); in der Dauer von {took} nicht enthalten</target>
+        <target state="translated">Während des Aufrufs hat der Debugger das Programm {held} angehalten (durch einen Halt, die Bedingung oder Meldung eines Haltepunkts oder eine Auswertung). In der Dauer von {took} ist das nicht enthalten</target>
         <note>The tip of a row of the Debug window's Timeline's calls marked held: how long the debugger held the program while the call ran ({held}: 23.5 ms), at a stop, a breakpoint's condition or log message, or an evaluation, which the call's time ({took}: 0.2 ms) leaves out.</note>
       </trans-unit>
       <trans-unit id="PlotColumn">
         <source>Plot {column}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} als Diagramm darstellen</target>
+        <target state="translated">{column} als Diagramm darstellen</target>
         <note>The tip of a numeric column's title in the Debug window's Timeline's calls, and its menu item: draws the column ({column}, an argument's name or Result) across the calls under the overview.</note>
       </trans-unit>
       <trans-unit id="PlottedTitle">
         <source>{title} · plotted</source>
-        <target state="translated" state-qualifier="leveraged-mt">{title} · im Diagramm</target>
+        <target state="translated">{title} · im Diagramm</target>
         <note>The title of the column the Debug window's Timeline plots, {title} its own (quantity).</note>
       </trans-unit>
       <trans-unit id="StopPlotting">
         <source>Stop Plotting</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diagramm ausblenden</target>
+        <target state="translated">Diagramm ausblenden</target>
         <note>The tip of the plotted column's title in the Debug window's Timeline, and its menu item: the plot goes.</note>
       </trans-unit>
       <trans-unit id="ShowCallsOfMethod">
         <source>Show Calls of This Method</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufe dieser Methode anzeigen</target>
+        <target state="translated">Aufrufe dieser Methode anzeigen</target>
         <note>A menu item on a moment of the Debug window's Timeline: lists every recorded call of the method it ran in.</note>
       </trans-unit>
       <trans-unit id="OverviewSaid">
         <source>Overview of the run: {calls, plural, one {# call} other {# calls}}, {passed, plural, one {# breakpoint passed} other {# breakpoints passed}}, {errors, plural, one {# exception} other {# exceptions}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Übersicht der Ausführung: {calls, plural, one {# Aufruf} other {# Aufrufe}}, {passed, plural, one {# Haltepunkt passiert} other {# Haltepunkte passiert}}, {errors, plural, one {# Ausnahme} other {# Ausnahmen}}</target>
+        <target state="translated">Übersicht der Ausführung: {calls, plural, one {# Aufruf} other {# Aufrufe}}, {passed, plural, one {# Haltepunkt ohne Anhalten durchlaufen} other {# Haltepunkte ohne Anhalten durchlaufen}}, {errors, plural, one {# Ausnahme} other {# Ausnahmen}}</target>
         <note>As a screen reader names the strip over the Debug window's Timeline: how many calls it shows, breakpoints passed and exceptions thrown or caught along the run.</note>
       </trans-unit>
       <trans-unit id="TrendOf">
         <source>{column} across the calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} über die Aufrufe</target>
+        <target state="translated">{column} im Verlauf der Aufrufe</target>
         <note>As a screen reader names the Debug window's Timeline's plot of a column ({column}, an argument's name or the result) across a method's calls; its latest, least and most values follow it as the plot's value.</note>
       </trans-unit>
       <trans-unit id="TrendStretch">
         <source>{least} to {most}, {count, plural, one {# call} other {# calls}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{least} bis {most}, {count, plural, one {# Aufruf} other {# Aufrufe}}</target>
+        <target state="translated">{least} bis {most}, {count, plural, one {# Aufruf} other {# Aufrufe}}</target>
         <note>The tip at the pointer on the Debug window's Timeline plot over a stretch of the run holding several calls: the least and most of the plotted column's values in it, and how many calls.</note>
       </trans-unit>
       <trans-unit id="NothingPlotted">
         <source>{column} across the calls: no value of it reads as a number</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} über die Aufrufe: Kein Wert davon ist als Zahl lesbar</target>
+        <target state="translated">{column} im Verlauf der Aufrufe: Kein Wert lässt sich als Zahl lesen</target>
         <note>As a screen reader names the Debug window's Timeline's plot when the column it plots holds no number.</note>
       </trans-unit>
       <trans-unit id="LaneCalls">
         <source>{calls, plural, one {# call} other {# calls}} in the run</source>
-        <target state="translated" state-qualifier="leveraged-mt">{calls, plural, one {# Aufruf} other {# Aufrufe}} in der Ausführung</target>
+        <target state="translated">{calls, plural, one {# Aufruf} other {# Aufrufe}} in der Ausführung</target>
         <note>The tip of the top lane's swatch in the Debug window's Timeline's overview while it lists every moment: every recorded call of the run.</note>
       </trans-unit>
       <trans-unit id="LanePassed">
         <source>{passed, plural, one {# breakpoint passed} other {# breakpoints passed}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{passed, plural, one {# Haltepunkt passiert} other {# Haltepunkte passiert}}</target>
+        <target state="translated">{passed, plural, one {# Haltepunkt ohne Anhalten durchlaufen} other {# Haltepunkte ohne Anhalten durchlaufen}}</target>
         <note>The tip of the middle lane's swatch in the Debug window's Timeline's overview: the breakpoints the run went past without stopping.</note>
       </trans-unit>
       <trans-unit id="LaneErrors">
         <source>{errors, plural, one {# exception thrown or caught} other {# exceptions thrown or caught}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{errors, plural, one {# Ausnahme ausgelöst oder abgefangen} other {# Ausnahmen ausgelöst oder abgefangen}}</target>
+        <target state="translated">{errors, plural, one {# Ausnahme ausgelöst oder abgefangen} other {# Ausnahmen ausgelöst oder abgefangen}}</target>
         <note>The tip of the bottom lane's swatch in the Debug window's Timeline's overview: the exceptions thrown or caught in the run.</note>
       </trans-unit>
       <trans-unit id="TimelineFiltered">
         <source>{said} The filter shows {shown, number, integer} of {all, number, integer}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} Der Filter zeigt {shown, number, integer} von {all, number, integer}.</target>
+        <target state="translated">{said} Der Filter zeigt {shown, number, integer} von {all, number, integer}.</target>
         <note>What the Timeline tab says over its moments while its filter has words: what it says of them all, then how many of them the filter shows.</note>
       </trans-unit>
       <trans-unit id="AddressPrompt">
         <source>Enter a hexadecimal address or an address expression</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gib eine hexadezimale Adresse oder einen Adressausdruck ein</target>
+        <target state="translated">Gib eine hexadezimale Adresse oder einen Adressausdruck ein</target>
         <note>The Memory tab's words before an address is given.</note>
       </trans-unit>
       <trans-unit id="AddressPlaceholder">
         <source>0x… or an address expression</source>
-        <target state="translated" state-qualifier="leveraged-mt">0x… oder ein Adressausdruck</target>
+        <target state="translated">0x… oder ein Adressausdruck</target>
         <note>The Memory tab's address field, while empty.</note>
       </trans-unit>
       <trans-unit id="GoToAddress">
         <source>Go</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu</target>
+        <target state="translated">Anzeigen</target>
         <note>The Memory tab's button reading the memory at the address given.</note>
       </trans-unit>
       <trans-unit id="FollowAddress">
         <source>Follow</source>
-        <target state="translated" state-qualifier="leveraged-mt">Folgen</target>
+        <target state="translated">Folgen</target>
         <note>The Memory tab's check box: resolve the address expression again at each stop.</note>
       </trans-unit>
       <trans-unit id="PreviousBytes">
         <source>Previous {count, number} bytes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige {count, number} Bytes</target>
+        <target state="translated">Vorherige {count, number} Bytes</target>
         <note>The tip of the Memory tab's button showing the bytes before those shown.</note>
       </trans-unit>
       <trans-unit id="NextBytes">
         <source>Next {count, number} bytes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste {count, number} Bytes</target>
+        <target state="translated">Nächste {count, number} Bytes</target>
         <note>The tip of the Memory tab's button showing the bytes after those shown.</note>
       </trans-unit>
       <trans-unit id="MemoryAddress">
         <source>Memory address</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speicheradresse</target>
+        <target state="translated">Speicheradresse</target>
         <note>The name of the Memory tab's address field, for a screen reader.</note>
       </trans-unit>
       <trans-unit id="FollowTip">
         <source>Resolve the address expression again when the program stops</source>
-        <target state="translated" state-qualifier="leveraged-mt">Den Adressausdruck erneut auflösen, wenn das Programm anhält</target>
+        <target state="translated">Den Adressausdruck erneut auflösen, wenn das Programm anhält</target>
         <note>The tip of the Memory tab's Follow check box.</note>
       </trans-unit>
       <trans-unit id="AddressLabel">
         <source>Address</source>
-        <target state="translated" state-qualifier="leveraged-mt">Adresse</target>
+        <target state="translated">Adresse</target>
         <note>The label before the Memory tab's address field.</note>
       </trans-unit>
       <trans-unit id="ReadingFrame">
         <source>Reading the current stack frame…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktueller Frame wird gelesen…</target>
+        <target state="translated">Aktueller Frame wird gelesen…</target>
         <note>The Memory tab's words while it reads the frame its address expression is resolved in.</note>
       </trans-unit>
       <trans-unit id="ReadingMemory">
         <source>Reading memory…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speicher wird gelesen…</target>
+        <target state="translated">Speicher wird gelesen…</target>
         <note>The Memory tab's words while it reads the program's memory.</note>
       </trans-unit>
       <trans-unit id="Resolved">
         <source>Resolved {address}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufgelöst: {address}</target>
+        <target state="translated">Aufgelöst: {address}</target>
         <note>Under the Memory tab's bytes: the address the expression resolved to.</note>
       </trans-unit>
       <trans-unit id="PartsApart">
         <source>{first} · {then}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first} · {then}</target>
+        <target state="translated">{first} · {then}</target>
         <note>Parts of a line apart by a middle dot (the Memory tab's status).</note>
       </trans-unit>
       <trans-unit id="BytesChanged">
         <source>{count, plural, one {# changed} other {# changed}} since the previous stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Byte geändert} other {# Bytes geändert}} seit dem vorherigen Halt</target>
+        <target state="translated">{count, plural, one {# Byte geändert} other {# Bytes geändert}} seit dem vorherigen Halt</target>
         <note>Under the Memory tab's bytes: how many changed since the previous stop.</note>
       </trans-unit>
       <trans-unit id="BytesUnreadable">
         <source>{count, plural, one {# unreadable byte} other {# unreadable bytes}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# nicht lesbares Byte} other {# nicht lesbare Bytes}}</target>
+        <target state="translated">{count, plural, one {# nicht lesbares Byte} other {# nicht lesbare Bytes}}</target>
         <note>Under the Memory tab's bytes: how many could not be read.</note>
       </trans-unit>
       <trans-unit id="MemoryBytes">
         <source>Memory bytes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speicherbytes</target>
+        <target state="translated">Speicherbytes</target>
         <note>The name of the Memory tab's grid of bytes, for a screen reader.</note>
       </trans-unit>
       <trans-unit id="CopyAddress">
         <source>Copy Address</source>
-        <target state="translated" state-qualifier="leveraged-mt">Adresse kopieren</target>
+        <target state="translated">Adresse kopieren</target>
         <note>The Memory tab's menu: copies the chosen byte's address.</note>
       </trans-unit>
       <trans-unit id="ByteChosen">
         <source>{address}: {hex}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{address}: {hex}</target>
+        <target state="translated">{address}: {hex}</target>
         <note>What a screen reader hears as a byte is chosen in the Memory tab: its address and its value in hexadecimal.</note>
       </trans-unit>
       <trans-unit id="ByteShowing">
         <source>{address}: {hex}, {character}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{address}: {hex}, {character}</target>
+        <target state="translated">{address}: {hex}, {character}</target>
         <note>What a screen reader hears as a byte is chosen in the Memory tab: its address, its value in hexadecimal and the character it shows as.</note>
       </trans-unit>
       <trans-unit id="MemoryHeading">
         <source>Address             Offset  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII</source>
-        <target state="translated" state-qualifier="leveraged-mt">Adresse             Offset  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII</target>
+        <target state="translated">Adresse             Offset  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII</target>
         <note>The heading over the Memory tab's bytes, in the code's font: the address's column 20 characters wide and the offset's 8, so the hexadecimal digits stand over their bytes; translate Address, Offset and ASCII alone, padded to those widths.</note>
       </trans-unit>
       <trans-unit id="LittleEndian">
         <source>Little endian</source>
-        <target state="translated" state-qualifier="leveraged-mt">Little-Endian</target>
+        <target state="translated">Little-Endian</target>
         <note>The Data Inspector's byte order: the least significant byte first.</note>
       </trans-unit>
       <trans-unit id="BigEndian">
         <source>Big endian</source>
-        <target state="translated" state-qualifier="leveraged-mt">Big-Endian</target>
+        <target state="translated">Big-Endian</target>
         <note>The Data Inspector's byte order: the most significant byte first.</note>
       </trans-unit>
       <trans-unit id="ByteOrder">
         <source>Byte order</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bytereihenfolge</target>
+        <target state="translated">Bytereihenfolge</target>
         <note>The name of the Data Inspector's choice of byte order, for a screen reader.</note>
       </trans-unit>
       <trans-unit id="DataInterpretations">
         <source>Data interpretations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateninterpretationen</target>
+        <target state="translated">Dateninterpretationen</target>
         <note>The name of the Data Inspector's list of what the chosen bytes read as, for a screen reader.</note>
       </trans-unit>
       <trans-unit id="DataInspector">
         <source>Data Inspector</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateninspektor</target>
+        <target state="translated">Dateninspektor</target>
         <note>The heading of the Memory tab's pane reading the chosen bytes as numbers.</note>
       </trans-unit>
       <trans-unit id="PointerOfBits">
         <source>Pointer ({bits, number}-bit)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeiger ({bits, number}-Bit)</target>
+        <target state="translated">Zeiger ({bits, number}-Bit)</target>
         <note>The Data Inspector's row reading the chosen bytes as a pointer; {bits} is its width (64).</note>
       </trans-unit>
       <trans-unit id="TooFewBytes">
         <source>Not enough readable bytes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht genügend lesbare Bytes</target>
+        <target state="translated">Nicht genügend lesbare Bytes</target>
         <note>A Data Inspector row's value when fewer bytes than it reads could be read.</note>
       </trans-unit>
       <trans-unit id="LogTab">
         <source>Log</source>
-        <target state="translated" state-qualifier="leveraged-mt">Protokoll</target>
+        <target state="translated">Protokoll</target>
         <note>The tab of a run's row's log in the Containers and Aspire windows (a container's, a resource's merged with the rest).</note>
       </trans-unit>
       <trans-unit id="StatsTab">
         <source>Stats</source>
-        <target state="translated" state-qualifier="leveraged-mt">Statistik</target>
+        <target state="translated">Statistik</target>
         <note>The tab of a running container's or resource's figures (its processor, memory).</note>
       </trans-unit>
       <trans-unit id="FilesTab">
         <source>Files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateien</target>
+        <target state="translated">Dateien</target>
         <note>The tab of a container's files.</note>
       </trans-unit>
       <trans-unit id="DetailsTab">
         <source>Details</source>
-        <target state="translated" state-qualifier="leveraged-mt">Details</target>
+        <target state="translated">Details</target>
         <note>The tab of a container's or resource's details.</note>
       </trans-unit>
       <trans-unit id="GraphTab">
         <source>Graph</source>
-        <target state="translated" state-qualifier="leveraged-mt">Graph</target>
+        <target state="translated">Graph</target>
         <note>The tab of an AppHost's resources laid out by their waits and references.</note>
       </trans-unit>
       <trans-unit id="TelemetryTab">
         <source>Telemetry</source>
-        <target state="translated" state-qualifier="leveraged-mt">Telemetrie</target>
+        <target state="translated">Telemetrie</target>
         <note>The tab of a run's structured logs and traces.</note>
       </trans-unit>
       <trans-unit id="AppHostLogTab">
         <source>AppHost Log</source>
-        <target state="translated" state-qualifier="leveraged-mt">AppHost-Protokoll</target>
+        <target state="translated">AppHost-Protokoll</target>
         <note>The tab of an AppHost's own console.</note>
       </trans-unit>
       <trans-unit id="PartWaiting">
         <source>waiting</source>
-        <target state="translated" state-qualifier="leveraged-mt">wartet</target>
+        <target state="translated">wartet</target>
         <note>Beside a part's name on its tab in the Run window: it waits to start.</note>
       </trans-unit>
       <trans-unit id="PartStarting">
         <source>starting</source>
-        <target state="translated" state-qualifier="leveraged-mt">wird gestartet</target>
+        <target state="translated">wird gestartet</target>
         <note>Beside a part's name on its tab in the Run window: it is starting.</note>
       </trans-unit>
       <trans-unit id="PartRunning">
         <source>running</source>
-        <target state="translated" state-qualifier="leveraged-mt">läuft</target>
+        <target state="translated">läuft</target>
         <note>Beside a part's name on its tab in the Run window: it runs.</note>
       </trans-unit>
       <trans-unit id="PartPaused">
         <source>paused</source>
-        <target state="translated" state-qualifier="leveraged-mt">angehalten</target>
+        <target state="translated">angehalten</target>
         <note>Beside a debugged program's name on its tab in the Debug window: it is paused, at a breakpoint or a step.</note>
       </trans-unit>
       <trans-unit id="PartEnded">
         <source>ended</source>
-        <target state="translated" state-qualifier="leveraged-mt">beendet</target>
+        <target state="translated">beendet</target>
         <note>Beside a part's name on its tab in the Run window: it has ended.</note>
       </trans-unit>
       <trans-unit id="PartEndedWith">
         <source>ended {code}</source>
-        <target state="translated" state-qualifier="leveraged-mt">beendet mit {code}</target>
+        <target state="translated">beendet mit {code}</target>
         <note>Beside a part's name on its tab in the Run window: it has ended with the exit code {code}.</note>
       </trans-unit>
       <trans-unit id="Refresh">
