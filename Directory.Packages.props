@@ -251,6 +251,9 @@
          so a step reads and matches in the editor as it does in a test run. -->
     <PackageVersion Include="Gherkin" Version="35.0.0" />
     <PackageVersion Include="Cucumber.CucumberExpressions" Version="17.1.0" />
+    <!-- .NET Framework's own writers of C# and Visual Basic, by which a custom tool's code comes out as Visual Studio's does
+         (Passenger.Workspace's CustomTools): the version the Snowflake and Google Cloud providers bring already. -->
+    <PackageVersion Include="System.CodeDom" Version="7.0.0" />
     <!-- Reqnroll's own runtime, which the unit tests run in-process as the reference StepConversions is held to, at the
          version its port follows; Passenger never carries it. -->
     <PackageVersion Include="Reqnroll" Version="$(ReqnrollVersion)" />

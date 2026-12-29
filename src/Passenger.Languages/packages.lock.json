@@ -104,22 +104,22 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.2, )",
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )"
         }
       },
       "passenger.lsp": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )",
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )",
           "StreamJsonRpc": "[2.26.154, )"
         }
       },
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )"
         }
       },
       "passenger.workspace": {
@@ -127,8 +127,9 @@
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )",
+          "System.CodeDom": "[7.0.0, )"
         }
       },
       "Avalonia": {
@@ -185,6 +186,12 @@
           "Nerdbank.Streams": "2.13.16",
           "Newtonsoft.Json": "13.0.4"
         }
+      },
+      "System.CodeDom": {
+        "type": "CentralTransitive",
+        "requested": "[7.0.0, )",
+        "resolved": "7.0.0",
+        "contentHash": "GLltyqEsE5/3IE+zYRP5sNa1l44qKl9v+bfdMcwg+M9qnQf47wK3H0SUR/T+3N4JEQXF3vV4CSuuo0rsg+nq2A=="
       }
     },
     "net11.0/linux-arm64": {},

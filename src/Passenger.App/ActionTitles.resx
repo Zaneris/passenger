@@ -936,6 +936,10 @@
     <value>Exclude from Project</value>
     <comment>The title of the action app.explorer.excludeFromProject, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="RunCustomTool" xml:space="preserve">
+    <value>Run Custom Tool</value>
+    <comment>The title of the action app.explorer.runCustomTool, as the menus, Find Action and its tips show it: the code of the files chosen in the Explorer, or of the one shown, made again by the custom tool their project names (a .settings file's class). Named as Visual Studio names it in each language.</comment>
+  </data>
   <data name="CompareFiles" xml:space="preserve">
     <value>Compare Files</value>
     <comment>The title of the action app.explorer.compareFiles, as the menus, Find Action and its tips show it.</comment>

@@ -26,3 +26,6 @@ Passenger.Workspace and Passenger.Packages are here too.
   (C#'s, Visual Basic's, F#'s); what reads C# alone asks `IsCSharpProject`. What git may not have is asked only through `GitAnswers.cs` (`Sure`, `EntryAtAsync`), never
   read from an exit code or git's "missing" (GitAnswersRulesTests), and an action that asks git first is observed by
   `MainWindow.ObserveGit`, never `IdeErrors.Observe`.
+- The code a project has made of a file (its item's `<Generator>`, as `Settings.settings` and `Resources.resx`) is made only by an
+  entry of `CustomTool.All`, held to files Visual Studio wrote (CustomToolTests), and run only by `MainWindow.CustomTools.cs`, as the
+  window writes the file and by Run Custom Tool: it follows its file, so no step of Undo, and what another program wrote makes none.

@@ -1017,6 +1017,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} não é um arquivo que um projeto compartilhado deixa de fora</target>
         <note>A row of the Explorer (named as it is shown) that Include in Project was asked of, which is no file a shared project's items file leaves out.</note>
       </trans-unit>
+      <trans-unit id="NoCustomTool">
+        <source>{name} has no custom tool Passenger can run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} não tem uma ferramenta personalizada que o Passenger possa executar</target>
+        <note>A file (named as it is shown) that Run Custom Tool was asked of, whose project names none that makes code of it, or one Passenger doesn't have.</note>
+      </trans-unit>
       <trans-unit id="NotSharedFile">
         <source>{name} is no file of a shared project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} não é um arquivo de um projeto compartilhado</target>

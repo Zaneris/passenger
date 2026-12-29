@@ -60,7 +60,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `CassandraCSharpDriver` | DB Deck's Cassandra provider | Apache-2.0 (the package's LICENSE.md) | Copyright © by DataStax |
 | `K4os.Compression.LZ4` | the Cassandra provider's compression | MIT | Milosz Krajewski |
 | `JustyBase.NetezzaDriver` | DB Deck's IBM Netezza provider | Apache-2.0; what it adapts from SmartWire, MIT | Copyright (c) 2025-2026 Krzysztof Duśko; (c) 2020 IBM; (c) 2007-2009 Mathieu Fenniak (its LICENSE); SmartWire's, Copyright (c) 2026 Smart Associates Limited (its THIRD-PARTY-NOTICES) |
-| `Mono.Unix`, `System.Management`, `System.CodeDom`, `System.IO.Hashing` | the Snowflake and Google Cloud providers' file modes, machine details and hashes | MIT | © Microsoft Corporation. All rights reserved. |
+| `Mono.Unix`, `System.Management`, `System.CodeDom`, `System.IO.Hashing` | the Snowflake and Google Cloud providers' file modes, machine details and hashes, and how C# and Visual Basic write the code a custom tool makes | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Data.SqlClient`, `Microsoft.Data.SqlClient.Extensions.Abstractions`, `Microsoft.Data.SqlClient.Internal.Logging`, `Microsoft.Data.SqlClient.SNI.runtime` | DB Deck's SQL Server provider and its native transport | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Bcl.Cryptography`, `Microsoft.SqlServer.Server`, `System.Threading.RateLimiting`, `System.Security.Cryptography.Pkcs` | SQL Server's cryptography and protocol dependencies | MIT | © Microsoft Corporation. All rights reserved. |
 | `System.IdentityModel.Tokens.Jwt`, `Microsoft.IdentityModel.JsonWebTokens`, `Microsoft.IdentityModel.Logging`, `Microsoft.IdentityModel.Tokens` | the Snowflake provider's key pair sign-in, a token it signs | MIT | © Microsoft Corporation. All rights reserved. |
@@ -1962,3 +1962,35 @@ https://github.com/justybase/JustyBase.NetezzaSql, under the Apache License 2.0 
 Passenger's own changes: the queries take the connection's database, schema and table as parameters rather than
 written into their text, and read each table's keys, distribution and organization as the explorer and Show DDL
 show them.
+
+## Settings, resources and DataSets and the code Visual Studio made of them
+
+The tests make the code of a project's settings, resources and typed DataSets again and compare it with the one Visual Studio's own tool wrote. The files are in
+`tests/Passenger.UnitTests/Workspace/CustomTools`, each with its line breaks as Git keeps them; Passenger carries none:
+
+- `ReportingServices` from https://github.com/microsoft/Reporting-Services (`CustomSecuritySample/Properties` at commit
+  acc2ee0d1884765e4b5213149430fb063d166719): Copyright (c) 2016 Microsoft, MIT licence.
+- `ReportSync` from https://github.com/phires/reportsync (`Properties` at commit 3782d675678218ea355f18e0ae93d9bd5018347e): Copyright
+  (c) 2014 dapaxx, MIT licence.
+- `BLToolkit` from https://github.com/igor-tkachev/bltoolkit (`Tools/Templates.VB/My Project` at commit
+  089fbf3298ac57e46ae919f8ed17a1091db2412e): Copyright (c) 2020 Igor Tkachev, MIT licence.
+- `ImOnlyResting` from https://github.com/SwensenSoftware/im-only-resting (`Ior/Properties` at commit
+  0c3709024810d886a2f1919a692886f286e7a082): Copyright 2012 Stephen Swensen, Apache License 2.0.
+- `EasyLinkFileViewer` from https://github.com/ElektroStudios/Easy-Link-File-Viewer (`Source/GUI/My Project` at commit
+  6be0fcb9d5704caa7f1d3aaa688ce31a22e660da): Copyright 2024 ElektroStudios, Apache License 2.0.
+- `BulkCrapUninstaller` from https://github.com/BCUninstaller/Bulk-Crap-Uninstaller (`source/BulkCrapUninstaller/Properties` at commit
+  30da609384c98ba6e35c6530129541ea4ff3970a): Copyright 2017 Marcin Szeniak, Apache License 2.0. Passenger's change: 14 of its 78
+  settings are kept, one of each kind, in both files.
+- `Staff`, a typed DataSet's schema and its code in C#, from https://github.com/Mu-selim/Empolyee-Management-System-Next
+  (`Next/next_dbDataSet` at commit ea739a96cc05aabea296527fb0b2d420418c105f): Copyright (c) 2022 Muhammad Ahmad Selim, MIT licence.
+- `Orders`, one and its code in Visual Basic, from https://github.com/JoaopedroSassi/Pj-SCEP (`db_scepDataSet` at commit
+  d8ffdf27b6338a608eca8febdcaf055a3a4c9ad0): Copyright (c) 2021 João Pedro Sassi Granado, MIT licence.
+- `ReportSyncResources` and `EasyLinkFileViewerResources`, the resources of the two projects named above, from the same folders and
+  commits.
+- `MicroWin` from https://github.com/CodingWonders/MicroWin (`MicroWin/Properties` at commit
+  eb12f45e320b0ea150b85056f0ea4b728e6c8f3b): Copyright (c) 2025 CodingWonders, MIT licence.
+- `Cupscale` and `shipped-files-version` from https://github.com/n00mkrad/cupscale (`Code/Properties` and `Code/Resources` at commit
+  35d418c55c80c5426ebd2695c0396c7ad3cc7605): Copyright (c) 2020 N00MKRAD, MIT licence. Passenger's change: its
+  pictures' bytes are left out.
+- `AppDesigner` from https://github.com/dotnet/project-system (`src/Microsoft.VisualStudio.AppDesigner/Resources` at commit
+  1379b2dce76234664ad1b970e0bd72dc95c75e68): Copyright (c) .NET Foundation and Contributors, MIT licence.

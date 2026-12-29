@@ -441,7 +441,10 @@ internal static class Evaluation
                     string? packaged = from is null ? null
                         : packageFolders.Select(f => PackageLayout.VersionFolder(from, f)?.Folder).FirstOrDefault(p => p is not null && PathNames.IsUnder(full, p));
                     string? link = packaged is null || PlacedBy(item, packaged) ? NonEmpty(item.GetMetadataValue(MSBuildNames.Link)) : null;
-                    items.Add(new EvaluatedItem(type, full, link, NonEmpty(item.GetMetadataValue(MSBuildNames.DependentUpon)), shared, packaged is not null));
+                    items.Add(new EvaluatedItem(type, full, link, NonEmpty(item.GetMetadataValue(MSBuildNames.DependentUpon)), shared, packaged is not null,
+                        // A .resx whose class MSBuild itself writes needs no other.
+                        Tool: NonEmpty(item.GetMetadataValue(MSBuildNames.Generator)) is { } tool && item.GetMetadataValue(MSBuildNames.StronglyTypedLanguage).Length == 0
+                            ? new ItemTool(tool, NonEmpty(item.GetMetadataValue(MSBuildNames.LastGenOutput)), NonEmpty(item.GetMetadataValue(MSBuildNames.CustomToolNamespace))) : null));
                 }
             }
         }

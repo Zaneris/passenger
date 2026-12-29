@@ -97,6 +97,7 @@ public partial class MainWindow
             row => SharedRows(row, unlisted: true).Count > 0 ? null : Refusals.NotLeftOut(row.Name));
         Row(A.ExcludeFromProject, ActionTitles.ExcludeFromProject, row => SetShared(SharedRows(row, unlisted: false), include: false),
             row => SharedRows(row, unlisted: false).Count > 0 ? null : Refusals.NotSharedFile(row.Name));
+        AddRunCustomTool();
         // Compare With... for one file, Compare Files for two chosen together.
         actions!.Add(new IdeAction(A.CompareFiles, ActionTitles.CompareFiles, ActionGroups.Explorer, c => IdeErrors.Observe(CompareAsync(RowOf(c)!)))
         {
@@ -504,6 +505,10 @@ public partial class MainWindow
         if (node is { Kind: NodeKind.File, Shared: not null })
         {
             entries.AddRange([Item(node.Unlisted ? A.IncludeInProject : A.ExcludeFromProject), separator]);
+        }
+        if (node is { Kind: NodeKind.File, Path: { } made } && ToolItems(made).Any())
+        {
+            entries.AddRange([Item(A.RunCustomTool), separator]);
         }
         if (holds || solutionFolder)
         {

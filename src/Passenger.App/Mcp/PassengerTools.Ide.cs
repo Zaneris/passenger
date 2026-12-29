@@ -391,6 +391,11 @@ public sealed partial class PassengerTools
         {
             saved = $"saved ({converted})";
         }
+        await Editors.MadeOnSaveAsync(cancel);
+        if (window.WhyNotMade(document.Path) is { } unmade)
+        {
+            saved = $"{saved}. {unmade.English}";
+        }
         // Each edit's lines as they are now: offsets move by what the edits before it added.
         TextSnapshot after = document.Text.Snapshot;
         List<(int First, int Last)> spans = [];

@@ -817,6 +817,10 @@ The databases its files name</value>
     <value>{name} is no file a shared project leaves out</value>
     <comment>A row of the Explorer (named as it is shown) that Include in Project was asked of, which is no file a shared project's items file leaves out.</comment>
   </data>
+  <data name="NoCustomTool" xml:space="preserve">
+    <value>{name} has no custom tool Passenger can run</value>
+    <comment>A file (named as it is shown) that Run Custom Tool was asked of, whose project names none that makes code of it, or one Passenger doesn't have.</comment>
+  </data>
   <data name="NotSharedFile" xml:space="preserve">
     <value>{name} is no file of a shared project</value>
     <comment>A row of the Explorer (named as it is shown) that Exclude from Project was asked of, which is no file a shared project's items file names.</comment>

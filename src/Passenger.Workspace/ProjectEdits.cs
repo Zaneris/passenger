@@ -953,8 +953,8 @@ public static class ProjectEdits
             // What the item names beside it, relative to its file: where that is now, from where its file is now.
             string was = Path.GetDirectoryName(Full(before, own))!;
             string at = Path.GetDirectoryName(Moved(Full(before, own)))!;
-            IEnumerable<((int Start, int Length)? Span, char? Quote)> related = ((string[])[MSBuildNames.DependentUpon, "LastGenOutput"]).Select(n => (xml.ValueOf(item, n), (char?)null))
-                .Concat(item.Elements().Where(e => e.Name.LocalName is MSBuildNames.DependentUpon or "LastGenOutput" && !e.HasElements).Select(e => (xml.InnerOf(e), (char?)'\0')));
+            IEnumerable<((int Start, int Length)? Span, char? Quote)> related = ((string[])[MSBuildNames.DependentUpon, MSBuildNames.LastGenOutput]).Select(n => (xml.ValueOf(item, n), (char?)null))
+                .Concat(item.Elements().Where(e => e.Name.LocalName is MSBuildNames.DependentUpon or MSBuildNames.LastGenOutput && !e.HasElements).Select(e => (xml.InnerOf(e), (char?)'\0')));
             foreach (((int Start, int Length)? named, char? quote) in related)
             {
                 if (named is not { } span)

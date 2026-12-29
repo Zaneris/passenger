@@ -10,8 +10,8 @@ namespace Passenger.NetFramework;
 /// (<see cref="WebHost"/>), or writes the .resx files a build names as the .resources .NET Framework reads, by its own types:
 /// the pictures, fonts and other objects in them, and the project's libraries', as its designer saved them; or takes its
 /// controls' licences (<see cref="Licenses"/>), wraps the COM libraries it refers to (<see cref="ComWrappers"/>) or makes its
-/// workflows' classes (<see cref="Workflows"/>), finds what its machine has installed (<see cref="InstalledLibraries"/>), or
-/// completes and signs what ClickOnce installs (<see cref="ClickOnce"/>). For what a build asks it is given a file of lines, each
+/// workflows' classes (<see cref="Workflows"/>), finds what its machine has installed (<see cref="InstalledLibraries"/>),
+/// completes and signs what ClickOnce installs (<see cref="ClickOnce"/>), or writes a typed DataSet's code (<see cref="DataSets"/>). For what a build asks it is given a file of lines, each
 /// a word for what it asks and what it is asked of, apart by "|", and says what fails as MSBuild reads an error.</summary>
 internal static class Program
 {
@@ -38,9 +38,13 @@ internal static class Program
         {
             return WebHost.Serve(arguments[1], arguments[2], numbered);
         }
+        if (arguments.Length == 6 && arguments[0] == "dataset")
+        {
+            return DataSets.Write(arguments[1], arguments[2], english: arguments[3] == "en", arguments[4], arguments[5]);
+        }
         if (arguments.Length != 1)
         {
-            Console.Error.WriteLine("Passenger.NetFramework LIST: the file of lines a build writes; or serve FOLDER PATH PORT: an ASP.NET app");
+            Console.Error.WriteLine("Passenger.NetFramework LIST: the file of lines a build writes; serve FOLDER PATH PORT: an ASP.NET app; or dataset cs|vb NAMESPACE en|own BUILT WRITTEN: the code of the .xsd on its input");
             return 2;
         }
         string[][] lines = [.. File.ReadAllLines(arguments[0]).Select(l => l.Split('|'))];

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../CustomToolWords.resx">
+    <body>
+      <trans-unit id="NotXml">
+        <source>It isn't well-formed XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">它不是格式良好的 XML</target>
+        <note>Why no code was made of a .settings file (a project's settings); shown as an error at the line it stops at.</note>
+      </trans-unit>
+      <trans-unit id="NotSettings">
+        <source>It isn't a settings file: its first element is no SettingsFile</source>
+        <target state="translated" state-qualifier="leveraged-mt">它不是设置文件：第一个元素不是 SettingsFile</target>
+        <note>Why no code was made of a .settings file; SettingsFile is the XML element's name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="SettingLacks">
+        <source>A setting needs a Name, a Type and a Scope</source>
+        <target state="translated" state-qualifier="leveraged-mt">设置需要 Name、Type 和 Scope</target>
+        <note>Why no code was made of a .settings file: a Setting element lacks one of the three attributes, whose names aren't translated.</note>
+      </trans-unit>
+      <trans-unit id="NoSettingName">
+        <source>{name} can't be a setting's name in code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 不能作为代码中设置的名称</target>
+        <note>Why no code was made of a .settings file: the setting's name ({name}, as written) is no identifier.</note>
+      </trans-unit>
+      <trans-unit id="SettingTwice">
+        <source>Two settings are named {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">有两个设置名为 {name}</target>
+        <note>Why no code was made of a .settings file: names that differ only in letter case count as one.</note>
+      </trans-unit>
+      <trans-unit id="NeitherTrueNorFalse">
+        <source>{attribute} is {value}, which is neither true nor false</source>
+        <target state="translated" state-qualifier="leveraged-mt">{attribute} 的值是 {value}，既不是 true 也不是 false</target>
+        <note>Why no code was made of a .settings file: an attribute ({attribute}, as Roaming) holds another value ({value}).</note>
+      </trans-unit>
+      <trans-unit id="NotResources">
+        <source>It isn't a .resx file: its first element is no root</source>
+        <target state="translated" state-qualifier="leveraged-mt">它不是 .resx 文件：第一个元素不是 root</target>
+        <note>Why no code was made of a .resx file; root is the XML element's name, not translated.</note>
+      </trans-unit>
+      <trans-unit id="ResourceLacksName">
+        <source>A resource needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">资源需要名称</target>
+        <note>Why no code was made of a .resx file: a data element has no name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceTwice">
+        <source>Two resources are named {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">有两个资源名为 {name}</target>
+        <note>Why no code was made of a .resx file: names that differ only in letter case count as one.</note>
+      </trans-unit>
+      <trans-unit id="DataSetOnWindows">
+        <source>.NET Framework makes a typed DataSet's code, on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">类型化 DataSet 的代码由 .NET Framework 生成，仅限 Windows</target>
+        <note>Why no code was made of a typed DataSet (.xsd) on macOS or Linux; its code stays as it was.</note>
+      </trans-unit>
+      <trans-unit id="DataSetProvider">
+        <source>.NET Framework doesn't know the data provider {provider}: build the project first, so it is taken from its libraries</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework 不认识数据提供程序 {provider}：请先生成项目，以便从其库中获取</target>
+        <note>Why no code was made of a typed DataSet (.xsd): it reads its data through an ADO.NET provider ({provider}, as MySql.Data.MySqlClient) that comes with a package, which the project's last build has not laid beside its program.</note>
+      </trans-unit>
+      <trans-unit id="NoConfiguration">
+        <source>{project} has no App.config, so {setting} can't be changed there once the program is built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 没有 App.config，因此程序生成后无法在那里更改 {setting}</target>
+        <note>The status bar, once the code of a .settings file was made with a new setting ({setting}) of the application's: such a setting is changed after a build in the program's App.config alone, a file the project hasn't. App.config is the file's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

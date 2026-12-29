@@ -720,11 +720,6 @@
           "System.Memory.Data": "10.0.3"
         }
       },
-      "System.CodeDom": {
-        "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "GLltyqEsE5/3IE+zYRP5sNa1l44qKl9v+bfdMcwg+M9qnQf47wK3H0SUR/T+3N4JEQXF3vV4CSuuo0rsg+nq2A=="
-      },
       "System.Configuration.ConfigurationManager": {
         "type": "Transitive",
         "resolved": "10.0.15",
@@ -1011,7 +1006,8 @@
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
           "Passenger.Core": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )"
+          "Passenger.Text": "[0.5.10, )",
+          "System.CodeDom": "[7.0.0, )"
         }
       },
       "passenger.xaml": {
@@ -1536,6 +1532,12 @@
           "Svg.Model": "6.0.0",
           "Svg.SceneGraph": "6.0.0"
         }
+      },
+      "System.CodeDom": {
+        "type": "CentralTransitive",
+        "requested": "[7.0.0, )",
+        "resolved": "7.0.0",
+        "contentHash": "GLltyqEsE5/3IE+zYRP5sNa1l44qKl9v+bfdMcwg+M9qnQf47wK3H0SUR/T+3N4JEQXF3vV4CSuuo0rsg+nq2A=="
       },
       "Tint": {
         "type": "CentralTransitive",

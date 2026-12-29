@@ -983,6 +983,7 @@ public partial class MainWindow
         session.GodotScenes.FilesChanged(texts);
         session.UnityAssets.FilesChanged(texts);
         IdeErrors.Observe(XamlWrittenAsync(texts));
+        MakeCode(texts);
     }
 
     /// <summary>Files or folders the IDE itself made, moved or deleted, followed at once rather than when the folder watcher

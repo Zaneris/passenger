@@ -458,6 +458,7 @@ public static class AppActions
     public const string ReloadProject = "app.explorer.reloadProject";
     public const string IncludeInProject = "app.explorer.includeInProject";
     public const string ExcludeFromProject = "app.explorer.excludeFromProject";
+    public const string RunCustomTool = "app.explorer.runCustomTool";
     public const string CompareFiles = "app.explorer.compareFiles";
     public const string CopyPath = "app.explorer.copyPath";
     public const string RevealInFileManager = "app.explorer.reveal";

@@ -1298,6 +1298,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Writes a file, unless something else changed it on disk meanwhile; whether it was written.</summary>
     public bool Save(OpenDocument document) => TrySave(document) is null;
 
+    /// <summary>Waits for what saves so far have the IDE make (<see cref="MakesOnSave"/>), however each ends.</summary>
+    public Task MadeOnSaveAsync(CancellationToken stopping) => making.Count == 0 ? Task.CompletedTask : Task.WhenAll([.. making.Select(m => m.Ended())]).WaitAsync(stopping);
+
     /// <summary>Writes a file as <see cref="Save"/> does: null once it was written, else why not.</summary>
     public Words? SaveSaying(OpenDocument document) => TrySave(document);
 

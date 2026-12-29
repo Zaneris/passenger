@@ -448,13 +448,18 @@ public enum CentralScope
 /// package's own build file names it from a package folder (AndroidX's ProGuard rules, a source package's code): every
 /// project's copy of the package, its Link only one the package wrote, never the one the SDK gives any file from
 /// elsewhere by its name; and whether a build's targets made it (<see cref="BuiltProject.Made"/>), no item of the
-/// evaluation's, its DependentUpon then the file of the project's it is made from.</summary>
+/// evaluation's, its DependentUpon then the file of the project's it is made from; and the custom tool that makes code of
+/// it.</summary>
 public sealed record EvaluatedItem([IdentifierOf(typeof(MSBuildNames))] [property: IdentifierOf(typeof(MSBuildNames))] string Type, string Path, string? Link = null, string? DependentUpon = null, string? Shared = null, bool Packaged = false,
-    bool Made = false)
+    bool Made = false, ItemTool? Tool = null)
 {
     /// <summary>A shared project's items file (.projitems), which each project sharing its files imports.</summary>
     public const string SharedItemsExtension = ".projitems";
 }
+
+/// <summary>The custom tool an item names (its Generator, SettingsSingleFileGenerator), the file it last wrote, relative to the
+/// item's own folder (LastGenOutput), and the namespace asked of it (CustomToolNamespace).</summary>
+public sealed record ItemTool(string Name, string? Output = null, string? Namespace = null);
 
 /// <summary>The request to end, by its id.</summary>
 public sealed record CancelParams(int Request);

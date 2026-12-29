@@ -82,7 +82,7 @@ public static class IisExpress
     }
 
     /// <summary>Passenger's own host, of the bits asked for (src/Passenger.NetFramework).</summary>
-    private static string Own(int? bits) => bits == 32 ? Path.Combine(NetFrameworkBuilds.Folder, "x86", "Passenger.NetFramework.X86.exe") : Path.Combine(NetFrameworkBuilds.Folder, "Passenger.NetFramework.exe");
+    private static string Own(int? bits) => bits == 32 ? Path.Combine(NetFrameworkBuilds.Folder, "x86", "Passenger.NetFramework.X86.exe") : NetFrameworkBuilds.Program;
 
     private static string Numbered(int number) => number.ToString(CultureInfo.InvariantCulture);
 

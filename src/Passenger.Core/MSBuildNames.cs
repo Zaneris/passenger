@@ -161,6 +161,11 @@ public static class MSBuildNames
 
     // What a file item may say of itself: the file it is shown under, where it is shown, and its path made whole.
     public const string DependentUpon = "DependentUpon";
+
+    // The custom tool an item's code is made by as it is saved, the file it last wrote and the namespace asked of it.
+    public const string Generator = "Generator";
+    public const string LastGenOutput = "LastGenOutput";
+    public const string CustomToolNamespace = "CustomToolNamespace";
     public const string Link = "Link";
     public const string LinkBase = "LinkBase";
     public const string Visible = "Visible";

@@ -1017,6 +1017,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{name} ऐसी फ़ाइल नहीं है जिसे कोई शेयर्ड प्रोजेक्ट बाहर रखता है</target>
         <note>A row of the Explorer (named as it is shown) that Include in Project was asked of, which is no file a shared project's items file leaves out.</note>
       </trans-unit>
+      <trans-unit id="NoCustomTool">
+        <source>{name} has no custom tool Passenger can run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} का ऐसा कोई कस्टम टूल नहीं है जिसे Passenger चला सके</target>
+        <note>A file (named as it is shown) that Run Custom Tool was asked of, whose project names none that makes code of it, or one Passenger doesn't have.</note>
+      </trans-unit>
       <trans-unit id="NotSharedFile">
         <source>{name} is no file of a shared project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} किसी शेयर्ड प्रोजेक्ट की फ़ाइल नहीं है</target>

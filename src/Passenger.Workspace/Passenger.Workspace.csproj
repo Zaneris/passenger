@@ -37,6 +37,8 @@
     <!-- A .feature file read and its steps matched (Gherkin/). -->
     <PackageReference Include="Gherkin" />
     <PackageReference Include="Cucumber.CucumberExpressions" />
+    <!-- Texts, types and names written as C# and Visual Basic write them, in the code a custom tool makes (CustomTools/). -->
+    <PackageReference Include="System.CodeDom" />
   </ItemGroup>
 
   <ItemGroup>

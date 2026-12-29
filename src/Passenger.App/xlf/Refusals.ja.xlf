@@ -1017,6 +1017,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{name} は共有プロジェクトが除外しているファイルではありません</target>
         <note>A row of the Explorer (named as it is shown) that Include in Project was asked of, which is no file a shared project's items file leaves out.</note>
       </trans-unit>
+      <trans-unit id="NoCustomTool">
+        <source>{name} has no custom tool Passenger can run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} には、Passenger が実行できるカスタム ツールがありません</target>
+        <note>A file (named as it is shown) that Run Custom Tool was asked of, whose project names none that makes code of it, or one Passenger doesn't have.</note>
+      </trans-unit>
       <trans-unit id="NotSharedFile">
         <source>{name} is no file of a shared project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} は共有プロジェクトのファイルではありません</target>

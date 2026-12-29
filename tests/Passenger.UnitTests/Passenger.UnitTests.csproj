@@ -64,6 +64,8 @@
     <ProjectReference Include="../../src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" />
     <ProjectReference Include="../../src/Passenger.Workspace/Passenger.Workspace.csproj" />
     <ProjectReference Include="../../src/Passenger.Xaml/Passenger.Xaml.csproj" />
+    <!-- What Visual Studio's custom tools wrote of a file, which Passenger's are held to (CustomToolTests). -->
+    <None Update="Workspace/CustomTools/*.txt" Link="CustomTools/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The compiler's arguments Unity's editor gives a project it generated, read from its response files as Passenger's
          project host reads them, compiled in since their project is the host's. -->
     <Compile Include="../../src/Passenger.Host/UnityArguments.cs" Link="Host/UnityArguments.cs" />

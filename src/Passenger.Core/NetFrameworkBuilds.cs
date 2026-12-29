@@ -34,6 +34,9 @@ public static class NetFrameworkBuilds
     /// <summary>Where the files lie, beside the app.</summary>
     public static string Folder { get; } = Path.Combine(AppContext.BaseDirectory, MSBuildNames.NetFrameworkFolder);
 
+    /// <summary>What does by .NET Framework's own types what .NET lacks, there on Windows alone.</summary>
+    public static string Program { get; } = Path.Combine(Folder, "Passenger.NetFramework.exe");
+
     /// <summary>A start that runs MSBuild given the files, where this Passenger carries them.</summary>
     public static ProcessStartInfo Give(ProcessStartInfo start) => Give(start, Folder);
 

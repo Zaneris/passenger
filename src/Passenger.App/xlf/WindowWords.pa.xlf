@@ -1747,6 +1747,41 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ ਉਸ ਦੇ ਫੋਲਡਰਾਂ ਮੁਤਾਬਕ ਨਹੀਂ ਬਦਲਿਆ ਜਾ ਸਕਿਆ: {why}</target>
         <note>Why a project file was not changed to keep the folders a change made or emptied.</note>
       </trans-unit>
+      <trans-unit id="MakeCodeCommand">
+        <source>Make the Code of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦਾ ਕੋਡ ਬਣਾਓ</target>
+        <note>What Undo names a step by: the code of a file ({file}, as Settings.settings) made for the first time, by the custom tool its project names for it.</note>
+      </trans-unit>
+      <trans-unit id="MakingCode">
+        <source>Making the code of {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਦਾ ਕੋਡ ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <note>The status bar while Run Custom Tool runs; {files} names the files the code is made of, as Settings.settings.</note>
+      </trans-unit>
+      <trans-unit id="CodeMade">
+        <source>Made {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਬਣਾਇਆ ਗਿਆ</target>
+        <note>The status bar once Run Custom Tool made code; {files} names the files it wrote, as Settings.Designer.cs and App.config.</note>
+      </trans-unit>
+      <trans-unit id="CodeAsItWas">
+        <source>The code of {files} was up to date</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਦਾ ਕੋਡ ਪਹਿਲਾਂ ਹੀ ਅੱਪ-ਟੂ-ਡੇਟ ਸੀ</target>
+        <note>The status bar once Run Custom Tool found nothing to change; {files} names the files the code is made of, as Settings.settings.</note>
+      </trans-unit>
+      <trans-unit id="CodeNotMade">
+        <source>The code of {file} wasn't made: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦਾ ਕੋਡ ਨਹੀਂ ਬਣਿਆ: {why}</target>
+        <note>The status bar, after a file whose project makes code of it (Settings.settings) was saved: the code stays as it was.</note>
+      </trans-unit>
+      <trans-unit id="CodeStopped">
+        <source>it was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸਨੂੰ ਰੋਕ ਦਿੱਤਾ ਗਿਆ</target>
+        <note>Why code wasn't made, after "The code of Settings.settings wasn't made:": the person stopped it.</note>
+      </trans-unit>
+      <trans-unit id="CodeNotMadeAt">
+        <source>The code of {file} wasn't made: line {line}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦਾ ਕੋਡ ਨਹੀਂ ਬਣਿਆ: ਲਾਈਨ {line}: {why}</target>
+        <note>As CodeNotMade, with the line of the file that stopped it.</note>
+      </trans-unit>
       <trans-unit id="FilesNotFollowed">
         <source>{file} could not follow the files: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ ਫ਼ਾਈਲਾਂ ਮੁਤਾਬਕ ਨਹੀਂ ਬਦਲਿਆ ਜਾ ਸਕਿਆ: {why}</target>

@@ -1157,6 +1157,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Projeden Çıkar</target>
         <note>The title of the action app.explorer.excludeFromProject, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="RunCustomTool">
+        <source>Run Custom Tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">Özel Aracı Çalıştır</target>
+        <note>The title of the action app.explorer.runCustomTool, as the menus, Find Action and its tips show it: the code of the files chosen in the Explorer, or of the one shown, made again by the custom tool their project names (a .settings file's class). Named as Visual Studio names it in each language.</note>
+      </trans-unit>
       <trans-unit id="CompareFiles">
         <source>Compare Files</source>
         <target state="translated" state-qualifier="leveraged-mt">Dosyaları Karşılaştır</target>

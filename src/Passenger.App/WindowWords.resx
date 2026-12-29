@@ -1402,6 +1402,34 @@ Make them writable?</value>
     <value>{file} could not follow its folders: {why}</value>
     <comment>Why a project file was not changed to keep the folders a change made or emptied.</comment>
   </data>
+  <data name="MakeCodeCommand" xml:space="preserve">
+    <value>Make the Code of {file}</value>
+    <comment>What Undo names a step by: the code of a file ({file}, as Settings.settings) made for the first time, by the custom tool its project names for it.</comment>
+  </data>
+  <data name="MakingCode" xml:space="preserve">
+    <value>Making the code of {files}</value>
+    <comment>The status bar while Run Custom Tool runs; {files} names the files the code is made of, as Settings.settings.</comment>
+  </data>
+  <data name="CodeMade" xml:space="preserve">
+    <value>Made {files}</value>
+    <comment>The status bar once Run Custom Tool made code; {files} names the files it wrote, as Settings.Designer.cs and App.config.</comment>
+  </data>
+  <data name="CodeAsItWas" xml:space="preserve">
+    <value>The code of {files} was up to date</value>
+    <comment>The status bar once Run Custom Tool found nothing to change; {files} names the files the code is made of, as Settings.settings.</comment>
+  </data>
+  <data name="CodeNotMade" xml:space="preserve">
+    <value>The code of {file} wasn't made: {why}</value>
+    <comment>The status bar, after a file whose project makes code of it (Settings.settings) was saved: the code stays as it was.</comment>
+  </data>
+  <data name="CodeStopped" xml:space="preserve">
+    <value>it was stopped</value>
+    <comment>Why code wasn't made, after "The code of Settings.settings wasn't made:": the person stopped it.</comment>
+  </data>
+  <data name="CodeNotMadeAt" xml:space="preserve">
+    <value>The code of {file} wasn't made: line {line}: {why}</value>
+    <comment>As CodeNotMade, with the line of the file that stopped it.</comment>
+  </data>
   <data name="FilesNotFollowed" xml:space="preserve">
     <value>{file} could not follow the files: {why}</value>
     <comment>Why a shared project's items file was not changed to follow the files made, deleted or left out.</comment>
