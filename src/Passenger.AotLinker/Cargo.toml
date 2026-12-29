@@ -1,0 +1,26 @@
+# What a program published with native AOT has in the place of Microsoft's static C++ runtime, for the package Passenger.AotLinker:
+# its start, thread-local storage, the stack checks, new and delete. No crates, and nothing of Rust's beyond core.
+# In linker/ alone lies C++, two files: what makes LLVM's linker the package's, as lld can be called and changed from nothing else.
+[package]
+name = "passenger-aot-start"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+path = "src/lib.rs"
+
+[features]
+# For the tests alone: the stack check while an exception passes left out, which shows that they see it missing.
+unchecked = []
+
+# Nothing here can panic; a panic would have to abort, as C calls it.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+codegen-units = 1
+debug = false
