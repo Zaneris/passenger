@@ -69,7 +69,10 @@ System.Net.HttpListenerTimeoutManager | no | the limits of Windows' own web serv
 System.Net.NetworkInformation | no | what Windows alone tells of a connection, DHCP among it
 System.Net.Sockets | no | handing a socket to another program, and who may reach it
 System.Transactions.TransactionManager | no | transactions over several machines
+System.Data.OleDb | no | databases by way of OLE DB, Access' and Excel's files among them
+System.Speech | no | Windows' voices, and its hearing of speech
 System.Drawing.Common | works |
+System.Drawing.Imaging.Metafile | no | pictures made of drawing steps (WMF and EMF): GdipRecordMetafileFileName, GdipRecordMetafileStream, GdipCreateMetafileFromFile
 System.Private.Windows.Core | works |
 System.Private.Windows.GdiPlus | works |
 System.Drawing | works |

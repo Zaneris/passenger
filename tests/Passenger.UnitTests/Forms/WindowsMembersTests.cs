@@ -52,6 +52,21 @@ public sealed class WindowsMembersTests
         Assert.Contains("CoreWebView2.OpenDevToolsWindow", Assert.Single(await WindowsFixesTests.ToldAsync(document, new WindowsMembers())).GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
+    /// <summary>What .NET has for Windows alone in a package of its own, as an app moved on from .NET Framework is given for its Access database, marked as a whole.</summary>
+    [Fact]
+    public async Task A_package_of_dotnets_own_that_is_for_Windows_alone_is_told_where_it_is_asked()
+    {
+        using AdhocWorkspace workspace = WindowsFixesTests.Workspace();
+        const string Databases = "System.Data.OleDb";
+        Document package = WindowsFixesTests.Added(workspace, "[assembly: System.Runtime.Versioning.SupportedOSPlatform(\"windows\")]\nnamespace System.Data.OleDb;\npublic class OleDbConnection(string text)\n{\n    public string Text => text;\n}\n", isCSharp: true);
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        using MemoryStream made = new();
+        Assert.True((await package.Project.WithAssemblyName(Databases).GetCompilationAsync(cancel))!.Emit(made, cancellationToken: cancel).Success);
+        Document document = WindowsFixesTests.Added(workspace, $"class C\n{{\n    static object M(string text) => new {Databases}.OleDbConnection(text);\n}}\n", isCSharp: true);
+        document = document.Project.AddMetadataReference(MetadataReference.CreateFromImage(made.ToArray())).GetDocument(document.Id)!;
+        Assert.Contains("OleDbConnection", Assert.Single(await WindowsFixesTests.ToldAsync(document, new WindowsMembers())).GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
     private static string Written(string code) => "using System;\nusing System.Diagnostics;\nusing System.IO;\nusing System.Security.Cryptography;\nusing System.Threading;\nclass C\n{\n    static void M(string text)\n    {\n        "
         + $"{code.Replace("\n", "\n        ", StringComparison.Ordinal)}\n    }}\n}}\n[System.Runtime.Versioning.SupportedOSPlatform(\"windows\")]\nstatic class Own\n{{\n    public static void Works() {{ }}\n}}\n";
 }

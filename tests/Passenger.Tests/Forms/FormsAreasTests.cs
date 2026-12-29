@@ -15,6 +15,9 @@ public sealed partial class FormsAreasTests
 {
     private const string Works = "works", No = "no";
 
+    /// <summary>What .NET has in packages of its own, which the app that tries the rest hasn't: whole assemblies that refuse everything off Windows.</summary>
+    private static readonly string[] InPackages = ["System.Data.OleDb", "System.Speech"];
+
     private static readonly Dictionary<string, (string Is, string Words)> Areas = File.ReadLines(Path.Combine(Debuggees.Root, "src", "Passenger.Win32", "Areas.txt")).Where(line => !line.StartsWith('#'))
         .Select(line => line.Split('|', StringSplitOptions.TrimEntries)).ToDictionary(parts => parts[0], parts => (parts[1], parts[2]));
 
@@ -31,10 +34,11 @@ public sealed partial class FormsAreasTests
         ChildResult ended = await ChildProcesses.RunAsync(app, cancel: TestContext.Current.CancellationToken);
         Assert.True(ended.Output.Contains("all tried", StringComparison.Ordinal), $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
         Dictionary<string, string> came = ended.Output.Split('\n').Where(line => line.StartsWith(Said, StringComparison.Ordinal)).Select(line => line.Trim().Split(' ', 3)).ToDictionary(words => words[1], words => words[2]);
-        string[] wrong = [.. Areas.Where(area => Lacking(area.Value.Words).Length == 0 && came.GetValueOrDefault(area.Key)?.Split(' ')[0] != area.Value.Is).Select(area => $"{area.Key} is said to be \"{area.Value.Is}\", and trying it came to \"{came.GetValueOrDefault(area.Key, "nothing, as nothing tries it")}\"")];
+        string[] wrong = [.. Areas.Where(area => !InPackages.Contains(area.Key) && Lacking(area.Value.Words).Length == 0 && came.GetValueOrDefault(area.Key)?.Split(' ')[0] != area.Value.Is).Select(area => $"{area.Key} is said to be \"{area.Value.Is}\", and trying it came to \"{came.GetValueOrDefault(area.Key, "nothing, as nothing tries it")}\"")];
         Assert.True(wrong.Length == 0, $"Areas.txt says otherwise than an app finds:\n{string.Join('\n', wrong)}");
         Assert.Empty(came.Keys.Except(Areas.Keys));
         Assert.All(Areas.Values, area => Assert.True(area.Is is Works or No));
+        Assert.All(InPackages, package => Assert.Equal(No, Areas[package].Is));
     }
 
     /// <summary>A line that gives functions nobody answers as its reason is out of date once one of them is.</summary>
