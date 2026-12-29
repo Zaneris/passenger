@@ -163,7 +163,15 @@ internal static unsafe class InputCalls
 
     public static short GetKeyState(int key) => Desk.Mine.Input.Ask(key);
 
-    public static short GetAsyncKeyState(int key) => KeysNow.Ask(key);
+    public static short GetAsyncKeyState(int key)
+    {
+        // Before its first window shows, and while none of them does, it isn't another program's that keeps the keys from it.
+        if (Desk.Foreground == 0 && Array.Exists(Desk.Tops, top => top.IsVisible))
+        {
+            Failures.TellCaller("GetAsyncKeyState, which knows the keys pressed in the program's own windows alone: one pressed in another program's reads as up");
+        }
+        return KeysNow.Ask(key);
+    }
 
     public static int GetKeyboardState(byte* keys)
     {

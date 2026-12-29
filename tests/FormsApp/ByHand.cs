@@ -28,6 +28,12 @@ internal static class ByHand
         return FlashWindowEx(ref how);
     }
 
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(Keys key);
+
+    /// <summary>Whether a key is held this moment, wherever the person is, as programs with keys of their own ask.</summary>
+    public static bool IsHeld(Keys key) => GetAsyncKeyState(key) < 0;
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool AddClipboardFormatListener(IntPtr window);
 

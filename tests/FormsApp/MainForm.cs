@@ -468,6 +468,9 @@ internal sealed class MainForm : Form
             case "flash":
                 Program.Say($"flash {asked[1]} {ByHand.Flash(Handle, asked[1] == "on")}");
                 break;
+            case "held":
+                Program.Say($"held {ByHand.IsHeld(Enum.Parse<Keys>(asked[1]))}");
+                break;
             case "hotkey-off":
                 Program.Say($"hotkey-off {asked[1]} {ByHand.UnregisterHotKey(Handle, int.Parse(asked[1]))}");
                 break;

@@ -437,6 +437,29 @@ public sealed class FormsWindowsTests
         Assert.Contains("SendKeys", Assert.Single(await app.ErrorsAsync()), StringComparison.Ordinal);
     }
 
+    /// <summary>A program hears here of the keys pressed in its own windows alone: its author is to know, once, though it may ask a hundred times a second.</summary>
+    [Fact]
+    public async Task A_program_that_asks_which_keys_are_held_while_another_is_in_front_is_told_once_that_it_hears_of_its_own_alone()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows tells every program of every key");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        await app.AskAsync("held Shift");
+        await app.SaysAsync("held False");
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await UntilAsync(async () => (await hands.OfDeskAsync("windows")).Contains($";{true};", StringComparison.Ordinal), "the form never comes to the front, so nothing is in front of it");
+        Assert.Equal("done", await hands.OfDeskAsync("away"));
+        await app.SaysAsync("form deactivated");
+        for (int i = 0; i < 2; i++)
+        {
+            await app.AskAsync("held Shift");
+            await app.SaysAsync("held False");
+        }
+        await app.AskAsync("close");
+        string told = Assert.Single(await app.ErrorsAsync());
+        Assert.True(told.Contains("GetAsyncKeyState", StringComparison.Ordinal) && told.Contains("FormsApp.ByHand.IsHeld", StringComparison.Ordinal), $"what it asked or where isn't named: {told}");
+    }
+
     /// <summary>Windows Forms' own code finds what an app names by a path written for Windows: pictures, icons, text, and My.Computer's files.</summary>
     [Fact]
     public async Task What_windows_forms_itself_opens_is_found_by_a_path_written_for_windows()
