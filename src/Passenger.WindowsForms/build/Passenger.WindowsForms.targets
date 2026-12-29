@@ -44,6 +44,8 @@
        run elsewhere, and never an error, so a project that takes warnings for errors builds as it did. -->
   <PropertyGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
     <WarningsNotAsErrors>$(WarningsNotAsErrors);PWF1001;PWF1002;PWF1003;PWF1004;PWF1101;PWF1201;PWF1301;PWF1401</WarningsNotAsErrors>
+    <!-- The Windows App SDK packs an app's resources for Windows alone by a program (MakePri.exe) that runs only there. -->
+    <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>
   </PropertyGroup>
   <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
     <!-- Not GlobalAnalyzerConfigFiles, which Roslyn's targets have read before a package's are. -->
