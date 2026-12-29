@@ -310,6 +310,13 @@
       "after": "0.5.11"
     },
     {
+      "pin": "npm:svelte [site-src/package.json]",
+      "why": "5.63.1, out as 0.5.11 was being prepared, waits for the move right after 0.5.11, a security release, which needs nothing of it: the site keeps the version its pages were built with",
+      "reasoned": "2026-12-29",
+      "below": "6.0.0",
+      "after": "0.5.11"
+    },
+    {
       "pin": "npm:astro [site-src/package.json]",
       "why": "7.5.4, out as 0.5.11 was being prepared, waits for the move right after 0.5.11, a security release, which needs nothing of it: the site keeps the version its pages were built with",
       "reasoned": "2026-12-29",
