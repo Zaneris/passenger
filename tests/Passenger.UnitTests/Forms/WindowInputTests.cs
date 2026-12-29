@@ -775,6 +775,10 @@ public sealed unsafe class WindowInputTests
         Assert.Equal("one key 4E", Told());
         Heard.Key(top, Packet, HeldKeys.None, true, "n");
         Assert.Equal("one key E7 | one char 6E", Told());
+        // Nor is what comes late a key: its going up would end what the key before it began.
+        Heard.Key(top, 'N', HeldKeys.None, true, string.Empty);
+        Heard.Typed(top, "n");
+        Assert.Equal("one key 4E | one char 6E", Told());
         Heard.Key(top, Shift, HeldKeys.Shift, true, string.Empty);
         Told();
         MessageCalls.PostMessageW(one, Wm.KeyDown, 'N', 1);

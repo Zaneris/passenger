@@ -19,6 +19,10 @@ internal sealed class Face : Control
     private readonly nint window;
     private readonly Pixels pixels;
     private (int Key, HeldKeys Held, string Text)? pressed;
+
+    /// <summary>Whether the key told last types, and what it types is still to come.</summary>
+    private bool isTextDue;
+
     private readonly WheelNotches down = new();
     private readonly WheelNotches across = new();
     private readonly Composing composing;
@@ -208,6 +212,7 @@ internal sealed class Face : Control
 
     private void Press(PointerEventArgs e, bool down)
     {
+        Tell();
         if (ButtonOf(e) is { } known)
         {
             Heard.Pressed(window, At(e), Held(e.KeyModifiers), known, down);
@@ -226,6 +231,7 @@ internal sealed class Face : Control
         {
             if (turned != 0)
             {
+                Tell();
                 Heard.Turned(window, At(e), Held(e.KeyModifiers), turned, isAcross);
             }
         }
@@ -237,11 +243,13 @@ internal sealed class Face : Control
     {
         Quitting.Stays(window);
         Tell();
+        isTextDue = false;
         int key = KeyNumbers.Of(e);
         if (key != 0)
         {
             pressed = (key, Held(e.KeyModifiers) | KeyNumbers.HeldBy(key), string.Empty);
-            Dispatcher.UIThread.Post(Tell, DispatcherPriority.Send);
+            // No sooner: a Mac's Avalonia does all that waits above an input's own turn before it hands on the next, the key's text among them.
+            Dispatcher.UIThread.Post(Tell, DispatcherPriority.Input);
         }
         // One that types nothing is the program's alone, or Tab would leave the window; one that types is left, or its text never comes, though X11 names no symbol for Shift and a figure.
         e.Handled = key != 0 && (e.KeySymbol is { Length: > 0 } symbol ? char.IsControl(symbol[0]) : !KeyNumbers.Types(key));
@@ -252,6 +260,7 @@ internal sealed class Face : Control
         if (pressed is var (key, held, text))
         {
             pressed = null;
+            isTextDue = text.Length == 0 && KeyNumbers.Types(key);
             Heard.Key(window, key, held, true, text);
         }
     }
@@ -259,6 +268,7 @@ internal sealed class Face : Control
     protected override void OnKeyUp(KeyEventArgs e)
     {
         Tell();
+        isTextDue = false;
         int key = KeyNumbers.Of(e);
         if (e.Key == Key.RightAlt && !IsMac && !e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
@@ -292,6 +302,11 @@ internal sealed class Face : Control
         if (pressed is var (key, held, before))
         {
             pressed = (key, held, before + text);
+            return;
+        }
+        if (isTextDue)
+        {
+            Heard.Typed(window, text);
             return;
         }
         // Text no key is known to have typed, such as an input method's.

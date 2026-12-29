@@ -315,6 +315,38 @@ public sealed class FormsWindowsTests
             await hands.KeyAsync("N", "n");
             await app.SaysAsync("second said No");
         });
+        await Flow.StepAsync("the space bar presses the button and ticks the box that has the keys, and Enter and Escape answer a dialog", async () =>
+        {
+            await app.AskAsync("readers");
+            await app.SaysAsync("spoken there");
+            await ShownAsync("Spoken");
+            await SpaceAsync("saved");
+            await hands.KeyAsync("Tab", "-");
+            await hands.KeyAsync("Tab", "-");
+            await SpaceAsync("loud True");
+            await hands.KeyAsync("Tab", "-");
+            await hands.KeyAsync("Right", "-");
+            await app.SaysAsync("large True");
+            await hands.CloseAsync("Spoken");
+            await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Spoken"), "the form stays once it is closed");
+            foreach ((string key, string says) in new[] { ("Return", "dialog said Yes"), ("Escape", "dialog said No") })
+            {
+                await app.AskAsync("dialog");
+                await app.SaysAsync("dialog shown");
+                await ShownAsync("Asking");
+                await hands.KeyAsync(key, "-");
+                await app.SaysAsync(says);
+            }
+
+            Task ShownAsync(string title) => UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == title), $"\"{title}\" has no window");
+
+            // A space bar types as well, and what it types is no key that goes up before it does.
+            async Task SpaceAsync(string says)
+            {
+                await hands.KeyAsync("Space", "␣");
+                await app.SaysAsync(says);
+            }
+        });
         await Flow.StepAsync("an icon of the system's is saved and read again", async () =>
         {
             await app.AskAsync("icon");

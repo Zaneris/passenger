@@ -92,6 +92,15 @@ internal static class Heard
         }
     }
 
+    /// <summary>What the key told last types, where the system says so only after it: no key of its own, whose going up would end what that one began.</summary>
+    public static void Typed(nint window, string text)
+    {
+        foreach (char each in text.Where(each => !char.IsControl(each)))
+        {
+            Add(window, new LateCharacter(each));
+        }
+    }
+
     /// <summary>A key the program asked for wherever the person is (<see cref="WindowSystem.TakeKey"/>) was pressed.</summary>
     public static void Hotkey(int number) => HotkeyCalls.Pressed(number);
 
@@ -243,6 +252,9 @@ internal sealed record WheelTurned(Point At, int Turned, bool IsAcross) : Pointe
 internal sealed record PointerLeft : Input;
 
 internal sealed record KeyPressed(int Key, bool IsDown, string Text) : Input;
+
+/// <summary>A character of the key before it.</summary>
+internal sealed record LateCharacter(char Letter) : Input;
 
 internal sealed record CloseRequest : Input;
 

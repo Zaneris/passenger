@@ -18,7 +18,7 @@ internal sealed partial class MacHands : IHands
 
     /// <summary>Where each key a test presses lies on the keyboard.</summary>
     private static readonly Dictionary<string, ushort> Places = new() { ["A"] = 0, ["C"] = 8, ["N"] = 45, ["Y"] = 16, ["K"] = 40, ["Enter"] = 36, ["Return"] = 36, ["Escape"] = 53, ["Q"] = 12,
-        ["F"] = 3, ["G"] = 5, ["H"] = 4, ["I"] = 34, ["M"] = 46, ["O"] = 31, ["R"] = 15, ["S"] = 1, ["Space"] = 49, ["Tab"] = 48, ["Z"] = 6 };
+        ["F"] = 3, ["G"] = 5, ["H"] = 4, ["I"] = 34, ["M"] = 46, ["O"] = 31, ["R"] = 15, ["S"] = 1, ["Space"] = 49, ["Tab"] = 48, ["Z"] = 6, ["Left"] = 123, ["Right"] = 124, ["Down"] = 125, ["Up"] = 126 };
 
     private readonly nint program;
     private bool isHeld;

@@ -175,7 +175,7 @@ internal sealed unsafe partial class XHands(string display) : IHands
         XSetInputFocus(server, Titled()[^1].Window, 2, 0);
         string? held = control ? "Control_L" : shift ? "Shift_L" : null;
         // X names a letter's key by the small letter, and any other as it is written, as F6.
-        string named = key.Length == 1 ? key.ToLowerInvariant() : key;
+        string named = key.Length == 1 || key == "Space" ? key.ToLowerInvariant() : key;
         Press(held, down: true);
         Press(named, down: true);
         Press(named, down: false);

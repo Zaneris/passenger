@@ -252,7 +252,7 @@ internal sealed class ThreadInput
     {
         foreach (Input input in Waiting)
         {
-            if (input is KeyPressed ? !Overlaps(Wm.KeyDown, Wm.LastKey) : input is TextComposed ? !Overlaps(Wm.StartComposition, Wm.Composition) : !Overlaps(Wm.NcMouseMove, Wm.MouseLeave))
+            if (input is KeyPressed or LateCharacter ? !Overlaps(Wm.KeyDown, Wm.LastKey) : input is TextComposed ? !Overlaps(Wm.StartComposition, Wm.Composition) : !Overlaps(Wm.NcMouseMove, Wm.MouseLeave))
             {
                 continue;
             }
@@ -302,7 +302,7 @@ internal sealed class ThreadInput
 
         void Set(int key, HeldKeys held)
         {
-            if (input is not (CloseRequest or PointerLeft or TextComposed))
+            if (input is not (CloseRequest or PointerLeft or TextComposed or LateCharacter))
             {
                 (down[key], Mac) = (input.Held.HasFlag(held), input.Held & (HeldKeys.Command | HeldKeys.Option));
             }
@@ -321,6 +321,7 @@ internal sealed class ThreadInput
         PointerLeft when Capture != 0 => null,
         PointerLeft => Leaving(),
         KeyPressed key => MeaningOf(key),
+        LateCharacter late => KeysTo is { } window ? new Meaning(new Message { Window = window.Handle, Number = Wm.Char, W = late.Letter, L = 1 }, window) : null,
         TextComposed composed => MeaningOf(composed),
         PointerInput pointer => MeaningOf(pointer),
         _ => null,
@@ -343,11 +344,14 @@ internal sealed class ThreadInput
             : new Meaning(new Message { Window = window.Handle, Number = Wm.Composition, W = input.Text[^1], L = Text | Cursor }, window);
     }
 
+    /// <summary>Whom the keys go to: what is open under a box, the window that has them, or the one in front.</summary>
+    private Window? KeysTo => Dropped?.KeysTo ?? Desk.Of(Focus) ?? Desk.Of(Active);
+
     private Meaning? MeaningOf(KeyPressed input)
     {
         const uint Repeat = 1, Extended = 1 << 24, WithAlt = 1 << 29, Before = 1 << 30, Up = 1u << 31;
         const uint ToSystem = 4;
-        if ((Dropped?.KeysTo ?? Desk.Of(Focus) ?? Desk.Of(Active)) is not { } window)
+        if (KeysTo is not { } window)
         {
             return null;
         }
