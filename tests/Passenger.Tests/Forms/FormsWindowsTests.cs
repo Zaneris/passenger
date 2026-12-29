@@ -211,6 +211,10 @@ public sealed class FormsWindowsTests
             SKRectI yes = FormsAppRun.Place(await app.SaysAsync("dialog shown yes at "));
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Asking"), "the dialog has no window");
             await PressAsync(hands, parts["other"].Right - 4, parts["other"].Top + 3);
+            if (hands is UnseenHands heard)
+            {
+                await UntilAsync(async () => await heard.OfDeskAsync("beeps") == "1", "the form that waits for its dialog lets a press on it go by without a sound");
+            }
             // It is still over the form that was pressed: what lies under the mouse there is its button.
             await PressOnceOverAsync(app, yes, "dialog over yes");
             await app.SaysAsync("dialog yes");

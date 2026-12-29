@@ -22,6 +22,7 @@ public static class Starting
         {
             Failures.Tell($"a screen reader is told nothing of the caret in this app's fields: {theirs}");
         }
+        AvaloniaWindows.Beeps = Attention.Beep;
         AvaloniaWindows.Icons = OperatingSystem.IsMacOS() ? new MacIcons(() => WindowSystem.It?.Screens.FirstOrDefault().Whole.Height ?? 0) : new LinuxIcons();
         Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()).AfterPlatformServicesSetup(_ => ComposedKeys.Keep()));
     }

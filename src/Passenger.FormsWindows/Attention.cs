@@ -6,10 +6,10 @@ namespace Passenger.FormsWindows;
 
 /// <summary>Asks for the person's eye without taking the front: a Mac's Dock lets the program's icon jump once, and a Linux desktop marks the window where it lists them,
 /// each until the person goes to it. A Wayland desktop hears it of the X server the windows are shown by, so xdg-activation, for windows of Wayland's own, has no part in
-/// it. Asked on the windows' thread alone.</summary>
+/// it. The system's sound is asked for here too. On the windows' thread alone.</summary>
 internal static unsafe partial class Attention
 {
-    private const string X = "libX11.so.6", Objc = "/usr/lib/libobjc.dylib";
+    private const string X = "libX11.so.6", Objc = "/usr/lib/libobjc.dylib", Kit = "/System/Library/Frameworks/AppKit.framework/AppKit";
 
     /// <summary>The connection the desktop is told by; 0 where there is no X server.</summary>
     private static readonly Lazy<nint> Server = new(() => XOpenDisplay(0));
@@ -31,6 +31,20 @@ internal static unsafe partial class Attention
         else
         {
             Said();
+        }
+    }
+
+    /// <summary>The sound the person chose for their system, or none: an X server's bell is what a desktop plays it for.</summary>
+    public static void Beep()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            NSBeep();
+        }
+        else if (Server.Value is not 0 and nint server)
+        {
+            _ = XBell(server, 0);
+            _ = XFlush(server);
         }
     }
 
@@ -116,6 +130,12 @@ internal static unsafe partial class Attention
 
     [LibraryImport(X)]
     private static partial int XFree(nint* held);
+
+    [LibraryImport(X)]
+    private static partial int XBell(nint server, int louder);
+
+    [LibraryImport(Kit)]
+    private static partial void NSBeep();
 
     [LibraryImport(X)]
     private static partial int XFlush(nint server);

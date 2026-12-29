@@ -35,7 +35,7 @@ public static class Starting
         Window.WindowStateProperty.Changed.AddClassHandler<Window>((window, changed) => Desktop.Stood(window, changed.GetNewValue<WindowState>()));
         ReaderWatch.It = Listener.Watch;
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AfterSetup(_ => stands.SetResult()), hasPopups: false);
-        (AvaloniaWindows.Panels, AvaloniaWindows.Icons, PageView.Made) = (Panels.Ask, Icons.Held, UnseenPage.Make);
+        (AvaloniaWindows.Panels, AvaloniaWindows.Icons, PageView.Made, AvaloniaWindows.Beeps) = (Panels.Ask, Icons.Held, UnseenPage.Make, Hands.Beeped);
         string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
         _ = Task.Run(async () =>
         {
@@ -248,6 +248,10 @@ internal static class Hands
         }
     }
 
+    private static int beeps;
+
+    public static void Beeped() => beeps++;
+
     /// <summary>The window a button went down in, which has the mouse until it is let go.</summary>
     private static Window? held;
 
@@ -352,6 +356,9 @@ internal static class Hands
                 // The person presses on another program: the window in front is so no longer.
                 Away();
                 return "done";
+            case "beeps":
+                // How often the program has had the system make its sound.
+                return beeps.ToString(CultureInfo.InvariantCulture);
             case "queue":
                 // queue there|gone|cups: whether the system has printers, which stand in for real ones; or CUPS' own library, where it is told of a server that does.
                 if (asked[1] == "cups" && Environment.GetEnvironmentVariable("CUPS_SERVER")?.StartsWith("127.0.0.1:", StringComparison.Ordinal) != true)

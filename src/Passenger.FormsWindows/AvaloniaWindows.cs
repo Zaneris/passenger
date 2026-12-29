@@ -161,6 +161,11 @@ internal sealed class AvaloniaWindows : WindowSystem
     /// which on macOS begins later.</summary>
     public static Action<FilesAsked, Action<FilesChosen>>? Panels { get; set; }
 
+    /// <summary>What makes the system's sound; nothing where nobody sees the program.</summary>
+    public static Action? Beeps { get; set; }
+
+    public override void Beep() => Do(() => Beeps?.Invoke());
+
     /// <summary>What shows icons in the notification area; none where nobody sees the program.</summary>
     public static TrayIcons? Icons { get; set; }
 

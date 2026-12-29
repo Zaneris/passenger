@@ -25,6 +25,11 @@ internal abstract class WindowSystem
     {
     }
 
+    /// <summary>Makes the system's own sound for what a person can't do now.</summary>
+    public virtual void Beep()
+    {
+    }
+
     /// <summary>A window's picture for its title bar and wherever the system lists windows; none for the system's own.</summary>
     public abstract void Icon(nint window, SKBitmap? icon);
 

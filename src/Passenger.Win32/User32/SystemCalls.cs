@@ -292,8 +292,12 @@ internal static unsafe class SystemCalls
         return MessageBox.Of(window) is null && dialog is null ? 0 : 1;
     }
 
-    [Same]
-    public static int MessageBeep(uint kind) => 1;
+    /// <summary>The system's one sound for all of Windows' kinds.</summary>
+    public static int MessageBeep(uint kind)
+    {
+        WindowSystem.It?.Beep();
+        return 1;
+    }
 
     /// <summary>SIF_, and the bars by their numbers (SB_): across, down, a control's own.</summary>
     private const uint AsksRange = 1, AsksPage = 2, AsksPosition = 4, DisableNoScroll = 8, AsksDragged = 0x10;

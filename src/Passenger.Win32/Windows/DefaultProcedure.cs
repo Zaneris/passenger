@@ -196,6 +196,11 @@ internal static unsafe class DefaultProcedure
         {
             return 0;
         }
+        if ((short)where == Hit.Error && (uint)(where >> 16) is Wm.LeftButtonDown or Wm.RightButtonDown or Wm.MiddleButtonDown)
+        {
+            // A form that waits for its dialog says so to whoever presses it.
+            SystemCalls.MessageBeep(0);
+        }
         InputCalls.SetCursor(isClient ? (Desk.Of(over) ?? window).Class.Cursor : InputCalls.LoadCursorW(0, (short)where switch
         {
             Hit.Left or Hit.Right => Across, Hit.Top or Hit.Foot => Down, Hit.TopLeft or Hit.FootRight => Falling, Hit.TopRight or Hit.FootLeft => Rising, _ => InputCalls.Arrow,
