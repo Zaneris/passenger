@@ -97,7 +97,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
     [AvaloniaFact]
     public void Clone_Repository_clones_and_opens_or_says_why_and_leaves_nothing_behind()
     {
-        Flow.StepApart("Clone Repository clones into the folder chosen and opens the clone", () => new WelcomeTests(workspaces), t => t.Clone_Repository_clones_into_the_folder_chosen_and_opens_the_clone());
+        Flow.StepApart("Clone Repository clones into the folder chosen and opens the clone, asking whether to trust it", () => new WelcomeTests(workspaces), t => t.Clone_Repository_clones_into_the_folder_chosen_and_opens_the_clone_asking_whether_to_trust_it());
         Flow.StepApart("Clone Repository asks for the login a remote asks for and clones once signed in", () => new WelcomeTests(workspaces), t => t.Clone_Repository_asks_for_the_login_a_remote_asks_for_and_clones_once_signed_in());
         Flow.StepApart("Clone Repository says why a URL could not be cloned and leaves nothing behind", () => new WelcomeTests(workspaces), t => t.Clone_Repository_says_why_a_URL_could_not_be_cloned_and_leaves_nothing_behind());
         Flow.StepApart("Cancel stops a clone under way and removes what it made", () => new WelcomeTests(workspaces), t => t.Cancel_stops_a_clone_under_way_and_removes_what_it_made());
@@ -614,7 +614,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
             tile.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains(StyleClasses.WelcomeActionTitle)).Text ?? string.Empty;
     }
 
-    private void Clone_Repository_clones_into_the_folder_chosen_and_opens_the_clone()
+    private void Clone_Repository_clones_into_the_folder_chosen_and_opens_the_clone_asking_whether_to_trust_it()
     {
         using IDisposable theme = TestsTheme();
         string source = TestFolders.Create("source-");
@@ -624,6 +624,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         string bare = Path.Combine(remotes, "shared.git");
         TestGit.Run(remotes, "clone", "--bare", "-q", source, bare);
         string clones = TestFolders.Create("clones-");
+        using IDisposable asked = WorkspaceTrust.Ask(PathNames.Canonical(clones));
         MainWindow window = Started(LaunchOptions.Empty);
 
         Assert.True(window.Perform(AppActions.CloneRepository));
@@ -642,6 +643,10 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Assert.True(File.Exists(Path.Combine(cloned, "Readme.md")), "The clone does not hold the repository's file");
         Ui.WaitFor(() => window.Vcs.Repository is not null, "the clone's repository");
         Assert.Equal(cloned, window.RecentSolutions[0].Path);
+        Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the clone's trust asked for");
+        Assert.False(WorkspaceTrust.Trusts(cloned), "A clone was trusted with nobody asked");
+        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Trust);
+        Ui.WaitFor(() => WorkspaceTrust.Trusts(cloned), "the clone trusted once the person says so");
         window.Close();
     }
 
