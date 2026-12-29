@@ -9,7 +9,7 @@ namespace Passenger.WindowsForms.Analyzers;
 
 /// <summary>What of .NET itself works on Windows alone, by .NET's own marks ([SupportedOSPlatform("windows")]) less what Passenger answers elsewhere
 /// (<see cref="Areas"/>), at each place that asks it and is reached off Windows. .NET's own check says none of it in a Windows Forms app, as the whole app
-/// is made for Windows. So are WebView2's members that nobody answers elsewhere, and those whose pages are other ones there. A library of somebody else's is not told of: the SDK marks each one made for Windows Forms.</summary>
+/// is made for Windows. So are WebBrowser's and WebView2's members that nobody answers elsewhere, and those whose pages are other ones there. A library of somebody else's is not told of: the SDK marks each one made for Windows Forms.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp, LanguageNames.VisualBasic)]
 public sealed class WindowsMembers : DiagnosticAnalyzer
 {
@@ -46,7 +46,7 @@ public sealed class WindowsMembers : DiagnosticAnalyzer
         string type = named.ContainingType is { } holder ? holder.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat.WithGenericsOptions(SymbolDisplayGenericsOptions.None)) : string.Empty;
         bool isMade = named is IMethodSymbol { MethodKind: MethodKind.Constructor };
         (string own, string assembly) = ($"{named.ContainingType?.Name}.{named.Name}", named.ContainingAssembly?.Name ?? string.Empty);
-        if (Areas.IsLackingInWebView2(own, assembly) || Areas.IsOwnPage(own, assembly))
+        if (Areas.IsLackingInWebView2(own, assembly) || Areas.IsOwnPage(own, assembly) || Areas.IsLackingInWebBrowser(own, assembly, member is IMethodSymbol { MethodKind: MethodKind.PropertySet }))
         {
             return own;
         }

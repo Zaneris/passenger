@@ -23,6 +23,12 @@ internal static class Areas
     /// <summary>Whether a member is one of WebView2's that is lacking off Windows, named by its type's own name and its own.</summary>
     public static bool IsLackingInWebView2(string member, string assembly) => assembly == WebView2 && OfWebView2.Value.Contains(member);
 
+    private static readonly Lazy<HashSet<string>> OfWebBrowser = new(() => new HashSet<string>(Answers.Lines("WebBrowser.txt").Where(line => !line.StartsWith("#", StringComparison.Ordinal)).Select(line => line.Split('|')[0].Trim()), StringComparer.Ordinal));
+
+    /// <summary>Whether a member is one of WebBrowser's, or of a page's in it, that Internet Explorer alone has, named by its type's own name and its own.</summary>
+    public static bool IsLackingInWebBrowser(string member, string assembly, bool isSet) => assembly == "System.Windows.Forms"
+        && (OfWebBrowser.Value.Contains(member) || (isSet && OfWebBrowser.Value.Contains(member + " =")));
+
     /// <summary>Whether a member is lacking off Windows: by the longest line its name begins with, by whole parts, else by its assembly's. One under no line isn't .NET's.</summary>
     public static bool IsLacking(string member, string assembly)
     {

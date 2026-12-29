@@ -1,0 +1,52 @@
+# What of WebBrowser, its page and the page's elements nobody answers off Windows: Passenger.WindowsForms.Analyzers tells of each where a program asks it.
+# The member as an app writes it, with " =" where only setting it is meant, | and Internet Explorer's own that it asks, by the class that would answer it
+# (WebBrowserFaceTests), the event Internet Explorer raises it by, which Browser.cs and PageEvents.cs don't, or an interface of its that no class here has.
+HtmlDocument.ActiveLinkColor | Document.IHTMLDocument2.alinkColor
+HtmlDocument.AttachEventHandler | Document.IHTMLDocument3.attachEvent
+HtmlDocument.BackColor | Document.IHTMLDocument2.bgColor
+HtmlDocument.ContextMenuShowing | event oncontextmenu
+HtmlDocument.DefaultEncoding | Document.IHTMLDocument2.defaultCharset
+HtmlDocument.DetachEventHandler | Document.IHTMLDocument3.detachEvent
+HtmlDocument.Domain = | Document.IHTMLDocument2.put_domain
+HtmlDocument.ForeColor | Document.IHTMLDocument2.fgColor
+HtmlDocument.LinkColor | Document.IHTMLDocument2.linkColor
+HtmlDocument.RightToLeft | Document.IHTMLDocument3.dir
+HtmlDocument.Stop | event onstop
+HtmlDocument.VisitedLinkColor | Document.IHTMLDocument2.vlinkColor
+HtmlWindow.AttachEventHandler | none IHTMLWindow3
+HtmlWindow.Close | PageWindow.IHTMLWindow2.close
+HtmlWindow.Confirm | PageWindow.IHTMLWindow2.confirm
+HtmlWindow.DetachEventHandler | none IHTMLWindow3
+HtmlWindow.Error | event onerror
+HtmlWindow.Frames | PageWindow.IHTMLWindow2.frames
+HtmlWindow.History | PageWindow.IHTMLWindow2.history
+HtmlWindow.Load | event onload
+HtmlWindow.MoveTo | PageWindow.IHTMLWindow2.moveTo
+HtmlWindow.Navigate | PageWindow.IHTMLWindow2.navigate
+HtmlWindow.Open | PageWindow.IHTMLWindow2.open
+HtmlWindow.OpenNew | PageWindow.IHTMLWindow2.open
+HtmlWindow.Opener | PageWindow.IHTMLWindow2.opener
+HtmlWindow.Parent | PageWindow.IHTMLWindow2.parent
+HtmlWindow.Position | none IHTMLWindow3
+HtmlWindow.Prompt | PageWindow.IHTMLWindow2.prompt
+HtmlWindow.ResizeTo | PageWindow.IHTMLWindow2.resizeTo
+HtmlWindow.Size = | PageWindow.IHTMLWindow2.resizeTo
+HtmlWindow.StatusBarText | PageWindow.IHTMLWindow2.status
+HtmlWindow.Unload | event onunload
+HtmlWindow.Url | PageWindow.IHTMLWindow2.location
+HtmlWindow.WindowFrameElement | PageWindow.IHTMLWindow4.frameElement
+WebBrowser.DocumentType | Document.IHTMLDocument2.mimeType
+WebBrowser.EncryptionLevel | event SetSecureLockIcon
+WebBrowser.EncryptionLevelChanged | event SetSecureLockIcon
+WebBrowser.FileDownload | event FileDownload
+WebBrowser.GoHome | Browser.IWebBrowser.GoHome
+WebBrowser.GoSearch | Browser.IWebBrowser.GoSearch
+WebBrowser.Print | Browser.IWebBrowser2.ExecWB
+WebBrowser.ProgressChanged | event ProgressChange
+WebBrowser.ShowPageSetupDialog | Browser.IWebBrowser2.ExecWB
+WebBrowser.ShowPrintDialog | Browser.IWebBrowser2.ExecWB
+WebBrowser.ShowPrintPreviewDialog | Browser.IWebBrowser2.ExecWB
+WebBrowser.ShowPropertiesDialog | Browser.IWebBrowser2.ExecWB
+WebBrowser.ShowSaveAsDialog | Browser.IWebBrowser2.ExecWB
+WebBrowser.StatusText | event StatusTextChange
+WebBrowser.StatusTextChanged | event StatusTextChange

@@ -52,6 +52,30 @@ public sealed class WindowsMembersTests
         Assert.Contains("CoreWebView2.OpenDevToolsWindow", Assert.Single(await WindowsFixesTests.ToldAsync(document, new WindowsMembers())).GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
+    private static readonly (string Code, string? Told)[] OfPages =
+    [
+        ("shown.Navigate(shown.Document);", null), ("shown.Print();", "WebBrowser.Print"), ("shown.ProgressChanged += (_, _) => { };", "WebBrowser.ProgressChanged"),
+        // One half of it is answered.
+        ("string there = page.Domain;", null), ("page.Domain = string.Empty;", "HtmlDocument.Domain"),
+    ];
+
+    /// <summary>What an app with a WebBrowser asks of it and of its page, over what stands in for Internet Explorer off Windows.</summary>
+    [Fact]
+    public Task A_member_of_WebBrowsers_that_nobody_answers_is_told_and_no_other() => Cases.EachAsync(OfPages, async row =>
+    {
+        using AdhocWorkspace workspace = WindowsFixesTests.Workspace();
+        Document forms = WindowsFixesTests.Added(workspace, "namespace System.Windows.Forms;\npublic class HtmlDocument { public string Domain { get; set; } = string.Empty; }\n"
+            + "public class WebBrowser\n{\n    public string Document => string.Empty;\n    public void Navigate(string to) { }\n    public void Print() { }\n    public event EventHandler? ProgressChanged;\n}\n", isCSharp: true);
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        using MemoryStream made = new();
+        Assert.True((await forms.Project.WithAssemblyName("System.Windows.Forms").GetCompilationAsync(cancel))!.Emit(made, cancellationToken: cancel).Success);
+        Document document = WindowsFixesTests.Added(workspace, $"using System.Windows.Forms;\nclass C\n{{\n    static void M(WebBrowser shown, HtmlDocument page)\n    {{\n        {row.Code}\n    }}\n}}\n", isCSharp: true);
+        document = document.Project.AddMetadataReference(MetadataReference.CreateFromImage(made.ToArray())).GetDocument(document.Id)!;
+        Diagnostic[] told = [.. await WindowsFixesTests.ToldAsync(document, new WindowsMembers())];
+        Assert.Equal(row.Told is null ? 0 : 1, told.Length);
+        Assert.All(told, each => Assert.Contains(row.Told!, each.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+    }, row => row.Code);
+
     /// <summary>What .NET has for Windows alone in a package of its own, as an app moved on from .NET Framework is given for its Access database, marked as a whole.</summary>
     [Fact]
     public async Task A_package_of_dotnets_own_that_is_for_Windows_alone_is_told_where_it_is_asked()
