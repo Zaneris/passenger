@@ -128,9 +128,9 @@
         <note>The name of the change, as Undo says it, that has the solution's Windows Forms apps run on macOS and Linux too.</note>
       </trans-unit>
       <trans-unit id="FormsAbout">
-        <source>{projects, plural, one {# project file changes} other {# project files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, other {# 个项目文件}}将更改，代码不变。{places, plural, =0 {} other {代码中有 # 处只能在 Windows 上运行，列在下方。}}在你选择“更改”之前不会写入任何内容，一次撤消即可全部还原。</target>
-        <note>What the look comes to, under its title: how many project files change, and how many places of their code work only on Windows.</note>
+        <source>{files, plural, one {# file changes} other {# files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, other {# 个文件}}将更改，代码不变。{places, plural, =0 {} other {代码中有 # 处只能在 Windows 上运行，列在下方。}}在你选择“更改”之前不会写入任何内容，一次撤消即可全部还原。</target>
+        <note>What the look comes to, under its title: how many files change, Directory.Build.props among them, and how many places of their code work only on Windows.</note>
       </trans-unit>
       <trans-unit id="FormsNone">
         <source>{places, plural, =0 {These apps run on macOS and Linux as they are, or say why not.} one {Nothing to change; # place in the code works only on Windows.} other {Nothing to change; # places in the code work only on Windows.}}</source>
@@ -228,13 +228,13 @@
         <note>What is said where the change couldn't be written.</note>
       </trans-unit>
       <trans-unit id="FormsMade">
-        <source>{count, plural, one {# project} other {# projects}} changed, building…</source>
-        <target state="translated" state-qualifier="leveraged-mt">已更改 {count, plural, other {# 个项目}}，正在生成…</target>
+        <source>{count, plural, one {# file} other {# files}} changed, building…</source>
+        <target state="translated" state-qualifier="leveraged-mt">已更改 {count, plural, other {# 个文件}}，正在生成…</target>
         <note>What the status bar says as the change is written and its projects are built.</note>
       </trans-unit>
       <trans-unit id="FormsBuilt">
-        <source>{count, plural, one {# project} other {# projects}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</source>
-        <target state="translated" state-qualifier="leveraged-mt">已更改 {count, plural, other {# 个项目}}。它可以面向 Windows、macOS 和 Linux 生成，选择“运行”即可在此启动应用</target>
+        <source>{count, plural, one {# file} other {# files}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</source>
+        <target state="translated" state-qualifier="leveraged-mt">已更改 {count, plural, other {# 个文件}}。它可以面向 Windows、macOS 和 Linux 生成，选择“运行”即可在此启动应用</target>
         <note>What the status bar says once the change is written and every app has built for the three systems.</note>
       </trans-unit>
       <trans-unit id="FormsBuildsFor">
@@ -248,8 +248,8 @@
         <note>The same line where that build failed, and what the status bar then says.</note>
       </trans-unit>
       <trans-unit id="FormsNotBuilt">
-        <source>{count, plural, one {# project} other {# projects}} changed, but the build failed: see the Build window, or Undo to go back</source>
-        <target state="translated" state-qualifier="leveraged-mt">已更改 {count, plural, other {# 个项目}}，但生成失败：请查看“生成”窗口，或撤消以恢复原状</target>
+        <source>{count, plural, one {# file} other {# files}} changed, but the build failed: see the Build window, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">已更改 {count, plural, other {# 个文件}}，但生成失败：请查看“生成”窗口，或撤消以恢复原状</target>
         <note>What it says where the build failed.</note>
       </trans-unit>
     </body>

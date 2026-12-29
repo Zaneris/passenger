@@ -56,7 +56,7 @@ public sealed class FormsAnywhereTests
             Ui.Click(dialog.Make);
             Ui.WaitFor(() => window.StepResult is not null, "the change to begin");
             Words? said = Ui.Await(window.StepResult!, "the change and its build", TimeSpan.FromMinutes(6));
-            Assert.True(said == StepWords.FormsBuilt(1), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}");
+            Assert.True(said == StepWords.FormsBuilt(planned.Count), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}");
             Dictionary<string, byte[]> after = UpgradeFrameworkTests.Files(Repository);
             string output = window.BottomPanel.Build.Document.Snapshot.ToString();
             Assert.All((string[])["Windows", "macOS", "Linux"], system => Assert.Contains(StepWords.FormsBuildsFor(project: "Till", system: system).Shown, output, StringComparison.Ordinal));

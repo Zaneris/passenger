@@ -15,6 +15,9 @@ public sealed record StepWording(Words Title, Words Make, Func<SolutionPlan, Wor
     /// <summary>What it is as Undo names it.</summary>
     public Words Command { get; init; } = StepWords.UpgradeCommand;
 
+    /// <summary>What of the plans agreed to is counted as changed: the projects, unless a step says otherwise.</summary>
+    public Func<IReadOnlyList<ProjectPlan>, int> Counted { get; init; } = agreed => agreed.Count;
+
     public Func<int, Words> Made { get; init; } = count => StepWords.Converted(count);
 
     public Func<int, Words> Built { get; init; } = count => StepWords.ConvertedBuilt(count);

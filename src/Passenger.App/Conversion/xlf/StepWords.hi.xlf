@@ -128,9 +128,9 @@
         <note>The name of the change, as Undo says it, that has the solution's Windows Forms apps run on macOS and Linux too.</note>
       </trans-unit>
       <trans-unit id="FormsAbout">
-        <source>{projects, plural, one {# project file changes} other {# project files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, one {# प्रोजेक्ट फ़ाइल बदलेगी} other {# प्रोजेक्ट फ़ाइलें बदलेंगी}}, कोड नहीं बदलेगा।{places, plural, =0 {} one { कोड में # जगह केवल Windows पर काम करती है, जो नीचे दी गई है।} other { कोड में # जगहें केवल Windows पर काम करती हैं, जो नीचे दी गई हैं।}} जब तक आप “बदलें” नहीं चुनते, कुछ नहीं लिखा जाता, और एक बार पूर्ववत करने से सब वापस आ जाता है।</target>
-        <note>What the look comes to, under its title: how many project files change, and how many places of their code work only on Windows.</note>
+        <source>{files, plural, one {# file changes} other {# files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, one {# फ़ाइल बदलेगी} other {# फ़ाइलें बदलेंगी}}, कोड नहीं बदलेगा।{places, plural, =0 {} one { कोड में # जगह केवल Windows पर काम करती है, जो नीचे दी गई है।} other { कोड में # जगहें केवल Windows पर काम करती हैं, जो नीचे दी गई हैं।}} जब तक आप “बदलें” नहीं चुनते, कुछ नहीं लिखा जाता, और एक बार पूर्ववत करने से सब वापस आ जाता है।</target>
+        <note>What the look comes to, under its title: how many files change, Directory.Build.props among them, and how many places of their code work only on Windows.</note>
       </trans-unit>
       <trans-unit id="FormsNone">
         <source>{places, plural, =0 {These apps run on macOS and Linux as they are, or say why not.} one {Nothing to change; # place in the code works only on Windows.} other {Nothing to change; # places in the code work only on Windows.}}</source>
@@ -228,13 +228,13 @@
         <note>What is said where the change couldn't be written.</note>
       </trans-unit>
       <trans-unit id="FormsMade">
-        <source>{count, plural, one {# project} other {# projects}} changed, building…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# प्रोजेक्ट बदला गया} other {# प्रोजेक्ट बदले गए}}, बिल्ड हो रहा है…</target>
+        <source>{count, plural, one {# file} other {# files}} changed, building…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# फ़ाइल बदली गई} other {# फ़ाइलें बदली गईं}}, बिल्ड हो रहा है…</target>
         <note>What the status bar says as the change is written and its projects are built.</note>
       </trans-unit>
       <trans-unit id="FormsBuilt">
-        <source>{count, plural, one {# project} other {# projects}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# प्रोजेक्ट बदला गया} other {# प्रोजेक्ट बदले गए}}। यह Windows, macOS और Linux के लिए बिल्ड होता है, और “चलाएँ” ऐप को यहीं शुरू करता है</target>
+        <source>{count, plural, one {# file} other {# files}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# फ़ाइल बदली गई} other {# फ़ाइलें बदली गईं}}। यह Windows, macOS और Linux के लिए बिल्ड होता है, और “चलाएँ” ऐप को यहीं शुरू करता है</target>
         <note>What the status bar says once the change is written and every app has built for the three systems.</note>
       </trans-unit>
       <trans-unit id="FormsBuildsFor">
@@ -248,8 +248,8 @@
         <note>The same line where that build failed, and what the status bar then says.</note>
       </trans-unit>
       <trans-unit id="FormsNotBuilt">
-        <source>{count, plural, one {# project} other {# projects}} changed, but the build failed: see the Build window, or Undo to go back</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# प्रोजेक्ट बदला गया} other {# प्रोजेक्ट बदले गए}}, लेकिन बिल्ड विफल रहा: बिल्ड विंडो देखें, या वापस जाने के लिए पूर्ववत करें</target>
+        <source>{count, plural, one {# file} other {# files}} changed, but the build failed: see the Build window, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# फ़ाइल बदली गई} other {# फ़ाइलें बदली गईं}}, लेकिन बिल्ड विफल रहा: बिल्ड विंडो देखें, या वापस जाने के लिए पूर्ववत करें</target>
         <note>What it says where the build failed.</note>
       </trans-unit>
     </body>

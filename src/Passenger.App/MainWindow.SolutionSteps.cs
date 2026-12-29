@@ -160,13 +160,16 @@ public partial class MainWindow
 
     internal static StepWording FormsWording { get; } = new(ActionTitles.FormsAnywhere.TrimmedEnd('…'), StepWords.FormsMake, looked =>
     {
-        int places = looked.Projects.Sum(p => p.Notes.Count(n => n.Line > 0)), changed = looked.Projects.Count(p => p.Writes.Count > 0);
-        return changed > 0 ? StepWords.FormsAbout(projects: changed, places: places) : StepWords.FormsNone(places);
+        int places = looked.Projects.Sum(p => p.Notes.Count(n => n.Line > 0)), changed = FilesOf(looked.Projects);
+        return changed > 0 ? StepWords.FormsAbout(files: changed, places: places) : StepWords.FormsNone(places);
     })
     {
-        Command = StepWords.FormsCommand, Made = count => StepWords.FormsMade(count), Built = count => StepWords.FormsBuilt(count), NotBuilt = count => StepWords.FormsNotBuilt(count),
+        Command = StepWords.FormsCommand, Counted = FilesOf, Made = count => StepWords.FormsMade(count), Built = count => StepWords.FormsBuilt(count), NotBuilt = count => StepWords.FormsNotBuilt(count),
         Proves = (window, agreed) => window.BuildsEverywhereAsync(agreed), NotMade = why => StepWords.FormsNotMade(why), DiffTitle = file => StepWords.FormsDiffTitle(file), Then = StepWords.FormsDiffThen,
     };
+
+    /// <summary>How many files these write, the one all projects take counted once, as its links show them.</summary>
+    private static int FilesOf(IReadOnlyList<ProjectPlan> plans) => plans.SelectMany(plan => plan.Writes).Select(write => write.Path).Distinct(PathNames.Comparer).Count();
 
     /// <summary>What the last step's proof came to, a line for each thing it tried.</summary>
     private IReadOnlyList<Words> proven = [];
@@ -333,7 +336,7 @@ public partial class MainWindow
         ReloadSolution();
         upgradeNotes.Add(agreed);
         IdeErrors.Observe(upgradeNotes.LocateAsync(TextOnDisk));
-        status.Text = wording.Made(agreed.Count);
+        status.Text = wording.Made(wording.Counted(agreed));
         if (wording.Proves is { } proves && await proves(this, agreed) is { } not)
         {
             return status.Text = not;
@@ -344,6 +347,6 @@ public partial class MainWindow
         // Under the build's own output, which each of the builds before it had cleared.
         Bottom.Build.Say(built.Succeeded ? proven : []);
         proven = [];
-        return status.Text = built.Succeeded ? wording.Built(agreed.Count) : wording.NotBuilt(agreed.Count);
+        return status.Text = built.Succeeded ? wording.Built(wording.Counted(agreed)) : wording.NotBuilt(wording.Counted(agreed));
     }
 }

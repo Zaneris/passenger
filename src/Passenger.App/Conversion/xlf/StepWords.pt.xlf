@@ -128,9 +128,9 @@
         <note>The name of the change, as Undo says it, that has the solution's Windows Forms apps run on macOS and Linux too.</note>
       </trans-unit>
       <trans-unit id="FormsAbout">
-        <source>{projects, plural, one {# project file changes} other {# project files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, one {# arquivo de projeto muda} many {# de arquivos de projeto mudam} other {# arquivos de projeto mudam}}, e nada do código.{places, plural, =0 {} one { # ponto do código só funciona no Windows, listado abaixo.} many { # de pontos do código só funcionam no Windows, listados abaixo.} other { # pontos do código só funcionam no Windows, listados abaixo.}} Nada é gravado até você escolher Alterar, e um único Desfazer reverte tudo.</target>
-        <note>What the look comes to, under its title: how many project files change, and how many places of their code work only on Windows.</note>
+        <source>{files, plural, one {# file changes} other {# files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, one {# arquivo muda} many {# de arquivos mudam} other {# arquivos mudam}}, e nada do código.{places, plural, =0 {} one { # ponto do código só funciona no Windows, listado abaixo.} many { # de pontos do código só funcionam no Windows, listados abaixo.} other { # pontos do código só funcionam no Windows, listados abaixo.}} Nada é gravado até você escolher Alterar, e um único Desfazer reverte tudo.</target>
+        <note>What the look comes to, under its title: how many files change, Directory.Build.props among them, and how many places of their code work only on Windows.</note>
       </trans-unit>
       <trans-unit id="FormsNone">
         <source>{places, plural, =0 {These apps run on macOS and Linux as they are, or say why not.} one {Nothing to change; # place in the code works only on Windows.} other {Nothing to change; # places in the code work only on Windows.}}</source>
@@ -228,13 +228,13 @@
         <note>What is said where the change couldn't be written.</note>
       </trans-unit>
       <trans-unit id="FormsMade">
-        <source>{count, plural, one {# project} other {# projects}} changed, building…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# projeto alterado} many {# de projetos alterados} other {# projetos alterados}}, compilando…</target>
+        <source>{count, plural, one {# file} other {# files}} changed, building…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# arquivo alterado} many {# de arquivos alterados} other {# arquivos alterados}}, compilando…</target>
         <note>What the status bar says as the change is written and its projects are built.</note>
       </trans-unit>
       <trans-unit id="FormsBuilt">
-        <source>{count, plural, one {# project} other {# projects}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# projeto alterado} many {# de projetos alterados} other {# projetos alterados}}. Ele é compilado para Windows, macOS e Linux, e Executar inicia o aplicativo aqui</target>
+        <source>{count, plural, one {# file} other {# files}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# arquivo alterado} many {# de arquivos alterados} other {# arquivos alterados}}. Ele é compilado para Windows, macOS e Linux, e Executar inicia o aplicativo aqui</target>
         <note>What the status bar says once the change is written and every app has built for the three systems.</note>
       </trans-unit>
       <trans-unit id="FormsBuildsFor">
@@ -248,8 +248,8 @@
         <note>The same line where that build failed, and what the status bar then says.</note>
       </trans-unit>
       <trans-unit id="FormsNotBuilt">
-        <source>{count, plural, one {# project} other {# projects}} changed, but the build failed: see the Build window, or Undo to go back</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# projeto alterado} many {# de projetos alterados} other {# projetos alterados}}, mas a compilação falhou: veja a janela Compilação ou use Desfazer para voltar</target>
+        <source>{count, plural, one {# file} other {# files}} changed, but the build failed: see the Build window, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# arquivo alterado} many {# de arquivos alterados} other {# arquivos alterados}}, mas a compilação falhou: veja a janela Compilação ou use Desfazer para voltar</target>
         <note>What it says where the build failed.</note>
       </trans-unit>
     </body>

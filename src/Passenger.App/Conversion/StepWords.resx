@@ -113,8 +113,8 @@
     <comment>The name of the change, as Undo says it, that has the solution's Windows Forms apps run on macOS and Linux too.</comment>
   </data>
   <data name="FormsAbout" xml:space="preserve">
-    <value>{projects, plural, one {# project file changes} other {# project files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</value>
-    <comment>What the look comes to, under its title: how many project files change, and how many places of their code work only on Windows.</comment>
+    <value>{files, plural, one {# file changes} other {# files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</value>
+    <comment>What the look comes to, under its title: how many files change, Directory.Build.props among them, and how many places of their code work only on Windows.</comment>
   </data>
   <data name="FormsNone" xml:space="preserve">
     <value>{places, plural, =0 {These apps run on macOS and Linux as they are, or say why not.} one {Nothing to change; # place in the code works only on Windows.} other {Nothing to change; # places in the code work only on Windows.}}</value>
@@ -193,11 +193,11 @@
     <comment>What is said where the change couldn't be written.</comment>
   </data>
   <data name="FormsMade" xml:space="preserve">
-    <value>{count, plural, one {# project} other {# projects}} changed, building…</value>
+    <value>{count, plural, one {# file} other {# files}} changed, building…</value>
     <comment>What the status bar says as the change is written and its projects are built.</comment>
   </data>
   <data name="FormsBuilt" xml:space="preserve">
-    <value>{count, plural, one {# project} other {# projects}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</value>
+    <value>{count, plural, one {# file} other {# files}} changed. It builds for Windows, macOS and Linux, and Run starts the app here</value>
     <comment>What the status bar says once the change is written and every app has built for the three systems.</comment>
   </data>
   <data name="FormsBuildsFor" xml:space="preserve">
@@ -209,7 +209,7 @@
     <comment>The same line where that build failed, and what the status bar then says.</comment>
   </data>
   <data name="FormsNotBuilt" xml:space="preserve">
-    <value>{count, plural, one {# project} other {# projects}} changed, but the build failed: see the Build window, or Undo to go back</value>
+    <value>{count, plural, one {# file} other {# files}} changed, but the build failed: see the Build window, or Undo to go back</value>
     <comment>What it says where the build failed.</comment>
   </data>
 </root>
