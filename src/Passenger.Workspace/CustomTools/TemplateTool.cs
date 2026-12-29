@@ -29,6 +29,10 @@ public sealed partial class TemplateTool(string name, bool isClass) : CustomTool
 
     public override async Task<ToolMade> MakeAsync(ToolAsk ask, CancellationToken stopping)
     {
+        if (OlderModel().Match(ask.Text) is { Success: true } older)
+        {
+            throw new CustomToolFailure(CustomToolWords.OlderEntityFramework, ask.Text.AsSpan(0, older.Index).Count('\n') + 1);
+        }
         TemplateAsk asked = new(ask.Item.Path, ask.Text, isClass ? ToolAsk.Identifier(Path.GetFileNameWithoutExtension(ask.Item.Path)) : null, ask.Namespace, Variables(ask), Libraries(ask), [Shared], Compiler);
         using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         ending.CancelAfter(Longest);
@@ -182,6 +186,10 @@ public sealed partial class TemplateTool(string name, bool isClass) : CustomTool
 
     [GeneratedRegex("<(?:\\w+:)?DesignerProperty\\s[^>]*Name\\s*=\\s*\"ProcessDependentTemplatesOnSave\"[^>]*Value\\s*=\\s*\"false\"", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     private static partial Regex TurnedOff();
+
+    /// <summary>What a template of Entity Framework 4 or 5 names: the file its helpers are in, or .NET Framework's reader of its model.</summary>
+    [GeneratedRegex("<#@\\s*(?:include\\s[^#]*?file\\s*=\\s*\"[^\"]*\\bEF\\.Utility\\.(?:CS|VB)\\.ttinclude|assembly\\s[^#]*?name\\s*=\\s*\"System\\.Data\\.Entity(?:\\.Design)?)\"", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
+    private static partial Regex OlderModel();
 
     [GeneratedRegex("<#@\\s*include\\s[^#]*?file\\s*=\\s*\"([^\"]+)\"", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     private static partial Regex Include();

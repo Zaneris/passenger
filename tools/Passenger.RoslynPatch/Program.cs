@@ -17,7 +17,8 @@ namespace Passenger.RoslynPatch;
 /// is no longer the session's one way in, or when another of the server's assemblies makes or starts a session; and, given
 /// assemblies carried beside the server after <c>--carried</c>, when one of them no longer fits the server's (<see cref="Carried"/>),
 /// whose .deps.json it writes beside the assembly with them in it. Its <c>never-spoken</c> names, one a line, the cultures
-/// of the server's words no language Passenger carries has it speak (<see cref="Lsp.ServerLocales.NeverSpoken"/>).</summary>
+/// of the server's words no language Passenger carries has it speak (<see cref="Lsp.ServerLocales.NeverSpoken"/>). Its
+/// <c>sql-client</c> writes SQL Server's older client for T4 templates (<see cref="SqlClientPatch"/>).</summary>
 public static class Program
 {
     public static int Main(string[] args)
@@ -38,6 +39,11 @@ public static class Program
         int carried = Array.IndexOf(args, "--carried");
         try
         {
+            if (args is ["sql-client", { } client, { } output])
+            {
+                SqlClientPatch.Write(client, output);
+                return 0;
+            }
             Patch.Write(args[0], args[1], carried < 0 ? args[2..] : args[2..carried]);
             string folder = Path.GetDirectoryName(Path.GetFullPath(args[0]))!;
             string[] beside = carried < 0 ? [] : args[(carried + 1)..];

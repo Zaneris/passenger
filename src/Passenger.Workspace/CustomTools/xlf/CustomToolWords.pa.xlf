@@ -77,6 +77,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਲਾਇਬ੍ਰੇਰੀ {library} ਨਾ ਤਾਂ ਪ੍ਰੋਜੈਕਟ ਦੇ ਪਿਛਲੇ ਬਿਲਡ ਦੀਆਂ ਲਾਇਬ੍ਰੇਰੀਆਂ ਵਿੱਚ ਹੈ, ਨਾ .NET ਦੀਆਂ ਵਿੱਚ; ਜੇ ਇਹ ਪ੍ਰੋਜੈਕਟ ਦੀ ਹੈ, ਤਾਂ ਪਹਿਲਾਂ ਪ੍ਰੋਜੈਕਟ ਨੂੰ ਬਿਲਡ ਕਰੋ</target>
         <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:", and in Problems at the template: {library} is the library's name, as EntityFramework, which the template asks for.</note>
       </trans-unit>
+      <trans-unit id="OlderEntityFramework">
+        <source>it is a template of Entity Framework 4 or 5, which reads its model by a part of .NET Framework that .NET doesn't have; those of Entity Framework 6 run</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ Entity Framework 4 ਜਾਂ 5 ਦਾ ਟੈਂਪਲੇਟ ਹੈ, ਜੋ ਆਪਣਾ ਮਾਡਲ .NET Framework ਦੇ ਅਜਿਹੇ ਹਿੱਸੇ ਨਾਲ ਪੜ੍ਹਦਾ ਹੈ ਜੋ .NET ਵਿੱਚ ਨਹੀਂ ਹੈ; Entity Framework 6 ਦੇ ਟੈਂਪਲੇਟ ਚੱਲਦੇ ਹਨ</target>
+        <note>Why no code was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": it makes the classes of a model of an older Entity Framework.</note>
+      </trans-unit>
       <trans-unit id="NoConfiguration">
         <source>{project} has no App.config, so {setting} can't be changed there once the program is built</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ App.config ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਪ੍ਰੋਗਰਾਮ ਬਿਲਡ ਹੋਣ ਤੋਂ ਬਾਅਦ {setting} ਨੂੰ ਉੱਥੇ ਨਹੀਂ ਬਦਲਿਆ ਜਾ ਸਕਦਾ</target>

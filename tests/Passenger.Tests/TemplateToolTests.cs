@@ -15,7 +15,10 @@ public sealed class TemplateToolTests : IDisposable
 
     public void Dispose() => TestFolders.Delete(folder);
 
-    private Task<ToolMade> MadeAsync(string name, string text, TemplateTool? tool = null, CancellationToken? stopping = null)
+    private Task<ToolMade> MadeAsync(string name, string text, TemplateTool? tool = null, CancellationToken? stopping = null) => MadeAsync(folder, name, text, tool, stopping);
+
+    /// <summary>What a template written into a folder comes to, as an item of a project there, run with no window.</summary>
+    internal static Task<ToolMade> MadeAsync(string folder, string name, string text, TemplateTool? tool = null, CancellationToken? stopping = null)
     {
         string path = TestFolders.Write(folder, name, text);
         EvaluatedItem item = new(MSBuildNames.None, path, Tool: new ItemTool("TextTemplatingFileGenerator", null, null));
@@ -53,6 +56,11 @@ public sealed class TemplateToolTests : IDisposable
         Assert.Equal((Path.Combine(folder, "Wide.sql"), "utf-16", "select 1\n"), (made.Path, made.Encoding, made.Text));
         CustomToolFailure failed = await Assert.ThrowsAsync<CustomToolFailure>(() => MadeAsync("Lost.tt", "<#@ template language=\"C#\" #>\n<#@ assembly name=\"Shop.Nowhere\" #>\n"));
         Assert.Equal(CustomToolWords.NoLibrary(Words.Code("Shop.Nowhere")), failed.Why);
+        foreach (string older in (string[])["include file=\"EF.Utility.CS.ttinclude\"", "assembly name=\"System.Data.Entity.Design\""])
+        {
+            failed = await Assert.ThrowsAsync<CustomToolFailure>(() => MadeAsync("Older.tt", $"<#@ template language=\"C#\" #>\n<#@ {older} #>\n"));
+            Assert.Equal((CustomToolWords.OlderEntityFramework, 2), (failed.Why, failed.Line));
+        }
     }
 
     /// <summary>One that never ends is ended at its limit, or as it is stopped, and one that holds too much at its bound, each saying which;

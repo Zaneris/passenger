@@ -33,9 +33,31 @@
     <None Include="EntityFramework/*.ttinclude" Link="includes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- SQL Server's older client, which .NET Framework's EntityFramework.dll and a template that reads a database name. -->
+  <!-- SQL Server's older client, which .NET Framework's EntityFramework.dll and a template that reads a database name. The one of macOS
+       and Linux is taken as it is; Windows' is written again without its native part, which isn't open source
+       (tools/Passenger.RoslynPatch's SqlClientPatch). -->
   <PropertyGroup>
-    <CarriesOlderClient>true</CarriesOlderClient>
+    <ForWindows Condition="$(RuntimeIdentifier.StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">true</ForWindows>
+    <CarriesOlderClient Condition="'$(ForWindows)' != 'true'">true</CarriesOlderClient>
   </PropertyGroup>
   <Import Project="../Passenger.WindowsForms.SqlServer/OlderClient.targets" />
+  <ItemGroup Condition="'$(ForWindows)' == 'true'">
+    <ProjectReference Include="../../tools/Passenger.RoslynPatch/Passenger.RoslynPatch.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+  </ItemGroup>
+  <PropertyGroup>
+    <OlderClientForWindows>$(OlderClientFolder)runtimes/win/lib/net8.0/System.Data.SqlClient.dll</OlderClientForWindows>
+    <OlderClientWritten>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))sql-client/$(SystemDataSqlClientVersion)/System.Data.SqlClient.dll</OlderClientWritten>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ForWindows)' == 'true'">
+    <None Include="$(OlderClientWritten)" Link="System.Data.SqlClient.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="WriteOlderClientForWindows" BeforeTargets="AssignTargetPaths" DependsOnTargets="FindRoslynPatch;HoldOlderClient" Condition="'$(ForWindows)' == 'true' And '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(OlderClientForWindows);@(RoslynPatchTool)" Outputs="$(OlderClientWritten)">
+    <PropertyGroup>
+      <RoslynPatchHost>$(DOTNET_HOST_PATH)</RoslynPatchHost>
+      <RoslynPatchHost Condition="'$(RoslynPatchHost)' == ''">dotnet</RoslynPatchHost>
+    </PropertyGroup>
+    <Exec Command="&quot;$(RoslynPatchHost)&quot; &quot;@(RoslynPatchTool)&quot; sql-client &quot;$(OlderClientForWindows)&quot; &quot;$(OlderClientWritten)&quot;" />
+  </Target>
 </Project>

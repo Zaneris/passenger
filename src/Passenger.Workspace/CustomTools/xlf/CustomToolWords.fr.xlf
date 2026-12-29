@@ -77,6 +77,11 @@
         <target state="translated" state-qualifier="leveraged-mt">la bibliothèque {library} n’est ni parmi celles de la dernière génération du projet ni parmi celles de .NET ; si c’est une du projet, générez-le d’abord</target>
         <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:", and in Problems at the template: {library} is the library's name, as EntityFramework, which the template asks for.</note>
       </trans-unit>
+      <trans-unit id="OlderEntityFramework">
+        <source>it is a template of Entity Framework 4 or 5, which reads its model by a part of .NET Framework that .NET doesn't have; those of Entity Framework 6 run</source>
+        <target state="translated" state-qualifier="leveraged-mt">c’est un modèle T4 d’Entity Framework 4 ou 5, qui lit son modèle de données avec une partie de .NET Framework que .NET n’a pas ; ceux d’Entity Framework 6 s’exécutent</target>
+        <note>Why no code was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": it makes the classes of a model of an older Entity Framework.</note>
+      </trans-unit>
       <trans-unit id="NoConfiguration">
         <source>{project} has no App.config, so {setting} can't be changed there once the program is built</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} n’a pas d’App.config : {setting} ne pourra donc pas y être modifié une fois le programme généré</target>

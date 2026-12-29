@@ -77,6 +77,11 @@
         <target state="translated" state-qualifier="leveraged-mt">библиотеки {library} нет ни среди библиотек последней сборки проекта, ни среди библиотек .NET; если она из проекта, сначала соберите его</target>
         <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:", and in Problems at the template: {library} is the library's name, as EntityFramework, which the template asks for.</note>
       </trans-unit>
+      <trans-unit id="OlderEntityFramework">
+        <source>it is a template of Entity Framework 4 or 5, which reads its model by a part of .NET Framework that .NET doesn't have; those of Entity Framework 6 run</source>
+        <target state="translated" state-qualifier="leveraged-mt">это шаблон Entity Framework 4 или 5, который читает свою модель той частью .NET Framework, которой нет в .NET; шаблоны Entity Framework 6 выполняются</target>
+        <note>Why no code was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": it makes the classes of a model of an older Entity Framework.</note>
+      </trans-unit>
       <trans-unit id="NoConfiguration">
         <source>{project} has no App.config, so {setting} can't be changed there once the program is built</source>
         <target state="translated" state-qualifier="leveraged-mt">В проекте {project} нет App.config, поэтому после сборки программы {setting} нельзя будет изменить там</target>

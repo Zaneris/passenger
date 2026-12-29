@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Writes Roslyn's server's Microsoft.CodeAnalysis.LanguageServer.dll again without Visual Studio Telemetry's session,
        and names the server's languages none of Passenger's has it speak: a tool of the build (src/Passenger.Lsp/Passenger.Lsp.csproj
-       runs it), never part of the app. -->
+       runs it), never part of the app. And SQL Server's older client for Windows, without its native part
+       (src/Passenger.TextTemplates/Passenger.TextTemplates.csproj runs it). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Passenger.RoslynPatch</RootNamespace>

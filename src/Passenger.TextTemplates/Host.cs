@@ -124,7 +124,16 @@ internal sealed class Host : TemplateGenerator, ITextTemplatingEngineHost, IServ
     {
         string[] folders = [.. references.Select(r => Path.GetDirectoryName(r)!).Append(App).Distinct(StringComparer.Ordinal)];
         AssemblyLoadContext.Default.Resolving += (context, wanted) => (references.FirstOrDefault(r => Path.GetFileNameWithoutExtension(r).Equals(wanted.Name, StringComparison.OrdinalIgnoreCase))
-            ?? folders.Select(f => Path.Combine(f, wanted.Name + ".dll")).FirstOrDefault(File.Exists)) is { } found ? context.LoadFromStream(new MemoryStream(File.ReadAllBytes(found))) : null;
+            ?? folders.Select(f => Path.Combine(f, wanted.Name + ".dll")).FirstOrDefault(File.Exists)) is { } found ? Loaded(context.LoadFromStream(new MemoryStream(File.ReadAllBytes(found)))) : null;
+
+        static Assembly Loaded(Assembly library)
+        {
+            if (library.GetName().Name == Databases.Client)
+            {
+                Databases.Lead(library);
+            }
+            return library;
+        }
     }
 
     private string? Library(string named)

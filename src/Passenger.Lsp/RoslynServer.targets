@@ -80,4 +80,13 @@
       <Reference Include="@(RoslynServerAssembly->'$(RoslynServerFolder)%(Identity).dll')" />
     </ItemGroup>
   </Target>
+
+  <!-- The build's own tool that writes an assembly it carries again. -->
+  <Target Name="FindRoslynPatch">
+    <Error Condition="'$(ArtifactsPath)' == ''" Text="Roslyn's server is patched under the artifacts folder (UseArtifactsOutput), which this build has none of." />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../../tools/Passenger.RoslynPatch/Passenger.RoslynPatch.csproj" Targets="GetTargetPath"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="RoslynPatchTool" />
+    </MSBuild>
+  </Target>
 </Project>

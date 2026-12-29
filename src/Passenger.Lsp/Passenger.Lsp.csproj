@@ -149,14 +149,6 @@
     <Exec Command="&quot;$(RoslynPatchHost)&quot; &quot;@(RoslynPatchTool)&quot; &quot;$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll&quot; &quot;$(RoslynServerPatched)&quot; @(RoslynServerLeftOut, ' ') --carried @(RoslynVisualBasicAssembly->'&quot;%(FullPath)&quot;', ' ')" />
   </Target>
 
-  <Target Name="FindRoslynPatch">
-    <Error Condition="'$(ArtifactsPath)' == ''" Text="Roslyn's server is patched under the artifacts folder (UseArtifactsOutput), which this build has none of." />
-    <MSBuild Projects="../../tools/Passenger.RoslynPatch/Passenger.RoslynPatch.csproj" Targets="GetTargetPath"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
-      <Output TaskParameter="TargetOutputs" ItemName="RoslynPatchTool" />
-    </MSBuild>
-  </Target>
-
   <!-- Passenger's own extension to the server, the analyzers it gives Unity's projects and those it runs over Windows Forms apps, become this project's output
        under roslyn-extension/: a folder of its own, since the server loads an extension's folder into a context of its own
        and Roslyn's assemblies must come from the server's. -->

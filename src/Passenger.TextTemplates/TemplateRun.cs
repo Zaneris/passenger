@@ -68,6 +68,7 @@ internal static class TemplateRun
             return null;
         }
         host.LoadsFrom(references);
+        Databases.Ready();
         Type type = AssemblyLoadContext.Default.LoadFromStream(new MemoryStream(assembly), new MemoryStream(symbols)).GetType(settings.GetFullName(), throwOnError: true)!;
         object transformation = Activator.CreateInstance(type)!;
         if (type.GetProperty("Host") is { CanWrite: true } property && property.PropertyType.IsInstanceOfType(host))
