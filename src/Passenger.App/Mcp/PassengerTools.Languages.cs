@@ -296,7 +296,15 @@ public sealed partial class PassengerTools
         }
         OpenDocument page = await DocumentAsync(path, cancel);
         await CSharpLoaded(cancel);
+        long? before = Session.CSharp?.Session?.Server.Changes;
         await ServerSettledAsync(page.Path, _ => true, cancel);
+        // Its code written a moment ago too, without which nothing of the page's own C# is known to be wrong.
+        await TakenInAsync(page.Path, cancel);
+        if (Session.CSharp?.Session?.Server.Changes != before)
+        {
+            Session.Pages.Changed();
+            Session.Views.Changed();
+        }
         return page;
     }
 
