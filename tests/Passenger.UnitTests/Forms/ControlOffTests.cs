@@ -64,6 +64,82 @@ public sealed class ControlOffTests
         }
         """.ReplaceLineEndings("\n");
 
+    /// <summary>In Visual Basic a method names what it handles itself, and a form has the constructor its compiler makes until one is written.</summary>
+    private const string InBasic = """
+        Imports System
+
+        Public Partial Class Form1
+            Inherits System.Windows.Forms.Control
+
+            Declare Auto Function PassengerAnswersNoSuchFunction Lib "user32" (ByVal flag As Boolean) As Boolean
+
+            Private Sub locks_Click(sender As Object, e As EventArgs) Handles locks.Click
+                PassengerAnswersNoSuchFunction(True)
+            End Sub
+        End Class
+        """, Constructor = "    Public Sub New()\n        InitializeComponent()\n    End Sub\n\n";
+
+    [Fact]
+    public Task A_button_of_visual_basics_can_be_off_elsewhere_with_a_constructor_or_without() => Cases.EachAsync<(string What, string Form, bool IsOffered)>([
+        ("a form that has a constructor", InBasic.ReplaceLineEndings("\n").Replace("    Private Sub", Constructor + "    Private Sub", StringComparison.Ordinal), true),
+        ("a form that has none", InBasic.ReplaceLineEndings("\n"), true),
+        ("a method that handles two buttons", InBasic.ReplaceLineEndings("\n").Replace("Handles locks.Click", "Handles locks.Click, other.Click", StringComparison.Ordinal), false),
+        ("one of a thing that can't be off", InBasic.ReplaceLineEndings("\n").Replace("Handles locks.Click", "Handles timer.Tick", StringComparison.Ordinal), false),
+    ], async row =>
+    {
+        using AdhocWorkspace workspace = WindowsFixesTests.Workspace();
+        Document form = WindowsFixesTests.Added(workspace, row.Form, isCSharp: false);
+        form = form.Project.AddDocument("App.Designer.vb", SourceText.From("""
+            Imports System
+            Partial Class Form1
+                Friend WithEvents locks As New System.Windows.Forms.Button()
+                Friend WithEvents other As New System.Windows.Forms.Button()
+                Friend WithEvents timer As New System.Windows.Forms.Ticker()
+                Private Sub InitializeComponent()
+                End Sub
+            End Class
+            Namespace System.Windows.Forms
+                Public Class Control
+                    Public Property Enabled As Boolean
+                    Public Event Click As EventHandler
+                End Class
+                Public Class Button
+                    Inherits Control
+                End Class
+                Public Class Ticker
+                    Public Event Tick As EventHandler
+                End Class
+            End Namespace
+            """)).Project.GetDocument(form.Id)!;
+        CodeAction? off = await OfferedAsync(form);
+        Assert.Equal(row.IsOffered, off is not null);
+        if (off is not null)
+        {
+            Document after = await AfterAsync(off, form);
+            string text = (await after.GetTextAsync(TestContext.Current.CancellationToken)).ToString().ReplaceLineEndings("\n");
+            Assert.Contains("Public Sub New()\n        InitializeComponent()\n        locks.Enabled = OperatingSystem.IsWindows()\n    End Sub", text, StringComparison.Ordinal);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, @"Sub New\(\)"));
+        }
+    }, row => row.What);
+
+    private static async Task<CodeAction?> OfferedAsync(Document form)
+    {
+        Diagnostic told = Assert.Single(await WindowsFixesTests.ToldAsync(form, new WindowsCalls()));
+        List<CodeAction> offered = [];
+        await new OnlyOnWindows().RegisterCodeFixesAsync(new CodeFixContext(form, told, (action, _) => offered.Add(action), TestContext.Current.CancellationToken));
+        return offered.SingleOrDefault(action => action.EquivalenceKey == Control);
+    }
+
+    /// <summary>The form as a change leaves it, of which nothing is told any more.</summary>
+    private static async Task<Document> AfterAsync(CodeAction off, Document form)
+    {
+        Assert.Contains("locks", off.Title, StringComparison.Ordinal);
+        ApplyChangesOperation change = Assert.IsType<ApplyChangesOperation>(Assert.Single(await off.GetOperationsAsync(TestContext.Current.CancellationToken)));
+        Document after = change.ChangedSolution.GetDocument(form.Id)!;
+        Assert.Empty(await WindowsFixesTests.ToldAsync(after, new WindowsCalls()));
+        return after;
+    }
+
     private static readonly (string What, string Given, string Form, bool IsOffered)[] Rows =
     [
         ("one button's", Once, Form, true),
@@ -92,18 +168,11 @@ public sealed class ControlOffTests
                 public class Ticker { public event System.EventHandler? Tick; }
             }
             """)).Project.GetDocument(form.Id)!;
-        Diagnostic told = Assert.Single(await WindowsFixesTests.ToldAsync(form, new WindowsCalls()));
-        List<CodeAction> offered = [];
-        await new OnlyOnWindows().RegisterCodeFixesAsync(new CodeFixContext(form, told, (action, _) => offered.Add(action), TestContext.Current.CancellationToken));
-        CodeAction? off = offered.SingleOrDefault(action => action.EquivalenceKey == Control);
+        CodeAction? off = await OfferedAsync(form);
         Assert.Equal(row.IsOffered, off is not null);
         if (off is not null)
         {
-            Assert.Contains("locks", off.Title, StringComparison.Ordinal);
-            ApplyChangesOperation change = Assert.IsType<ApplyChangesOperation>(Assert.Single(await off.GetOperationsAsync(TestContext.Current.CancellationToken)));
-            Document after = change.ChangedSolution.GetDocument(form.Id)!;
-            Assert.Equal(Changed, (await after.GetTextAsync(TestContext.Current.CancellationToken)).ToString().ReplaceLineEndings("\n"));
-            Assert.Empty(await WindowsFixesTests.ToldAsync(after, new WindowsCalls()));
+            Assert.Equal(Changed, (await (await AfterAsync(off, form)).GetTextAsync(TestContext.Current.CancellationToken)).ToString().ReplaceLineEndings("\n"));
         }
     }, row => row.What);
 }

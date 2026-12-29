@@ -6,8 +6,8 @@ using Passenger.Text;
 namespace Passenger.App.CSharp;
 
 /// <summary>What an action writes into a C# file, followed from before it is made, for the first body it leaves to be
-/// written: its <c>throw new NotImplementedException()</c>, a statement with its semicolon or an expression alone, never one
-/// the file had before.</summary>
+/// written: its <c>throw new NotImplementedException()</c>, a statement with its semicolon or an expression alone, or the
+/// <c>else</c> of a question for Windows, for another way elsewhere; never one the file had before.</summary>
 internal sealed class BodyLeftToWrite : IDisposable
 {
     private readonly TextDocument document;
@@ -19,7 +19,7 @@ internal sealed class BodyLeftToWrite : IDisposable
         document.Changed += OnChanged;
     }
 
-    /// <summary>Where that throw stands in the document's text now, read from its tree; null with none written.</summary>
+    /// <summary>Where that throw stands in the document's text now, or what is done elsewhere begins, read from its tree; null with none written.</summary>
     public TextRange? In(SyntaxNode root)
     {
         foreach (TextRange range in written.OrderBy(r => r.Start))
@@ -27,6 +27,11 @@ internal sealed class BodyLeftToWrite : IDisposable
             TextSpan within = new(range.Start, range.Length);
             foreach (SyntaxNode node in root.DescendantNodes(within))
             {
+                if (node is IfStatementSyntax { Condition: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(OperatingSystem.IsWindows) } }, Else.Statement: BlockSyntax elsewhere }
+                    && within.Contains(elsewhere.Span))
+                {
+                    return new TextRange(elsewhere.Statements is [{ } first, ..] ? first.SpanStart : elsewhere.OpenBraceToken.Span.End, 0);
+                }
                 ExpressionSyntax? thrown = node switch
                 {
                     ThrowStatementSyntax statement => statement.Expression,

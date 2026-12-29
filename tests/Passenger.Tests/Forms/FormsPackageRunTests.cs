@@ -1,10 +1,13 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Xml.Linq;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.Run;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.Tests.Forms;
 
@@ -14,6 +17,46 @@ namespace Passenger.Tests.Forms;
 [Collection(ProcessAlone.Name)]
 public sealed class FormsPackageRunTests
 {
+    /// <summary>A call that only Windows has, run there alone with another way elsewhere: the next thing typed is that other way (#3099).</summary>
+    [AvaloniaFact]
+    public void The_caret_goes_to_what_is_to_be_written_for_macos_and_linux()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "for Windows such a call is only a suggestion, and none is needed");
+        string folder = PathNames.Canonical(TestFolders.Create("forms-caret-")), program = Path.Combine(folder, "Program.cs");
+        string version = Ui.Await(FormsPackage.PackAsync(folder), "the package", TimeSpan.FromMinutes(4));
+        File.WriteAllText(Path.Combine(folder, "App.csproj"), FormsPackage.Project(version, FormsPackage.Framework, string.Empty, string.Empty));
+        File.WriteAllText(program, "using System.Runtime.InteropServices;\n\ninternal static class Program\n{\n    [DllImport(\"kernel32.dll\")]\n    private static extern nint CreateRemoteThread(nint program);\n\n"
+            + "    private static void Main()\n    {\n        CreateRemoteThread(0);\n        Application.Run(new Form());\n    }\n}\n");
+        Ui.Await(Restore.RunAsync(Path.Combine(folder, "App.csproj")), "the restore", TimeSpan.FromMinutes(4));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(program);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string title = XDocument.Load(Path.Combine(Debugging.Helpers.Debuggees.Root, "src", "Passenger.WindowsForms.Fixes", "Titles.resx")).Root!.Elements("data")
+                .Single(each => each.Attribute("name")?.Value == "Otherwise").Element("value")!.Value;
+            Ui.WaitFor(() => window.CSharpService?.For(window.EditorArea.Active!)?.Diagnostics.Any(each => each.Code?.ToString() == "PWF1001") == true, "the call to be told", TimeSpan.FromMinutes(3));
+            Ui.PlaceAfter(editor, "        CreateRemoteThread");
+            Ui.ShowFixes(window);
+            Ui.WaitFor(() => window.Assist.Offered.Contains(title), () => $"another way elsewhere to be offered, where there is {string.Join("; ", window.Assist.Offered)}");
+            Ui.Settle();
+            for (int at = window.Assist.Offered.ToList().IndexOf(title); at > 0; at--)
+            {
+                Ui.Press(window, "DOWN");
+            }
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("else", StringComparison.Ordinal), "the else to be written");
+            Ui.Settle();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("Elsewhere();");
+            Assert.Matches(@"else\s*\{\s*Elsewhere\(\);\s*\}", editor.Document.Snapshot.ToString());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void An_app_that_has_the_package_runs_and_is_debugged_from_the_window()
     {
