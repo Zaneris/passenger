@@ -46,6 +46,14 @@ public sealed partial class FormDesignPane
             return;
         }
         e.Handled = true;
+        if (inputMethod?.Keeps(text, Take) != true)
+        {
+            Take(text);
+        }
+    }
+
+    private void Take(string text)
+    {
         inputMethod?.Committed();
         ShowComposed();
         TextTyped?.Invoke(this, text);

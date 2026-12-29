@@ -789,11 +789,19 @@ public sealed partial class TerminalView : Control
         {
             return;
         }
+        e.Handled = true;
+        if (inputMethod?.Keeps(e.Text, Write) != true)
+        {
+            Write(e.Text);
+        }
+    }
+
+    private void Write(string text)
+    {
         inputMethod?.Committed();
         ForgetComposed();
         Typed();
-        session.Write(e.Text);
-        e.Handled = true;
+        session?.Write(text);
         FollowInputMethod();
     }
 
