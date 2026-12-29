@@ -194,6 +194,13 @@ internal sealed class MainForm : Form
             case "box":
                 Program.Say($"box said {MessageBox.Show(this, "Keep what you changed?", "Keep", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question)}");
                 break;
+            case "boxes":
+                // As a program at work is, while the person types on.
+                Program.Say("at work");
+                Thread.Sleep(int.Parse(asked[1]));
+                Program.Say($"first said {MessageBox.Show(this, "Delete it?", "First", MessageBoxButtons.YesNo)}");
+                Program.Say($"second said {MessageBox.Show(this, "For good?", "Second", MessageBoxButtons.YesNo)}");
+                break;
             case "dialogs":
                 Program.Say($"dialogs said {new Asking().ShowDialog(this)}");
                 Program.Say($"dialogs said {new Asking { Name = "next" }.ShowDialog(this)}");

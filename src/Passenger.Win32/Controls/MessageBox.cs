@@ -212,7 +212,8 @@ internal sealed unsafe class MessageBox : SystemControl
             case VirtualKey.Escape:
                 Leave();
                 return true;
-            case >= 'A' and <= 'Z':
+            // Without Alt its character answers, which may come apart from the key: both would answer two questions by one press.
+            case >= 'A' and <= 'Z' when message.Number == Wm.SystemKeyDown:
                 return ByLetter((char)message.W);
             default:
                 return false;

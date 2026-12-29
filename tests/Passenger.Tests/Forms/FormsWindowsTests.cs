@@ -274,6 +274,20 @@ public sealed class FormsWindowsTests
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Keep"), "a second box has no window");
             await hands.KeyAsync("N", "n");
             await app.SaysAsync("box said No");
+            // One press of a letter is one answer: the question behind it is the person's own to read. Typed ahead as the program works, it waits in the form's name, and goes with no box.
+            const int Works = 600;
+            await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Keep"), "the box stays once its letter is typed");
+            await app.AskAsync($"boxes {Works}");
+            await app.SaysAsync("at work");
+            if (hands is not UnseenHands)
+            {
+                await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "First"), "the first of two questions has no window");
+            }
+            await hands.KeyAsync("Y", "y");
+            await app.SaysAsync("first said Yes");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Second"), () => $"the second question was answered by the letter pressed for the first: {string.Join(" | ", app.Said())}");
+            await hands.KeyAsync("N", "n");
+            await app.SaysAsync("second said No");
         });
         await Flow.StepAsync("an icon of the system's is saved and read again", async () =>
         {
