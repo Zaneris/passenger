@@ -17,6 +17,9 @@ public static class App
     /// have this class.</summary>
     public const string StartedData = "Passenger.Forms.Started";
 
+    /// <summary>AppContext's name for the app's Main as it runs (a <see cref="Task"/>), which is done once Main has returned: what ends the program for the person waits for it.</summary>
+    public const string ReturnsData = "Passenger.Forms.Returns";
+
     /// <summary>AppContext's name for what runs the app where no program of its own does (a string[]): a program and its arguments, the app's assembly last. Set by
     /// that program, for an app that starts itself again or another of its own (<see cref="ProgramPlaces.RunBy"/>).</summary>
     public const string RunByData = "Passenger.Forms.RunBy";
@@ -59,19 +62,29 @@ public static class App
         StartLayer();
         Watch();
         Stand();
+        TaskCompletionSource returned = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        AppContext.SetData(ReturnsData, returned.Task);
         if (AppContext.GetData(ServesData) is not Action<Thread> serves)
         {
             Threads.Main = Thread.CurrentThread;
-            return program();
+            return Returns();
         }
         // Said once: an app whose build has it start here too is already on its own thread by then.
         AppContext.SetData(ServesData, null);
         AppContext.SetData(StartedData, new List<Thread>());
         int code = 0;
-        Thread runs = new(() => code = program(), MainStack) { Name = "Main" };
+        Thread runs = new(() => code = Returns(), MainStack) { Name = "Main" };
         Threads.Main = runs;
         serves(runs);
         return code;
+
+        [DebuggerNonUserCode]
+        int Returns()
+        {
+            int gave = program();
+            returned.SetResult();
+            return gave;
+        }
     }
 
     /// <summary>Has an app's tests make and use its forms in a program that isn't the app and has no screen to show them on, and on a Mac no main thread to give: nobody sees them, and

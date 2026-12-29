@@ -103,7 +103,7 @@ An app built for x86 alone (`PlatformTarget`) needs no change, unless it is so f
 On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's windows to close one after another, as their own close buttons do
 (`CloseReason.UserClosing`), and the first that stays keeps the app. Where the app has a Ctrl+Q of its own, Command with Q is that. When the person signs out, or the
 app is told to end by `SIGTERM`, on macOS and Linux, all its windows are asked as at the end of a Windows session (`CloseReason.WindowsShutDown`), and one that refuses
-keeps the app.
+keeps the app. What your `Main` does after `Application.Run`, as saving settings, is done in each case: it has 30 seconds, after which the app is ended.
 
 An app started by `dotnet` stands in a Mac's Dock as "dotnet"; a published one is an app of its own.
 

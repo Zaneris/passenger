@@ -174,7 +174,7 @@ internal sealed class MessageQueue
         {
             return true;
         }
-        if (quit is int code)
+        if ((quit ?? (IsOver || Desk.AreLoopsOver ? 0 : null)) is int code)
         {
             message = new Message { Number = Wm.Quit, W = code };
             quit = remove ? null : quit;
@@ -237,6 +237,34 @@ internal sealed class MessageQueue
     /// <summary>What is to be done once this thread waits for a message in the middle of what it is asked now: it has a question to the person, or a loop of its own.</summary>
     public Action? Asks { get; set; }
 
+    /// <summary>Whether the thread waits for a message, as another thread sees it: also while one lies there for it that woke it, as it runs on only once the system lets it.</summary>
+    public bool IsWaiting { get => Volatile.Read(ref isWaiting); private set => Volatile.Write(ref isWaiting, value); }
+
+    private bool isWaiting;
+
+    /// <summary>Which of its waits this is.</summary>
+    private long wait;
+
+    /// <summary>Which of its waits the thread rests in, as another thread sees it: it does nothing, and nothing lies there for it to do. Null where it does or something does. The same
+    /// one asked twice, it did nothing in between either.</summary>
+    public long? Rest
+    {
+        get
+        {
+            lock (gate)
+            {
+                return isWaiting && posted.Count == 0 && sent.Count == 0 && quit is null && timers.Values.All(timer => timer.Left > 0) ? wait : null;
+            }
+        }
+    }
+
+    /// <summary>Whether its windows are being told, or were, that the program ends: from then on each loop of the thread is over at once, but none before, as what a form does then would be
+    /// lost.</summary>
+    public bool IsOver { get; set; }
+
+    /// <summary>Whether the thread has made a window, as one does that has something to show.</summary>
+    public bool HasMade { get; set; }
+
     /// <summary>Waits for a message to come or a timer to fall due, at most so long in milliseconds (forever for -1); whether one did.</summary>
     public bool Wait(int most)
     {
@@ -252,7 +280,22 @@ internal sealed class MessageQueue
         most = Input.RestsIn is int rests ? Sooner(most, rests) : most;
         most = Caret.Due is int blinks ? Sooner(most, blinks) : most;
         most = ScreenReader.Due is int due ? Sooner(most, due) : most;
-        return woken.WaitOne(most) || most != asked;
+        lock (gate)
+        {
+            wait++;
+            IsWaiting = true;
+        }
+        try
+        {
+            return woken.WaitOne(most) || most != asked;
+        }
+        finally
+        {
+            lock (gate)
+            {
+                IsWaiting = false;
+            }
+        }
 
         static int Sooner(int most, int due) => most < 0 ? due : Math.Min(most, due);
     }

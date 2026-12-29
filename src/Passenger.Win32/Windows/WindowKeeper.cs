@@ -32,6 +32,7 @@ internal static unsafe class WindowKeeper
             Parent = child ? holder : null, Owner = child ? 0 : holder?.Top.Handle ?? 0, Bounds = new Rect(asked.X, asked.Y, asked.X + asked.Width, asked.Y + asked.Height), Text = text,
         };
         Interlocked.Increment(ref made.Windows);
+        Desk.Mine.HasMade = true;
         TellMirrored(asked.ExtendedStyle);
         window.Client = Frames.Inner(new Rect(0, 0, window.Bounds.Width, window.Bounds.Height), window.Style, window.ExtendedStyle);
         window.Handle = Handles.Add(window);

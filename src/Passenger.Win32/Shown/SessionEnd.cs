@@ -13,8 +13,9 @@ internal static class SessionEnd
     private static readonly SemaphoreSlim One = new(1);
 
     /// <summary>Whether every window agrees, each asked on its own thread; as long as a question of the program's to the person is open, nothing yet.</summary>
+    /// <param name="agreed">Done once all have said yes, before the first is told: the program goes on from that one, to its end even, while the others are still being told.</param>
     /// <param name="asks">Told, on whichever thread, once the program asks the person itself.</param>
-    public static async Task<bool> AskAsync(Action? asks = null)
+    public static async Task<bool> AskAsync(Action? agreed, Action? asks = null)
     {
         await One.WaitAsync().ConfigureAwait(false);
         try
@@ -33,10 +34,15 @@ internal static class SessionEnd
                     break;
                 }
             }
+            if (may)
+            {
+                agreed?.Invoke();
+            }
             foreach (IGrouping<int, Window> thread in asked.ToArray().GroupBy(top => top.Thread))
             {
                 await OnAsync(thread.Key, () =>
                 {
+                    Desk.Mine.IsOver = may && Desk.IsEnding;
                     foreach (Window top in thread.Where(top => !top.Destroyed))
                     {
                         Desk.Send(top, Wm.EndSession, may ? 1 : 0, AsOneLeaves);

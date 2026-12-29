@@ -501,6 +501,45 @@ internal sealed class MainForm : Form
                 // web-many FOLDER: page after page control comes, while those before are on their way from page to page.
                 await ManyPagesAsync(asked[1]);
                 break;
+            case "after":
+                Program.After = () =>
+                {
+                    Thread.Sleep(700);
+                    Program.Say("after the loop");
+                };
+                Program.Say("something after");
+                break;
+            case "slow":
+                Program.SlowBeside(() => BeginInvoke(() =>
+                {
+                    // In front of it, by which the main form is told of the end before it.
+                    Activate();
+                    Program.Say("a slow form beside");
+                }));
+                break;
+            case "both-slow":
+                // Whichever is told of the end first, the other's loop goes on meanwhile.
+                FormClosed += (_, _) => Thread.Sleep(Program.SlowTime);
+                Program.Wakes();
+                Program.SlowBeside(() => BeginInvoke(() => Program.Say("both slow")), holds: true);
+                break;
+            case "next":
+                Program.After = Program.Next;
+                Program.Say("another form after");
+                break;
+            case "loads":
+                Program.After = Program.Loads;
+                Program.LoopBeside();
+                Program.Say("loads after");
+                break;
+            case "wakes-late":
+                Program.After = Program.WakesLate;
+                Program.Say("wakes late after");
+                break;
+            case "leaves":
+                Program.After = () => new Thread(() => Thread.Sleep(Timeout.Infinite)).Start();
+                Program.Say("leaves a thread");
+                break;
             case "hides":
                 closes.Hides = true;
                 Program.Say("hides");

@@ -70,7 +70,44 @@ internal static unsafe class Desk
             thread.Join(Again);
         }
 
-        bool Holds(Thread thread) => thread != but && (thread.ThreadState & (ThreadState.Stopped | ThreadState.Aborted | ThreadState.Background)) == 0;
+        bool Holds(Thread thread) => thread != but && HoldsProgram(thread);
+    }
+
+    /// <summary>Whether a thread keeps the program going, as a background one doesn't: .NET has one of its own that waits for messages as long as the program runs.</summary>
+    private static bool HoldsProgram(Thread thread) => (thread.ThreadState & (ThreadState.Stopped | ThreadState.Aborted | ThreadState.Background)) == 0;
+
+    /// <summary>Whether nothing more is to be seen of the program unless something new comes to it: a thread of its waits in a loop, none that makes windows does anything or has anything to
+    /// do, and no window is shown, on the screen or on its way there. Exact at any moment, however late the system lets a thread run on: each is asked again once the windows are looked
+    /// at, and one that shows a window can't rest in one wait before and after.</summary>
+    public static bool IsAtRest
+    {
+        get
+        {
+            (MessageQueue Queue, long? Wait)[] threads = [.. Queues.Values.Where(queue => HoldsProgram(queue.Owner)).Select(queue => (queue, queue.Rest))];
+            return threads.Any(each => each.Wait is not null) && threads.All(each => each.Wait is not null || !each.Queue.HasMade) && !Shown.HasForm && threads.All(each => each.Queue.Rest == each.Wait);
+        }
+    }
+
+    private static bool Waits(MessageQueue queue) => queue.IsWaiting && HoldsProgram(queue.Owner);
+
+    /// <summary>Whether the program ends whatever it goes on to, as at the end of a session: no window that isn't there yet comes up any more.</summary>
+    public static bool IsEnding { get => Volatile.Read(ref isEnding); set => Volatile.Write(ref isEnding, value); }
+
+    private static bool isEnding;
+
+    /// <summary>Whether every window has been told that the program ends, so that a loop begun now is over at once on any thread.</summary>
+    public static bool AreLoopsOver => Volatile.Read(ref areLoopsOver);
+
+    private static bool areLoopsOver;
+
+    /// <summary>Has the loops end that threads wait in, every thread's where the program is ending, as Application.Exit does: what the program does after them is still done.</summary>
+    public static void EndLoops()
+    {
+        Volatile.Write(ref areLoopsOver, IsEnding);
+        foreach (MessageQueue queue in Queues.Values.Where(queue => IsEnding || Waits(queue)))
+        {
+            queue.Tell(() => queue.Quit(0));
+        }
     }
 
     /// <summary>The top window a point of the screen is on, the frontmost there that takes the mouse.</summary>

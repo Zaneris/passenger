@@ -4,6 +4,9 @@ internal static class Program
 {
     private static readonly Lock Writing = new();
 
+    /// <summary>What it does once its last form is closed, as many an app saves its settings there.</summary>
+    public static Action? After { get; set; }
+
     [STAThread]
     private static void Main(string[] arguments)
     {
@@ -114,7 +117,111 @@ internal static class Program
             return;
         }
         Application.Run(new MainForm());
+        After?.Invoke();
         Say("Main ends");
+    }
+
+    /// <summary>How long a form takes that takes its time as it is closed, in milliseconds.</summary>
+    public const int SlowTime = 2500;
+
+    /// <summary>A form on a thread of its own that takes its time as it is closed.</summary>
+    /// <param name="holds">Whether the program goes on until its thread has ended.</param>
+    public static void SlowBeside(Action shown, bool holds = false)
+    {
+        Thread beside = new(() =>
+        {
+            Form slow = new() { Text = "Slow" };
+            slow.Shown += (_, _) => shown();
+            slow.FormClosed += (_, _) =>
+            {
+                Say("slow form closed");
+                Thread.Sleep(SlowTime);
+            };
+            Wakes();
+            Application.Run(slow);
+        }) { IsBackground = !holds };
+        beside.SetApartmentState(ApartmentState.STA);
+        beside.Start();
+    }
+
+    /// <summary>Has the thread's loop do something again and again, as one does with a clock in it.</summary>
+    public static void Wakes() => new System.Windows.Forms.Timer { Interval = 50, Enabled = true }.Tick += (_, _) => { };
+
+    /// <summary>A loop with nothing to show on a thread of its own, as one has that listens for something as long as the program runs.</summary>
+    public static void LoopBeside()
+    {
+        Thread beside = new(() =>
+        {
+            Application.Run(new ApplicationContext());
+            Say("loop beside over");
+        });
+        beside.SetApartmentState(ApartmentState.STA);
+        beside.Start();
+    }
+
+    /// <summary>A loop that waits with nothing to show as what opens the next form comes to it, and that a busy machine lets run on only much later.</summary>
+    public static void WakesLate()
+    {
+        using Control hidden = new();
+        _ = hidden.Handle;
+        ApplicationContext loop = new();
+        SynchronizationContext.SetSynchronizationContext(new LateToWake(() => hidden.BeginInvoke(() =>
+        {
+            Form next = new() { Text = "Next" };
+            next.Shown += (_, _) => Say("next shown");
+            next.FormClosed += (_, _) => loop.ExitThread();
+            next.Show();
+        })));
+        Application.Run(loop);
+        Say("next loop over");
+    }
+
+    /// <summary>What .NET asks to wait for a thread in its stead: as it first waits, something comes, and the thread is let run on late.</summary>
+    private sealed class LateToWake : SynchronizationContext
+    {
+        private readonly Action comes;
+        private bool came;
+
+        public LateToWake(Action comes)
+        {
+            this.comes = comes;
+            SetWaitNotificationRequired();
+        }
+
+        public override int Wait(nint[] waitHandles, bool waitAll, int millisecondsTimeout)
+        {
+            const int ItsTime = 700;
+            if (!came)
+            {
+                came = true;
+                comes();
+                Thread.Sleep(ItsTime);
+            }
+            return WaitHelper(waitHandles, waitAll, millisecondsTimeout);
+        }
+    }
+
+    /// <summary>As a program does that has much to read before its main form is there.</summary>
+    public static void Loads()
+    {
+        const int ItsTime = 1200;
+        Thread.Sleep(ItsTime);
+        Next();
+    }
+
+    /// <summary>As a program does whose first form asks who it is: another one, in a loop of its own.</summary>
+    public static void Next()
+    {
+        const int ToLookAt = 1500;
+        using Form next = new() { Text = "Next" };
+        next.Shown += (_, _) =>
+        {
+            Application.DoEvents();
+            Say("next shown");
+            Thread.Sleep(ToLookAt);
+        };
+        Application.Run(next);
+        Say("next loop over");
     }
 
     [System.Runtime.InteropServices.ComImport, System.Runtime.InteropServices.Guid("12345678-0000-0000-C000-000000000046")]

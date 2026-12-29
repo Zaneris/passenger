@@ -52,6 +52,9 @@ internal static class Shown
     /// <summary>Whether the system lists a window of the program's that isn't there for its icon's sake alone.</summary>
     public static bool HasListed => Told.Values.Any(each => each is { IsShown: true, IsListed: true } && Desk.Of(each.Handle) is { IsVisible: true });
 
+    /// <summary>Whether a window of the program's own is shown, no menu, tip or one over another: also one the system was told of and has yet to bring to the screen.</summary>
+    public static bool HasForm => Told.Values.Any(each => each is { IsShown: true, IsQuiet: false, Owner: 0 });
+
     /// <summary>Whether a window is shown as a menu that took the front itself (<see cref="ShownWindow.IsAlone"/>).</summary>
     public static bool IsAlone(Window window) => Told.TryGetValue(window.Handle, out ShownWindow? told) && told is { IsAlone: true, IsShown: true };
 
@@ -59,9 +62,10 @@ internal static class Shown
     {
         (Size least, Size most) = LimitsOf(window);
         bool isKept = !window.IsVisible && Tray.Keeps(window);
-        return new ShownWindow(window.Handle, window.IsVisible || isKept, PlaceOf(window), window.Text)
+        ShownWindow? before = Told.GetValueOrDefault(window.Handle);
+        return new ShownWindow(window.Handle, (window.IsVisible && (before is { IsShown: true } || !Desk.IsEnding)) || isKept, PlaceOf(window), window.Text)
         {
-            IsAlone = Told.TryGetValue(window.Handle, out ShownWindow? before) && before.IsShown ? before.IsAlone : window.IsQuiet && Desk.Of(Desk.Active) is { IsVisible: false },
+            IsAlone = before is { IsShown: true } ? before.IsAlone : window.IsQuiet && Desk.Of(Desk.Active) is { IsVisible: false },
             Owner = Told.TryGetValue(window.Owner, out ShownWindow? owner) && owner.IsShown ? window.Owner : 0,
             Frame = !window.Has(Style.Caption) ? ShownFrame.None : window.Has(Style.SizeFrame) ? ShownFrame.Sizable : ShownFrame.Fixed,
             State = isKept || window.Has(Style.Minimize) ? ShownState.Minimized : window.Has(Style.Maximize) ? ShownState.Maximized : ShownState.Normal,

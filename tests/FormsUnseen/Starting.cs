@@ -394,7 +394,8 @@ internal static class Hands
                 Away();
                 return "done";
             case "quit":
-                // The person quits by a Mac's menu.
+                // quit [SECONDS]: the person quits by a Mac's menu; how long the program then has for the rest.
+                Quitting.ToEnd = asked.Length > 1 ? TimeSpan.FromSeconds(int.Parse(asked[1], CultureInfo.InvariantCulture)) : Quitting.ToEnd;
                 Quitting.Quit();
                 return "done";
             case "beeps":
