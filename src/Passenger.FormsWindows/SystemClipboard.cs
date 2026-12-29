@@ -26,7 +26,7 @@ internal sealed class ClipRead
     public (bool IsOurs, Clipped? Now) Wait() => done.Wait(AMoment) ? read : (false, null);
 }
 
-/// <summary>The system's clipboard for a program's windows: its text, a picture and files, both ways. All of it belongs to the windows' thread; what is asked
+/// <summary>The system's clipboard for a program's windows: its text, a picture, files and other formats, both ways. All of it belongs to the windows' thread; what is asked
 /// is done one after the other.</summary>
 internal sealed class SystemClipboard
 {
@@ -47,7 +47,7 @@ internal sealed class SystemClipboard
             return;
         }
         put = null;
-        if (given is not { Text: null, Picture: null, Files: null } and not null)
+        if (given is { IsEmpty: false })
         {
             DataTransfer made = await MadeAsync(owner, given);
             await clipboard.SetDataAsync(made);
@@ -62,13 +62,15 @@ internal sealed class SystemClipboard
 
     private static string? Inwards(string? text) => text is null ? null : Outwards(text).Replace("\n", "\r\n", StringComparison.Ordinal);
 
-    /// <summary>Text and picture are two ways to have one thing; each file is a thing of its own.</summary>
+    /// <summary>Text, a picture and the other formats are ways to have one thing; each file is a thing of its own.</summary>
     internal static async Task<DataTransfer> MadeAsync(TopLevel owner, Clipped given)
     {
         DataTransfer made = new();
-        if (given.Text is not null || given.Picture is not null)
+        if (given.Text is not null || given.Picture is not null || given.Formats is not null)
         {
             DataTransferItem one = new();
+            // Those that say more come first, as some programs take the first they know.
+            SystemFormats.Give(one, given.Formats ?? []);
             if (given.Text is { } text)
             {
                 one.SetText(Outwards(text));
@@ -92,11 +94,25 @@ internal sealed class SystemClipboard
         return made;
     }
 
-    /// <summary>What is dragged from another program: files or text, and a picture where there is neither.</summary>
+    /// <summary>What is dragged from another program: files or text with its other formats, and a picture where there is neither.</summary>
     internal static Clipped Of(IDataTransfer given)
     {
         (string? text, IReadOnlyList<string>? files) = (given.TryGetText(), PathsOf(given.TryGetFiles()));
-        return new Clipped(Inwards(text), text is null && files is null ? Drawn(given.TryGetBitmap()) : null, files);
+        ClippedFormat[] formats = [.. SystemFormats.Among(given.Formats).Select(each => SystemFormats.Read(each.Name, each.IsKnown, given.TryGetValue(each.Here))).OfType<ClippedFormat>()];
+        return new Clipped(Inwards(text), text is null && files is null ? Drawn(given.TryGetBitmap()) : null, files, formats.Length > 0 ? formats : null);
+    }
+
+    private static async Task<IReadOnlyList<ClippedFormat>?> FormatsAsync(IClipboard clipboard)
+    {
+        List<ClippedFormat> all = [];
+        foreach ((string name, DataFormat<byte[]> here, bool isKnown) in SystemFormats.Among(await clipboard.GetDataFormatsAsync()))
+        {
+            if (SystemFormats.Read(name, isKnown, await clipboard.TryGetValueAsync(here)) is { } read)
+            {
+                all.Add(read);
+            }
+        }
+        return all.Count > 0 ? all : null;
     }
 
     private async Task ReadAsync(TopLevel? owner, ClipRead into, bool textAlone)
@@ -113,7 +129,7 @@ internal sealed class SystemClipboard
             if (!isOurs)
             {
                 string? text = Inwards(await clipboard.TryGetTextAsync());
-                now = textAlone ? new Clipped(text) : new Clipped(text, await PictureAsync(clipboard), await FilesAsync(clipboard));
+                now = textAlone ? new Clipped(text) : new Clipped(text, await PictureAsync(clipboard), await FilesAsync(clipboard), await FormatsAsync(clipboard));
             }
         }
         finally

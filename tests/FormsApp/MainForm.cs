@@ -327,6 +327,9 @@ internal sealed class MainForm : Form
                 Clipboard.SetText("one\r\ntwo");
                 Program.Say("copied");
                 break;
+            case "clips":
+                Clips.Do(asked);
+                break;
             case "clipped-lines":
                 Program.Say($"clipped lines {Clipboard.GetText().Replace("\r", "\\r").Replace("\n", "\\n")}");
                 break;

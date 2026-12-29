@@ -356,7 +356,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 goesOn = false;
                 return 0;
             case Em.CanPaste:
-                return Clip.Text is { Length: > 0 } ? 1 : 0;
+                return Clip.Text is { Length: > 0 } || Clip.Rich is not null ? 1 : 0;
             case Em.SelectionType:
                 return end > start ? 1 : 0;
             case Em.SetLangOptions or Em.SetOleCallback or Em.SetTargetDevice or Em.SetZoom:

@@ -189,8 +189,8 @@ internal static unsafe class Dragging
         {
             return null;
         }
-        Clipped what = Clip.Read(data);
-        if (what is { Text: null, Picture: null, Files: null })
+        Clipped what = Clip.Read(data, own: false);
+        if (what.IsEmpty)
         {
             return null;
         }

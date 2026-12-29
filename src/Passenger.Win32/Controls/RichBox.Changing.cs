@@ -70,6 +70,29 @@ internal sealed unsafe partial class RichBox
         Keep(new Step(from, gone, PieceOf(from, from + words.Length), called, before, (anchor, caret)));
     }
 
+    /// <summary>What is chosen goes with its looks as rich text, and as text for programs that take that alone.</summary>
+    protected override void Copy()
+    {
+        if (start < end)
+        {
+            byte[] rich = System.Text.Encoding.ASCII.GetBytes(RichText.Write(Text[start..end], [.. looks.Between(start, end)], [.. stances.Between(start, end + 1)], start, isWhole: false) + '\0');
+            Clip.Put(new Clipped(Text[start..end].Replace("\n", "\r\n", StringComparison.Ordinal), Formats: [new ClippedFormat(ClippedFormat.Rich, rich)]));
+        }
+    }
+
+    /// <summary>Rich text comes with its looks where all of it has room, any other as text.</summary>
+    protected override void Paste()
+    {
+        if (ReadOnly || Clip.Rich is not { } rich || OfRich(RichText.Read(rich, own)) is not { Text.Length: > 0 } read || read.Text.Length > Room)
+        {
+            base.Paste();
+            return;
+        }
+        brought = (read.Looks, Standing(read));
+        Change(read.Text);
+        brought = null;
+    }
+
     /// <summary>One typed right behind the last is one with it.</summary>
     private void Keep(Step made)
     {

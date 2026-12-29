@@ -111,6 +111,8 @@ internal static class Hands
                 "called" => await Dispatcher.UIThread.InvokeAsync(() => Avalonia.Application.Current!.Name ?? string.Empty),
                 "clip" => await ClipAsync(null),
                 "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
+                "clip-format" => await FormatAsync(words[1], null),
+                "clip-put-format" => await FormatAsync(words[1], string.Join(' ', words[2..])),
                 "drag" => await DragAsync(words),
                 "page" when words is [_, "calls", ..] => await UnseenPage.CallAsync(string.Join(' ', words[2..])),
                 "page" => await Dispatcher.UIThread.InvokeAsync(() => UnseenPage.Do(words[1..])),
@@ -176,6 +178,26 @@ internal static class Hands
         }
         Bitmap? picture = await clipboard.TryGetBitmapAsync();
         return picture is not null ? $"picture {picture.PixelSize.Width}x{picture.PixelSize.Height}" : (await clipboard.TryGetTextAsync())?.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal) ?? "nothing";
+    });
+
+    /// <summary>A format on this clipboard by its name on a system, as another program asks for it, a line's end written out; or one put there with a text beside it, as another
+    /// program does.</summary>
+    private static Task<string> FormatAsync(string name, string? put) => Dispatcher.UIThread.InvokeAsync(async () =>
+    {
+        IClipboard clipboard = Windows.First().Clipboard!;
+        DataFormat<byte[]> format = DataFormat.CreateBytesPlatformFormat(name);
+        if (put is not null)
+        {
+            DataTransferItem one = new();
+            one.SetText("beside it");
+            one.Set(format, System.Text.Encoding.UTF8.GetBytes(put));
+            DataTransfer all = new();
+            all.Add(one);
+            await clipboard.SetDataAsync(all);
+        }
+        return await clipboard.TryGetValueAsync(format) is { } bytes
+            ? System.Text.Encoding.UTF8.GetString(bytes).Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)
+            : $"none, but {string.Join(' ', (await clipboard.GetDataFormatsAsync()).Select(each => each.Identifier))}";
     });
 
     /// <summary>drag DragEnter|DragOver|DragLeave|Drop X Y file PATH, or text WORD: what another program drags over the window there, or drops on it.</summary>

@@ -25,11 +25,14 @@ internal static unsafe class MessageCalls
 
     public static uint RegisterClipboardFormatW(char* name) => RegisterWindowMessageW(name);
 
-    public static int GetClipboardFormatNameW(uint format, char* into, int room)
+    public static int GetClipboardFormatNameW(uint format, char* into, int room) => NameOf(format) is { } name ? Strings.Put(name, into, room) : 0;
+
+    /// <summary>The name a number was registered by; null for none.</summary>
+    internal static string? NameOf(uint number)
     {
         lock (Registered)
         {
-            return Registered.FirstOrDefault(each => each.Value == format).Key is { } name ? Strings.Put(name, into, room) : 0;
+            return Registered.FirstOrDefault(each => each.Value == number).Key;
         }
     }
 

@@ -27,8 +27,11 @@ internal struct ClipMedium
     public nint Holder;
 }
 
-/// <summary>What lies on the clipboard, as every system has it: text, a picture, files by where they are on this system.</summary>
-internal sealed record Clipped(string? Text, SKBitmap? Picture = null, IReadOnlyList<string>? Files = null);
+/// <summary>What lies on the clipboard, as every system has it: text, a picture, files by where they are on this system; and what else, format by format.</summary>
+internal sealed record Clipped(string? Text, SKBitmap? Picture = null, IReadOnlyList<string>? Files = null, IReadOnlyList<ClippedFormat>? Formats = null)
+{
+    public bool IsEmpty => this is { Text: null, Picture: null, Files: null, Formats: null };
+}
 
 /// <summary>The clipboard, which every program shares: what the program puts there goes to the system's, and what another put there since is what the
 /// program gets. Without a system it is the program's own. What stands on it is never said to a log.</summary>
@@ -55,12 +58,27 @@ internal static unsafe class Clip
         }
     }
 
-    public static void Put(string text)
+    /// <summary>The rich text (RTF) there now; null where there is none.</summary>
+    public static string? Rich
+    {
+        get
+        {
+            lock (Gate)
+            {
+                IReadOnlyList<ClippedFormat>? all = Now(textAlone: false) is { IsOurs: false } others ? others.Now?.Formats : given?.Formats;
+                return all?.FirstOrDefault(each => each.Name == ClippedFormat.Rich) is { } rich ? System.Text.Encoding.Latin1.GetString(rich.Bytes).TrimEnd('\0') : null;
+            }
+        }
+    }
+
+    public static void Put(string text) => Put(new Clipped(text));
+
+    public static void Put(Clipped holds)
     {
         nint made;
-        if (ComCalls.Made(new ClippedData(new Clipped(text)), typeof(IDataHeld).GUID, &made) == Results.Ok)
+        if (ComCalls.Made(new ClippedData(holds), typeof(IDataHeld).GUID, &made) == Results.Ok)
         {
-            Hold(made, new Clipped(text));
+            Hold(made, holds);
             Marshal.Release(made);
         }
     }
@@ -175,22 +193,14 @@ internal static unsafe class Clip
     /// <summary>Each format an object of the program's has in memory or as a picture, made now.</summary>
     private static List<(ushort, uint, Func<nint>)> CopyOf(nint data)
     {
-        const int EnumFormats = 8, Next = 3, Get = 1;
         List<(ushort, uint, Func<nint>)> all = [];
-        nint formats;
-        if (((delegate* unmanaged<nint, uint, nint*, int>)(*(nint**)data)[EnumFormats])(data, Get, &formats) != Results.Ok)
-        {
-            return all;
-        }
-        ClipFormat format;
-        uint got;
         ClipMedium medium;
-        while (((delegate* unmanaged<nint, uint, ClipFormat*, uint*, int>)(*(nint**)formats)[Next])(formats, 1, &format, &got) == Results.Ok && got == 1)
+        foreach (ClipFormat format in FormatsOf(data))
         {
             ushort number = format.Format;
             if ((format.Kinds & ClipFormat.InMemory) != 0 && Asks(data, number, ClipFormat.InMemory, &medium))
             {
-                byte[] bytes = new ReadOnlySpan<byte>((void*)KernelCalls.GlobalLock(medium.Memory), (int)KernelCalls.GlobalSize(medium.Memory)).ToArray();
+                byte[] bytes = BytesIn(&medium);
                 all.Add((number, ClipFormat.InMemory, () => ClippedData.Written(bytes)));
                 Release(&medium);
             }
@@ -204,12 +214,33 @@ internal static unsafe class Clip
                 Release(&medium);
             }
         }
+        return all;
+    }
+
+    /// <summary>The formats an object says it has.</summary>
+    private static List<ClipFormat> FormatsOf(nint data)
+    {
+        const int EnumFormats = 8, Next = 3, Get = 1;
+        List<ClipFormat> all = [];
+        nint formats;
+        if (((delegate* unmanaged<nint, uint, nint*, int>)(*(nint**)data)[EnumFormats])(data, Get, &formats) != Results.Ok)
+        {
+            return all;
+        }
+        ClipFormat format;
+        uint got;
+        while (((delegate* unmanaged<nint, uint, ClipFormat*, uint*, int>)(*(nint**)formats)[Next])(formats, 1, &format, &got) == Results.Ok && got == 1)
+        {
+            all.Add(format);
+        }
         Marshal.Release(formats);
         return all;
     }
 
     /// <summary>What an object of the program's gives of all the system can take, asked as another program would.</summary>
-    public static Clipped Read(nint data)
+    /// <param name="own">Whether formats of the program's own are read as well as those every program knows: while something is dragged they are not, as most
+    /// of that never leaves the program and is an object of its own no other could be given.</param>
+    public static Clipped Read(nint data, bool own = true)
     {
         string? text = null;
         SKBitmap? picture = null;
@@ -230,8 +261,46 @@ internal static unsafe class Clip
             files = [.. Dropped.In(medium.Memory).Select(Answers.PathAt)];
             Release(&medium);
         }
-        return new Clipped(text, picture, files is { Length: > 0 } ? files : null);
+        List<ClippedFormat> others = Others(data, own, picture is not null);
+        return new Clipped(text, picture, files is { Length: > 0 } ? files : null, others.Count > 0 ? others : null);
     }
+
+    /// <summary>What else an object has than text, a picture and files, in memory; what it has as something else stays the program's own, which is told.</summary>
+    private static List<ClippedFormat> Others(nint data, bool own, bool pictured)
+    {
+        List<ClippedFormat> all = [];
+        ClipMedium medium;
+        foreach (ClipFormat format in FormatsOf(data))
+        {
+            ushort number = format.Format;
+            if (IsCarried(number, pictured) || ClippedFormat.NameOf(number) is not { } name || SaidAlready.Contains(name) || (!own && name is not (ClippedFormat.Rich or ClippedFormat.Html)))
+            {
+                continue;
+            }
+            if ((format.Kinds & ClipFormat.InMemory) != 0 && Asks(data, number, ClipFormat.InMemory, &medium))
+            {
+                all.Add(new ClippedFormat(name, BytesIn(&medium)));
+                Release(&medium);
+            }
+            else if (own)
+            {
+                Failures.Tell($"what the program copies as {(number < ClippedFormat.FirstNamed ? $"the clipboard's format {number}" : $"\"{name}\"")} is not in memory, so it stays within the program: other programs don't get it");
+            }
+        }
+        return all;
+    }
+
+    /// <summary>Whether a format of Windows' own is one the text, the picture or the files stand for already.</summary>
+    private static bool IsCarried(ushort number, bool pictured)
+    {
+        const ushort Palette = 9, Locale = 16, Bits = 8, NewerBits = 17;
+        return number is ClipFormat.Text or ClipFormat.OemText or ClipFormat.UnicodeText or ClipFormat.Bitmap or ClipFormat.Files or Palette or Locale || (pictured && number is Bits or NewerBits);
+    }
+
+    /// <summary>Names Windows Forms gives a text, a picture and a file a second time by.</summary>
+    private static readonly HashSet<string> SaidAlready = new(StringComparer.OrdinalIgnoreCase) { "System.String", "System.Drawing.Bitmap", "FileName", "FileNameW" };
+
+    private static byte[] BytesIn(ClipMedium* medium) => new ReadOnlySpan<byte>((void*)KernelCalls.GlobalLock(medium->Memory), (int)KernelCalls.GlobalSize(medium->Memory)).ToArray();
 
     private static bool Asks(nint data, ushort format, uint kind, ClipMedium* medium)
     {
@@ -308,6 +377,7 @@ internal sealed unsafe partial class ClippedData(IReadOnlyList<(ushort Format, u
             [(ClipFormat.UnicodeText, ClipFormat.InMemory, () => Written(System.Text.Encoding.Unicode.GetBytes(text + '\0'))), (ClipFormat.Text, ClipFormat.InMemory, () => Narrow(text)), (ClipFormat.OemText, ClipFormat.InMemory, () => Narrow(text))],
         .. holds.Picture is not { } picture ? [] : ((ushort, uint, Func<nint>)[])[(ClipFormat.Bitmap, ClipFormat.AsPicture, () => Pictured(picture))],
         .. holds.Files is not { } files ? [] : ((ushort, uint, Func<nint>)[])[(ClipFormat.Files, ClipFormat.InMemory, () => Dropped.Of([.. files.Select(Answers.PathShown)]))],
+        .. (holds.Formats ?? []).Select(each => (each.Number, ClipFormat.InMemory, (Func<nint>)(() => Written(each.Bytes)))),
     ])
     {
     }

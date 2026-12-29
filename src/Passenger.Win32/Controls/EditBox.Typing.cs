@@ -246,6 +246,9 @@ internal unsafe partial class EditBox
         }
     }
 
+    /// <summary>How many letters may still come in place of what is chosen.</summary>
+    protected int Room => most - (Text.Length - (end - start));
+
     /// <summary>What a key types: as much of it as there is room for, in the case its style asks for.</summary>
     protected virtual void Insert(string typed)
     {
@@ -255,7 +258,7 @@ internal unsafe partial class EditBox
             return;
         }
         typed = Window.Has(Upper) ? typed.ToUpper(CultureInfo.CurrentCulture) : Window.Has(Lower) ? typed.ToLower(CultureInfo.CurrentCulture) : typed;
-        int room = most - (Text.Length - (end - start));
+        int room = Room;
         if (room <= 0 || (room < typed.Length && typed == Break))
         {
             Tell(EditStyle.Full);
@@ -342,7 +345,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>A password is never copied, whoever asks.</summary>
-    private void Copy()
+    protected virtual void Copy()
     {
         if (start < end && !IsSecret)
         {
@@ -351,7 +354,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>What another program copied has its line breaks as it likes; a single line takes no more than the first.</summary>
-    private void Paste()
+    protected virtual void Paste()
     {
         if (ReadOnly || Clip.Text is not { Length: > 0 } text)
         {
