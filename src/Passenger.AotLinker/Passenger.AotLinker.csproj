@@ -3,10 +3,11 @@
        It holds no assembly for the app: `dotnet pack` gathers LLVM's linker for each processor a publish may run on (linker/, built on Windows and
        given in LinkersFolder), the start-up code (this folder's crate), the import libraries of Windows' own DLLs, made here of names/, and
        the step that brings them together (tools/Passenger.AotLinker.Build). -->
+  <Import Project="Version.props" />
+
   <PropertyGroup>
     <PackageId>Passenger.AotLinker</PackageId>
-    <!-- Its own: the last number for a .NET's servicing and what is mended, the middle one for what is new. -->
-    <Version>1.0.0-preview.1</Version>
+    <Version>$(AotLinkerVersion)</Version>
     <!-- The oldest .NET whose apps it links. -->
     <TargetFramework>net10.0</TargetFramework>
     <IncludeBuildOutput>false</IncludeBuildOutput>

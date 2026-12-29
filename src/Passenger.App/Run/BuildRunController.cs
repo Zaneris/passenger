@@ -108,6 +108,10 @@ public sealed record BuildRunParts(
     /// it; false once the start is stopped meanwhile.</summary>
     public Func<ProjectModel, CancellationToken, Task<bool>>? AskFormsPackage { get; init; }
 
+    /// <summary>Asks how a project (its name) to be published with native AOT goes on without the package that links it on Windows;
+    /// Cancel once the publish is stopped meanwhile.</summary>
+    public Func<string, CancellationToken, Task<AotLinkerAnswer>>? AskAotLinker { get; init; }
+
     /// <summary>Whether nobody is at the window to ask (an agent's own IDE, <c>--mcp</c>): what would ask the person takes the
     /// way that asks nothing, saying so.</summary>
     public bool AsksNoOne { get; init; }

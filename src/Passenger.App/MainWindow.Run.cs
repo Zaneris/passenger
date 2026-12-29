@@ -102,6 +102,23 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Asks how a project to be published with native AOT goes on without the package that links it on Windows; Cancel once the
+    /// publish is stopped meanwhile.</summary>
+    private async Task<AotLinkerAnswer> AskAotLinkerAsync(string project, CancellationToken stop)
+    {
+        Words add = LaunchWords.AddAotLinkerAnswer, without = LaunchWords.WithoutAotLinkerAnswer;
+        ChoiceDialog question = new(LaunchWords.AddFormsPackageTitle(AotLinkerPackage.Id), LaunchWords.AddAotLinkerAsked(project: project, package: AotLinkerPackage.Id), [add, without], add);
+        using CancellationTokenRegistration closing = stop.Register(() => UiThread.Post(() =>
+        {
+            if (question.IsVisible)
+            {
+                question.Close(null);
+            }
+        }));
+        Words? answer = await question.ShowDialog<Words?>(this);
+        return answer == add ? AotLinkerAnswer.Add : answer == without ? AotLinkerAnswer.Without : AotLinkerAnswer.Cancel;
+    }
+
     private static Words StopAndRerun => WindowWords.StopAndRerunAnswer;
     private static Words StopAlone => WindowWords.StopAnswer;
 

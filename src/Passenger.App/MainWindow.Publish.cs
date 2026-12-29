@@ -169,6 +169,8 @@ public partial class MainWindow
             session.Packages, choice => SaveProfileAsync(choice, shown!))
         {
             Beforehand = session.AotProblems.BeforePublish(model.Path),
+            WithoutAotLinker = session.Publishing.GoesWithoutAotLinker(model.Path),
+            GoWithoutAotLinker = goes => session.Publishing.GoWithoutAotLinker(model.Path, goes),
             Busy = () => IsBuilding ? LaunchWords.PublishOnceBuilt(Refusals.Building) : null,
         };
         return Publishing(dialog, () => PublishDialog, shown => PublishDialog = shown);

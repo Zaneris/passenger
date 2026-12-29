@@ -16,7 +16,7 @@ public sealed record MissingAotTool(string Project, AotTool Tool, IReadOnlyList<
         AotTool.Linker => PackagesWords.AotLinkerMissing(programs: Plural.Either(Words.Names(Names))),
         AotTool.SymbolStripper => PackagesWords.AotStripperMissing(programs: Plural.Either(Words.Names(Names))),
         AotTool.XcodeTools => PackagesWords.AotXcodeToolsMissing,
-        _ => PackagesWords.AotVisualStudioToolsMissing(processor: Words.Verbatim(string.Concat(Names))),
+        _ => PackagesWords.AotVisualStudioToolsMissing(package: Words.Verbatim(AotLinkerPackage.Id), processor: Words.Verbatim(string.Concat(Names))),
     };
 }
 

@@ -553,9 +553,9 @@
         <note>As AotLinkerMissing, on macOS. Xcode is Apple's program.</note>
       </trans-unit>
       <trans-unit id="AotVisualStudioToolsMissing">
-        <source>This app can''t be published with native AOT here: the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese App kann hier nicht mit Native AOT veröffentlicht werden: Das .NET SDK bindet sie mit den C++-Tools von Visual Studio für {processor}, die auf diesem Computer fehlen</target>
-        <note>As AotLinkerMissing, on Windows: {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program.</note>
+        <source>This app needs the package {package} to be published with native AOT here, as Publish offers: by itself the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">Diese App braucht das Paket {package}, um hier mit Native AOT veröffentlicht zu werden, wie Veröffentlichen es anbietet: Allein bindet das .NET SDK sie mit den C++-Tools von Visual Studio für {processor}, die auf diesem Computer fehlen</target>
+        <note>As AotLinkerMissing, on Windows: {package} is Passenger.AotLinker, {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program, Publish Passenger's dialog.</note>
       </trans-unit>
       <trans-unit id="AotBeforePublish">
         <source>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</source>

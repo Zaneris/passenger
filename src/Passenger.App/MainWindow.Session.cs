@@ -111,6 +111,7 @@ public partial class MainWindow
         AskSigningPassword = AskSigningPasswordAsync,
         AskRunAgain = AskRunAgainAsync,
         AskFormsPackage = AskFormsPackageAsync,
+        AskAotLinker = AskAotLinkerAsync,
         AsksNoOne = AgentsOwn,
         Unseen = Unseen,
         SdkChosen = ChosenSdk,

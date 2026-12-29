@@ -12,6 +12,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} 是 Windows Forms 应用，在 macOS 和 Linux 上借助包 {package} 运行。它的 Windows 生成保持不变。该包的下载大小约为 47 MB，撤销会将其从项目中移除。</target>
         <note>The question itself; its answers are Add and Cancel.</note>
       </trans-unit>
+      <trans-unit id="AddAotLinkerAsked">
+        <source>{project} is published with native AOT. With the package {package}, about 6 MB, it needs no Visual Studio, here or on a build server. Without it the .NET SDK needs Visual Studio''s C++ tools. Undo takes the package out again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 使用本机 AOT 发布。有了约 6 MB 的包 {package}，无论在这里还是在生成服务器上，都不需要 Visual Studio。没有它时，.NET SDK 需要 Visual Studio 的 C++ 工具。撤销会移除该包。</target>
+        <note>The question a publish on Windows asks, its title AddFormsPackageTitle with {package}, Passenger.AotLinker; its answers are AddAotLinkerAnswer, WithoutAotLinkerAnswer and Cancel. {project} is the project's name.</note>
+      </trans-unit>
+      <trans-unit id="AddAotLinkerAnswer">
+        <source>Add and Publish</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加并发布</target>
+        <note>The button that puts the package into the project and goes on with the publish.</note>
+      </trans-unit>
+      <trans-unit id="WithoutAotLinkerAnswer">
+        <source>Publish Without It</source>
+        <target state="translated" state-qualifier="leveraged-mt">不添加直接发布</target>
+        <note>The button that publishes with the project as it is, and has the question not asked again for this project.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerTold">
+        <source>The .NET SDK links this app with Visual Studio''s C++ tools; with the package {package} in its project it needs none</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK 用 Visual Studio 的 C++ 工具链接此应用；项目中有包 {package} 时则不需要它们</target>
+        <note>In the Build window as a publish with native AOT on Windows begins that nobody could be asked about: {package} is Passenger.AotLinker.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerBox">
+        <source>Link with {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">用 {package} 链接</target>
+        <note>A box in the Publish dialog of an app published with native AOT on Windows whose project has not the package {package}, Passenger.AotLinker: ticked, a publish offers to add it.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerBoxTip">
+        <source>Publish offers to add the package, and the app needs no Visual Studio to link. Without it the .NET SDK needs Visual Studio''s C++ tools.</source>
+        <target state="translated" state-qualifier="leveraged-mt">发布时会提议添加该包，链接应用便不需要 Visual Studio。没有它时，.NET SDK 需要 Visual Studio 的 C++ 工具。</target>
+        <note>The tip of the box AotLinkerBox.</note>
+      </trans-unit>
       <trans-unit id="AddPackageAnswer">
         <source>Add</source>
         <target state="translated" state-qualifier="leveraged-mt">添加</target>

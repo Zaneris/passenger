@@ -12,6 +12,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} est une application Windows Forms, qui s’exécute sur macOS et Linux avec le paquet {package}. Sa génération pour Windows reste telle quelle. Le paquet pèse environ 47 Mo à télécharger, et Annuler le retire du projet.</target>
         <note>The question itself; its answers are Add and Cancel.</note>
       </trans-unit>
+      <trans-unit id="AddAotLinkerAsked">
+        <source>{project} is published with native AOT. With the package {package}, about 6 MB, it needs no Visual Studio, here or on a build server. Without it the .NET SDK needs Visual Studio''s C++ tools. Undo takes the package out again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} est publié avec AOT natif. Avec le paquet {package}, d’environ 6 Mo, Visual Studio n’est pas nécessaire, ni ici ni sur un serveur de build. Sans lui, le SDK .NET a besoin des outils C++ de Visual Studio. Le paquet se retire en annulant la modification.</target>
+        <note>The question a publish on Windows asks, its title AddFormsPackageTitle with {package}, Passenger.AotLinker; its answers are AddAotLinkerAnswer, WithoutAotLinkerAnswer and Cancel. {project} is the project's name.</note>
+      </trans-unit>
+      <trans-unit id="AddAotLinkerAnswer">
+        <source>Add and Publish</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ajouter et publier</target>
+        <note>The button that puts the package into the project and goes on with the publish.</note>
+      </trans-unit>
+      <trans-unit id="WithoutAotLinkerAnswer">
+        <source>Publish Without It</source>
+        <target state="translated" state-qualifier="leveraged-mt">Publier sans lui</target>
+        <note>The button that publishes with the project as it is, and has the question not asked again for this project.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerTold">
+        <source>The .NET SDK links this app with Visual Studio''s C++ tools; with the package {package} in its project it needs none</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le SDK .NET fait l’édition de liens de cette application avec les outils C++ de Visual Studio ; avec le paquet {package} dans son projet, il n’en a pas besoin</target>
+        <note>In the Build window as a publish with native AOT on Windows begins that nobody could be asked about: {package} is Passenger.AotLinker.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerBox">
+        <source>Link with {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Édition de liens avec {package}</target>
+        <note>A box in the Publish dialog of an app published with native AOT on Windows whose project has not the package {package}, Passenger.AotLinker: ticked, a publish offers to add it.</note>
+      </trans-unit>
+      <trans-unit id="AotLinkerBoxTip">
+        <source>Publish offers to add the package, and the app needs no Visual Studio to link. Without it the .NET SDK needs Visual Studio''s C++ tools.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Publier propose d’ajouter le paquet, et l’édition de liens de l’application ne demande pas Visual Studio. Sans lui, le SDK .NET a besoin des outils C++ de Visual Studio.</target>
+        <note>The tip of the box AotLinkerBox.</note>
+      </trans-unit>
       <trans-unit id="AddPackageAnswer">
         <source>Add</source>
         <target state="translated" state-qualifier="leveraged-mt">Ajouter</target>

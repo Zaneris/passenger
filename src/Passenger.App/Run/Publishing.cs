@@ -68,6 +68,12 @@ public sealed record PublishRequest(string Project, string? Profile, string? Con
     /// <summary>What it makes, the profile's (or the AppHost's) once resolved.</summary>
     public PublishKind Kind { get; init; }
 
+    /// <summary>The system an app published with native AOT into a folder is made for ("win-x64"), once resolved; null for any other publish.</summary>
+    public string? AotFor { get; init; }
+
+    /// <summary>What the Build window says as it begins, beside what is known of the project.</summary>
+    public IReadOnlyList<Words> Told { get; init; } = [];
+
     /// <summary>Whether its profile is the SDK's own container profile with no file in the project, which the command then
     /// leaves out: its container target is all that profile gives, and the SDK warns of a profile it cannot find.</summary>
     public bool BuiltInProfile { get; init; }
@@ -380,6 +386,8 @@ public static partial class PublishProfiles
                 Older = project.Evaluated?.IsClassic == true,
                 Clears = project.Evaluated?.IsClassic == true && Clears(read.Values),
                 Kind = kind,
+                AotFor = kind == PublishKind.Folder && string.Equals(read.Values.GetValueOrDefault(MSBuildNames.PublishAot), "true", StringComparison.OrdinalIgnoreCase)
+                    ? read.Values.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } system ? system : read.Values.GetValueOrDefault(MSBuildNames.NETCoreSdkRuntimeIdentifier) : null,
                 Signing = kind == PublishKind.ClickOnce ? ClickOnceSigning.Of(project.Path, read.Values) : null,
                 BuiltInProfile = builtIn,
                 Image = kind == PublishKind.Container ? ImageOf(read.Values, request.Name) : null,
@@ -532,7 +540,7 @@ public static class PubXml
 }
 
 /// <summary>A folder's publishing as it keeps it: the profile each project last published with, by the project's path, the
-/// folder each AppHost last published to, the export each Unity project's dialog closed with last, those that last built a
+/// folder each AppHost last published to, the projects that go without the package that links them, the export each Unity project's dialog closed with last, those that last built a
 /// Unity or Godot project's game, and the project published last, which Publish Again publishes where none is meant.</summary>
 public sealed record PublishState : IStateDocument<PublishState>
 {
@@ -548,6 +556,9 @@ public sealed record PublishState : IStateDocument<PublishState>
     /// <summary>The export each Godot project's game was last built by.</summary>
     public Dictionary<string, GodotExportKept> GodotBuilt { get; init; } = [];
 
+    /// <summary>The projects published with native AOT on Windows without the package that links them there, as the person chose.</summary>
+    public IReadOnlyList<string> WithoutAotLinker { get; init; } = [];
+
     public string? Last { get; init; }
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
@@ -556,6 +567,7 @@ public sealed record PublishState : IStateDocument<PublishState>
     {
         Profiles = (Profiles ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
         Outputs = (Outputs ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
+        WithoutAotLinker = [.. (WithoutAotLinker ?? []).Where(p => p is { Length: > 0 })],
         Unity = Exports(Unity),
         UnityBuilt = Exports(UnityBuilt),
         GodotBuilt = (GodotBuilt ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Preset.Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
@@ -583,6 +595,7 @@ public sealed class PublishMemory
     private readonly Dictionary<string, UnityExportKept> unity = new(StringComparer.Ordinal);
     private readonly Dictionary<string, UnityExportKept> unityBuilt = new(StringComparer.Ordinal);
     private readonly Dictionary<string, GodotExportKept> godotBuilt = new(StringComparer.Ordinal);
+    private readonly HashSet<string> withoutAotLinker = new(StringComparer.Ordinal);
     private StateDocument<PublishState>? kept;
 
     /// <summary>The project published or exported last, a Godot or Unity one by its folder; null for none.</summary>
@@ -612,7 +625,20 @@ public sealed class PublishMemory
         {
             godotBuilt[project] = export;
         }
+        withoutAotLinker.UnionWith(state.Value.WithoutAotLinker);
         Last = state.Value.Last ?? Last;
+    }
+
+    /// <summary>Whether a project is published with native AOT by the .NET SDK alone, as the person chose, and not asked of the package again.</summary>
+    public bool GoesWithoutAotLinker(string project) => withoutAotLinker.Contains(project);
+
+    public void GoWithoutAotLinker(string project, bool goes)
+    {
+        UiThread.Check();
+        if (goes ? withoutAotLinker.Add(project) : withoutAotLinker.Remove(project))
+        {
+            kept?.Set(kept.Value with { WithoutAotLinker = [.. withoutAotLinker.Order(StringComparer.Ordinal)] });
+        }
     }
 
     /// <summary>The export a Unity project's dialog closed with last, which it opens on; null for none, or one of a platform

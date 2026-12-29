@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -71,6 +72,12 @@ public sealed class PublishDialog : IdeWindow
     private readonly CheckBox singleFileBox = new() { [ShownWords.ContentProperty] = LaunchWords.SingleFile };
     private readonly CheckBox readyToRunBox = new() { [ShownWords.ContentProperty] = LaunchWords.ReadyToRun };
     private readonly CheckBox trimBox = new() { [ShownWords.ContentProperty] = LaunchWords.TrimUnused };
+
+    /// <summary>Whether a publish offers the package that links a native AOT app on Windows, shown where its project has it not.</summary>
+    private readonly CheckBox aotLinkerBox = new() { IsVisible = false, IsChecked = true, [ShownWords.ContentProperty] = LaunchWords.AotLinkerBox(AotLinkerPackage.Id) };
+
+    /// <summary>Whether the project is published with native AOT, as MSBuild says with the profile chosen.</summary>
+    private bool aot;
     private readonly TextBlock command = FormRows.Note();
     private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly MissingNativesNote natives;
@@ -155,7 +162,7 @@ public sealed class PublishDialog : IdeWindow
 
         frameworkBox.ItemsSource = project.TargetFrameworks;
         nameRow = Row(LaunchWords.ProfileNameLabel, nameBox);
-        StackPanel options = new() { Spacing = Gaps.Small, Children = { singleFileBox, readyToRunBox, trimBox } };
+        StackPanel options = new() { Spacing = Gaps.Small, Children = { singleFileBox, readyToRunBox, trimBox, aotLinkerBox } };
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,
@@ -263,9 +270,23 @@ public sealed class PublishDialog : IdeWindow
         {
             box.IsCheckedChanged += (_, _) => Changed();
         }
+        ShownWords.Set(aotLinkerBox, ToolTip.TipProperty, LaunchWords.AotLinkerBoxTip);
+        aotLinkerBox.IsCheckedChanged += (_, _) => GoWithoutAotLinker?.Invoke(aotLinkerBox.IsChecked != true);
         ListProfiles(chosen);
         IdeErrors.Observe(LoadAsync(Chosen));
     }
+
+    /// <summary>Whether the project is published without that package, as the person chose before.</summary>
+    public bool WithoutAotLinker
+    {
+        init => aotLinkerBox.IsChecked = !value;
+    }
+
+    /// <summary>Keeps that choice for the project.</summary>
+    public Action<bool>? GoWithoutAotLinker { get; init; }
+
+    /// <summary>Whether the choice of that package is there to be made.</summary>
+    public CheckBox AotLinkerBox => aotLinkerBox;
 
     /// <summary>The project's profiles as the dialog found them.</summary>
     public IReadOnlyList<PublishProfileFile> Profiles => profiles;
@@ -627,6 +648,7 @@ public sealed class PublishDialog : IdeWindow
         loadedDestination = PublishProfiles.FolderOf(project.Path, answer.Values);
         visualStudioCopy = PublishProfiles.VisualStudioCopy(project.Path, answer.Values);
         clears = older && PublishProfiles.Clears(answer.Values);
+        aot = string.Equals(answer.Values.GetValueOrDefault(MSBuildNames.PublishAot), "true", StringComparison.OrdinalIgnoreCase);
         signing = ClickOnceSigning.Of(project.Path, answer.Values);
         // Off Windows a Windows Forms app is a program its person opens only as published for one system: a new profile begins with this one.
         startsHere = profile is null && options.Runtime is null && !OperatingSystem.IsWindows() && project.HasFormsPackage;
@@ -735,6 +757,8 @@ public sealed class PublishDialog : IdeWindow
             IdeErrors.Observe(DefaultFolderAsync());
         }
         ShowDestination();
+        aotLinkerBox.IsVisible = aot && OperatingSystem.IsWindows() && !Container && !AotLinkerPackage.IsIn(project)
+            && AotLinkerPackage.Links(Framework ?? project.RunFramework ?? string.Empty, Runtime ?? RuntimeInformation.RuntimeIdentifier);
         if (!reading && !saving)
         {
             Say(WhyNot());

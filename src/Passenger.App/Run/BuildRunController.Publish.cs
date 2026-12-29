@@ -78,6 +78,14 @@ public sealed partial class BuildRunController
             return Said(session.IsEnded ? new BuildOutcome(BuildStatus.Refused, Refusals.SolutionClosed) : work.IsStopped ? new BuildOutcome(BuildStatus.Stopped, BuildWords.Stopped("publish"))
                 : new BuildOutcome(BuildStatus.NotStarted, unread!));
         }
+        (PublishRequest? going, Words? unlinked) = await OfferAotLinkerAsync(project, resolved, work.Stopping);
+        if (going is null || session.IsEnded || IsBuilding)
+        {
+            work.Dispose();
+            return Said(session.IsEnded || going is not null ? new BuildOutcome(BuildStatus.Refused, session.IsEnded ? Refusals.SolutionClosed : Refusals.Building)
+                : unlinked is null ? new BuildOutcome(BuildStatus.Stopped, BuildWords.Stopped("publish")) : new BuildOutcome(BuildStatus.NotStarted, unlinked));
+        }
+        resolved = going;
         if (resolved.Kind == PublishKind.Container)
         {
             (PublishRequest? ready, Words? refused) = await ImageReadyAsync(resolved, work);
@@ -247,7 +255,7 @@ public sealed partial class BuildRunController
     private async Task<BuildOutcome> StartPublishAsync(PublishRequest resolved, Working work, CancellationToken cancel)
     {
         pushedImage = false;
-        IReadOnlyList<Words> beforehand = session.AotProblems.BeforePublish(resolved.Project);
+        IReadOnlyList<Words> beforehand = [.. session.AotProblems.BeforePublish(resolved.Project), .. resolved.Told];
         TaskCompletionSource<BuildOutcome> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationTokenRegistration stopping = default;
         Start(BuildKind.Publish, [resolved.Project], outcome =>
@@ -264,7 +272,7 @@ public sealed partial class BuildRunController
             // Canceled on the UI thread, by Stop, so the build it stops is this publish, still running.
             stopping = cancel.Register(() => session.Builder.Stop());
         }
-        return await done.Task;
+        return await done.Task with { Told = resolved.Told };
     }
 
     private BuildOutcome Said(BuildOutcome outcome)

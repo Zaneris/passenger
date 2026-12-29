@@ -82,6 +82,9 @@ public enum BuildStatus
 /// whatever the Problems and Build windows show by the time a caller reads them.</summary>
 public sealed record BuildOutcome(BuildStatus Status, Words Message)
 {
+    /// <summary>What a publish said as it began that nobody could be asked about, for an agent's answer (<see cref="PublishRequest.Told"/>).</summary>
+    public IReadOnlyList<Words> Told { get; init; } = [];
+
     public bool Succeeded => Status == BuildStatus.Succeeded;
 
     /// <summary>The errors and warnings the build reported, each once, as Problems lists them.</summary>

@@ -3,12 +3,15 @@
        ProjectEdits), the project host that evaluates them, and the folder's walk. No Avalonia, so the boundary is the
        project's own. -->
   <Import Project="../Passenger.FormsPack.props" />
+  <Import Project="../Passenger.AotLinker/Version.props" />
 
   <PropertyGroup>
     <RootNamespace>Passenger.Workspace</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The package that links native AOT apps on Windows (AotLinkerPackage). -->
+    <AssemblyMetadata Include="AotLinkerVersion" Value="$(AotLinkerVersion)" />
     <!-- The package that has a Windows Forms app run off Windows, and the .NETs it serves, as its FormsPackage.csproj gathers them (WinForms/FormsPackage). -->
     <AssemblyMetadata Include="FormsPackageVersion" Value="$(FormsPackageVersion)" />
     <AssemblyMetadata Include="FormsPackageDotnets" Value="10.0 $(BundledNETCoreAppTargetFrameworkVersion)" />

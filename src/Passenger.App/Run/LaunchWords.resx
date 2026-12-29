@@ -20,6 +20,30 @@
     <value>{project} is a Windows Forms app, which runs on macOS and Linux with the package {package}. Its build for Windows stays as it is. The package is about 47 MB to download, and Undo takes it out of the project again.</value>
     <comment>The question itself; its answers are Add and Cancel.</comment>
   </data>
+  <data name="AddAotLinkerAsked" xml:space="preserve">
+    <value>{project} is published with native AOT. With the package {package}, about 6 MB, it needs no Visual Studio, here or on a build server. Without it the .NET SDK needs Visual Studio''s C++ tools. Undo takes the package out again.</value>
+    <comment>The question a publish on Windows asks, its title AddFormsPackageTitle with {package}, Passenger.AotLinker; its answers are AddAotLinkerAnswer, WithoutAotLinkerAnswer and Cancel. {project} is the project's name.</comment>
+  </data>
+  <data name="AddAotLinkerAnswer" xml:space="preserve">
+    <value>Add and Publish</value>
+    <comment>The button that puts the package into the project and goes on with the publish.</comment>
+  </data>
+  <data name="WithoutAotLinkerAnswer" xml:space="preserve">
+    <value>Publish Without It</value>
+    <comment>The button that publishes with the project as it is, and has the question not asked again for this project.</comment>
+  </data>
+  <data name="AotLinkerTold" xml:space="preserve">
+    <value>The .NET SDK links this app with Visual Studio''s C++ tools; with the package {package} in its project it needs none</value>
+    <comment>In the Build window as a publish with native AOT on Windows begins that nobody could be asked about: {package} is Passenger.AotLinker.</comment>
+  </data>
+  <data name="AotLinkerBox" xml:space="preserve">
+    <value>Link with {package}</value>
+    <comment>A box in the Publish dialog of an app published with native AOT on Windows whose project has not the package {package}, Passenger.AotLinker: ticked, a publish offers to add it.</comment>
+  </data>
+  <data name="AotLinkerBoxTip" xml:space="preserve">
+    <value>Publish offers to add the package, and the app needs no Visual Studio to link. Without it the .NET SDK needs Visual Studio''s C++ tools.</value>
+    <comment>The tip of the box AotLinkerBox.</comment>
+  </data>
   <data name="AddPackageAnswer" xml:space="preserve">
     <value>Add</value>
     <comment>The button that puts the package in and goes on with the start.</comment>

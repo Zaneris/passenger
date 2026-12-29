@@ -2108,7 +2108,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return result with
         {
             Problems = left.Sum() == 0 ? problems : kept[0],
-            More = left.Sum() == 0 ? null : AgentAnswers.More(left.Sum(), "problem", $"{LeftOut(left)}; diagnostics with no path, a folder's, project or severity lists the build's"),
+            More = (string[])[.. built.Told.Select(t => t.English), .. left.Sum() == 0 ? Array.Empty<string>() : [AgentAnswers.More(left.Sum(), "problem", $"{LeftOut(left)}; diagnostics with no path, a folder's, project or severity lists the build's")]]
+                is { Length: > 0 } more ? string.Join(". ", more) : null,
         };
     });
 

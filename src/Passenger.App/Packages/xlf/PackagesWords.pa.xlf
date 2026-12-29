@@ -553,9 +553,9 @@
         <note>As AotLinkerMissing, on macOS. Xcode is Apple's program.</note>
       </trans-unit>
       <trans-unit id="AotVisualStudioToolsMissing">
-        <source>This app can''t be published with native AOT here: the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਐਪ ਇੱਥੇ ਨੇਟਿਵ AOT ਨਾਲ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਹੋ ਸਕਦੀ: .NET SDK ਇਸਨੂੰ {processor} ਲਈ Visual Studio ਦੇ C++ ਟੂਲਾਂ ਨਾਲ ਲਿੰਕ ਕਰਦਾ ਹੈ, ਜੋ ਇਸ ਕੰਪਿਊਟਰ ’ਤੇ ਨਹੀਂ ਹਨ</target>
-        <note>As AotLinkerMissing, on Windows: {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program.</note>
+        <source>This app needs the package {package} to be published with native AOT here, as Publish offers: by itself the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਨੇਟਿਵ AOT ਨਾਲ ਪ੍ਰਕਾਸ਼ਿਤ ਹੋਣ ਲਈ ਇਸ ਐਪ ਨੂੰ {package} ਪੈਕੇਜ ਚਾਹੀਦਾ ਹੈ, ਜਿਸਦੀ ਪੇਸ਼ਕਸ਼ ਪ੍ਰਕਾਸ਼ਨ ਕਰਦਾ ਹੈ: ਇਕੱਲਾ .NET SDK ਇਸਨੂੰ {processor} ਲਈ Visual Studio ਦੇ C++ ਟੂਲਾਂ ਨਾਲ ਲਿੰਕ ਕਰਦਾ ਹੈ, ਜੋ ਇਸ ਕੰਪਿਊਟਰ ’ਤੇ ਨਹੀਂ ਹਨ</target>
+        <note>As AotLinkerMissing, on Windows: {package} is Passenger.AotLinker, {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program, Publish Passenger's dialog.</note>
       </trans-unit>
       <trans-unit id="AotBeforePublish">
         <source>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</source>

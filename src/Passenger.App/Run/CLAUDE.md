@@ -57,3 +57,7 @@ MSBuild itself is src/Passenger.Host.
   target, never a search of one's own; macOS's stand-in clang never started) and an endpoint whose JSON isn't known too
   (`JsonEndpoints`, said only where the app's JSON options are all read). Without
   `_IsPublishing`, ASP.NET's assemblies are missing from them, and the compiler then finds nothing without a word.
+  On Windows a publish offers the package Passenger.AotLinker (`BuildRunController.OfferAotLinkerAsync`, `AotLinkerPackage`) on every machine
+  alike, never asking whether Visual Studio is there; "without it" is kept by `PublishMemory`. The package itself is `src/Passenger.AotLinker`
+  (LLVM's linker, the start-up crate, `names/` for the import libraries) and `tools/Passenger.AotLinker.Build`, held by
+  `tests/Passenger.AotLinkerTests` in the workflow aot-linker.yml, which each new .NET is run through: a fault there links without a word.

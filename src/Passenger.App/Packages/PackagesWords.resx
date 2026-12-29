@@ -453,8 +453,8 @@
     <comment>As AotLinkerMissing, on macOS. Xcode is Apple's program.</comment>
   </data>
   <data name="AotVisualStudioToolsMissing" xml:space="preserve">
-    <value>This app can''t be published with native AOT here: the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</value>
-    <comment>As AotLinkerMissing, on Windows: {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program.</comment>
+    <value>This app needs the package {package} to be published with native AOT here, as Publish offers: by itself the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</value>
+    <comment>As AotLinkerMissing, on Windows: {package} is Passenger.AotLinker, {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program, Publish Passenger's dialog.</comment>
   </data>
   <data name="AotBeforePublish" xml:space="preserve">
     <value>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</value>
