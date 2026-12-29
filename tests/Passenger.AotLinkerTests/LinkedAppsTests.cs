@@ -177,6 +177,14 @@ public sealed partial class LinkedAppsTests(PublishedApps apps)
         static PEReader Read(string folder) => new(new MemoryStream(File.ReadAllBytes(Path.Combine(folder, "Checks.exe"))));
     }
 
+    [Fact]
+    public void An_apps_own_cpp_that_needs_microsofts_library_is_refused_by_its_file()
+    {
+        apps.Needed();
+        Ran ran = apps.Publish("Cpp", PublishedApps.Frameworks[^1], PublishedApps.Runtime, "").Ran;
+        Assert.True(ran.Code is not 0 and not null && ran.Said.Contains("PAL0002", StringComparison.Ordinal) && ran.Said.Contains("native.obj", StringComparison.Ordinal), $"exit {ran.Code}:\n{ran.Said}");
+    }
+
     /// <summary>What the package says it can't link, by the code of its refusal.</summary>
     private static readonly (string App, string Runtime, string Properties, string Code)[] Refused =
     [

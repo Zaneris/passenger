@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Looks into a finished Passenger.WindowsForms package before anybody has it, as nuget.org replaces none: fails, naming each,
-where a file holds a path of the machine that packed it, a name or a mail address of who did, or a system's native entries, a .NET's
-Windows Forms or the notices are missing. LICENSE's copyright line stands in the notices, and nowhere else.
+"""Looks into a finished package of ours before anybody has it, as nuget.org replaces none: fails, naming each, where a file holds a
+path of the machine that packed it, a name or a mail address of who did, or something is missing that the package is for: for
+Passenger.WindowsForms a system's native entries, a .NET's Windows Forms or the notices, which alone have LICENSE's copyright line; for
+Passenger.AotLinker a processor's linker, start-up code or import libraries, or a licence.
 
-    check-forms-package.py PACKAGE [--systems osx-arm64,osx-x64] [--working-build]
+    check-package.py PACKAGE [--systems osx-arm64,osx-x64] [--working-build]
 
---working-build: packed of an everyday build, whose own assemblies and symbols say where they were compiled; all else is held.
+--systems: those a Passenger.WindowsForms is for. --working-build: packed of an everyday build, whose own assemblies and symbols say
+where they were compiled; all else is held.
 """
 import argparse
 import os
@@ -53,12 +55,33 @@ def own_names():
 
 def is_ours(name):
     """Whether a file is written here, where no mail address has a place; others' notices and libraries name their makers'."""
-    return name != "THIRD-PARTY-NOTICES.txt" and (name.rsplit("/", 1)[-1].startswith(("Passenger.", "libpassenger")) or name.endswith((".nuspec", ".md", ".json", ".txt", ".psmdcp")))
+    return name != "THIRD-PARTY-NOTICES.txt" and not name.startswith("licenses/") and (name.rsplit("/", 1)[-1].startswith(("Passenger.", "libpassenger")) or name.endswith((".nuspec", ".md", ".json", ".txt", ".psmdcp")))
 
 
 def holds(pattern, held):
     """Whether bytes hold a pattern of ASCII, as UTF-8 or as UTF-16, which an assembly has its strings in."""
     return re.search(pattern, held) or any(re.search(pattern, held[start::2]) for start in (0, 1) if b"\0" in held)
+
+
+def lacks_of_forms(names, systems):
+    for system in systems.split(","):
+        library = "libpassenger_win32." + ("dylib" if system.startswith("osx") else "so")
+        if f"tools/runtimes/{system}/native/{library}" not in names:
+            yield f"it has no entries for {system}"
+    if not any(name.endswith("/winforms/System.Windows.Forms.dll") for name in names):
+        yield "it has no Windows Forms"
+    if "THIRD-PARTY-NOTICES.txt" not in names:
+        yield "it has no notices"
+
+
+def lacks_of_aot_linker(names, _):
+    needed = ["build/Passenger.AotLinker.targets", "tools/Passenger.AotLinker.Build.dll", "tools/Passenger.AotLinker.Build.runtimeconfig.json", "licenses/LLVM-LICENSE.txt", "licenses/AotAnywhere.txt", "README.md"]
+    for processor in ("x64", "arm64"):
+        needed += [f"tools/win-{processor}/lld-link.exe"] + [f"tools/{processor}/{part}" for part in ("start.obj", "kernel32.lib", "ntdll.lib", "ucrtbase.lib", "Synchronization.lib")]
+    return [f"it has no {name}" for name in needed if name not in names]
+
+
+LACKS = {"Passenger.WindowsForms": lacks_of_forms, "Passenger.AotLinker": lacks_of_aot_linker}
 
 
 def main():
@@ -72,6 +95,10 @@ def main():
     problems = []
     with zipfile.ZipFile(given.package) as package:
         names = package.namelist()
+        # By what the package calls itself, whatever its file is called.
+        lacks = LACKS.get(next((name[:-len(".nuspec")] for name in names if name.endswith(".nuspec") and "/" not in name), None))
+        if lacks is None:
+            sys.exit(f"check-package: {given.package} is none of {', '.join(LACKS)}")
         for name in names:
             held = package.read(name)
             if name == "THIRD-PARTY-NOTICES.txt":
@@ -88,19 +115,12 @@ def main():
                 theirs = path in ("/Users/", "/home/") and name.startswith(OTHERS)
                 if not theirs and (path.encode() in held or path.encode("utf-16-le") in held):
                     problems.append(f"{name} holds {path}")
-        for system in given.systems.split(","):
-            library = "libpassenger_win32." + ("dylib" if system.startswith("osx") else "so")
-            if f"tools/runtimes/{system}/native/{library}" not in names:
-                problems.append(f"it has no entries for {system}")
-        if not any(name.endswith("/winforms/System.Windows.Forms.dll") for name in names):
-            problems.append("it has no Windows Forms")
-        if "THIRD-PARTY-NOTICES.txt" not in names:
-            problems.append("it has no notices")
+        problems += lacks(names, given.systems)
     for problem in sorted(set(problems)):
-        print(f"check-forms-package: {problem}", file=sys.stderr)
+        print(f"check-package: {problem}", file=sys.stderr)
     if problems:
         sys.exit(1)
-    print(f"{os.path.basename(given.package)}: {len(names)} files, none with a path of the machine that packed it, for {given.systems}")
+    print(f"{os.path.basename(given.package)}: {len(names)} files, none with a path of the machine that packed it")
 
 
 if __name__ == "__main__":

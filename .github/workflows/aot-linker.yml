@@ -88,7 +88,7 @@ jobs:
           cp linkers/win-x64/LLVM-LICENSE.txt linkers/
           dotnet pack src/Passenger.AotLinker -c Release -o packed -p:ContinuousIntegrationBuild=true "-p:LinkersFolder=$(cygpath -w "$PWD/linkers")"
           ls -l packed
-          python -m zipfile -l packed/*.nupkg
+          python tools/check-package.py packed/*.nupkg
 
       - name: Keep it
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

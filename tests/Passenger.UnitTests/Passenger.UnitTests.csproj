@@ -101,6 +101,7 @@
     <!-- Under an alias, since the tool compiles in Core's JsonMembers, which the tests take from Core. -->
     <ProjectReference Include="../../tools/Passenger.NodePackages/Passenger.NodePackages.csproj" Aliases="NodePackages" />
     <!-- The step a Windows Forms app's build takes to run off Windows, over programs compiled in memory; under an alias, since it compiles in Core's PngFiles and MachOFile. -->
+    <ProjectReference Include="../../tools/Passenger.AotLinker.Build/Passenger.AotLinker.Build.csproj" Aliases="AotLinkerBuild" />
     <ProjectReference Include="../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" Aliases="FormsBuild" />
     <!-- Windows Forms as the host carries it, whose calls PathCallsTests holds. -->
     <ProjectReference Include="../../src/Passenger.Identity/Passenger.Identity.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />

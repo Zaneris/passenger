@@ -507,6 +507,9 @@
       "passenger.analyzers": {
         "type": "Project"
       },
+      "passenger.aotlinker.build": {
+        "type": "Project"
+      },
       "passenger.core": {
         "type": "Project",
         "dependencies": {

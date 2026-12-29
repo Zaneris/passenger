@@ -75,9 +75,10 @@ public sealed class PublishedApps : IDisposable
         {
             File.Copy(file, Path.Combine(at, Path.GetFileName(file)));
         }
-        if (app == "Attack")
+        string? native = Directory.EnumerateFiles(at).Select(Path.GetFileName).FirstOrDefault(f => Path.GetExtension(f) is ".c" or ".cpp");
+        if (native is not null)
         {
-            Compile(at);
+            Compile(at, native);
         }
         File.WriteAllText(Path.Combine(at, app + ".csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk{(app == "Web" ? ".Web" : "")}">
@@ -95,7 +96,7 @@ public sealed class PublishedApps : IDisposable
               <ItemGroup>
                 <PackageReference Include="Passenger.AotLinker" Version="[{Version}]" />
                 {(app == "Window" ? """<PackageReference Include="Avalonia.Desktop" Version="12.2.2" /><PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />""" : "")}
-                {(app == "Attack" ? """<DirectPInvoke Include="attack" /><NativeLibrary Include="$(MSBuildProjectDirectory)\attack.obj" />""" : "")}
+                {(native is null ? "" : $"""<DirectPInvoke Include="{Path.GetFileNameWithoutExtension(native)}" /><NativeLibrary Include="$(MSBuildProjectDirectory)\{Path.ChangeExtension(native, ".obj")}" />""")}
               </ItemGroup>
             </Project>
             """);
@@ -110,16 +111,16 @@ public sealed class PublishedApps : IDisposable
         return (to, ran);
     }
 
-    /// <summary>The app's own C, compiled as a library of anybody's is: with the checks, and without the list of where its handlers go on.</summary>
-    private static void Compile(string at)
+    /// <summary>An app's own C or C++, compiled as a library of anybody's is: with the checks, and without the list of where its handlers go on.</summary>
+    private static void Compile(string at, string native)
     {
         string setup = Directory.EnumerateDirectories(@"C:\Program Files\Microsoft Visual Studio", "*").Concat(Directory.EnumerateDirectories(@"C:\Program Files (x86)\Microsoft Visual Studio", "*"))
             .SelectMany(Directory.EnumerateDirectories).Select(e => Path.Combine(e, "VC", "Auxiliary", "Build", "vcvarsall.bat")).LastOrDefault(File.Exists)
-            ?? throw new Xunit.Sdk.XunitException("The app that is attacked holds C, and this machine has no compiler for it: Visual Studio's C++ tools");
+            ?? throw new Xunit.Sdk.XunitException("The app holds native code of its own, and this machine has no compiler for it: Visual Studio's C++ tools");
         string batch = Path.Combine(at, "compile.cmd");
-        File.WriteAllText(batch, $"@call \"{setup}\" {(Processor == "x64" ? "amd64" : "arm64")} >nul\r\n@cl /nologo /c /O2 /GS /guard:cf /Zl /Z7 /W3 attack.c\r\n");
+        File.WriteAllText(batch, $"@call \"{setup}\" {(Processor == "x64" ? "amd64" : "arm64")} >nul\r\n@cl /nologo /c /O2 /GS /guard:cf /EHsc /Zl /Z7 /W3 {native}\r\n");
         Ran ran = Run("cmd.exe", ["/c", batch], at, Limit);
-        Assert.True(ran.Code == 0, $"attack.c was not compiled:\n{ran.Said}");
+        Assert.True(ran.Code == 0, $"{native} was not compiled:\n{ran.Said}");
     }
 
     /// <summary>A program run to its end, with what it wrote.</summary>

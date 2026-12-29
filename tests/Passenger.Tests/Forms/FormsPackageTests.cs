@@ -207,7 +207,7 @@ public sealed class FormsPackageTests
         string said = await notices.ReadToEndAsync(TestContext.Current.CancellationToken);
         Assert.All(["Avalonia", "SkiaSharp", "HarfBuzzSharp", "Microsoft.WindowsDesktop.App.Runtime.win-arm64", "Microsoft.SqlServer.TransactSql.ScriptDom", "SQLite", "Selawik"], each => Assert.Contains(each, said, StringComparison.Ordinal));
         Assert.All([$"tools/net{Environment.Version.Major}.0/winforms/System.Windows.Forms.dll", "tools/layer/Passenger.FormsLayer.dll", "tools/sql/Passenger.WindowsForms.SqlServer.dll", "README.md", "analyzers/dotnet/Passenger.WindowsForms.Analyzers.dll", "analyzers/dotnet/ja/Passenger.WindowsForms.Analyzers.resources.dll", "analyzers/dotnet/Passenger.WindowsForms.Fixes.dll", "analyzers/dotnet/ja/Passenger.WindowsForms.Fixes.resources.dll", "build/Passenger.WindowsForms.globalconfig"], each => Assert.Contains(each, names));
-        // What nobody is to read in it: tools/check-forms-package.py looks into the package a release makes too.
+        // What nobody is to read in it: tools/check-package.py looks into the package a release makes too.
         if (Programs.OnPath("python3") is not null)
         {
             string made = Path.Combine(folder, "feed", $"{Id}.{version}.nupkg"), planted = Path.Combine(folder, "planted.nupkg");
@@ -226,7 +226,7 @@ public sealed class FormsPackageTests
         Assert.DoesNotContain(names, each => each.Contains("Avalonia.Win32", StringComparison.Ordinal) || each.Contains("av_libglesv2", StringComparison.Ordinal) || each.EndsWith("winforms/System.Management.dll", StringComparison.Ordinal));
     }
 
-    private static Task<ChildResult> LookedIntoAsync(string package) => ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "check-forms-package.py"), package, "--systems", FormsPackage.Machine, "--working-build"]), cancel: TestContext.Current.CancellationToken);
+    private static Task<ChildResult> LookedIntoAsync(string package) => ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "check-package.py"), package, "--systems", FormsPackage.Machine, "--working-build"]), cancel: TestContext.Current.CancellationToken);
 
     private static void AddTo(string package, string name, string text)
     {
