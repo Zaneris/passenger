@@ -3,12 +3,12 @@ using Passenger.Win32;
 
 namespace Passenger.FormsWindows;
 
-/// <summary>Keys the system tells the program of wherever the person is: a Mac's hot keys, and on Linux an X server's, which under Wayland tells of them only while a
-/// program that uses X has the keys.</summary>
+/// <summary>Keys the system tells the program of wherever the person is: a Mac's hot keys, and on Linux an X server's, or below a Wayland
+/// desktop its portal's (<see cref="PortalKeys"/>), as the X server hears of them there only while a program that uses X has the keys.</summary>
 internal abstract class SystemKeys
 {
     /// <summary>The system's, made as the first key is asked for, on the windows' thread.</summary>
-    public static SystemKeys Made() => OperatingSystem.IsMacOS() ? new MacKeys() : new XKeys();
+    public static SystemKeys Made() => OperatingSystem.IsMacOS() ? new MacKeys() : Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is { Length: > 0 } ? new PortalKeys() : new XKeys();
 
     public abstract KeyTaken Take(int number, int key, HeldKeys held, bool withSystems);
 

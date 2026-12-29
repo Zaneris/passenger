@@ -9,6 +9,9 @@ internal enum KeyTaken
     /// <summary>It gives no program such a key, or only among some: the program hears of it while a window of its own is in front.</summary>
     InFront,
 
+    /// <summary>The person is asked whether it may, and until they agree it is as <see cref="InFront"/>, which is told where that is all it comes to.</summary>
+    Asked,
+
     /// <summary>Another program has it.</summary>
     Refused,
 }
@@ -19,6 +22,9 @@ internal enum KeyTaken
 internal static class HotkeyCalls
 {
     private const uint Alt = 1, Control = 2, Shift = 4, Windows = 8, All = Alt | Control | Shift | Windows;
+
+    /// <summary>How it is told of, before why.</summary>
+    public const string InFrontAlone = "a key the program asked for wherever the person is comes to it only while one of its windows is in front";
 
     /// <summary>One in force: whose it is, by the number the program gave it, and what is held with which key.</summary>
     private sealed record Hotkey(int Number, nint Window, int Id, int Thread, uint With, int Key);
@@ -52,7 +58,7 @@ internal static class HotkeyCalls
             }
             if (taken == KeyTaken.InFront && WindowSystem.It is not null)
             {
-                Failures.Tell("a key the program asked for wherever the person is comes to it only while one of its windows is in front: this desktop gives no program more");
+                Failures.Tell($"{InFrontAlone}: this desktop gives no program more");
             }
             InForce.Add(new Hotkey(number, window, id, Desk.Of(window)?.Thread ?? Environment.CurrentManagedThreadId, with, (int)key));
             return 1;

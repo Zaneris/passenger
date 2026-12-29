@@ -18,6 +18,9 @@ internal sealed class FormsAppRun : IAsyncDisposable
     /// <summary>Whether the apps a test starts take the X server for one below a Wayland desktop.</summary>
     public static readonly AsyncLocal<bool> IsWayland = new();
 
+    /// <summary>The session bus of such an app, by its address: one of the test's own, or none, and never the one of whoever runs the tests.</summary>
+    public static readonly AsyncLocal<string?> Bus = new();
+
     /// <summary>FormsApp as somebody else has it, built with the package Passenger.WindowsForms and started by its own file, in the place of the one passenger-forms runs.</summary>
     public static readonly AsyncLocal<string?> Packaged = new();
 
@@ -96,6 +99,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
         {
             // Only what tells a program where it is: its windows are the X server's all the same.
             start.Environment["WAYLAND_DISPLAY"] = "nobody";
+            start.Environment["DBUS_SESSION_BUS_ADDRESS"] = Bus.Value;
         }
         if (printServer is not null)
         {

@@ -34,6 +34,23 @@ internal static unsafe partial class Attention
         }
     }
 
+    /// <summary>Brings a window to the front by the moment of a key the desktop itself told of: it lets a program there that the person has just asked for something, and marks the window of
+    /// any other (<see cref="PortalKeys.PressedAt"/>).</summary>
+    public static void Front(IPlatformHandle? window, uint at)
+    {
+        const int Longs = 24, ClientMessage = 33, Words = 32, ByProgram = 1;
+        const nint ToDesktop = (1 << 19) | (1 << 20);
+        if (window is { HandleDescriptor: "XID" } && Server.Value is not 0 and nint server)
+        {
+            nint* told = stackalloc nint[Longs];
+            new Span<nint>(told, Longs).Clear();
+            (*(int*)told, told[4], told[5], *(int*)(told + 6)) = (ClientMessage, window.Handle, XInternAtom(server, "_NET_ACTIVE_WINDOW", 0), Words);
+            (told[7], told[8]) = (ByProgram, (nint)at);
+            _ = XSendEvent(server, XDefaultRootWindow(server), 0, ToDesktop, told);
+            _ = XFlush(server);
+        }
+    }
+
     /// <summary>The sound the person chose for their system, or none: an X server's bell is what a desktop plays it for.</summary>
     public static void Beep()
     {

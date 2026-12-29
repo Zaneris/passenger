@@ -259,6 +259,111 @@ public sealed class HotkeyTests
         }
     }
 
+    /// <summary>A Wayland desktop asks the person, once for all the keys the app has asked for as it starts, and what they answered holds from one start to the next: a yes is not
+    /// asked again until the app wants another key, and neither is a no, until the app is put among the person's own anew.</summary>
+    [Fact]
+    public async Task Below_a_wayland_desktop_the_person_is_asked_once_for_all_keys_and_a_no_is_kept()
+    {
+        const string Letters = "K L M", Second = "ctrl-l", Id = "passenger.forms-app";
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Wayland desktops are Linux's");
+        await using StandInPortal? portal = await StandInPortal.StartAsync();
+        Assert.SkipWhen(portal is null, "dbus-daemon is not installed, so no bus of the test's own can be made");
+        (FormsAppRun.IsWayland.Value, FormsAppRun.Bus.Value) = (true, portal.Address);
+        string home = PathNames.Canonical(TestFolders.Create("forms-home-")), own = Published(Id), installed = Path.Combine(home, "data", "applications", $"{Id}.desktop");
+        await using (FormsAppRun app = await StartAsync())
+        {
+            string[] wished = [.. Letters.Split(' ')];
+            await AsksAsync(app, wished);
+            await QuestionsAsync(1);
+            Assert.Equal(Id, portal.App);
+            Assert.Equal(["CTRL+k", "CTRL+l", "CTRL+m"], portal.Questions[0].Values.Order(StringComparer.Ordinal));
+            await Waiting.UntilAsync(() => portal.Has(Second), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            portal.Press(Second);
+            await app.SaysAsync("pressed 2");
+            // The next is asked for as one is let go of, and the one that is gone is the desktop's again.
+            await LetsGoAsync(app, 2);
+            await AsksAsync(app, "N", 4);
+            await Waiting.UntilAsync(() => portal.Has("ctrl-n") && !portal.Has(Second), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal(["CTRL+k", "CTRL+m", "CTRL+n"], portal.Questions[^1].Values.Order(StringComparer.Ordinal));
+        }
+        portal.Agrees = false;
+        int before = portal.Questions.Count;
+        // Refused the first time; the second start asks nobody, which only waiting shows, and the third asks once more, as install.sh has run.
+        foreach (int questions in new[] { before + 1, before + 1, before + 2 })
+        {
+            if (questions > before + 1)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(installed)!);
+                File.Copy(Path.Combine(Path.GetDirectoryName(own)!, Path.GetFileName(installed)), installed);
+            }
+            await using FormsAppRun app = await StartAsync();
+            await AsksAsync(app, "O", 1);
+            await QuestionsAsync(questions);
+            await Waiting.ForAsync(TimeSpan.FromSeconds(3), "an app that would ask again does so within a second of asking for its keys", TestContext.Current.CancellationToken);
+            Assert.Equal(questions, portal.Questions.Count);
+            ((XHands)app.Hands).Front(First);
+            ((XHands)app.Hands).PressTogether("Control_L", "o");
+            await app.SaysAsync("pressed 1");
+        }
+
+        async Task<FormsAppRun> StartAsync()
+        {
+            FormsAppRun? run = await FormsAppRun.StartAsync(seen: true, home, [], app: own);
+            Assert.SkipWhen(run is null, "Xvfb is not installed, so no X server draws to memory here");
+            await run.SaysAsync("there");
+            await ShownAsync(run, First);
+            return run;
+        }
+
+        Task QuestionsAsync(int count) => Waiting.UntilAsync(() => portal.Questions.Count >= count, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>An app the person hasn't put among their own has no name for the portal: its keys come to it in front alone, and it is told by what they would come everywhere.</summary>
+    [Fact]
+    public async Task Below_a_wayland_desktop_an_app_that_isnt_installed_has_its_keys_in_front_and_is_told()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Wayland desktops are Linux's");
+        await using StandInPortal? portal = await StandInPortal.StartAsync();
+        Assert.SkipWhen(portal is null, "dbus-daemon is not installed, so no bus of the test's own can be made");
+        (FormsAppRun.IsWayland.Value, FormsAppRun.Bus.Value) = (true, portal.Address);
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen: true);
+        Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+        await app.SaysAsync("there");
+        await ShownAsync(app, First);
+        await AsksAsync(app, Key, 1);
+        await Waiting.UntilAsync(() => portal.Refused > 0, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        ((XHands)app.Hands).Front(First);
+        ((XHands)app.Hands).PressTogether(Pressed);
+        await app.SaysAsync("pressed 1");
+        await app.AskAsync("close");
+        Assert.Contains(await app.ErrorsAsync(), line => line.Contains("install.sh", StringComparison.Ordinal));
+        Assert.Null(portal.App);
+        Assert.Empty(portal.Questions);
+    }
+
+    /// <summary>The app in a folder of its own with the desktop entry a publish lays beside it.</summary>
+    private static string Published(string id)
+    {
+        string from = Path.GetDirectoryName(FormsAppRun.Built("FormsApp"))!, folder = PathNames.Canonical(TestFolders.Create("forms-own-"));
+        WebLanguagesTests.CopyFolder(from, folder);
+        File.WriteAllText(Path.Combine(folder, $"{id}.desktop"), "[Desktop Entry]\nType=Application\nName=Forms app\nExec=true\nStartupWMClass=FormsApp\n");
+        return Path.Combine(folder, "FormsApp.dll");
+    }
+
+    private static async Task AsksAsync(FormsAppRun app, string[] keys)
+    {
+        for (int i = 0; i < keys.Length; i++)
+        {
+            await AsksAsync(app, keys[i], i + 1);
+        }
+    }
+
+    private static async Task AsksAsync(FormsAppRun app, string key, int number)
+    {
+        await app.AskAsync($"hotkey {number} {Control} {key}");
+        Assert.EndsWith(Taken, await app.SaysAsync($"hotkey {number} "), StringComparison.Ordinal);
+    }
+
     /// <summary>There the X server hears of a key in front of its own windows alone, and holds it all the same until it is let go of.</summary>
     [Fact]
     public async Task A_key_let_go_of_below_a_wayland_desktop_is_free_for_the_next()

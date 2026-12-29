@@ -251,7 +251,7 @@ internal sealed class WindowForm : ShownForm
             }
             if (asked.IsAlone)
             {
-                shell.Activate();
+                ToFront();
             }
         }
         else if (!asked.IsShown && shell.IsVisible)
@@ -400,7 +400,16 @@ internal sealed class WindowForm : ShownForm
             // Said by no event then, and the program waits for the word.
             Heard.Activated(now.Handle, true);
         }
+        ToFront();
+    }
+
+    private void ToFront()
+    {
         shell.Activate();
+        if (PortalKeys.PressedAt is { } at)
+        {
+            Attention.Front(shell.TryGetPlatformHandle(), at);
+        }
     }
 
     /// <summary>How long the keys may take to come back to a dialog from the form that waits for it.</summary>

@@ -177,6 +177,19 @@ xcrun notarytool submit App.zip --keychain-profile PROFILE --wait
 xcrun stapler staple App.app
 ```
 
+## Keys for the whole desktop
+
+`RegisterHotKey` works as on Windows on a Mac and in an X11 session: your app hears of the key whichever program is in front.
+
+A Wayland desktop, as Ubuntu's is, gives such keys only once the person agrees. It asks them in a dialog of its own, once for all the keys your app has asked for as it
+starts, and they may choose others there; `WM_HOTKEY` still comes with your own id and key. Until they agree, and after a no, the keys reach your app while one of its
+windows is in front.
+
+- `RegisterHotKey` answers yes at once, as it can't wait for a person.
+- The desktop asks only for an app among the person's own, so `install.sh` has to have run. One that runs from a build or an unpacked folder has its keys in front alone.
+- A yes holds for the next starts. So does a no: the person is asked again once your app wants other keys, or once `install.sh` has run again.
+- Another key than before brings the dialog again, with all of them. So does one that your app let go of and asks for again, while it kept others.
+
 ## Pages your app answers for itself
 
 A `WebView2` that shows pages of the app's own, from a folder (`SetVirtualHostNameToFolderMapping`) or by answering each request (`WebResourceRequested`), does so on
