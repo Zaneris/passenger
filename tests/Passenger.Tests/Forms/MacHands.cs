@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using SkiaSharp;
@@ -210,6 +211,23 @@ internal sealed partial class MacHands : IHands
     {
         nint press = Written("AXPress");
         _ = AXUIElementPerformAction(Items().First(item => Text(Of(item, "AXTitle")) == title), press);
+        CFRelease(press);
+    }
+
+    /// <summary>Quits the program by its icon in the Dock: macOS asks the program then, as it does where the person signs out. Behind Quit the Dock's menu has Force Quit, unseen until
+    /// Option is held, which asks nobody.</summary>
+    public static async Task QuitInDockAsync(string title)
+    {
+        using Process dock = Process.GetProcessesByName("Dock")[0];
+        nint all = AXUIElementCreateApplication(dock.Id), shows = Written("AXShowMenu"), press = Written("AXPress");
+        nint icon = 0;
+        Assert.True(await Waiting.UntilAsync(() => Task.FromResult((icon = Children(Children(all).FirstOrDefault()).FirstOrDefault(each => Text(Of(each, "AXTitle")) == title)) != 0), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), $"the Dock has no \"{title}\", but {string.Join(", ", Children(Children(all).FirstOrDefault()).Select(each => Text(Of(each, "AXTitle"))))}");
+        _ = AXUIElementPerformAction(icon, shows);
+        nint quits = 0;
+        Assert.True(await Waiting.UntilAsync(() => Task.FromResult((quits = Children(Children(icon).FirstOrDefault()).FirstOrDefault(each => Text(Of(each, "AXTitle")) == "Quit")) != 0), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken),
+            $"the Dock's menu has no Quit, but {string.Join(", ", Children(Children(icon).FirstOrDefault()).Select(each => Text(Of(each, "AXTitle"))))}");
+        _ = AXUIElementPerformAction(quits, press);
+        CFRelease(shows);
         CFRelease(press);
     }
 

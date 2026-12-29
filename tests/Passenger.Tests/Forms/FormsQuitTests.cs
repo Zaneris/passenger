@@ -161,13 +161,31 @@ public sealed class FormsQuitTests
         ((MacHands)other.Hands).Choose(menu[^1]);
         await other.SaysAsync("form closed UserClosing");
         Assert.Equal(0, await other.EndsAsync());
+    }
 
-        static async Task<FormsAppRun> FrontAsync()
-        {
-            FormsAppRun app = await FormsAppRun.OnScreenAsync();
-            await app.SaysAsync("there");
-            await ((MacHands)app.Hands).FrontAsync();
-            return app;
-        }
+    /// <summary>An app that didn't listen was ended by it at once, whatever its forms would have said.</summary>
+    [Fact]
+    public async Task On_a_runners_Mac_the_Docks_Quit_asks_the_apps_forms()
+    {
+        // The Dock names one that isn't published by what runs it.
+        const string InDock = "dotnet";
+        Assert.SkipUnless(OperatingSystem.IsMacOS() && TestRun.OnRunner, "Quits an app in a Mac's own Dock, which a runner's alone is for");
+        Assert.SkipUnless(MacHands.MayPress && MacHands.MaySee, "macOS lets no test press its keys and see its windows here");
+        await using FormsAppRun app = await FrontAsync();
+        await AskAsync(app, "keeps 1", "keeps");
+        await MacHands.QuitInDockAsync(InDock);
+        await app.SaysAsync(ByUser);
+        await app.SaysAsync(Stays);
+        await MacHands.QuitInDockAsync(InDock);
+        await app.SaysAsync("form closed UserClosing");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
+    private static async Task<FormsAppRun> FrontAsync()
+    {
+        FormsAppRun app = await FormsAppRun.OnScreenAsync();
+        await app.SaysAsync("there");
+        await ((MacHands)app.Hands).FrontAsync();
+        return app;
     }
 }
