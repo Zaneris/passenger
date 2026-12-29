@@ -24,14 +24,15 @@ own or NuGet's cache has to have `Microsoft.NETFramework.ReferenceAssemblies`.
 | Publishing to a folder, web projects with their `Web.config` transforms | yes | yes |
 | Running, debugging and testing, with coverage | yes | no |
 | Profiling and memory snapshots | yes | no |
-| Web projects and web sites served, by IIS Express where it is installed | yes | no |
+| Web projects and web sites served, by IIS Express or by Passenger's own host | yes | no |
 | The code of typed DataSets (`.xsd`) made again as you save | yes | no |
 | COM components, ActiveX controls, `licenses.licx` and Workflow 4 (`.xaml`) built | yes | no |
 | WPF pages drawn in XAML Preview, and the Live Visual Tree | yes | no |
 | Entity Framework 6 migrations, from version 6.3 | yes | no |
-| Publishing for ClickOnce | yes | no |
+| Publishing for ClickOnce, signed by a certificate file of your own | yes | no |
 
-Without IIS Express, Passenger's own host serves a web app, and the console says what it goes without.
+Where IIS Express isn't installed, Passenger's own host serves a web app, and the console says so. HTTPS, Windows sign-in, the modules and handlers that `system.webServer` names,
+OWIN and SignalR need IIS Express.
 
 A project whose assembly gets its strong name from a `.pfx` builds on every system. Passenger asks for the file's password at the first build and
 remembers it while the folder is open, or in your system's credential store if you say so. A build of an agent's never asks: it works once you kept the
@@ -73,9 +74,9 @@ The rest of a solution works with any of these in it.
 | The T4 templates of Entity Framework 4 and 5 | They need .NET Framework's own `System.Data.Entity`. Those of Entity Framework 6 run |
 | Workflow 3 (`.xoml`) | .NET Framework builds it only with its own compiler of 2012, and all of the project's code with it |
 | Registering a library for COM as it is built | Windows lets only an administrator do that. The library is built, and the build says so |
-| Office add-ins (VSTO) | The manifests Office loads an add-in by, and libraries its code is built on, come only with Visual Studio. The code has its help |
-| The `.vsix` of an extension for Visual Studio | The licence of the tools that make one allows them only with Microsoft's own editors. The extension's code has its help, and is built as a library |
-| The `.wsp` of a SharePoint project | Visual Studio's own tools make it. The project's code has its help, and is built as a library |
+| Office add-ins (VSTO) | The manifests Office loads an add-in by, and libraries its code is built on, come only with Visual Studio. The code has its help, but for what those libraries hold |
+| The `.vsix` of an extension for Visual Studio | The licence of the tools that make one allows them only with Microsoft's own editors. The extension's code has its help, and is built as a library once what it refers to comes from NuGet or lies with the project |
+| The `.wsp` of a SharePoint project | Visual Studio's own tools make it. The project's code has its help, and is built as a library where SharePoint's own libraries are found |
 | Setup projects (`.vdproj`) | An extension of Visual Studio's builds them, and MSBuild can't. A build passes over them and says so |
 
 ## Moving to .NET
