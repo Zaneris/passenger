@@ -188,5 +188,6 @@
     </ItemGroup>
   </Target>
 
+  <Import Project="$(MSBuildThisFileDirectory)Passenger.Languages.targets" Condition="'$(PassengerNetFramework)' == 'true'" />
   <Import Project="$(MSBuildThisFileDirectory)Passenger.Publish.targets" Condition="'$(PassengerNetFramework)' == 'true'" />
 </Project>

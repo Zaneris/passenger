@@ -28,6 +28,8 @@
   <!-- In place of MSBuild's own, which puts the certificate of ClickOnce's manifests in the person's store: the key of the assembly
        alone. The certificate is read where the manifests are signed (Passenger.ClickOnce.targets). -->
   <Target Name="ResolveKeySource" Condition="'$(SignAssembly)' == 'true'">
+    <Error Code="PNF0020" File="$(MSBuildProjectFullPath)" Condition="'$(DesignTimeBuild)' != 'true' And $(AssemblyOriginatorKeyFile.EndsWith('.pfx', StringComparison.OrdinalIgnoreCase))"
+           Text="$(MSBuildProjectName) is signed with $([System.IO.Path]::GetFileName('$(AssemblyOriginatorKeyFile)')), and .NET's build can't sign with a .pfx: name the same key in a .snk file" />
     <ResolveKeySource KeyFile="$(AssemblyOriginatorKeyFile)" SuppressAutoClosePasswordPrompt="$(BuildingInsideVisualStudio)" ShowImportDialogDespitePreviousFailures="$(BuildingProject)"
                       ContinueOnError="!$(BuildingProject)">
       <Output TaskParameter="ResolvedKeyFile" PropertyName="KeyOriginatorFile" />

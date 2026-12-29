@@ -167,9 +167,9 @@ public sealed class OldFrameworkProjectsTests
     {
         string folder = PathNames.Canonical(TestFolders.Create("old-forms-"));
         TestFolders.Write(folder, "Form/Form.csproj", Project("Form", "WinExe", ["System", "System.Drawing", "System.Windows.Forms"],
-            "<Compile Include=\"Program.cs\" />", "<EmbeddedResource Include=\"Pictures.resx\" />", "<EmbeddedResource Include=\"Properties\\licenses.licx\" />"));
+            "<Compile Include=\"Program.cs\" />", "<EmbeddedResource Include=\"Pictures.resx\" />", "<EmbeddedResource Include=\"Pictures.fr.resx\" />", "<EmbeddedResource Include=\"Properties\\licenses.licx\" />"));
         TestFolders.Write(folder, "Form/Properties/licenses.licx", "");
-        TestFolders.Write(folder, "Form/Pictures.resx", $"""
+        string pictures = TestFolders.Write(folder, "Form/Pictures.resx", $"""
             <?xml version="1.0" encoding="utf-8"?>
             <root>
               <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
@@ -182,9 +182,12 @@ public sealed class OldFrameworkProjectsTests
             </root>
 
             """);
+        // Another language's, as a form laid out for each has it.
+        TestFolders.Write(folder, "Form/Pictures.fr.resx", File.ReadAllText(pictures).Replace("3, 4", "5, 6", StringComparison.Ordinal));
         TestFolders.Write(folder, "Form/Program.cs", """
             using System;
             using System.Drawing;
+            using System.Globalization;
             using System.Resources;
 
             internal static class Program
@@ -192,7 +195,8 @@ public sealed class OldFrameworkProjectsTests
                 private static void Main()
                 {
                     ResourceManager pictures = new ResourceManager("Form.Pictures", typeof(Program).Assembly);
-                    Console.WriteLine("a dot of " + ((Bitmap)pictures.GetObject("Dot")).Width + " at " + ((Point)pictures.GetObject("Place")).Y);
+                    Console.WriteLine("a dot of " + ((Bitmap)pictures.GetObject("Dot")).Width + " at " + ((Point)pictures.GetObject("Place", CultureInfo.InvariantCulture)).Y
+                        + ", " + ((Point)pictures.GetObject("Place", new CultureInfo("fr"))).Y);
                 }
             }
 
@@ -211,7 +215,7 @@ public sealed class OldFrameworkProjectsTests
             Assert.True(window.SelectConfiguration("Form"));
             Ui.Launched(window, window.RunAsync(), "Run of the app with a picture", TimeSpan.FromMinutes(2));
             Ui.WaitFor(() => !window.Runner.IsRunning, "the app with a picture to end");
-            Assert.Contains("a dot of 1 at 4", window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
+            Assert.Contains("a dot of 1 at 4, 6", window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
         }
         finally
         {
@@ -745,6 +749,97 @@ public sealed class OldFrameworkProjectsTests
             + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|Any CPU = Debug|Any CPU\n\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"
             + string.Concat(ids.Select(id => $"\t\t{id}.Debug|Any CPU.ActiveCfg = Debug|Any CPU\n\t\t{id}.Debug|Any CPU.Build.0 = Debug|Any CPU\n")) + "\tEndGlobalSection\nEndGlobal\n");
         return folder;
+    }
+
+    /// <summary>An older program signed by its key file is signed by it, its languages' libraries too, over a library it finds by path;
+    /// one that delays its signing holds the public key alone; and on Windows it runs, each part loaded by its strong name.</summary>
+    [AvaloniaFact]
+    public void An_older_project_is_built_with_its_strong_name_and_the_library_its_reference_leads_to()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        string folder = PathNames.Canonical(TestFolders.Create("old-signed-"));
+        using RSACryptoServiceProvider key = new(1024);
+        byte[] publicKey = StrongNameKey(key);
+        string token = Convert.ToHexStringLower([.. SHA1.HashData(publicKey)[^8..].Reverse()]);
+        File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "keys")).FullName, "own.snk"), KeyFile(key, whole: true));
+        File.WriteAllBytes(Path.Combine(folder, "keys", "public.snk"), publicKey);
+        string Signed(string project, string by) => project.Replace("<OutputType>", $"<SignAssembly>true</SignAssembly>{by}<OutputType>", StringComparison.Ordinal);
+        const string own = "<AssemblyOriginatorKeyFile>..\\keys\\own.snk</AssemblyOriginatorKeyFile>";
+        // Built once, then only its library is left, which nothing but the path of the reference names.
+        TestFolders.Write(folder, "Vendor/Vendor.csproj", Signed(Project("Vendor", "Library", ["System"], "<Compile Include=\"Part.cs\" />"), own));
+        TestFolders.Write(folder, "Vendor/Part.cs", "[assembly: System.Reflection.AssemblyVersion(\"3.1.0.0\")]\n\npublic static class Part\n{\n    public static string Name()\n    {\n        return \"part\";\n    }\n}\n");
+        TestFolders.Write(folder, "Late/Late.csproj", Signed(Project("Late", "Library", ["System"], "<Compile Include=\"Late.cs\" />"), "<AssemblyOriginatorKeyFile>..\\keys\\public.snk</AssemblyOriginatorKeyFile><DelaySign>true</DelaySign>"));
+        TestFolders.Write(folder, "Late/Late.cs", "public class Late\n{\n}\n");
+        TestFolders.Write(folder, "Inner/Inner.csproj", Signed(Project("Inner", "Library", ["System"], "<Compile Include=\"Inner.cs\" />"), own));
+        TestFolders.Write(folder, "Inner/Inner.cs", $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"App, PublicKey={Convert.ToHexStringLower(publicKey)}\")]\n\ninternal static class Inner\n{{\n    internal const string Word = \"inner\";\n}}\n");
+        TestFolders.Write(folder, "App/App.csproj", Signed(Project("App", "Exe", ["System"], "<Compile Include=\"Program.cs\" />", "<EmbeddedResource Include=\"Words.resx\" />", "<EmbeddedResource Include=\"Words.fr.resx\" />",
+            $"<Reference Include=\"Vendor, Version=3.1.0.0, Culture=neutral, PublicKeyToken={token}\"><SpecificVersion>False</SpecificVersion><HintPath>..\\libs\\Vendor.dll</HintPath></Reference>",
+            "<ProjectReference Include=\"..\\Inner\\Inner.csproj\" />"), own));
+        foreach ((string file, string word) in ((string, string)[])[("Words.resx", "word"), ("Words.fr.resx", "mot")])
+        {
+            TestFolders.Write(folder, $"App/{file}", $"<root><resheader name=\"resmimetype\"><value>text/microsoft-resx</value></resheader><resheader name=\"version\"><value>2.0</value></resheader><resheader name=\"reader\"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader><resheader name=\"writer\"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader><data name=\"Word\"><value>{word}</value></data></root>\n");
+        }
+        TestFolders.Write(folder, "App/Program.cs", "[assembly: System.Reflection.AssemblyVersion(\"2.5.0.0\")]\n\ninternal static class Program\n{\n    private static void Main()\n    {\n        System.Resources.ResourceManager words = new System.Resources.ResourceManager(\"App.Words\", typeof(Program).Assembly);\n"
+            + "        System.Console.Write(Part.Name() + \" \" + Inner.Word + \" \" + words.GetString(\"Word\", new System.Globalization.CultureInfo(\"fr\")));\n    }\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Built("Vendor");
+            Directory.CreateDirectory(Path.Combine(folder, "libs"));
+            File.Move(Path.Combine(folder, "Vendor", "bin", "Debug", "Vendor.dll"), Path.Combine(folder, "libs", "Vendor.dll"));
+            Directory.Delete(Path.Combine(folder, "Vendor"), recursive: true);
+            Built("App");
+            Built("Late");
+            foreach (string made in (string[])["App/bin/Debug/App.exe", "App/bin/Debug/Inner.dll", "App/bin/Debug/Vendor.dll", "App/bin/Debug/fr/App.resources.dll"])
+            {
+                Assert.Equal((made, token, true), (made, NameOf(made).Token, NameOf(made).Signed));
+            }
+            Assert.Equal((token, false), NameOf("Late/bin/Debug/Late.dll"));
+            // A key in a certificate's file, which .NET's build can't sign with, is said to be the reason.
+            string late = Path.Combine(folder, "Late", "Late.csproj");
+            File.WriteAllText(late, File.ReadAllText(late).Replace("public.snk", "own.pfx", StringComparison.Ordinal));
+            BuildOutcome refused = Ui.Await(window.Builds.BuildTestsAsync([late], TestContext.Current.CancellationToken), "the build of a project signed by a .pfx", Within(3));
+            Assert.Equal(["PNF0020"], refused.Problems.Select(p => p.Code));
+            if (OperatingSystem.IsWindows())
+            {
+                ChildResult ran = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.Command(Path.Combine(folder, "App", "bin", "Debug", "App.exe"), []), limit: Restore.Limit), "the signed program to run");
+                Assert.Equal((0, "part inner mot"), (ran.ExitCode, ran.Output.Trim()));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Built(string project)
+        {
+            BuildOutcome built = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, project, project + ".csproj")], TestContext.Current.CancellationToken), $"the build of {project}", Within(3));
+            Assert.True(built.Succeeded, $"{project} did not build: {string.Join('\n', built.Problems.Select(p => $"{p.Code} {p.Message}"))}\n{string.Join('\n', built.Output)}");
+        }
+
+        // An assembly's public key token, and whether it was signed rather than given the key alone.
+        (string Token, bool Signed) NameOf(string made)
+        {
+            using PEReader image = new(File.OpenRead(Path.Combine(folder, made)));
+            MetadataReader reader = image.GetMetadataReader();
+            byte[] held = reader.GetBlobBytes(reader.GetAssemblyDefinition().PublicKey);
+            return (held.Length == 0 ? string.Empty : Convert.ToHexStringLower([.. SHA1.HashData(held)[^8..].Reverse()]), image.PEHeaders.CorHeader!.Flags.HasFlag(CorFlags.StrongNameSigned));
+        }
+    }
+
+    /// <summary>A key as a .snk file holds it, one for signing (CALG_RSA_SIGN) in the blob of Windows' own form.</summary>
+    private static byte[] KeyFile(RSACryptoServiceProvider key, bool whole)
+    {
+        byte[] blob = key.ExportCspBlob(whole);
+        BitConverter.GetBytes(0x2400).CopyTo(blob, 4);
+        return blob;
+    }
+
+    /// <summary>A key's public half as a strong name holds it: its algorithms and its length, then its blob.</summary>
+    private static byte[] StrongNameKey(RSACryptoServiceProvider key)
+    {
+        byte[] blob = KeyFile(key, whole: false);
+        return [.. BitConverter.GetBytes(0x2400), .. BitConverter.GetBytes(0x8004), .. BitConverter.GetBytes(blob.Length), .. blob];
     }
 
     /// <summary>The names of the resources built into an assembly, sorted.</summary>

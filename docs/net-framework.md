@@ -68,6 +68,7 @@ The rest of a solution works with any of these in it.
 | The T4 templates of Entity Framework 4 and 5 | They need .NET Framework's own `System.Data.Entity`. Those of Entity Framework 6 run |
 | Workflow 3 (`.xoml`) | .NET Framework builds it only with its own compiler of 2012, and all of the project's code with it |
 | Registering a library for COM as it is built | Windows lets only an administrator do that. The library is built, and the build says so |
+| Giving an assembly its strong name with a `.pfx` | .NET's build can't sign with one, and says so. The same key in a `.snk` file works |
 | Office add-ins (VSTO), Visual Studio extensions (VSIX), SharePoint projects and setup projects (`.vdproj`) | Not looked at yet |
 
 ## Moving to .NET
