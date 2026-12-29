@@ -55,7 +55,7 @@ def own_names():
 
 def is_ours(name):
     """Whether a file is written here, where no mail address has a place; others' notices and libraries name their makers'."""
-    return name != "THIRD-PARTY-NOTICES.txt" and not name.startswith("licenses/") and (name.rsplit("/", 1)[-1].startswith(("Passenger.", "libpassenger")) or name.endswith((".nuspec", ".md", ".json", ".txt", ".psmdcp")))
+    return name != "THIRD-PARTY-NOTICES.txt" and not name.startswith("licenses/") and (name.rsplit("/", 1)[-1].startswith(("Passenger.", "libpassenger", "Microsoft.Web.WebView2.Core.")) or name.endswith((".nuspec", ".md", ".json", ".txt", ".psmdcp")))
 
 
 def holds(pattern, held):
@@ -109,7 +109,7 @@ def main():
                 problems.append(f"{name} holds a name of who packed it")
             if is_ours(name) and holds(mail, held):
                 problems.append(f"{name} holds a mail address")
-            if given.working_build and name.rsplit("/", 1)[-1].startswith(("Passenger.", "System.")) and name.endswith((".dll", ".pdb")):
+            if given.working_build and name.rsplit("/", 1)[-1].startswith(("Passenger.", "System.", "Microsoft.Web.WebView2.Core.")) and name.endswith((".dll", ".pdb")):
                 continue
             for path in own_paths():
                 theirs = path in ("/Users/", "/home/") and name.startswith(OTHERS)

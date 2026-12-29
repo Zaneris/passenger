@@ -112,10 +112,13 @@ internal sealed class FormsAppRun : IAsyncDisposable
     }
 
     /// <summary>The app in real windows of a Mac.</summary>
-    public static async Task<FormsAppRun> OnScreenAsync(params string[] arguments)
+    public static Task<FormsAppRun> OnScreenAsync(params string[] arguments) => OnScreenOfAsync(Built("FormsApp"), arguments);
+
+    /// <summary>The same of another app than FormsApp.</summary>
+    public static async Task<FormsAppRun> OnScreenOfAsync(string app, params string[] arguments)
     {
-        ProcessStartInfo start = ChildProcesses.FormsCommand(Built("FormsApp"), arguments);
-        int program = start.ArgumentList.IndexOf(Built("FormsApp"));
+        ProcessStartInfo start = ChildProcesses.FormsCommand(app, arguments);
+        int program = start.ArgumentList.IndexOf(app);
         start.ArgumentList.Insert(program, Built("Passenger.FormsWindows"));
         start.ArgumentList.Insert(program, "--windows");
         (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);

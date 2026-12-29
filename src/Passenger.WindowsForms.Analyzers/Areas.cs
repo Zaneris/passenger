@@ -12,6 +12,14 @@ internal static class Areas
     private static readonly Lazy<Dictionary<string, bool>> Names = new(() => Answers.Lines("Areas.txt").Where(line => !line.StartsWith("#", StringComparison.Ordinal)).Select(line => line.Split('|'))
         .ToDictionary(parts => parts[0].Trim(), parts => parts[1].Trim() == Lacking, StringComparer.Ordinal));
 
+    /// <summary>What an app with a WebView2 has it by, and which of its members nobody answers elsewhere.</summary>
+    private const string WebView2 = "Microsoft.Web.WebView2.Core";
+
+    private static readonly Lazy<HashSet<string>> OfWebView2 = new(() => new HashSet<string>(Answers.Lines("WebView2.txt"), StringComparer.Ordinal));
+
+    /// <summary>Whether a member is one of WebView2's that is lacking off Windows, named by its type's own name and its own.</summary>
+    public static bool IsLackingInWebView2(string member, string assembly) => assembly == WebView2 && OfWebView2.Value.Contains(member);
+
     /// <summary>Whether a member is lacking off Windows: by the longest line its name begins with, by whole parts, else by its assembly's. One under no line isn't .NET's.</summary>
     public static bool IsLacking(string member, string assembly)
     {

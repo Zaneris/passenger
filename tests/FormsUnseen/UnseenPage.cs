@@ -167,6 +167,10 @@ internal sealed partial class UnseenPage : PageView
 
     public override void Forward() => Step(1);
 
+    public override void Zoom(double factor)
+    {
+    }
+
     private void Step(int by)
     {
         at = Math.Clamp(at + by, 0, been.Count - 1);

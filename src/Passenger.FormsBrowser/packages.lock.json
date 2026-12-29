@@ -34,6 +34,9 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
+      "Microsoft.Web.WebView2.Core": {
+        "type": "Project"
+      },
       "passenger.win32": {
         "type": "Project",
         "dependencies": {
@@ -270,6 +273,9 @@
         "type": "Transitive",
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
+      },
+      "Microsoft.Web.WebView2.Core": {
+        "type": "Project"
       },
       "passenger.win32": {
         "type": "Project",

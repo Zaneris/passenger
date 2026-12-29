@@ -21,6 +21,7 @@
     <!-- What answers Windows' functions, for the names of those the app calls by hand. -->
     <PassengerFormsAnswers Condition="'$(PassengerFormsAnswers)' == ''">$(MSBuildThisFileDirectory)../tools/layer/Passenger.Win32.dll</PassengerFormsAnswers>
     <PassengerFormsManagement Condition="'$(PassengerFormsManagement)' == ''">$(MSBuildThisFileDirectory)../tools/System.Management.dll</PassengerFormsManagement>
+    <PassengerFormsWebView2 Condition="'$(PassengerFormsWebView2)' == ''">$(MSBuildThisFileDirectory)../tools/Microsoft.Web.WebView2.Core.dll</PassengerFormsWebView2>
     <!-- What a Windows Forms app runs over off Windows, and Microsoft's own Windows Forms written to run over it, for each .NET a folder: a build that has none (Passenger's own
          tests') makes an app that passenger-forms runs. -->
     <PassengerFormsLayer Condition="'$(PassengerFormsLayer)' == ''">$(MSBuildThisFileDirectory)../tools/layer/</PassengerFormsLayer>
@@ -171,6 +172,23 @@
       <PassengerFormsPublishedStub Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'System.Management.dll'" />
       <ResolvedFileToPublish Remove="@(PassengerFormsPublishedStub)" />
       <ResolvedFileToPublish Include="$(PassengerFormsManagement)" RelativePath="System.Management.dll" CopyToPublishDirectory="PreserveNewest" Condition="'@(PassengerFormsPublishedStub)' != ''" />
+    </ItemGroup>
+  </Target>
+
+  <!-- What Microsoft's WebView2 control asks for its pages, in the place of the one that starts Edge: for an app that has it, by a package or by a project it references. The control
+       itself stays Microsoft's. -->
+  <Target Name="WebView2OffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <PassengerFormsPages Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Web.WebView2.Core.dll'" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsPages)" />
+      <ReferenceCopyLocalPaths Include="$(PassengerFormsWebView2)" Condition="'@(PassengerFormsPages)' != ''" />
+    </ItemGroup>
+  </Target>
+  <Target Name="PublishWebView2OffWindows" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsPublishedPages Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Web.WebView2.Core.dll'" />
+      <ResolvedFileToPublish Remove="@(PassengerFormsPublishedPages)" />
+      <ResolvedFileToPublish Include="$(PassengerFormsWebView2)" RelativePath="Microsoft.Web.WebView2.Core.dll" CopyToPublishDirectory="PreserveNewest" Condition="'@(PassengerFormsPublishedPages)' != ''" />
     </ItemGroup>
   </Target>
 

@@ -42,6 +42,16 @@ public sealed class WindowsMembersTests
         }
     }, row => row.Code);
 
+    /// <summary>What an app with a WebView2 asks of it, over what stands in for its browser off Windows.</summary>
+    [Fact]
+    public async Task A_member_of_WebView2s_that_nobody_answers_is_told_and_no_other()
+    {
+        using AdhocWorkspace workspace = WindowsFixesTests.Workspace();
+        Document document = WindowsFixesTests.Added(workspace, "using Microsoft.Web.WebView2.Core;\nclass C\n{\n    static void M(CoreWebView2 core)\n    {\n        core.Navigate(core.Source);\n        core.OpenDevToolsWindow();\n    }\n}\n", isCSharp: true);
+        document = document.Project.AddMetadataReference(MetadataReference.CreateFromFile(WebView2FaceTests.Built)).GetDocument(document.Id)!;
+        Assert.Contains("CoreWebView2.OpenDevToolsWindow", Assert.Single(await WindowsFixesTests.ToldAsync(document, new WindowsMembers())).GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
     private static string Written(string code) => "using System;\nusing System.Diagnostics;\nusing System.IO;\nusing System.Security.Cryptography;\nusing System.Threading;\nclass C\n{\n    static void M(string text)\n    {\n        "
         + $"{code.Replace("\n", "\n        ", StringComparison.Ordinal)}\n    }}\n}}\n[System.Runtime.Versioning.SupportedOSPlatform(\"windows\")]\nstatic class Own\n{{\n    public static void Works() {{ }}\n}}\n";
 }

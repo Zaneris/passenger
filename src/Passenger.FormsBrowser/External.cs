@@ -45,12 +45,12 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
     public bool IsCalled => calls.Count > 0;
 
     /// <summary>The script a page begins with that puts the object there; null where the program gave none.</summary>
-    public string? Script()
+    public string? Script() => given() is null ? null : $"Object.defineProperty(window,'external',{{value:{ObjectScript()},configurable:true}});";
+
+    /// <summary>What makes the object in a page: one thing, with a value.</summary>
+    public string ObjectScript()
     {
-        if (given() is not { } held)
-        {
-            return null;
-        }
+        object held = given()!;
         MemberInfo[] members = Members(held);
         string methods = Names(members.OfType<MethodInfo>()), values = Names(members.Where(each => each is PropertyInfo or FieldInfo));
         return $$$"""
@@ -63,12 +63,11 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
             function plain(a){return Array.prototype.map.call(a,function(v){return v===undefined||typeof v==='function'||(typeof v==='object'&&v!==null)?null:v;});}
             var it={};
             methods.forEach(function(n){it[n]=function(){return ask({call:n,with:plain(arguments)});};});
-            var object=new Proxy({},{
+            return new Proxy({},{
             get:function(t,n){n=String(n).toLowerCase();return it[n]||(values.indexOf(n)>=0?ask({get:n}):undefined);},
             set:function(t,n,v){n=String(n).toLowerCase();if(values.indexOf(n)>=0)ask({set:n,with:plain([v])});return true;},
             has:function(t,n){n=String(n).toLowerCase();return n in it||values.indexOf(n)>=0;}});
-            Object.defineProperty(window,'external',{value:object,configurable:true});
-            })('{{{word}}}',{{{methods}}},{{{values}}});
+            })('{{{word}}}',{{{methods}}},{{{values}}})
             """;
     }
 

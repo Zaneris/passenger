@@ -91,7 +91,7 @@
       <Part Include="$(Finds)Passenger.WindowsForms.Analyzers.dll;$(Finds)*/Passenger.WindowsForms.Analyzers.resources.dll" To="analyzers/dotnet/" />
       <Part Include="$(Fixes)Passenger.WindowsForms.Fixes.dll;$(Fixes)*/Passenger.WindowsForms.Fixes.resources.dll" To="analyzers/dotnet/" />
       <Part Include="$(Step).dll;$(Step).runtimeconfig.json;$(Step).deps.json" To="tools/" />
-      <Part Include="$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.dll;$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.pdb;$(Made)Passenger.Management/$(As)/System.Management.dll" To="tools/" />
+      <Part Include="$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.dll;$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.pdb;$(Made)Passenger.Management/$(As)/System.Management.dll;$(Made)Passenger.WebView2/$(As)/Microsoft.Web.WebView2.Core.dll" To="tools/" />
       <!-- What shows the windows, but for what is Windows' alone; the app has the helpers beside it. -->
       <LayerPart Include="$(Layer)*.dll;$(Layer)Passenger.*.pdb;$(Layer)*/*.resources.dll;$(Host)Passenger.FormsLayer.dll;$(Host)Passenger.FormsLayer.pdb" />
       <LayerPart Remove="$(Layer)Passenger.WindowsForms.dll;$(Layer)Passenger.WindowsForms.pdb;$(Layer)Avalonia.Win32.dll;$(Layer)Avalonia.Win32.Automation.dll" />

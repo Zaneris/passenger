@@ -27,6 +27,9 @@ internal abstract class ShownPage
 
     public abstract void Forward();
 
+    /// <summary>Draws the page so many times as large as it is.</summary>
+    public abstract void Zoom(double factor);
+
     /// <summary>What a script gives, as JSON; null where it fails or the page is gone.</summary>
     public abstract Task<string?> AskAsync(string script);
 
@@ -55,7 +58,11 @@ internal interface IPageHeard
 }
 
 /// <summary>A page that is there: its address, what its text and its title are, and whether there is one before it and one after.</summary>
-internal sealed record PageLanded(Uri Address, string Title, bool HasBack, bool HasForward);
+internal sealed record PageLanded(Uri Address, string Title, bool HasBack, bool HasForward)
+{
+    /// <summary>Whether it is the page itself, and no word of the system's on why it can't be reached.</summary>
+    public bool IsThere { get; init; } = true;
+}
 
 /// <summary>What a script gave as the text it is to be; a page's own scripts say what they like, so anything else is none.</summary>
 internal static class PageText

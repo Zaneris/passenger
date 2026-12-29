@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" Private="false" />
+    <!-- Only for what asks for a WebView2's pages, which an app that has none never loads. -->
+    <ProjectReference Include="../Passenger.WebView2/Passenger.WebView2.csproj" Private="false" />
     <!-- On Windows too, with nothing to make public there: a lock file holds the same packages on every system, or a restore by it is refused. -->
     <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   </ItemGroup>

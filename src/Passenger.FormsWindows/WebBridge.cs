@@ -68,6 +68,20 @@ internal static unsafe partial class WebBridge
         }
     }
 
+    public static void Zoom(IPlatformHandle handle, double factor)
+    {
+        switch (handle)
+        {
+            case IGtkWebViewPlatformHandle gtk:
+                nint view = gtk.WebKitWebView;
+                OnGtk(() => webkit_web_view_set_zoom_level(view, factor));
+                break;
+            case IAppleWKWebViewPlatformHandle apple:
+                Send(apple.WKWebView, sel_registerName("setPageZoom:"), factor);
+                break;
+        }
+    }
+
     /// <summary>Runs something on GTK's own thread, which alone may ask anything of a web view, in turn with what Avalonia asks there.</summary>
     internal static void OnGtk(Action does) => _ = g_timeout_add(0, (nint)(delegate* unmanaged<nint, int>)&Does, GCHandle.ToIntPtr(GCHandle.Alloc(does)));
 
@@ -106,6 +120,12 @@ internal static unsafe partial class WebBridge
 
     [LibraryImport(Gtk)]
     private static partial void webkit_user_script_unref(nint script);
+
+    [LibraryImport(Gtk)]
+    private static partial void webkit_web_view_set_zoom_level(nint view, double factor);
+
+    [LibraryImport(Objc, EntryPoint = "objc_msgSend")]
+    private static partial void Send(nint to, nint what, double with);
 
     [LibraryImport(Glib)]
     private static partial uint g_timeout_add(uint after, nint does, nint held);

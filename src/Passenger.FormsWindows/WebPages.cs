@@ -53,6 +53,8 @@ internal abstract class PageView
 
     public abstract void Forward();
 
+    public abstract void Zoom(double factor);
+
     public abstract Task<string?> AskAsync(string script);
 }
 
@@ -137,6 +139,8 @@ internal sealed class WebPage : ShownPage
 
     public override void Forward() => With(there => there.Forward());
 
+    public override void Zoom(double factor) => With(there => there.Zoom(factor));
+
     /// <summary>What a script gives; null too where the page goes before it answers.</summary>
     public override async Task<string?> AskAsync(string script)
     {
@@ -180,6 +184,7 @@ internal sealed class SystemPage : PageView
         view.AdapterCreated += (_, _) => letsGo = WebCalls.Hear(view.TryGetPlatformHandle(), heard);
         view.AdapterDestroyed += (_, _) => letsGo?.Invoke();
         view.AdapterCreated += (_, _) => Begin(begins);
+        view.AdapterCreated += (_, _) => Zoom(zoom);
         view.AdapterCreated += (_, _) => Cut();
         view.NavigationStarted += (_, starting) => starting.Cancel = starting.Request is { } to && !IsOwn(to) && !heard.MayGo(to, isNew: false);
         view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed));
@@ -258,7 +263,7 @@ internal sealed class SystemPage : PageView
             return;
         }
         string title = PageText.Of(await AskAsync("document.title")) ?? string.Empty;
-        heard.Landed(new PageLanded(completed.Request ?? new Uri("about:blank"), title, view.CanGoBack, view.CanGoForward));
+        heard.Landed(new PageLanded(completed.Request ?? new Uri("about:blank"), title, view.CanGoBack, view.CanGoForward) { IsThere = completed.IsSuccess });
     }
 
     public override void Go(Uri address) => view.Navigate(address);
@@ -288,6 +293,18 @@ internal sealed class SystemPage : PageView
     public override void Back() => view.GoBack();
 
     public override void Forward() => view.GoForward();
+
+    private double zoom = 1;
+
+    /// <summary>As with what a page begins with, for the web view once it is the system's.</summary>
+    public override void Zoom(double factor)
+    {
+        zoom = factor;
+        if (view.TryGetPlatformHandle() is { } handle)
+        {
+            WebBridge.Zoom(handle, factor);
+        }
+    }
 
     /// <summary>A text, a number and yes or no are told by what no script of the page's can change, the language's own signs, each with a letter for its kind before it; only a
     /// list or an object goes by JSON.stringify, in whose place a page may have put a function of its own.</summary>

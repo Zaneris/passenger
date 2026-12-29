@@ -166,6 +166,11 @@ rider-keymaps rider="":
 icons:
     python3 -I tools/icons.py
 
+# Rewrite what of WebView2's members nobody answers off Windows (src/Passenger.WebView2/Face.g.cs), and the list its tests hold
+# them to, from Microsoft's package as restored.
+webview2-face:
+    python3 -I tools/webview2-face.py
+
 # Rewrite Theme/FileIconSet.axaml, the File Icons set's shapes, from the list in tools/file-icons.py.
 file-icons:
     python3 -I tools/file-icons.py

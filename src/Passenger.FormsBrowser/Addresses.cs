@@ -38,6 +38,12 @@ internal static class Addresses
         return Uri.TryCreate(whole, UriKind.Absolute, out Uri? to) ? to : null;
     }
 
+    /// <summary>An address as the program is told of it: a file's by its path, but for one with a place in it.</summary>
+    public static string Shown(Uri address) => address.IsFile && address.Fragment.Length == 0 ? Answers.PathShown(address.LocalPath) : Whole(address);
+
+    /// <summary>An address whole, a file's by where the program has it.</summary>
+    public static string Whole(Uri address) => address.IsFile ? new Uri(Answers.PathShown(address.LocalPath)).AbsoluteUri + address.Fragment : address.AbsoluteUri;
+
     private static bool IsPath(string text) => text is [var letter, ':', '/' or '\\', ..] ? char.IsAsciiLetter(letter) : text is ['\\', ..] or ['/', not '/', ..] or "/";
 
     /// <summary>A file's address, with the place in the page that may stand after it. A folder may have the sign in its name too, so there is a place only where a file is there before it.</summary>

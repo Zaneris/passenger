@@ -104,6 +104,8 @@
     <ProjectReference Include="../../tools/Passenger.AotLinker.Build/Passenger.AotLinker.Build.csproj" Aliases="AotLinkerBuild" />
     <ProjectReference Include="../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" Aliases="FormsBuild" />
     <!-- Windows Forms as the host carries it, whose calls PathCallsTests holds. -->
+    <Content Include="Forms/webview2-members.txt" Link="webview2-members.txt" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../src/Passenger.WebView2/Passenger.WebView2.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../../src/Passenger.Identity/Passenger.Identity.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../../src/Passenger.FormsHost/Passenger.FormsHost.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <!-- Passenger's own rules, referenced as well as run over these tests (Directory.Build.props), so each is held to what

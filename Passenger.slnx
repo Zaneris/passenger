@@ -46,6 +46,7 @@
     <Project Path="src/Passenger.Text/Passenger.Text.csproj" />
     <Project Path="src/Passenger.Vcs/Passenger.Vcs.csproj" />
     <Project Path="src/Passenger.Workspace/Passenger.Workspace.csproj" />
+    <Project Path="src/Passenger.WebView2/Passenger.WebView2.csproj" />
     <Project Path="src/Passenger.Win32/Passenger.Win32.csproj" />
     <Project Path="src/Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj" />
     <Project Path="src/Passenger.WindowsForms.Fixes/Passenger.WindowsForms.Fixes.csproj" />
@@ -64,6 +65,7 @@
     <Project Path="tests/SqlServerAsks/SqlServerAsks.csproj" />
     <Project Path="tests/Win32Asks/Win32Asks.csproj" />
     <Project Path="tests/FormsApp/FormsApp.csproj" />
+    <Project Path="tests/WebView2App/WebView2App.csproj" />
     <Project Path="tests/FormsUnseen/FormsUnseen.csproj" />
   </Folder>
   <Folder Name="/tools/">

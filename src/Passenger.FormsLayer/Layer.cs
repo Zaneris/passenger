@@ -69,7 +69,8 @@ public static class Layer
     {
         Unanswered.Follow(Telling.Say);
         Answers.AtLogin = command => ProgramPlan.OfCommand(Environment.ExpandEnvironmentVariables(command), ProgramPlaces.Here);
-        Answers.BrowserMade = () => (nint)AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(own, "Passenger.FormsBrowser.dll")).GetType("Passenger.FormsBrowser.Browsers", throwOnError: true)!.GetMethod("Make", [])!.Invoke(null, null)!;
+        Answers.BrowserMade = () => (nint)Browser(own, "Browsers").GetMethod("Make", [])!.Invoke(null, null)!;
+        AppContext.SetData("Passenger.WebPages", (Func<object>)(() => Activator.CreateInstance(Browser(own, "WebViews"))!));
         Answers.Said = words => Telling.Say($"passenger-forms: {words}");
         AppContext.SetData(WindowsForms.App.TellsData, (Action<string>)Answers.Tell);
         (Answers.PathAt, Answers.PathInto, Answers.PathShown) = (path => Here.At(path), path => Here.Into(path), path => Here.Shown(path));
@@ -79,6 +80,9 @@ public static class Layer
         // Windows Forms' own calls are answered at once, with no look for a library of that name first.
         AppDomain.CurrentDomain.AssemblyLoad += (_, loaded) => Answer(loaded.LoadedAssembly);
     }
+
+    /// <summary>A type of what shows web pages, which is loaded only once a program shows one.</summary>
+    private static Type Browser(string own, string name) => AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(own, "Passenger.FormsBrowser.dll")).GetType($"Passenger.FormsBrowser.{name}", throwOnError: true)!;
 
     private static void Answer(Assembly assembly)
     {
