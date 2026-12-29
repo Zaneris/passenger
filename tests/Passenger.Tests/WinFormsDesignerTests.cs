@@ -2200,7 +2200,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
     }
 
     /// <summary>A Toolbox item added by Enter on its row, into the container chosen in the design.</summary>
-    private static void AddFromToolbox(MainWindow window, string item)
+    internal static void AddFromToolbox(MainWindow window, string item)
     {
         window.ShowToolWindow(ToolWindowIds.Toolbox);
         ToolboxView tools = window.ToolboxWindow;

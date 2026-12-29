@@ -171,6 +171,9 @@ public static class MSBuildNames
     public const string Visible = "Visible";
     public const string FullPath = "FullPath";
 
+    // A namespace all of a Visual Basic project's files are read in.
+    public const string Import = "Import";
+
     // What a project says it is to the tools that read it (a project Unity generated says Unity).
     public const string ProjectCapability = "ProjectCapability";
 

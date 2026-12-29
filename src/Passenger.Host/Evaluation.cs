@@ -197,6 +197,7 @@ internal static class Evaluation
                 .GroupBy(o => o.EvaluatedInclude, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last().GetMetadataValue(MSBuildNames.Value), StringComparer.Ordinal),
             Capabilities = [.. each.SelectMany(p => p.GetItems(MSBuildNames.ProjectCapability)).Select(c => c.EvaluatedInclude).Where(c => c.Trim().Length > 0)
                 .Distinct(StringComparer.OrdinalIgnoreCase)],
+            Imports = PathNames.HasExtension(path, [".vbproj"]) ? [.. first.GetItems(MSBuildNames.Import).Select(i => i.EvaluatedInclude).Distinct(StringComparer.OrdinalIgnoreCase)] : [],
             FeatureFiles = features,
             Properties = Carried(first, excluded),
             Inputs = Inputs(file, each, excluded, [.. Before(above, LookedFor(path, first)), .. ConfigsLookedFor(each), .. PackagesLookedFor(each), .. IncludedHeads(path, items),

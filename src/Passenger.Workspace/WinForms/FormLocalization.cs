@@ -409,7 +409,7 @@ public static class FormLocalization
     /// <summary>A statement put among a component's in its section at its place by name, its section's as written there.</summary>
     private static List<DesignerStatement> Inserted(List<DesignerStatement> statements, FormModel plain, string component, string key, DesignerStatement statement)
     {
-        FormModel now = new(statements, plain.Fields, plain.Code.Qualified);
+        FormModel now = plain.With(statements, plain.Fields);
         List<int> own = [.. Enumerable.Range(0, statements.Count).Where(i => now.SectionHolder(i) == component && statements[i].Act != DesignerAct.Hook)];
         int at = own.FirstOrDefault(i => FormModel.Compare(now.KeyOf(i), key) > 0, -1);
         int place = at >= 0 ? at : own.Count > 0 ? own[^1] + 1 : -1;
@@ -435,7 +435,7 @@ public static class FormLocalization
         {
             return placed;
         }
-        FormModel now = new(statements, plain.Fields, plain.Code.Qualified);
+        FormModel now = plain.With(statements, plain.Fields);
         int first = Enumerable.Range(0, statements.Count).FirstOrDefault(i => now.SectionHolder(i) == component, -1);
         if (first >= 0)
         {

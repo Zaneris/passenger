@@ -23,6 +23,12 @@
   <ItemGroup>
     <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
+  <!-- And its Visual Basic, for a form's code in it, loaded once one is read. -->
+  <Target Name="ReferenceRoslynVisualBasic" AfterTargets="ReferenceRoslynServer">
+    <ItemGroup>
+      <Reference Include="@(RoslynVisualBasicAssembly)" Condition="'%(Filename)' == 'Microsoft.CodeAnalysis.VisualBasic'" Private="false" />
+    </ItemGroup>
+  </Target>
 
   <!-- What C#'s refactorings refuse in the words they are asked, one rule for the extension and the dialogs, compiled here
        beside the CodeBrackets it reads through. -->

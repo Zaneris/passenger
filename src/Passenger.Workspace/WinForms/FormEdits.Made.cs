@@ -26,12 +26,12 @@ public static partial class FormEdits
         {
             return null;
         }
-        HashSet<string> taken = [.. model.Taken];
+        HashSet<string> taken = model.TakenNames();
         Dictionary<string, string> names = new(StringComparer.Ordinal);
         foreach (string component in template.Components.Where(c => c.Length > 0 && !c.Contains('.')).OrderBy(c => c != top))
         {
-            string name = component == top ? FormKinds.NameFor(type, taken)
-                : taken.Contains(component) && template.TypeOf(component) is { } made ? FormKinds.NameFor(made, taken) : component;
+            string name = component == top ? model.NameFor(type, taken)
+                : taken.Contains(component) && template.TypeOf(component) is { } made ? model.NameFor(made, taken) : model.Code.Kept(component);
             names[component] = name;
             taken.Add(name);
         }
@@ -62,7 +62,7 @@ public static partial class FormEdits
             }
             statements.Add(renamed);
         }
-        FormModel set = new(statements, [.. template.Fields.Select(f => f with { Name = names.GetValueOrDefault(f.Name, f.Name), Type = spell(f.Type) })], model.Code.Qualified);
+        FormModel set = model.With(statements, [.. template.Fields.Select(f => model.Declared(names.GetValueOrDefault(f.Name, f.Name), spell(f.Type)))]);
         bool contained = statements.Any(s => s is { Act: DesignerAct.Create, Value.Arguments: [{ Kind: DesignerValueKinds.Name, Name: FormModel.Container }] });
         // A holder whose control sizes itself performs its layout as it resumes it, as the blank form did.
         bool sizing = Enumerable.Range(0, template.Statements.Count).Any(i => template.Owner(i).Length == 0 && template.Bracketing(i) && template.MemberOf(i) == "PerformLayout");

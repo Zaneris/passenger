@@ -37,7 +37,7 @@ public static partial class FormEdits
         {
             return null;
         }
-        string name = FormKinds.NameFor(type, model.Taken, text);
+        string name = model.NameFor(type, model.Taken, text);
         DesignBounds? size = laid?.GetValueOrDefault(name);
         bool page = kind.Element is null;
         List<string> items = page ? [.. model.ControlsOf(owner)]
@@ -56,7 +56,7 @@ public static partial class FormEdits
             new(DesignerAct.Create, name, null, 0) { Value = new DesignerValue(DesignerValueKinds.New) { Type = spell(type), Arguments = [] } },
             .. Sectioned(section, name),
         ];
-        FormModel set = new(made, [new DesignerField(name, spell(type))], model.Code.Qualified);
+        FormModel set = model.With(made, [model.Declared(name, spell(type))]);
         FormCode code = Knowing(model, set);
         // A strip lays its items out as its layout resumes; a context menu, only as it drops down.
         IEnumerable<DesignerChange> brackets = held.EndsWith("Strip", StringComparison.Ordinal) || page
@@ -91,11 +91,11 @@ public static partial class FormEdits
         }
         string held = template.Owner(adding);
         IReadOnlyList<string> within = template.Within(top);
-        HashSet<string> taken = [.. model.Taken];
+        HashSet<string> taken = model.TakenNames();
         Dictionary<string, string> names = new(StringComparer.Ordinal) { [held] = owner };
         foreach (string component in within.Where(c => !c.Contains('.')))
         {
-            string name = component == top ? FormKinds.NameFor(type, taken) : taken.Contains(component) && template.TypeOf(component) is { } made ? FormKinds.NameFor(made, taken) : component;
+            string name = component == top ? model.NameFor(type, taken) : taken.Contains(component) && template.TypeOf(component) is { } made ? model.NameFor(made, taken) : model.Code.Kept(component);
             names[component] = name;
             taken.Add(name);
         }
@@ -116,8 +116,7 @@ public static partial class FormEdits
             }
             statements.Add(renamed);
         }
-        FormModel set = new(statements, [.. template.Fields.Where(f => names.ContainsKey(f.Name) && f.Name != held).Select(f => f with { Name = names[f.Name], Type = spell(f.Type) })],
-            model.Code.Qualified);
+        FormModel set = model.With(statements, [.. template.Fields.Where(f => names.ContainsKey(f.Name) && f.Name != held).Select(f => model.Declared(names[f.Name], spell(f.Type)))]);
         FormCode code = Knowing(model, set);
         DesignerChange holding = template.Statements[adding].Arguments is [{ Kind: DesignerValueKinds.Array, Type: { } element }]
             ? Ranged(model, code, owner, collection, spell(element), [.. RangeOf(model, owner, collection) is int ranged
@@ -273,7 +272,7 @@ public static partial class FormEdits
     public static IEnumerable<DesignerChange> Remet(FormModel model, IReadOnlyList<DesignerStatement> now)
     {
         List<string> declared = [.. model.Fields.Select(f => f.Name)];
-        List<string> met = [.. new FormModel(now, model.Fields, model.Code.Qualified).MetOrder().Where(declared.Contains)];
+        List<string> met = [.. model.With(now, model.Fields).MetOrder().Where(declared.Contains)];
         int[] places = [.. met.Select(m => declared.IndexOf(m))];
         HashSet<int> kept = Sorted.LongestRising(places);
         for (int i = 0; i < met.Count; i++)
@@ -291,7 +290,7 @@ public static partial class FormEdits
             }
             int after = Enumerable.Range(0, i).LastOrDefault(kept.Contains, -1);
             int next = Enumerable.Range(i + 1, met.Count - i - 1).FirstOrDefault(kept.Contains, -1);
-            string text = FormCode.Field(model.Fields[places[i]]);
+            string text = model.Code.Declaration(model.Fields[places[i]]);
             yield return after >= 0 ? new DesignerChange(DesignerChangeKinds.Declare, places[after]) { Text = text }
                 : new DesignerChange(DesignerChangeKinds.Declare, places[next]) { Text = text, Before = true };
         }

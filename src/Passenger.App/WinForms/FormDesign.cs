@@ -261,8 +261,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         int asked = ++declaring;
         FormFiles files = Files;
+        FormProject now = project();
         IReadOnlyList<ToolboxEntry> listing = built;
-        IReadOnlyList<ToolboxEntry> unbuilt = await BackgroundWork.Run(() => Unbuilt(declares(files), listing, files.Class));
+        IReadOnlyList<ToolboxEntry> unbuilt = await BackgroundWork.Run(() => Unbuilt(declares(files), listing, Runtime(now, files)));
         if (asked != declaring || disposed || Toolbox.Where(e => e.Unbuilt).Select(e => e.Type).SequenceEqual(unbuilt.Select(e => e.Type)))
         {
             return;
@@ -429,11 +430,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             IReadOnlyList<string> global = now.Usings(files);
             bool annotated = now.Nullable(files);
-            if (DesignerCode.Read(trial ?? designer.ToString(), files.Class) is not { } source)
+            if (files.Declared.Read(trial ?? designer.ToString()) is not { } source)
             {
                 return null;
             }
-            (string Base, IReadOnlyList<string> Usings)? based = DesignerCode.BaseOf(code.ToString(), files.Class) ?? DesignerCode.BaseOf(designer.ToString(), files.Class);
+            (string Base, IReadOnlyList<string> Usings)? based = files.Language.BaseOf(code.ToString(), files.Class) ?? files.Language.BaseOf(designer.ToString(), files.Class);
             if (trial is null)
             {
                 IReadOnlyList<WrittenSizes> sizes = SizesOf(source, inspect);
@@ -442,15 +443,17 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                     sent[asked] = (designer, source, sizes);
                 }
             }
-            IReadOnlyList<string> usings = [.. source.Usings, .. based?.Usings ?? [], .. global.Count > 0 ? global : ImplicitUsings];
+            IReadOnlyList<string> usings = [.. source.Usings, .. based?.Usings ?? [], .. global.Count > 0 ? global : UsingsWithout(files)];
+            IReadOnlyList<DesignerStatement> statements = [.. source.Statements.OrderBy(s => fontFirst && s is { Act: DesignerAct.Assign, Target: "", Member: "Font" } ? 0 : 1),
+                .. source.Known(files.Language.Handled(code.ToString(), files.Class)).Select(Hooking)];
             return new FormDesignRequest
             {
                 Sequence = asked,
-                Class = files.Class,
+                Class = Runtime(now, files),
                 Base = based?.Base,
                 Usings = usings,
                 Fields = source.Fields,
-                Statements = fontFirst ? [.. source.Statements.OrderBy(s => s is { Act: DesignerAct.Assign, Target: "", Member: "Font" } ? 0 : 1)] : source.Statements,
+                Statements = statements,
                 Qualified = source.Layout.Qualified,
                 Toolbox = toolbox,
                 Inspect = inspect is [.., var last] ? last : null,
@@ -479,16 +482,33 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return request;
     }
 
+    /// <summary>An event a method says it handles as the drawing hears it, a hook past the designer file's statements.</summary>
+    private static DesignerStatement Hooking(FormHandled handled)
+    {
+        int dot = handled.Component.IndexOf('.');
+        return new DesignerStatement(DesignerAct.Hook, dot < 0 ? handled.Component : handled.Component[..dot], dot < 0 ? handled.Event : $"{handled.Component[(dot + 1)..]}.{handled.Event}", 0)
+        {
+            Value = new DesignerValue(DesignerValueKinds.Name) { Name = handled.Method },
+        };
+    }
+
+    /// <summary>The form's class as its assembly names it: in Visual Basic within its project's root namespace.</summary>
+    private static string Runtime(FormProject project, FormFiles files) => project.Root?.Invoke(files) is { Length: > 0 } root ? $"{root}.{files.Class}" : files.Class;
+
+    /// <summary>The namespaces a form's code reads names in where its project was not read or built yet: the SDK's implicit usings, or the
+    /// imports of a new Visual Basic project.</summary>
+    private static IReadOnlyList<string> UsingsWithout(FormFiles files) => files.Language == DesignerLanguage.VisualBasic ? SdkUsings.BasicForms : ImplicitUsings;
+
     /// <summary>The places and sizes the code gives each of some components.</summary>
     private static IReadOnlyList<WrittenSizes> SizesOf(DesignerSource source, IReadOnlyList<string> components)
     {
-        FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
+        FormModel model = source.Model();
         return [.. components.Select(c => new WrittenSizes(model, c))];
     }
 
     /// <summary>The components an answer lists (<paramref name="sizes"/>, the inspected one's last), their places and sizes as
     /// their code gives them.</summary>
-    private static Inspection? Listed(FormDesignReply answer, IReadOnlyList<WrittenSizes> sizes, IReadOnlyList<DesignedBox> boxes, FormScale scale)
+    private static Inspection? Listed(FormDesignReply answer, IReadOnlyList<WrittenSizes> sizes, IReadOnlyList<DesignedBox> boxes, FormScale scale, FormFiles files)
     {
         if (sizes is not [.., { Component: var inspected }] || answer.Properties is not { } properties)
         {
@@ -501,7 +521,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         };
 
         IReadOnlyList<DesignProperty> Sized(string component, IReadOnlyList<DesignProperty> listed) =>
-            sizes.FirstOrDefault(s => s.Component == component)?.Listed(listed, boxes.FirstOrDefault(c => c.Field == component), scale, CultureInfo.CurrentCulture) ?? listed;
+            Said(sizes.FirstOrDefault(s => s.Component == component)?.Listed(listed, boxes.FirstOrDefault(c => c.Field == component), scale, CultureInfo.CurrentCulture) ?? listed);
+
+        IReadOnlyList<DesignProperty> Said(IReadOnlyList<DesignProperty> listed) => files.Language == DesignerLanguage.VisualBasic ? BasicFormCode.Listed(listed) : listed;
     }
 
     /// <summary>An edit made on the design's model (<see cref="FormEdits"/>) and written into the designer file as one command
@@ -602,9 +624,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return null;
         }
-        string cls = Files.Class;
-        return await BackgroundWork.Run(() => DesignerCode.Read(designer, cls) is { } source
-            ? FormEdits.Copied(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), components)
+        DesignerClass cls = Files.Declared;
+        return await BackgroundWork.Run(() => cls.Read(designer) is { } source
+            ? FormEdits.Copied(source.Model(), components)
             : null);
     }
 
@@ -612,7 +634,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private DesignEdited? hindered;
 
     private static (string File, int Line)? PlaceOf(string found, FormFiles files, ModelEdit made) =>
-        made.KeptAt is int at ? PlaceIn(found, files, new FormModel(made.Source.Statements, made.Source.Fields, made.Source.Layout.Qualified), at) : null;
+        made.KeptAt is int at ? PlaceIn(found, files, made.Source.Model(), at) : null;
 
     /// <summary>Why a form with a component whose kind the drawing could not say what a .resx keeps of isn't edited localized.</summary>
     private DesignEdited? Unkept(IReadOnlyList<string> kinds) => kinds.Append(string.Empty).FirstOrDefault(k => localized.GetValueOrDefault(k) is null) is { Length: > 0 } unknown
@@ -622,26 +644,26 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private static DesignEdited? Hindered(string text, FormFiles files, DesignEdit edit, string found)
     {
         if (edit.Kind is not (DesignEditKinds.Move or DesignEditKinds.Resize or DesignEditKinds.Arrange or DesignEditKinds.Front or DesignEditKinds.Back or DesignEditKinds.Add)
-            || DesignerCode.Read(text, files.Class) is not { } source)
+            || files.Declared.Read(text) is not { } source)
         {
             return null;
         }
-        FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
+        FormModel model = source.Model();
         return FormEdits.Hindering(model, edit.Kind == DesignEditKinds.Add ? [] : edit.Components, edit.Kind == DesignEditKinds.Resize ? null : edit.Parent,
             places: edit.Kind is DesignEditKinds.Move or DesignEditKinds.Resize or DesignEditKinds.Arrange) is { } keeping
-            ? new DesignEdited(Said(files.Class, keeping), null) { Place = PlaceIn(found, files, model, keeping.At) } : null;
+            ? new DesignEdited(Said(files.Declared, keeping), null) { Place = PlaceIn(found, files, model, keeping.At) } : null;
     }
 
     /// <summary>Where a statement of a form's code stands in its designer file as found, which may hold it at another place than
     /// the text it was read from; its InitializeComponent for none.</summary>
     private static (string File, int Line)? PlaceIn(string found, FormFiles files, FormModel model, int? statement)
     {
-        if (DesignerCode.Read(found, files.Class) is not { } source)
+        if (files.Declared.Read(found) is not { } source)
         {
             return null;
         }
         string? written = statement is int at ? model.Code.Statement(model.Statements[at]) : null;
-        FormModel holding = new(source.Statements, source.Fields, source.Layout.Qualified);
+        FormModel holding = source.Model();
         int offset = written is null ? source.Method : statement is int same && same < source.Statements.Count && holding.Code.Statement(source.Statements[same]) == written ? source.Statements[same].At
             : source.Statements.FirstOrDefault(s => holding.Code.Statement(s) == written)?.At ?? source.Method;
         return (files.Designer, TextSnapshot.From(found).GetPosition(offset).Line);
@@ -660,7 +682,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         string found = designer.ToString();
         FormProject held = project();
         IReadOnlyList<float>? dimensions = Components.FirstOrDefault(c => c.Field.Length == 0)?.Scaling?.Dimensions;
-        string was = await BackgroundWork.Run(() => Prepared(found, files.Class, edit, dimensions, UsingsOf(held, files, found)));
+        string was = await BackgroundWork.Run(() => Prepared(found, files.Declared, edit, dimensions, UsingsOf(held, files, found)));
         if (was != found)
         {
             // Made on the code as the designer first sets it up, and written with that as one change of the code found.
@@ -690,7 +712,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         List<XamlFileChange> changes = [];
         if (made.Changes.Count > 0 || made.Whole is not null)
         {
-            changes.Add(new XamlFileChange(files.Designer, now => now == was ? EditsOf(now, files.Class, made) : []));
+            changes.Add(new XamlFileChange(files.Designer, now => now == was ? EditsOf(now, files.Declared, made) : []));
         }
         changes.AddRange(Declared(made));
         changes.AddRange(Resourced(files, made.Resources, Newline(was)));
@@ -698,8 +720,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     }
 
     /// <summary>A form's designer code with what the designer writes at its first change, where it lacks it (<see cref="FormEdits.Prepared"/>).</summary>
-    private static string Prepared(string text, string cls, DesignEdit edit, IReadOnlyList<float>? dimensions, IReadOnlyCollection<string> usings) =>
-        DesignerCode.Read(text, cls) is { } source && FormEdits.Prepared(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), cls[(cls.LastIndexOfAny(['.', '+']) + 1)..], dimensions,
+    private static string Prepared(string text, DesignerClass cls, DesignEdit edit, IReadOnlyList<float>? dimensions, IReadOnlyCollection<string> usings) =>
+        cls.Read(text) is { } source && FormEdits.Prepared(source.Model(), cls.Name, dimensions,
             holds: edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste or DesignEditKinds.AddItem || edit is { Kind: DesignEditKinds.Move, Parent: not null },
             FormKinds.Spelling(source.Layout.Qualified, usings)) is { Count: > 0 } changes ? TextEdit.Applied(text, DesignerWriter.Edits(text, source, changes)) : text;
 
@@ -714,7 +736,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>An edit's changes as edits of the designer file's text it read, a component the text then names before it makes
     /// it made first (<see cref="FormEdits.MadeFirst"/>).</summary>
-    private static IReadOnlyList<TextEdit> EditsOf(string was, string cls, ModelEdit made)
+    private static IReadOnlyList<TextEdit> EditsOf(string was, DesignerClass cls, ModelEdit made)
     {
         if (made.Whole is { } whole)
         {
@@ -722,7 +744,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         IReadOnlyList<TextEdit> edits = DesignerWriter.Edits(was, made.Source, made.Changes);
         string now = TextEdit.Applied(was, edits);
-        return DesignerCode.Read(now, cls) is { } read && FormEdits.MadeFirst(new FormModel(read.Statements, read.Fields, read.Layout.Qualified)) is { Count: > 0 } first
+        return cls.Read(now) is { } read && FormEdits.MadeFirst(read.Model()) is { Count: > 0 } first
             ? [TextEdit.Between(was, TextEdit.Applied(now, DesignerWriter.Edits(now, read, first)))] : edits;
     }
 
@@ -738,15 +760,25 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return new DesignEdited(unwritten, made.Chosen, made.Handler?.Method) { Noted = made.Noted, Together = made.Together, MayPass = unwritten is not null };
     }
 
-    /// <summary>A handler an edit hooked that the form's code does not declare yet, declared at the end of its class there.</summary>
+    /// <summary>A handler an edit hooked that the form's code does not declare yet, declared at the end of its class there, and in Visual
+    /// Basic what its methods now say they handle.</summary>
     private IEnumerable<XamlFileChange> Declared(ModelEdit made)
     {
         FormFiles files = Files;
-        if (made.Handler is (string method, string declaration) && !PathNames.Same(files.Code, files.Designer) && texts(files.Code)?.ToString() is { } code
-            && DesignerCode.MethodOf(code, files.Class, method) is null)
+        if (made.Handles.Count + made.Drops.Count > 0)
         {
-            string cls = files.Class;
-            yield return new XamlFileChange(files.Code, now => DesignerCode.MethodOf(now, cls, method) is null && DesignerWriter.Handler(now, cls, declaration) is { } declared ? [declared] : []);
+            string path = PathNames.Same(files.Code, files.Designer) ? files.Designer : files.Code;
+            if (texts(path)?.ToString() is { } handling && files.Language.Handle(handling, files.Class, made.Drops, made.Handles, made.Handler?.Declaration).Count > 0)
+            {
+                yield return new XamlFileChange(path, now => files.Language.Handle(now, files.Class, made.Drops, made.Handles, made.Handler?.Declaration));
+            }
+            yield break;
+        }
+        if (made.Handler is (string method, string declaration) && !PathNames.Same(files.Code, files.Designer) && texts(files.Code)?.ToString() is { } code
+            && !files.Declared.Has(code, method))
+        {
+            DesignerClass cls = files.Declared;
+            yield return new XamlFileChange(files.Code, now => !cls.Has(now, method) && DesignerWriter.Handler(now, cls.FullName, declaration, cls.Language) is { } declared ? [declared] : []);
         }
     }
 
@@ -754,12 +786,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// null where none was laid out.</summary>
     private async Task<Inspection?> DescribedAsync(string was, IReadOnlyList<string> fields)
     {
-        string cls = Files.Class;
+        DesignerClass cls = Files.Declared;
         if (await TrialAsync(was, describing: fields) is not { Properties: not null } described)
         {
             return null;
         }
-        return Listed(described, await BackgroundWork.Run(() => DesignerCode.Read(was, cls) is { } source ? SizesOf(source, fields) : []), described.Components ?? [], FormScale.Of(described.Scale));
+        return Listed(described, await BackgroundWork.Run(() => cls.Read(was) is { } source ? SizesOf(source, fields) : []), described.Components ?? [], FormScale.Of(described.Scale), Files);
     }
 
     /// <summary>An edit the model makes of a plain form's designer code (<paramref name="was"/>), off the window's thread, what
@@ -783,7 +815,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (edit is { Kind: DesignEditKinds.Hook, Components: [var hooked], Member: { } raised }
             && (listed is not { } shown || shown.Field != hooked || shown.Events.All(e => e.Name != raised)))
         {
-            if (await BackgroundWork.Run(() => HookedAlready(was, code, files.Class, hooked, raised, edit.Text)) is { } answered)
+            if (await BackgroundWork.Run(() => HookedAlready(was, code, files.Declared, hooked, raised, edit.Text)) is { } answered)
             {
                 return answered;
             }
@@ -820,9 +852,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             (undrawn, drawn, scale) = (Undrawn(trialled), trialled.Components ?? drawn, FormScale.Of(trialled.Scale));
         }
-        IReadOnlyList<string> reserved = [.. told?.Names ?? [], .. await BackgroundWork.Run(() => DesignerCode.NamesOf(code ?? was, files.Class))];
-        CodeRead reading = new(undrawn, reserved);
-        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, null, scale, reading)) is not { } made)
+        IReadOnlyList<string> reserved = [.. told?.Names ?? [], .. await BackgroundWork.Run(() => files.Language.NamesOf(code ?? was, files.Class))];
+        CodeRead reading = new(undrawn, reserved) { Handled = await BackgroundWork.Run(() => files.Language.Handled(code ?? was, files.Class)) };
+        if (await BackgroundWork.Run(() => Modelled(was, files.Declared, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, null, scale, reading)) is not { } made)
         {
             return null;
         }
@@ -835,10 +867,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return made;
         }
         // What Windows Forms lays out is laid out by the drawing as the edit would make it, and made again at the bounds measured.
-        string trial = TextEdit.Applied(was, EditsOf(was, files.Class, made));
+        string trial = TextEdit.Applied(was, EditsOf(was, files.Declared, made));
         bool refonted = edit is { Kind: DesignEditKinds.Set, Components: [""], Member: { } changed } && changed.Split('.')[0] == "Font";
         FormDesignReply? tried = await TrialAsync(trial, fontFirst: refonted);
-        if (tried is not null && await BackgroundWork.Run(() => Failing(was, trial, files.Class, tried, drawn)) is var (thrown, by))
+        if (tried is not null && await BackgroundWork.Run(() => Failing(was, trial, files.Declared, tried, drawn)) is var (thrown, by))
         {
             hindered = new DesignEdited(Values(edit) && edit.Components.Contains(by) ? Refusals.KeptByOne(control: Words.Verbatim(by), why: thrown) : Refusals.ChangeFailed(thrown), null);
             return null;
@@ -854,7 +886,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         IReadOnlyDictionary<string, DesignBounds> measured = Bounds(laid);
         return made.Measures.Any(m => !measured.ContainsKey(m)) ? null
-            : await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid, scale, reading));
+            : await BackgroundWork.Run(() => Modelled(was, files.Declared, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid, scale, reading));
     }
 
     /// <summary>Whether an edit gives several components one value or handler, or takes it off them.</summary>
@@ -877,7 +909,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             {
                 return last;
             }
-            text = TextEdit.Applied(text, EditsOf(text, Files.Class, last));
+            text = TextEdit.Applied(text, EditsOf(text, Files.Declared, last));
             resources.AddRange(last.Resources);
         }
         return last! with { Changes = [], Whole = text == was ? null : text, Resources = resources, Chosen = edit.Components[^1], Together = edit.Components };
@@ -886,13 +918,13 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>What a change made the form fail with as the designer tried it: a line it brought that threw, or a control there
     /// before that its own code stopped then, with the component it is of. Null where all it brought ran, or could not be run for another reason (a type not
     /// built yet, code the designer doesn't read), which the form's app may well run.</summary>
-    private static (Words Why, string Of)? Failing(string was, string trial, string cls, FormDesignReply tried, IReadOnlyList<DesignedBox> drawn)
+    private static (Words Why, string Of)? Failing(string was, string trial, DesignerClass cls, FormDesignReply tried, IReadOnlyList<DesignedBox> drawn)
     {
-        if (DesignerCode.Read(was, cls) is not { } before || DesignerCode.Read(trial, cls) is not { } after)
+        if (cls.Read(was) is not { } before || cls.Read(trial) is not { } after)
         {
             return null;
         }
-        FormModel model = new(after.Statements, after.Fields, after.Layout.Qualified);
+        FormModel model = after.Model();
         FormCode code = model.Code;
         // Words with no key are Windows Forms' own or the control's, which threw them; a line reading the .resx was tried without what the edit puts there.
         List<DesignNote> threw = [.. (tried.Notes ?? []).Where(n => n.Message.Key is null && n.Statement < after.Statements.Count && !model.ResourcesRead(after.Statements[n.Statement!.Value]).Any())];
@@ -916,10 +948,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private async Task<DesignEdited?> LocalizedEditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write, string was, string? resx)
     {
         FormFiles files = Files;
-        string cls = files.Class;
+        DesignerClass cls = files.Declared;
         bool localizable = FormLocalization.IsLocalizable(resx);
         string? culture = localizable ? designedIn : null;
-        if (DesignerCode.Read(was, cls) is not { } source)
+        if (cls.Read(was) is not { } source)
         {
             return null;
         }
@@ -932,7 +964,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return unspoken.Count == 0 ? new DesignEdited(Refusals.DesignChangesNothing, null)
                 : new DesignEdited(await write(name, [.. Resourced(files, unspoken, newline)]), reset) { Together = edit.Components };
         }
-        FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
+        FormModel model = source.Model();
         if (!await KnowsKindsAsync(was, FormLocalization.KindsOf(model)))
         {
             hindered = Unkept(FormLocalization.KindsOf(model));
@@ -962,7 +994,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         if (making && localizable)
         {
-            FormModel unlocalized = await BackgroundWork.Run(() => DesignerCode.Read(plain, cls) is { } read ? new FormModel(read.Statements, read.Fields, read.Layout.Qualified) : model);
+            FormModel unlocalized = await BackgroundWork.Run(() => cls.Read(plain) is { } read ? read.Model() : model);
             return new DesignEdited(await write(name, [Whole(files.Designer, was, plain), .. Resourced(files, FormLocalization.Unlocalized(unlocalized, neutral), newline)]), string.Empty);
         }
         ModelEdit? modelled = making ? new ModelEdit(source, [], string.Empty, null) : await MadeAsync(edit, plain);
@@ -975,12 +1007,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             hindered ??= await BackgroundWork.Run(() => Hindered(plain, files, edit, was));
             return null;
         }
-        if (modelled is not { } made || DesignerCode.Read(TextEdit.Applied(plain, EditsOf(plain, cls, made)), cls) is not { } edited)
+        if (modelled is not { } made || cls.Read(TextEdit.Applied(plain, EditsOf(plain, cls, made))) is not { } edited)
         {
             return null;
         }
         string after = TextEdit.Applied(plain, EditsOf(plain, cls, made));
-        FormModel madePlain = new(edited.Statements, edited.Fields, edited.Layout.Qualified);
+        FormModel madePlain = edited.Model();
         if (!await KnowsKindsAsync(was, FormLocalization.KindsOf(madePlain)))
         {
             hindered = Unkept(FormLocalization.KindsOf(madePlain));
@@ -989,7 +1021,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         Dictionary<string, LocalizedKind?> kinds = new(localized, StringComparer.Ordinal);
         int? unwritten = null;
         (string Text, IReadOnlyList<DesignResourceChange> Resources)? written = await BackgroundWork.Run(() =>
-            FormLocalization.Collapsed(madePlain, cls, neutral, spoken, culture, model, k => kinds.GetValueOrDefault(k), out unwritten) is { } collapsed && Written(after, edited, collapsed.Statements) is { } text
+            FormLocalization.Collapsed(madePlain, cls.Name, neutral, spoken, culture, model, k => kinds.GetValueOrDefault(k), out unwritten) is { } collapsed && Written(after, edited, collapsed.Statements) is { } text
                 ? (text, collapsed.Resources) : ((string, IReadOnlyList<DesignResourceChange>)?)null);
         if (written is not var (localizedText, localizedResources))
         {
@@ -1009,7 +1041,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
         // Code that says what the file's says already leaves the file as it is written.
         string? Written(string after, DesignerSource edited, IReadOnlyList<DesignerStatement> statements) =>
-            edited.Fields.Select(FormCode.Field).SequenceEqual(source.Fields.Select(FormCode.Field)) && model.Code.Body(statements) is { } lines && model.Code.Body(source.Statements) is { } held
+            edited.Fields.Select(model.Code.Declaration).SequenceEqual(source.Fields.Select(model.Code.Declaration)) && model.Code.Body(statements) is { } lines && model.Code.Body(source.Statements) is { } held
                 && lines.SequenceEqual(held) ? was : Rewritten(after, edited, statements);
     }
 
@@ -1024,7 +1056,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>A designer file's text with its InitializeComponent written whole from statements, as the model's serializer
     /// writes them; null where one is a statement no designer writes.</summary>
     private static string? Rewritten(string text, DesignerSource source, IReadOnlyList<DesignerStatement> statements) =>
-        new FormModel(statements, source.Fields, source.Layout.Qualified).Code.Body(statements) is { } lines ? TextEdit.Applied(text, [DesignerWriter.Body(text, source, lines)]) : null;
+        source.Written(statements).Code.Body(statements) is { } lines ? TextEdit.Applied(text, [DesignerWriter.Body(text, source, lines)]) : null;
 
     /// <summary>What a localizable form's .resx keeps of each kind its code makes and of its base, asked of the drawing for those
     /// not known yet (<see cref="localized"/>); whether every one is known.</summary>
@@ -1065,7 +1097,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// edit and the drawing are taken in the code's units first (<paramref name="scale"/>, as the form was drawn), so what it
     /// writes is the code's; a property's or an event's edit reads them as listed for the components it is of
     /// (<paramref name="listed"/>), a value typed in the person's culture.</summary>
-    internal static ModelEdit? Modelled(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
+    internal static ModelEdit? Modelled(string text, DesignerClass cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
         IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, ToolboxMaking?> toolbox, IReadOnlyList<DesignedBox>? laid, FormScale scale, CodeRead? reading = null)
     {
         CodeRead read = reading ?? CodeRead.Whole;
@@ -1081,15 +1113,15 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>A value's edit or a move with the fields Windows Forms then meets in another order declared again where it meets
     /// them (a control given a context menu meets the menu as it is written, a flow's controls in their order).</summary>
-    private static ModelEdit Remet(string text, string cls, ModelEdit made) =>
-        DesignerCode.Read(TextEdit.Applied(text, DesignerWriter.Edits(text, made.Source, made.Changes)), cls) is { } now
-            ? made with { Changes = [.. made.Changes, .. FormEdits.Remet(new FormModel(made.Source.Statements, made.Source.Fields, made.Source.Layout.Qualified), now.Statements)] }
+    private static ModelEdit Remet(string text, DesignerClass cls, ModelEdit made) =>
+        cls.Read(TextEdit.Applied(text, DesignerWriter.Edits(text, made.Source, made.Changes))) is { } now
+            ? made with { Changes = [.. made.Changes, .. FormEdits.Remet(made.Source.Model(), now.Statements)] }
             : made;
 
-    private static ModelEdit? ModelledAlone(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
+    private static ModelEdit? ModelledAlone(string text, DesignerClass cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
         IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, ToolboxMaking?> toolbox, IReadOnlyList<DesignedBox>? laid, FormScale scale, CodeRead read)
     {
-        if (DesignerCode.Read(text, cls) is not { } source)
+        if (cls.Read(text) is not { } source)
         {
             return null;
         }
@@ -1112,7 +1144,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             string holder = edit.Parent ?? string.Empty;
             return edit.Text is { } clipped && DesignerCode.Read(clipped, FormEdits.Copies) is { } copy && drawn.FirstOrDefault(b => b.Field == holder) is { ClientWidth: { } width, ClientHeight: { } height }
-                && new FormModel(copy.Statements, copy.Fields, copy.Layout.Qualified) is var copied && FormEdits.Pasting(model, copied, holder, ((int)width, (int)height)) is { } pasting
+                && copy.Model() is var copied && FormEdits.Pasting(model, copied, holder, ((int)width, (int)height)) is { } pasting
                 ? Pasted(text, cls, source, model, edit, read, copied, pasting, holder) : null;
         }
         if (edit.Kind == DesignEditKinds.Add)
@@ -1126,7 +1158,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             string type = item.Split(',')[0].Trim();
             FormEdited? added = FormEdits.MakesItem(type) ? FormEdits.AddItem(model, owner, collection, type, spell, measured, edit.Text)
                 : toolbox.GetValueOrDefault(ItemKey(owner, collection, item)) is { } making && DesignerCode.Read(FormEdits.TemplateText(making), FormEdits.Template) is { } template
-                    ? FormEdits.AddItemMade(model, owner, collection, type.Replace('+', '.'), new FormModel(template.Statements, template.Fields, template.Layout.Qualified), making.Resources,
+                    ? FormEdits.AddItemMade(model, owner, collection, type.Replace('+', '.'), template.Model(), making.Resources,
                         spell, measured)
                     : null;
             return added is null ? null : Laid(added);
@@ -1138,13 +1170,15 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 return new ModelEdit(source, [], null, null) { Refused = Refusals.PartOf(Words.Verbatim(part), Words.Verbatim(part[..part.LastIndexOf('.')])) };
             }
             return FormEdits.Delete(model, edit.Components) is not { } taken ? null
-                : taken.Kept is { } naming ? new ModelEdit(source, [], null, null) { Refused = Said(cls, naming), KeptAt = naming.At } : Laid(taken);
+                : taken.Kept is { } naming ? new ModelEdit(source, [], null, null) { Refused = Said(cls, naming), KeptAt = naming.At }
+                // What its methods handled of what goes is handled no more.
+                : Laid(taken) with { Drops = FormEdits.Gone(model, edit.Components) is var gone ? [.. model.Handled.Where(h => gone.Contains(h.Component))] : [] };
         }
         if (Values(edit))
         {
             ModelEdit together = ValuedTogether(source, model, cls, edit, drawn, listed, culture, spell, scale, measured);
             return together.Refused is null
-                ? Laid(new FormEdited(together.Changes, together.Chosen) { LaysOut = together.LaysOut, Resources = together.Resources }) with { Handler = together.Handler, Noted = together.Noted, Together = edit.Components }
+                ? Laid(new FormEdited(together.Changes, together.Chosen) { LaysOut = together.LaysOut, Resources = together.Resources }) with { Handler = together.Handler, Handles = together.Handles, Drops = together.Drops, Noted = together.Noted, Together = edit.Components }
                 : together;
         }
         if (edit is { Kind: DesignEditKinds.Set or DesignEditKinds.Reset or DesignEditKinds.Picture or DesignEditKinds.Hook or DesignEditKinds.Unhook, Components: [_] })
@@ -1200,7 +1234,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>One value or handler given to several components, or taken off them, as one edit of the model, in the order the
     /// code makes them; refused whole, by its name, where one of them doesn't take it. What it changes is yet to be laid out.</summary>
-    private static ModelEdit ValuedTogether(DesignerSource source, FormModel model, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
+    private static ModelEdit ValuedTogether(DesignerSource source, FormModel model, DesignerClass cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
         Func<string, string> spell, FormScale scale, IReadOnlyDictionary<string, DesignBounds>? measured)
     {
         List<ModelEdit> each = [];
@@ -1229,7 +1263,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         return new ModelEdit(source, changes, edit.Components[^1], each.FirstOrDefault(e => e.Handler?.Method == shared)?.Handler)
         {
-            LaysOut = each.Any(e => e.LaysOut), Resources = [.. each.SelectMany(e => e.Resources).Distinct()], Noted = each.Select(e => e.Noted).FirstOrDefault(n => n is not null),
+            LaysOut = each.Any(e => e.LaysOut), Resources = [.. each.SelectMany(e => e.Resources).Distinct()], Handles = [.. each.SelectMany(e => e.Handles)], Drops = [.. each.SelectMany(e => e.Drops)], Noted = each.Select(e => e.Noted).FirstOrDefault(n => n is not null),
         };
 
         // What the form needs once (its resource manager, for a picture) is asked for by each.
@@ -1243,21 +1277,21 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>The handler several components' event is given: the one named, else the one the last chosen has, else one of the
     /// others has, else the designer's name for the last one's.</summary>
-    private static string HandlerFor(FormModel model, string cls, DesignEdit edit) => edit.Text is { Length: > 0 } named ? named
+    private static string HandlerFor(FormModel model, DesignerClass cls, DesignEdit edit) => edit.Text is { Length: > 0 } named ? named
         : edit.Components.Reverse().Select(c => FormEdits.HandlerOf(model, c, edit.Member!)).FirstOrDefault(h => h is not null) ?? Usual(cls, edit.Components[^1], edit.Member!);
 
     /// <summary>A component's property given a value, a picture or its default, or its event a handler or none, as
     /// <paramref name="listed"/> lists it, what the drawing lays out put to <paramref name="laid"/>; null where the model makes none of it.</summary>
-    private static ModelEdit? Valued(DesignerSource source, FormModel model, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
+    private static ModelEdit? Valued(DesignerSource source, FormModel model, DesignerClass cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
         Func<string, string> spell, FormScale scale, IReadOnlyDictionary<string, DesignBounds>? measured, Func<FormEdited, ModelEdit> laid)
     {
         if (edit is { Kind: DesignEditKinds.Hook, Components: [var hooked] })
         {
-            return listed?.Field == hooked && Hooked(model, cls, hooked, edit, listed, out (string Method, string Declaration)? handler) is { } hooks ? new ModelEdit(source, hooks, hooked, handler) : null;
+            return listed?.Field == hooked ? Hooked(source, model, cls, hooked, edit, listed) : null;
         }
         if (edit is { Kind: DesignEditKinds.Unhook, Components: [var unhooked], Member: { } raised })
         {
-            return new ModelEdit(source, FormEdits.Unhook(model, unhooked, raised), unhooked, null);
+            return new ModelEdit(source, FormEdits.Unhook(model, unhooked, raised), unhooked, null) { Drops = [.. model.Handled.Where(h => h.Component == unhooked && h.Event == raised)] };
         }
         // Another component's property on this one (a tool tip's ToolTip on a control) is that one's call.
         if (edit is { Kind: DesignEditKinds.Set or DesignEditKinds.Reset, Components: [var extended], Member: { } extending } && listed?.Field == extended
@@ -1321,7 +1355,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Words name = Words.Verbatim(Path.GetFileName(file));
                 return new ModelEdit(source, [], null, null) { Refused = unread is not null ? Refusals.PictureUnread(name, unread) : icon ? Refusals.NotAnIcon(name) : Refusals.NotAPicture(name) };
             }
-            return FormEdits.Picture(model, cls, pictured, given, bytes) is { } kept ? laid(kept) : null;
+            return FormEdits.Picture(model, cls.Name, pictured, given, bytes) is { } kept ? laid(kept) : null;
         }
         return null;
     }
@@ -1337,7 +1371,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     };
 
     /// <summary>Why the code an edit would write over keeps it as it is (<see cref="FormEdits.Kept"/>); null where it may.</summary>
-    private static FormKept? Held(ModelEdit made, string cls, DesignEdit edit, CodeRead read)
+    private static FormKept? Held(ModelEdit made, DesignerClass cls, DesignEdit edit, CodeRead read)
     {
         FormModel model = read.Model(made.Source);
         IReadOnlySet<string> gone = edit.Kind == DesignEditKinds.Delete ? FormEdits.Gone(model, edit.Components) : new HashSet<string>();
@@ -1346,9 +1380,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>Why code no designer writes keeps an edit from being made, in words: the property or list it sets, or the
     /// component it still names.</summary>
-    private static Words Said(string cls, FormKept kept)
+    private static Words Said(DesignerClass cls, FormKept kept)
     {
-        string component = kept.Component.Length > 0 ? kept.Component : cls[(cls.LastIndexOfAny(['.', '+']) + 1)..];
+        string component = kept.Component.Length > 0 ? kept.Component : cls.Name;
         return kept.Why switch
         {
             FormKeeps.Unset => Refusals.SetNowhere(Words.Verbatim($"{component}.{kept.Member}")),
@@ -1395,7 +1429,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>A Toolbox item's new component added where it goes: a kind the model makes itself (<see cref="FormKinds"/>), else
     /// as the Toolbox makes one (<paramref name="toolbox"/>, by the kind, <see cref="ToolboxMaking"/>); null where neither is.</summary>
-    private static FormEdited? Added(FormModel model, string cls, string typed, (string Holder, int X, int Y) place, IReadOnlyList<DesignedBox> drawn,
+    private static FormEdited? Added(FormModel model, DesignerClass cls, string typed, (string Holder, int X, int Y) place, IReadOnlyList<DesignedBox> drawn,
         IReadOnlyDictionary<string, ToolboxMaking?> toolbox,
         Func<string, string> spell, IReadOnlyDictionary<string, DesignBounds>? measured)
     {
@@ -1406,7 +1440,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return FormEdits.Add(model, kind, place.Holder, place.X, place.Y, spell, measured, cells);
         }
         return toolbox.GetValueOrDefault(typed) is { } making && DesignerCode.Read(FormEdits.TemplateText(making), FormEdits.Template) is { } template
-            ? FormEdits.AddMade(model, type, new FormModel(template.Statements, template.Fields, template.Layout.Qualified), making.Resources, cls, place.Holder, place.X, place.Y, spell,
+            ? FormEdits.AddMade(model, type, template.Model(), making.Resources, cls.Name, place.Holder, place.X, place.Y, spell,
                 measured, cells)
             : null;
     }
@@ -1455,15 +1489,15 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private static IReadOnlyCollection<string> UsingsOf(FormProject project, FormFiles files, string designer)
     {
         IReadOnlyList<string> global = project.Usings(files);
-        IReadOnlyList<string> own = DesignerCode.Read(designer, files.Class)?.Usings ?? [];
+        IReadOnlyList<string> own = files.Declared.Read(designer)?.Usings ?? [];
         List<string> around = [];
-        string space = files.Class.Split('+')[0];
+        string space = Runtime(project, files).Split('+')[0];
         while (space.LastIndexOf('.') is > 0 and var dot)
         {
             space = space[..dot];
             around.Add(space);
         }
-        return new HashSet<string>([.. own, .. global.Count > 0 || project.Built(files) is not null ? global : ImplicitUsings, .. around], StringComparer.Ordinal);
+        return new HashSet<string>([.. own, .. global.Count > 0 || project.Built(files) is not null ? global : UsingsWithout(files), .. around], StringComparer.Ordinal);
     }
 
     /// <summary>A property given the value typed, whole or a part of it (a Location's X), as the model writes it.</summary>
@@ -1504,11 +1538,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             ? new DesignerValue(DesignerValueKinds.Name) { Name = text } : null;
 
     /// <summary>The designer's name for an event's handler: the component's (the form's class's for the form) and the event's.</summary>
-    private static string Usual(string cls, string component, string raised) =>
-        $"{(component.Length == 0 ? cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] : component[(component.LastIndexOf('.') + 1)..])}_{raised}";
+    private static string Usual(DesignerClass cls, string component, string raised) =>
+        $"{(component.Length == 0 ? cls.Name : component[(component.LastIndexOf('.') + 1)..])}_{raised}";
 
     /// <summary>The name a handler made for an event of the component inspected is given.</summary>
-    public string UsualHandler(DesignEvent raised) => Usual(Files.Class, inspected ?? string.Empty, raised.Name);
+    public string UsualHandler(DesignEvent raised) => Usual(Files.Declared, inspected ?? string.Empty, raised.Name);
 
     /// <summary>What an event of the component inspected may be handled by: the handler that would be made for it, or is, then
     /// the form's own methods that fit it, by name.</summary>
@@ -1516,30 +1550,40 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     {
         UiThread.Check();
         IEnumerable<string> fitting = raised is { Returns: { } returns, Parameters: { } parameters }
-            ? new[] { Files.Code, Files.Designer }.Distinct(PathNames.Comparer).Select(texts).OfType<TextSnapshot>().SelectMany(t => DesignerCode.Handling(t.ToString(), Files.Class, returns, parameters)) : [];
+            ? new[] { Files.Code, Files.Designer }.Distinct(PathNames.Comparer).Select(texts).OfType<TextSnapshot>().SelectMany(t => Files.Language.Handling(t.ToString(), Files.Class, returns, parameters)) : [];
         return [.. fitting.Order(StringComparer.OrdinalIgnoreCase).Prepend(UsualHandler(raised)).Distinct(StringComparer.Ordinal)];
     }
 
     /// <summary>A handler hooked to an event: the one named, else the one hooked, else the designer's name for it (the
     /// component's, the form's class's for the form, and the event's), declared as the event's delegate takes it.</summary>
-    private static IReadOnlyList<DesignerChange>? Hooked(FormModel model, string cls, string component, DesignEdit edit, Inspection listed, out (string Method, string Declaration)? handler)
+    private static ModelEdit? Hooked(DesignerSource source, FormModel model, DesignerClass cls, string component, DesignEdit edit, Inspection listed)
     {
-        handler = null;
         if (edit.Member is not { } raised || listed.Events.FirstOrDefault(e => e.Name == raised) is not { Returns: { } returns, Parameters: { } parameters } hooked)
         {
             return null;
         }
         string method = edit.Text is { Length: > 0 } named ? named : FormEdits.HandlerOf(model, component, raised) ?? Usual(cls, component, raised);
-        handler = (method, $"private {returns} {method}({parameters})");
-        return FormEdits.Hook(model, component, raised, method, hooked.Delegate, listed.EventOrder);
+        (string, string) handler = (method, cls.Language.Declaration(returns, method, parameters));
+        // Visual Basic's methods say themselves what they handle of a field; what the designer file hooks stays hooked there, as a local's is.
+        int field = source.Fields.ToList().FindIndex(f => f.Name == component.Split('.')[0]);
+        if (!cls.Language.HandlesInCode || component.Length > 0 && field < 0 || FormEdits.Unhook(model, component, raised).Count > 0)
+        {
+            return new ModelEdit(source, FormEdits.Hook(model, component, raised, method, hooked.Delegate, listed.EventOrder), component, handler);
+        }
+        List<FormHandled> had = [.. model.Handled.Where(h => h.Component == component && h.Event == raised)];
+        return new ModelEdit(source, field >= 0 && source.Fields[field].Mute ? FormEdits.Heard(model, field) : [], component, handler)
+        {
+            Handles = had.Any(h => h.Method.Equals(method, StringComparison.OrdinalIgnoreCase)) ? [] : [new FormHandled(component, raised, method)],
+            Drops = [.. had.Where(h => !h.Method.Equals(method, StringComparison.OrdinalIgnoreCase))],
+        };
     }
 
     /// <summary>A hook of an event the code hooks already, answered from the code alone: its handler, nothing changed, where no
     /// other handler is named and the form's code (<paramref name="code"/>, none where it is the designer file) declares it;
     /// null where the component's events are needed to hook it.</summary>
-    private static ModelEdit? HookedAlready(string text, string? code, string cls, string component, string raised, string? named) =>
-        DesignerCode.Read(text, cls) is { } source && FormEdits.HandlerOf(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), component, raised) is { } method
-            && (named is not { Length: > 0 } || named == method) && (code is null || DesignerCode.MethodOf(code, cls, method) is not null)
+    private static ModelEdit? HookedAlready(string text, string? code, DesignerClass cls, string component, string raised, string? named) =>
+        cls.Read(text) is { } source && FormEdits.HandlerOf(new CodeRead(new HashSet<int>(), []) { Handled = cls.Language.Handled(code ?? text, cls.FullName) }.Model(source), component, raised) is { } method
+            && (named is not { Length: > 0 } || named == method) && (code is null || cls.Has(code, method))
             ? new ModelEdit(source, [], component, (method, string.Empty))
             : null;
 
@@ -1555,7 +1599,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>A copy's controls pasted one after another, each into the code the one before it leaves, all of them chosen after;
     /// null where one of them is not.</summary>
-    private static ModelEdit? Pasted(string was, string cls, DesignerSource source, FormModel model, DesignEdit edit, CodeRead read, FormModel copy, FormPaste paste, string holder)
+    private static ModelEdit? Pasted(string was, DesignerClass cls, DesignerSource source, FormModel model, DesignEdit edit, CodeRead read, FormModel copy, FormPaste paste, string holder)
     {
         if (paste.Tops is [var only])
         {
@@ -1564,7 +1608,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         string text = was;
         foreach (string top in FormEdits.PasteTurn(model, paste, holder))
         {
-            if (DesignerCode.Read(text, cls) is not { } now || FormEdits.Pasted(new FormModel(now.Statements, now.Fields, now.Layout.Qualified), copy, paste, top, holder) is not { } changes)
+            if (cls.Read(text) is not { } now || FormEdits.Pasted(now.Model(), copy, paste, top, holder) is not { } changes)
             {
                 return null;
             }
@@ -1755,7 +1799,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 // Asked before another component was chosen, it lists the one before, whose values must not pass for this one's.
                 if ((read?.Sizes ?? []).Select(s => s.Component).SequenceEqual(InspectedTogether))
                 {
-                    Take(Listed(answer, read?.Sizes ?? [], Components, Scale), answer.Together);
+                    Take(Listed(answer, read?.Sizes ?? [], Components, Scale, Files), answer.Together);
                 }
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];
                 told = read is { } said ? (said.Text.ToString(), Undrawn(answer), answer.Names ?? []) : told;
@@ -1853,7 +1897,13 @@ public sealed record CodeRead(IReadOnlySet<int> Undrawn, IReadOnlyCollection<str
     public static readonly CodeRead Whole = new(new HashSet<int>(), []);
 
     /// <summary>The design's model of the code as read.</summary>
-    public FormModel Model(DesignerSource source) => new(source.Statements, source.Fields, source.Layout.Qualified) { Undrawn = Undrawn, Reserved = Reserved };
+    public FormModel Model(DesignerSource source) => new(source.Statements, source.Fields, source.Layout.Qualified, source.IsBasic)
+    {
+        Undrawn = Undrawn, Reserved = Reserved, Handled = source.Known(Handled),
+    };
+
+    /// <summary>The events its other file's methods say they handle, as it names them.</summary>
+    public IReadOnlyList<FormHandled> Handled { get; init; } = [];
 }
 
 /// <summary>An edit the design's model made: the code it changes, the component to choose after it, a handler it hooks with its
@@ -1881,6 +1931,11 @@ public sealed record ModelEdit(DesignerSource Source, IReadOnlyList<DesignerChan
     public bool LaysOut { get; init; }
 
     public IReadOnlyList<DesignResourceChange> Resources { get; init; } = [];
+
+    /// <summary>What methods of the class are to say they handle from now on, and no longer.</summary>
+    public IReadOnlyList<FormHandled> Handles { get; init; } = [];
+
+    public IReadOnlyList<FormHandled> Drops { get; init; } = [];
 }
 
 /// <summary>What an edit of a design came to: why it was not made (null once written), the component to choose after it, and
@@ -1910,4 +1965,7 @@ public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles,
     /// <summary>The project's assembly's name and the classes its own files declare, as they stand; none where the form is in no
     /// project.</summary>
     public Func<FormFiles, (string Assembly, IReadOnlyList<DeclaredClass> Classes)?>? Declares { get; init; }
+
+    /// <summary>The namespace its project puts every class of its in without its files' saying so; none but in Visual Basic.</summary>
+    public Func<FormFiles, string?>? Root { get; init; }
 }

@@ -24,7 +24,7 @@ public static class DesignerPlaces
             }
             foreach (string file in PathNames.FilesUnder(folder, ProjectFolders.Enters, Designer).SelectMany(f => f.Files))
             {
-                if (EditorArea.ReadText(file) is { } text && text.Contains(name, StringComparison.Ordinal) && DesignerCode.Read(text, fullName) is not null)
+                if (EditorArea.ReadText(file) is { } text && text.Contains(name, StringComparison.Ordinal) && Read(file, text, fullName) is not null)
                 {
                     return file;
                 }
@@ -33,9 +33,23 @@ public static class DesignerPlaces
         return null;
     }
 
-    /// <summary>A file of a folder by its path where it is designer code (a .Designer.cs file); null passes it over.</summary>
-    private static string? Designer(string folder, ReadOnlySpan<char> name) =>
-        name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase) ? Path.Join(folder, name) : null;
+    /// <summary>A file of a folder by its path where it is designer code (a .Designer.cs or .Designer.vb file); null passes it over.</summary>
+    private static string? Designer(string folder, ReadOnlySpan<char> name)
+    {
+        foreach (DesignerLanguage language in DesignerLanguage.All)
+        {
+            if (name.EndsWith(language.DesignerExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Join(folder, name);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A file's designer code of a class as its assembly names it, whose project's root namespace a Visual Basic file leaves out.</summary>
+    private static DesignerSource? Read(string file, string text, string fullName) => DesignerLanguage.Of(file) is not { } language ? null
+        : language.Read(text, fullName) ?? (language == DesignerLanguage.VisualBasic && language.Designed(text).FirstOrDefault(c => fullName.EndsWith("." + c, StringComparison.Ordinal)) is { } own
+            ? language.Read(text, own) : null);
 
     /// <summary>A Windows Forms element's details with its designer code's places, at the editor's lines: its creation (its
     /// class's InitializeComponent for a root), and each property's line that sets it; else why it has none.</summary>
@@ -45,7 +59,7 @@ public static class DesignerPlaces
         {
             return details;
         }
-        if (designed.File is not { } file || texts(file) is not { } text || DesignerCode.Read(text.ToString(), designed.Class) is not { } source)
+        if (designed.File is not { } file || texts(file) is not { } text || Read(file, text.ToString(), designed.Class) is not { } source)
         {
             return details with { NoSource = InspectorSaid.Of(LiveTreeWords.NoDesignerCode(Words.Verbatim(designed.Class))) };
         }

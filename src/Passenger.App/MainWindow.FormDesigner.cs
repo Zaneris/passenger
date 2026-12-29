@@ -138,7 +138,7 @@ public partial class MainWindow
     private void AddFormLayout(string id, Words title, PaneView view, IReadOnlyList<string> words) =>
         actions!.Add(new IdeAction(id, title, ActionGroups.Editor, _ => ChooseLayout(PaneKind.Form, view))
         {
-            WhyNot = context => context.File is null ? Refusals.NoFile : FormOf(context.File) is null ? VisualBasicNames.IsFile(context.File.Path) ? Refusals.NoVisualBasicDesign : Refusals.NoForm : null,
+            WhyNot = context => context.File is null ? Refusals.NoFile : FormOf(context.File) is null ? Refusals.NoForm : null,
             IsChecked = context => context.File is { } file && FormOf(file) is not null && Editors.ViewOf(PaneKind.Form) == view,
             Menus = view == PaneView.Preview ? [new MenuPlace("View", 4, 4)] : [],
             Words = words,
@@ -148,7 +148,7 @@ public partial class MainWindow
     /// is first asked; null for any other file, and while it is unread.</summary>
     private FormFiles? FormOf(OpenDocument document)
     {
-        if (!document.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || document.OfNoFile)
+        if (DesignerLanguage.Of(document.Path) is null || document.OfNoFile)
         {
             return null;
         }
@@ -235,7 +235,8 @@ public partial class MainWindow
             return new FormProject(form => BuiltFor(projects, form), form => FormsOfAsync(projects, evaluations, form), form => GlobalUsingsOf(projects, form),
                 form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations")
             {
-                Declares = form => ProjectModel.Owning(projects, form.Designer) is { } own ? (own.Evaluated?.AssemblyName ?? own.Name, SourceComponents.Of(own)) : null,
+                Root = form => form.Language == DesignerLanguage.VisualBasic ? ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.RootNamespace) : null,
+                Declares = form => ProjectModel.Owning(projects, form.Designer) is { } own ? (own.Evaluated?.AssemblyName ?? own.Name, SourceComponents.Of(own, form.Language)) : null,
             };
         });
         FormDesignPane pane = new(design, id => Request(id));
@@ -333,8 +334,8 @@ public partial class MainWindow
         FormFiles files = shown.Design.Files;
         string declares = field.Length == 0 ? files.Code : files.Designer;
         string? text = Editors.TextOf(declares)?.ToString();
-        int? at = text is null ? null : field.Length == 0 ? DesignerCode.NameOf(text, files.Class)
-            : DesignerCode.Read(text, files.Class) is { } source && source.Fields.ToList().FindIndex(f => f.Name == field) is >= 0 and int nth ? source.Layout.Fields[nth].Named : null;
+        int? at = text is null ? null : field.Length == 0 ? files.Language.NameOf(text, files.Class)
+            : files.Declared.Read(text) is { } source && source.Fields.ToList().FindIndex(f => f.Name == field) is >= 0 and int nth ? source.Layout.Fields[nth].Named : null;
         Words gone = FormWords.DeclaresNoField(Words.Verbatim(Path.GetFileName(declares)), Words.Verbatim(field.Length == 0 ? files.Class : field));
         if (at is not int named)
         {
@@ -493,7 +494,7 @@ public partial class MainWindow
     /// <summary>The form's code shown at a handler's body, the design giving way to it as to any place in the code.</summary>
     private void GoToHandler(FormFiles files, string method)
     {
-        if (Editors.TextOf(files.Code) is not { } text || DesignerCode.MethodOf(text.ToString(), files.Class, method) is not { } declared)
+        if (Editors.TextOf(files.Code) is not { } text || files.Language.MethodOf(text.ToString(), files.Class, method) is not { } declared)
         {
             Refuse(FormWords.DeclaresNoMethod(Words.Verbatim(Path.GetFileName(files.Code)), Words.Verbatim(method)));
             return;
@@ -516,7 +517,7 @@ public partial class MainWindow
         (OpenDocument document, IDisposable hold) = Editors.Lend(files.Designer, goes: true);
         try
         {
-            if (DesignerCode.Read(document.Text.Snapshot.ToString(), files.Class) is not { } source
+            if (files.Declared.Read(document.Text.Snapshot.ToString()) is not { } source
                 || source.Fields.ToList().FindIndex(f => f.Name == field) is not (>= 0 and var at))
             {
                 Refuse(FormWords.DeclaresNoField(Words.Verbatim(Path.GetFileName(files.Designer)), Words.Verbatim(field)));
@@ -858,7 +859,7 @@ public partial class MainWindow
         FormDesign? design = Editors.ActiveGroup.Side is FormDesignPane pane ? pane.Design : null;
         // A design that takes nothing now (designed in another language) offers nothing to add, saying why.
         toolbox.Show(design is { WhyNotAdded: null } ? design.Toolbox : [],
-            design is null ? VisualBasicNames.IsFile(Editors.ActiveFile?.Path) ? Refusals.NoVisualBasicDesign : Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy));
+            design is null ? Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy));
     }
 
     /// <summary>The editor's actions a design with the keys takes (<see cref="DesignTakes"/>).</summary>
@@ -998,7 +999,7 @@ public partial class MainWindow
                 shown.Typing.Restart();
             }
             // A control of the project's own written, or gone, is in its Toolbox, or no longer.
-            if (every || paths.Any(p => p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
+            if (every || paths.Any(p => DesignerLanguage.Of(p) == shown.Design.Files.Language))
             {
                 IdeErrors.Observe(shown.Design.FollowDeclaredAsync());
             }
@@ -1034,13 +1035,18 @@ public partial class MainWindow
             ? ProjectInputs.Read(project.Path, await Passenger.App.Xaml.XamlService.DotnetAsync(project.Path), evaluation).References.FirstOrDefault(r => Path.GetFileName(r) == "System.Windows.Forms.dll") : null;
 
     /// <summary>The namespaces a form's project's global usings bring: those its build last wrote (its obj folder's
-    /// GlobalUsings.g.cs, else the SDK's implicit ones where it has written none) and those its own C# files declare.
+    /// GlobalUsings.g.cs, else the SDK's implicit ones where it has written none) and those its own C# files declare; a Visual
+    /// Basic project's imports.
     /// Read off the window's thread.</summary>
     private static IReadOnlyList<string> GlobalUsingsOf(IReadOnlyList<ProjectModel> projects, FormFiles files)
     {
         if (ProjectModel.Owning(projects, files.Designer) is not { } project)
         {
             return [];
+        }
+        if (files.Language == DesignerLanguage.VisualBasic)
+        {
+            return project.Evaluated?.Imports ?? [];
         }
         IReadOnlyList<string> declared = SourceGlobalUsings.Of(project);
         if (project.Property(Passenger.Host.CarriedProperties.ProjectAssetsFile) is not { } assets

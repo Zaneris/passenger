@@ -191,31 +191,34 @@ public static class FormKinds
 
     /// <summary>A strip's item's name from what was typed for it, as Windows Forms' designer names one: its words joined, each but
     /// the first with a capital, and its type's name after them ("Save &amp;As..." is saveAsToolStripMenuItem), with the first
-    /// number no component of the form has where one has that name; its type's alone (<see cref="NameFor(string, IEnumerable{string})"/>)
+    /// number no component of the form has where one has that name; its type's alone (<see cref="NameFor(string, IEnumerable{string}, FormCode)"/>)
     /// for a text no name begins with.</summary>
-    public static string NameFor(string written, IEnumerable<string> taken, string? text)
+    public static string NameFor(string written, IEnumerable<string> taken, string? text, FormCode? code = null)
     {
+        code ??= Plain;
         string joined = string.Concat((text ?? string.Empty).Replace("&", string.Empty, StringComparison.Ordinal).Split([.. (text ?? string.Empty).Where(c => !char.IsLetterOrDigit(c))], StringSplitOptions.RemoveEmptyEntries)
-            .Select((word, i) => (i == 0 ? char.ToLowerInvariant(word[0]) : char.ToUpperInvariant(word[0])) + word[1..]));
+            .Select((word, i) => i == 0 ? code.Cased(word) : char.ToUpperInvariant(word[0]) + word[1..]));
         if (joined.Length == 0 || !char.IsLetter(joined[0]))
         {
-            return NameFor(written, taken);
+            return NameFor(written, taken, code);
         }
         string name = joined + written[(written.LastIndexOf('.') + 1)..];
-        HashSet<string> names = new(taken, StringComparer.Ordinal);
+        HashSet<string> names = new(taken, code.Names);
         return !names.Contains(name) ? name : Enumerable.Range(1, names.Count + 1).Select(n => name + n.ToString(CultureInfo.InvariantCulture)).First(n => !names.Contains(n));
     }
+
+    private static readonly FormCode Plain = new(false, new HashSet<string>());
 
     /// <summary>The kinds of item a strip or a menu takes, its usual one (by its type's full name) first, the rest as given.</summary>
     public static IReadOnlyList<string> UsualFirst(string? usual, IReadOnlyList<string> kinds) => [.. kinds.OrderBy(k => k.Split(',')[0] == usual ? 0 : 1)];
 
-    /// <summary>A new component's name as the designer names one: its type's name with its first letter lower, and the first
+    /// <summary>A new component's name as the designer names one: its type's name with its first letter lower (Visual Basic's upper), and the first
     /// number from 1 no component of the form has.</summary>
-    public static string NameFor(string written, IEnumerable<string> taken)
+    private static string NameFor(string written, IEnumerable<string> taken, FormCode code)
     {
         string type = written[(written.LastIndexOf('.') + 1)..];
-        string stem = char.ToLowerInvariant(type[0]) + type[1..];
-        HashSet<string> names = new(taken, StringComparer.Ordinal);
+        string stem = code.Cased(type);
+        HashSet<string> names = new(taken, code.Names);
         for (int number = 1; ; number++)
         {
             string name = stem + number.ToString(CultureInfo.InvariantCulture);

@@ -65,8 +65,11 @@ public static class DeclaredComponents
     }
 
     /// <summary>Whether an attribute keeps its class out of the Toolbox: ToolboxItem, DesignTimeVisible or Browsable of false.</summary>
-    private static bool Hides(AttributeSyntax attribute) => Short(attribute.Name) is "ToolboxItem" or "ToolboxItemAttribute" or "DesignTimeVisible" or "DesignTimeVisibleAttribute" or "Browsable" or "BrowsableAttribute"
-        && attribute.ArgumentList?.Arguments is [{ Expression: LiteralExpressionSyntax { RawKind: (int)SyntaxKind.FalseLiteralExpression } }];
+    private static bool Hides(AttributeSyntax attribute) => Hides(Short(attribute.Name)) && attribute.ArgumentList?.Arguments is [{ Expression: LiteralExpressionSyntax { RawKind: (int)SyntaxKind.FalseLiteralExpression } }];
+
+    /// <summary>Whether an attribute of a short name, given false, does.</summary>
+    internal static bool Hides(string attribute) =>
+        attribute is "ToolboxItem" or "ToolboxItemAttribute" or "DesignTimeVisible" or "DesignTimeVisibleAttribute" or "Browsable" or "BrowsableAttribute";
 
     private static string Short(TypeSyntax type) => type switch
     {

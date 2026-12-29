@@ -22,6 +22,10 @@ public static class VisualBasicNames
         ["DateTime"] = "Date",
     };
 
+    /// <summary>C#'s keyword of a type Visual Basic names by its own; null for any other name.</summary>
+    public static string? KeywordOf(string type) =>
+        type.Equals("Object", StringComparison.OrdinalIgnoreCase) ? "object" : Keywords.FirstOrDefault(k => k.Value is not ("IntPtr" or "UIntPtr" or "Date") && k.Value.Equals(type, StringComparison.OrdinalIgnoreCase)).Key;
+
     /// <summary>C#'s operators Visual Basic writes otherwise.</summary>
     private static readonly Dictionary<string, string> Operators = new(StringComparer.Ordinal)
     {

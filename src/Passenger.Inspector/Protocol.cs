@@ -187,7 +187,11 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
 /// DesignerStatement list as JSON, as its designer's peers write it), each one's line in the file, from one, the
 /// components the code no longer makes, and the hooks it no longer makes (statements as JSON, as the code before wrote them).</summary>
 public sealed record DesignedChange(string File, string Class, IReadOnlyList<string> Usings, string Statements, IReadOnlyList<int> Lines, IReadOnlyList<string> Gone,
-    string? Unhooked = null);
+    string? Unhooked = null)
+{
+    /// <summary>Whether the class stands in a namespace its file doesn't say, a Visual Basic project's root one.</summary>
+    public bool Rooted { get; init; }
+}
 
 /// <summary>A XAML file's text to apply to what the app made from it (XAML Hot Reload): the file's path as the disk names
 /// it, its text now and as the app has it (the build's, or the text last applied), the assembly its build compiled it

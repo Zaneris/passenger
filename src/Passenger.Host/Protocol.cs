@@ -196,6 +196,9 @@ public sealed record EvaluatedProject
     /// template's project-capability constraint asks of it.</summary>
     public IReadOnlyList<string> Capabilities { get; init; } = [];
 
+    /// <summary>The namespaces a Visual Basic project's files are all read in (its Import items); none for any other project.</summary>
+    public IReadOnlyList<string> Imports { get; init; } = [];
+
     /// <summary>The feature generators' inputs by canonical path, including items hidden from the Solution view.</summary>
     public IReadOnlyList<string> FeatureFiles { get; init; } = [];
 

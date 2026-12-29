@@ -107,6 +107,11 @@ internal sealed partial class CodeActions
             ? await CarriedAsync(component, name, asked, patience) : Carried.None;
     }
 
+    /// <summary>What a rename in Visual Basic carries, where the server's <paramref name="edit"/> of it changes the designer file making
+    /// a component of that name.</summary>
+    private Carried CarriedInBasic(System.Text.Json.JsonElement edit, string old, string name) =>
+        new([.. WorkspaceEdits.Paths(edit).Where(p => DesignerLanguage.Of(p) == DesignerLanguage.VisualBasic).SelectMany(p => DesignedRenames(PathNames.Canonical(p), old, name))], null);
+
     /// <summary>A component of a Windows Forms class's designer code renamed from <paramref name="old"/> to <paramref name="name"/>,
     /// in the file declaring its field: the string its Name is set to and its section's comment (<see cref="DesignerWriter.Renamed"/>),
     /// placed in the text they were read from; none for any other field.</summary>
@@ -115,9 +120,9 @@ internal sealed partial class CodeActions
         List<PlacedEdits> placed = [];
         string text = context.ReadOpenOrDisk(path);
         // Most files are no designer's, told without parsing one for each name renamed in it.
-        foreach (string designed in text.Contains("InitializeComponent", StringComparison.Ordinal) ? DesignerCode.Designed(text) : [])
+        foreach (string designed in DesignerLanguage.Of(path) is { } language && text.Contains("InitializeComponent", StringComparison.Ordinal) ? language.Designed(text) : [])
         {
-            if (DesignerCode.Read(text, designed) is { } source && source.MadeAt(old) is not null && source.Fields.Any(f => f.Name == old)
+            if (DesignerLanguage.Of(path)?.Read(text, designed) is { } source && source.MadeAt(old) is not null && source.Fields.Any(f => f.Name == old)
                 && DesignerWriter.Renamed(text, source, old, name) is { Count: > 0 } edits)
             {
                 placed.Add(new PlacedEdits(path, ServerPlaces.EditsOf(TextSnapshot.From(text), edits), text));

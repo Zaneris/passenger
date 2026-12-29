@@ -28,7 +28,7 @@ public static partial class FormEdits
     /// for a component of no field, or one declared so already.</summary>
     private static IReadOnlyList<DesignerChange>? Accessed(FormModel model, string component, string text)
     {
-        string modifiers = text.Trim().ToLowerInvariant();
+        string modifiers = text.Trim().ToLowerInvariant().Replace("friend", "internal", StringComparison.Ordinal);
         if (modifiers is not ("public" or "protected" or "protected internal" or "internal" or "private"))
         {
             return null;
@@ -38,8 +38,12 @@ public static partial class FormEdits
         {
             return [];
         }
-        return [new DesignerChange(DesignerChangeKinds.Undeclare, at), new DesignerChange(DesignerChangeKinds.Declare, at) { Text = FormCode.Field(model.Fields[at] with { Modifiers = modifiers }), Before = true }];
+        return [new DesignerChange(DesignerChangeKinds.Undeclare, at), new DesignerChange(DesignerChangeKinds.Declare, at) { Text = model.Code.Declaration(model.Fields[at] with { Modifiers = modifiers }), Before = true }];
     }
+
+    /// <summary>A Visual Basic field declared again WithEvents, so a method can handle its events.</summary>
+    public static IReadOnlyList<DesignerChange> Heard(FormModel model, int field) =>
+        [new DesignerChange(DesignerChangeKinds.Undeclare, field), new DesignerChange(DesignerChangeKinds.Declare, field) { Text = model.Code.Declaration(model.Fields[field] with { Mute = false }), Before = true }];
 
     /// <summary>A component made a field of the class again, or a local of InitializeComponent, as Windows Forms writes either:
     /// a local declared of its type before every statement (after the locals declared so), made and sectioned after every
@@ -69,7 +73,7 @@ public static partial class FormEdits
             fields.Remove(component);
             locals.Add(component);
         }
-        FormCode code = new(model.Code.Qualified, fields, locals);
+        FormCode code = FormCode.Of(model.Code.IsBasic, model.Code.Qualified, fields, locals);
         DesignerStatement making = member ? new DesignerStatement(DesignerAct.Create, component, null, 0) { Value = value }
             : new DesignerStatement(DesignerAct.Assign, string.Empty, component, 0) { Value = value };
         List<DesignerChange> changes = [];
@@ -119,7 +123,7 @@ public static partial class FormEdits
         }
         string? before = model.MetOrder().TakeWhile(c => c != component).LastOrDefault(c => model.Fields.Any(f => f.Name == c));
         int after = before is null ? -1 : model.Fields.ToList().FindIndex(f => f.Name == before);
-        return [.. changes, new DesignerChange(DesignerChangeKinds.Declare, after) { Text = FormCode.Field(new DesignerField(component, type)) }];
+        return [.. changes, new DesignerChange(DesignerChangeKinds.Declare, after) { Text = model.Code.Declaration(model.Declared(component, type)) }];
     }
 
     /// <summary>A design-only property kept as the form's .resx's metadata, by the component's name (the form's <c>$this</c>),
@@ -136,8 +140,8 @@ public static partial class FormEdits
             {
                 "public" => "Public",
                 "protected" => "Family",
-                "protected internal" => "FamilyOrAssembly",
-                "internal" => "Assembly",
+                "protected internal" or "protected friend" => "FamilyOrAssembly",
+                "internal" or "friend" => "Assembly",
                 "private" => "Private",
                 _ => null,
             },

@@ -36,19 +36,19 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
 
     /// <summary>Whether it is a file of the app's framework: an Avalonia app's .axaml (or .xaml), a WPF, .NET MAUI or WinUI
     /// app's .xaml (a WinUI app's said never to reach it, <see cref="Compiled"/>), a Windows Forms app's designer code
-    /// (.Designer.cs).</summary>
+    /// (.Designer.cs, .Designer.vb).</summary>
     public bool Takes(string path) => Path.GetExtension(path).ToLowerInvariant() switch
     {
         ".xaml" => app.Kind is LiveAppKind.Avalonia or LiveAppKind.Wpf or LiveAppKind.Maui or LiveAppKind.WinUI,
         ".axaml" or ".paml" => app.Kind == LiveAppKind.Avalonia,
-        ".cs" => app.Kind == LiveAppKind.WinForms && IsDesigner(path),
+        ".cs" or ".vb" => app.Kind == LiveAppKind.WinForms && IsDesigner(path),
         _ => false,
     };
 
     /// <summary>Whether a file's edits may reach an app through its inspector: XAML, or a Windows Forms form's designer code.</summary>
     public static bool Reaches(string path) => Xaml.XamlService.IsXaml(path) || IsDesigner(path);
 
-    private static bool IsDesigner(string path) => path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase);
+    private static bool IsDesigner(string path) => DesignerLanguage.Of(path) is { } language && path.EndsWith(language.DesignerExtension, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What the files' changes are called where Hot Reload says what they came to: design changes for designer code alone.</summary>
     private static string Changes(IEnumerable<string> files) => files.All(IsDesigner) ? "design" : "xaml";
@@ -444,7 +444,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         {
             return Refusal(file, text, LiveTreeWords.BuiltUnknown(Path.GetFileName(file), app.Name));
         }
-        IReadOnlyList<DesignerEdit> changed = await BackgroundWork.Run(() => DesignerCode.Changed(before, shown));
+        IReadOnlyList<DesignerEdit> changed = await BackgroundWork.Run(() => DesignerCode.Changed(before, shown, DesignerLanguage.Of(file)));
         List<string> objects = [];
         List<XamlProblem> problems = [];
         if (changed.FirstOrDefault(e => e.Unapplied is not null) is { Unapplied: { } why })
@@ -453,9 +453,12 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         foreach (DesignerEdit edit in changed)
         {
-            DesignedChange change = new(file, edit.Class, [.. edit.Source.Usings, .. WinForms.FormDesign.ImplicitUsings],
+            DesignedChange change = new(file, edit.Class, [.. edit.Source.Usings, .. edit.Source.IsBasic ? SdkUsings.BasicForms : WinForms.FormDesign.ImplicitUsings],
                 JsonSerializer.Serialize([.. edit.Statements], FormDesignWire.Statements), edit.Lines, edit.Gone,
-                edit.Unhooked.Count == 0 ? null : JsonSerializer.Serialize([.. edit.Unhooked], FormDesignWire.Statements));
+                edit.Unhooked.Count == 0 ? null : JsonSerializer.Serialize([.. edit.Unhooked], FormDesignWire.Statements))
+            {
+                Rooted = edit.Source.IsBasic,
+            };
             try
             {
                 XamlReloaded taken = await app.DesignedAsync(change);

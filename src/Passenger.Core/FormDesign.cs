@@ -112,6 +112,9 @@ public static class DesignerValueKinds
 public sealed record DesignerField(string Name, string Type)
 {
     public string Modifiers { get; init; } = "private";
+
+    /// <summary>In Visual Basic, whether it is declared without WithEvents, so no method can say it handles an event of it.</summary>
+    public bool Mute { get; init; }
 }
 
 /// <summary>A form or user control to draw: its class's full name, the type it derives from as written, the namespaces its

@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.Languages.WinForms;
 
@@ -25,6 +26,25 @@ public sealed record DesignerSource(string? Namespace, IReadOnlyList<string> Usi
     IReadOnlyList<DesignerStatement> Statements)
 {
     public DesignerLayout Layout { get; init; } = DesignerLayout.None;
+
+    /// <summary>Whether it is Visual Basic's.</summary>
+    public bool IsBasic { get; init; }
+
+    public DesignerLanguage Language => IsBasic ? DesignerLanguage.VisualBasic : DesignerLanguage.CSharp;
+
+    /// <summary>The design's model of it.</summary>
+    public FormModel Model() => Written(Statements);
+
+    /// <summary>The events the class's own methods say they handle (<see cref="DesignerLanguage.Handled"/>) of what it makes, each named as it names
+    /// the component.</summary>
+    public IReadOnlyList<FormHandled> Known(IReadOnlyList<FormHandled> handled)
+    {
+        IReadOnlyList<string> made = handled.Count == 0 ? [] : Model().Components;
+        return [.. handled.Select(h => made.FirstOrDefault(c => c.Equals(h.Component, StringComparison.OrdinalIgnoreCase)) is { } own ? h with { Component = own } : null).OfType<FormHandled>()];
+    }
+
+    /// <summary>The model of its class made of other statements, written as its file is.</summary>
+    public FormModel Written(IReadOnlyList<DesignerStatement> statements) => new(statements, Fields, Layout.Qualified, IsBasic);
 
     /// <summary>Where a field is made; the method's name for the class's root (an empty field); null for a field it does not make.</summary>
     public int? MadeAt(string field) => field.Length == 0 ? Method
@@ -95,16 +115,17 @@ public static partial class DesignerCode
 
     /// <summary>What an edit of a designer file changed, class by class (<see cref="DesignerEdit"/>), from its text before to
     /// its text after; a class whose code it left as it was has none.</summary>
-    public static IReadOnlyList<DesignerEdit> Changed(string before, string after)
+    public static IReadOnlyList<DesignerEdit> Changed(string before, string after, DesignerLanguage? language = null)
     {
+        language ??= DesignerLanguage.CSharp;
         List<DesignerEdit> edits = [];
-        foreach (string designed in Designed(after))
+        foreach (string designed in language.Designed(after))
         {
-            if (Read(after, designed) is not { } now)
+            if (language.Read(after, designed) is not { } now)
             {
                 continue;
             }
-            DesignerSource? was = Read(before, designed);
+            DesignerSource? was = language.Read(before, designed);
             List<string> wasTexts = was is null ? [] : [.. was.Layout.Statements.Select(s => before[s.Start..s.End])];
             List<string> nowTexts = [.. now.Layout.Statements.Select(s => after[s.Start..s.End])];
             HashSet<string> written = [.. wasTexts];
@@ -177,11 +198,15 @@ public static partial class DesignerCode
         string[] given = [.. parameters.Split(", ", StringSplitOptions.RemoveEmptyEntries).Select(p => Short(p[..Math.Max(0, p.LastIndexOf(' '))]))];
         return [.. Classes((CompilationUnitSyntax)CSharpParsing.Parse(text).GetRoot()).Where(type => FullName(type) == fullName).SelectMany(type => type.Members.OfType<MethodDeclarationSyntax>())
             .Where(m => m.TypeParameterList is null && Short(m.ReturnType.ToString()) == Short(returns) && m.ParameterList.Parameters.Count == given.Length
-                && m.ParameterList.Parameters.Select((p, i) => Short(p.Type?.ToString() ?? string.Empty) is var taken && (taken == given[i] || taken is "object" or "Object" || taken == "EventArgs" && given[i].EndsWith("EventArgs", StringComparison.Ordinal))).All(fits => fits))
+                && m.ParameterList.Parameters.Select((p, i) => Takes(Short(p.Type?.ToString() ?? string.Empty), given[i])).All(fits => fits))
             .Select(m => m.Identifier.ValueText).Distinct(StringComparer.Ordinal)];
 
         static string Short(string type) => type.TrimEnd('?') is var bare && bare.Contains('<') ? bare : bare[(bare.LastIndexOfAny(['.', ':']) + 1)..];
     }
+
+    /// <summary>Whether a handler's parameter of a type takes what an event gives there, both by their short names.</summary>
+    internal static bool Takes(string taken, string given) =>
+        taken == given || taken is "object" or "Object" || taken == "EventArgs" && given.EndsWith("EventArgs", StringComparison.Ordinal);
 
     /// <summary>Where a file's text ends a class's last declaration there, by its full name: its closing brace's offset, and the
     /// indentation of its members (its first member's, else its brace's and four spaces); null where it declares none.</summary>
@@ -366,7 +391,7 @@ public static partial class DesignerCode
         switch (at)
         {
             case LiteralExpressionSyntax literal:
-                return Literal(literal);
+                return Literal(literal.Token.Value);
             case ThisExpressionSyntax:
                 return new DesignerValue(DesignerValueKinds.Name) { Name = "this" };
             case IdentifierNameSyntax or MemberAccessExpressionSyntax or QualifiedNameSyntax or AliasQualifiedNameSyntax when Dotted(at) is { } name:
@@ -405,9 +430,9 @@ public static partial class DesignerCode
 
     private static IReadOnlyList<DesignerValue> Values(ArgumentListSyntax? arguments) => [.. (arguments?.Arguments ?? []).Select(a => Value(a.Expression))];
 
-    private static DesignerValue Literal(LiteralExpressionSyntax literal)
+    /// <summary>A literal of a value as the compiler reads it.</summary>
+    internal static DesignerValue Literal(object? value)
     {
-        object? value = literal.Token.Value;
         string type = value switch
         {
             null => "null",

@@ -34,6 +34,11 @@
   <ItemGroup>
     <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" Private="true" />
   </ItemGroup>
+  <Target Name="ReferenceRoslynVisualBasic" AfterTargets="ReferenceRoslynServer">
+    <ItemGroup>
+      <Reference Include="@(RoslynVisualBasicAssembly)" Condition="'%(Filename)' == 'Microsoft.CodeAnalysis.VisualBasic'" Private="true" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <Using Include="Xunit" />

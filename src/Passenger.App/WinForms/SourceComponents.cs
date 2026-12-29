@@ -5,18 +5,18 @@ using Passenger.Workspace;
 
 namespace Passenger.App.WinForms;
 
-/// <summary>The classes a project's own C# files declare (<see cref="DeclaredComponents"/>), for the Toolbox to say which of
+/// <summary>The classes a project's own files declare (<see cref="DeclaredComponents"/>), for the Toolbox to say which of
 /// them wait for a build; each file read again only once its stamp changed. Any thread but the window's.</summary>
 internal static class SourceComponents
 {
     /// <summary>What each file read declared, by its path, with its stamp as read.</summary>
     private static readonly ConcurrentDictionary<string, (FileStamp Stamp, IReadOnlyList<DeclaredClass> Classes)> Read = new(PathNames.Comparer);
 
-    /// <summary>The classes a project's C# files declare, a part each.</summary>
-    public static IReadOnlyList<DeclaredClass> Of(ProjectModel project)
+    /// <summary>The classes a project's files of its language declare, a part each, by the names its assembly gives them.</summary>
+    public static IReadOnlyList<DeclaredClass> Of(ProjectModel project, DesignerLanguage language)
     {
         List<DeclaredClass> found = [];
-        foreach (string file in FolderWalk.ProjectFiles(project, ".cs"))
+        foreach (string file in FolderWalk.ProjectFiles(project, language.Extension))
         {
             if (FileStamp.Of(file) is not { } stamp)
             {
@@ -26,7 +26,7 @@ internal static class SourceComponents
             {
                 try
                 {
-                    kept = (stamp, DeclaredComponents.Of(File.ReadAllText(file)));
+                    kept = (stamp, language.Components(File.ReadAllText(file)));
                 }
                 catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
                 {
@@ -36,6 +36,7 @@ internal static class SourceComponents
             }
             found.AddRange(kept.Classes);
         }
-        return found;
+        return language == DesignerLanguage.VisualBasic && project.Property(Passenger.Host.CarriedProperties.RootNamespace) is { Length: > 0 } root
+            ? [.. found.Select(c => c with { FullName = $"{root}.{c.FullName}" })] : found;
     }
 }

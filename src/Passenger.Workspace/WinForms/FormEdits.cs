@@ -112,11 +112,11 @@ public static partial class FormEdits
         (IReadOnlyList<int> Columns, IReadOnlyList<int> Rows)? cells = null)
     {
         List<string> taken = [.. model.Taken];
-        string name = FormKinds.NameFor(kind.Type, taken);
+        string name = model.NameFor(kind.Type, taken);
         List<string> pages = [];
         for (int i = 0; i < kind.Pages; i++)
         {
-            pages.Add(FormKinds.NameFor(FormKinds.TabPage, [.. taken, name, .. pages]));
+            pages.Add(model.NameFor(FormKinds.TabPage, [.. taken, name, .. pages]));
         }
         bool fills = kind.Fills && model.ControlsOf(holder).All(c => Docked(model, c));
         bool flows = model.TypeOf(holder) is { } layout && LaysOut(layout);
@@ -167,7 +167,7 @@ public static partial class FormEdits
             .. kind.Initialized ? [Initialized(name, "EndInit")] : Array.Empty<DesignerStatement>(),
             .. kind.Suspends ? [Called(name, "ResumeLayout", Truth(false))] : Array.Empty<DesignerStatement>(),
         ];
-        FormModel set = new(made, [new DesignerField(name, spell(kind.Type)), .. pages.Select(p => new DesignerField(p, spell(FormKinds.TabPage)))], model.Code.Qualified);
+        FormModel set = model.With(made, [model.Declared(name, spell(kind.Type)), .. pages.Select(p => model.Declared(p, spell(FormKinds.TabPage)))]);
         IReadOnlyList<DesignerChange>? changes = kind.Tray ? Trayed(model, set, name, kind.Contained) : Inserted(model, set, name, holder, kind.Sizing, CellOf(model, holder, x, y, cells));
         if (changes is null)
         {
@@ -218,7 +218,7 @@ public static partial class FormEdits
     {
         if (!model.Taken.Contains(FormModel.Container))
         {
-            yield return new DesignerChange(DesignerChangeKinds.Declare, -1) { Text = FormCode.Field(new DesignerField(FormModel.Container, "System.ComponentModel.IContainer")) };
+            yield return new DesignerChange(DesignerChangeKinds.Declare, -1) { Text = model.Code.Declaration(new DesignerField(FormModel.Container, "System.ComponentModel.IContainer")) };
         }
         if (model.Statements.Any(s => s.Act == DesignerAct.Create && s.Target == FormModel.Container))
         {
@@ -445,7 +445,7 @@ public static partial class FormEdits
         int declaredAfter = before is null ? -1 : model.Fields.ToList().FindIndex(f => f.Name == before);
         foreach (string field in set.MetOrder().Where(c => set.Fields.Any(f => f.Name == c)))
         {
-            changes.Add(new DesignerChange(DesignerChangeKinds.Declare, declaredAfter) { Text = FormCode.Field(set.Fields.First(f => f.Name == field)) });
+            changes.Add(new DesignerChange(DesignerChangeKinds.Declare, declaredAfter) { Text = code.Declaration(set.Fields.First(f => f.Name == field)) });
         }
         return changes;
     }
@@ -465,7 +465,7 @@ public static partial class FormEdits
         // The font and the scale the form's numbers are written at go with them, which a form they are pasted into has to share.
         List<DesignerStatement> statements = [.. Enumerable.Range(0, model.Statements.Count).Where(i => within.Contains(model.Owner(i)) || Metric(model, i)).Select(i => model.Statements[i]),
             .. model.ControlsOf(holder).Where(components.Contains).Select(c => Called(string.Empty, "Controls.Add", new DesignerValue(DesignerValueKinds.Name) { Name = c }))];
-        if (statements.Any(s => model.ReadsLocal(s.Value) || (s.Arguments ?? []).Any(model.ReadsLocal)) || model.Code.Method(statements) is not { } lines)
+        if (statements.Any(s => model.ReadsLocal(s.Value) || (s.Arguments ?? []).Any(model.ReadsLocal)) || Plain(model) is not { } plain || plain.Method(statements) is not { } lines)
         {
             return null;
         }
@@ -473,8 +473,11 @@ public static partial class FormEdits
         IEnumerable<DesignerField> fields = [.. model.MetOrder().Where(within.Contains).Select(c => model.Fields.FirstOrDefault(f => f.Name == c)).OfType<DesignerField>(),
             .. model.Fields.Where(f => named.Contains(f.Name) && !within.Contains(f.Name))];
         return $"partial class {Copies}\n{{\n    private void InitializeComponent()\n    {{\n{string.Concat(lines.Select(l => $"        {l}\n"))}    }}\n\n"
-            + $"{string.Concat(fields.Select(f => $"    {FormCode.Field(f)}\n"))}}}\n";
+            + $"{string.Concat(fields.Select(f => $"    {plain.Declaration(f)}\n"))}}}\n";
     }
+
+    /// <summary>The code of a design in the language a copy is written in, C#, whichever its file's, so one form's controls go into another's.</summary>
+    private static FormCode Plain(FormModel model) => model.Code.IsBasic ? new FormModel(model.Statements, model.Fields, model.Code.Qualified).Code : model.Code;
 
     /// <summary>The class copied components' code is written in.</summary>
     public const string Copies = "CopiedComponents";
@@ -499,12 +502,12 @@ public static partial class FormEdits
             }
             stood.Add((left, above, width, height));
         }
-        HashSet<string> taken = [.. model.Taken];
+        HashSet<string> taken = model.TakenNames();
         Dictionary<string, string> names = new(StringComparer.Ordinal);
         IReadOnlySet<string> copied = Gone(copy, tops);
         foreach (string component in copy.Components.Where(c => copied.Contains(c) && !c.Contains('.')))
         {
-            string name = taken.Contains(component) && copy.TypeOf(component) is { } type ? FormKinds.NameFor(type, taken) : component;
+            string name = taken.Contains(component) && copy.TypeOf(component) is { } type ? model.NameFor(type, taken) : component;
             names[component] = name;
             taken.Add(name);
         }
@@ -543,7 +546,7 @@ public static partial class FormEdits
             }
             statements.Add(renamed);
         }
-        FormModel set = new(statements, [.. copy.Fields.Where(f => within.Contains(f.Name)).Select(f => f with { Name = paste.Names.GetValueOrDefault(f.Name, f.Name) })], model.Code.Qualified);
+        FormModel set = model.With(statements, [.. copy.Fields.Where(f => within.Contains(f.Name)).Select(f => model.Declared(paste.Names.GetValueOrDefault(f.Name, f.Name), f.Type) with { Modifiers = f.Modifiers == copy.Code.Access ? model.Code.Access : f.Modifiers })]);
         bool sizing = set.ValueOf(named, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: var auto } ? auto == "true" : FormKinds.SizesItself(set.TypeOf(named));
         return Inserted(model, set, named, holder, sizing);
     }
@@ -557,7 +560,7 @@ public static partial class FormEdits
     private static bool Metric(FormModel model, int at) => model.Statements[at].Act == DesignerAct.Assign && model.Owner(at).Length == 0 && model.MemberOf(at) is "Font" or "AutoScaleDimensions";
 
     private static IEnumerable<string?> Metrics(FormModel model) =>
-        Enumerable.Range(0, model.Statements.Count).Where(i => Metric(model, i)).Select(i => model.Code.Statement(model.Statements[i])).Order(StringComparer.Ordinal);
+        Enumerable.Range(0, model.Statements.Count).Where(i => Metric(model, i)).Select(i => Plain(model).Statement(model.Statements[i])).Order(StringComparer.Ordinal);
 
     /// <summary>Where pasted controls go in their holder, as Windows Forms' paste places one: centred together, bumped by the
     /// grid (8 by 8) while a control the holder holds has just the bounds of one (<paramref name="pasted"/>, from the group's
@@ -1140,7 +1143,8 @@ public static partial class FormEdits
         HookedAt(model, component, raised) is int at ? [new DesignerChange(DesignerChangeKinds.Remove, at)] : [];
 
     /// <summary>The method a component's event is hooked to in the code; null where none is.</summary>
-    public static string? HandlerOf(FormModel model, string component, string raised) => HookedAt(model, component, raised) is int at
+    public static string? HandlerOf(FormModel model, string component, string raised) => model.Handled.FirstOrDefault(h => h.Component == component && h.Event == raised) is { } handled ? handled.Method
+        : HookedAt(model, component, raised) is int at
         ? model.Statements[at].Value switch
         {
             { Kind: DesignerValueKinds.Name, Name: { } name } => name[(name.LastIndexOf('.') + 1)..],

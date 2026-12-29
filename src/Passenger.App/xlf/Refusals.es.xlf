@@ -43,8 +43,8 @@
         <note>The file shown is no Godot scene, nor a script a scene runs, of a Godot project the folder builds a game of.</note>
       </trans-unit>
       <trans-unit id="NoForm">
-        <source>No form is open: open a Windows Forms form's or user control's code or its .Designer.cs</source>
-        <target state="translated" state-qualifier="leveraged-mt">No hay ningún formulario abierto: abra el código de un formulario o un control de usuario de Windows Forms, o su .Designer.cs</target>
+        <source>No form is open: open a Windows Forms form's or user control's code or its .Designer.cs (.Designer.vb)</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún formulario abierto: abra el código de un formulario o un control de usuario de Windows Forms, o su .Designer.cs (.Designer.vb)</target>
         <note>A form's layout asked for of a file that is no Windows Forms form's.</note>
       </trans-unit>
       <trans-unit id="NoDesignDataToAdd">
@@ -102,14 +102,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Los cambios de XAML en {files} no pueden llegar a {app} mientras se ejecuta: una aplicación .NET MAUI toma las ediciones de su XAML en Android, un simulador de iOS o Mac Catalyst, no en Windows, donde se ejecuta como una aplicación WinUI</target>
         <note>What XAML Hot Reload came to for a .NET MAUI app ({app}) running on Windows, whose XAML files edited ({files}) reach it on its other platforms alone.</note>
       </trans-unit>
-      <trans-unit id="NoVisualBasicDesign">
-        <source>Visual Basic forms can't be designed yet: their .Designer.vb is edited as code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Los formularios de Visual Basic aún no se pueden diseñar: su .Designer.vb se edita como código</target>
-        <note>The Toolbox, and a form's layout asked for, while a Visual Basic file is shown: Passenger's Windows Forms designer draws C#'s forms alone so far.</note>
-      </trans-unit>
       <trans-unit id="NoFormDesign">
-        <source>No form's design is shown: open a form's code or its .Designer.cs and show its design</source>
-        <target state="translated" state-qualifier="leveraged-mt">No se muestra el diseño de ningún formulario: abra el código de un formulario o su .Designer.cs y muestre su diseño</target>
+        <source>No form's design is shown: open a form's code or its .Designer.cs (.Designer.vb) and show its design</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se muestra el diseño de ningún formulario: abra el código de un formulario o su .Designer.cs (.Designer.vb) y muestre su diseño</target>
         <note>A design's action asked for while no form's design has the keys, or the Toolbox while none is shown.</note>
       </trans-unit>
       <trans-unit id="NoComponentChosen">

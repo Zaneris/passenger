@@ -95,7 +95,9 @@ public partial class MainWindow
         // A value's word before any severity (block_scoped:warning).
         EditorConfig config = RemoteVolume.Near(code, () => EditorConfig.For(code), EditorConfig.None);
         bool braces = EditorConfig.Word(config["csharp_style_namespace_declarations"])?.Split(':')[0] == "block_scoped";
-        bool implicitUsings = ProjectOf(full)?.Property(MSBuildNames.ImplicitUsings) is { } given
+        // A Visual Basic project imports Windows Forms' namespaces for all its files, as .NET's own template has one do.
+        bool implicitUsings = ProjectOf(full) is { Evaluated.Imports: { } imports } && imports.Contains("System.Windows.Forms") && imports.Contains("System.Drawing")
+            || ProjectOf(full)?.Property(MSBuildNames.ImplicitUsings) is { } given
             && (given.Equals("enable", StringComparison.OrdinalIgnoreCase) || given.Equals("true", StringComparison.OrdinalIgnoreCase));
         return new OwnStyle(NamespaceFor(full), takes && !braces, implicitUsings) { Indent = (config.Indent(new IndentOptions()) ?? new IndentOptions()).Unit };
     }

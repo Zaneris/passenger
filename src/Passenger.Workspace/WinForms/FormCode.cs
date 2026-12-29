@@ -8,23 +8,43 @@ namespace Passenger.Workspace.WinForms;
 /// parentheses, an array's items a line each at the statement's own column), any other as .NET's designer writes it (the
 /// class's members by name alone, flags ored bare, handlers by their methods' names). Types and names are written as the
 /// values hold them, so code read from a designer's file is written again as it stood. Lines break with '\n', each later
-/// line at the first's column. Literals follow CodeDOM's C# generator (dotnet/runtime, MIT).</summary>
-public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IReadOnlySet<string>? locals = null)
+/// line at the first's column. Literals follow CodeDOM's C# generator (dotnet/runtime, MIT). A Visual Basic file's is
+/// <see cref="BasicFormCode"/>.</summary>
+public class FormCode(bool qualified, IReadOnlySet<string> members, IReadOnlySet<string>? locals = null)
 {
+    /// <summary>The code of a design whose class has these members, and whose InitializeComponent these locals.</summary>
+    public static FormCode Of(bool basic, bool qualified, IReadOnlySet<string> members, IReadOnlySet<string>? locals = null) =>
+        basic ? new BasicFormCode(qualified, members, locals) : new FormCode(qualified, members, locals);
+
+    /// <summary>Whether it is Visual Basic's.</summary>
+    public virtual bool IsBasic => false;
+
+    /// <summary>The access of a new component's field.</summary>
+    public virtual string Access => "private";
+
+    /// <summary>How names of the class are told apart.</summary>
+    public virtual StringComparer Names => StringComparer.Ordinal;
+
+    /// <summary>A name the designer makes of a type's or of a text's words, its first letter as the language's designer writes it.</summary>
+    public virtual string Cased(string name) => char.ToLowerInvariant(name[0]) + name[1..];
+
+    /// <summary>The name of a component made with another, as Windows Forms gave it.</summary>
+    public virtual string Kept(string name) => name;
+
     /// <summary>Whether the file writes its code as .NET Framework's designer did.</summary>
     public bool Qualified => qualified;
 
     /// <summary>The code with one more member of the class, a component an edit makes.</summary>
-    public FormCode Knowing(string member) => new(qualified, new HashSet<string>(members, StringComparer.Ordinal) { member }, locals);
+    public FormCode Knowing(string member) => Of(IsBasic, qualified, new HashSet<string>(members, StringComparer.Ordinal) { member }, locals);
 
     /// <summary>The code with one more local of InitializeComponent, an item an edit makes.</summary>
-    public FormCode KnowingLocal(string local) => new(qualified, members, new HashSet<string>(locals ?? new HashSet<string>(), StringComparer.Ordinal) { local });
+    public FormCode KnowingLocal(string local) => Of(IsBasic, qualified, members, new HashSet<string>(locals ?? new HashSet<string>(), StringComparer.Ordinal) { local });
 
     /// <summary>The column CodeDOM breaks a long string's literal at.</summary>
     private const int LineLength = 80;
 
     /// <summary>A statement's code; null for one no designer writes (an <see cref="DesignerAct.Other"/> but a local).</summary>
-    public string? Statement(DesignerStatement statement) => statement.Act switch
+    public virtual string? Statement(DesignerStatement statement) => statement.Act switch
     {
         DesignerAct.Create when statement.Value is { } made => $"{Member(statement.Target)} = {Value(made)};",
         DesignerAct.Assign when statement.Value is { } value => $"{Path(statement.Target, statement.Member!)} = {Value(value)};",
@@ -35,11 +55,14 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IRead
         _ => null,
     };
 
-    /// <summary>A field's declaration.</summary>
+    /// <summary>A field's declaration in C#.</summary>
     public static string Field(DesignerField field) => $"{field.Modifiers} {field.Type} {field.Name};";
 
+    /// <summary>A field's declaration as the file writes it.</summary>
+    public virtual string Declaration(DesignerField field) => Field(field);
+
     /// <summary>A component's section comment, as the designer heads its statements: its name between two empty comments.</summary>
-    public static IReadOnlyList<string> Header(string section) => ["// ", $"// {section}", "// "];
+    public virtual IReadOnlyList<string> Header(string section) => ["// ", $"// {section}", "// "];
 
     /// <summary>InitializeComponent's body as its lines, unindented: each statement under its section's comment where it is the
     /// first of that section; null where a statement is one no designer writes.</summary>
@@ -85,12 +108,15 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IRead
 
     /// <summary>A component's member by its dotted name: the root's own (an empty field), a field's, or a local's method (the
     /// resource manager's), which no <c>this.</c> reaches.</summary>
-    private string Path(string target, string member) => target.Length == 0
-        ? locals?.Contains(member.Split('.')[0]) == true ? member : Member(member)
+    protected string Path(string target, string member) => target.Length == 0
+        ? IsLocal(member.Split('.')[0]) ? member : Member(member)
         : $"{Member(target)}.{member}";
 
     /// <summary>A member of the class, with <c>this.</c> in a qualified file; a local of InitializeComponent as it is.</summary>
-    private string Member(string name) => qualified && locals?.Contains(name) != true ? $"this.{name}" : name;
+    protected virtual string Member(string name) => qualified && !IsLocal(name) ? $"this.{name}" : name;
+
+    /// <summary>Whether a name is a local of InitializeComponent.</summary>
+    protected bool IsLocal(string name) => locals?.Contains(name) == true;
 
     /// <summary>A handler hooked to an event: a qualified file's delegate made of the class's method.</summary>
     private string Handler(DesignerValue handler) => handler switch
@@ -101,7 +127,7 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IRead
     };
 
     /// <summary>A value as the file writes it.</summary>
-    public string Value(DesignerValue value) => value.Kind switch
+    public virtual string Value(DesignerValue value) => value.Kind switch
     {
         DesignerValueKinds.Literal => Literal(value),
         DesignerValueKinds.Name => Named(value.Name!),
@@ -121,12 +147,10 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IRead
         $"({Value(left)} {(left.Kind == DesignerValueKinds.Or || right.Kind == DesignerValueKinds.Or ? "\n" : string.Empty)}| {Value(right)})";
 
     /// <summary>A name as the class reads it: a qualified file's own component (a field, the container) after <c>this.</c>.</summary>
-    private string Named(string name)
-    {
-        int dot = name.IndexOf('.');
-        string first = dot < 0 ? name : name[..dot];
-        return qualified && name != "this" && members.Contains(first) ? $"this.{name}" : name;
-    }
+    private string Named(string name) => Qualifies(name) ? $"this.{name}" : name;
+
+    /// <summary>Whether a name is written after the class's own instance, as a qualified file writes the class's members.</summary>
+    protected bool Qualifies(string name) => qualified && name != FormModel.This && members.Contains(name.Split('.')[0]);
 
     /// <summary>An operand of a cast or a sign: in parentheses where it is an operation, a cast or a negative number.</summary>
     private string Operand(DesignerValue value)
@@ -147,7 +171,7 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IRead
         return items.Count == 0 ? $"new {type} {{ }}" : $"new {type} {{ {Arguments(items)} }}";
     }
 
-    private string Arguments(IReadOnlyList<DesignerValue> arguments) => string.Join(", ", arguments.Select(Value));
+    protected string Arguments(IReadOnlyList<DesignerValue> arguments) => string.Join(", ", arguments.Select(Value));
 
     /// <summary>A literal as CodeDOM's C# writes it: a float with F, a double with D, a decimal with m, an unsigned with u.</summary>
     private string Literal(DesignerValue literal)

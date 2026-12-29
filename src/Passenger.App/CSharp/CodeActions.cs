@@ -858,7 +858,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         Carried carried = alone ? Carried.None
             : component is not null ? await CarriedAsync(component, name, asked, patience)
             : document.Language == Languages.Language.CSharp ? await CarriedAsync(document.Path, context.Now(document), () => at.Offset, name, asked, patience, godot)
-            : document.Language == Languages.Language.Razor ? await CarriedFromRazorAsync(context.Now(document), at.Offset, name, asked, patience) : Carried.None;
+            : document.Language == Languages.Language.Razor ? await CarriedFromRazorAsync(context.Now(document), at.Offset, name, asked, patience)
+            : document.Language == Languages.Language.VisualBasic ? CarriedInBasic(edit, old, name) : Carried.None;
         if (carried.Problem is { } uncarried)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, uncarried));

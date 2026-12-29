@@ -15,7 +15,7 @@ public sealed class FormModel
     private readonly List<string> components;
     private readonly string[] owners;
 
-    public FormModel(IReadOnlyList<DesignerStatement> statements, IReadOnlyList<DesignerField> fields, bool qualified)
+    public FormModel(IReadOnlyList<DesignerStatement> statements, IReadOnlyList<DesignerField> fields, bool qualified, bool basic = false)
     {
         Statements = statements;
         Fields = fields;
@@ -32,9 +32,22 @@ public sealed class FormModel
         }
         components.Add(string.Empty);
         owners = [.. statements.Select(OwnerOf)];
-        Code = new FormCode(qualified, new HashSet<string>([.. fields.Select(f => f.Name), Container], StringComparer.Ordinal),
+        Code = FormCode.Of(basic, qualified, new HashSet<string>([.. fields.Select(f => f.Name), Container], StringComparer.Ordinal),
             new HashSet<string>([.. statements.Where(s => s.Act == DesignerAct.Other && s.Target.Length > 0).Select(s => s.Target)], StringComparer.Ordinal));
     }
+
+    /// <summary>Other statements and fields of a design written as this one is.</summary>
+    public FormModel With(IReadOnlyList<DesignerStatement> statements, IReadOnlyList<DesignerField> fields) => new(statements, fields, Code.Qualified, Code.IsBasic);
+
+    /// <summary>A new component's name as the designer names one, by its type and, for a strip's item, the text typed for it
+    /// (<see cref="FormKinds.NameFor"/>), none of <paramref name="taken"/>.</summary>
+    public string NameFor(string type, IEnumerable<string> taken, string? text = null) => FormKinds.NameFor(type, taken, text, Code);
+
+    /// <summary>A new component's field, of the access the designer gives one.</summary>
+    public DesignerField Declared(string name, string type) => new(name, type) { Modifiers = Code.Access };
+
+    /// <summary>The names no component of the form may take, told apart as its language tells them.</summary>
+    public HashSet<string> TakenNames() => new(Taken, Code.Names);
 
     /// <summary>The locals declared with no value yet (<c>Label label1;</c>), which a later assignment makes.</summary>
     private readonly HashSet<string> declared;
@@ -71,6 +84,9 @@ public sealed class FormModel
 
     /// <summary>The names the class uses beside the designer file's (its other file's members, its base's).</summary>
     public IReadOnlyCollection<string> Reserved { get; init; } = [];
+
+    /// <summary>The events the class's own methods say they handle, beside its InitializeComponent (Visual Basic's Handles).</summary>
+    public IReadOnlyList<FormHandled> Handled { get; init; } = [];
 
     /// <summary>Every name a new component may not take: the fields', the components', the locals' and the class's others.</summary>
     public IEnumerable<string> Taken => Fields.Select(f => f.Name).Concat(components).Concat(locals).Concat(Reserved);
@@ -356,3 +372,6 @@ public sealed class FormModel
         _ => null,
     };
 }
+
+/// <summary>An event of a component (the form's own, empty) a method of the class says it handles.</summary>
+public sealed record FormHandled(string Component, string Event, string Method);

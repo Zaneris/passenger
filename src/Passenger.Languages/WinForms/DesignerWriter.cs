@@ -30,21 +30,21 @@ public static class DesignerWriter
             switch (change.Kind)
             {
                 case DesignerChangeKinds.Insert:
-                    made.Add(Inserted(text, layout, change, eol));
+                    made.Add(Inserted(text, source, change, eol));
                     break;
                 case DesignerChangeKinds.Replace:
                     (int start, int end) = layout.Statements[change.At];
                     made.Add((start, end, Indented(change.Text ?? string.Empty, TextNavigation.IndentOf(text, start), eol)));
                     break;
                 case DesignerChangeKinds.Declare:
-                    made.Add(Declared(text, layout, change, eol));
+                    made.Add(Declared(text, source, change, eol));
                     break;
                 case DesignerChangeKinds.Undeclare when layout.Fields[change.At].Alone:
-                    made.Add(Undeclared(text, layout.Fields[change.At]));
+                    made.Add(Undeclared(text, layout.Fields[change.At], source.Language.Closing));
                     break;
             }
         }
-        made.AddRange(Removed(text, layout, removed));
+        made.AddRange(Removed(text, layout, removed, source.Language.Comment));
         return Merged(made);
     }
 
@@ -75,14 +75,14 @@ public static class DesignerWriter
             {
                 edits.Add(new TextEdit(literal + 1, old.Length, name));
             }
-            if (statement.Target == old && (i == 0 || source.Statements[i - 1].Target != old) && Header(text, TextNavigation.LineStart(text, start)) is int header)
+            if (statement.Target == old && (i == 0 || source.Statements[i - 1].Target != old) && Header(text, TextNavigation.LineStart(text, start), source.Language.Comment) is int header)
             {
                 int named = TextNavigation.NextLineStart(text, header);
-                int mark = text.IndexOf("//", named, StringComparison.Ordinal);
-                string said = text[(mark + 2)..TextNavigation.LineEnd(text, named)];
+                int mark = text.IndexOf(source.Language.Comment, named, StringComparison.Ordinal) + source.Language.Comment.Length;
+                string said = text[mark..TextNavigation.LineEnd(text, named)];
                 if (said.Trim() == old)
                 {
-                    edits.Add(new TextEdit(mark + 2 + said.IndexOf(old, StringComparison.Ordinal), old.Length, name));
+                    edits.Add(new TextEdit(mark + said.IndexOf(old, StringComparison.Ordinal), old.Length, name));
                 }
             }
         }
@@ -92,9 +92,10 @@ public static class DesignerWriter
     /// <summary>An event's handler declared at the end of its class in the form's code file, as the designer writes one: a
     /// blank line before it where a member stands there, its body a line indented to be typed on; none where the file declares
     /// no such class.</summary>
-    public static TextEdit? Handler(string text, string fullName, string declaration)
+    public static TextEdit? Handler(string text, string fullName, string declaration, DesignerLanguage? language = null)
     {
-        if (DesignerCode.ClassEnd(text, fullName) is not ((int brace, string indent)))
+        language ??= DesignerLanguage.CSharp;
+        if (language.ClassEnd(text, fullName) is not ((int brace, string indent)))
         {
             return null;
         }
@@ -102,7 +103,7 @@ public static class DesignerWriter
         int line = TextNavigation.LineStart(text, brace);
         int before = TextNavigation.LineStart(text, Math.Max(0, line - 1));
         bool spaced = line == 0 || Blank(text, before, line) || text[before..line].TrimEnd().EndsWith('{');
-        string written = $"{(spaced ? string.Empty : eol)}{indent}{declaration}{eol}{indent}{{{eol}{indent}{Step(text)}{eol}{indent}}}{eol}";
+        string written = $"{(spaced ? string.Empty : eol)}{indent}{declaration}{eol}{string.Concat(language.Body(Step(text)).Select(l => indent + l + eol))}";
         return Blank(text, line, brace) ? new TextEdit(line, 0, written) : new TextEdit(brace, 0, eol + written + TextNavigation.IndentOf(text, brace));
     }
 
@@ -120,8 +121,9 @@ public static class DesignerWriter
     private static string Indented(string written, string indent, string eol) =>
         string.Join(eol, written.Split('\n').Select((line, i) => i == 0 || line.Length == 0 ? line : indent + line));
 
-    private static (int, int, string) Inserted(string text, DesignerLayout layout, DesignerChange change, string eol)
+    private static (int, int, string) Inserted(string text, DesignerSource source, DesignerChange change, string eol)
     {
+        DesignerLayout layout = source.Layout;
         int at;
         string indent;
         if (change.At >= 0)
@@ -140,19 +142,20 @@ public static class DesignerWriter
             at = TextNavigation.NextLineStart(text, layout.BodyStart);
             indent = TextNavigation.IndentOf(text, layout.BodyStart) + "    ";
         }
-        string header = change.Header is { } section ? $"{indent}// {eol}{indent}// {section}{eol}{indent}// {eol}" : string.Empty;
+        string header = change.Header is { } section ? string.Concat(source.Written([]).Code.Header(section).Select(l => indent + l + eol)) : string.Empty;
         return (at, at, header + indent + Indented(change.Text ?? string.Empty, indent, eol) + eol);
     }
 
-    private static (int, int, string) Declared(string text, DesignerLayout layout, DesignerChange change, string eol)
+    private static (int, int, string) Declared(string text, DesignerSource source, DesignerChange change, string eol)
     {
+        DesignerLayout layout = source.Layout;
         if (change.At >= 0)
         {
             (int start, int end, _, _) = layout.Fields[change.At];
             int at = change.Before ? TextNavigation.LineStart(text, start) : TextNavigation.NextLineStart(text, end);
             return (at, at, TextNavigation.IndentOf(text, start) + change.Text + eol);
         }
-        if (layout.FieldsEnd < text.Length && text[layout.FieldsEnd] == '}')
+        if (text.AsSpan(Math.Min(layout.FieldsEnd, text.Length)).StartsWith(source.Language.Closing))
         {
             int line = TextNavigation.LineStart(text, layout.FieldsEnd);
             return (line, line, TextNavigation.IndentOf(text, layout.FieldsEnd) + "    " + change.Text + eol);
@@ -163,12 +166,12 @@ public static class DesignerWriter
 
     /// <summary>A field's line taken out, with the blank line before it where it stood alone between that and the class's
     /// closing brace.</summary>
-    private static (int, int, string) Undeclared(string text, (int Start, int End, bool Alone, int Named) field)
+    private static (int, int, string) Undeclared(string text, (int Start, int End, bool Alone, int Named) field, string closing)
     {
         int start = TextNavigation.LineStart(text, field.Start);
         int end = TextNavigation.NextLineStart(text, field.End);
         int before = TextNavigation.LineStart(text, Math.Max(0, start - 1));
-        if (start > 0 && Blank(text, before, start) && text.AsSpan(end).TrimStart().StartsWith("}"))
+        if (start > 0 && Blank(text, before, start) && text.AsSpan(end).TrimStart().StartsWith(closing))
         {
             start = before;
         }
@@ -177,7 +180,7 @@ public static class DesignerWriter
 
     /// <summary>The removed statements' lines, a run of them taking its section's comment above it where the section ends with
     /// the run (the next statement heads a section of its own, or none follows).</summary>
-    private static IEnumerable<(int, int, string)> Removed(string text, DesignerLayout layout, HashSet<int> removed)
+    private static IEnumerable<(int, int, string)> Removed(string text, DesignerLayout layout, HashSet<int> removed, string comment)
     {
         foreach (int first in removed.Order())
         {
@@ -193,7 +196,7 @@ public static class DesignerWriter
             int start = TextNavigation.LineStart(text, layout.Statements[first].Start);
             int end = TextNavigation.NextLineStart(text, layout.Statements[last].End);
             int after = last + 1 < layout.Statements.Count ? TextNavigation.LineStart(text, layout.Statements[last + 1].Start) : TextNavigation.LineStart(text, layout.BodyEnd);
-            if (Header(text, start) is int header && (last + 1 >= layout.Statements.Count || Header(text, after) is not null))
+            if (Header(text, start, comment) is int header && (last + 1 >= layout.Statements.Count || Header(text, after, comment) is not null))
             {
                 start = header;
             }
@@ -202,19 +205,19 @@ public static class DesignerWriter
     }
 
     /// <summary>Where a section's comment starts when it stands just above a line: three comment lines, the middle one a name.</summary>
-    private static int? Header(string text, int line)
+    private static int? Header(string text, int line, string mark)
     {
         int third = TextNavigation.LineStart(text, Math.Max(0, line - 1));
         int second = TextNavigation.LineStart(text, Math.Max(0, third - 1));
         int first = TextNavigation.LineStart(text, Math.Max(0, second - 1));
-        return line > 0 && Comment(text, third) is "" && Comment(text, second) is { Length: > 0 } && Comment(text, first) is "" ? first : null;
+        return line > 0 && Comment(text, third, mark) is "" && Comment(text, second, mark) is { Length: > 0 } && Comment(text, first, mark) is "" ? first : null;
     }
 
     /// <summary>A line's comment, trimmed, where the line is a comment alone; null for any other line.</summary>
-    private static string? Comment(string text, int line)
+    private static string? Comment(string text, int line, string mark)
     {
         string written = text[line..TextNavigation.LineEnd(text, line)].Trim();
-        return written.StartsWith("//", StringComparison.Ordinal) ? written[2..].Trim() : null;
+        return written.StartsWith(mark, StringComparison.Ordinal) ? written[mark.Length..].Trim() : null;
     }
 
     private static bool Blank(string text, int start, int end) => string.IsNullOrWhiteSpace(text[start..end]);

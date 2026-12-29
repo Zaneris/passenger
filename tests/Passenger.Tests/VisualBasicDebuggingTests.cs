@@ -55,7 +55,7 @@ public sealed class VisualBasicDebuggingTests
             Ui.Settle();
             int stop = DebuggerRig.LineIn(file, "Return amounts.Count");
             window.Debugger.Breakpoints.Toggle(file, stop);
-            Assert.True(window.Actions.WhyNot(AppActions.FormDesignOnly, window.Actions.Context()) == Refusals.NoVisualBasicDesign, "A Visual Basic file's form is refused for want of a form, where its language is why");
+            Assert.True(window.Actions.WhyNot(AppActions.FormDesignOnly, window.Actions.Context()) == Refusals.NoForm, "A Visual Basic file of no form is offered a form's design");
             DebuggerRig.StartDebugging(window);
             DebugModel debug = window.BottomPanel.Debug;
             DebuggerRig.WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Tree.Rows.Any(r => r.Name == "note"), "the stop in AddLine");

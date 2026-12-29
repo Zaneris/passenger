@@ -81,6 +81,10 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   trusted folder, a control that code stops a box saying why (`Stopped`). What several chosen share the designer says
   (`Inspecting.Together`), merged by `SharedListing`; a value given to them is one edit (`FormDesign.ValuedTogether`), all
   or none, never a loop of single ones.
+- **A form's language** is its `DesignerLanguage` alone (C#'s `DesignerCode` and `FormCode`, Visual Basic's `BasicDesignerCode` and
+  `BasicFormCode`): one model for both, its statements saying types and names as C# does. What handles an event in Visual Basic
+  stands in the method's own `Handles` (`FormHandled`), never in the designer file, but for a local's `AddHandler`. A copied
+  control is C# whichever form it is of.
 - **Typed on the form**: a menu's or a strip's texts are typed in the room Windows Forms itself lays out for an item more
   (`Menus.Opened`), looking as it says (`FormsLook`), never as the theme's fields do. In the designer's process a picture is
   saved before a pixel of it is read (`GetPixel` settles it to one pixel a unit).

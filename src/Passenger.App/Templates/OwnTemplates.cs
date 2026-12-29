@@ -402,9 +402,9 @@ public static class OwnTemplates
             'Do not modify it using the code editor.
             <System.Diagnostics.DebuggerStepThrough()>
             Private Sub InitializeComponent()
-                components = New System.ComponentModel.Container()
-                Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
-                Me.ClientSize = New System.Drawing.Size(800, 450){{(type == "Form" ? $"\n        Me.Text = \"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : string.Empty)}}
+                {{(style.ImplicitUsings ? string.Empty : "Me.")}}components = New System.ComponentModel.Container()
+                {{(style.ImplicitUsings ? "AutoScaleMode = AutoScaleMode.Font" : "Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font")}}
+                {{(style.ImplicitUsings ? "ClientSize = New Size(800, 450)" : "Me.ClientSize = New System.Drawing.Size(800, 450)")}}{{(type == "Form" ? $"\n        {(style.ImplicitUsings ? string.Empty : "Me.")}Text = \"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : string.Empty)}}
             End Sub
 
         End Class
