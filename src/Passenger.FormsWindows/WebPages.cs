@@ -169,7 +169,7 @@ internal sealed class SystemPage : PageView
     private readonly IPageHeard heard;
     private readonly NativeWebView view = new() { Background = Brushes.White };
 
-    private Action? letsGo;
+    private Action? letsGo, endsFailures;
 
     public SystemPage(IPageHeard heard)
     {
@@ -186,7 +186,9 @@ internal sealed class SystemPage : PageView
         view.AdapterCreated += (_, _) => Begin(begins);
         view.AdapterCreated += (_, _) => Zoom(zoom);
         view.AdapterCreated += (_, _) => Cut();
-        view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed));
+        view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed.Request, completed.IsSuccess));
+        view.AdapterCreated += (_, _) => endsFailures = PageFailures.Hear(view.TryGetPlatformHandle(), to => failed = to, () => Unawaited.Observe(CompletedAsync(null, isThere: false)));
+        view.AdapterDestroyed += (_, _) => endsFailures?.Invoke();
         if (OperatingSystem.IsLinux())
         {
             // Asked by WebKit itself: Avalonia's own events hold GTK's thread (PagePolicy).
@@ -204,7 +206,7 @@ internal sealed class SystemPage : PageView
         };
     }
 
-    private bool MayGo(Uri to, bool isNew) => (!isNew && IsOwn(to)) || heard.MayGo(to, isNew);
+    private bool MayGo(Uri to, bool isNew) => (!isNew && (IsOwn(to) || to == failed)) || heard.MayGo(to, isNew);
 
     public override Control Control => view;
 
@@ -249,15 +251,20 @@ internal sealed class SystemPage : PageView
         }
     }
 
+    /// <summary>What couldn't be reached and isn't told of yet.</summary>
+    private volatile Uri? failed;
+
     /// <summary>The pages told of so far: one that another came after is told of no more.</summary>
     private int pages;
 
     /// <summary>Tells of a page once it is whole: WebKitGTK is done, by Avalonia's word, as the first part of one comes.</summary>
-    private async Task CompletedAsync(WebViewNavigationCompletedEventArgs completed)
+    private async Task CompletedAsync(Uri? to, bool isThere)
     {
         const string Whole = "complete";
         const int Every = 20;
         int page = ++pages;
+        Uri? lost = failed;
+        failed = null;
         while (PageText.Of(await AskAsync("document.readyState")) is { } state && state != Whole)
         {
             await Task.Delay(Every);
@@ -272,7 +279,7 @@ internal sealed class SystemPage : PageView
         }
         string title = PageText.Of(await AskAsync("document.title")) ?? string.Empty;
         (bool back, bool forward) = await WebBridge.StepsAsync(view.TryGetPlatformHandle()) ?? (view.CanGoBack, view.CanGoForward);
-        heard.Landed(new PageLanded(completed.Request ?? new Uri("about:blank"), title, back, forward) { IsThere = completed.IsSuccess });
+        heard.Landed(new PageLanded(lost ?? to ?? new Uri("about:blank"), title, back, forward) { IsThere = lost is null && isThere });
     }
 
     public override void Go(Uri address) => view.Navigate(address);
