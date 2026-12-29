@@ -129,7 +129,7 @@ internal sealed class ParameterInfo
     public IOwnSignatures? Own { get; set; }
 
     /// <summary>The language whose files hold C# a server answers, asked after <see cref="Own"/>, before the file's server.</summary>
-    public IServedSignatures? Served { get; set; }
+    public IReadOnlyList<IServedSignatures> Served { get; set; } = [];
 
     /// <summary>What the card says, while it shows.</summary>
     public string? Text => card.IsVisible ? card.Text : null;
@@ -234,7 +234,7 @@ internal sealed class ParameterInfo
             }
         }
         CancellationTokenSource cancel = new();
-        Task<SignatureHelp?>? served = context.Editors.Active is { } active ? Served?.SignaturesAsync(active, caret, cancel.Token) : null;
+        Task<SignatureHelp?>? served = context.Editors.Active is { } active ? Served.Select(s => s.SignaturesAsync(active, caret, cancel.Token)).FirstOrDefault(s => s is not null) : null;
         LspDocument? lsp = context.Current?.Lsp;
         if (served is null && lsp is null)
         {

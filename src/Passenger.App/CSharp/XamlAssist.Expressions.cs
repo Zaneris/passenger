@@ -43,7 +43,7 @@ internal sealed partial class XamlAssist
     }
 
     /// <summary>A completion item's kind by the tag Roslyn gives it.</summary>
-    private static CompletionItemKind KindOfTag(string tag) => tag switch
+    internal static CompletionItemKind KindOfTag(string tag) => tag switch
     {
         "Property" => CompletionItemKind.Property,
         "Field" => CompletionItemKind.Field,
@@ -112,7 +112,7 @@ internal sealed partial class XamlAssist
             string canonical = PathNames.Canonical(path);
             return ((canonical, ServerPlaces.PositionOf(context.Editors, canonical, new LspPosition(at.Line, at.Character))), null);
         }
-        if (LibraryTarget(file, symbol) is { } target)
+        if (LibraryTarget(file.Types, symbol) is { } target)
         {
             return await XamlPlaceAsync(target, file);
         }
@@ -131,7 +131,7 @@ internal sealed partial class XamlAssist
 
     /// <summary>A library's type or member a symbol the server named is, found among the project's references by its
     /// documentation id; null for none.</summary>
-    private static XamlTarget? LibraryTarget(XamlFile file, Roslyn.Extension.NamedSymbol symbol)
+    internal static XamlTarget? LibraryTarget(TypeSystem types, Roslyn.Extension.NamedSymbol symbol)
     {
         if (symbol.Id is not { Length: > 2 } id || id[1] != ':')
         {
@@ -145,10 +145,10 @@ internal sealed partial class XamlAssist
         }
         if (id[0] == 'T')
         {
-            return file.Types.Find(named) is { } type ? new XamlTarget(XamlTargetKind.Type, type.Name) { Type = type } : null;
+            return types.Find(named) is { } type ? new XamlTarget(XamlTargetKind.Type, type.Name) { Type = type } : null;
         }
         int dot = named.LastIndexOf('.');
-        if (dot <= 0 || file.Types.Find(named[..dot]) is not { } owner)
+        if (dot <= 0 || types.Find(named[..dot]) is not { } owner)
         {
             return null;
         }

@@ -17,6 +17,9 @@ public sealed record PagePrefix(string Prefix, string? Namespace, string? Assemb
 /// page may use, and whether each could be read.</summary>
 public sealed record PageConfig(string? DefaultLanguage, IReadOnlyList<PagePrefix> Prefixes, bool Whole)
 {
+    /// <summary>The namespaces its pages' code uses without naming them.</summary>
+    public IReadOnlyList<string> Namespaces { get; init; } = [];
+
     /// <summary>The version of .NET Framework its pages are compiled for (4.7.2); null where it names none.</summary>
     public string? TargetFramework { get; init; }
 
@@ -74,6 +77,7 @@ public sealed record PageConfig(string? DefaultLanguage, IReadOnlyList<PagePrefi
     public static PageConfig Of(string page, string root, Func<string, string?> read)
     {
         List<PagePrefix> prefixes = [.. Framework];
+        List<string> namespaces = [];
         string? language = null;
         bool whole = true;
         List<string> folders = [];
@@ -94,9 +98,10 @@ public sealed record PageConfig(string? DefaultLanguage, IReadOnlyList<PagePrefi
             }
             language = config.DefaultLanguage ?? language;
             prefixes.AddRange(config.Prefixes);
+            namespaces.AddRange(config.Namespaces);
             whole &= config.Whole;
         }
-        return new PageConfig(language, prefixes, whole);
+        return new PageConfig(language, prefixes, whole) { Namespaces = namespaces };
     }
 
     /// <summary>What one Web.config of a folder says; null for one that is no XML, as it is typed.</summary>
@@ -127,6 +132,7 @@ public sealed record PageConfig(string? DefaultLanguage, IReadOnlyList<PagePrefi
         }
         return new PageConfig(Named(config, "compilation").Select(c => Said(c, "defaultLanguage")).LastOrDefault(l => l is not null), prefixes, whole)
         {
+            Namespaces = [.. Named(config, "namespaces").Where(n => n.Parent?.Name.LocalName == "pages").SelectMany(n => n.Elements()).Where(e => e.Name.LocalName == "add").Select(e => Said(e, "namespace")).OfType<string>()],
             TargetFramework = Named(config, "compilation").Concat(Named(config, "httpRuntime")).Select(c => Said(c, "targetFramework")).FirstOrDefault(f => f is not null),
         };
     }

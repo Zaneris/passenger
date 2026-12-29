@@ -359,4 +359,21 @@ public sealed class PagesTests
         string renamed = TextEdit.Applied(page.Text, PageUses.Of(page, controls, PageSymbol.Of(each.Symbol)!).Select(r => new TextEdit(r.Start, r.Length, "^")));
         Assert.EndsWith((each.Symbol == "T:Shop.Orders" ? OrdersPage.Replace("Shop.Orders", "Shop.^", StringComparison.Ordinal) : OrdersPage) + each.Renamed, renamed, StringComparison.Ordinal);
     });
+
+    /// <summary>A page's C# as ASP.NET compiles it: its scripts are members, its statements and values a method in the page's order, each
+    /// template's one of its own with what it is made for; no directive, comment, configuration's value or two-way binding.</summary>
+    [Fact]
+    public void A_pages_code_is_a_class_deriving_from_its_own()
+    {
+        (PageFile page, _, PageControls controls) = Read("<%@ Page Inherits=\"Shop.Orders\" %><%@ Import Namespace=\"Shop.Controls\" %><%@ Import Namespace=\"Not.There\" %><%-- none --%><% if (Pay != null) { %><b><%= Pay.Text %></b><% } %>"
+            + "<asp:Panel runat=\"server\"><Each><%#: Item %><%# Bind(\"Name\") %></Each></asp:Panel><asp:Label Text='<%$ Resources: Title %>' runat=\"server\" /><script runat=\"server\">int days;</script><%: 1 %>");
+        PageScript script = PageScript.Of(page, controls, ["Shop"])!;
+        Assert.Equal("Shop.Orders", script.Base);
+        Assert.Equal(["System", "System.Collections", "System.Web.UI", "System.Web.UI.WebControls", "System.Web.UI.HtmlControls", "Shop", "Shop.Controls"], script.Usings);
+        string whole = string.Concat(script.Pieces.Select(p => p.Before + page.Text.Substring(p.Start, p.Length) + p.After)) + script.Ends;
+        Assert.Equal("int days; void __Render(System.Web.UI.HtmlTextWriter __w) { if (Pay != null) { __written = ( Pay.Text ); } __written = ( 1 ); } "
+            + "void __Template0(dynamic Container, dynamic Item) { __written = ( Item ); } object __written;", string.Join(' ', whole.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+        Assert.Null(PageScript.Of(PageFile.Read("<%@ Page Inherits=\"Shop.Orders\" %><p></p>"), controls, []));
+        Assert.Null(PageScript.Of(PageFile.Read("<%@ Page Inherits=\"Shop.Gone\" %><%= 1 %>"), controls, []));
+    }
 }

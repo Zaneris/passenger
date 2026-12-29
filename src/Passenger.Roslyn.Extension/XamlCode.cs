@@ -361,6 +361,10 @@ internal sealed class XamlCodeDocument
         {
             return null;
         }
+        if (code.DerivesWith is { } namespaces)
+        {
+            return Derived(project, page, code.Blocks, namespaces);
+        }
         Solution given = solution;
         solution = await WithoutCopiesAsync(project, path, cancel).ConfigureAwait(false);
         project = solution.GetProject(project.Id)!;
@@ -395,6 +399,26 @@ internal sealed class XamlCodeDocument
         string head = $"{Nullable}{usings}{space}partial class {page.Name}\n{{\n";
         Document document = project.AddDocument("__PassengerXamlCode.cs", SourceText.From(head + members + "}\n", Encoding.UTF8));
         return new XamlCodeDocument(document, [.. blocks.Select(b => (b.Item1 + head.Length, b.Item2))], [.. hoisted], copied);
+    }
+
+    /// <summary>A Web Forms page's code in a class deriving from the page's, as ASP.NET compiles it, in no namespace of the project's.</summary>
+    private static XamlCodeDocument Derived(Project project, INamedTypeSymbol page, IReadOnlyList<XamlCodeBlock> code, IReadOnlyList<string> namespaces)
+    {
+        StringBuilder text = new();
+        foreach (string space in namespaces)
+        {
+            text.Append("using ").Append(space).Append(";\n");
+        }
+        text.Append("internal abstract class __PassengerPage : ").Append(page.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append("\n{\n");
+        List<(int, XamlCodeBlock)> blocks = [];
+        foreach (XamlCodeBlock block in code)
+        {
+            text.Append(block.Before);
+            blocks.Add((text.Length, block));
+            text.Append(block.Code).Append(block.After);
+        }
+        Document document = project.AddDocument("__PassengerPageCode.cs", SourceText.From(text.Append("}\n").ToString(), Encoding.UTF8));
+        return new XamlCodeDocument(document, [.. blocks], [], new HashSet<string>());
     }
 
     /// <summary>The projects holding a XAML file: the one it is an additional file of (MAUI's), else each C# project whose

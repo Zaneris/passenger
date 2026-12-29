@@ -16,4 +16,4 @@
   `IsWhole`), nor what a project of another language than C# may have since its last build (`XamlProject.Unread`). A web
   site of no project file is read by its Web.config (`ProjectInputs.OfSite`); a designer file is written only by
   `PageDesigner`, in the file's own style, as Visual Studio writes it; where a page names its code `PageNavigation` and
-  `PageUses`.
+  `PageUses`; its C# `PageScript`, answered through the extension's `XamlCodeDocument`.

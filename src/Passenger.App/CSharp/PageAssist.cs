@@ -13,7 +13,7 @@ namespace Passenger.App.CSharp;
 /// <summary>A Web Forms page's directives and server controls, by Passenger's own reading of it (<see cref="PageChecks"/>): completion
 /// lists them ahead of HTML's own, in one list, and the hover card tells a control's, a property's or an event's declaration.
 /// Anywhere else in a page it passes to HTML's server.</summary>
-internal sealed class PageAssist(AssistContext context, CodeCompletion completion, CodeNavigation navigation, CodeActions actions, XamlAssist xaml) : LanguageAssist
+internal sealed partial class PageAssist(AssistContext context, CodeCompletion completion, CodeNavigation navigation, CodeActions actions, XamlAssist xaml) : LanguageAssist
 {
     /// <summary>The session's reading of the open pages.</summary>
     public Func<PageChecks?>? Checks { get; set; }
@@ -22,12 +22,21 @@ internal sealed class PageAssist(AssistContext context, CodeCompletion completio
     /// directive's and a tag's own do.</summary>
     public override bool Typed(string text)
     {
-        if (context.Editors.Active is not { } shown || !PageChecks.IsPage(shown) || context.WebCurrent is { Serving: true })
+        if (context.Editors.Active is not { } shown || !PageChecks.IsPage(shown))
         {
             return false;
         }
         TextSnapshot page = shown.Text.Snapshot;
         int caret = context.Caret;
+        if (IsInCode(shown, page, caret))
+        {
+            OpenOnName(context, completion, text, text is ".");
+            return true;
+        }
+        if (context.WebCurrent is { Serving: true })
+        {
+            return false;
+        }
         if (IsInTag(page, caret))
         {
             OpenOnName(context, completion, text, text is "<" or ":" or "\"" or "'" or "@" or "-");
@@ -49,6 +58,10 @@ internal sealed class PageAssist(AssistContext context, CodeCompletion completio
         if (context.Editors.Active is not { } shown || !PageChecks.IsPage(shown) || Checks?.Invoke() is not { } checks)
         {
             return false;
+        }
+        if (IsInCode(shown, shown.Text.Snapshot, context.Caret))
+        {
+            return await CompleteCodeAsync(checks, shown, trigger, incomplete);
         }
         if (context.WebCurrent is { Lsp: { } lsp } web)
         {
@@ -242,6 +255,10 @@ internal sealed class PageAssist(AssistContext context, CodeCompletion completio
         {
             return null;
         }
+        if (await CodeSymbolAsync(document, read, offset) is ({ } named, _))
+        {
+            return await DeclaredInCodeAsync(document, read, named);
+        }
         if (await BackgroundWork.Run(() => PageNavigation.At(read.Page, offset, read.Controls, document.Path, read.Root, File.Exists)) is not { Targets: [{ } target, ..] })
         {
             return null;
@@ -262,7 +279,7 @@ internal sealed class PageAssist(AssistContext context, CodeCompletion completio
         {
             return [];
         }
-        return [.. (await checks.UsesAsync(symbol)).SelectMany(file =>
+        return [.. (await checks.UsesAsync(symbol, id)).SelectMany(file =>
         {
             ServerLines lines = ServerLines.Of(file.Text);
             string uri = DocumentUris.FromPath(file.Path);
@@ -283,7 +300,7 @@ internal sealed class PageAssist(AssistContext context, CodeCompletion completio
         {
             held[document.Path] = tracker.Snapshot;
         }
-        return [.. (await checks.UsesAsync(symbol, held.GetValueOrDefault)).Select(file =>
+        return [.. (await checks.UsesAsync(symbol, id, held.GetValueOrDefault)).Select(file =>
         {
             ServerLines lines = ServerLines.Of(file.Text);
             return (file.Path, (IReadOnlyList<LspTextEdit>)[.. file.Uses.Select(use => new LspTextEdit(lines.RangeOf(use), name))]);
@@ -321,7 +338,7 @@ internal sealed class PageAssist(AssistContext context, CodeCompletion completio
             return false;
         }
         // A page read as it stands tells at once what is HTML's own to rename; one yet to be is asked.
-        if (checks.LatestOf(shown) is { } read && PageNavigation.At(read.Page, caret, read.Controls, shown.Path, read.Root, _ => false) is null)
+        if (checks.LatestOf(shown) is { } read && !IsIn(read, caret) && PageNavigation.At(read.Page, caret, read.Controls, shown.Path, read.Root, _ => false) is null)
         {
             return false;
         }
@@ -339,13 +356,18 @@ internal sealed class PageAssist(AssistContext context, CodeCompletion completio
         actions.AskRename(shown, start, old, (_, name, patience) => actions.RenameDeclaredAsync(declared, old, name, actions.RenameSettings.RenameFiles, patience));
     }
 
-    /// <summary>What an open page names at a place of its markup, where its name starts there and where the folder's C#
+    /// <summary>What an open page names at a place of its markup or of its code, where its name starts there and where the folder's C#
     /// declares it; null for what it doesn't.</summary>
     private async Task<(string Name, int Start, SourcePlace Declared)?> NamedAtAsync(OpenDocument document, int offset)
     {
         if (Checks?.Invoke() is not { } checks || await checks.ReadAsync(document) is not { } read)
         {
             return null;
+        }
+        if (IsIn(read, offset))
+        {
+            return await CodeSymbolAsync(document, read, offset) is ({ Path: { } path, At: { } at } named, int start) && !PathNames.Same(path, document.Path) && Languages.Language.ForPath(path) == Languages.Language.CSharp
+                ? (named.Name, start, new SourcePlace(PathNames.Canonical(path), at.Line, at.Character)) : null;
         }
         return await BackgroundWork.Run(() => PageNavigation.At(read.Page, offset, read.Controls, document.Path, read.Root, File.Exists)) is { } symbol && XamlAssist.DeclarationOf(symbol) is { } declared
             ? (symbol.Name, symbol.Range.End - symbol.Name.Length, declared) : null;
@@ -356,6 +378,14 @@ internal sealed class PageAssist(AssistContext context, CodeCompletion completio
         if (!PageChecks.IsPage(document) || Checks?.Invoke() is not { } checks || await checks.ReadAsync(document) is not { Controls: { } controls } read)
         {
             return false;
+        }
+        if (IsIn(read, offset))
+        {
+            if (await CodeCardAsync(document, read, offset) is { } described && !cancel.IsCancellationRequested)
+            {
+                card.AddHover(new Hover { Contents = System.Text.Json.JsonSerializer.SerializeToElement(new { kind = "markdown", value = described }) });
+            }
+            return true;
         }
         if (PageNamed.At(read.Page, offset, controls) is not { } named)
         {

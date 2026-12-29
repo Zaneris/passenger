@@ -134,7 +134,39 @@ public sealed class WebFormsCodeBehindTests : FileColoursFolder
                 Ui.WaitFor(() => Now(designer).Contains("/// Send control.", StringComparison.Ordinal), () => $"the designer's words: {Now(designer)}", TimeSpan.FromMinutes(1));
             });
 
+            Flow.Step("the page's own C# is checked and completed as part of the page's class", () =>
+            {
+                OpenDocument shown = window.EditorArea.Active!;
+                Typing.Replace(window, "</form>", "<%= Send.Text + Sen.Text %>\n</form>");
+                Ui.WaitFor(() => shown.Markers.Select(m => shown.Text.Snapshot.GetText(m.Range.Start, m.Range.Length)).SequenceEqual(["Sen"]), () => $"the page's one mistake: {string.Join("; ", shown.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(1));
+                Typing.Replace(window, "+ Sen.Text %>", "+ %>");
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "Send.Text + ");
+                Typed("Se");
+                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Send_Click") && window.Assist.CompletionLabels.Contains("Send"), () => $"the class's members: {string.Join(", ", window.Assist.CompletionLabels.Take(20))}", TimeSpan.FromMinutes(1));
+                Ui.Press(window, "ESCAPE");
+                Typed("nd.");
+                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Text"), () => $"the control's members: {string.Join(", ", window.Assist.CompletionLabels.Take(20))}", TimeSpan.FromMinutes(1));
+                Typed("Text");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => shown.Markers.Count == 0, () => $"nothing marked: {string.Join("; ", shown.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(1));
+            });
+            Flow.Step("a rename reaches the C# in the page", () =>
+            {
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "<%= Sen");
+                Rename("Send", "Pay");
+                Ui.WaitFor(() => Now(page).Contains("ID=\"Pay\"", StringComparison.Ordinal) && Now(page).Contains("<%= Pay.Text + Pay.Text%>", StringComparison.Ordinal) && Now(code).Contains("            Pay.Text", StringComparison.Ordinal),
+                    () => $"the control's name everywhere again: {Now(page)}\n{Now(code)}\n{window.Status}", TimeSpan.FromMinutes(1));
+            });
+
             string Now(string path) => window.EditorArea.Find(path)?.Text.Snapshot.ToString() ?? File.ReadAllText(path);
+
+            void Typed(string keys)
+            {
+                foreach (char key in keys)
+                {
+                    window.KeyTextInput(key.ToString());
+                }
+            }
 
             void Rename(string old, string name)
             {

@@ -689,15 +689,31 @@ public sealed record MauiCheck(
     [property: JsonPropertyName("code")] string Code,
     [property: JsonPropertyName("message")] string Message);
 
-/// <summary>A XAML page's x:Code blocks, whose C# its compiler puts in the page's class (<paramref name="Class"/>, its x:Class).</summary>
+/// <summary>A XAML page's x:Code blocks, whose C# its compiler puts in the page's class (<paramref name="Class"/>, its x:Class); or a Web
+/// Forms page's code, which ASP.NET puts in a class deriving from the page's own.</summary>
 public sealed record XamlCode(
     [property: JsonPropertyName("class")] string Class,
-    [property: JsonPropertyName("blocks")] IReadOnlyList<XamlCodeBlock> Blocks);
+    [property: JsonPropertyName("blocks")] IReadOnlyList<XamlCodeBlock> Blocks)
+{
+    /// <summary>For a Web Forms page, the namespaces it is compiled with, its class deriving from <see cref="Class"/>; null for XAML, whose
+    /// blocks are a part of theirs.</summary>
+    [JsonPropertyName("derivesWith")]
+    public IReadOnlyList<string>? DerivesWith { get; init; }
+}
 
 /// <summary>An x:Code block's code, and for each of its characters and its end the offset in the XAML file it is written at.</summary>
 public sealed record XamlCodeBlock(
     [property: JsonPropertyName("code")] string Code,
-    [property: JsonPropertyName("writtenOf")] IReadOnlyList<int> WrittenOf);
+    [property: JsonPropertyName("writtenOf")] IReadOnlyList<int> WrittenOf)
+{
+    /// <summary>What is written before the code to make it part of the class, no text of the file's.</summary>
+    [JsonPropertyName("before")]
+    public string? Before { get; init; }
+
+    /// <summary>As <see cref="Before"/>, after it.</summary>
+    [JsonPropertyName("after")]
+    public string? After { get; init; }
+}
 
 /// <summary>A place in a XAML file's x:Code (an offset of the file, whose text is given), at which completion or the
 /// symbol named is asked for.</summary>
