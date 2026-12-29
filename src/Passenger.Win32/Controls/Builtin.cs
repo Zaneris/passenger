@@ -72,7 +72,7 @@ internal static class Builtin
         {
             return ((SystemControl)(window.State ??= make(window))).Take(message, w, l);
         }
-        catch (Exception failure)
+        catch (Exception failure) when (!Failures.IsTheirs(failure))
         {
             Failures.Of($"{window.Class.Name} with message 0x{message:X}", failure);
             return 0;

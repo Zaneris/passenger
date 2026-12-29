@@ -16,6 +16,11 @@ internal sealed class AnswersAttribute : Attribute
 [AttributeUsage(AttributeTargets.Method)]
 internal sealed class SameAttribute : Attribute;
 
+/// <summary>A function Windows does in the program's own mode: what the program's code throws while it is called goes on to whoever called the function, as
+/// FormsExceptionsTests has asked of Windows. Out of any other, which its kernel calls that code from, none does (<see cref="Failures.Leaves"/>).</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class HandsOnAttribute : Attribute;
+
 /// <summary>The answers put in place of the system libraries a program names in its P/Invokes: the native library whose
 /// exports are the functions answered, its table filled once.</summary>
 public static unsafe class Answers

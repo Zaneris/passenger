@@ -174,7 +174,7 @@ internal abstract unsafe class SystemDialog : SystemControl
     }
 
     /// <summary>What the hook answers to a message; 0 where there is none.</summary>
-    protected nint Hooked(uint message, nint w, nint l) => hook == null ? 0 : hook(Window.Handle, message, w, l);
+    protected nint Hooked(uint message, nint w, nint l) => hook == null ? 0 : Desk.Call((nint)hook, Window.Handle, message, w, l);
 
     /// <summary>Shows it and has the thread's messages until it is answered: whether the person agreed. A quit meant for the program's own loop is left for that.</summary>
     protected bool Run(Window first)

@@ -6,6 +6,7 @@ namespace Passenger.Win32;
 [Answers]
 internal static unsafe class DialogCalls
 {
+    [HandsOn]
     public static int IsDialogMessageW(nint dialog, Message* message) => message != null && Desk.Of(dialog) is { } holder && DialogKeys.Take(holder, *message) ? 1 : 0;
 
     public static nint GetNextDlgTabItem(nint dialog, nint from, int back) => Desk.Of(dialog) is { } holder ? DialogKeys.NextTab(holder, Desk.Of(from), back != 0)?.Handle ?? 0 : 0;

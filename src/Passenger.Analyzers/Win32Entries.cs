@@ -9,7 +9,8 @@ namespace Passenger.Analyzers;
 /// method of a class marked [Answers], an [UnmanagedCallersOnly] method of the function's name in the class Entries, in
 /// ordinal order of the names, and Entries.Fill, which writes their addresses to the native library's table in that order.
 /// An entry lets no exception leave it: one is given to Failures.Of with the function's name, and the function answers the
-/// class's Failed. What failed, where the answer says so (LastError), is left where .NET reads it for the program. One marked [Same], whose answer never varies, says so to Failures.Same at its first call.</summary>
+/// class's Failed. What failed, where the answer says so (LastError), is left where .NET reads it for the program. One marked [Same], whose answer never varies, says so to Failures.Same at its first call.
+/// What the program's own code threw while the answer had called it is no failure of the answer: Failures.Leaves hands it on to whoever called one marked [HandsOn].</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class Win32Entries : IIncrementalGenerator
 {
@@ -39,7 +40,8 @@ public sealed class Win32Entries : IIncrementalGenerator
             string arguments = string.Join(", ", method.Parameters.Select((_, at) => $"a{at}"));
             string types = string.Concat(method.Parameters.Select(p => p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ", ")) + returned;
             bool same = method.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == Home + "SameAttribute");
-            yield return new Entry(method.Name, $"global::{type.ToDisplayString()}.{method.Name}({arguments})", returned, parameters, types, same, (int)failed);
+            bool handsOn = method.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == Home + "HandsOnAttribute");
+            yield return new Entry(method.Name, $"global::{type.ToDisplayString()}.{method.Name}({arguments})", returned, parameters, types, same, handsOn, (int)failed);
         }
     }
 
@@ -74,7 +76,7 @@ public sealed class Win32Entries : IIncrementalGenerator
                 text.Append("                global::Passenger.Win32.Failures.Same(\"").Append(entry.Name).AppendLine("\");");
             }
             text.Append(answers ? "                return " : "                ").Append(entry.Call).AppendLine(";");
-            text.AppendLine("            }").AppendLine("            catch (global::System.Exception e)").AppendLine("            {");
+            text.AppendLine("            }").AppendLine($"            catch (global::System.Exception e) when (!global::Passenger.Win32.Failures.Leaves(\"{entry.Name}\", e, {(entry.HandsOn ? "true" : "false")}))").AppendLine("            {");
             text.Append("                global::Passenger.Win32.Failures.Of(\"").Append(entry.Name).AppendLine("\", e);");
             if (answers)
             {
@@ -86,7 +88,7 @@ public sealed class Win32Entries : IIncrementalGenerator
     }
 
     /// <summary>One function's entry, its signature as the generated code writes it.</summary>
-    private record struct Entry(string Name, string Call, string Returned, string Parameters, string Types, bool Same, int Failed);
+    private record struct Entry(string Name, string Call, string Returned, string Parameters, string Types, bool Same, bool HandsOn, int Failed);
 
     /// <summary>A class's entries, equal where each is, so an edit of a method's body generates nothing again.</summary>
     private sealed class EquatableEntries(IEnumerable<Entry> entries) : IEquatable<EquatableEntries>

@@ -15,6 +15,9 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   `WindowSystem` (`Passenger.FormsWindows`, over Avalonia's; `tests/FormsUnseen` the same off-screen), what the system
   and the person do comes in only through `Heard`, and focus, front and mouse belong to a thread's `ThreadInput`, each
   as Windows told `tests/Win32Asks` (#3533).
+- What an app's own code throws while an answer calls it (`Desk.Call`) is never an answer's failure: it goes on out of a
+  function marked `[HandsOn]`, which Windows does in the app's own mode, and ends the app out of any other, as there
+  (`Failures.Leaves`, FormsExceptionsTests, asked of Windows on a runner).
 - **Windows inside an app's window** (MDI, #3755) are the layer's own, frame and all, as no system draws them: which is
   active, large or closed is `MdiClient`'s, how a child stands `ChildStand`'s, its title bar's parts are placed once, in
   `ChildFrame`, and pressed through `ChildPress`; its own menu is `WindowMenu`'s. Windows 11 still frames them as

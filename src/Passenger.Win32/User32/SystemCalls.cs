@@ -272,6 +272,7 @@ internal static unsafe class SystemCalls
 
     /// <summary>A box in a window of its own, which waits for the person. Where no window is shown to anybody, as in the form designer, that is
     /// told, and it is answered as its first button, or its cancel where it has one.</summary>
+    [HandsOn]
     public static int MessageBoxW(nint owner, char* text, char* caption, uint kind)
     {
         if (WindowSystem.It is not null)

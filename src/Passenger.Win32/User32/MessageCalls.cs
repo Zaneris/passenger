@@ -33,10 +33,12 @@ internal static unsafe class MessageCalls
         }
     }
 
+    [HandsOn]
     public static nint SendMessageW(nint handle, uint message, nint w, nint l) => Desk.Of(handle) is { } window ? Desk.Send(window, message, w, l) : 0;
 
     /// <summary>SendMessage as a library names it with no letter; text it gives is .NET's own there, UTF-8, so a message that carries
     /// some is given it as Windows' own procedures read it.</summary>
+    [HandsOn]
     public static nint SendMessage(nint handle, uint message, nint w, nint l)
     {
         const uint CueBanner = 0x1501, ComboCueBanner = 0x1703;
@@ -97,10 +99,11 @@ internal static unsafe class MessageCalls
 
     public static void PostQuitMessage(int code) => Desk.Mine.Quit(code);
 
+    [HandsOn]
     public static nint CallWindowProcW(delegate* unmanaged<nint, uint, nint, nint, nint> procedure, nint window, uint message, nint w, nint l)
     {
         Desk.Mine.Input.LeftOver(message, w);
-        return procedure == null ? 0 : procedure(window, message, w, l);
+        return procedure == null ? 0 : Desk.Call((nint)procedure, window, message, w, l);
     }
 
     public static int GetMessageW(Message* into, nint window, uint first, uint last)
@@ -148,11 +151,25 @@ internal static unsafe class MessageCalls
             ((delegate* unmanaged<nint, uint, nint, uint, void>)message.L)(message.Window, Wm.Timer, message.W, Ticks.Now);
             return 0;
         }
-        return Desk.Of(message.Window) is { } window ? Desk.Deliver(window, message.Number, message.W, message.L) : 0;
+        if (Desk.Of(message.Window) is not { } window)
+        {
+            return 0;
+        }
+        try
+        {
+            return Desk.Deliver(window, message.Number, message.W, message.L);
+        }
+        // Windows' kernel is what has a window painted.
+        catch (Exception thrown) when (message.Number == Wm.Paint && Failures.Ends(nameof(DispatchMessageW), thrown))
+        {
+            throw;
+        }
     }
 
+    [HandsOn]
     public static nint DispatchMessageW(Message* message) => Dispatch(*message);
 
+    [HandsOn]
     public static nint DispatchMessageA(Message* message) => Dispatch(*message);
 
     public static int WaitMessage()

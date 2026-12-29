@@ -14,9 +14,11 @@ internal static unsafe class ChooserCalls
 
     public static uint CommDlgExtendedError() => error;
 
+    [HandsOn]
     public static int ChooseColorW(ColorAsked* asked) =>
         IsAsked(asked != null && asked->Size == sizeof(ColorAsked) && asked->Custom != null, asked != null && (asked->Flags & ColorAsked.HasHook) != 0 && asked->Hook == 0) && ColorChooser.Ask(asked) ? 1 : 0;
 
+    [HandsOn]
     public static int ChooseFontW(FontAsked* asked)
     {
         bool isWhole = asked != null && asked->Size == sizeof(FontAsked) && asked->Font != null;

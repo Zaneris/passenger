@@ -156,8 +156,20 @@ internal static unsafe class Desk
     }
 
     /// <summary>Gives a window of this thread a message as it takes one from its queue, which no hook on sent ones hears of.</summary>
-    public static nint Deliver(Window window, uint message, nint w, nint l) =>
-        window.Destroyed || window.Procedure == 0 ? 0 : ((delegate* unmanaged<nint, uint, nint, nint, nint>)window.Procedure)(window.Handle, message, w, l);
+    public static nint Deliver(Window window, uint message, nint w, nint l) => window.Destroyed || window.Procedure == 0 ? 0 : Call(window.Procedure, window.Handle, message, w, l);
+
+    /// <summary>Calls a window's procedure, whose exceptions are the program's.</summary>
+    public static nint Call(nint procedure, nint window, uint message, nint w, nint l)
+    {
+        try
+        {
+            return ((delegate* unmanaged<nint, uint, nint, nint, nint>)procedure)(window, message, w, l);
+        }
+        catch (Exception thrown) when (Failures.Theirs(thrown))
+        {
+            throw;
+        }
+    }
 
     /// <summary>A message a control gives the window it stands in, as each of the system's own does.</summary>
     public static nint Tell(Window control, uint message, nint w, nint l) => Send(control.Parent ?? control, message, w, l);

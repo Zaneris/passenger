@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 
 namespace Passenger.Win32;
 
@@ -13,6 +14,36 @@ internal static class Failures
 
     /// <summary>Hears of each answer that threw, once for each place it did: a program goes on without what it asked for, and somebody has to be able to find out why.</summary>
     public static Action<string, Exception>? Broke { get; set; }
+
+    /// <summary>What the program's own code threw last on this thread while an answer had called it.</summary>
+    [ThreadStatic]
+    private static Exception? theirs;
+
+    /// <summary>Asked by the filter of a catch around each call of a program's own code, which it never has catch anything: what comes out of there is the program's.</summary>
+    public static bool Theirs(Exception thrown)
+    {
+        theirs = thrown;
+        return false;
+    }
+
+    public static bool IsTheirs(Exception thrown) => ReferenceEquals(thrown, theirs);
+
+    /// <summary>Whether an exception goes on from an answer to whoever called it: one of the program's own code does where Windows calls that code in the program's own mode. Where it
+    /// calls it out of its kernel (a window that is made, shown, painted, moved or given the keys), none comes back through that, and the program ends there, whoever would catch it.</summary>
+    public static bool Leaves(string function, Exception thrown, bool handsOn) => IsTheirs(thrown) && (handsOn || Ends(function, thrown));
+
+    /// <summary>Ends the program by an exception of its own code; false for any other. Told as any that nobody catches, on the thread it was thrown on.</summary>
+    public static bool Ends(string function, Exception thrown)
+    {
+        if (!IsTheirs(thrown))
+        {
+            return false;
+        }
+        Answers.Said?.Invoke($"an exception of the app's own code ends the app: no catch gets one out of what Windows calls as {function} works, on Windows neither");
+        ExceptionHandling.RaiseAppDomainUnhandledExceptionEvent(thrown);
+        Environment.FailFast(null, thrown);
+        return true;
+    }
 
     /// <summary>An answer that threw: the function answers its library's failure in its place.</summary>
     public static void Of(string function, Exception failure)

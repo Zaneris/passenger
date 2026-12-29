@@ -115,6 +115,7 @@ internal static unsafe class PrintAskedCalls
 
     private static bool IsWithin(int page, PrintingAsked* asked) => page >= asked->Least && page <= asked->Most;
 
+    [HandsOn]
     public static int PrintDlgW(PrintingAsked* asked)
     {
         if (Begun((AskedFirst*)asked, sizeof(PrintingAsked), &asked->Flags, PrintingAsked.HasHook, &asked->Hook, out bool onlyDefault) is not { } printer)
@@ -137,6 +138,7 @@ internal static unsafe class PrintAskedCalls
     }
 
     /// <summary>The newer of the two, which also offers the page shown and takes pages in ranges: one here, as there is one pair of boxes.</summary>
+    [HandsOn]
     public static int PrintDlgExW(PagesAsked* asked)
     {
         const uint Cancelled = 0, Prints = 1, NoCurrentPage = PrintingAsked.NoCurrentPage;

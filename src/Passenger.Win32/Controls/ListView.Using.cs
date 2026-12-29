@@ -804,7 +804,14 @@ internal sealed unsafe partial class ListView
         int Compared(Item one, Item other)
         {
             Steps++;
-            return call(one.Data, other.Data, given);
+            try
+            {
+                return call(one.Data, other.Data, given);
+            }
+            catch (Exception thrown) when (Failures.Theirs(thrown))
+            {
+                throw;
+            }
         }
 
         // Windows Forms has them sorted again for each one added: those that stand so already are only looked through, and the few behind them put in their places.

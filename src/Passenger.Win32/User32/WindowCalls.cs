@@ -480,6 +480,7 @@ internal static unsafe class WindowCalls
 
     public static int GetWindowTextW(nint handle, char* into, int room) => Desk.Of(handle) is { } window ? (int)Desk.Send(window, Wm.GetText, room, (nint)into) : 0;
 
+    [HandsOn]
     public static int SetWindowTextW(nint handle, char* text) => Desk.Of(handle) is { } window && Desk.Send(window, Wm.SetText, 0, (nint)text) != 0 ? 1 : 0;
 
     public static int GetWindowPlacement(nint handle, Placement* into)
@@ -520,6 +521,7 @@ internal static unsafe class WindowCalls
     }
 
     /// <summary>Each window in another given to a call, those they hold with them, until it says to stop.</summary>
+    [HandsOn]
     public static int EnumChildWindows(nint handle, delegate* unmanaged<nint, nint, int> call, nint parameter)
     {
         if (Desk.Of(handle) is not { } window)
@@ -528,7 +530,7 @@ internal static unsafe class WindowCalls
         }
         foreach (Window child in Trees(window))
         {
-            if (!child.Destroyed && call(child.Handle, parameter) == 0)
+            if (!child.Destroyed && !Told(call, child, parameter))
             {
                 return 0;
             }
@@ -538,16 +540,31 @@ internal static unsafe class WindowCalls
         static List<Window> Trees(Window holder) => [.. holder.Children.ToArray().SelectMany(child => Trees(child).Prepend(child))];
     }
 
+    [HandsOn]
     public static int EnumThreadWindows(uint thread, delegate* unmanaged<nint, nint, int> call, nint parameter) => Each(Desk.Tops.Where(window => window.Thread == (int)thread), call, parameter);
 
+    [HandsOn]
     public static int EnumWindows(delegate* unmanaged<nint, nint, int> call, nint parameter) => Each(Desk.Tops, call, parameter);
+
+    /// <summary>Whether a program's own call, given a window, asks for the next.</summary>
+    private static bool Told(delegate* unmanaged<nint, nint, int> call, Window window, nint parameter)
+    {
+        try
+        {
+            return call(window.Handle, parameter) != 0;
+        }
+        catch (Exception thrown) when (Failures.Theirs(thrown))
+        {
+            throw;
+        }
+    }
 
     private static int Each(IEnumerable<Window> windows, delegate* unmanaged<nint, nint, int> call, nint parameter)
     {
         Window[] all = [.. windows];
         foreach (Window window in all)
         {
-            if (!window.Destroyed && call(window.Handle, parameter) == 0)
+            if (!window.Destroyed && !Told(call, window, parameter))
             {
                 return 0;
             }
