@@ -113,6 +113,20 @@ internal static unsafe class Clicks
         }
     }
 
+    /// <summary>A hand's next step of several, and a rest until the program has done what it asks, a second at most where that is nothing: a move that comes before the program has taken the
+    /// one before swallows it, on Windows too, and an event less is told.</summary>
+    internal static void Step(Action does, Func<object> stands)
+    {
+        const int Most = 1000, Again = 15;
+        object before = stands();
+        does();
+        for (int waited = 0; waited < Most && stands().Equals(before); waited += Again)
+        {
+            Thread.Sleep(Again);
+        }
+        Pump(1);
+    }
+
     private static void Each(string asked, Action does)
     {
         Pump();

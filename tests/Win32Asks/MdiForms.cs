@@ -294,8 +294,7 @@ internal static class MdiForms
             Clicks.Pump(1);
             foreach (int part in new[] { 1, 2, 3 })
             {
-                SetCursorPos(place.Left + x + (across * part / 3), place.Top + y + (down * part / 3));
-                Clicks.Pump(1);
+                Clicks.Step(() => SetCursorPos(place.Left + x + (across * part / 3), place.Top + y + (down * part / 3)), () => Placed(form));
             }
             Clicks.Mouse(LeftUp);
         }
@@ -335,8 +334,7 @@ internal static class MdiForms
             At(c, 130, 14);
             Clicks.Mouse(LeftDown);
             Clicks.Pump(1);
-            SetCursorPos(place.Left + 160, place.Top + 44);
-            Clicks.Pump(1);
+            Clicks.Step(() => SetCursorPos(place.Left + 160, place.Top + 44), () => Placed(c));
             Typing.Key(Escape);
             Clicks.Pump(1);
             Clicks.Mouse(LeftUp);

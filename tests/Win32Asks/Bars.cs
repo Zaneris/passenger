@@ -80,6 +80,7 @@ internal static unsafe class Bars
         Clicks.At(top, 250, 250);
         Clicks.Press();
         (int right, int tall) = (Wide + (Bar / 2), High - Bar);
+        void Thumb(int to, int aside = 0) => Clicks.Step(() => Clicks.At(window, right + aside, to), () => Log.Count);
         Each("press the arrow down", () => { Clicks.At(window, right, tall - 5); Clicks.Press(); });
         Each("where it stands", () => Log.Add(Position(window, 1).ToString(CultureInfo.InvariantCulture)));
         Each("hold the arrow down", () => Hold(900));
@@ -93,12 +94,12 @@ internal static unsafe class Bars
             follows = moves;
             string how = moves ? ", which moves with it" : "";
             Set(window, 1, 0);
-            Each($"drag the thumb{how}", () => { Clicks.At(window, right, Bar + 5); Clicks.Mouse(LeftDown); Clicks.Pump(1); Clicks.At(window, right, Bar + 25); Clicks.Pump(2); Clicks.At(window, right, Bar + 55); Clicks.Pump(2); Clicks.Mouse(LeftUp); });
+            Each($"drag the thumb{how}", () => { Clicks.At(window, right, Bar + 5); Clicks.Mouse(LeftDown); Clicks.Pump(1); Thumb(Bar + 25); Thumb(Bar + 55); Clicks.Mouse(LeftUp); });
             Each($"where that left it{how}", () => Log.Add(Position(window, 1).ToString(CultureInfo.InvariantCulture)));
             Set(window, 1, 0);
-            Each($"drag it past the end{how}", () => { Clicks.At(window, right, Bar + 5); Clicks.Mouse(LeftDown); Clicks.Pump(1); Clicks.At(window, right, tall + 60); Clicks.Pump(2); Clicks.Mouse(LeftUp); });
+            Each($"drag it past the end{how}", () => { Clicks.At(window, right, Bar + 5); Clicks.Mouse(LeftDown); Clicks.Pump(1); Thumb(tall + 60); Clicks.Mouse(LeftUp); });
             Set(window, 1, 0);
-            Each($"drag it and far aside{how}", () => { Clicks.At(window, right, Bar + 5); Clicks.Mouse(LeftDown); Clicks.Pump(1); Clicks.At(window, right, Bar + 55); Clicks.Pump(2); Clicks.At(window, right + 400, Bar + 55); Clicks.Pump(2); Clicks.Mouse(LeftUp); });
+            Each($"drag it and far aside{how}", () => { Clicks.At(window, right, Bar + 5); Clicks.Mouse(LeftDown); Clicks.Pump(1); Thumb(Bar + 55); Thumb(Bar + 55, 400); Clicks.Mouse(LeftUp); });
         }
         follows = true;
         foreach ((string way, int step) in new[] { ("aside", 10), ("aside the other way", -10), ("past its end", 4), ("before its start", -4) })
