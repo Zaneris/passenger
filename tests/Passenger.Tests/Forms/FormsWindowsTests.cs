@@ -911,6 +911,9 @@ public sealed class FormsWindowsTests
         {
             at[each] = FormsAppRun.Place(await app.SaysAsync($"{each} at "));
         }
+        // Two side by side, each of the size the program gives it, as Windows says of the same.
+        await app.SaysAsync("tiles 0,2,156,42 160,2,156,42 0,46,156,42");
+        await app.SaysAsync("icon hit [a] and beside it []");
         await app.SaysAsync("tables there");
         await Flow.StepAsync("the wheel over what lists or holds rich text is its own, also where nothing is to be scrolled, and not the form's as well", async () =>
         {

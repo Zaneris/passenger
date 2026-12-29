@@ -559,10 +559,17 @@ internal sealed unsafe partial class ListView
         {
             return (-1, Nowhere, 0);
         }
-        (Rect whole, Rect icon, Rect label) = layout.Of(item);
+        (_, Rect icon, Rect label) = layout.Of(item);
         if (HasChecks && at.X >= icon.Left - ListViewLayout.CheckRoom && at.X < icon.Left)
         {
             return (item, OnCheck, 0);
+        }
+        if (Kind == ListViewStyle.LargeIcons)
+        {
+            // Its cell is wider than what is pressed: its picture with a little to each side, and its words.
+            const int BesidePicture = 8;
+            int free = Math.Max(0, ((icon.Width - (Pictures?.Width ?? 0)) / 2) - BesidePicture);
+            (icon.Left, icon.Right, icon.Bottom) = (icon.Left + free, icon.Right - free, label.Top);
         }
         if (at.X >= icon.Left && at.X < icon.Right && at.Y < icon.Bottom)
         {
@@ -572,7 +579,7 @@ internal sealed unsafe partial class ListView
         {
             // A tile is pressed on its words, as wide as it is.
             label.Right = Kind == ListViewStyle.Tiles ? layout.Shines(item).Right : label.Right;
-            return label.Holds(at) || (Kind == ListViewStyle.LargeIcons && whole.Holds(at) && at.Y >= label.Top) ? (item, OnLabel, 0) : (-1, Nowhere, 0);
+            return label.Holds(at) ? (item, OnLabel, 0) : (-1, Nowhere, 0);
         }
         int cell = Enumerable.Range(0, Columns.Count).FirstOrDefault(each => at.X >= LeftOf(each) && at.X < LeftOf(each) + Columns[each].Width, -1);
         bool isWords = cell == 0 && at.X < Math.Min(label.Right, label.Left + Face.Width(At(item).Cells[0], kerned: true) + (2 * FirstText));

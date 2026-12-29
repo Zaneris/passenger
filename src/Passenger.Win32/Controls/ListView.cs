@@ -142,6 +142,29 @@ internal sealed unsafe partial class ListView : SystemControl
         return WindowKeeper.Pair(before.Width, before.Height);
     }
 
+    /// <summary>The cell a program gives each tile (LVM_SETTILEVIEWINFO), 0 across or down where it leaves that to the list.</summary>
+    public Size TileCell { get; private set; }
+
+    /// <summary>LVTILEVIEWINFO.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TilesAsked
+    {
+        public uint Size, Mask, Flags;
+        public Size Tile;
+        public int Lines;
+        public Rect Margin;
+    }
+
+    private nint Tiled(TilesAsked* asked)
+    {
+        const uint HasSize = 0x1, FixedWidth = 0x1, FixedHeight = 0x2;
+        if ((asked->Mask & HasSize) != 0)
+        {
+            TileCell = new Size((asked->Flags & FixedWidth) != 0 ? asked->Tile.Width : 0, (asked->Flags & FixedHeight) != 0 ? asked->Tile.Height : 0);
+        }
+        return Done(1);
+    }
+
     private ListViewLayout Layout => layout is { } held && (held.Room.Width, held.Room.Height) == (Client.Width, Client.Height) ? held : layout = new ListViewLayout(this);
 
     /// <summary>How many items were looked at to stand them all and to find some among them, which a test holds to what was asked of it.</summary>
@@ -346,8 +369,8 @@ internal sealed unsafe partial class ListView : SystemControl
         Ttm.SetMostAcross => 0,
         Lvm.GetCallbackMask or Lvm.SetCallbackMask => 0,
         Lvm.SetItemCount => 1, // how many are to come, of which nothing is seen yet
-        Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetItemPosition or Lvm.SetBackImage or Lvm.SetTileViewInfo or Lvm.GetTileViewInfo
-            or Lvm.SetInsertMark or Lvm.SetInsertMarkColor or Lvm.GetInsertMarkColor => Done(1),
+        Lvm.SetTileViewInfo => Tiled((TilesAsked*)l),
+        Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetItemPosition or Lvm.SetBackImage or Lvm.GetTileViewInfo or Lvm.SetInsertMark or Lvm.SetInsertMarkColor or Lvm.GetInsertMarkColor => Done(1),
         _ => AnswerItems(message, w, l),
     };
 

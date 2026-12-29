@@ -9,7 +9,7 @@ internal sealed unsafe partial class ListView
 
     private const uint GridColor = 0xFFF0F0F0;
 
-    private static readonly SKColor SecondLine = new(0xFF6D6D6D), GroupColor = new(0xFF003399);
+    private static readonly SKColor SecondLine = new(0xFF808080), GroupColor = new(0xFF003399);
 
     protected override void Draw(DeviceContext context)
     {
@@ -135,10 +135,14 @@ internal sealed unsafe partial class ListView
             {
                 DrawLabel(context, index, label, told, chosen, lit);
             }
-            DrawIcon(context, item, icon, label);
+            DrawIcon(context, item, icon, label, lit is null ? 0 : hasKeys ? 0.5f : 0.25f);
             if (index == focused && MarksFocus && !shines)
             {
-                MarkFocus(context, Kind != ListViewStyle.Details ? label : (extended & ListViewStyle.FullRow) != 0 ? Layout.Of(index).Whole with { Left = label.Left } : Layout.Shines(index));
+                // In a dark app a tile is marked whole, a little in from its side.
+                const int DarkInset = 2;
+                Rect words = Layout.Shines(index);
+                MarkFocus(context, Kind == ListViewStyle.Details && (extended & ListViewStyle.FullRow) != 0 ? Layout.Of(index).Whole with { Left = label.Left }
+                    : dark && Kind == ListViewStyle.Tiles ? words with { Left = icon.Left + DarkInset, Right = label.Right } : words);
             }
         }
         context.Restore(saved);
@@ -210,13 +214,14 @@ internal sealed unsafe partial class ListView
                 new Lines(face, item.Cells[0], new Rect(at.Left, at.Top, at.Right, at.Top + (2 * face.Height)), TextFormat.WordBreak | TextFormat.Center | TextFormat.NoPrefix | TextFormat.EndEllipsis | TextFormat.EditControl).Draw(context);
                 break;
             case ListViewStyle.Tiles:
-                bool hasSecond = item.Cells.Count > 1 && Columns.Count > 1;
-                int top = at.Top + ((at.Height - (face.Height * (hasSecond ? 2 : 1))) / 2);
-                new Lines(face, item.Cells[0], new Rect(at.Left, top, words.Right, top + face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.EndEllipsis).Draw(context);
-                if (hasSecond)
+                (int down, int name, int under) = Layout.LinesOf(index);
+                Rect line = new(at.Left, at.Top + down, at.Right - ListViewLayout.TileEnd, at.Top + down + (name * face.Height));
+                new Lines(face, item.Cells[0], line, (name > 1 ? TextFormat.WordBreak | TextFormat.EditControl : TextFormat.SingleLine) | TextFormat.NoPrefix | TextFormat.EndEllipsis).Draw(context);
+                context.State.TextColor = shines is null && !Window.HasDarkTheme ? SecondLine : context.State.TextColor;
+                for (int cell = 1; cell <= under; cell++)
                 {
-                    context.State.TextColor = chosen ? context.State.TextColor : SecondLine;
-                    new Lines(face, item.Cells[1], new Rect(at.Left, top + face.Height, words.Right, top + (2 * face.Height)), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.EndEllipsis).Draw(context);
+                    line = line with { Top = line.Bottom, Bottom = line.Bottom + face.Height };
+                    new Lines(face, item.Cells[cell], line, TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.EndEllipsis).Draw(context);
                 }
                 break;
             default:
@@ -225,17 +230,27 @@ internal sealed unsafe partial class ListView
         }
     }
 
-    private void DrawIcon(DeviceContext context, Item item, Rect icon, Rect label)
+    /// <param name="tint">How much of the color of what is chosen lies over its picture.</param>
+    private void DrawIcon(DeviceContext context, Item item, Rect icon, Rect label, float tint)
     {
+        const int TileInset = 2;
         if (HasChecks)
         {
             DrawCheck(context, item, Kind == ListViewStyle.Details ? icon.Left - CheckSize - 3 : label.Left - CheckSize - 3, icon.Top + ((Layout.Cell.Height - CheckSize) / 2));
         }
         if (Pictures is { } pictures && pictures.Holds(item.Picture))
         {
-            int x = Kind == ListViewStyle.LargeIcons ? icon.Left + ((icon.Width - pictures.Width) / 2) : icon.Left;
+            int x = icon.Left + (Kind switch { ListViewStyle.LargeIcons => (icon.Width - pictures.Width) / 2, ListViewStyle.Tiles => TileInset, _ => 0 });
             int y = Kind == ListViewStyle.LargeIcons ? icon.Top + 2 : icon.Top + ((icon.Height - pictures.Height) / 2);
-            context.Draw(canvas => pictures.Draw(canvas, item.Picture, SKRect.Create(x, y, pictures.Width, pictures.Height)));
+            context.Draw(canvas =>
+            {
+                SKRect at = SKRect.Create(x, y, pictures.Width, pictures.Height);
+                using SKColorFilter? over = tint > 0 ? SKColorFilter.CreateBlendMode(SystemColors.Of(SystemColor.Highlight).WithAlpha((byte)(tint * byte.MaxValue)), SKBlendMode.SrcATop) : null;
+                using SKPaint paint = new() { ColorFilter = over };
+                int saved = tint > 0 ? canvas.SaveLayer(at, paint) : canvas.Save();
+                pictures.Draw(canvas, item.Picture, at);
+                canvas.RestoreToCount(saved);
+            });
         }
     }
 

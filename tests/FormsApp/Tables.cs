@@ -61,6 +61,14 @@ internal sealed class Tables : Form
             Rectangle at = RectangleToScreen(each.Bounds);
             Program.Say($"{each.Name} at {at.X},{at.Y},{at.Width},{at.Height}");
         }
+        using (ListView tiles = new() { View = View.Tile, TileSize = new Size(160, 44), LargeImageList = new ImageList { ImageSize = new Size(32, 32) }, Bounds = new Rectangle(0, 0, 370, 180) })
+        {
+            tiles.Items.AddRange([.. "abc".Select(name => new ListViewItem($"{name}"))]);
+            Controls.Add(tiles);
+            Program.Say($"tiles {string.Join(' ', tiles.Items.Cast<ListViewItem>().Select(each => $"{each.Bounds.X},{each.Bounds.Y},{each.Bounds.Width},{each.Bounds.Height}"))}");
+            tiles.View = View.LargeIcon;
+            Program.Say($"icon hit [{tiles.HitTest(36, 10).Item?.Text}] and beside it [{tiles.HitTest(4, 10).Item?.Text}]");
+        }
         Program.Say("tables there");
     }
 }

@@ -12,6 +12,9 @@ internal sealed class ListViewLayout
     /// <summary>The room of a check box before an item's picture.</summary>
     public const int CheckRoom = 16;
 
+    /// <summary>What a tile leaves free after its words.</summary>
+    public const int TileEnd = 2;
+
     private readonly ListView list;
 
     /// <summary>Where each item lies while nothing is scrolled; none where they all stand in one measure, each worked out as it is asked for.</summary>
@@ -35,12 +38,13 @@ internal sealed class ListViewLayout
         int line = list.Shown.Height;
         // As wide as sixteen letters beside a picture, and where there is none as that is in the system's own font.
         int narrow = picture.Width == 0 ? Pitch : (Letters * list.Shown.AverageWidth) + picture.Width;
+        Size tile = new(picture.Width + TileEdge + TileWords(line) + TileBeside, Math.Max((2 * line) + LabelEdges, picture.Height + LabelEdges) + TileGap);
         Cell = list.Kind switch
         {
             ListViewStyle.LargeIcons => list.IconCell ?? OwnIconCell,
             ListViewStyle.SmallIcons => new Size(list.HasColumnsMeasure ? list.Columns[^1].Width : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
             ListViewStyle.List => new Size(list.HasColumnsMeasure ? list.Columns[0].Width : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
-            ListViewStyle.Tiles => new Size(picture.Width + TileEdge + TileWords(line) + TileBeside, Math.Max((2 * line) + LabelEdges, picture.Height + LabelEdges) + TileGap),
+            ListViewStyle.Tiles => new Size(list.TileCell.Width > 0 ? list.TileCell.Width : tile.Width, list.TileCell.Height > 0 ? list.TileCell.Height : tile.Height),
             _ => new Size(list.Columns.Sum(column => column.Width), Math.Max(line + RowEdges, picture.Height + 1)),
         };
         Header = list.HasHeader ? Math.Max(LeastHeader, line + HeaderEdges) : 0;
@@ -381,20 +385,37 @@ internal sealed class ListViewLayout
     /// <summary>What the ground of one chosen fills: its label, or where that has room for more than its words those and a little beside them.</summary>
     public Rect Shines(int index)
     {
-        const int BesideRow = 8, BesideName = 4, TileEnd = 2;
+        const int BesideRow = 8, BesideName = 4;
         Rect label = Of(index).Label;
         int words = WordsWidth(index);
         return list.Kind switch
         {
             ListViewStyle.Details => label with { Right = Math.Min(label.Right, label.Left + words + BesideRow) },
             ListViewStyle.List => label with { Right = Math.Min(label.Right, label.Left + words + BesideName) },
-            ListViewStyle.Tiles => new Rect(label.Left, label.Top + 1, Math.Min(label.Right - TileEnd, label.Left + Math.Max(words, SecondWidth(index))), label.Bottom - 1),
+            ListViewStyle.Tiles => Tile(),
             _ => label,
         };
+
+        Rect Tile()
+        {
+            (int down, int name, int under) = LinesOf(index);
+            int widest = list.At(index).Cells.Take(list.Columns.Count).Skip(1).Select(cell => list.Shown.Width(cell, kerned: true)).Append(words).Max(), top = label.Top + down;
+            return new Rect(label.Left, top, Math.Min(label.Right - TileEnd, label.Left + widest), top + ((name + under) * list.Shown.Height));
+        }
     }
 
-    /// <summary>How wide a tile's second line is, which its second cell says; none where it has none.</summary>
-    private int SecondWidth(int index) => list.Columns.Count > 1 && list.At(index).Cells is { Count: > 1 } cells ? list.Shown.Width(cells[1], kerned: true) : 0;
+    /// <summary>How the words of a tile stand: how far down its label they begin, how many lines its name has, two at most, and how many of its other cells show under that, a line each.
+    /// They stand in the middle, or where they are too many from the top, as many as there is room for.</summary>
+    public (int Down, int Name, int Under) LinesOf(int index)
+    {
+        const int MostOfName = 2;
+        Rect label = Of(index).Label;
+        List<string> cells = list.At(index).Cells;
+        int line = list.Shown.Height, others = Math.Max(0, Math.Min(cells.Count, list.Columns.Count) - 1);
+        int name = Math.Clamp(new Lines(list.Shown, cells[0], new Rect(0, 0, label.Width - TileEnd, 0), TextFormat.WordBreak | TextFormat.NoPrefix | TextFormat.CalculateOnly).Height / line, 1, MostOfName);
+        int down = Math.Max(0, (label.Height - ((name + others) * line)) / 2);
+        return (down, name, Math.Clamp(((label.Height - down) / line) - name, 0, others));
+    }
 
     /// <summary>A cell of an item's row: the first is the item's own, as wide as its whole.</summary>
     public (Rect Whole, Rect Icon, Rect Label) CellOf(int index, int cell)
