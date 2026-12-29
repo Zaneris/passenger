@@ -39,6 +39,7 @@ internal static class Program
         ["pages"] = Pages.Ask,
         ["elements"] = Pages.AskParts,
         ["addresses"] = Pages.AskAddresses,
+        ["queries"] = Pages.AskQueries,
         ["scripts"] = Pages.AskScripts,
         ["says"] = Pages.AskSays,
         ["byhand"] = ByHand.Ask,

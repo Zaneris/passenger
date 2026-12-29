@@ -8,6 +8,8 @@ internal static class Addresses
 {
     private const string File = "file:", Web = "http:";
 
+    private static readonly char[] Signs = ['?', '#'];
+
     private static readonly string[] Scripts = ["javascript:", "vbscript:"];
 
     /// <summary>A script in an address's place, its language in small letters; null for an address that is none.</summary>
@@ -38,23 +40,28 @@ internal static class Addresses
         return Uri.TryCreate(whole, UriKind.Absolute, out Uri? to) ? to : null;
     }
 
-    /// <summary>An address as the program is told of it: a file's by its path, but for one with a place in it.</summary>
-    public static string Shown(Uri address) => address.IsFile && address.Fragment.Length == 0 ? Answers.PathShown(address.LocalPath) : Whole(address);
+    /// <summary>An address as the program is told of it: a file's by its path, but for one with more behind it.</summary>
+    public static string Shown(Uri address) => address.IsFile && address.Query.Length + address.Fragment.Length == 0 ? Answers.PathShown(address.LocalPath) : Whole(address);
 
     /// <summary>An address whole, a file's by where the program has it.</summary>
-    public static string Whole(Uri address) => address.IsFile ? new Uri(Answers.PathShown(address.LocalPath)).AbsoluteUri + address.Fragment : address.AbsoluteUri;
+    public static string Whole(Uri address) => address.IsFile ? new Uri(Answers.PathShown(address.LocalPath)).AbsoluteUri + address.Query + address.Fragment : address.AbsoluteUri;
 
     private static bool IsPath(string text) => text is [var letter, ':', '/' or '\\', ..] ? char.IsAsciiLetter(letter) : text is ['\\', ..] or ['/', not '/', ..] or "/";
 
-    /// <summary>A file's address, with the place in the page that may stand after it. A folder may have the sign in its name too, so there is a place only where a file is there before it.</summary>
+    /// <summary>A file's address, with what may stand after it: something for the page's scripts behind a question mark, and a place in the page. A name may have either sign in it here, so
+    /// that begins only where a file is there before it; what is said to a page that isn't there goes with it.</summary>
     private static Uri? OfFile(string path, Func<string, string> read)
     {
-        int place = IsThere(path) ? -1 : path.LastIndexOf('#');
-        for (; place > 0 && !IsThere(path[..place]); place = path.LastIndexOf('#', place - 1))
+        int place = IsThere(path) ? -1 : path.LastIndexOfAny(Signs);
+        for (; place > 0 && !IsThere(path[..place]); place = path.LastIndexOfAny(Signs, place - 1))
         {
         }
+        if (place < 0 && !IsThere(path) && path.IndexOf('?') is > 0 and var asks)
+        {
+            path = path[..asks];
+        }
         string at = Path.GetFullPath(Answers.PathAt(read(place < 0 ? path : path[..place])));
-        return Uri.TryCreate(at, UriKind.Absolute, out Uri? file) ? place < 0 ? file : new Uri(file.AbsoluteUri + path[place..]) : null;
+        return Uri.TryCreate(at, UriKind.Absolute, out Uri? file) ? place < 0 ? file : new Uri(file.AbsoluteUri + (path[place..] is ['?'] or ['?', '#', ..] ? path[(place + 1)..] : path[place..])) : null;
 
         bool IsThere(string of) => Path.Exists(Answers.PathAt(read(of)));
     }

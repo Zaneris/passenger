@@ -57,7 +57,7 @@ public sealed class Win32AnswersTests
     public void Every_area_windows_was_asked_is_asked_here_once()
     {
         // A web page's are asked below, and the designer's by WinFormsAnswersTests.
-        string[] apart = ["Differs", "elements", "scripts", "says", "forms"];
+        string[] apart = ["Differs", "elements", "scripts", "queries", "says", "forms"];
         string[] told = [.. Directory.EnumerateFiles(Path.GetDirectoryName(Told("Differs.txt"))!, "*.txt").Select(file => Path.GetFileNameWithoutExtension(file)).Except(apart).Order(StringComparer.Ordinal)];
         string[] asked = [.. typeof(Win32AnswersTests).Assembly.GetTypes().SelectMany(type => type.GetMethods()).Where(method => method.Name == nameof(The_answers_windows_forms_runs_on_are_windows_own))
             .SelectMany(method => method.GetCustomAttributes<InlineDataAttribute>()).Select(each => (string)each.Data[0]!).Order(StringComparer.Ordinal)];
@@ -73,6 +73,7 @@ public sealed class Win32AnswersTests
         Assert.SkipWhen(display is null, "Xvfb is not installed, so no X server draws to memory here");
         await HoldAsync("elements", display);
         await HoldAsync("scripts", display);
+        await HoldAsync("queries", display);
         await HoldAsync("says", display);
     }
 

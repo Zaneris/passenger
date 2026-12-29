@@ -245,6 +245,49 @@ internal static class Pages
         Program.Tell($"address {address}", $"{string.Join("; ", Log)}{threw}");
     }
 
+    /// <summary>A file's address with something for the page after a question mark, as help pages are opened: where the browser says it goes, and what the page has of it.</summary>
+    public static void AskQueries()
+    {
+        folder = Directory.CreateTempSubdirectory("queries-").FullName;
+        Directory.CreateDirectory(Path.Combine(folder, "a #b"));
+        foreach (string page in new[] { "page.html", Path.Combine("a #b", "page.html") })
+        {
+            Written(page, "<html><head><title>-</title></head><body><script>document.title = '[' + location.search + '][' + location.hash + ']';</script></body></html>");
+        }
+        using Form form = new() { ClientSize = new Size(300, 200) };
+        browser = new WebBrowser { Dock = DockStyle.Fill, ScriptErrorsSuppressed = true };
+        browser.Navigating += (_, e) => Log.Add($"goes to {Asked(e.Url)}");
+        browser.DocumentCompleted += (_, e) => Log.Add($"there {Asked(e.Url)}");
+        form.Controls.Add(browser);
+        form.Show();
+        Settle();
+        foreach (string address in new[]
+        {
+            "file:///FOLDER/page.html?topic", "file:///FOLDER/page.html?topic=3&of=4", "file:///FOLDER/page.html?a%20b=c d", "file:///FOLDER/page.html?topic#place", "file:///FOLDER/page.html#place?topic", "file:///FOLDER/page.html?", "file:///FOLDER/a%20%23b/page.html?topic",
+            @"FOLDER\page.html?topic", @"FOLDER\page.html?topic#place", "FOLDER/page.html?topic", @"FOLDER\a #b\page.html?topic", "url file:///FOLDER/page.html?topic=3#place", "file:///FOLDER/none.html?topic", "file:///FOLDER/page.html?file=C:/x/y.txt?z",
+        })
+        {
+            Done("the empty page", () => browser.Navigate("about:blank"));
+            string whole = address.Replace("FOLDER", address.Contains('/', StringComparison.Ordinal) ? folder.Replace('\\', '/') : folder, StringComparison.Ordinal);
+            Done(address, () =>
+            {
+                if (whole.StartsWith("url ", StringComparison.Ordinal))
+                {
+                    browser.Url = new Uri(whole["url ".Length..]);
+                }
+                else
+                {
+                    browser.Navigate(whole);
+                }
+            });
+            Tell($"title at {address}", () => browser.DocumentTitle);
+            Tell($"url at {address}", () => Asked(browser.Url));
+        }
+        Directory.Delete(folder, recursive: true);
+
+        static string Asked(Uri? address) => $"{Shown(address)} [{(address is { IsAbsoluteUri: true } ? address.Query : string.Empty)}][{(address is { IsAbsoluteUri: true } ? address.Fragment : string.Empty)}]";
+    }
+
     /// <summary>What a script in an address's place does to the page that is there. Internet Explorer says after one that gives nothing that it is loading, and has no body to give, until the
     /// next page: that isn't asked, as no program can want it.</summary>
     public static void AskScripts()

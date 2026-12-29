@@ -75,6 +75,16 @@ addresses | address 50% off | Internet Explorer looks for it by a search; here n
 addresses | address example.org/ä | a sign beyond ASCII is written as it goes over the network
 scripts | javascript:named('called') | a text a script gives is shown as the page as any text of the program's own is, on the empty one; Internet Explorer gives it the script for its address
 scripts | javascript:'<title>written</title>text' | the same
+queries | file:///FOLDER/page.html#place?topic | what stands behind a question mark in a place is the place's alone, where Internet Explorer gives it to the page twice
+queries | title at file:///FOLDER/page.html#place?topic | the same
+queries | url at file:///FOLDER/page.html#place?topic | the same
+queries | file:///FOLDER/a%20%23b/page.html?topic | the page in a folder with a # in its name is there, where Internet Explorer finds none once more stands behind its address
+queries | title at file:///FOLDER/a%20%23b/page.html?topic | the same
+queries | url at file:///FOLDER/a%20%23b/page.html?topic | the same
+queries | title at file:///FOLDER/none.html?topic | the web view shows nothing for a page that is not there, where Internet Explorer has a page of its own
+queries | FOLDER\a #b\page.html?topic | the page in a folder with a # in its name is there, where Internet Explorer finds none once more stands behind its address
+queries | title at FOLDER\a #b\page.html?topic | the same
+queries | url at FOLDER\a #b\page.html?topic | the same
 pages | a second file | a page gone from is gone back to, which Internet Explorer in a program does only after a page's own places
 pages | back | the same
 pages | forward | the same
