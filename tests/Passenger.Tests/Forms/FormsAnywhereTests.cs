@@ -66,6 +66,7 @@ public sealed class FormsAnywhereTests
             string another = OperatingSystem.IsLinux() ? "osx-arm64" : "linux-x64";
             Assert.DoesNotContain($"{another}\": {{", File.ReadAllText(Path.Combine(app, "obj", "project.assets.json")), StringComparison.Ordinal);
             Assert.Empty(Directory.GetDirectories(Path.Combine(app, "bin"), another, SearchOption.AllDirectories));
+            Assert.Empty(Directory.GetFiles(Path.Combine(app, "bin"), OperatingSystem.IsLinux() ? "libpassenger_win32.dylib" : "libpassenger_win32.so", SearchOption.AllDirectories));
             Assert.Equal(built, Ui.Await(FormsPackage.WindowsFilesAsync(app, forWindows), "the app's build for Windows as it is now", TimeSpan.FromMinutes(4)));
             Assert.Equal(2, window.BottomPanel.Problems.UpgradeProblems.Count);
 
@@ -150,7 +151,8 @@ public sealed class FormsAnywhereTests
                 public static string Name(string file) { string full = System.IO.Path.GetFullPath(file); return full.Substring(full.LastIndexOf('\\') + 1); }
             }
             """);
-        Write("Till/Till.csproj", Project("WinExe", "<UseWindowsForms>true</UseWindowsForms>", """<ProjectReference Include="../Goods/Goods.csproj" />"""));
+        // Every build of the app goes to one folder, as in a project that came from .NET Framework.
+        Write("Till/Till.csproj", Project("WinExe", "<UseWindowsForms>true</UseWindowsForms><OutputPath>bin/Debug/</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>", """<ProjectReference Include="../Goods/Goods.csproj" />"""));
         Write("Till/Program.cs", """
             using System.Diagnostics;
 

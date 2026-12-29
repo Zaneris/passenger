@@ -176,7 +176,7 @@ public partial class MainWindow
 
     /// <summary>Each app changed built for each of the three systems, one after another, and that said of each; the first that doesn't build ends it, its output left to be read, and is
     /// what is said. They are built in a folder apart: the C# server restores the projects just then, as they name a package anew, and wrote their assets over for no system between a
-    /// build's restore and its compile. A person's own bin and obj have nothing of the three either.</summary>
+    /// build's restore and its compile. A person's own bin and obj have nothing of the three either, nor has the one folder a project that came from .NET Framework names for every build (OutputPath).</summary>
     private async Task<Words?> BuildsEverywhereAsync(IReadOnlyList<ProjectPlan> agreed)
     {
         List<Words> said = [];
@@ -187,7 +187,7 @@ public partial class MainWindow
             {
                 foreach ((string system, string runtime) in ((string, string)[])[("Windows", "win-x64"), ("macOS", "osx-arm64"), ("Linux", "linux-x64")])
                 {
-                    BuildOutcome built = await buildRun.BuildForAsync(new BuildStep(app, null)
+                    BuildOutcome built = await buildRun.BuildForAsync(new BuildStep(app, null, Path.Combine(apart, runtime))
                     {
                         Properties = [PropertySwitch.Of(MSBuildNames.RuntimeIdentifier, runtime), PropertySwitch.Of(MSBuildNames.UseArtifactsOutput, "true"), PropertySwitch.Of(MSBuildNames.ArtifactsPath, apart)],
                     }, CancellationToken.None);
