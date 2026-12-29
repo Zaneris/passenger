@@ -70,6 +70,7 @@ public sealed class DebuggerForcedStepTests : DebuggerRig, IClassFixture<Debugge
             + "int Price(int quantity) => quantity * 10 - Discount(quantity);\nint Discount(int quantity) => quantity >= 3 ? quantity : 0;\n"
             + "async Task<decimal> CostAsync(Pair pair) { long began = System.Diagnostics.Stopwatch.GetTimestamp(); await Task.Delay(5); "
             + "Console.WriteLine($\"waited {System.Diagnostics.Stopwatch.GetElapsedTime(began).Ticks}\"); return pair.A * 1.5m; }\nrecord Pair(int A, int B);\n");
+        Write("Properties/launchSettings.json", CallsAlone);
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 1);
         // Nothing turned on: a fresh state's settings record every program debugged.

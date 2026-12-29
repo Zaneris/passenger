@@ -1424,6 +1424,31 @@
         <target state="translated" state-qualifier="leveraged-mt">Va all’inizio di questo metodo, {before} prima</target>
         <note>Under Step Back's name and keys in its tip where a step back goes to the start of the method shown, nothing recorded in it since: how long before the stop shown that was ({before}: 4 min).</note>
       </trans-unit>
+      <trans-unit id="StepBackToLine">
+        <source>Goes to the line that ran before this one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Va alla riga eseguita prima di questa</target>
+        <note>Under Step Back's name and keys in its tip: a step back goes one line back in the method shown, its locals as they were.</note>
+      </trans-unit>
+      <trans-unit id="LineOfCall">
+        <source>{call}, as this line began</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call}, all’inizio di questa riga</target>
+        <note>What is shown over the values at a line gone back to while debugging: the call it is a line of ({call}: Price(2)) and that the values are those held just before the line ran.</note>
+      </trans-unit>
+      <trans-unit id="LinesTooOften">
+        <source>Some lines between weren't recorded: this code runs too often to record all of it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alcune righe intermedie non sono state registrate: questo codice viene eseguito troppo spesso per registrarlo tutto</target>
+        <note>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines the recording left out, the method reading more in a second than it keeps.</note>
+      </trans-unit>
+      <trans-unit id="LinesLetGo">
+        <source>Some lines between were let go to make room for newer ones</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alcune righe intermedie sono state rilasciate per fare spazio a quelle più recenti</target>
+        <note>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines it no longer keeps.</note>
+      </trans-unit>
+      <trans-unit id="LinesUntold">
+        <source>Some lines between can't be told from the recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alcune righe intermedie non si possono ricavare dalla registrazione</target>
+        <note>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines whose way hung on what isn't recorded.</note>
+      </trans-unit>
       <trans-unit id="StepBackToCaller">
         <source>Goes to the line that called this method</source>
         <target state="translated" state-qualifier="leveraged-mt">Va alla riga che ha chiamato questo metodo</target>

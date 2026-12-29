@@ -196,6 +196,7 @@ public sealed class DebugAdapter
                 Unhooked = timeline.LeftOut.Unhooked,
                 MostMethods = timeline.LeftOut.MostMethods,
                 Unrecorded = timeline.Unrecorded,
+                TellsLines = timeline.TellsLines,
             };
         });
         // One method's calls, the run counted by stretch, and one column of the calls along it, read under the stop's lock.
@@ -211,12 +212,23 @@ public sealed class DebugAdapter
                     [.. read.Values.Select(v => new DapAheadValue(v.Line, v.Name, v.Value))], read.UnsureFrom)
                 : new AheadResponse([], [], null));
         connection.Handle<MomentArguments, SnapshotEvent>(DapCommands.Moment, async arguments =>
-            await Read(() => debugger.MomentAt(arguments.Index)) is { } moment ? ToProtocol(moment)
+            await Read(() => debugger.MomentAt(arguments.Index, arguments.Line)) is { } moment ? ToProtocol(moment)
                 : throw new DapException(DapCommands.Moment, DebuggerWords.MomentLetGo(arguments.Index.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        connection.Handle<LinesArguments, LinesResponse>(DapCommands.Lines, async arguments =>
+            await Read(() => debugger.Lines(arguments.Moment)) is { } lines
+                ? new LinesResponse([.. lines.Places.Select(ToProtocol)], [.. lines.Lines.Select(line => line.Place)],
+                    [.. lines.Lines.Select(line => line.Gap).Append(lines.Gap).Index().Where(gap => gap.Item != LineGap.None).Select(gap => new LinesGap(gap.Index, gap.Item switch
+                    {
+                        LineGap.TooOften => DapLineGaps.TooOften,
+                        LineGap.LetGo => DapLineGaps.LetGo,
+                        _ => DapLineGaps.Untold,
+                    }))],
+                    [.. lines.Lines.Index().Where(line => line.Item.Next != int.MaxValue).Select(line => new LineMoment(line.Index, line.Item.Next))])
+                : new LinesResponse([], [], [], []));
         connection.Handle<WhenChangedArguments, WhenChangedResponse>(DapCommands.WhenChanged, async arguments =>
         {
-            ChangeFound found = await Read(() => debugger.WhenChanged(arguments.Expression, arguments.FrameId, arguments.Moment, arguments.MomentFrame));
-            return new WhenChangedResponse(found.Place is { } place ? ToProtocol(place) : null, found.Said);
+            ChangeFound found = await Read(() => debugger.WhenChanged(arguments.Expression, arguments.FrameId, arguments.Moment, arguments.MomentFrame, arguments.Line));
+            return new WhenChangedResponse(found.Place is { } place ? ToProtocol(place) : null, found.Said, found.Line);
         });
         connection.Handle<EvaluateArguments, EvaluateResponse>(DapCommands.Evaluate, async arguments =>
         {

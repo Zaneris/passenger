@@ -12,6 +12,9 @@ namespace Passenger.Debugger.Recorder;
 /// managed pointer's pointee, and a generic instantiation's type arguments.</summary>
 internal sealed record RecordedType(string Name, CorElementType Element, EntityHandle Type = default, RecordedType? Pointee = null, IReadOnlyList<RecordedType>? Arguments = null)
 {
+    /// <summary>For a type parameter, which of its type's or its method's.</summary>
+    public int? Parameter { get; init; }
+
     public static RecordedType None { get; } = new(string.Empty, CorElementType.END);
 }
 
@@ -56,6 +59,72 @@ internal static class RecordedTypes
         return (names, types, signature.ReturnType);
     }
 
+    /// <summary>A method's locals' types, as built.</summary>
+    public static IReadOnlyList<RecordedType> Locals(ModuleMetadataReader module, int token) =>
+        module.LocalSignature(token) is { IsNil: false } signature ? module.PeMetadataReader.GetStandaloneSignature(signature).DecodeLocalSignature(new Provider(), null) : [];
+
+    /// <summary>The type a TypeDef's, a TypeRef's or a TypeSpec's token names, a value type of no signature taken for one.</summary>
+    public static RecordedType TypeOf(ModuleMetadataReader module, int token)
+    {
+        MetadataReader reader = module.PeMetadataReader;
+        EntityHandle handle = MetadataTokens.EntityHandle(token);
+        Provider provider = new();
+        return handle.Kind switch
+        {
+            HandleKind.TypeSpecification => reader.GetTypeSpecification((TypeSpecificationHandle)handle).DecodeSignature(provider, null),
+            HandleKind.TypeDefinition => provider.GetTypeFromDefinition(reader, (TypeDefinitionHandle)handle, (byte)SignatureTypeKind.ValueType),
+            HandleKind.TypeReference => MetadataTypeNames.ElementTypeNamed(MetadataTypeNames.Of(reader, (TypeReferenceHandle)handle)) is CorElementType primitive ? new RecordedType(string.Empty, primitive)
+                : provider.GetTypeFromReference(reader, (TypeReferenceHandle)handle, (byte)SignatureTypeKind.ValueType),
+            _ => RecordedType.None,
+        };
+    }
+
+    /// <summary>A field's type, a generic type's by the arguments its token gives.</summary>
+    public static RecordedType FieldType(ModuleMetadataReader module, int token)
+    {
+        MetadataReader reader = module.PeMetadataReader;
+        EntityHandle handle = MetadataTokens.EntityHandle(token);
+        if (handle.Kind == HandleKind.FieldDefinition)
+        {
+            return reader.GetFieldDefinition((FieldDefinitionHandle)handle).DecodeSignature(new Provider(), null);
+        }
+        MemberReference member = reader.GetMemberReference((MemberReferenceHandle)handle);
+        return Given(member.DecodeFieldSignature(new Provider(), null), ArgumentsOf(module, member.Parent), null);
+    }
+
+    /// <summary>What a call returns, by the type arguments its token gives its type and it.</summary>
+    public static RecordedType Returned(ModuleMetadataReader module, int token)
+    {
+        MetadataReader reader = module.PeMetadataReader;
+        EntityHandle handle = MetadataTokens.EntityHandle(token);
+        IReadOnlyList<RecordedType>? given = null;
+        if (handle.Kind == HandleKind.MethodSpecification)
+        {
+            MethodSpecification generic = reader.GetMethodSpecification((MethodSpecificationHandle)handle);
+            given = generic.DecodeSignature(new Provider(), null);
+            handle = generic.Method;
+        }
+        if (handle.Kind == HandleKind.MethodDefinition)
+        {
+            return Given(reader.GetMethodDefinition((MethodDefinitionHandle)handle).DecodeSignature(new Provider(), null).ReturnType, null, given);
+        }
+        MemberReference member = reader.GetMemberReference((MemberReferenceHandle)handle);
+        return Given(member.DecodeMethodSignature(new Provider(), null).ReturnType, ArgumentsOf(module, member.Parent), given);
+    }
+
+    private static IReadOnlyList<RecordedType>? ArgumentsOf(ModuleMetadataReader module, EntityHandle parent) =>
+        parent.Kind == HandleKind.TypeSpecification ? TypeOf(module, MetadataTokens.GetToken(parent)).Arguments : null;
+
+    /// <summary>A type with a generic type's and method's parameters as given.</summary>
+    private static RecordedType Given(RecordedType type, IReadOnlyList<RecordedType>? types, IReadOnlyList<RecordedType>? method)
+    {
+        if (type.Parameter is int number && (type.Element == CorElementType.VAR ? types : method) is { } from && number < from.Count)
+        {
+            return from[number];
+        }
+        return type.Arguments is { } arguments ? type with { Arguments = [.. arguments.Select(argument => Given(argument, types, method))] } : type;
+    }
+
     private sealed class Provider : ISignatureTypeProvider<RecordedType, object?>
     {
         public RecordedType GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode switch
@@ -97,8 +166,8 @@ internal static class RecordedTypes
         public RecordedType GetModifiedType(RecordedType modifier, RecordedType unmodifiedType, bool isRequired) => unmodifiedType;
         public RecordedType GetPointerType(RecordedType elementType) => new($"{elementType.Name}*", CorElementType.PTR);
         public RecordedType GetFunctionPointerType(MethodSignature<RecordedType> signature) => new("delegate*", CorElementType.FNPTR);
-        public RecordedType GetGenericMethodParameter(object? genericContext, int index) => new(string.Create(CultureInfo.InvariantCulture, $"!!{index}"), CorElementType.MVAR);
-        public RecordedType GetGenericTypeParameter(object? genericContext, int index) => new(string.Create(CultureInfo.InvariantCulture, $"!{index}"), CorElementType.VAR);
+        public RecordedType GetGenericMethodParameter(object? genericContext, int index) => new(string.Create(CultureInfo.InvariantCulture, $"!!{index}"), CorElementType.MVAR) { Parameter = index };
+        public RecordedType GetGenericTypeParameter(object? genericContext, int index) => new(string.Create(CultureInfo.InvariantCulture, $"!{index}"), CorElementType.VAR) { Parameter = index };
 
         private static RecordedType Named(string name, EntityHandle handle, byte rawTypeKind) =>
             new(name.LastIndexOf('.') is int dot and >= 0 ? name[(dot + 1)..] : name, rawTypeKind == (byte)SignatureTypeKind.ValueType ? CorElementType.VALUETYPE : CorElementType.CLASS, handle);

@@ -857,6 +857,9 @@ public sealed record TimelineArguments(int? ThreadId = null, int? Count = null, 
 /// stopped thread stands at (<see cref="DapMoment.Depth"/> of a moment kept there).</summary>
 public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> Moments, int Dropped, int Recorded, int MostMoments, long MostBytes, int StopDepth = 0)
 {
+    /// <summary>Whether what each method's code reads is recorded too, from which a call's lines are told (<see cref="LinesResponse"/>).</summary>
+    public bool TellsLines { get; init; }
+
     /// <summary>The calls the program left unrecorded past each method's limit of <see cref="CallsASecond"/> a second.</summary>
     public long LeftOut { get; init; }
 
@@ -917,17 +920,33 @@ public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMome
     public TimeSpan Before(double stopped) => TimeSpan.FromMilliseconds(Math.Max(0, stopped - Ran));
 }
 
-/// <summary>Passenger's own request: a recorded moment, by its number, as a past stop.</summary>
-public sealed record MomentArguments(int Index);
+/// <summary>Passenger's own request: a recorded moment, by its number, as a past stop; a call's at one of its lines where
+/// <see cref="Line"/> says which (<see cref="LinesResponse"/>).</summary>
+public sealed record MomentArguments(int Index, int? Line = null);
+
+/// <summary>Passenger's own request: the lines the recorded call of a moment came to.</summary>
+public sealed record LinesArguments(int Moment);
+
+/// <summary>The lines a recorded call came to, in turn, none where the recording can't tell them: the places they stand at, and of each
+/// line which; the lines, by their turn, before which what ran isn't known, one past the last for what followed them; and the
+/// moments recorded in the call, each beside the line it came in, that line's first alone.</summary>
+public sealed record LinesResponse(IReadOnlyList<DapStackFrame> Places, IReadOnlyList<int> At, IReadOnlyList<LinesGap> Gaps, IReadOnlyList<LineMoment> Moments);
+
+/// <summary>Lines of a call's that aren't known, before the one of a turn, and why (<see cref="DapLineGaps"/>).</summary>
+public sealed record LinesGap(int Line, string Why);
+
+/// <summary>The first moment recorded at a line of a call's.</summary>
+public sealed record LineMoment(int Line, int Moment);
 
 /// <summary>Passenger's own request: where the value an expression has at a stop last changed, as the recording tells it: in the
 /// live stop's frame <see cref="FrameId"/>, or in frame <see cref="MomentFrame"/> (0 its own) of the recorded
 /// <see cref="Moment"/>. What a step's call, or a recorded return, gave is asked about by its row's name for an expression.</summary>
-public sealed record WhenChangedArguments(string Expression, int? FrameId = null, int? Moment = null, int MomentFrame = 0);
+/// <param name="Line">Which of the call's lines <see cref="Moment"/> is shown at, null for its start.</param>
+public sealed record WhenChangedArguments(string Expression, int? FrameId = null, int? Moment = null, int MomentFrame = 0, int? Line = null);
 
 /// <summary>Where a value last changed: the moment to go to, none where the recording can't tell, and what is said of it there,
-/// or why it can't.</summary>
-public sealed record WhenChangedResponse(DapMoment? Moment, DapMessage Said);
+/// or why it can't; and, for a value a line set, which of the moment's call's lines it is.</summary>
+public sealed record WhenChangedResponse(DapMoment? Moment, DapMessage Said, int? Line = null);
 
 /// <summary>The method whose recorded calls a request asks after: the one recorded first between <see cref="Line"/> and
 /// <see cref="EndLine"/> (from one, the build's) of the file at <see cref="Path"/> outside <see cref="Apart"/>, the member a

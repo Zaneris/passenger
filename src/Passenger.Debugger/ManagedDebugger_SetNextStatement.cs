@@ -86,6 +86,7 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.CannotGoOnThere(DebuggerWords.StackGuarded));
         }
+        SettleLines();
         uint? stood = NativePlace(info.Thread);
         frame.SetIP(ilOffset);
         if (stood is not null && NativePlace(info.Thread) == stood && !StandsAt(info.Thread, module, ilOffset))

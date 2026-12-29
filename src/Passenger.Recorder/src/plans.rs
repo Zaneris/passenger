@@ -52,6 +52,13 @@ pub fn plan_of(region: Region, module_id: u64, base: u64, token: u32) -> Option<
     None
 }
 
+/// Whether the debugger planned the module whose image lies at `base`.
+pub fn is_planned(region: Region, base: u64) -> bool {
+    let modules = region.u64(header::MODULES_OFFSET) as usize;
+    let used = region.u32(header::MODULES_USED).min(region.u32(header::MODULES_CAPACITY));
+    (0..used as usize).map(|index| modules + index * module::SIZE).any(|entry| region.u64(entry + module::BASE) == base && region.u32(entry + module::GONE) == 0)
+}
+
 /// The runtime's module `module_id`, whose image is at `base`, unloading: its plan, and one at its base no module took,
 /// are gone, so the next module loaded there finds none of its.
 pub fn unloaded(region: Region, module_id: u64, base: u64) {
@@ -82,6 +89,18 @@ pub fn takes_this_value(region: Region, planned: usize) -> bool {
 }
 
 /// A hooked function's entry, by its index.
+/// Says something more of a planned method, whatever another thread says of it at once.
+pub fn flag(region: Region, planned: usize, flags: u8) {
+    if let Some(all) = region.atomic8(planned + plan::FLAGS) {
+        all.fetch_or(flags, Ordering::Relaxed);
+    }
+}
+
+/// Has the debugger tell no lines of a method's calls.
+pub fn untold(region: Region, planned: usize) {
+    flag(region, planned, plan_flags::UNTOLD);
+}
+
 pub fn entry(region: Region, index: u32) -> usize {
     region.u64(header::FUNCTIONS_OFFSET) as usize + index as usize * function::SIZE
 }

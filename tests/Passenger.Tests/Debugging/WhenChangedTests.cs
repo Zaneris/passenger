@@ -115,11 +115,13 @@ public sealed class WhenChangedTests(ITestOutputHelper output)
         Assert.True(told > 30, $"The random programs changed their tills {told} times in all, too few to hold anything");
     }
 
-    /// <summary>The program stopped at each of the lines in turn, its calls recorded.</summary>
+    /// <summary>The program stopped at each of the lines in turn, its calls recorded, and none of its lines: a line's change of a local
+    /// is held by DebuggerRecordedLinesTests.</summary>
     private async Task<DebugSession> StartedAsync(string[] arguments, params string[] lines)
     {
         DebugSession host = DebugSession.ForLaunch(output);
-        await host.InitializeAsync().LaunchAsync(Debuggees.Program(Program), stopAtEntry: false, justMyCode: true, arguments: arguments).WaitForInitializedEvent();
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program(Program), stopAtEntry: false, justMyCode: true, arguments: arguments,
+            environment: new Dictionary<string, string> { [RecorderLayout.ReadsVariable] = RecorderLayout.ReadsNone }).WaitForInitializedEvent();
         await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
         await host.BreakpointsAsync([.. lines.Select(line => Debuggees.Line(Program, File, line))], Debuggees.Source(Program, File)).ConfigurationDoneAsync();
         return host;

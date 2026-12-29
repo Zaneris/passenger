@@ -85,18 +85,23 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         return (modules, plans, functions, threads, Aligned(threads + (long)RecorderLayout.DefaultThreads * RecorderLayout.ThreadSize(RecorderLayout.DefaultFramesPerThread), RecorderLayout.DefaultChunkSize));
     }
 
-    /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name
-    /// (the recorder alone, or the debugger too where it attaches to the program later), following
-    /// <paramref name="functions"/> functions: where shared memory is short (a container's /dev/shm), with the biggest ring
-    /// down to <see cref="SmallestRingSize"/> it holds whole; null where the system gives none, or no room for that
-    /// (<see cref="SharedMemoryFree"/> says how much it has).</summary>
-    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize, int functions = RecorderLayout.DefaultFunctions)
+    /// <summary>Makes a region of the default sizes, its header written, which <paramref name="openers"/> open by its name (the recorder
+    /// alone, or the debugger too where it attaches later), following <paramref name="functions"/> functions, with
+    /// <paramref name="readsSize"/> bytes for what their code reads. Where shared memory is short (a container's /dev/shm), its
+    /// ring is the biggest down to <see cref="SmallestRingSize"/> it holds whole, that of reads as much smaller, at last
+    /// none; null where the system gives none, or no room for that (<see cref="SharedMemoryFree"/>).</summary>
+    public static RecorderRegion? Make(int openers = 1, long ringSize = RecorderLayout.DefaultRingSize, int functions = RecorderLayout.DefaultFunctions, long readsSize = 0)
     {
         LetGoOfLeft();
         for (long ring = ringSize; ; ring /= 2)
         {
-            RecorderRegion? made = Make(openers, ring, functions, out bool roomless);
-            if (made is not null || !roomless || ring / 2 < Math.Min(ringSize, SmallestRingSize))
+            bool smallest = ring / 2 < Math.Min(ringSize, SmallestRingSize);
+            RecorderRegion? made = Make(openers, ring, functions, readsSize / (ringSize / ring), out bool roomless);
+            if (made is null && roomless && smallest && readsSize > 0)
+            {
+                made = Make(openers, ring, functions, 0, out roomless);
+            }
+            if (made is not null || !roomless || smallest)
             {
                 return made;
             }
@@ -208,11 +213,11 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         }
     }
 
-    private static RecorderRegion? Make(int openers, long ringSize, int functionCount, out bool roomless)
+    private static RecorderRegion? Make(int openers, long ringSize, int functionCount, long readsSize, out bool roomless)
     {
         roomless = false;
         (long modules, long plans, long functions, long threads, long ring) = Parts(functionCount);
-        long size = ring + ringSize;
+        long size = ring + ringSize + readsSize;
         string unique = string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}");
         RecorderRegion? region = OperatingSystem.IsWindows() ? Section($@"Local\passenger-recorder-{unique}", size) : Shared($"/{Named}{unique}", size, out roomless);
         if (region is null)
@@ -236,6 +241,8 @@ public sealed unsafe partial class RecorderRegion : IDisposable
         region.Write32(RecorderLayout.Header.FramesPerThread, RecorderLayout.DefaultFramesPerThread);
         region.Write64(RecorderLayout.Header.RingOffset, (ulong)ring);
         region.Write64(RecorderLayout.Header.RingSize, (ulong)ringSize);
+        region.Write64(RecorderLayout.Header.ReadsOffset, readsSize == 0 ? 0 : (ulong)(ring + ringSize));
+        region.Write64(RecorderLayout.Header.ReadsSize, (ulong)readsSize);
         region.Write32(RecorderLayout.Header.ChunkSize, RecorderLayout.DefaultChunkSize);
         region.Write32(RecorderLayout.Header.Openers, (uint)openers);
         region.maker = true;

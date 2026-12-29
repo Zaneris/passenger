@@ -116,6 +116,10 @@ public partial class ManagedDebugger
         {
             return;
         }
+        if (run.Call is int of)
+        {
+            KeepRun(of, new CodeRun(record.Position, record.Values(region), record.Collections, record.Thread, true));
+        }
         (run.Machine, run.Collections) = (record.Link, record.Collections);
         _asyncRuns[record.Link] = run;
         if (_asyncRuns.Count > MostAsyncRuns)

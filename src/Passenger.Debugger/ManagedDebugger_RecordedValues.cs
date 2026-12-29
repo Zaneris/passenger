@@ -45,8 +45,9 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A field: the name a row shows (an auto-property's by the property's), its offset, kind and type, whether a
-    /// row shows it (none of the compiler's own), its name as declared and its token.</summary>
-    private sealed record RecordedField(string Name, uint Offset, CorElementType Kind, COR_TYPEID Type, bool Shown = true, string? Declared = null, uint Token = 0);
+    /// row shows it (none of the compiler's own), its name as declared, its token and whether it
+    /// is readonly.</summary>
+    private sealed record RecordedField(string Name, uint Offset, CorElementType Kind, COR_TYPEID Type, bool Shown = true, string? Declared = null, uint Token = 0, bool Fixed = false);
 
     /// <summary>A type's field by the name it is declared by; null for none.</summary>
     private static RecordedField? FieldNamed(ObjectLayout layout, string declared) => layout.Fields.LastOrDefault(field => (field.Declared ?? field.Name) == declared);
@@ -779,7 +780,7 @@ public partial class ManagedDebugger
             string declared = reader.GetString(definition.Name);
             string? property = PropertyOf(reader, definition, declared);
             named.Add(new RecordedField(property ?? declared, field.offset, field.fieldType, field.id, property is not null || !declared.StartsWith('<') && MadeName.Of(declared).Kind is MadeKind.None,
-                declared, (uint)field.token));
+                declared, (uint)field.token, definition.Attributes.HasFlag(System.Reflection.FieldAttributes.InitOnly)));
         }
         return named;
     }

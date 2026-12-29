@@ -50,6 +50,7 @@ public partial class ManagedDebugger
     private void WatchReturns(ICorDebugThread thread, ICorDebugILFrame frame, int start, int end)
     {
         EndReturnWatch();
+        _readWatch = null;
         if (RangeOf(frame) is not { } range || frame is not ICorDebugNativeFrame native || FindModule(frame.Function.Module) is not { } module
             || native.TryGetCode(out ICorDebugCode? code) is not Cor.S_OK || code is not ICorDebugCode3 returns)
         {
@@ -60,6 +61,9 @@ public partial class ManagedDebugger
         // An awaited call's value is what its await gives, read where the await gives it, after any wait.
         List<ModuleMetadataReader.AwaitedCall> awaits = [.. module.MetadataReader.AwaitedCalls(frame.Function.Token, start, end, version)];
         List<WatchedCall> calls = [];
+        // The runtime looks for a call in the IL it has, which the recorder moved: there what was recorded of each says its value.
+        bool moved = Moved(module, frame.Function.Token);
+        List<(int Offset, int Token, string Method)> read = [];
         foreach (ModuleMetadataReader.CallSite call in module.MetadataReader.CallSites(frame.Function.Token, start, end, version))
         {
             // A call before the stop has run already: the one the stop is right after (a step out's) included.
@@ -70,6 +74,11 @@ public partial class ManagedDebugger
                 || module.MetadataReader.DescribeCall(call.Token) is not { ReturnType: not "void" }
                 || given < 0 && (IsCompilersOwn(called) || IsCompilersAccessor(module, called, call.Token)))
             {
+                continue;
+            }
+            if (moved)
+            {
+                read.Add((call.Offset, call.Token, MethodLabel(called)));
                 continue;
             }
             uint[] offsets = new uint[4];
@@ -87,6 +96,7 @@ public partial class ManagedDebugger
                 calls.Add(new WatchedCall(breakpoint, call.Offset, MethodLabel(called)));
             }
         }
+        WatchReads(thread, frame, module, version, read);
         _returnWatch = calls.Count == 0 ? null : new ReturnWatch(thread.Id, range, calls);
     }
 
@@ -98,6 +108,7 @@ public partial class ManagedDebugger
         {
             _returnWatch = watch with { ThreadId = thread.Id, Frame = range };
         }
+        FollowReads(thread);
         if (_returnedThread is not null)
         {
             _returnedThread = thread.Id;
@@ -149,6 +160,10 @@ public partial class ManagedDebugger
             return;
         }
         int token = frame.Function.Token;
+        if (Moved(module, token) && await TakeRecordedReturn(thread))
+        {
+            return;
+        }
         (int ip, CorDebugMappingResult mapping) = frame.IP;
         int? version = module.MetadataReader.VersionOf(frame);
         if (module.MetadataReader.GetStartAndEndSequencePointIlOffsetsForIlOffset(token, ip, version) is not var (start, end))

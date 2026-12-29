@@ -118,14 +118,17 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
                 $"When Did This Change? went to {window.Debugger.MomentShown.Said.Format}, its pair {string.Join(", ", view.Tree.Rows.Where(r => r.Parent == changed).Select(r => $"{r.Name} = {r.Value}"))}, "
                 + $"said {window.Debugger.ShownPast?.Note?.Key}, where the pair's A is {given} there ({said ?? "nowhere before it"})");
         }
-        // By the action, of the expression at the caret: a local alone, which no recording keeps, says so and goes nowhere.
+        // By the action, of the expression at the caret: a local alone goes to the line that set it.
         Assert.True(window.Perform(AppActions.ShowLiveStop), $"The live stop was not shown again: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown is null && Row(window, "pair") is not null, "the live stop's values again");
         int local = editor.Document.Snapshot.ToString().IndexOf("sum > 5", StringComparison.Ordinal);
         editor.Selections = SelectionSet.Single(new Selection(local, local + 3));
         editor.Focus();
         Assert.True(window.Perform(AppActions.WhenChanged), $"When Did This Change? was refused at the code's caret: {Ui.Said(window)}");
-        Ui.WaitFor(() => window.Status == DebuggerWords.ChangeOfNoKind("sum").Shown && window.Debugger.MomentShown is null, () => $"why nothing says when sum changed ({Ui.Said(window)})");
+        Ui.WaitFor(() => window.Debugger.ShownPast?.Note?.Key == nameof(DebuggerWords.SetAtLine) && view.SelectedFrame?.Line == Line(editor, "int sum = ") + 1,
+            () => $"the line that set sum, where line {view.SelectedFrame?.Line} is shown, saying {window.Debugger.ShownPast?.Note?.Key} ({Ui.Said(window)})");
+        Assert.True(window.Perform(AppActions.ShowLiveStop), $"The live stop was not shown again: {Ui.Said(window)}");
+        Ui.WaitFor(() => window.Debugger.MomentShown is null && Pinned(window) is ["pair.A: 7", "sum: 8"], () => $"the pins read at the live stop once more, not {string.Join(" | ", Pinned(window))}");
 
         VariableNode live = Row(window, "pair")!;
         Ui.Await(view.Tree.Expand(live), "the live pair's members");

@@ -229,10 +229,11 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 await t.ClearBreakpointsAsync(client);
                 await t.An_agents_temporary_breakpoint_and_one_waiting_for_a_tracepoint_stop_as_they_say_and_are_listed_so(client, program, helper);
             }),
-            ("sum debugger recording and release stepping on one warm session", async t =>
+            ("sum debugger recording calls alone on one warm session", async t =>
             {
                 await t.TakeFolderAsync();
                 (string program, string helper) = t.SnapshotSum();
+                t.Write("Properties/launchSettings.json", DebuggerRig.CallsAlone);
                 await using McpClient client = await t.Start(["--mcp", t.Folder], languageServer: false);
 
                 await t.An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return(client, program, helper);
@@ -242,6 +243,14 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 await t.An_agents_step_back_to_a_call_library_code_made_stands_at_the_line_that_called_the_library(client, program, helper);
                 await t.ClearBreakpointsAsync(client);
                 await t.An_agents_step_back_through_a_loop_reading_lines_goes_turn_by_turn_each_with_the_line_it_read(client, program, helper);
+            }),
+            ("sum debugger recording and release stepping on one warm session", async t =>
+            {
+                await t.TakeFolderAsync();
+                (string program, string helper) = t.SnapshotSum();
+                await using McpClient client = await t.Start(["--mcp", t.Folder], languageServer: false);
+
+                await t.An_agents_step_back_goes_line_by_line_each_with_its_locals_as_they_were(client, program, helper);
                 await t.ClearBreakpointsAsync(client);
                 await t.A_release_builds_step_out_stops_in_its_caller_and_a_step_over_at_its_next_statement(client, program, helper);
                 await t.ClearBreakpointsAsync(client);
@@ -274,6 +283,34 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             await Call(client, McpTools.BreakpointSet, remove);
         }
         await Result(client, McpTools.IdeAction, new() { ["action"] = Passenger.App.AppActions.CloseAllTabs });
+    }
+
+    /// <summary>An agent's run stopped after a loop: debug_step back goes to the lines before it one at a time, the loop's last turn with
+    /// total as it was before it, into the call that line made, and to the line that last changed total.</summary>
+    private async Task An_agents_step_back_goes_line_by_line_each_with_its_locals_as_they_were(McpClient client, string program, string helper)
+    {
+        ResetSum(program, helper);
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6 });
+        await Call(client, McpTools.DebugStart);
+        foreach ((string kind, string at, string name, string value) in new[]
+        {
+            ("back", "Program.cs:2", "total", "12"), ("back", "Program.cs:2", "i", "3"), ("back", "Program.cs:5", "total", "12"), ("back", "Program.cs:4", "total", "6"),
+            ("into", "Helper.cs:4", "value", "3"), ("over", "Helper.cs:5", "value", "3"), ("over", "Helper.cs:6", "unused", "1"), ("out", "Program.cs:4", "Twice() returned", "6"),
+        })
+        {
+            JsonElement stood = await Call(client, McpTools.DebugStep, new() { ["kind"] = kind });
+            Holds(stood, at, name, value, $"debug_step {kind}");
+        }
+        foreach (string was in new[] { "2", "0" })
+        {
+            Holds(await Call(client, McpTools.DebugStep, new() { ["changed"] = "total" }), "Program.cs:4", "total", was, "debug_step to where total changed");
+        }
+        await Call(client, McpTools.Stop);
+
+        static void Holds(JsonElement stood, string at, string name, string value, string asked) =>
+            Assert.True(stood.TryGetProperty("at", out JsonElement place) && place.GetString()?.EndsWith(at, StringComparison.Ordinal) == true
+                && stood.GetProperty("values").EnumerateArray().Any(v => v.GetProperty("name").GetString() == name && v.GetProperty("value").GetString() == value),
+                $"{asked} answered {stood}, where it stands at {at} with {name} {value}");
     }
 
     /// <summary>An agent's recorded run of a loop reading lines and calling none of its own code, given its lines through

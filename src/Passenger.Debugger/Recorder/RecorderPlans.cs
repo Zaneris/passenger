@@ -50,6 +50,7 @@ internal static class RecorderPlans
             region.Write8(blob + RecorderLayout.Plan.Count, (byte)shaped.Values.Length);
             region.Write8(blob + RecorderLayout.Plan.Return, (byte)shaped.Returned.Kind);
             region.Write8(blob + RecorderLayout.Plan.ReturnSize, shaped.Returned.Size);
+            region.Write8(blob + RecorderLayout.Plan.Wanted, (byte)module.Told(token));
             for (int i = 0; i < shaped.Values.Length; i++)
             {
                 region.Write8(blob + RecorderLayout.Plan.Values + 2 * i, (byte)shaped.Values[i].Kind);

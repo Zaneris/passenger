@@ -45,6 +45,9 @@ public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMome
     /// of methods the recorder had no room to follow.</summary>
     public RecordedLeftOut LeftOut { get; init; } = new(0, 0, null, 0, 0);
 
+    /// <summary>Whether what each method's code reads is recorded too, which its calls' lines are told from.</summary>
+    public bool TellsLines { get; init; }
+
     /// <summary>Why a program started to record records none of its calls; null where it records, or was not started to.</summary>
     public Core.Words? Unrecorded { get; init; }
 }
@@ -56,4 +59,32 @@ public sealed record RecordedLeftOut(long PastLimit, int CallsASecond, string? M
 
 /// <summary>When Did This Change?'s answer: the moment to go to (none where the recording can't tell), and what is said there, or
 /// why it can't.</summary>
-public sealed record ChangeFound(RecordedMoment? Place, Core.Words Said);
+public sealed record ChangeFound(RecordedMoment? Place, Core.Words Said)
+{
+    /// <summary>For a value a line of the call set, that line, by its turn among the call's (<see cref="RecordedLines"/>).</summary>
+    public int? Line { get; init; }
+}
+
+/// <summary>Why the lines a recorded call ran at some moment aren't known.</summary>
+public enum LineGap
+{
+    /// <summary>They are.</summary>
+    None,
+
+    /// <summary>A loop of a method read more in a second than is kept whole: its turns are recorded a part of the time.</summary>
+    TooOften,
+
+    /// <summary>What it read then was let go to make room for newer.</summary>
+    LetGo,
+
+    /// <summary>A branch on what isn't recorded, or an exception.</summary>
+    Untold,
+}
+
+/// <summary>The lines a recorded call came to, in turn: the places they stand at, each line's among them, and why what followed them
+/// isn't known, up to its end or where it stands.</summary>
+public sealed record RecordedLines(IReadOnlyList<StackFrameInfo> Places, IReadOnlyList<RecordedLine> Lines, LineGap Gap);
+
+/// <summary>A line of a recorded call's: its place's number, why what ran before it isn't known, and the first moment recorded in
+/// the call after it began and before the next (its number, int.MaxValue for none).</summary>
+public readonly record struct RecordedLine(int Place, LineGap Gap, int Next);

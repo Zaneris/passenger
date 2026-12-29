@@ -1565,11 +1565,19 @@ public sealed class DebugSession
     public Task<AheadResponse> AheadAsync(LiveFrame frame) =>
         connection.RequestAsync<AheadResponse>(DapCommands.Ahead, new AheadArguments(frame.Id));
 
-    /// <summary>A recorded moment as a past stop, its frames' sources named as a stop's are; one let go throws why.</summary>
-    public async Task<SnapshotEvent> MomentAsync(int index)
+    /// <summary>A recorded moment as a past stop, a call's at one of its lines where <paramref name="line"/> says which, its frames'
+    /// sources named as a stop's are; one let go throws why.</summary>
+    public async Task<SnapshotEvent> MomentAsync(int index, int? line = null)
     {
-        SnapshotEvent moment = await connection.RequestAsync<SnapshotEvent>(DapCommands.Moment, new MomentArguments(index)).ConfigureAwait(false);
+        SnapshotEvent moment = await connection.RequestAsync<SnapshotEvent>(DapCommands.Moment, new MomentArguments(index, line)).ConfigureAwait(false);
         return moment with { Frames = [.. moment.Frames.Select(f => f with { Frame = Named(f.Frame) })] };
+    }
+
+    /// <summary>The lines the recorded call of a moment came to, their sources named as a stop's are.</summary>
+    public async Task<LinesResponse> LinesAsync(int moment)
+    {
+        LinesResponse lines = await connection.RequestAsync<LinesResponse>(DapCommands.Lines, new LinesArguments(moment)).ConfigureAwait(false);
+        return lines with { Places = [.. lines.Places.Select(Named)] };
     }
 
     /// <summary>Where a value shown at a stop last changed, as the recording tells it.</summary>

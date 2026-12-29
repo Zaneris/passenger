@@ -160,36 +160,57 @@ wrote; past them the methods holding the most moments let their oldest go first,
 lambda called thousands of times leaves every call of a method called a few times (the service method that ran the
 query, the request before) within reach, which its timeline says.
 
-At a stop, Run | Step Back and Step Forward (or `debug_step`'s `back` and `forward`) go one step at a time through the
-calls recorded in the run the stop is in (its thread's, and an async call's on whichever thread it went on on), on the
-shown method's own lines: each call it made, at the line making it, what the call returned beside it as a step over shows
+Each recorded call's lines are recorded too, with its locals at each, on .NET 9 and later in a 64-bit program: as .NET
+compiles a method of the person's code the recorder has the code hand over what the debugger can't work out for itself
+(what a call returned, a field read, the way a condition went), and at a stop the debugger follows the code by it from
+what the call was given. Nothing is guessed: a line or a value that isn't surely that moment's is said not to be known,
+and why. A method keeps the first 10,000 such reads of each second whole; past them its loops hand theirs over for a
+tenth of the time, running in a plain copy of their code meanwhile, and the lines between say they ran too often. A loop
+holding a breakpoint always hands them over. Where the person sets a value or moves the next statement, the calls
+running are told up to there, and from what their code reads next. The reads have 16 MB of their own, so no number of
+them lets a call go. A method Hot Reload changed, one of .NET 11's runtime async, and one of more than 20,000 bytes of
+IL, which only a tool writes, have their calls recorded alone, as does one with anything in its code or in the signatures it
+names that the recorder doesn't know, or a call through a function pointer: such a method's code is left as it was built. A program
+that reads its own code as it runs is given the code as it was compiled: `MethodBody.GetILAsByteArray` of a method recorded so, or a
+library that patches methods by it, sees what hands the reads over too. It sees the code as built with Record calls off in Settings,
+or in an agent's `debug_start` with `record` false. On top of recording calls it cost loops that only
+compute, or call methods, or read collections, nothing that could be measured, text up to 3 % and async calls up to 10
+%, and Passenger's own start, nearly all of it methods run for the first time, 11 % more processor time (7.7 s to 8.6 s)
+and 6 % more memory.
+
+At a stop, Run | Step Back and Step Forward (or `debug_step`'s `back` and `forward`) go one step at a time through what
+was recorded of the run the stop is in (its thread's, and an async call's on whichever thread it went on on), on the
+shown method's own lines: each line it came to, its locals as they were before it ran, and past lines that aren't known
+to the next that is, saying why; Step Into at a line goes into the call it made. Where a method's lines aren't recorded
+the steps are its calls: each call it made, at the line making it, what the call returned beside it as a step over shows
 it; an exception thrown or caught there, a breakpoint passed; its start, with its arguments; past its start, the line of
-its caller that called it. Step Back from the live stop goes to the last of these the stopped method recorded (a caller's,
-where its frame is chosen), and on back, caller by caller, to Main's start, before which nothing is recorded; a method's
-start the stop follows with no call of the person's code between them says so, as the recording keeps calls, not each
-line. Step Back's tip says where it goes from the stop shown and how long before ("Goes to SetUp(), 4 min earlier"). Where
-that is further than it looks, one line over the live stop's values says it before any step ("Step Back goes 4 min back, to
-SetUp(): no calls of yours in this loop since it began"): in a loop a second or more under way with nothing of the person's
-recorded since it began, and in a method as long under way with nothing since its call began, where its start is out of
-sight in the editor. Step Forward goes the other way, over a call made at a line but into the calls running still at the
-stop, the way back to the live stop past the newest step; at the live stop it greys, beside Step Back. Each step is shown in Frames and
-Variables as a past stop, a snapshot's way: the recorded frames as they were (a call's own above the one it was called
-from, at the line calling it), the step's frame chosen, its line marked apart from the live stop's, its values as they
-were then, which the editor's lines show as a stop's show its own; a frame chosen there is marked at its line, and a
-muted line over Variables says a moment keeps a call's arguments and what it returned, its locals unrecorded. A return
-names its call's arguments ("Add(2, 3) returned 5"), so returns of one method at one line tell apart. A moment stands at
-one place however it is reached: chosen in the Timeline, by an agent's number or by a step, a return stands at the line
-that called it, as a step over shows it, a call at its start. While a step is shown, Step Over goes on as Step Forward
-does, Step Into into the call made at the line shown, to its start, then through it to its return at its last line, Smart
-Step Into offers the calls recorded at the line shown in the editor as it offers a live line's (one alone stepped into at
-once, none greying it), Step Out to the line that called the method shown (the live stop for one running still), and Run
-to Cursor (and Force Run to Cursor) to the next moment recorded ahead at the caret's line, the live stop where the caret
-is at it, greyed saying so where none is; all running nothing. Set Next Statement greys there, only the live stop taking
-it, as an agent's `debug_set_next_statement` is refused, and Resume Program goes on from the live stop, saying so; each
-button's tip says what it does from a past moment, Step Back's and Step Forward's what a step passes, and the Back to
-Live Stop link over Variables names its keys, Show Execution Point's, which show the live stop again from a past moment. A key pressed as a step through
-the recording goes on means what it would once that step has shown where it went. The keys are Passenger's own, in every
-keymap:
+its caller that called it. Step Back from the live stop goes to the last of these the stopped method recorded (a
+caller's, where its frame is chosen), and on back, caller by caller, to Main's start, before which nothing is recorded;
+a method's start the stop follows with no call of the person's code between them says so where its lines aren't
+recorded. Step Back's tip says where it goes from the stop shown and how long before ("Goes to SetUp(), 4 min earlier").
+Where that is further than it looks, one line over the live stop's values says it before any step ("Step Back goes 4 min
+back, to SetUp(): no calls of yours in this loop since it began"): in a loop a second or more under way with nothing of
+the person's recorded since it began, and in a method as long under way with nothing since its call began, where its
+start is out of sight in the editor. Step Forward goes the other way, over a call made at a line but into the calls
+running still at the stop, the way back to the live stop past the newest step; at the live stop it greys, beside Step
+Back. Each step is shown in Frames and Variables as a past stop, a snapshot's way: the recorded frames as they were (a
+call's own above the one it was called from, at the line calling it), the step's frame chosen, its line marked apart
+from the live stop's, its values as they were then, which the editor's lines show as a stop's show its own; a frame
+chosen there is marked at its line, and a muted line over Variables says, at a moment that is no line, that it keeps a
+call's arguments and what it returned, its locals unrecorded. A return names its call's arguments ("Add(2, 3) returned
+5"), so returns of one method at one line tell apart. A moment stands at one place however it is reached: chosen in the
+Timeline, by an agent's number or by a step, a return stands at the line that called it, as a step over shows it, a call
+at its start. While a step is shown, Step Over goes on as Step Forward does, Step Into into the call made at the line
+shown, to its start, then through it to its return at its last line, Smart Step Into offers the calls recorded at the
+line shown in the editor as it offers a live line's (one alone stepped into at once, none greying it), Step Out to the
+line that called the method shown (the live stop for one running still), and Run to Cursor (and Force Run to Cursor) to
+the next moment recorded ahead at the caret's line, the live stop where the caret is at it, greyed saying so where none
+is; all running nothing. Set Next Statement greys there, only the live stop taking it, as an agent's
+`debug_set_next_statement` is refused, and Resume Program goes on from the live stop, saying so; each button's tip says
+what it does from a past moment, Step Back's and Step Forward's what a step passes, and the Back to Live Stop link over
+Variables names its keys, Show Execution Point's, which show the live stop again from a past moment. A key pressed as a
+step through the recording goes on means what it would once that step has shown where it went. The keys are Passenger's
+own, in every keymap:
 
 | Action | Windows and Linux | macOS |
 |---|---|---|
@@ -204,16 +225,17 @@ statement, the stop is the throw, showing the frame's values as it was thrown: t
 so, and from a moment stepped back to it shows the throw's.
 
 When Did This Change? asks the recording when a value last changed, and shows the moment it did. It stands in the menu
-of a value wherever one shows at a stop (Variables, a watch, a hover's or Quick Evaluate's card), in the Run menu and
-in the editor's own menu for the expression at the caret (`app.debug.whenDidThisChange`, which has no key until one is
+of a value wherever one shows at a stop (Variables, a watch, a hover's or Quick Evaluate's card), in the Run menu and in
+the editor's own menu for the expression at the caret (`app.debug.whenDidThisChange`, which has no key until one is
 given in Settings), and an agent asks by `debug_step`'s `changed`. It is answered for a field of an object a recorded
-call was given (`this.total`, `order.Customer.Name`, an auto-property by its name), an argument and what a call
-returned. A field's answer is the last moment that saw another value, so the change was made between it and the next
-one, which the line over the values names with both values; an argument's is the first call given the present one.
-Asked again there, it goes to the change before. Where the recording can't tell, it goes nowhere and the status bar
-says why: the value was the same in every call recorded, older calls were let go to make room, a garbage collection
-moved the object and no open frame holds it as its `this`, the value lies deeper than a recording copies, or it is a
-local, a static or an expression that computes, which no recording keeps.
+call was given (`this.total`, `order.Customer.Name`, an auto-property by its name), an argument, what a call returned,
+and a local, whose answer is the line that set it, with its value before. A field's answer is the last moment that saw
+another value, so the change was made between it and the next one, which the line over the values names with both
+values; an argument's is the first call given the present one. Asked again there, it goes to the change before. Where
+the recording can't tell, it goes nowhere and the status bar says why: the value was the same in every call recorded,
+older calls were let go to make room, a garbage collection moved the object and no open frame holds it as its `this`,
+the value lies deeper than a recording copies, some of a local's lines aren't known, or it is a static or an expression
+that computes, which no recording keeps.
 
 While a program records, the Debug window's Timeline (Run | Timeline) stands in the right half of the Debugger tab, beside
 the stop's thread, frames and values on the left, or under them where the tab is narrower than 900 pixels, as a call's

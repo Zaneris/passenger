@@ -56,6 +56,16 @@ pub fn copy_readable(from: *const u8, to: *mut u8, length: usize) -> bool {
     imp::copy_readable(from, to, length)
 }
 
+/// What of the calling thread's stack above this call's own frame lies within `reach` of `address`: from where, and to where.
+pub fn stack_around(address: usize, reach: usize) -> (usize, usize) {
+    let here = &address as *const usize as usize;
+    let (low, high) = stack::bounds();
+    if address < low.max(here) || address >= high {
+        return (address, address);
+    }
+    (address.saturating_sub(reach).max(here).next_multiple_of(8), (address + reach).min(high) & !7)
+}
+
 /// Whether `address` lies on the calling thread's stack.
 pub fn on_stack(address: u64) -> bool {
     let (low, high) = stack::bounds();

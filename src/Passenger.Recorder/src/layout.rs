@@ -2,7 +2,7 @@
 //! the same numbers, held equal by a test of the debugger's. Every offset is from the region's start, little-endian.
 
 pub const MAGIC: u32 = 0x4345_5250;
-pub const VERSION: u32 = 8;
+pub const VERSION: u32 = 9;
 
 pub mod header {
     pub const MAGIC: usize = 0;
@@ -38,6 +38,9 @@ pub mod header {
     pub const OPENERS: usize = 192;
     pub const OPENED: usize = 196;
     pub const UNHOOKED: usize = 200;
+    pub const READS_OFFSET: usize = 208;
+    pub const READS_SIZE: usize = 216;
+    pub const READS_HEAD: usize = 224;
 }
 
 pub mod state {
@@ -65,8 +68,18 @@ pub mod plan {
     pub const VALUES: usize = 6;
 }
 
+/// The library's structs none of whose methods but its constructors writes to its this, which a call of one is then not said to have done.
+pub const KEEPS: &str = "System.Nullable`1 System.ReadOnlySpan`1 System.Span`1 System.ReadOnlyMemory`1 System.Memory`1 System.Collections.Generic.KeyValuePair`2 System.Collections.Immutable.ImmutableArray`1 System.DateTime System.DateTimeOffset System.DateOnly System.TimeOnly System.TimeSpan System.Guid System.Decimal System.Boolean System.Char System.Byte System.SByte System.Int16 System.UInt16 System.Int32 System.UInt32 System.Int64 System.UInt64 System.IntPtr System.UIntPtr System.Single System.Double System.Index System.Range System.Threading.CancellationToken";
+
+/// What the debugger says of a method in its plan's WANTED until it is compiled.
+pub mod told {
+    pub const WAYS: u8 = 1;
+    pub const NOTHING: u8 = 2;
+}
+
 pub mod plan_flags {
     pub const RECORDED: u8 = 1;
+    pub const UNTOLD: u8 = 2;
     pub const HAS_THIS: u8 = 4;
     pub const RUNTIME_ASYNC: u8 = 8;
     pub const STATE_MACHINE: u8 = 16;
@@ -97,13 +110,14 @@ pub mod function {
 }
 
 pub mod thread {
-    pub const HEADER_SIZE: usize = 32;
+    pub const HEADER_SIZE: usize = 40;
     pub const OS_THREAD: usize = 0;
     pub const TAKEN: usize = 4;
     pub const DEPTH: usize = 8;
     pub const DEEPER: usize = 12;
     pub const THREAD_ID: usize = 16;
     pub const DEEPER_FRAME: usize = 24;
+    pub const LAST: usize = 32;
 }
 
 pub mod frame {
@@ -166,6 +180,20 @@ pub mod value {
 pub mod value_flags {
     pub const CUT: u8 = 1;
     pub const UNREAD: u8 = 2;
+}
+
+pub mod read {
+    pub const CHUNK: usize = 4096;
+    pub const POSITION: usize = 0;
+    pub const THREAD: usize = 8;
+    pub const USED: usize = 12;
+    pub const CHUNK_HEADER: usize = 16;
+    pub const WHAT: usize = 0;
+    pub const WORDS: usize = 4;
+    pub const HEADER: usize = 8;
+    pub const MARK: usize = 32;
+    pub const OF_CALL: u32 = u32::MAX;
+    pub const THROWN: u32 = u32::MAX - 4;
 }
 
 /// Rounds up to a multiple of 8.

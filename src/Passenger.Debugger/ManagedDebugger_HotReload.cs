@@ -368,6 +368,7 @@ public partial class ManagedDebugger
             _firstChanges[(update.Module, text.Document)] = text.Line;
         }
         ModuleSet_Version++;
+        LeaveCodeOf(module, update.UpdatedMethods);
         foreach (int method in update.UpdatedMethods)
         {
             _logger?.Invoke($"  0x{method:X8}: {string.Join(", ", module.MetadataReader.Points(method).Select(p => string.Create(CultureInfo.InvariantCulture, $"IL_{p.Offset:X4} {p.StartLine}:{p.StartColumn}")))}");

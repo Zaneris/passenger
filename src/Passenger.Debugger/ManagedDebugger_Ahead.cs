@@ -54,15 +54,17 @@ public partial class ManagedDebugger
         Decimal,
         LocalAddress,
         FieldAddress,
+        Struct,
     }
 
     /// <summary>A value the path holds: a number (a float's <see cref="AheadKind.Single"/>, kept in <c>Real</c>, its arithmetic
     /// rounded as a float's; a decimal's in <c>Exact</c>), null, a string, or an object (by its reference, and where it lies, 0
     /// for a struct or a new object), or one not known; a nullable is its value or null, an enum its number. The address of a
     /// local (its slot in <c>Integer</c>) or of the state machine's own field (its token) is no value: whatever takes it but a
-    /// constructor or a read the path knows leaves what it points to not known.</summary>
+    /// constructor or a read the path knows leaves what it points to not known. A recorded call's (<see cref="ReplayRun"/>) says
+    /// in <c>More</c> what was recorded of it: an object's copy, a struct's bytes, what an address points to.</summary>
     private readonly record struct Held(AheadKind Kind, long Integer = 0, double Real = 0, string? Text = null, ICorDebugValue? Value = null, ulong Address = 0,
-        decimal Exact = 0)
+        decimal Exact = 0, object? More = null)
     {
         public static Held Unknown => default;
 
@@ -277,17 +279,8 @@ public partial class ManagedDebugger
                     return result.Known || !left.Known || !right.Known ? next : null;
                 }
                 case ILOpCode.Neg or ILOpCode.Not:
-                {
-                    Held value = Pop();
-                    stack.Add(value.Kind switch
-                    {
-                        AheadKind.Integer => new Held(AheadKind.Integer, instruction.Code == ILOpCode.Neg ? unchecked(-(int)value.Integer) : ~(int)value.Integer),
-                        AheadKind.Long => new Held(AheadKind.Long, instruction.Code == ILOpCode.Neg ? unchecked(-value.Integer) : ~value.Integer),
-                        AheadKind.Real or AheadKind.Single when instruction.Code == ILOpCode.Neg => value with { Real = -value.Real },
-                        _ => Held.Unknown,
-                    });
+                    stack.Add(Turned(instruction.Code, Pop()));
                     return next;
-                }
                 case ILOpCode.Conv_i1 or ILOpCode.Conv_i2 or ILOpCode.Conv_i4 or ILOpCode.Conv_i8 or ILOpCode.Conv_u1 or ILOpCode.Conv_u2 or ILOpCode.Conv_u4
                     or ILOpCode.Conv_u8 or ILOpCode.Conv_r4 or ILOpCode.Conv_r8 or ILOpCode.Conv_i or ILOpCode.Conv_u or ILOpCode.Conv_r_un:
                     stack.Add(Converted(instruction.Code, Pop()));
@@ -522,7 +515,7 @@ public partial class ManagedDebugger
 
         /// <summary>A value of the program read as the path holds it: a primitive by its bits, a string, null, an enum by its
         /// number, an object by its reference; anything else not known.</summary>
-        private static Held HeldOf(ICorDebugValue? value)
+        internal static Held HeldOf(ICorDebugValue? value)
         {
             switch (value)
             {
@@ -574,7 +567,16 @@ public partial class ManagedDebugger
             }
         }
 
-        private static bool? Truth(Held value) => value.Kind switch
+        /// <summary>A number negated, or its bits turned over.</summary>
+        internal static Held Turned(ILOpCode asked, Held value) => value.Kind switch
+        {
+            AheadKind.Integer => new Held(AheadKind.Integer, asked == ILOpCode.Neg ? unchecked(-(int)value.Integer) : ~(int)value.Integer),
+            AheadKind.Long => new Held(AheadKind.Long, asked == ILOpCode.Neg ? unchecked(-value.Integer) : ~value.Integer),
+            AheadKind.Real or AheadKind.Single when asked == ILOpCode.Neg => value with { Real = -value.Real },
+            _ => Held.Unknown,
+        };
+
+        internal static bool? Truth(Held value) => value.Kind switch
         {
             AheadKind.Integer or AheadKind.Long => value.Integer != 0,
             AheadKind.Null => false,
@@ -584,7 +586,7 @@ public partial class ManagedDebugger
 
         /// <summary>Whether a comparing branch is taken: numbers by value (an unordered real not told), references by where
         /// they lie, null against anything known.</summary>
-        private static bool? Branches(ILOpCode asked, Held left, Held right)
+        internal static bool? Branches(ILOpCode asked, Held left, Held right)
         {
             bool unsigned = asked is ILOpCode.Bge_un or ILOpCode.Bge_un_s or ILOpCode.Bgt_un or ILOpCode.Bgt_un_s or ILOpCode.Ble_un or ILOpCode.Ble_un_s
                 or ILOpCode.Blt_un or ILOpCode.Blt_un_s;
@@ -617,7 +619,7 @@ public partial class ManagedDebugger
 
         /// <summary>Two numbers' result as the runtime computes it, 32-bit ones wrapping, floats rounded as floats; not known
         /// for a division by zero, an overflow a checked operation throws for, or anything but numbers of a kind.</summary>
-        private static Held Arithmetic(ILOpCode asked, Held left, Held right)
+        internal static Held Arithmetic(ILOpCode asked, Held left, Held right)
         {
             if (left.Kind == AheadKind.Single && right.Kind == AheadKind.Single)
             {
@@ -654,6 +656,10 @@ public partial class ManagedDebugger
             bool wide = left.Kind == AheadKind.Long || right.Kind == AheadKind.Long;
             long a = left.Integer;
             long b = right.Integer;
+            if (asked is ILOpCode.Div_un or ILOpCode.Rem_un or ILOpCode.Add_ovf_un or ILOpCode.Sub_ovf_un or ILOpCode.Mul_ovf_un)
+            {
+                return Unsigned(asked, wide, a, b);
+            }
             if (asked is ILOpCode.Div or ILOpCode.Rem && (b == 0 || !wide && (int)a == int.MinValue && b == -1 || wide && a == long.MinValue && b == -1))
             {
                 return Held.Unknown;
@@ -685,7 +691,28 @@ public partial class ManagedDebugger
             }
         }
 
-        private static Held Converted(ILOpCode asked, Held value)
+        /// <summary>An unsigned operation's result, not known where it throws.</summary>
+        private static Held Unsigned(ILOpCode asked, bool wide, long a, long b)
+        {
+            ulong x = wide ? unchecked((ulong)a) : unchecked((uint)(int)a);
+            ulong y = wide ? unchecked((ulong)b) : unchecked((uint)(int)b);
+            if (y == 0 && asked is ILOpCode.Div_un or ILOpCode.Rem_un)
+            {
+                return Held.Unknown;
+            }
+            Int128 result = asked switch
+            {
+                ILOpCode.Div_un => x / y,
+                ILOpCode.Rem_un => x % y,
+                ILOpCode.Add_ovf_un => (Int128)x + y,
+                ILOpCode.Sub_ovf_un => (Int128)x - y,
+                _ => (Int128)x * y,
+            };
+            return result < 0 || result > (wide ? ulong.MaxValue : uint.MaxValue) ? Held.Unknown
+                : wide ? new Held(AheadKind.Long, unchecked((long)(ulong)result)) : new Held(AheadKind.Integer, unchecked((int)(uint)result));
+        }
+
+        internal static Held Converted(ILOpCode asked, Held value)
         {
             if (value.Kind is AheadKind.Integer or AheadKind.Long)
             {
@@ -1039,7 +1066,7 @@ public partial class ManagedDebugger
             _ => null,
         };
 
-        private static bool Inside(int start, int length, int offset) => offset >= start && offset < start + length;
+        internal static bool Inside(int start, int length, int offset) => offset >= start && offset < start + length;
 
         /// <summary>The offsets every way on from <paramref name="from"/> may reach, each branch both ways, and a handler
         /// wherever any instruction of its try block is reached (<paramref name="also"/>'s too).</summary>

@@ -259,11 +259,12 @@ public abstract class DebuggerRig : IAsyncLifetime
     }
 
     /// <summary>Selects a case of <see cref="Cases"/> as the window's "Sum" configuration and opens its source file.</summary>
-    private protected string SelectCase(MainWindow window, string name, string fileName, string extraArgs = "") =>
-        SelectCase(cases, window, name, fileName, extraArgs);
+    private protected string SelectCase(MainWindow window, string name, string fileName, string extraArgs = "", bool callsAlone = false) =>
+        SelectCase(cases, window, name, fileName, extraArgs, callsAlone);
 
-    /// <summary>Selects a case of <paramref name="project"/> as the window's "Sum" configuration and opens its source file.</summary>
-    internal static string SelectCase(Cases project, MainWindow window, string name, string fileName, string extraArgs = "")
+    /// <summary>Selects a case of <paramref name="project"/> as the window's "Sum" configuration and opens its source file, where
+    /// <paramref name="callsAlone"/> its calls alone recorded (<see cref="CallsAlone"/>).</summary>
+    internal static string SelectCase(Cases project, MainWindow window, string name, string fileName, string extraArgs = "", bool callsAlone = false)
     {
         string file = project.FilePath(fileName);
         window.SetConfigurations([new Passenger.App.Run.RunConfiguration
@@ -271,6 +272,7 @@ public abstract class DebuggerRig : IAsyncLifetime
             Name = "Sum",
             Project = project.ProjectPath,
             Arguments = extraArgs.Length == 0 ? name : $"{name} {extraArgs}",
+            Environment = callsAlone ? new Dictionary<string, string> { [RecorderLayout.ReadsVariable] = RecorderLayout.ReadsNone } : [],
         }], "Sum");
         window.OpenFile(file);
         Ui.Settle();
@@ -390,6 +392,12 @@ public abstract class DebuggerRig : IAsyncLifetime
         }
         return TestFolders.Write(PathNames.Canonical(fresh ?? (scratchFolder ??= scratch.Take())), relative, text);
     }
+
+    /// <summary>What a program's launch profile says so that its calls alone are recorded, as those of a .NET before 9 are: each step
+    /// back goes to the call before.</summary>
+    internal static string CallsAlone { get; } = $$"""
+        { "profiles": { "Calls": { "commandName": "Project", "environmentVariables": { "{{RecorderLayout.ReadsVariable}}": "{{RecorderLayout.ReadsNone}}" } } } }
+        """;
 
     /// <summary>A window on <see cref="Sleeper"/> with its Program.cs open, which never saves what the test types, a
     /// configuration of its own (named apart from the project's generated one) giving the program the file to write its id

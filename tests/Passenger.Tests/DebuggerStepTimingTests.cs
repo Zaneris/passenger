@@ -78,7 +78,7 @@ public sealed class DebuggerStepTimingTests : IClassFixture<DebuggerRig.Sum>, IC
         MainWindow window = Ui.OpenFolder(cases.Folder, languageServer: false, autosaves: false);
         try
         {
-            string file = DebuggerRig.SelectCase(cases, window, "cond-recorded", "CondRecorded.cs");
+            string file = DebuggerRig.SelectCase(cases, window, "cond-recorded", "CondRecorded.cs", callsAlone: true);
             int priceLine = DebuggerRig.LineIn(file, "decimal Price(Order order)");
             int costLine = DebuggerRig.LineIn(file, "decimal Cost(Order order)");
             int priceIf = DebuggerRig.LineIn(file, "if (order.Quantity > 30 || order.Is(0))");

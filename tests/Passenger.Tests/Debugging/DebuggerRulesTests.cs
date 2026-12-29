@@ -261,11 +261,17 @@ public sealed class DebuggerRulesTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         SemanticModel model = compiled.GetSemanticModel(source);
         Dictionary<string, ulong> theirs = [];
+        Dictionary<string, string> texts = [];
         foreach (SyntaxNode node in source.GetRoot(TestContext.Current.CancellationToken).DescendantNodes())
         {
             if (node is VariableDeclaratorSyntax or EnumMemberDeclarationSyntax && model.GetDeclaredSymbol(node, TestContext.Current.CancellationToken) is IFieldSymbol { HasConstantValue: true } field)
             {
                 string home = field.ContainingType.Name == "RecorderLayout" ? string.Empty : field.ContainingType.Name + ".";
+                if (field.ConstantValue is string words)
+                {
+                    texts[home + field.Name] = words;
+                    continue;
+                }
                 theirs[home + field.Name] = Convert.ToUInt64(field.ConstantValue, CultureInfo.InvariantCulture);
             }
         }
@@ -281,6 +287,14 @@ public sealed class DebuggerRulesTests
             else if (line.StartsWith('}'))
             {
                 module = null;
+            }
+            else if (System.Text.RegularExpressions.Regex.Match(line, @"^pub const (\w+): &str = ""(.*)"";") is { Success: true } said)
+            {
+                compared++;
+                if (texts.GetValueOrDefault(Pascal(said.Groups[1].Value)) != said.Groups[2].Value)
+                {
+                    unlike.Add($"{said.Groups[1].Value} is another text in RecorderLayout");
+                }
             }
             else if (System.Text.RegularExpressions.Regex.Match(line, @"pub const (\w+): \w+ = (0x[0-9A-Fa-f_]+|[0-9_]+|u64::MAX);") is { Success: true } declared)
             {

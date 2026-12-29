@@ -1149,6 +1149,26 @@
     <value>Goes to this method's start, {before} earlier</value>
     <comment>Under Step Back's name and keys in its tip where a step back goes to the start of the method shown, nothing recorded in it since: how long before the stop shown that was ({before}: 4 min).</comment>
   </data>
+  <data name="StepBackToLine" xml:space="preserve">
+    <value>Goes to the line that ran before this one</value>
+    <comment>Under Step Back's name and keys in its tip: a step back goes one line back in the method shown, its locals as they were.</comment>
+  </data>
+  <data name="LineOfCall" xml:space="preserve">
+    <value>{call}, as this line began</value>
+    <comment>What is shown over the values at a line gone back to while debugging: the call it is a line of ({call}: Price(2)) and that the values are those held just before the line ran.</comment>
+  </data>
+  <data name="LinesTooOften" xml:space="preserve">
+    <value>Some lines between weren't recorded: this code runs too often to record all of it</value>
+    <comment>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines the recording left out, the method reading more in a second than it keeps.</comment>
+  </data>
+  <data name="LinesLetGo" xml:space="preserve">
+    <value>Some lines between were let go to make room for newer ones</value>
+    <comment>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines it no longer keeps.</comment>
+  </data>
+  <data name="LinesUntold" xml:space="preserve">
+    <value>Some lines between can't be told from the recording</value>
+    <comment>After a step back or forward through a recording ({note} of MomentNoted) that passed over lines whose way hung on what isn't recorded.</comment>
+  </data>
   <data name="StepBackToCaller" xml:space="preserve">
     <value>Goes to the line that called this method</value>
     <comment>Under Step Back's name and keys in its tip while a method's start is shown from the recording: a step back goes to its caller's line that called it.</comment>

@@ -4,7 +4,7 @@ namespace Passenger.Dap;
 /// for both ends, so a name one end misspells is a build error rather than a request the other never answers. Passenger's
 /// own extend the protocol: <see cref="ResolveStackFrame"/>, <see cref="HotReloadState"/>, <see cref="ApplyChanges"/>,
 /// <see cref="HotReloadRelease"/>, <see cref="Input"/>, <see cref="MarkObject"/>, <see cref="UnmarkObject"/>, <see cref="Record"/>,
-/// <see cref="Timeline"/>, <see cref="Moment"/>, <see cref="WhenChanged"/>, <see cref="Calls"/>, <see cref="TimelineBins"/>, <see cref="Trend"/>, <see cref="Ahead"/> and
+/// <see cref="Timeline"/>, <see cref="Moment"/>, <see cref="Lines"/>, <see cref="WhenChanged"/>, <see cref="Calls"/>, <see cref="TimelineBins"/>, <see cref="Trend"/>, <see cref="Ahead"/> and
 /// <see cref="JustMyCode"/>.</summary>
 [IdentifierHome]
 public static class DapCommands
@@ -76,6 +76,9 @@ public static class DapCommands
 
     /// <summary>Passenger's own: a recorded moment as a past stop, its frames and values (<see cref="SnapshotEvent"/>'s).</summary>
     public const string Moment = "moment";
+
+    /// <summary>Passenger's own: the lines a recorded call came to (<see cref="LinesResponse"/>).</summary>
+    public const string Lines = "lines";
 
     /// <summary>Passenger's own: where a value shown at a stop last changed (<see cref="WhenChangedResponse"/>).</summary>
     public const string WhenChanged = "whenChanged";
@@ -355,6 +358,20 @@ public static class AdapterFlags
 
     /// <summary>Followed by a pipe's name: no adapter, but one's stand-in in a terminal, for a program it starts there itself.</summary>
     public const string KeepTerminal = "--keepTerminal=";
+}
+
+/// <summary>Why lines of a recorded call aren't known (<see cref="LinesGap.Why"/>), written once for both ends.</summary>
+[IdentifierHome]
+public static class DapLineGaps
+{
+    /// <summary>The method read more in a second than a recording keeps whole.</summary>
+    public const string TooOften = "tooOften";
+
+    /// <summary>What it read was let go, to make room for newer.</summary>
+    public const string LetGo = "letGo";
+
+    /// <summary>What the code did hung on what isn't recorded, or an exception came.</summary>
+    public const string Untold = "untold";
 }
 
 /// <summary>What a recorded moment is (<see cref="DapMoment.Kind"/>), written once for both ends.</summary>

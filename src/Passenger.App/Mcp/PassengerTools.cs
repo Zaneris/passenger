@@ -3673,10 +3673,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         };
 
     [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
-        "Steps (kind) over, into or out of the current line; back and forward through the calls recorded before the stop, on " +
-        "the shown method's own lines (a call it made, its start, the line that called it), frames and values as they were, " +
-        "forward past the newest to the live stop; from there over, into and out go on through them. moment, from debug_state " +
-        "of timeline, goes to one; changed (this.total, an argument, $ReturnValue) to the call it last changed in, again to the change before.")]
+        "Steps (kind) over, into or out of the line; back and forward through what ran before the stop, line by line in " +
+        "the shown method (or saying why it can't), locals as they were, then to the live stop; there over, into and " +
+        "out go on through it. moment, from debug_state of timeline, goes to one; changed (this.total, a local, " +
+        "$ReturnValue) to where it last changed.")]
     public async Task<object> DebugStep(string kind = "over", int waitSeconds = 30, string? session = null, int? moment = null,
         string? changed = null, CancellationToken cancel = default)
     {

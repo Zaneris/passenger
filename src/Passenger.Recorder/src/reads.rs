@@ -1,20 +1,26 @@
-//! The proof of recording what a method's code reads (#3794), off unless the program's environment names PASSENGER_READS_PROOF: the
-//! planned methods' IL is moved as they are compiled (il.rs), each value read is copied into its thread's own room, and
-//! as the program ends what came is written to the file the variable names, which the proof's test reads.
+//! What the program's own code reads, handed to the recorder (#3794), so that the debugger works out from it which lines a call
+//! came to and what its locals held at each: a planned method's IL is moved once, as it is first compiled (il.rs), and each value
+//! handed over is copied into the region's ring of reads (kept.rs). The object a hand is given stays where it lies: it runs in the
+//! mode no collection begins in.
 
+use crate::finds::{Called, Field};
 use crate::il::{self, Gives, Tokens};
+use crate::kept;
 use crate::plans;
+use crate::platform;
+use crate::region::Region;
+use crate::threads::Slot;
+use crate::types::{self, Type};
 use crate::{CALLS, Hresult, S_OK, info, info_object, method};
-use core::cell::Cell;
+use core::cell::{Cell, RefCell};
 use core::ffi::c_void;
-use core::sync::atomic::{AtomicU8, AtomicU64, Ordering};
-use std::collections::HashMap;
-use std::fmt::Write;
-use std::sync::{Mutex, OnceLock};
+use core::sync::atomic::{AtomicU8, Ordering};
+use std::collections::{HashMap, HashSet};
+use std::sync::{Mutex, OnceLock, RwLock};
 
 const IMETADATAIMPORT: crate::Guid = crate::Guid(0x7DAC_8207, 0xD3AE, 0x4C75, [0x9B, 0x67, 0x92, 0x80, 0x1A, 0x49, 0x7D, 0x44]);
 
-/// The slots of IMetaDataImport the proof calls.
+/// The slots of IMetaDataImport called.
 mod import {
     pub const GET_TYPE_DEF_PROPS: usize = 12;
     pub const GET_TYPE_REF_PROPS: usize = 14;
@@ -23,146 +29,130 @@ mod import {
     pub const GET_SIGNATURE: usize = 41;
     pub const GET_TYPE_SPEC: usize = 44;
     pub const GET_FIELD_PROPS: usize = 57;
+    pub const GET_NESTED_CLASS_PROPS: usize = 62;
 }
 
-/// Eight-byte words each thread keeps its reads in, a power of two; past them the oldest are written over.
-const ROOM: usize = 1 << 18;
 /// The most bytes copied of an object, and those of a struct on the stack.
 const OBJECT: usize = 128;
 const STRUCT: usize = 64;
-
-struct Room {
-    at: u64,
-    thread: u64,
-    words: Box<[u64; ROOM]>,
-}
-
-struct Place {
-    token: u32,
-    site: il::Site,
-}
+const MACHINE: usize = 1024;
+/// The least page a system has.
+const PAGE: usize = 1 << 12;
+/// How far to each side of a local a frame's memory is copied.
+const FRAME: usize = 1536;
 
 struct Module {
     import: usize,
     signature: Option<il::Signature>,
+    /// What each token met so far was found to be: a call, a field, the locals of a method's signature (each what it holds, and
+    /// whether it is a lambda's object).
+    calls: RefCell<HashMap<u32, Option<Called>>>,
+    fields: RefCell<HashMap<u32, Option<Field>>>,
+    kinds: RefCell<HashMap<u32, Option<Vec<(Gives, bool)>>>>,
+    /// What the arguments of the method being moved are.
+    taken: RefCell<Option<(u32, Option<Vec<Gives>>)>>,
+    /// The method whose IL is being moved.
+    of: u32,
 }
 
-/// What the proof keeps: its file, whether each read is behind a byte, whether loops are laid twice, the reads' places, modules and moved methods.
-pub struct Proof {
-    path: String,
-    guarded: bool,
-    /// Whether loops are laid twice, and what each method's own word of wanting their reads is then.
-    loops: Option<u8>,
-    places: Mutex<Vec<Place>>,
+/// What moving the program's code keeps: whether its loops begin in their plain copies, how many sites are given out, the modules
+/// met and the methods moved.
+pub struct Moving {
+    plain: bool,
+    sites: Mutex<usize>,
     modules: Mutex<HashMap<usize, Module>>,
     moved: Mutex<HashMap<(usize, u32), Kept>>,
-    rooms: Mutex<Vec<usize>>,
-    said: Mutex<String>,
-    /// Where each open call of a planned method stood at each throw: its depth, token and offset in the method's own IL, which
-    /// the runtime maps the moved one's back to.
-    throws: Mutex<Vec<(usize, u32, u32)>>,
-    missed: AtomicU64,
+    /// The modules met with no plan.
+    unplanned: RwLock<HashSet<usize>>,
 }
 
 struct Kept {
     /// Where the moved body lies, which tells whether the method's IL is still it: Hot Reload gives it another.
     body: usize,
-    address: u32,
-    map: Vec<(u32, u32)>,
+    /// Where each of its instructions went, each pair by how far it lies from the one before: another instantiation of it is told too.
+    map: Box<[u8]>,
+    count: usize,
 }
 
-pub static PROOF: OnceLock<Proof> = OnceLock::new();
-/// 0 while no read is wanted, looked at before each where the proof asks for guarded reads.
-static WANTED: AtomicU8 = AtomicU8::new(1);
-
-thread_local! {
-    static MINE: Cell<*mut Room> = const { Cell::new(core::ptr::null_mut()) };
+/// A map's pairs in as few bytes as hold how far each lies from the one before it.
+fn packed(map: &[(u32, u32)]) -> Box<[u8]> {
+    let mut bytes = Vec::with_capacity(map.len() * 2 + 8);
+    let mut before = (0u32, 0u32);
+    for &(old, new) in map {
+        for step in [old.wrapping_sub(before.0) as i32, new.wrapping_sub(before.1) as i32] {
+            // The sign lowest, seven bits a byte.
+            let mut left = (step << 1 ^ step >> 31) as u32;
+            while left > 0x7F {
+                bytes.push(left as u8 | 0x80);
+                left >>= 7;
+            }
+            bytes.push(left as u8);
+        }
+        before = (old, new);
+    }
+    bytes.into_boxed_slice()
 }
 
-/// Takes the proof's variable, before the program's code runs: `PATH`, or `PATH;guarded` or `PATH;off`, each read then
-/// behind a byte that says whether it is wanted, 1 or 0; or `PATH;loops` or `PATH;loops off`, each loop that reads then laid
-/// twice, its plain copy running while neither the recorder, as `loops` says, nor the debugger wants its reads.
-pub fn start() -> bool {
-    let Ok(said) = std::env::var("PASSENGER_READS_PROOF") else { return false };
-    if cfg!(target_pointer_width = "32") {
+fn unpacked(bytes: &[u8]) -> impl Iterator<Item = (u32, u32)> {
+    let (mut at, mut last) = (0, (0u32, 0u32));
+    core::iter::from_fn(move || {
+        let mut step = || {
+            let (mut value, mut shift) = (0u32, 0);
+            loop {
+                let byte = *bytes.get(at)?;
+                at += 1;
+                value |= ((byte & 0x7F) as u32) << shift;
+                shift += 7;
+                if byte & 0x80 == 0 {
+                    return Some(value >> 1 ^ (value & 1).wrapping_neg());
+                }
+            }
+        };
+        let (old, new) = (step()?, step()?);
+        last = (last.0.wrapping_add(old), last.1.wrapping_add(new));
+        Some(last)
+    })
+}
+
+pub static MOVING: OnceLock<Moving> = OnceLock::new();
+
+/// Not 0 from an exception's unwind entering a method of the person's until a finally or a handler of one has said its locals.
+static THROWN: AtomicU8 = AtomicU8::new(0);
+
+/// An exception going through a method of the person's.
+pub fn thrown_through() {
+    THROWN.store(1, Ordering::Relaxed);
+}
+
+/// Whether what the program's code reads is handed over, asked before any of it runs: wherever the region has a ring for the reads,
+/// which the debugger makes where it records, but where PASSENGER_READS is `none`; where it is `plain`, a test's, the loops begin in
+/// their plain copies.
+pub fn start(region: Region, major: u16) -> bool {
+    let said = std::env::var("PASSENGER_READS").ok();
+    if said.is_some() {
+        unsafe { std::env::remove_var("PASSENGER_READS") };
+    }
+    if cfg!(target_pointer_width = "32") || major < 9 || said.as_deref() == Some("none") || !kept::start(region) {
         return false;
     }
-    unsafe { std::env::remove_var("PASSENGER_READS_PROOF") };
-    let (path, how) = said.split_once(';').unwrap_or((&said, ""));
-    WANTED.store((how != "off") as u8, Ordering::Relaxed);
-    PROOF
-        .set(Proof {
-            path: path.to_string(),
-            guarded: matches!(how, "guarded" | "off"),
-            loops: match how {
-                "loops" => Some(1),
-                "loops off" => Some(0),
-                _ => None,
-            },
-            places: Mutex::default(),
-            modules: Mutex::default(),
-            moved: Mutex::default(),
-            rooms: Mutex::default(),
-            said: Mutex::default(),
-            throws: Mutex::default(),
-            missed: AtomicU64::new(0),
-        })
-        .is_ok()
-}
-
-/// Whether each loop that reads is laid twice, which the debugger follows its breakpoints into.
-pub fn lays_loops_twice() -> bool {
-    PROOF.get().is_some_and(|proof| proof.loops.is_some())
-}
-
-#[cold]
-fn room() -> *mut Room {
-    let words = vec![0u64; ROOM].into_boxed_slice().try_into().ok();
-    let Some(words) = words else { return core::ptr::null_mut() };
-    let mut thread = 0usize;
-    let info = info_object();
-    unsafe {
-        let current: unsafe extern "system" fn(*mut c_void, *mut usize) -> Hresult = method(info, info::GET_CURRENT_THREAD_ID);
-        current(info, &mut thread);
-    }
-    let made = Box::into_raw(Box::new(Room { at: 0, thread: thread as u64, words }));
-    if let Some(proof) = PROOF.get()
-        && let Ok(mut rooms) = proof.rooms.lock()
-    {
-        rooms.push(made as usize);
-    }
-    MINE.with(|cell| cell.set(made));
-    made
+    let plain = said.as_deref() == Some("plain");
+    MOVING.set(Moving { plain, sites: Mutex::default(), modules: Mutex::default(), moved: Mutex::default(), unplanned: RwLock::default() }).is_ok()
 }
 
 /// Copies `count` words at `from` behind their site, those of one read never apart.
 #[inline(always)]
 unsafe fn keep(site: u32, count: usize, from: *const u64) {
-    unsafe {
-        let mut mine = MINE.with(Cell::get);
-        if mine.is_null() {
-            mine = room();
-            if mine.is_null() {
-                return;
-            }
-        }
-        let room = &mut *mine;
-        let mut at = room.at as usize & (ROOM - 1);
-        if at + count + 1 > ROOM {
-            room.words[at] = 0;
-            room.at += (ROOM - at) as u64;
-            at = 0;
-        }
-        let to = room.words.as_mut_ptr().add(at);
-        *to = site as u64 | (count as u64) << 32;
-        for k in 0..count {
-            *to.add(1 + k) = from.add(k).read_unaligned();
-        }
-        room.at += 1 + count as u64;
+    let slot = crate::SLOT.with(Cell::get);
+    if slot > 1
+        && let Some(kept) = kept::KEPT.get()
+    {
+        unsafe { kept.keep(Slot(slot), site, count, from) };
     }
 }
 
 thread_local! {
+    /// Whether the thread went over to a loop's plain copy only to say its locals as it comes back.
+    static AT_ONCE: Cell<bool> = const { Cell::new(false) };
     static SITE: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -183,12 +173,49 @@ unsafe extern "C" fn struct_after(value: *const u64) {
     unsafe { hand_struct(value, SITE.with(Cell::get)) }
 }
 
+unsafe extern "C" fn mark_after(value: u64) {
+    unsafe { hand_mark(value, SITE.with(Cell::get)) }
+}
+
+/// The code gone over from a loop's copy that hands its reads over to its plain one (0), or come back, or a handler begun: the
+/// address of one of the frame's locals, its number above it, by which the debugger finds them all in the frame's memory,
+/// copied around it; 1 where the frame has none. With it, whether the loop came back at once, no turn run there.
+unsafe extern "C" fn hand_mark(value: u64, site: u32) {
+    if value == 0 {
+        if let Some(kept) = kept::KEPT.get() {
+            AT_ONCE.with(|cell| cell.set(kept.left(site)));
+        }
+        return;
+    }
+    // A loop's own come back says nothing of a finally; one said for another thread's leaves this one's unknown, never wrong.
+    THROWN.store(0, Ordering::Relaxed);
+    let mut said = [0u64; 3 + 2 * FRAME / 8];
+    let address = value & ((1 << 48) - 1);
+    let (from, to) = if value == 1 { (0, 0) } else { platform::stack_around(address as usize, FRAME) };
+    let copied = if platform::copy_readable(from as *const u8, unsafe { said.as_mut_ptr().add(3) } as *mut u8, to - from) { (to - from) / 8 } else { 0 };
+    said[..3].copy_from_slice(&[AT_ONCE.with(|cell| cell.replace(false)) as u64 | value >> 48 << 8, address, from as u64]);
+    unsafe { keep(site, 3 + copied, said.as_ptr()) }
+}
+
+/// A state machine, as much of it as a run's own record copies and more.
+unsafe extern "C" fn hand_machine(object: *const u64, site: u32) {
+    unsafe { hand_object::<MACHINE>(object, site) }
+}
+
+unsafe extern "C" fn machine_after(object: *const u64) {
+    unsafe { hand_machine(object, SITE.with(Cell::get)) }
+}
+
 unsafe extern "C" fn hand_whole(value: u64, site: u32) {
     unsafe { keep(site, 1, &value) }
 }
 
-/// An object read: its address and its first bytes, its type's own word among them.
+/// An object read: its address, then its first bytes, its type's own word among them; nothing for null.
 unsafe extern "C" fn hand_reference(object: *const u64, site: u32) {
+    unsafe { hand_object::<OBJECT>(object, site) }
+}
+
+unsafe fn hand_object<const MOST: usize>(object: *const u64, site: u32) {
     unsafe {
         if object.is_null() {
             return keep(site, 0, object);
@@ -199,51 +226,95 @@ unsafe extern "C" fn hand_reference(object: *const u64, site: u32) {
         let base = *((table + 4) as *const u32) as usize;
         let elements = if flags & 0x8000_0000 != 0 { *(object.add(1) as *const u32) as usize * (flags & 0xFFFF) as usize } else { 0 };
         // Past the header, which lies before the object's address.
-        let size = (base + elements).saturating_sub(8).min(OBJECT);
-        keep(site, size.div_ceil(8), object)
+        let words = (base + elements).saturating_sub(8).min(MOST).div_ceil(8);
+        let mut copied = [object as u64; 1 + MACHINE / 8];
+        core::ptr::copy_nonoverlapping(object, copied.as_mut_ptr().add(1), words);
+        keep(site, 1 + words, copied.as_ptr())
     }
 }
 
 unsafe extern "C" fn hand_struct(value: *const u64, site: u32) {
-    unsafe { keep(site, STRUCT / 8, value) }
+    unsafe {
+        if PAGE - (value as usize & (PAGE - 1)) >= STRUCT { keep(site, STRUCT / 8, value) } else { keep(site, STRUCT / 8, over_a_page(value).as_ptr()) }
+    }
+}
+
+/// A struct's first bytes where they go on past the page they begin in, which a small one at an object's end may lie at: past it, only what
+/// can be read.
+unsafe fn over_a_page(value: *const u64) -> [u64; STRUCT / 8] {
+    let mut copied = [0u64; STRUCT / 8];
+    if !platform::copy_readable(value as *const u8, copied.as_mut_ptr() as *mut u8, STRUCT) {
+        unsafe { core::ptr::copy_nonoverlapping(value as *const u8, copied.as_mut_ptr() as *mut u8, PAGE - (value as usize & (PAGE - 1))) };
+    }
+    copied
 }
 
 /// Whether a method's signature can hand a read over, and how well: a this and an int best, no value of a struct's or a
 /// fraction's in it, as those take registers of their own.
 fn suits(token: u32, signature: &[u8]) -> Option<(u32, il::Signature)> {
-    if signature.len() < 3 || signature[0] != 0x20 || signature[1] > 1 {
-        return None;
-    }
-    let returns = match gives(&signature[2..], None, None) {
+    let shape = types::shape(signature).filter(|shape| signature[0] == 0x20 && shape.parameters <= 1)?;
+    let returns = match shape.returned.gives {
         Gives::Nothing => false,
         Gives::Whole | Gives::Reference => true,
         _ => return None,
     };
-    if signature[1] == 0 {
-        return Some((100 + returns as u32, il::Signature { token, two: false, returns }));
-    }
-    let value = signature.get(2 + length(&signature[2..])..)?;
-    let worth = match value.first()? {
-        0x08 | 0x09 => 0,
+    let worth = match signature.get(shape.first..)? {
+        [] => 100,
+        [0x08 | 0x09] => 0,
         // A native integer's place takes the site's number too; a long's or a reference's makes the program invalid.
-        0x18 | 0x19 => 10,
+        [0x18 | 0x19] => 10,
         _ => return None,
     };
-    Some((worth + returns as u32, il::Signature { token, two: true, returns }))
+    Some((worth + returns as u32, il::Signature { token, two: shape.parameters == 1, returns }))
 }
 
 impl Module {
+    fn over(import: usize) -> Module {
+        Module { import, signature: None, calls: RefCell::default(), fields: RefCell::default(), kinds: RefCell::default(), taken: RefCell::default(), of: 0 }
+    }
+
     fn new(info: *mut c_void, id: usize) -> Module {
         let mut import: *mut c_void = core::ptr::null_mut();
         unsafe {
             let ask: unsafe extern "system" fn(*mut c_void, usize, u32, *const crate::Guid, *mut *mut c_void) -> Hresult = method(info, info::GET_MODULE_METADATA);
             if ask(info, id, 0, &IMETADATAIMPORT, &mut import) != S_OK || import.is_null() {
-                return Module { import: 0, signature: None };
+                return Module::over(0);
             }
         }
-        let mut module = Module { import: import as usize, signature: None };
-        module.signature = (1..0x0100_0000u32).map(|row| 0x0600_0000 | row).map_while(|token| module.method(token).map(|s| (token, s))).filter_map(|(token, s)| suits(token, s)).min_by_key(|(worth, _)| *worth).map(|(_, s)| s);
+        let mut module = Module::over(import as usize);
+        module.signature = module.borrowed();
         module
+    }
+
+    /// What an argument of the method being moved holds, a this the runtime's own to follow; None past its last, or of a signature not
+    /// understood.
+    fn argument(&self, index: u16) -> Option<Gives> {
+        let mut taken = self.taken.borrow_mut();
+        if taken.as_ref().is_none_or(|(of, _)| *of != self.of) {
+            let kinds = self.method(self.of).and_then(|signature| types::shape(signature).map(|shape| (signature, shape))).and_then(|(signature, shape)| {
+                let this = shape.this.then_some(Some(Gives::Other));
+                this.into_iter().chain(types::parameters(signature, &shape).map(|each| each.map(|each| each.gives))).collect::<Option<Vec<Gives>>>()
+            });
+            *taken = Some((self.of, kinds));
+        }
+        taken.as_ref()?.1.as_ref()?.get(index as usize).copied()
+    }
+
+    /// The module's method whose signature hands reads over best, the first of the best.
+    fn borrowed(&self) -> Option<il::Signature> {
+        let mut best: Option<(u32, il::Signature)> = None;
+        for token in 0x0600_0001.. {
+            let Some(signature) = self.method(token) else { break };
+            if let Some(found) = suits(token, signature)
+                && best.is_none_or(|(worth, _)| found.0 < worth)
+            {
+                best = Some(found);
+                if found.0 == 0 {
+                    break;
+                }
+            }
+        }
+        best.map(|(_, signature)| signature)
     }
 
     fn member(&self, token: u32) -> Option<Member> {
@@ -257,15 +328,27 @@ impl Module {
     }
 
     /// Where the module says a method's IL lies, which a Hot Reload update moves.
-    fn address(&self, token: u32) -> u32 {
-        self.described(token).map_or(0, |(_, address)| address)
-    }
-
     fn method(&self, token: u32) -> Option<&'static [u8]> {
-        self.described(token).map(|(signature, _)| signature)
+        self.described(token).map(|(signature, _, _)| signature)
     }
 
-    fn described(&self, token: u32) -> Option<(&'static [u8], u32)> {
+    fn method_name(&self, token: u32) -> String {
+        let (mut class, mut name, mut length) = (0u32, [0u16; 32], 0u32);
+        let import = self.import as *mut c_void;
+        unsafe {
+            let ask: unsafe extern "system" fn(*mut c_void, u32, *mut u32, *mut u16, u32, *mut u32, *mut u32, *mut *const u8, *mut u32, *mut u32, *mut u32) -> Hresult =
+                method(import, import::GET_METHOD_PROPS);
+            ask(import, token, &mut class, name.as_mut_ptr(), name.len() as u32, &mut length, core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut());
+        }
+        String::from_utf16_lossy(&name[..(length as usize).saturating_sub(1).min(name.len() - 1)])
+    }
+
+    /// The type a method is of.
+    fn owner(&self, token: u32) -> Option<u32> {
+        self.described(token).map(|(_, _, class)| class)
+    }
+
+    fn described(&self, token: u32) -> Option<(&'static [u8], u32, u32)> {
         let (mut class, mut length, mut flags, mut signature, mut size, mut address, mut implementation) = (0u32, 0u32, 0u32, core::ptr::null::<u8>(), 0u32, 0u32, 0u32);
         let import = self.import as *mut c_void;
         unsafe {
@@ -273,7 +356,7 @@ impl Module {
                 method(import, import::GET_METHOD_PROPS);
             (ask(import, token, &mut class, core::ptr::null_mut(), 0, &mut length, &mut flags, &mut signature, &mut size, &mut address, &mut implementation) >= 0
                 && !signature.is_null())
-            .then(|| (core::slice::from_raw_parts(signature, size as usize), address))
+            .then(|| (core::slice::from_raw_parts(signature, size as usize), address, class))
         }
     }
 
@@ -288,8 +371,8 @@ impl Module {
         String::from_utf16_lossy(&name[..(length as usize).saturating_sub(1).min(255)])
     }
 
-    /// A field of the module's own: its signature, None where its value can't change or the compiler named it or its type.
-    fn field_of(&self, token: u32) -> Option<&'static [u8]> {
+    /// How a field of the module's own is known, and its signature.
+    fn field_of(&self, token: u32) -> Option<(&'static [u8], bool, bool, bool)> {
         let (mut class, mut name, mut length, mut flags, mut signature, mut size) = (0u32, [0u16; 256], 0u32, 0u32, core::ptr::null::<u8>(), 0u32);
         let (mut kind, mut value, mut characters) = (0u32, core::ptr::null::<u8>(), 0u32);
         let import = self.import as *mut c_void;
@@ -298,10 +381,26 @@ impl Module {
             let ask: Ask = method(import, import::GET_FIELD_PROPS);
             ask(import, token, &mut class, name.as_mut_ptr(), name.len() as u32, &mut length, &mut flags, &mut signature, &mut size, &mut kind, &mut value, &mut characters) >= 0
         };
-        if !read || signature.is_null() || flags & 0x20 != 0 || name[0] == b'<' as u16 && name[1] != b'>' as u16 || self.type_name(class).starts_with('<') {
+        if !read || signature.is_null() {
             return None;
         }
-        Some(unsafe { core::slice::from_raw_parts(signature, size as usize) })
+        // The compiler's own are a person's nowhere.
+        let named = String::from_utf16_lossy(&name[..(length as usize).saturating_sub(1).min(255)]);
+        let made = named.starts_with('<') && !named.ends_with(">k__BackingField");
+        let own = is_state_machine(&self.type_name(class));
+        let cached = made && flags & 0x10 != 0 && named.contains("__");
+        Some((unsafe { core::slice::from_raw_parts(signature, size as usize) }, own, made || flags & 0x20 != 0, cached))
+    }
+
+    /// Whether a type of the module's own is a struct, by what it derives from.
+    fn is_struct(&self, token: u32) -> bool {
+        let (mut length, mut flags, mut base) = (0u32, 0u32, 0u32);
+        let import = self.import as *mut c_void;
+        unsafe {
+            let ask: unsafe extern "system" fn(*mut c_void, u32, *mut u16, u32, *mut u32, *mut u32, *mut u32) -> Hresult = method(import, import::GET_TYPE_DEF_PROPS);
+            ask(import, token, core::ptr::null_mut(), 0, &mut length, &mut flags, &mut base);
+        }
+        self.library_type(base).is_some_and(|name| name == "System.ValueType")
     }
 
     fn type_spec(&self, token: u32) -> Option<&'static [u8]> {
@@ -318,48 +417,53 @@ impl Module {
         }
     }
 
-    /// Whether what a library's method gives is worked out of what it is given: Math's all, and of a string's those that
-    /// read its characters alone.
-    fn works_out(&self, token: u32, parent: u32) -> bool {
-        if parent >> 24 != 0x01 {
-            return false;
+    /// Whether a library's method is an async method's own machinery, whose value no person sees: its builder's, an awaiter got.
+    fn machinery(&self, token: u32, parent: u32) -> bool {
+        self.library_type(parent).is_some_and(|owner| owner.contains("MethodBuilder") || matches!(self.member_name(token).as_str(), "GetAwaiter" | "ConfigureAwait"))
+    }
+
+    /// The name of the library type a member's parent is, a generic one's definition's; None for another parent.
+    fn library_type(&self, parent: u32) -> Option<String> {
+        let token = if parent >> 24 == 0x1B {
+            // A TypeDefOrRef coded index, whose two lowest bits say which.
+            let coded = self.type_spec(parent).and_then(types::type_of)?.named?;
+            if coded & 3 == 1 { 0x0100_0000 | coded >> 2 } else { return None }
+        } else {
+            parent
+        };
+        if token >> 24 != 0x01 {
+            return None;
         }
-        let (mut scope, mut name, mut length) = (0u32, [0u16; 64], 0u32);
+        let (mut scope, mut name, mut length) = (0u32, [0u16; 96], 0u32);
         let import = self.import as *mut c_void;
         unsafe {
             let ask: unsafe extern "system" fn(*mut c_void, u32, *mut u32, *mut u16, u32, *mut u32) -> Hresult = method(import, import::GET_TYPE_REF_PROPS);
-            ask(import, parent, &mut scope, name.as_mut_ptr(), name.len() as u32, &mut length);
+            ask(import, token, &mut scope, name.as_mut_ptr(), name.len() as u32, &mut length);
         }
-        let text = |name: &[u16; 64], length: u32| String::from_utf16_lossy(&name[..(length as usize).saturating_sub(1).min(63)]);
-        match text(&name, length).as_str() {
-            "System.Math" => true,
-            "System.String" => {
-                unsafe {
-                    let ask: unsafe extern "system" fn(*mut c_void, u32, *mut u32, *mut u16, u32, *mut u32, *mut *const u8, *mut u32) -> Hresult = method(import, import::GET_MEMBER_REF_PROPS);
-                    ask(import, token, core::ptr::null_mut(), name.as_mut_ptr(), name.len() as u32, &mut length, core::ptr::null_mut(), core::ptr::null_mut());
-                }
-                matches!(text(&name, length).as_str(), "get_Length" | "get_Chars" | "op_Equality" | "op_Inequality" | "IsNullOrEmpty")
-            }
-            _ => false,
-        }
+        Some(String::from_utf16_lossy(&name[..(length as usize).saturating_sub(1).min(name.len() - 1)]))
     }
 
-    /// The generic arguments a type's signature gives, from its start.
-    fn arguments(&self, parent: u32) -> Option<&'static [u8]> {
-        let signature = if parent >> 24 == 0x1B { self.type_spec(parent)? } else { return None };
-        (signature.first() == Some(&0x15)).then(|| {
-            let (_, size) = number(&signature[2..]);
-            &signature[2 + size..]
-        })
+    fn member_name(&self, token: u32) -> String {
+        let (mut name, mut length) = ([0u16; 64], 0u32);
+        let import = self.import as *mut c_void;
+        unsafe {
+            let ask: unsafe extern "system" fn(*mut c_void, u32, *mut u32, *mut u16, u32, *mut u32, *mut *const u8, *mut u32) -> Hresult = method(import, import::GET_MEMBER_REF_PROPS);
+            ask(import, token, core::ptr::null_mut(), name.as_mut_ptr(), name.len() as u32, &mut length, core::ptr::null_mut(), core::ptr::null_mut());
+        }
+        String::from_utf16_lossy(&name[..(length as usize).saturating_sub(1).min(name.len() - 1)])
     }
 
-    /// Whether a member's type is the module's own.
-    fn owns(&self, parent: u32) -> bool {
-        match parent >> 24 {
-            0x02 | 0x06 => true,
-            0x1B => self.type_spec(parent).is_some_and(|s| s.first() == Some(&0x15) && s.len() > 2 && number(&s[2..]).0 & 3 == 0),
-            _ => false,
+    /// The type arguments a member's parent gives its type, none where it is no generic one's; None where they aren't understood.
+    fn arguments(&self, parent: u32) -> Option<Option<Vec<Type>>> {
+        if parent >> 24 != 0x1B {
+            return Some(None);
         }
+        let signature = self.type_spec(parent)?;
+        types::type_of(signature).filter(|of| of.size == signature.len())?;
+        if signature[0] != 0x15 {
+            return Some(None);
+        }
+        types::arguments(signature.get(2 + types::number(signature.get(2..)?)?.1..)?).map(Some)
     }
 }
 
@@ -368,111 +472,159 @@ struct Member {
     signature: &'static [u8],
 }
 
-/// A compressed number of a signature, and its bytes.
-fn number(bytes: &[u8]) -> (u32, usize) {
-    match bytes {
-        [a, ..] if a & 0x80 == 0 => (*a as u32, 1),
-        [a, b, ..] if a & 0xC0 == 0x80 => (((*a as u32 & 0x3F) << 8) | *b as u32, 2),
-        [a, b, c, d, ..] => (((*a as u32 & 0x1F) << 24) | (*b as u32) << 16 | (*c as u32) << 8 | *d as u32, 4),
-        _ => (0, 1),
-    }
+/// Whether the compiler named a type the class of what lambdas take of their method.
+fn is_closure(name: &str) -> bool {
+    name.starts_with("<>c__DisplayClass") || name.starts_with("_Closure$__")
 }
 
-/// The bytes a type takes in a signature.
-fn length(bytes: &[u8]) -> usize {
-    match bytes.first() {
-        Some(0x0F | 0x10 | 0x1D | 0x45) => 1 + length(&bytes[1..]),
-        Some(0x11 | 0x12 | 0x13 | 0x1E) => 1 + number(&bytes[1..]).1,
-        Some(0x1F | 0x20) => {
-            let size = 1 + number(&bytes[1..]).1;
-            size + length(&bytes[size..])
-        }
-        Some(0x15) => {
-            let mut at = 2 + number(&bytes[2..]).1;
-            let (count, size) = number(&bytes[at..]);
-            at += size;
-            for _ in 0..count {
-                at += length(&bytes[at.min(bytes.len())..]);
-            }
-            at
-        }
-        _ => 1,
-    }
+/// Whether the compiler named a type a state machine's: "<Name>d__4", or Visual Basic's.
+fn is_state_machine(name: &str) -> bool {
+    name.starts_with('<') && name.contains(">d__") || name.starts_with("VB$StateMachine_")
 }
 
-/// What a type of a signature is on the stack, its parameters those of `class` (a type's arguments) or `given` (a method's).
-fn gives(bytes: &[u8], class: Option<&[u8]>, given: Option<&[u8]>) -> Gives {
-    let nth = |arguments: Option<&[u8]>| {
-        let arguments = arguments?;
-        let (count, mut at) = number(arguments);
-        let (wanted, _) = number(&bytes[1..]);
-        for _ in 0..wanted.min(count) {
-            at += length(arguments.get(at..)?);
+impl Module {
+    fn called(&self, token: u32) -> Option<Called> {
+        let (method, given) = if token >> 24 == 0x2B { self.instantiated(token).map(|(method, given)| (method, Some(given)))? } else { (token, None) };
+        if method >> 24 == 0x06 {
+            let shape = types::shape(self.method(method)?)?;
+            return Some(Called { pops: shape.parameters as usize + shape.this as usize, gives: shape.returned.given(None, given.as_deref())?, writes: true, keeps: false, unseen: false,
+                ends: self.method_name(method).starts_with("<>m__Finally") });
         }
-        arguments.get(at..).map(|a| gives(a, None, None))
-    };
-    match bytes.first() {
-        Some(0x01) | None => Gives::Nothing,
-        Some(0x02..=0x0B | 0x18 | 0x19) => Gives::Whole,
-        Some(0x0C | 0x0D | 0x11) => Gives::Struct,
-        Some(0x0E | 0x12 | 0x14 | 0x1C | 0x1D) => Gives::Reference,
-        Some(0x15) => if bytes.get(1) == Some(&0x11) { Gives::Struct } else { Gives::Reference },
-        Some(0x1F | 0x20) => gives(&bytes[1 + number(&bytes[1..]).1..], class, given),
-        Some(0x13) => nth(class).unwrap_or(Gives::Other),
-        Some(0x1E) => nth(given).unwrap_or(Gives::Other),
-        _ => Gives::Other,
+        let member = (method >> 24 == 0x0A).then(|| self.member(method)).flatten()?;
+        let shape = types::shape(member.signature)?;
+        let gives = shape.returned.given(self.arguments(member.parent)?.as_deref(), given.as_deref())?;
+        let unseen = self.machinery(method, member.parent);
+        let owner = self.library_type(member.parent);
+        let writes = !unseen && !owner.as_ref().is_some_and(|owner| owner.contains("Awaiter"));
+        let keeps = shape.this && owner.is_some_and(|owner| crate::layout::KEEPS.split(' ').any(|keeps| keeps == owner)) && self.member_name(method) != ".ctor";
+        Some(Called { pops: shape.parameters as usize + shape.this as usize, gives, writes, keeps, unseen, ends: false })
     }
-}
 
-/// A method's return type in its signature.
-fn returned(signature: &[u8]) -> &[u8] {
-    let mut at = 1;
-    if signature[0] & 0x10 != 0 {
-        at += number(&signature[at..]).1;
+    fn fielded(&self, token: u32) -> Option<Field> {
+        if token >> 24 == 0x04 {
+            let (signature, own, fixed, cached) = self.field_of(token)?;
+            let gives = types::field(signature)?.gives;
+            return Some(if cached { Field::Cached } else if own { Field::Own(gives) } else if fixed { Field::Kept(gives) } else { Field::Read(gives) });
+        }
+        let member = (token >> 24 == 0x0A).then(|| self.member(token)).flatten()?;
+        let gives = types::field(member.signature)?.given(self.arguments(member.parent)?.as_deref(), None)?;
+        // A generic type's of the module's own: its state machine's where that is what it is.
+        let own = (member.parent >> 24 == 0x1B).then(|| self.type_spec(member.parent)).flatten().and_then(types::type_of).and_then(|of| of.named).filter(|coded| coded & 3 == 0);
+        Some(if own.is_some_and(|coded| is_state_machine(&self.type_name(0x0200_0000 | coded >> 2))) { Field::Own(gives) } else { Field::Read(gives) })
     }
-    at += number(&signature[at..]).1;
-    &signature[at..]
+
+    /// A method's locals by their signature, each what it holds and whether it is a lambda's object.
+    fn locals_of(&self, signature: u32) -> Option<Vec<(Gives, bool)>> {
+        if signature == 0 {
+            return Some(Vec::new());
+        }
+        let known = |local: Type| {
+            // A class of the module's own, or a library's struct, by the coded index's two lowest bits.
+            let closure = local.gives == Gives::Reference && local.named.is_some_and(|coded| coded & 3 == 0 && is_closure(&self.type_name(0x0200_0000 | coded >> 2)));
+            // A string being made in parts and a list's place are the compiler's own, written at every call.
+            let made = local.gives == Gives::Struct
+                && local.named.filter(|coded| coded & 3 == 1).and_then(|coded| self.library_type(0x0100_0000 | coded >> 2))
+                    .is_some_and(|name| name == "Enumerator" || name.ends_with("InterpolatedStringHandler"));
+            (if made { Gives::Other } else { local.gives }, closure)
+        };
+        Some(types::locals(self.signature_at(import::GET_SIGNATURE, signature)?)?.into_iter().map(known).collect())
+    }
+
+    fn with_locals<T>(&self, signature: u32, take: impl FnOnce(&[(Gives, bool)]) -> T) -> Option<T> {
+        let mut kinds = self.kinds.borrow_mut();
+        // One method's at a time: no two share a signature worth keeping.
+        if !kinds.contains_key(&signature) {
+            kinds.clear();
+            kinds.insert(signature, self.locals_of(signature));
+        }
+        kinds[&signature].as_deref().map(take)
+    }
 }
 
 impl Tokens for Module {
-    fn call(&self, token: u32) -> Gives {
-        let (token, given) = if token >> 24 == 0x2B { return self.instantiated(token) } else { (token, None) };
-        if token >> 24 != 0x0A {
-            return Gives::Nothing;
+    fn call(&self, token: u32) -> Option<Called> {
+        if let Some(&known) = self.calls.borrow().get(&token) {
+            return known;
         }
-        let Some(member) = self.member(token) else { return Gives::Nothing };
-        if self.owns(member.parent) || self.works_out(token, member.parent) {
-            return Gives::Nothing;
-        }
-        gives(returned(member.signature), self.arguments(member.parent), given)
+        let called = self.called(token);
+        self.calls.borrow_mut().insert(token, called);
+        called
     }
 
-    fn field(&self, token: u32) -> Gives {
+    fn made(&self, token: u32) -> Option<Called> {
+        let called = self.call(token)?;
+        // Its this is what it makes; which it is, a struct or an object, only the local it is stored in tells.
+        // A state machine is no value of a person's.
+        let machine = token >> 24 == 0x06 && self.owner(token).is_some_and(|class| is_state_machine(&self.type_name(class)));
+        Some(Called { pops: called.pops.checked_sub(1)?, gives: Gives::Other, keeps: false, unseen: machine, ..called })
+    }
+
+    fn field(&self, token: u32) -> Option<Field> {
+        if let Some(&known) = self.fields.borrow().get(&token) {
+            return known;
+        }
+        let field = self.fielded(token);
+        self.fields.borrow_mut().insert(token, field);
+        field
+    }
+
+    fn element(&self, token: u32) -> Option<Gives> {
         match token >> 24 {
-            0x04 => self.field_of(token).map_or(Gives::Nothing, |s| gives(&s[1..], None, None)),
-            0x0A => self.member(token).filter(|m| !self.owns(m.parent)).map_or(Gives::Nothing, |m| gives(&m.signature[1..], self.arguments(m.parent), None)),
-            _ => Gives::Nothing,
+            0x1B => types::type_of(self.type_spec(token)?).map(|of| of.gives),
+            // Which of the two one named alone is, its own module says: not known, neither is it handed over.
+            0x01 | 0x02 => Some(Gives::Struct),
+            _ => None,
         }
     }
 
-    fn element(&self, token: u32) -> Gives {
-        if token >> 24 == 0x1B { self.type_spec(token).map_or(Gives::Other, |s| gives(s, None, None)) } else { Gives::Struct }
+    fn locals(&self, locals: u32) -> Option<u16> {
+        self.with_locals(locals, |kinds| u16::try_from(kinds.len()).ok().filter(|&count| count < il::ARGUMENT)).flatten()
     }
 
-    fn local(&self, locals: u32, index: u16) -> Gives {
-        let Some(signature) = (locals != 0).then(|| self.signature_at(import::GET_SIGNATURE, locals)).flatten() else { return Gives::Other };
-        let Some(types) = signature.get(1..) else { return Gives::Other };
-        let (count, mut at) = number(types);
-        for _ in 0..(index as u32).min(count) {
-            at += length(types.get(at..).unwrap_or_default());
+    fn local(&self, locals: u32, index: u16) -> Option<Gives> {
+        if index & il::ARGUMENT != 0 {
+            return self.argument(index & !il::ARGUMENT);
         }
-        types.get(at..).map_or(Gives::Other, |local| gives(local, None, None))
+        self.with_locals(locals, |kinds| kinds.get(index as usize).map(|&(gives, _)| gives)).flatten()
+    }
+
+    fn machine(&self) -> bool {
+        // An optimized build's is a struct, whose this is no object.
+        self.owner(self.of).is_some_and(|class| is_state_machine(&self.type_name(class)) && !self.is_struct(class))
+    }
+
+    fn generic(&self) -> bool {
+        // A compiler writes how many types a type takes in its name; one that doesn't has its frames' places not told.
+        let Some((signature, _, mut class)) = self.described(self.of) else { return false };
+        if signature.first().is_some_and(|kind| kind & 0x10 != 0) {
+            return true;
+        }
+        let import = self.import as *mut c_void;
+        for _ in 0..16 {
+            if self.type_name(class).contains('`') {
+                return true;
+            }
+            let mut outer = 0u32;
+            let nested = unsafe {
+                let ask: unsafe extern "system" fn(*mut c_void, u32, *mut u32) -> Hresult = method(import, import::GET_NESTED_CLASS_PROPS);
+                ask(import, class, &mut outer)
+            };
+            if nested < 0 || outer & 0x00FF_FFFF == 0 {
+                break;
+            }
+            class = outer;
+        }
+        false
+    }
+
+    fn closure(&self, locals: u32, variable: u16) -> bool {
+        variable & il::ARGUMENT == 0 && self.with_locals(locals, |kinds| kinds.get(variable as usize).is_some_and(|&(_, closure)| closure)) == Some(true)
     }
 }
 
 impl Module {
-    /// A generic method's call, given its type arguments: read by IMetaDataImport2.
-    fn instantiated(&self, token: u32) -> Gives {
+    /// The method a generic method's call is of, and its type arguments: read by IMetaDataImport2.
+    fn instantiated(&self, token: u32) -> Option<(u32, Vec<Type>)> {
         const IMPORT2: crate::Guid = crate::Guid(0xFCE5_EFA0, 0x8BBA, 0x4F8E, [0xA0, 0x36, 0x8F, 0x20, 0x22, 0xB0, 0x84, 0x66]);
         const GET_METHOD_SPEC_PROPS: usize = 67;
         let import = self.import as *mut c_void;
@@ -481,25 +633,15 @@ impl Module {
         unsafe {
             let query: unsafe extern "system" fn(*mut c_void, *const crate::Guid, *mut *mut c_void) -> Hresult = method(import, 0);
             if query(import, &IMPORT2, &mut second) != S_OK || second.is_null() {
-                return Gives::Other;
+                return None;
             }
             let ask: unsafe extern "system" fn(*mut c_void, u32, *mut u32, *mut *const u8, *mut u32) -> Hresult = method(second, GET_METHOD_SPEC_PROPS);
-            let read = ask(second, token, &mut parent, &mut signature, &mut size) >= 0 && !signature.is_null();
+            let read = ask(second, token, &mut parent, &mut signature, &mut size) >= 0 && !signature.is_null() && size > 1;
             let release: unsafe extern "system" fn(*mut c_void) -> u32 = method(second, 2);
             release(second);
-            if !read {
-                return Gives::Other;
-            }
+            let given = read.then(|| core::slice::from_raw_parts(signature, size as usize)).filter(|given| given[0] == 0x0A)?;
+            types::arguments(&given[1..]).map(|given| (parent, given))
         }
-        if parent >> 24 != 0x0A {
-            return Gives::Nothing;
-        }
-        let given = unsafe { core::slice::from_raw_parts(signature.add(1), size as usize - 1) };
-        let Some(member) = self.member(parent) else { return Gives::Other };
-        if self.owns(member.parent) {
-            return Gives::Nothing;
-        }
-        gives(returned(member.signature), self.arguments(member.parent), Some(given))
     }
 }
 
@@ -513,24 +655,48 @@ struct Mapped {
     accurate: i32,
 }
 
-// What the runtime frees the map it is given with: the COM task allocator, malloc elsewhere.
-#[cfg(windows)]
-#[link(name = "ole32")]
-unsafe extern "system" {
-    #[link_name = "CoTaskMemAlloc"]
-    fn allocated(size: usize) -> *mut c_void;
+/// The longest code of an update whose every place is told to be its own.
+const LONGEST_UPDATE: u32 = 1 << 14;
+
+/// Tells the runtime where each of the `count` instructions of a function's code went.
+unsafe fn tell(info: *mut c_void, function_id: usize, count: usize, places: impl Iterator<Item = (u32, u32)>) {
+    unsafe {
+        let mut entries: Vec<Mapped> = places.take(count).map(|(old, new)| Mapped { old, new, accurate: 1 }).collect();
+        let told: unsafe extern "system" fn(*mut c_void, usize, i32, u32, *mut Mapped) -> Hresult = method(info, info::SET_IL_MAP);
+        // The runtime copies it (from .NET 9, before which no code is moved).
+        told(info, function_id, 1, entries.len() as u32, entries.as_mut_ptr());
+    }
 }
 
-#[cfg(not(windows))]
-unsafe extern "C" {
-    #[link_name = "malloc"]
-    fn allocated(size: usize) -> *mut c_void;
+/// A module unloading: another may be given its id, planned or not.
+pub fn unloaded(module_id: usize) {
+    if let Some(moving) = MOVING.get() {
+        if let Ok(mut unplanned) = moving.unplanned.write() {
+            unplanned.remove(&module_id);
+        }
+        if let Ok(mut modules) = moving.modules.lock() {
+            modules.remove(&module_id);
+        }
+        if let Ok(mut moved) = moving.moved.lock() {
+            moved.retain(|&(module, _), _| module != module_id);
+        }
+    }
 }
 
-/// A method about to be compiled: a planned one's IL is moved, once for all its instantiations, and the runtime told
-/// where each instruction went, which it asks of each function.
+/// An update's code about to be compiled, on .NET 11, which has it as another version of the method's.
+pub unsafe extern "system" fn compiling_update(_this: *mut c_void, function_id: usize, _version: usize, _safe: i32) -> Hresult {
+    unsafe { compiles(function_id, true) }
+}
+
+/// A method about to be compiled.
 pub unsafe extern "system" fn compiling(_this: *mut c_void, function_id: usize, _safe: i32) -> Hresult {
-    let (Some(proof), Some(calls)) = (PROOF.get(), CALLS.get()) else { return S_OK };
+    unsafe { compiles(function_id, false) }
+}
+
+/// Moves a planned method's IL, once for all its instantiations, and tells the runtime where each instruction went, which it asks of
+/// each function; of an update's code, that all of it is where it was.
+unsafe fn compiles(function_id: usize, update: bool) -> Hresult {
+    let (Some(moving), Some(calls)) = (MOVING.get(), CALLS.get()) else { return S_OK };
     let info = info_object();
     let (mut class_id, mut module_id, mut token, mut base, mut name_length, mut assembly) = (0usize, 0usize, 0u32, 0usize, 0u32, 0usize);
     unsafe {
@@ -538,48 +704,75 @@ pub unsafe extern "system" fn compiling(_this: *mut c_void, function_id: usize, 
         if described(info, function_id, &mut class_id, &mut module_id, &mut token) != S_OK {
             return S_OK;
         }
+        // Most methods compiled are of modules never planned, a person's being so before any of its code runs.
+        if moving.unplanned.read().is_ok_and(|unplanned| unplanned.contains(&module_id)) {
+            return S_OK;
+        }
         let module: unsafe extern "system" fn(*mut c_void, usize, *mut usize, u32, *mut u32, *mut u16, *mut usize) -> Hresult = method(info, info::GET_MODULE_INFO);
         if module(info, module_id, &mut base, 0, &mut name_length, core::ptr::null_mut(), &mut assembly) != S_OK {
             return S_OK;
         }
-        let Some(planned) = plans::plan_of(calls.region, module_id as u64, base as u64, token) else { return S_OK };
-        if calls.region.u8(planned.plan + crate::layout::plan::FLAGS) & crate::layout::plan_flags::TURN != 0 {
+        let Some(planned) = plans::plan_of(calls.region, module_id as u64, base as u64, token) else {
+            if !plans::is_planned(calls.region, base as u64)
+                && let Ok(mut unplanned) = moving.unplanned.write()
+            {
+                unplanned.insert(module_id);
+            }
+            return S_OK;
+        };
+        let flags = planned.plan + crate::layout::plan::FLAGS;
+        if calls.region.u8(flags) & crate::layout::plan_flags::TURN != 0 {
             return S_OK;
         }
-        let (Ok(mut modules), Ok(mut moved)) = (proof.modules.lock(), proof.moved.lock()) else { return S_OK };
+        let is_untold = calls.region.u8(flags) & crate::layout::plan_flags::UNTOLD != 0;
+        let untold = || plans::untold(calls.region, planned.plan);
+        let told = calls.region.u8(planned.plan + crate::layout::plan::WANTED);
+        if told == crate::layout::told::NOTHING {
+            return S_OK;
+        }
+        let (Ok(mut modules), Ok(mut moved)) = (moving.modules.lock(), moving.moved.lock()) else { return S_OK };
         let module = modules.entry(module_id).or_insert_with(|| Module::new(info, module_id));
         let (mut header, mut size) = (core::ptr::null::<u8>(), 0u32);
         let read: unsafe extern "system" fn(*mut c_void, usize, u32, *mut *const u8, *mut u32) -> Hresult = method(info, info::GET_IL);
         if read(info, module_id, token, &mut header, &mut size) != S_OK || header.is_null() {
             return S_OK;
         }
-        let address = module.address(token);
-        if moved.get(&(module_id, token)).is_some_and(|kept| kept.body == header as usize && kept.address != address) {
-            // .NET 11 runs an update as a version of the method's code apart, which it gives no profiler to change.
+        module.of = token;
+        let kept = moved.get(&(module_id, token));
+        if is_untold && (update || kept.is_none_or(|kept| kept.body != header as usize)) {
+            if kept.is_some() {
+                // An update's code, which the runtime would place by the map the code before it was given.
+                tell(info, function_id, LONGEST_UPDATE as usize, (0..LONGEST_UPDATE).map(|offset| (offset, offset)));
+            }
             return S_OK;
         }
-        if moved.get(&(module_id, token)).is_none_or(|kept| kept.body != header as usize) {
+        if kept.is_none_or(|kept| kept.body != header as usize) {
             moved.remove(&(module_id, token));
-            let Some(signature) = module.signature else { return S_OK };
-            let Ok(mut places) = proof.places.lock() else { return S_OK };
+            let Some(signature) = module.signature else {
+                untold();
+                return S_OK;
+            };
+            let Ok(mut sites) = moving.sites.lock() else { return S_OK };
             let into = il::Into {
                 signature,
                 functions: if signature.two {
-                    [hand_whole as *const () as u64, hand_reference as *const () as u64, hand_struct as *const () as u64]
+                    [hand_whole as *const () as u64, hand_reference as *const () as u64, hand_struct as *const () as u64, hand_mark as *const () as u64, hand_machine as *const () as u64]
                 } else {
-                    [whole_after as *const () as u64, reference_after as *const () as u64, struct_after as *const () as u64]
+                    [whole_after as *const () as u64, reference_after as *const () as u64, struct_after as *const () as u64, mark_after as *const () as u64, machine_after as *const () as u64]
                 },
                 site: hand_site as *const () as u64,
-                wanted: if proof.guarded { &raw const WANTED as u64 } else { 0 },
-                state: match proof.loops {
-                    Some(wanted) => {
-                        calls.region.set_u8(planned.plan + crate::layout::plan::WANTED, wanted);
-                        calls.region.at(planned.plan + crate::layout::plan::WANTED) as u64
-                    }
-                    None => 0,
-                },
+                state: calls.region.at(planned.plan + crate::layout::plan::WANTED) as u64,
+                unnamed: told == crate::layout::told::WAYS,
+                thrown: &raw const THROWN as u64,
             };
-            let Some(made) = il::moved(core::slice::from_raw_parts(header, size as usize), module, &into, places.len() as u32) else { return S_OK };
+            let made = match il::moved(core::slice::from_raw_parts(header, size as usize), &*module, &into, *sites as u32) {
+                il::Moved::Made(made) => made,
+                il::Moved::Told => return S_OK,
+                il::Moved::Untold => {
+                    untold();
+                    return S_OK;
+                }
+            };
             let mut allocator: *mut c_void = core::ptr::null_mut();
             let get: unsafe extern "system" fn(*mut c_void, usize, *mut *mut c_void) -> Hresult = method(info, info::GET_IL_ALLOCATOR);
             if get(info, module_id, &mut allocator) != S_OK || allocator.is_null() {
@@ -595,123 +788,65 @@ pub unsafe extern "system" fn compiling(_this: *mut c_void, function_id: usize, 
             core::ptr::copy_nonoverlapping(made.body.as_ptr(), room, made.body.len());
             release(allocator);
             let set: unsafe extern "system" fn(*mut c_void, usize, u32, *const u8) -> Hresult = method(info, info::SET_IL);
-            let hr = set(info, module_id, token, room);
-            if hr != S_OK {
-                note(proof, format_args!("refused {token:08x} {hr:08x}"));
+            calls.region.set_u8(planned.plan + crate::layout::plan::WANTED, !moving.plain as u8);
+            if set(info, module_id, token, room) != S_OK {
+                untold();
                 return S_OK;
             }
-            places.extend(made.sites.iter().map(|&site| Place { token, site }));
-            proof.missed.fetch_add(made.missed as u64, Ordering::Relaxed);
-            let flags = planned.plan + crate::layout::plan::FLAGS;
+            if let Some(kept) = kept::KEPT.get() {
+                kept.sites(planned.plan, *sites, made.sites.iter().map(|site| site.offset << 2 | site.kind as u32));
+            }
+            *sites += made.sites.len();
             let twice = if made.twice { crate::layout::plan_flags::LOOPS_TWICE } else { 0 };
-            calls.region.set_u8(flags, calls.region.u8(flags) | crate::layout::plan_flags::MOVED | twice);
+            plans::flag(calls.region, planned.plan, crate::layout::plan_flags::MOVED | twice);
             // The runtime may keep the body elsewhere than where it was given.
             read(info, module_id, token, &mut header, &mut size);
-            moved.insert((module_id, token), Kept { body: header as usize, address, map: made.map });
+            moved.insert((module_id, token), Kept { body: header as usize, map: packed(&made.map), count: made.map.len() });
         }
         if let Some(kept) = moved.get(&(module_id, token)) {
-            let entries = allocated(kept.map.len() * core::mem::size_of::<Mapped>()) as *mut Mapped;
-            if !entries.is_null() {
-                for (n, &(old, new)) in kept.map.iter().enumerate() {
-                    entries.add(n).write(Mapped { old, new, accurate: 1 });
-                }
-                let told: unsafe extern "system" fn(*mut c_void, usize, i32, u32, *mut Mapped) -> Hresult = method(info, info::SET_IL_MAP);
-                let hr = told(info, function_id, 1, kept.map.len() as u32, entries);
-                if hr != S_OK {
-                    note(proof, format_args!("unmapped {token:08x} {hr:08x}"));
-                }
-            }
+            tell(info, function_id, kept.count, unpacked(&kept.map));
         }
     }
     S_OK
-}
-
-fn note(proof: &Proof, what: core::fmt::Arguments) {
-    if let Ok(mut said) = proof.said.lock() {
-        let _ = writeln!(said, "{what}");
-    }
-}
-
-unsafe extern "system" fn frame(function_id: usize, ip: usize, _frame: usize, _size: u32, _context: *mut u8, into: *mut c_void) -> Hresult {
-    let frames = unsafe { &mut *(into as *mut Vec<(usize, usize)>) };
-    if function_id != 0 {
-        frames.push((function_id, ip));
-    }
-    (frames.len() >= 64) as Hresult
-}
-
-/// An exception thrown: where each open call of a planned method stood, by the runtime's own walk of the thread's stack.
-/// No collection or stop of the debugger's gets past this thread meanwhile, so it waits on no lock a thread compiling holds.
-pub unsafe extern "system" fn thrown(_this: *mut c_void, _object: usize) -> Hresult {
-    let (Some(proof), Some(calls)) = (PROOF.get(), CALLS.get()) else { return S_OK };
-    let info = info_object();
-    let mut frames: Vec<(usize, usize)> = Vec::with_capacity(64);
-    unsafe {
-        type Frame = unsafe extern "system" fn(usize, usize, usize, u32, *mut u8, *mut c_void) -> Hresult;
-        let walk: unsafe extern "system" fn(*mut c_void, usize, Frame, u32, *mut c_void, *const u8, u32) -> Hresult = method(info, info::DO_STACK_SNAPSHOT);
-        walk(info, 0, frame, 0, (&raw mut frames).cast(), core::ptr::null(), 0);
-        for (depth, &(function_id, ip)) in frames.iter().enumerate() {
-            if !calls.functions.hooks(function_id as u64) {
-                continue;
-            }
-            let (mut class_id, mut module_id, mut token, mut start, mut size) = (0usize, 0usize, 0u32, 0usize, 0u32);
-            let described: unsafe extern "system" fn(*mut c_void, usize, *mut usize, *mut usize, *mut u32) -> Hresult = method(info, info::GET_FUNCTION_INFO);
-            described(info, function_id, &mut class_id, &mut module_id, &mut token);
-            let code: unsafe extern "system" fn(*mut c_void, usize, *mut usize, *mut u32) -> Hresult = method(info, info::GET_CODE_INFO);
-            code(info, function_id, &mut start, &mut size);
-            let mut map = vec![[0u32; 3]; 4096];
-            let mut count = 0u32;
-            let asked: unsafe extern "system" fn(*mut c_void, usize, u32, *mut u32, *mut [u32; 3]) -> Hresult = method(info, info::GET_IL_TO_NATIVE_MAPPING);
-            asked(info, function_id, map.len() as u32, &mut count, map.as_mut_ptr());
-            // Every frame stands at the address its call returns to, one past the call.
-            let native = (ip - start).saturating_sub(1) as u32;
-            let at = map.iter().take(count as usize).filter(|m| m[0] < 0xFFFF_FF00 && m[1] <= native).max_by_key(|m| m[1]).map_or(u32::MAX, |m| m[0]);
-            if let Ok(mut throws) = proof.throws.lock() {
-                throws.push((depth, token, at));
-            }
-        }
-    }
-    S_OK
-}
-
-/// What came, written as the program ends: each thread's reads in turn.
-pub fn end() {
-    let Some(proof) = PROOF.get() else { return };
-    let (Ok(places), Ok(rooms), Ok(modules), Ok(said)) = (proof.places.lock(), proof.rooms.lock(), proof.modules.lock(), proof.said.lock()) else { return };
-    let mut out = said.clone();
-    let _ = writeln!(out, "places {} missed {} modules {} without {}", places.len(), proof.missed.load(Ordering::Relaxed), modules.len(), modules.values().filter(|m| m.signature.is_none()).count());
-    if let Ok(throws) = proof.throws.lock() {
-        for &(depth, token, at) in throws.iter() {
-            let _ = writeln!(out, "thrown {depth} {token:08x} {at}");
-        }
-    }
-    for &room in rooms.iter() {
-        let room = unsafe { &*(room as *const Room) };
-        let _ = writeln!(out, "thread {:x} words {}", room.thread, room.at);
-        if room.at as usize > ROOM {
-            continue;
-        }
-        let mut at = 0usize;
-        while at < room.at as usize {
-            let (site, count) = (room.words[at] as u32 as usize, (room.words[at] >> 32) as usize);
-            let Some(place) = places.get(site) else { break };
-            let words = &room.words[at + 1..at + 1 + count];
-            let _ = write!(out, "read {:08x} {} {:?}", place.token, place.site.offset, place.site.kind);
-            for word in words {
-                let _ = write!(out, " {word:x}");
-            }
-            out.push('\n');
-            at += 1 + count;
-        }
-    }
-    let _ = std::fs::write(&proof.path, out);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// A field of 16 bytes at the end of the last page that can be read: all of it is copied, and nothing read past it.
+    #[cfg(unix)]
+    #[test]
+    fn a_struct_at_the_end_of_what_can_be_read_is_copied_to_there() {
+        unsafe extern "C" {
+            fn mmap(at: *mut c_void, length: usize, protection: i32, flags: i32, file: i32, offset: i64) -> *mut c_void;
+            fn mprotect(at: *mut c_void, length: usize, protection: i32) -> i32;
+        }
+        // Past any system's page.
+        const MOST: usize = 1 << 16;
+        let private = if cfg!(target_os = "macos") { 0x1002 } else { 0x22 };
+        unsafe {
+            let at = mmap(core::ptr::null_mut(), 2 * MOST, 3, private, -1, 0);
+            assert!(!at.is_null() && at as isize != -1 && mprotect(at.byte_add(MOST), MOST, 0) == 0);
+            let field = at.byte_add(MOST - 16) as *mut u64;
+            field.write(7);
+            field.add(1).write(8);
+            assert_eq!(over_a_page(field)[..], [7, 8, 0, 0, 0, 0, 0, 0]);
+            // Where the next page can be read, all of it.
+            let across = at.byte_add(PAGE - 16) as *mut u64;
+            across.add(7).write(9);
+            assert_eq!(over_a_page(across)[7], 9);
+        }
+    }
+
     /// A reference's place given a number is no valid program, so a module with no better method is handed over by a this alone.
+    #[test]
+    fn a_map_packed_is_the_map() {
+        // A loop's plain copy goes back to its first instruction.
+        let map = [(0, 0), (1, 9), (900, 70_000), (12, 70_030), (0x7FFF_FFFF, 0x7FFF_FFFF)];
+        assert!(unpacked(&packed(&map)).eq(map) && packed(&map[..2]).len() == 4);
+    }
+
     #[test]
     fn a_method_taking_a_reference_or_a_long_never_hands_a_site_over() {
         for value in [0x0A, 0x0B, 0x0E, 0x1C] {

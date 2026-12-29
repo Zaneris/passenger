@@ -45,6 +45,9 @@ internal static class MetadataTypeNames
     /// <summary>The runtime's element type of a primitive, which ECMA-335 numbers as it numbers the primitive's code.</summary>
     public static CorElementType ElementTypeOf(PrimitiveTypeCode code) => (CorElementType)code;
 
+    /// <summary>The element type of a primitive by its full name (System.Int32); null for any other type.</summary>
+    public static CorElementType? ElementTypeNamed(string systemName) => ByElementType.FirstOrDefault(each => each.Value.SystemName == systemName) is { Value: not null } found ? found.Key : null;
+
     /// <summary>The primitive an element type is, null for any other (a class, an array, a pointer).</summary>
     public static PrimitiveType? PrimitiveOf(CorElementType element) => ByElementType.GetValueOrDefault(element);
 

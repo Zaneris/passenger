@@ -271,7 +271,7 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
     /// with their overview and a column plotted.</summary>
     private void A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does(MainWindow window)
     {
-        string file = SelectCase(window, "long-recording", "LongRecording.cs");
+        string file = SelectCase(window, "long-recording", "LongRecording.cs", callsAlone: true);
         string[] lines = File.ReadAllLines(file);
         int firstStop = Array.FindIndex(lines, text => text.Contains("Console.WriteLine(total);", StringComparison.Ordinal));
         int secondStop = Array.FindLastIndex(lines, text => text.Contains("Console.WriteLine(total);", StringComparison.Ordinal));

@@ -148,6 +148,20 @@ public partial class ManagedDebugger
     /// <summary>Whether the recorder moved a method's IL as it was compiled.</summary>
     private bool Moved(ModuleInfo module, int token) => Planned(module, token) is { } plan && FlagsOf(plan).HasFlag(RecorderLayout.PlanFlags.Moved);
 
+    /// <summary>Has the recorder leave the code an update gave methods as it is, which is compiled once the program goes on.</summary>
+    private void LeaveCodeOf(ModuleInfo module, IReadOnlyList<int> methods)
+    {
+        foreach (long plan in methods.Select(method => Planned(module, method)).OfType<long>())
+        {
+            RecorderLayout.PlanFlags left = FlagsOf(plan) & ~(RecorderLayout.PlanFlags.Moved | RecorderLayout.PlanFlags.LoopsTwice) | RecorderLayout.PlanFlags.Untold;
+            _recorder!.Write8(plan + RecorderLayout.Plan.Flags, (byte)left);
+        }
+    }
+
+    /// <summary>Whether a method is one line with no local, which the recorder leaves as it is.</summary>
+    private bool IsOneLine(ModuleInfo module, int token) => Planned(module, token) is { } plan && !FlagsOf(plan).HasFlag(RecorderLayout.PlanFlags.Moved)
+        && _recorder!.Read8(plan + RecorderLayout.Plan.Wanted) == (byte)RecorderLayout.Told.Nothing;
+
     private RecorderLayout.PlanFlags FlagsOf(long plan) => (RecorderLayout.PlanFlags)_recorder!.Read8(plan + RecorderLayout.Plan.Flags);
 
     /// <summary>Where the plan of a recorded method lies; null where the recorder lays no loop twice.</summary>

@@ -63,6 +63,7 @@ public sealed class DebuggerRecordedCallsTests : DebuggerRig, IClassFixture<Debu
             + "foreach (Plant plant in new Plant[] { new(\"Fig\", 1.5), new(\"Ivy\", 3), new(\"Fern\", 6) })\n{\n    total += water(plant);\n}\n"
             + "Plant rose = new(\"Rose\", 2);\nint[] doubled = [.. new[] { 1, 2 }.Select(n => n * 2)];\nstring text = System.Text.Json.JsonSerializer.Serialize(rose);\n"
             + "Console.WriteLine($\"{total} {never} {doubled.Length} {text}\");\nrecord Plant(string Name, double Litres)\n{\n    public int Days => (int)Litres;\n}\n");
+        Write("Properties/launchSettings.json", CallsAlone);
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 6);
         StartDebugging(window);

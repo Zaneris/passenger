@@ -99,6 +99,9 @@ public partial class ManagedDebugger
         /// value returned), of which method, and how many collections had begun; none for an event.</summary>
         public (RecordedMethod Method, IReadOnlyList<RingValue> Values, uint Collections)? Copied { get; init; }
 
+        /// <summary>Where in the ring its record lies, or for an event how far the ring was written.</summary>
+        public ulong? Position { get; init; }
+
         /// <summary>The moment of the call a return, or an event in the call's own frame, is of; null for a call, or one not kept.</summary>
         public int? Call { get; init; }
     }
@@ -171,7 +174,8 @@ public partial class ManagedDebugger
             return null;
         }
         _recorder?.Dispose();
-        _recorder = RecorderRegion.Make(functions: RecordedMethods);
+        bool reads = environment.GetValueOrDefault(RecorderLayout.ReadsVariable) is not RecorderLayout.ReadsNone;
+        _recorder = RecorderRegion.Make(functions: RecordedMethods, readsSize: reads ? RecorderLayout.DefaultReadsSize : 0);
         if (_recorder is null)
         {
             _logger?.Invoke("No region for the recorder could be made, so the program records nothing");
@@ -397,6 +401,11 @@ public partial class ManagedDebugger
                     {
                         KeepReturn(region, record, clock, collections);
                     }
+                    if (record.Kind == RecorderLayout.RecordKind.Unwound && _unwoundCalls.Add(record.Link) && _unwoundCalls.Count > 2 * MostMoments && _moments.Count > 0)
+                    {
+                        ulong oldest = _moments[0].Position ?? 0;
+                        _unwoundCalls.RemoveWhere(call => call < oldest);
+                    }
                     _callMoments.Remove(record.Link);
                     break;
                 case RecorderLayout.RecordKind.Resumed:
@@ -518,6 +527,7 @@ public partial class ManagedDebugger
         {
             Share = record.Function,
             Copied = (method, values, record.Collections),
+            Position = record.Position,
         });
         _callMoments[record.Position] = index;
     }
@@ -567,6 +577,7 @@ public partial class ManagedDebugger
         {
             Share = record.Function,
             Copied = (method, values ?? [], record.Collections),
+            Position = record.Position,
             Call = called?.Moment.Index,
         });
     }
@@ -746,7 +757,8 @@ public partial class ManagedDebugger
         ReadRecorded();
         (int Flow, int Depth)? run = threadId is int stopped ? RunOf(stopped) : null;
         return new(_records && _recorder is not null, [.. _moments.Where(kept => run is not { } only || kept.Flow == only.Flow).Select(kept => kept.Moment)], _momentsDropped,
-            _momentsRecorded, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0) { LeftOut = LeftOut(), Unrecorded = _recorder is null ? _unrecorded : null, Stopped = StoppedTime() };
+            _momentsRecorded, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0) { LeftOut = LeftOut(), Unrecorded = _recorder is null ? _unrecorded : null, Stopped = StoppedTime(),
+                TellsLines = TellsLines };
     }
 
     /// <summary>What the program left unrecorded since it started, as its recorder counted: each method's calls past its limit,
@@ -772,8 +784,9 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A moment as a past stop: its method's frame where it stood, its values as they were, then the frames of the
-    /// recorded calls it ran in, each where it made the next call; null for one let go.</summary>
-    public Snapshot? MomentAt(int index)
+    /// recorded calls it ran in, each where it made the next call; at <paramref name="line"/> of the call's lines (<see cref="Lines"/>)
+    /// where one is given; null for one let go.</summary>
+    public Snapshot? MomentAt(int index, int? line = null)
     {
         ReadRecorded();
         if (Find(index) is not { } kept)
@@ -782,30 +795,48 @@ public partial class ManagedDebugger
         }
         Dictionary<int, IReadOnlyList<VariableInfo>> values = new(kept.Values);
         List<SnapshotFrame> frames = [new SnapshotFrame(Framed(kept.Moment.Place, 1), kept.Top)];
-        (IReadOnlyList<StackFrameInfo> callers, int? parent) = (kept.Callers, kept.Parent);
+        if (line is int at && LinesOf(index) is { } lines && at >= 0 && at < lines.Lines.Count)
+        {
+            CallLine came = lines.Lines[at];
+            frames = [new SnapshotFrame(Framed(PlaceOf(lines.Method, lines.Runs[came.Run].Lines[came.Line].Offset), 1), JoinedLine(lines, at, false, kept, values))];
+        }
+        (IReadOnlyList<StackFrameInfo> callers, int? parent, KeptMoment below) = (kept.Callers, kept.Parent, kept);
         for (int level = 0; level < 256 && callers.Count > 0; level++)
         {
             // The last frame a moment was called through is its recorded call's, which shows its arguments as at its call.
             KeptMoment? up = parent is int above ? Find(above) : null;
             for (int i = 0; i < callers.Count; i++)
             {
-                frames.Add(new SnapshotFrame(Framed(callers[i], frames.Count + 1), up is not null && i == callers.Count - 1 ? Joined(up, values) : 0));
+                bool recorded = up is not null && i == callers.Count - 1;
+                // Its locals too, where the line it stands at was worked out.
+                frames.Add(new SnapshotFrame(Framed(callers[i], frames.Count + 1), !recorded ? 0
+                    : LinesOf(up!.Moment.Index) is { } around && LineHolding(around, below, callers[i].Line) is int stood ? JoinedLine(around, stood, true, up, values) : Joined(up, values)));
             }
             if (up is null)
             {
                 break;
             }
-            (callers, parent) = (up.Callers, up.Parent);
+            (callers, parent, below) = (up.Callers, up.Parent, up);
         }
         return new Snapshot(0, kept.Moment.ThreadId, kept.ThreadName, kept.Moment.At.Wall, TimeSpan.Zero, frames, values, [], kept.Cut);
     }
 
+    /// <summary>The values of a call's line joined to <paramref name="values"/>, its rows' the reference given.</summary>
+    private int JoinedLine(CallLines lines, int at, bool within, KeptMoment call, Dictionary<int, IReadOnlyList<VariableInfo>> values)
+    {
+        Capture capture = NewRecordingCapture(null, (uint)call.Moment.ThreadId);
+        int top = capture.Add(LineRows(capture, lines, at, within));
+        return Joined(capture.Values, top, values);
+    }
+
     /// <summary>Another moment's values joined to <paramref name="values"/> under references after theirs, its top rows' the
     /// reference given.</summary>
-    private static int Joined(KeptMoment other, Dictionary<int, IReadOnlyList<VariableInfo>> values)
+    private static int Joined(KeptMoment other, Dictionary<int, IReadOnlyList<VariableInfo>> values) => Joined(other.Values, other.Top, values);
+
+    private static int Joined(IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> others, int top, Dictionary<int, IReadOnlyList<VariableInfo>> values)
     {
         int by = values.Count == 0 ? 0 : values.Keys.Max();
-        foreach ((int reference, IReadOnlyList<VariableInfo> rows) in other.Values)
+        foreach ((int reference, IReadOnlyList<VariableInfo> rows) in others)
         {
             values[reference + by] = [.. rows.Select(row => new VariableInfo
             {
@@ -823,7 +854,7 @@ public partial class ManagedDebugger
                 Mark = row.Mark,
             })];
         }
-        return other.Top + by;
+        return top + by;
     }
 
     /// <summary>The newest recorded call open on a thread now that <paramref name="frame"/> stands in or below, as its recorder's

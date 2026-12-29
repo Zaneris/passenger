@@ -925,6 +925,7 @@ public partial class ManagedDebugger
     private void Continue(bool clearVariables, bool allowSuperfluous = false)
     {
         ArgumentNullException.ThrowIfNull(_process);
+        ForgetLines();
         if (clearVariables)
         {
             if (_stopShown)
@@ -981,6 +982,7 @@ public partial class ManagedDebugger
         _endTakenIn = null;
         _steppedInFrom = reason == StopReasons.Step ? SteppedInFrom(threadId) : null;
         _stepFrom = null;
+        _readWatch = null;
         if (reason != StopReasons.Step)
         {
             ForgetReturnedValues();

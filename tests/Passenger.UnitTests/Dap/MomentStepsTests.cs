@@ -151,6 +151,72 @@ public class MomentStepsTests
             Assert.Equal(new MomentPlace(4, 1), lines.Go(new MomentPlace(1, 0), MomentStep.Out));
         }));
 
+    /// <summary>The steps through <see cref="Lines"/>, each moment numbered from one, stopped in Main at line 5, with Main's own lines
+    /// told: 1, 3 twice, 4 and 5, or its first two and 5, those between not known.</summary>
+    private static MomentSteps Told(bool gap)
+    {
+        MomentSteps steps = new([.. Lines.Select((moment, at) => moment with { Index = at + 1 })], 1);
+        Assert.Equal(0, steps.Untold(Live(Lines.Length)));
+        DapStackFrame[] places = [.. new[] { 1, 3, 4, 5 }.Select(line => Place("Main", line))];
+        steps.Take(0, gap ? new LinesResponse(places, [0, 1, 3], [new LinesGap(2, DapLineGaps.TooOften)], [new LineMoment(1, 2)])
+            : new LinesResponse(places, [0, 1, 1, 2, 3], [], [new LineMoment(1, 2), new LineMoment(2, 6), new LineMoment(3, 10)]));
+        Assert.Null(steps.Untold(Live(Lines.Length)));
+        return steps;
+    }
+
+    [Fact]
+    public void A_call_whose_lines_are_told_is_stepped_through_line_by_line() => Cases.All(
+        ("back and forward go through its lines, one a turn of its loop, from the stop to its start, its calls passed over", () =>
+        {
+            MomentSteps told = Told(gap: false);
+            MomentPlace[] back = [new(0, 0, 3), new(0, 0, 2), new(0, 0, 1), new(0, 0)];
+            Assert.Equal(back, Walked(told, Live(Lines.Length), MomentStep.Back));
+            Assert.Equal([.. back.Reverse().Skip(1), Live(Lines.Length)], Walked(told, new MomentPlace(0, 0), MomentStep.Forward));
+            Assert.Equal(BackTo.Line, told.Back(Live(Lines.Length))?.To);
+            Assert.Null(told.Between(new MomentPlace(0, 0), Live(Lines.Length)));
+        }),
+        ("into goes into the first call made at the line, out of it back to the line, and on from there to the lines beside it", () =>
+        {
+            MomentSteps told = Told(gap: false);
+            Assert.Equal(new MomentPlace(5, 0), told.Go(new MomentPlace(0, 0, 2), MomentStep.Into));
+            Assert.Equal(["Rate(CA)", "AddTax(30, 0.05)"], told.CallsAt(new MomentPlace(0, 0, 3)).Select(call => call.Call.Said.Format));
+            MomentPlace after = told.Go(new MomentPlace(5, 0), MomentStep.Out)!.Value;
+            Assert.Equal(new MomentPlace(8, 1), after);
+            Assert.Equal((new MomentPlace(0, 0, 1), new MomentPlace(0, 0, 3)), (told.Go(after, MomentStep.Back), told.Go(after, MomentStep.Forward)));
+            Assert.Equal(after, told.Go(new MomentPlace(5, 0), MomentStep.Back));
+        }),
+        ("where lines aren't known the steps go by the calls made there, saying why where they pass it", () =>
+        {
+            MomentSteps told = Told(gap: true);
+            MomentPlace[] back = [new(12, 1), new(10, 1), new(8, 1), new(0, 0, 1), new(0, 0)];
+            Assert.Equal(back, Walked(told, Live(Lines.Length), MomentStep.Back));
+            Assert.Equal(DapLineGaps.TooOften, told.Between(Live(Lines.Length), back[0]));
+            Assert.Null(told.Between(back[0], back[1]));
+        }),
+        ("run to cursor stops at a line, once the calls ahead that may hold it have told theirs", () =>
+        {
+            MomentSteps told = Told(gap: false);
+            Assert.Equal(new MomentPlace(0, 0, 3), told.RunTo(new MomentPlace(0, 0), (_, line) => line == 4));
+            Assert.Equal(1, told.UntoldAhead(new MomentPlace(0, 0), (_, line) => line == 11, null));
+            Assert.Null(told.UntoldAhead(new MomentPlace(0, 0), (_, line) => line == 4, new MomentPlace(0, 0, 3)));
+        }));
+
+    /// <summary>The places each step in turn goes to, up to the live stop or where it goes nowhere.</summary>
+    private static List<MomentPlace> Walked(MomentSteps steps, MomentPlace from, MomentStep step)
+    {
+        List<MomentPlace> went = [];
+        while (steps.Go(from, step) is { } to)
+        {
+            went.Add(to);
+            if (to.At >= Lines.Length)
+            {
+                break;
+            }
+            from = to;
+        }
+        return went;
+    }
+
     [Fact]
     public void A_frame_at_the_stop_is_the_recorded_call_of_its_method() => Cases.All(
         ("each frame is its call's, the deepest first, a generic one by its method whatever its type arguments", () =>

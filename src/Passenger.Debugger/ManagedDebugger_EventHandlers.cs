@@ -815,6 +815,8 @@ public partial class ManagedDebugger
             await TakeValueReturnedTo(corThread, ilFrame);
             ilFrame = StoppedFrame(corThread) as ICorDebugILFrame ?? ilFrame;
         }
+        await TakeReads(corThread, ilFrame);
+        ilFrame = StoppedFrame(corThread) as ICorDebugILFrame ?? ilFrame;
         if (_unboxed is not null)
         {
             await BoxUnboxed(corThread);

@@ -205,6 +205,7 @@ public sealed class DebuggerRecordedRunsTests : DebuggerRig, IClassFixture<Debug
             + "        if (sleeps) { Thread.Sleep(4); } else { Thread.SpinWait(400); }\n    }\n    return GC.GetAllocatedBytesForCurrentThread() - before;\n}\n"
             + "static int Waits(int held)\n{\n    long until = Environment.TickCount64 + 1500;\n    while (Environment.TickCount64 < until) { }\n    held++;\n"
             + string.Concat(Enumerable.Repeat("    // far below\n", 120)) + "    return held;\n}\n");
+        Write("Properties/launchSettings.json", CallsAlone);
         int near = LineIn(Program, "    held++;"), far = LineIn(Program, "    return held;");
         MainWindow window = Open();
         try

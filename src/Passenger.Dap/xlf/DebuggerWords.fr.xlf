@@ -1618,6 +1618,31 @@
         <target state="translated" state-qualifier="leveraged-mt">Non lu : l’enregistrement n’en a pas gardé davantage</target>
         <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
       </trans-unit>
+      <trans-unit id="RecordedNotAtLine">
+        <source>Not recorded at this line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Non enregistré à cette ligne</target>
+        <note>What a local's or a parameter's row says at a line gone back to while debugging, where the recording can't surely tell what it held as the line began.</note>
+      </trans-unit>
+      <trans-unit id="RecordedMayHaveChanged">
+        <source>Not recorded at this line: it may have changed since the object was last recorded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Non enregistré à cette ligne : la valeur peut avoir changé depuis le dernier enregistrement de l’objet</target>
+        <note>What a member's row of an object says at a line gone back to while debugging, where the member can change and the recording copied the object earlier than that line.</note>
+      </trans-unit>
+      <trans-unit id="SetAtLine">
+        <source>This line gave {value} its value, {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cette ligne a donné à {value} sa valeur, {now}</target>
+        <note>When Did This Change?'s answer for a local, over the values at the line it goes to: the line that first set the local ({value}: total) to the value it still had where it was asked about ({now}: 42).</note>
+      </trans-unit>
+      <trans-unit id="ChangedAtLine">
+        <source>This line changed {value} from {was} to {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cette ligne a fait passer {value} de {was} à {now}</target>
+        <note>When Did This Change?'s answer for a local, over the values at the line it goes to: the line that last changed the local ({value}: total) from {was} to {now}.</note>
+      </trans-unit>
+      <trans-unit id="ChangeLinesUnrecorded">
+        <source>Some lines of this call can't be told from the recording, so nothing tells which line last changed {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement ne permet pas de connaître certaines lignes de cet appel : rien ne dit donc quelle ligne a modifié {value} en dernier</target>
+        <note>Why When Did This Change? goes nowhere for a local ({value}: total): lines that may have changed it aren't known.</note>
+      </trans-unit>
       <trans-unit id="RecordingNoSharedMemory">
         <source>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</source>
         <target state="translated" state-qualifier="leveraged-mt">Pas d’enregistrement : la mémoire partagée du système (/dev/shm) a {free} de libre, moins que les {needed} qu’il faut à un enregistrement. Un conteneur en reçoit davantage avec --shm-size de docker run</target>

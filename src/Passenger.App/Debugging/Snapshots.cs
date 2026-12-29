@@ -44,6 +44,9 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// made from, at the line making it.</summary>
     public int Chosen { get; init; }
 
+    /// <summary>For a recorded call, which of its lines it is shown at, as that line began; null for its start.</summary>
+    public int? Line { get; init; }
+
     /// <summary>What a step through the recording says of where it stands, after its words; null for nothing more.</summary>
     public Words? Note { get; init; }
 
@@ -107,12 +110,17 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// <summary>What it is, plainly. A snapshot: when it was taken and how long the program was held for it ("Snapshot 3 of
     /// Program.cs:12, taken at 14:02:11.532 on Main Thread. The program was held 1.3 ms."). A recorded moment: its number of
     /// those recorded, what happened and how long before the stop, its thread only where the stop's is another ("Moment 54
-    /// of 54 · PriceAsync() returned 24.50 · 600 ms before the stop").</summary>
+    /// of 54 · PriceAsync() returned 24.50 · 600 ms before the stop"), or at a line of a call's, the call ("Price(2), as this line began").</summary>
     public Words Said => Moment is { } recorded ? Note is { } note ? DebuggingWords.MomentNoted(MomentSaid(recorded), note) : MomentSaid(recorded)
         : DebuggingWords.SnapshotSaid(number: Numbers.Words(Number), point: Point, time: Time, thread: ThreadNames.Of(Thread), paused: Durations.Words(Paused));
 
     private Words MomentSaid(DapMoment recorded)
     {
+        if (Line is not null)
+        {
+            Words line = DebuggingWords.LineOfCall(recorded.Said.Said);
+            return StopThread is int thread && thread != recorded.ThreadId ? DebuggingWords.MomentOnThread(line, ThreadName) : line;
+        }
         string kind = recorded.Kind == DapMomentKinds.Call ? recorded.Kind : "other";
         // A return named by its call's arguments, so returns of one method at one line tell apart.
         Words what = Call is { } call && KeptReturned && LocalsOf(Taken.Frames[0].Frame) is [var returned, ..]

@@ -37,7 +37,7 @@ public partial class ManagedDebugger
 
     /// <summary>Where the value of <paramref name="expression"/> last changed: asked in a frame of the live stop, or in frame
     /// <paramref name="momentFrame"/> of the moment numbered <paramref name="moment"/>.</summary>
-    public async Task<ChangeFound> WhenChanged(string expression, int? frameId, int? moment, int momentFrame)
+    public async Task<ChangeFound> WhenChanged(string expression, int? frameId, int? moment, int momentFrame, int? line = null)
     {
         if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
         {
@@ -46,6 +46,11 @@ public partial class ManagedDebugger
         ReadRecorded();
         try
         {
+            if (LastChange.PathOf(expression) is [var name] && name != "this" && (moment is int past ? StandingAt(past, momentFrame, line) : StandingLive(frameId)) is var (call, stands)
+                && LineChanged(call, name, stands) is { } set)
+            {
+                return set;
+            }
             (AskedValue? asked, Words? why) = moment is int at ? AskedAt(expression, at, momentFrame) : await AskedLiveAsync(expression, frameId);
             return asked is null ? new ChangeFound(null, why ?? DebuggerWords.ChangeOfNoKind(expression)) : ChangeOf(expression, asked);
         }
@@ -54,6 +59,44 @@ public partial class ManagedDebugger
             _logger?.Invoke($"When {expression} changed could not be told: {error}");
             return new ChangeFound(null, DebuggerWords.CouldNotRead(expression, DebuggerException.Of(error)));
         }
+    }
+
+    /// <summary>The recorded call a frame of the live stop is, whose lines go up to where it stands; null for one not recorded.</summary>
+    private (KeptMoment Call, int? Line)? StandingLive(int? frameId)
+    {
+        CompiledExpressionEvaluationContext context = ContextOf(frameId);
+        ICorDebugILFrame frame = GetIlFrameForThreadIdAndStackDepth(context.ThreadId, context.StackDepth);
+        if (_threads.GetValueOrDefault(context.ThreadId.Value)?.Thread is not { } thread || FindModule(frame.Function.Module) is not { } module)
+        {
+            return null;
+        }
+        int token = frame.Function.Token;
+        return OwnCallOf(thread, frame, MethodRecorded(module, module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token)) is { } own ? (own, null) : null;
+    }
+
+    /// <summary>The call a past stop's frame is, and which of its lines it stands at: the one asked for, a return's last, a caller's
+    /// that made the call; null where that isn't known.</summary>
+    private (KeptMoment Call, int? Line)? StandingAt(int moment, int frame, int? line)
+    {
+        if (Find(moment) is not { } kept || CallOfFrame(kept, frame) is not { } call || LinesOf(call.Moment.Index) is not { } lines)
+        {
+            return null;
+        }
+        if (frame == 0)
+        {
+            return kept.Moment.Kind switch
+            {
+                MomentKind.Call => (call, line ?? 0),
+                MomentKind.Return when lines.Runs[^1].Gap == LineGap.None => (call, null),
+                _ => LineHolding(lines, kept, kept.Moment.Place.Line) is int its ? (call, its) : null,
+            };
+        }
+        KeptMoment below = kept;
+        while (below.Parent is int above && above != call.Moment.Index && Find(above) is { } up)
+        {
+            below = up;
+        }
+        return below.Moment.CalledAt is int called && LineHolding(lines, below, called) is int made ? (call, made) : null;
     }
 
     /// <summary>The change looked for from the moment asked at back, and what is said of it.</summary>

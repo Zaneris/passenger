@@ -1303,6 +1303,26 @@
     <value>Not read: the recording kept no more of it</value>
     <comment>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</comment>
   </data>
+  <data name="RecordedNotAtLine" xml:space="preserve">
+    <value>Not recorded at this line</value>
+    <comment>What a local's or a parameter's row says at a line gone back to while debugging, where the recording can't surely tell what it held as the line began.</comment>
+  </data>
+  <data name="RecordedMayHaveChanged" xml:space="preserve">
+    <value>Not recorded at this line: it may have changed since the object was last recorded</value>
+    <comment>What a member's row of an object says at a line gone back to while debugging, where the member can change and the recording copied the object earlier than that line.</comment>
+  </data>
+  <data name="SetAtLine" xml:space="preserve">
+    <value>This line gave {value} its value, {now}</value>
+    <comment>When Did This Change?'s answer for a local, over the values at the line it goes to: the line that first set the local ({value}: total) to the value it still had where it was asked about ({now}: 42).</comment>
+  </data>
+  <data name="ChangedAtLine" xml:space="preserve">
+    <value>This line changed {value} from {was} to {now}</value>
+    <comment>When Did This Change?'s answer for a local, over the values at the line it goes to: the line that last changed the local ({value}: total) from {was} to {now}.</comment>
+  </data>
+  <data name="ChangeLinesUnrecorded" xml:space="preserve">
+    <value>Some lines of this call can't be told from the recording, so nothing tells which line last changed {value}</value>
+    <comment>Why When Did This Change? goes nowhere for a local ({value}: total): lines that may have changed it aren't known.</comment>
+  </data>
   <data name="RecordingNoSharedMemory" xml:space="preserve">
     <value>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</value>
     <comment>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</comment>

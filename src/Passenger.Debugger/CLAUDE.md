@@ -20,8 +20,16 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
   runtime asks the debugger of a Ctrl+C the program didn't take: `ControlCTrap` answers S_FALSE, or the key is
   swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log. A program asked to end is continued only from a stop
   that is shown; else its event's own handling lets it go.
-- **A breakpoint by IL binds in the first copy of a loop the recorder laid twice** (#3794, `PASSENGER_READS_PROOF` alone):
+- **A breakpoint by IL binds in the first copy of a loop the recorder laid twice** (#3794):
   each `ILCode.CreateBreakpoint` goes with `SetInCopies`, or with `Pin` where only calls to come can meet it.
+- **A recorded call's lines and locals are worked out, never guessed** (`ReplayRun`, #3794): a read is taken only by the
+  instruction that made it, so what finds.rs hands over and what `ReplayRun` follows are changed together, and
+  RecordedLinesTests holds both to random programs. The recorder reads a signature or an instruction it knows or leaves
+  the whole method as built (types.rs, finds.rs: None, never a default), and MovedAssembliesTests holds it to real
+  assemblies. A value not surely that line's is unknown, never its last. What
+  the person changes at a stop is told first (`SettleLines`), and code an update gave or that wasn't moved is
+  `PlanFlags.Untold`: the runtime places a method's new code by the old one's map, which the recorder then tells anew.
+- **The runtime finds a call's returned value by the IL it has now**, so in moved code `WatchReads` lists it instead.
 - **.NET 11's `libmscordbi` crashes its debugger as the program ends**, on macOS and Linux (#3824, dotnet/runtime#139290):
   `KeepFromRuntimeExit` holds its pipe open and never returns from its exit callback, so ICorDebug is not shut down there;
   drop it once no .NET 11 is supported.

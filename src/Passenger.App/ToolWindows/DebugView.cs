@@ -272,7 +272,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         unrecorded.Margin = new Thickness(Gaps.Normal, Gaps.Small);
         ShownWords.Set(unrecorded, ToolTip.TipProperty, DebuggingWords.LocalsNotRecorded);
         DockPanel.SetDock(unrecorded, Dock.Top);
-        unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null };
+        unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null, Line: null };
         model.MovedChanged += (_, _) =>
         {
             moved.Say(model.Moved);
@@ -285,7 +285,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             {
                 Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(now, Urgency.Polite, recalled);
             }
-            unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null };
+            unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null, Line: null };
             ShowTools();
         };
         DockPanel variablesPane = new() { Children = { evaluate, moved, quiet, past, recalled, unrecorded, variables } };
