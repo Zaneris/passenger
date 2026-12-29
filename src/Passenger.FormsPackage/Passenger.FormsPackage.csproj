@@ -90,7 +90,7 @@
       <Part Include="../Passenger.WindowsForms/build/Passenger.WindowsForms.globalconfig" To="build/" />
       <Part Include="$(Finds)Passenger.WindowsForms.Analyzers.dll;$(Finds)*/Passenger.WindowsForms.Analyzers.resources.dll" To="analyzers/dotnet/" />
       <Part Include="$(Fixes)Passenger.WindowsForms.Fixes.dll;$(Fixes)*/Passenger.WindowsForms.Fixes.resources.dll" To="analyzers/dotnet/" />
-      <Part Include="$(Step).dll;$(Step).runtimeconfig.json;$(Step).deps.json" To="tools/" />
+      <Part Include="$(Step).dll;$(Step).runtimeconfig.json;$(Step).deps.json;$(Made)Passenger.WindowsForms.Build/$(As)/*/Passenger.WindowsForms.Build.resources.dll" To="tools/" />
       <Part Include="$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.dll;$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.pdb;$(Made)Passenger.Management/$(As)/System.Management.dll;$(Made)Passenger.WebView2/$(As)/Microsoft.Web.WebView2.Core.dll" To="tools/" />
       <!-- What shows the windows, but for what is Windows' alone; the app has the helpers beside it. -->
       <LayerPart Include="$(Layer)*.dll;$(Layer)Passenger.*.pdb;$(Layer)*/*.resources.dll;$(Host)Passenger.FormsLayer.dll;$(Host)Passenger.FormsLayer.pdb" />
@@ -115,7 +115,7 @@
       <Part Include="../../nuget/Passenger.WindowsForms/README.md;$(NoticesFile)" To="" />
       <Part Include="../../site/apple-touch-icon.png" As="icon.png" To="" />
       <!-- Russian and Ukrainian go out together. -->
-      <Part Remove="$(Finds)ru/*;$(Fixes)ru/*;$(Layer)ru/*;$(Server)ru/*" Condition="!Exists('$(Finds)uk')" />
+      <Part Remove="$(Finds)ru/*;$(Fixes)ru/*;$(Layer)ru/*;$(Server)ru/*;$(Made)Passenger.WindowsForms.Build/$(As)/ru/*" Condition="!Exists('$(Finds)uk')" />
       <!-- Windows builds nothing of the layer: a pack there is for the tests of what a build for Windows has of it, and check-package.py refuses it. -->
       <Part Remove="@(Part)" Condition="$([MSBuild]::IsOSPlatform('Windows')) And !Exists('%(FullPath)')" />
       <TfmSpecificPackageFile Include="@(Part)" PackagePath="%(Part.To)%(Part.As)" />

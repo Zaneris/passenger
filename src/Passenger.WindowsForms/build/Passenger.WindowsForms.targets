@@ -380,7 +380,11 @@
   </Target>
   <Target Name="TellGivenOffWindows" AfterTargets="Publish" Condition="'$(PassengerFormsGiven)' != ''">
     <Message Importance="high" Text="  $(MSBuildProjectName) -> $([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))$([MSBuild]::ValueOrDefault('$(PassengerFormsBundle)', '').TrimEnd('/'))" />
-    <Message Importance="high" Condition="'$(SelfContained)' != 'true'" Text="  It starts where .NET $([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')) is installed, and nothing tells a person who has none: --self-contained makes one that brings its own" />
+    <PropertyGroup>
+      <PassengerFormsUntold>nothing tells a person who has none</PassengerFormsUntold>
+      <PassengerFormsUntold Condition="'$(PassengerFormsGiven)' == 'linux'">only its entry in the menu (install.sh) tells a person who has none</PassengerFormsUntold>
+    </PropertyGroup>
+    <Message Importance="high" Condition="'$(SelfContained)' != 'true'" Text="  It starts where .NET $([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')) is installed, and $(PassengerFormsUntold): --self-contained makes one that brings its own" />
   </Target>
 
   <Target Name="HoldToServedOffWindows" BeforeTargets="ProcessFrameworkReferences;PrepareForBuild" Condition="'$(PassengerFormsOwnProgram)' == 'true'">

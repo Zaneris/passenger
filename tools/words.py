@@ -24,7 +24,9 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "src")
-FOLDERS = [SOURCE, os.path.join(ROOT, "tests", "Passenger.UnitTests")]
+# The build step of the package for Windows Forms, which says something to the person an app is given to.
+STEP = os.path.join(ROOT, "tools", "Passenger.WindowsForms.Build")
+FOLDERS = [SOURCE, STEP, os.path.join(ROOT, "tests", "Passenger.UnitTests")]
 XLIFF = "urn:oasis:names:tc:xliff:document:1.2"
 X = "{" + XLIFF + "}"
 REVIEW = "needs-review-translation"
@@ -105,8 +107,8 @@ def neutral_files():
 
 
 def passengers(resx):
-    """Whether a .resx is Passenger's own words, which its build carries: under src/, where the unit tests' are not."""
-    return resx.startswith(SOURCE + os.sep)
+    """Whether a .resx is Passenger's own words, which its build carries: under src/ or the package's step, where the unit tests' are not."""
+    return resx.startswith((SOURCE + os.sep, STEP + os.sep))
 
 
 def carried():

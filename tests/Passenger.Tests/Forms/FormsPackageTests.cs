@@ -5,6 +5,7 @@ using Microsoft.Data.SqlClient;
 using Passenger.App.Godot;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
+using Passenger.TestTables;
 using Passenger.WindowsForms.SqlServer.DataFiles;
 using Passenger.WindowsForms.SqlServer.Store;
 
@@ -111,6 +112,9 @@ public sealed class FormsPackageTests
             string moved = Path.Combine(folder, "it's \"$one\" off");
             Directory.Move(one, moved);
             await ListedAsync(moved);
+            string needs = Path.Combine(folder, "needs");
+            await DotnetAsync("App", "publish", "-o", needs, "-r", FormsPackage.Machine, "--no-self-contained", "-p:DisableTransitiveFrameworkReferenceDownloads=true");
+            await SaysWhatLacksAsync(needs);
         }
 
         // As one file, with what the app itself keeps beside it where it looks for that on Windows.
@@ -283,6 +287,45 @@ public sealed class FormsPackageTests
         ChildResult read = await ChildProcesses.RunAsync(ChildProcesses.Command("plutil", ["-extract", "CFBundleIconFile", "raw", Path.Combine(contents, "Info.plist")]), cancel: TestContext.Current.CancellationToken);
         Assert.True(File.Exists(Path.Combine(contents, "Resources", read.Output.Trim())), read.Output + read.Error);
         return (Path.Combine(contents, "Resources", "app"), program);
+    }
+
+    /// <summary>An app that needs a .NET the machine lacks says so in a box where the menu starts it, by the app's name and .NET's number and in the person's language, as only a
+    /// terminal hears .NET's own words.</summary>
+    private async Task SaysWhatLacksAsync(string published)
+    {
+        string home = Path.Combine(folder, "home"), shown = Path.Combine(folder, "shown.txt"), script = Path.Combine(published, "install.sh");
+        string boxes = Path.GetDirectoryName(StandInProgram.Write(Path.Combine(folder, "boxes", "zenity"), $"#!/bin/sh\n{TestFolders.RecordsSh(shown)}\n"))!;
+        Assert.True((await AskAsync("en_US.UTF-8")).Succeeded);
+        Assert.Contains($"Exec=\"{script}\" --start", File.ReadAllLines(Path.Combine(home, "data", "applications", "app.desktop")));
+        const int NoNet = 131;
+        Assert.Equal(NoNet, (await AskAsync("en_US.UTF-8", "--start")).ExitCode);
+        Assert.Equal(NoNet, (await AskAsync("de_CH.UTF-8", "--start")).ExitCode);
+        string[] said = File.ReadAllLines(shown);
+        Assert.Equal(2, said.Length);
+        Assert.All(said, each => Assert.Contains($".NET {framework["net".Length..framework.IndexOf('.', StringComparison.Ordinal)]}", each, StringComparison.Ordinal));
+        Assert.All(said, each => Assert.Contains("--text=Shop Till", each, StringComparison.Ordinal));
+        Assert.NotEqual(said[0], said[1]);
+
+        // An app that ends by that code of its own accord an hour later lacks nothing.
+        string later = Path.Combine(folder, "later");
+        StandInProgram.Write(Path.Combine(boxes, "date"), $"#!/bin/sh\ncat '{later}' 2>/dev/null || echo 0\n[ -s '{later}' ] || echo 3600 > '{later}'\n");
+        Assert.Equal(NoNet, (await AskAsync("en_US.UTF-8", "--start")).ExitCode);
+        Assert.True(File.Exists(later), "The script asked for no time");
+        Assert.Equal(said, File.ReadAllLines(shown));
+
+        async Task<ChildResult> AskAsync(string language, params string[] arguments)
+        {
+            ProcessStartInfo start = ChildProcesses.Command(script, arguments);
+            FormsAppRun.AtHome(start, home);
+            start.Environment["PATH"] = $"{boxes}:{start.Environment["PATH"]}";
+            start.Environment["LANG"] = language;
+            start.Environment[RuntimeVariables.Root] = boxes;
+            foreach (string other in new[] { "LC_ALL", "LC_MESSAGES", RuntimeVariables.RootFor("x64"), RuntimeVariables.RootFor("arm64") })
+            {
+                start.Environment.Remove(other);
+            }
+            return await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
+        }
     }
 
     /// <summary>An app for Linux is put among a person's by its script, wherever its folder lies and whatever that is called, and taken out again.</summary>

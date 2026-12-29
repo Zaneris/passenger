@@ -22,7 +22,8 @@ internal static class LinuxEntry
             File.WriteAllBytes(Path.Combine(into, identifier + ".png"), icon.Png());
         }
         string script = Path.Combine(into, "install.sh");
-        File.WriteAllText(script, Script.Replace("{id}", identifier, StringComparison.Ordinal).Replace("{name}", Word(app.Name), StringComparison.Ordinal).Replace("{program}", Word(app.Program), StringComparison.Ordinal));
+        File.WriteAllText(script, Script.Replace("{id}", identifier, StringComparison.Ordinal).Replace("{name}", Word(app.Name), StringComparison.Ordinal).Replace("{program}", Word(app.Program), StringComparison.Ordinal)
+            .Replace("{said}", StartWords.Branches(StartWords.NeedsNet, Said).ReplaceLineEndings("\n            "), StringComparison.Ordinal));
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
@@ -33,6 +34,9 @@ internal static class LinuxEntry
     private static string Quoted(string word) => string.Concat(word.Select(each => each switch { '"' or '`' or '$' or '\\' => $"\\{each}", _ => each.ToString() }));
 
     private static string Text(string text) => text.Replace("\\", "\\\\", StringComparison.Ordinal);
+
+    /// <summary>Words with the app's name and .NET's number in them, which the script holds.</summary>
+    private static string Said(string words) => $"said={Word(words).Replace("{name}", "'\"$name\"'", StringComparison.Ordinal).Replace("{version}", "'\"$version\"'", StringComparison.Ordinal)}";
 
     private static string Word(string text) => $"'{text.Replace("'", @"'\''", StringComparison.Ordinal)}'";
 
@@ -51,6 +55,10 @@ internal static class LinuxEntry
         text() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }
         quoted() { printf '%s' "$1" | sed 's/["`$\\]/\\&/g'; }
 
+        # An app that needs the machine's own .NET is started by this script, as only a terminal hears otherwise that there is none.
+        needs="$here/$program.runtimeconfig.json"
+        if grep -Eq '"frameworks?"' "$needs" 2> /dev/null; then starts="$here/install.sh" how=' --start'; else starts="$here/$program" how=; fi
+
         case ${1-} in
             '')
                 case $here in
@@ -61,10 +69,10 @@ internal static class LinuxEntry
                 esac
                 mkdir -p "$(dirname "$entry")"
                 # A folder made on Windows, or unpacked by what keeps no such right.
-                chmod u+x "$here/$program"
+                chmod u+x "$here/$program" "$here/install.sh"
                 while IFS= read -r line; do
                     case $line in
-                        Exec=*) printf 'Exec="%s"\nPath=%s\n' "$(text "$(quoted "$here/$program")")" "$(text "$here")" ;;
+                        Exec=*) printf 'Exec="%s"%s\nPath=%s\n' "$(text "$(quoted "$starts")")" "$how" "$(text "$here")" ;;
                         Icon=*) printf 'Icon=%s\n' "$(text "$here/{id}.png")" ;;
                         *) printf '%s\n' "$line" ;;
                     esac
@@ -74,6 +82,27 @@ internal static class LinuxEntry
             --uninstall)
                 rm -f "$entry"
                 echo "$name is no longer among your apps; its folder is still $here"
+                ;;
+            --start)
+                shift
+                code=0
+                began=$(date +%s)
+                "$here/$program" "$@" || code=$?
+                # As .NET's own program ends where it finds none, and where none is of the version the app is for: at once. Later it's the app's own word.
+                case $code in 131 | 150) ;; *) exit "$code" ;; esac
+                [ $(($(date +%s) - began)) -le 5 ] || exit "$code"
+                version=$(sed -n 's/.*"tfm": *"net\([0-9]*\)\..*/\1/p' "$needs" | head -n 1)
+                case ${LC_ALL:-${LC_MESSAGES:-${LANG-}}} in
+                    {said}
+                esac
+                if command -v zenity > /dev/null 2>&1; then
+                    zenity --error --no-markup --title="$name" --text="$said" > /dev/null 2>&1 || true
+                elif command -v kdialog > /dev/null 2>&1; then
+                    kdialog --title "$name" --error "$said" > /dev/null 2>&1 || true
+                elif command -v notify-send > /dev/null 2>&1; then
+                    notify-send "$name" "$said" || true
+                fi
+                exit "$code"
                 ;;
             *)
                 echo "install.sh takes nothing, or --uninstall" >&2

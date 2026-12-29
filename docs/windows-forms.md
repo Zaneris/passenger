@@ -30,7 +30,8 @@ places stay in Problems until you have seen to them.
 | `-r linux-x64`, `-r linux-arm64` | a folder with the app, its icon, a desktop entry and `install.sh` |
 | `-p:PublishSingleFile=true` | one file, and beside it what the app itself keeps there |
 
-`--self-contained` makes one for people who have no .NET. Without it, somebody who has none sees nothing happen, as nothing tells them what is missing.
+`--self-contained` makes one for people who have no .NET. Without it the app needs the .NET it is made for: .NET 11 alone doesn't run an app for .NET 10, unless its project
+has `<RollForward>Major</RollForward>`. Somebody who lacks it is told so by Windows, and on Linux where the app is opened from the menu; on a Mac they see nothing happen.
 
 The name people see is the project's `AssemblyTitle`, with its version, company and copyright; the icon is its `ApplicationIcon`. What the systems tell the app
 from others by is made of the company and the assembly's name, or is the project's `ApplicationId`: keep it as it is once people have the app.

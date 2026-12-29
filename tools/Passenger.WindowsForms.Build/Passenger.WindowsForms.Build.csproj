@@ -9,6 +9,7 @@
     <!-- Run by whichever SDK builds the app. -->
     <TargetFramework>net10.0</TargetFramework>
     <RollForward>Major</RollForward>
+    <PassengerPlainWords>true</PassengerPlainWords>
   </PropertyGroup>
 
   <ItemGroup>

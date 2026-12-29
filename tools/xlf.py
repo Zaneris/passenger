@@ -416,7 +416,7 @@ def walk_counts(parts, name):
 
 
 def neutral_files(words, root):
-    return sorted(os.path.relpath(p, root) for p in words.neutral_files() if os.path.relpath(p, root).startswith("src" + os.sep))
+    return sorted(os.path.relpath(p, root) for p in words.neutral_files() if os.path.relpath(p, root).startswith(("src" + os.sep, "tools" + os.sep)))
 
 
 def xlf_of(root, resx, lang):
@@ -618,7 +618,7 @@ def main():
         sys.exit(f"{args.lang} is no language tag")
     words = words_module(root)
     words.ROOT = root
-    words.FOLDERS = [os.path.join(root, "src"), os.path.join(root, "tests", "Passenger.UnitTests")]
+    words.FOLDERS = [os.path.join(root, "src"), os.path.join(root, "tools", "Passenger.WindowsForms.Build"), os.path.join(root, "tests", "Passenger.UnitTests")]
     {"status": command_status, "export": command_export, "import": command_import, "check": command_check}[args.command](root, words, args)
 
 
