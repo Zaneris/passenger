@@ -317,6 +317,16 @@ packed. What follows it puts beside one that has SQL Server's client, to stand f
 | `Microsoft.SqlServer.TransactSql.ScriptDom` | Microsoft's own reader of SQL Server's language, which the app's statements go through | MIT | © Microsoft Corporation. All rights reserved. |
 | `SQLite` | the store its databases are kept in: SQLite's native library for the app's system | public domain (the package's LICENSE.txt: "SQLite is Public Domain", https://sqlite.org/copyright.html) | Copyright 2014-2026 SourceGear, LLC (the package's builds) |
 
+## In the package Passenger.AotLinker
+
+What a publish with native AOT for Windows links with (`src/Passenger.AotLinker`). It is in no copy of Passenger; the package carries each
+licence whole in its `licenses/` folder.
+
+| Part | In the package | Licence | Copyright |
+|---|---|---|---|
+| LLVM's lld 23.1.8 | the linker, `lld-link.exe`, built from LLVM's own release without its optimizer (`src/Passenger.AotLinker/linker`) | Apache-2.0 WITH LLVM-exception; in it Henry Spencer's regular expressions, xxHash (BSD-2-Clause), BLAKE3 (CC0-1.0 or Apache-2.0) and Unicode's conversions, each under its own terms there | the LLVM Project's contributors; Copyright 1992, 1993, 1994 Henry Spencer; Copyright (C) 2012-2023, Yann Collet; the BLAKE3 team; Copyright © 1991-2015 Unicode, Inc. |
+| AotAnywhere's `aotanywhere-msvc-glue.c` | `new` and `delete`, the stack checks and the load configuration of the start-up code, ported to Rust (`src/Passenger.AotLinker/src/lib.rs`) | MIT | Copyright (c) Michal Strehovsky (original PublishAotCross); Copyright (c) 2025-2026 Stuart Lang (AotAnywhere) |
+
 ## Building and testing only
 
 Packages the build or the tests use that no app carries.

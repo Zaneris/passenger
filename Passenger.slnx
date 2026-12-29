@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Passenger.Analyzers/Passenger.Analyzers.csproj" />
+    <Project Path="src/Passenger.AotLinker/Passenger.AotLinker.csproj" />
     <Project Path="src/Passenger.App/Passenger.App.csproj" />
     <Project Path="src/Passenger.AotReader/Passenger.AotReader.csproj" />
     <Project Path="src/Passenger.ContainerTools/Passenger.ContainerTools.csproj" />
@@ -56,6 +57,7 @@
     <Project Path="src/Passenger.Xaml/Passenger.Xaml.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Passenger.AotLinkerTests/Passenger.AotLinkerTests.csproj" />
     <Project Path="tests/Passenger.Tests/Passenger.Tests.csproj" />
     <Project Path="tests/Passenger.UnitTests/Passenger.UnitTests.csproj" />
     <Project Path="tests/ShopApp/ShopApp.csproj" />
@@ -70,6 +72,7 @@
     <Project Path="tools/Passenger.GodotSweep/Passenger.GodotSweep.csproj" />
     <Project Path="tools/Passenger.Notices/Passenger.Notices.csproj" />
     <Project Path="tools/Passenger.RoslynPatch/Passenger.RoslynPatch.csproj" />
+    <Project Path="tools/Passenger.AotLinker.Build/Passenger.AotLinker.Build.csproj" />
     <Project Path="tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" />
     <Project Path="tools/Passenger.WinFormsPatch/Passenger.WinFormsPatch.csproj" />
   </Folder>

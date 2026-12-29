@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The package Passenger.AotLinker (#3781): what a publish with native AOT for Windows links with in the place of Visual Studio's C++ tools.
+       It holds no assembly for the app: `dotnet pack` gathers LLVM's linker for each processor a publish may run on (linker/, built on Windows and
+       given in LinkersFolder), the start-up code (this folder's crate), the import libraries of Windows' own DLLs, made here of names/, and
+       the step that brings them together (tools/Passenger.AotLinker.Build). -->
+  <PropertyGroup>
+    <PackageId>Passenger.AotLinker</PackageId>
+    <!-- Its own: the last number for a .NET's servicing and what is mended, the middle one for what is new. -->
+    <Version>1.0.0-preview.1</Version>
+    <!-- The oldest .NET whose apps it links. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IsPackable>true</IsPackable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Authors>Zaneris</Authors>
+    <Description>Publishes .NET apps with Native AOT for Windows without Visual Studio's C++ tools: reference it in the app's project, and dotnet publish links with what this package brings, the same on every machine. For win-x64 and win-arm64, .NET 10 and later.</Description>
+    <PackageLicenseExpression>MIT AND Apache-2.0 WITH LLVM-exception</PackageLicenseExpression>
+    <PackageProjectUrl>https://passenger-ide.net</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Zaneris/passenger</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageTags>native-aot aot linker windows passenger</PackageTags>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Gathered>$([System.IO.Path]::GetFullPath('$(ArtifactsPath)/obj/Passenger.AotLinker/gathered/'))</Gathered>
+    <As>$(Configuration.ToLowerInvariant())</As>
+    <!-- The linker this machine runs, which makes the import libraries. -->
+    <LldLink Condition="'$(LldLink)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">$(LinkersFolder)/win-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())/lld-link.exe</LldLink>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);GatherPackage</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../tools/Passenger.AotLinker.Build/Passenger.AotLinker.Build.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <!-- An app may turn control flow guard on, so the start-up code always has its marks. -->
+    <RustCrate Include="$(MSBuildProjectDirectory)/" For="x64" Triple="x86_64-pc-windows-msvc" File="passenger_aot_start.lib" RustFlags="-C control-flow-guard=checks" />
+    <RustCrate Include="$(MSBuildProjectDirectory)/" For="arm64" Triple="aarch64-pc-windows-msvc" File="passenger_aot_start.lib" RustFlags="-C control-flow-guard=checks" />
+  </ItemGroup>
+
+  <Import Project="../Cargo.targets" />
+
+  <Target Name="GatherPackage" DependsOnTargets="GatherStart;GatherImports">
+    <Error Condition="!Exists('$(LinkersFolder)/win-x64/lld-link.exe') Or !Exists('$(LinkersFolder)/win-arm64/lld-link.exe') Or !Exists('$(LinkersFolder)/LLVM-LICENSE.txt')"
+           Text="No linker for each processor in LinkersFolder ($(LinkersFolder)): linker/build.py makes them, each on a Windows machine of its own" />
+    <PropertyGroup>
+      <Step>$(ArtifactsPath)/bin/Passenger.AotLinker.Build/$(As)/Passenger.AotLinker.Build</Step>
+    </PropertyGroup>
+    <ItemGroup>
+      <Part Include="build/Passenger.AotLinker.targets" To="build/" />
+      <Part Include="$(Step).dll;$(Step).runtimeconfig.json" To="tools/" />
+      <Part Include="$(LinkersFolder)/win-x64/lld-link.exe" To="tools/win-x64/" />
+      <Part Include="$(LinkersFolder)/win-arm64/lld-link.exe" To="tools/win-arm64/" />
+      <Part Include="$(LinkersFolder)/LLVM-LICENSE.txt" To="licenses/" />
+      <Part Include="licenses/AotAnywhere.txt" To="licenses/" />
+      <Part Include="$(Gathered)x64/*" To="tools/x64/" />
+      <Part Include="$(Gathered)arm64/*" To="tools/arm64/" />
+      <Part Include="../../nuget/Passenger.AotLinker/README.md" To="" />
+      <Part Include="../../site/apple-touch-icon.png" As="icon.png" To="" />
+      <TfmSpecificPackageFile Include="@(Part)" PackagePath="%(Part.To)%(Part.As)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The crate's own object alone: cargo's library has Rust's beside it, of which it asks nothing. -->
+  <Target Name="GatherStart" DependsOnTargets="RequireCargo;BuildRustCrates">
+    <RemoveDir Directories="$(Gathered)" />
+    <MakeDir Directories="$(Gathered)x64;$(Gathered)arm64" />
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(ArtifactsPath)/bin/Passenger.AotLinker.Build/$(As)/Passenger.AotLinker.Build.dll&quot; start &quot;%(RustCrate.Built)&quot; &quot;$(Gathered)%(RustCrate.For)/start.obj&quot;" />
+  </Target>
+
+  <Target Name="GatherImports" DependsOnTargets="GatherStart">
+    <Error Condition="!Exists('$(LldLink)')" Text="No linker that runs on this machine to make the import libraries with: LldLink ($(LldLink))" />
+    <ItemGroup>
+      <Names Include="names/x64/*.def" For="x64" />
+      <Names Include="names/arm64/*.def" For="arm64" />
+    </ItemGroup>
+    <Exec Command="&quot;$(LldLink)&quot; /lib /nologo &quot;/def:%(Names.FullPath)&quot; /machine:%(Names.For) &quot;/out:$(Gathered)%(Names.For)/%(Names.Filename).lib&quot;" StandardOutputImportance="low" />
+  </Target>
+</Project>

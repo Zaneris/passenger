@@ -1,0 +1,23 @@
+<Project>
+  <!-- What a reference to Passenger.AotLinker adds to a publish with native AOT for Windows, on Windows: the .NET SDK links with what lies in
+       this package, LLVM's linker and what stands for Microsoft's C++ tools, on every machine alike, and looks for no Visual Studio. The SDK's
+       own targets find their linker in SetupOSSpecificProps and start it in LinkNative by CppLinker. A publish for any other system, and a build,
+       has nothing of it. -->
+  <Target Name="LinkByPassengerAotLinker" BeforeTargets="SetupOSSpecificProps" Condition="'$(_targetOS)' == 'win' And $([MSBuild]::IsOSPlatform('Windows'))">
+    <Error Code="PAL1001" Condition="'$(_targetArchitecture)' != 'x64' And '$(_targetArchitecture)' != 'arm64'"
+           Text="Passenger.AotLinker links apps for x64 and Arm64, and not for $(_targetArchitecture): publish for win-x64 or win-arm64" />
+    <Error Code="PAL1002" Condition="'$(_AggregateExecutable)' == 'true'"
+           Text="Passenger.AotLinker can't make the several programs of IncludeInAggregateExecutable, whose starts are compiled as C: publish each program by itself" />
+    <PropertyGroup>
+      <PassengerAotTools Condition="'$(PassengerAotTools)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../tools/'))</PassengerAotTools>
+      <PassengerAotHost>$(DOTNET_HOST_PATH)</PassengerAotHost>
+      <PassengerAotHost Condition="'$(PassengerAotHost)' == ''">dotnet</PassengerAotHost>
+      <!-- By this the SDK looks for no Visual Studio. -->
+      <IlcUseEnvironmentalTools>true</IlcUseEnvironmentalTools>
+      <!-- The SDK writes a quotation mark before and behind each. -->
+      <CppLinker>$(PassengerAotHost)" "$(PassengerAotTools)Passenger.AotLinker.Build.dll" "link" "$(PassengerAotTools)$(_targetArchitecture)</CppLinker>
+      <CppLibCreator>$(PassengerAotHost)" "$(PassengerAotTools)Passenger.AotLinker.Build.dll" "lib" "$(PassengerAotTools)$(_targetArchitecture)</CppLibCreator>
+    </PropertyGroup>
+    <Message Importance="high" Text="Linking with Passenger.AotLinker" />
+  </Target>
+</Project>
