@@ -301,7 +301,7 @@ public sealed unsafe class WindowInputTests
         Assert.Equal(1, InputCalls.CreateCaret(one, 0, Wide, High));
         InputCalls.SetCaretPos(At, At);
         Told();
-        Assert.True(system.TypesAt is null, "a caret nobody has shown is where a person types");
+        Assert.True(system.TypesAt is { Left: InOne + At, Top: InOne + At }, $"an input method is told {system.TypesAt} of a caret put in its place before it shows");
         SKColor ground = Pixel(InOne + At, InOne + At);
         InputCalls.ShowCaret(one);
         Told();
