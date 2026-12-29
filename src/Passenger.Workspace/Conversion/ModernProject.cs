@@ -110,7 +110,7 @@ public static class ModernProject
         foreach (XElement item in xml.Root.Elements().Where(ProjectItems.IsItemGroup).SelectMany(g => g.Elements()))
         {
             string include = ClassicProject.Include(item);
-            if (isFramework && item.Name.LocalName == MSBuildNames.Reference && ProjectItems.Value(item, MSBuildNames.HintPath) is null && !AssemblyFiles.Is(include) && FrameworkAssemblies.Holds(include.Split(',', 2)[0].Trim()))
+            if (isFramework && item.Name.LocalName == MSBuildNames.Reference && (ProjectItems.Value(item, MSBuildNames.HintPath) is not { } hint || FrameworkAssemblies.IsOwnFile(include.Split(',', 2)[0].Trim(), hint)) && !AssemblyFiles.Is(include) && FrameworkAssemblies.Holds(include.Split(',', 2)[0].Trim()))
             {
                 edits.Add(xml.Removing(item));
             }

@@ -148,7 +148,8 @@ public sealed partial class ClassicConversion
             gone.Add(item);
             return null;
         }
-        if (hint is not null || AssemblyFiles.Is(include))
+        bool isOwn = hint is not null && FrameworkAssemblies.IsOwnFile(name, hint);
+        if ((hint is not null && !isOwn) || AssemblyFiles.Is(include))
         {
             if (ProjectItems.PathOf(input.Folder, hint ?? include) is { Glob: false } file && !input.Exists(file.Path))
             {
@@ -157,14 +158,14 @@ public sealed partial class ClassicConversion
             return null;
         }
         bool given = input.Bare[0].Items.Any(i => i.Type == MSBuildNames.Reference && i.Include.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (given && ProjectItems.Unconditioned(item) && item.Elements().All(e => e.Name.LocalName is "RequiredTargetFramework" or "SpecificVersion" or "Private" or "Name"))
+        if (given && ProjectItems.Unconditioned(item) && item.Elements().All(e => e.Name.LocalName is "RequiredTargetFramework" or "SpecificVersion" or "Private" or "Name" || (isOwn && e.Name.LocalName == MSBuildNames.HintPath)))
         {
             gone.Add(item);
             return null;
         }
         if (given || FrameworkAssemblies.Holds(name) || include.Contains('$'))
         {
-            Pruned(item, ["RequiredTargetFramework"], update: false);
+            Pruned(item, isOwn ? ["RequiredTargetFramework", MSBuildNames.HintPath] : ["RequiredTargetFramework"], update: false);
             return null;
         }
         return Converted.LeftWhole(ConversionWords.LeftAssembly(name), ClassicProject.LineOf(item));

@@ -60,4 +60,8 @@ public static class FrameworkAssemblies
     };
 
     public static bool Holds(string name) => Names.Contains(name);
+
+    /// <summary>Whether a reference says where .NET Framework's own copy of one lies on its author's machine, which a build finds by its name alone.</summary>
+    public static bool IsOwnFile(string name, string file) => Holds(name) && file.Replace('/', '\\') is var path
+        && (path.Contains(@"\Reference Assemblies\Microsoft\Framework\", StringComparison.OrdinalIgnoreCase) || path.Contains(@"\Microsoft.NET\Framework", StringComparison.OrdinalIgnoreCase));
 }

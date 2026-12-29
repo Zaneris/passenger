@@ -33,7 +33,7 @@ public class ClassicConversionTests
     [Fact]
     public void A_project_visual_studio_made_keeps_only_what_the_sdk_does_not_give()
     {
-        Project made = new(Head + Builds + "  <ItemGroup>\r\n    <Reference Include=\"System\" />\r\n    <Reference Include=\"System.Deployment\" />\r\n" + Forms + "  </ItemGroup>\r\n"
+        Project made = new(Head + Builds + "  <ItemGroup>\r\n    <Reference Include=\"System\">\r\n      <HintPath>C:\\Program Files (x86)\\Reference Assemblies\\Microsoft\\Framework\\.NETFramework\\v4.8\\System.dll</HintPath>\r\n    </Reference>\r\n    <Reference Include=\"System.Deployment\" />\r\n" + Forms + "  </ItemGroup>\r\n"
             + "  <ItemGroup>\r\n    <Compile Include=\"Form1.cs\">\r\n      <SubType>Form</SubType>\r\n    </Compile>\r\n    <Compile Include=\"Form1.Designer.cs\">\r\n      <DependentUpon>Form1.cs</DependentUpon>\r\n    </Compile>\r\n"
             + "    <EmbeddedResource Include=\"Form1.resx\">\r\n      <DependentUpon>Form1.cs</DependentUpon>\r\n    </EmbeddedResource>\r\n"
             + "    <EmbeddedResource Include=\"Properties\\Resources.resx\">\r\n      <Generator>ResXFileCodeGenerator</Generator>\r\n      <SubType>Designer</SubType>\r\n    </EmbeddedResource>\r\n"
