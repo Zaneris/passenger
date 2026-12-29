@@ -62,9 +62,10 @@ public sealed class FormsAnywhereTests
             Assert.All((string[])["Windows", "macOS", "Linux"], system => Assert.Contains(StepWords.FormsBuildsFor(project: "Till", system: system).Shown, output, StringComparison.Ordinal));
             Assert.Equal(planned.Keys.Order(StringComparer.Ordinal), after.Where(f => !before.TryGetValue(f.Key, out byte[]? was) || !was.AsSpan().SequenceEqual(f.Value)).Select(f => f.Key).Order(StringComparer.Ordinal));
             Assert.All(planned, write => Assert.Equal(write.Value, File.ReadAllText(write.Key)));
-            // The builds for the three are apart from the person's own, which the C# server restores for no system meanwhile.
-            Assert.DoesNotContain("linux-x64\": {", File.ReadAllText(Path.Combine(app, "obj", "project.assets.json")), StringComparison.Ordinal);
-            Assert.Empty(Directory.GetDirectories(Path.Combine(app, "bin"), "linux-x64", SearchOption.AllDirectories));
+            // The builds for the three are apart from the person's own, which the C# server restores for no system meanwhile: another system's, as an own build may be in its system's folder.
+            string another = OperatingSystem.IsLinux() ? "osx-arm64" : "linux-x64";
+            Assert.DoesNotContain($"{another}\": {{", File.ReadAllText(Path.Combine(app, "obj", "project.assets.json")), StringComparison.Ordinal);
+            Assert.Empty(Directory.GetDirectories(Path.Combine(app, "bin"), another, SearchOption.AllDirectories));
             Assert.Equal(built, Ui.Await(FormsPackage.WindowsFilesAsync(app, forWindows), "the app's build for Windows as it is now", TimeSpan.FromMinutes(4)));
             Assert.Equal(2, window.BottomPanel.Problems.UpgradeProblems.Count);
 
