@@ -6,5 +6,6 @@ dotnet_diagnostic.PWF1001.severity = warning
 dotnet_diagnostic.PWF1002.severity = warning
 dotnet_diagnostic.PWF1003.severity = warning
 dotnet_diagnostic.PWF1101.severity = warning
+dotnet_diagnostic.PWF1102.severity = warning
 dotnet_diagnostic.PWF1201.severity = warning
 dotnet_diagnostic.PWF1301.severity = warning

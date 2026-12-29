@@ -1,4 +1,4 @@
-# What tests/WebView2App said on Windows 11, over Edge 159.0.4402.78: a question a line. Its pages lie under a name on the web, app:/ here.
+# What tests/WebView2App said on Windows 11, over Edge 159 and later: a question a line. Its pages lie under a name on the web, app:/ here.
 a string before it is ready = threw InvalidOperationException 80131509 ; none
 a script before it is ready = threw InvalidOperationException 80131509 ; none
 ready = initialized True ; about:blank '' - -
@@ -54,8 +54,173 @@ script window.mine = null
 the page asks = dialog Confirm 'sure?' | title 'true' ; app:/one.html 'true' back -
 the page says = dialog Alert 'told' ; app:/one.html 'true' back -
 the program's object = message "sum 5" 'sum 5' from app:/one.html | message "name it" 'name it' from app:/one.html | message "at once 9" 'at once 9' from app:/one.html | message "set new" 'set new' from app:/one.html | message "failed" 'failed' from app:/one.html ; app:/one.html 'true' back -
-messages off, the next page = starting app:/one.html NewDocument by the user | loading | title 'One' | read | completed True Unknown 200 ; app:/one.html 'One' back -
+own: nothing filtered = starting https://own.example/page.html NewDocument by the user | source new | loading an error | title 'own.example' | read | completed False HostNameNotResolved 0 | starting https://own.example/page.html Reload | completed False ConnectionAborted 0 ; https://own.example/page.html 'own.example' back - ; 
+own: a page = starting https://own.example/page.html NewDocument by the user | loading | title 'Own' | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html had False | no filter https://own.example/look.css | Stylesheet Document GET https://own.example/look.css had False | no filter https://own.example/dot.svg?x=1 | Image Document GET https://own.example/dot.svg?x=1 had False | no filter https://own.example/code.js | Script Document GET https://own.example/code.js had False | no filter https://own.example/favicon.ico | Other Document GET https://own.example/favicon.ico had False
+script window.ran = "ran"
+script getComputedStyle(document.querySelector('h1')).color = "rgb(1, 2, 3)"
+script document.getElementById('i').naturalWidth = 7
+script location.href = "https://own.example/page.html"
+script location.origin = "https://own.example"
+script document.baseURI = "https://own.example/page.html"
+script document.getElementById('i').src = "https://own.example/dot.svg?x=1"
+script isSecureContext = true
+script typeof crypto.subtle = "object"
+script typeof navigator.serviceWorker = "object"
+script typeof navigator.clipboard = "object"
+script typeof navigator.mediaDevices = "object"
+own: fetch('data.json').then(r=>r.json().then(j=>[r.status,r.statusText,r.ok,r.url,r.type,r.headers.get('content-type'),r.headers.get('x-mine'),j.a])) =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/data.json | XmlHttpRequest Document GET https://own.example/data.json had False
+script a0 = "[200,\"Fine\",true,\"https://own.example/data.json\",\"basic\",\"application/json\",\"yes\",\"é\"]"
+own: fetch('https://own.example/data.json',{method:'POST',body:'sent é',headers:{'X-Its':'1'}}).then(r=>[r.status,r.url]) =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/data.json | XmlHttpRequest Document POST https://own.example/data.json sent 'sent é' its 1 had False
+script a1 = "[200,\"https://own.example/data.json\"]"
+own: fetch('none.json').then(r=>r.text().then(t=>[r.status,r.statusText,t])) =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/none.json | XmlHttpRequest Document GET https://own.example/none.json had False
+script a2 = "[404,\"Not here\",\"nothing\"]"
+own: fetch('left-out').then(r=>[r.status]) =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/left-out | XmlHttpRequest Document GET https://own.example/left-out had False
+script a3 = "TypeError"
+own: fetch('late.txt').then(r=>r.text()) =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/late.txt | XmlHttpRequest Document GET https://own.example/late.txt had False
+script a4 = "\"late\""
+own: fetch('empty').then(r=>r.text().then(t=>[r.status,t.length])) =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/empty | XmlHttpRequest Document GET https://own.example/empty had False
+script a5 = "[204,0]"
+own: fetch('moved').then(r=>[r.status,r.url,r.redirected]) =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/moved | XmlHttpRequest Document GET https://own.example/moved had False | no filter https://own.example/data.json | XmlHttpRequest Document GET https://own.example/data.json had False
+script a6 = "[200,\"https://own.example/data.json\",true]"
+own: fetch('https://other.example/x').then(r=>[r.status]) =  ; https://own.example/page.html 'Own' back - ; 
+script a7 = "TypeError"
+own: new Promise(d=>{var x=new XMLHttpRequest();x.open('GET','https://own.example/data.json?q=a b#c');x.onloadend=()=>d([x.status,x.responseText,x.responseURL]);x.send();}) =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/data.json?q=a%20b | XmlHttpRequest Document GET https://own.example/data.json?q=a%20b had False
+script a8 = "[200,\"{\\\"a\\\":\\\"é\\\"}\",\"https://own.example/data.json?q=a%20b\"]"
+own: kept by the page =  ; https://own.example/page.html 'Own' back - ; 
+script [localStorage.kept,document.cookie,sessionStorage.s] = ["it","mine=1","2"]
+own: a link in it = starting https://own.example/page.html?again#at NewDocument by the user | source new | loading | read | completed True Unknown 200 ; https://own.example/page.html?again#at 'Own' back - ; no filter https://own.example/page.html?again | Document Document GET https://own.example/page.html?again cookie 'mine=1' had False | no filter https://own.example/look.css | Stylesheet Document GET https://own.example/look.css cookie 'mine=1' had False | no filter https://own.example/dot.svg?x=1 | Image Document GET https://own.example/dot.svg?x=1 cookie 'mine=1' had False | no filter https://own.example/code.js | Script Document GET https://own.example/code.js cookie 'mine=1' had False
+script [location.href,localStorage.kept,document.cookie,document.referrer] = ["https://own.example/page.html?again#at","it","mine=1","https://own.example/page.html"]
+own: a page that isn't there = starting https://own.example/none.html NewDocument by the user | source new | loading | read | title 'own.example/none.html' | completed False Unknown 404 ; https://own.example/none.html 'own.example/none.html' back - ; no filter https://own.example/none.html | Document Document GET https://own.example/none.html cookie 'mine=1' had False
+own: a page moved = starting https://own.example/gone.html NewDocument by the user | starting https://own.example/page.html?moved NewDocument by the user | source new | loading | title 'Own' | read | completed True Unknown 200 ; https://own.example/page.html?moved 'Own' back - ; no filter https://own.example/gone.html | Document Document GET https://own.example/gone.html cookie 'mine=1' had False | no filter https://own.example/page.html?moved | Document Document GET https://own.example/page.html?moved cookie 'mine=1' had False | no filter https://own.example/look.css | Stylesheet Document GET https://own.example/look.css cookie 'mine=1' had False | no filter https://own.example/dot.svg?x=1 | Image Document GET https://own.example/dot.svg?x=1 cookie 'mine=1' had False | no filter https://own.example/code.js | Script Document GET https://own.example/code.js cookie 'mine=1' had False
+own: a page with a frame = starting https://own.example/framed.html NewDocument by the user | source new | loading | title 'Framed' | read | completed True Unknown 200 ; https://own.example/framed.html 'Framed' back - ; no filter https://own.example/framed.html | Document Document GET https://own.example/framed.html cookie 'mine=1' had False | no filter https://own.example/page.html?framed | Document Document GET https://own.example/page.html?framed cookie 'mine=1' had False | no filter https://own.example/look.css | Stylesheet Document GET https://own.example/look.css cookie 'mine=1' had False | no filter https://own.example/dot.svg?x=1 | Image Document GET https://own.example/dot.svg?x=1 cookie 'mine=1' had False | no filter https://own.example/code.js | Script Document GET https://own.example/code.js cookie 'mine=1' had False
+script frames[0].location.href = "https://own.example/page.html?framed"
+own: a page asked for with more = starting https://own.example/page.html NewDocument by the user | source new | loading | title 'Own' | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document POST https://own.example/page.html sent 'a=1' its 3 cookie 'mine=1' had False | no filter https://own.example/look.css | Stylesheet Document GET https://own.example/look.css cookie 'mine=1' had False | no filter https://own.example/dot.svg?x=1 | Image Document GET https://own.example/dot.svg?x=1 cookie 'mine=1' had False | no filter https://own.example/code.js | Script Document GET https://own.example/code.js cookie 'mine=1' had False
+own: a page of a folder with a name = starting app:/one.html NewDocument by the user | source new | loading | title 'One' | read | completed True Unknown 200 ; app:/one.html 'One' back - ; 
+own: from there to what isn't in it =  ; app:/one.html 'One' back - ; no filter https://own.example/data.json | XmlHttpRequest Document GET https://own.example/data.json had False
+script [window.f,window.g] = ["TypeError","TypeError"]
+cookies: a page = starting https://own.example/page.html NewDocument by the user | source new | loading | title 'Own' | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html cookie 'mine=1' had False | no filter https://own.example/look.css | Stylesheet Document GET https://own.example/look.css cookie 'mine=1' had False | no filter https://own.example/dot.svg?x=1 | Image Document GET https://own.example/dot.svg?x=1 cookie 'mine=1' had False | no filter https://own.example/code.js | Script Document GET https://own.example/code.js cookie 'mine=1' had False
+cookies: set by an answer =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/signin | XmlHttpRequest Document GET https://own.example/signin cookie 'mine=1' had False
+script window.s = [200,["x-mine"]]
+script document.cookie.split('; ').sort() = ["mine=1","seen=a,b"]
+cookies: with the next =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/data.json | XmlHttpRequest Document GET https://own.example/data.json cookie 'mine=1; seen=a,b; sid=5' had False | no filter https://own.example/data.json | XmlHttpRequest Document GET https://own.example/data.json had False
+script (document.cookie='p=1; path=/sub',document.cookie.split('; ').sort()) = ["mine=1","seen=a,b"]
+script (document.cookie='gone=1',document.cookie.split('; ').sort()) = ["gone=1","mine=1","seen=a,b"]
+script (document.cookie='gone=; max-age=0',document.cookie.split('; ').sort()) = ["mine=1","seen=a,b"]
+script (document.cookie='sid=x',document.cookie.split('; ').sort()) = ["mine=1","seen=a,b"]
+script (document.cookie='own=1; HttpOnly',document.cookie.split('; ').sort()) = ["mine=1","seen=a,b"]
+script (document.cookie='=2',document.cookie.split('; ').sort()) = ["2","mine=1","seen=a,b"]
+script (document.cookie='plain',document.cookie.split('; ').sort()) = ["mine=1","plain","seen=a,b"]
+script (document.cookie='far=1; domain=other.example',document.cookie.split('; ').sort()) = ["mine=1","plain","seen=a,b"]
+script (document.cookie='wide=1; domain=.own.example',document.cookie.split('; ').sort()) = ["mine=1","plain","seen=a,b","wide=1"]
+script (document.cookie='old=1; expires=Thu, 01 Jan 1970 00:00:00 GMT',document.cookie.split('; ').sort()) = ["mine=1","plain","seen=a,b","wide=1"]
+script (document.cookie='quoted="a b"; path=/',document.cookie.split('; ').sort()) = ["mine=1","plain","quoted=\"a b\"","seen=a,b","wide=1"]
+script (document.cookie='seen=c',document.cookie.split('; ').sort()) = ["mine=1","plain","quoted=\"a b\"","seen=c","wide=1"]
+cookies: below =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/sub/none | XmlHttpRequest Document GET https://own.example/sub/none cookie 'mine=1; p=1; plain; quoted="a b"; seen=c; sid=5; wide=1' had False
+cookies: led on with one = starting https://own.example/signed.html NewDocument by the user | starting https://own.example/page.html?signed NewDocument by the user | source new | loading | read | completed True Unknown 200 ; https://own.example/page.html?signed 'Own' back - ; no filter https://own.example/signed.html | Document Document GET https://own.example/signed.html cookie 'mine=1; plain; quoted="a b"; seen=c; sid=5; wide=1' had False | no filter https://own.example/page.html?signed | Document Document GET https://own.example/page.html?signed cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; wide=1' had False | no filter https://own.example/look.css | Stylesheet Document GET https://own.example/look.css cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; wide=1' had False | no filter https://own.example/dot.svg?x=1 | Image Document GET https://own.example/dot.svg?x=1 cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; wide=1' had False | no filter https://own.example/code.js | Script Document GET https://own.example/code.js cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; wide=1' had False
+script document.cookie.split('; ').sort() = ["led=1","mine=1","plain","quoted=\"a b\"","seen=c","wide=1"]
+cookies: a request led on with one =  ; https://own.example/page.html?signed 'Own' back - ; no filter https://own.example/signed-too | XmlHttpRequest Document GET https://own.example/signed-too cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; wide=1' had False | no filter https://own.example/data.json?signed | XmlHttpRequest Document GET https://own.example/data.json?signed cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
+script window.t = [200,"https://own.example/data.json?signed",true]
+script document.cookie.split('; ').sort() = ["led=1","mine=1","plain","quoted=\"a b\"","seen=c","too=1","wide=1"]
+cookies: a picture's =  ; https://own.example/page.html?signed 'Own' back - ; no filter https://own.example/data.json | XmlHttpRequest Document GET https://own.example/data.json cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False | no filter https://own.example/dot.svg?own | Image Document GET https://own.example/dot.svg?own cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
+own: an answer by its parts =  ; https://own.example/page.html?signed 'Own' back - ; Content-Type=text/plain,X-Mine=yes,X-Mine=no,A=1 ; x-mine=yes,x-mine=no ; 1 False 201 Made none
+own: a second filter on some of it = starting https://own.example/page.html NewDocument by the user | source new | loading | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False | no filter https://own.example/look.css | Stylesheet Document GET https://own.example/look.css cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False | no filter https://own.example/dot.svg?x=1 | Image Document GET https://own.example/dot.svg?x=1 cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False | no filter https://own.example/code.js | Script Document GET https://own.example/code.js cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
+own: images alone =  ; https://own.example/page.html 'Own' back - ; no filter https://own.example/dot.svg?2 | Image Document GET https://own.example/dot.svg?2 cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
+own: by the filter * = starting https://own.example/page.html NewDocument by the user | loading | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
+own: by the filter https://own.example/ = starting https://own.example/page.html NewDocument by the user | loading an error | title 'own.example' | read | completed False HostNameNotResolved 0 | starting https://own.example/page.html Reload | completed False ConnectionAborted 0 ; https://own.example/page.html 'own.example' back - ; 
+own: by the filter own.example/* = starting https://own.example/page.html NewDocument by the user | loading an error | read | completed False HostNameNotResolved 0 | starting https://own.example/page.html Reload | completed False ConnectionAborted 0 ; https://own.example/page.html 'own.example' back - ; 
+own: by the filter https://OWN.example/pa* = starting https://own.example/page.html NewDocument by the user | loading an error | read | completed False HostNameNotResolved 0 | starting https://own.example/page.html Reload | completed False ConnectionAborted 0 ; https://own.example/page.html 'own.example' back - ; 
+own: by the filter https://own.example/pag?.html = starting https://own.example/page.html NewDocument by the user | loading | title 'Own' | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
+own: by the filter *page* = starting https://own.example/page.html NewDocument by the user | loading | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
+own: by the filter http*://own.example/* = starting https://own.example/page.html NewDocument by the user | loading | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
+own: a filter that was none taken away = threw ArgumentException 80070057 ; https://own.example/page.html 'Own' back - ; 
+origins: a page of the program's = starting A/page.html NewDocument by the user | source new | loading | title 'Program' | read | completed True Unknown 200 ; A/page.html 'Program' back - ; program GET A/page.html
+origins: the program's page asks A+'/left' =  ; A/page.html 'Program' back - ; program GET A/left | server GET A/left
+script r = "[200,\"A/left\",\"server\"]"
+origins: the program's page asks A+'/left',X =  ; A/page.html 'Program' back - ; program DELETE A/left from A | server DELETE A/left from A
+script r = "[200,\"A/left\",\"server\"]"
+origins: the program's page asks A+'/left',{method:'POST',body:'x'} =  ; A/page.html 'Program' back - ; program POST A/left from A | server POST A/left from A
+script r = "[200,\"A/left\",\"server\"]"
+origins: the program's page asks B+'/may' =  ; A/page.html 'Program' back - ; server GET B/may from A
+script r = "[200,\"B/may\",\"server\"]"
+origins: the program's page asks B+'/may',X =  ; A/page.html 'Program' back - ; server OPTIONS B/may from A | server DELETE B/may from A
+script r = "[200,\"B/may\",\"server\"]"
+origins: the program's page asks B+'/not' =  ; A/page.html 'Program' back - ; server GET B/not from A
+script r = "TypeError"
+origins: the program's page asks B+'/not',X =  ; A/page.html 'Program' back - ; server OPTIONS B/not from A
+script r = "TypeError"
+origins: the program's page asks B+'/not',{method:'POST',body:'x'} =  ; A/page.html 'Program' back - ; server POST B/not from A
+script r = "TypeError"
+origins: the program's page asks B+'/program' =  ; A/page.html 'Program' back - ; program GET B/program from A
+script r = "TypeError"
+origins: the program's page asks B+'/program',X =  ; A/page.html 'Program' back - ; program OPTIONS B/program from A
+script r = "TypeError"
+origins: the program's page asks B+'/program-open' =  ; A/page.html 'Program' back - ; program GET B/program-open from A
+script r = "[200,\"B/program-open\",\"program\"]"
+origins: the program's page asks B+'/program-open',X =  ; A/page.html 'Program' back - ; program OPTIONS B/program-open from A | program DELETE B/program-open from A
+script r = "[200,\"B/program-open\",\"program\"]"
+origins: the program's page asks 'https://allow.example/one.html' =  ; A/page.html 'Program' back - ; 
+script r = "[200,\"https://allow.example/one.html\",\"\u003C!doctype\"]"
+origins: the program's page asks 'https://deny.example/one.html' =  ; A/page.html 'Program' back - ; 
+script r = "TypeError"
+origins: the program's page asks 'https://cors.example/one.html' =  ; A/page.html 'Program' back - ; 
+script r = "TypeError"
+origins: the program's page asks A+'/away' =  ; A/page.html 'Program' back - ; program GET A/away | server GET B/not from A
+script r = "TypeError"
+origins: the program's page asks A+'/away-open' =  ; A/page.html 'Program' back - ; program GET A/away-open | server GET B/may from A
+script r = "[200,\"B/may\",\"server\"]"
+origins: the program's page asks A+'/left-away' =  ; A/page.html 'Program' back - ; program GET A/left-away | server GET A/left-away | server GET B/not from A
+script r = "TypeError"
+origins: the program's page asks A+'/left-on' =  ; A/page.html 'Program' back - ; program GET A/left-on | server GET A/left-on | program GET A/left | server GET A/left
+script r = "[200,\"A/left\",\"server\"]"
+origins: led away by a link = starting A/away.html NewDocument by the user | starting B/web.html NewDocument by the user | source new | loading | title 'Web' | read | completed True Unknown 200 ; B/web.html 'Web' back - ; program GET A/away.html | server GET B/web.html
+script [document.title,location.origin===B] = ["Web",true]
+origins: a page of the web's = starting B/web.html NewDocument by the user | loading | read | completed True Unknown 200 ; B/web.html 'Web' back - ; server GET B/web.html
+origins: the web's page asks A+'/left' =  ; B/web.html 'Web' back - ; program GET A/left from B | server GET A/left from B
+script r = "TypeError"
+origins: the web's page asks A+'/left',X =  ; B/web.html 'Web' back - ; program OPTIONS A/left from B | server OPTIONS A/left from B
+script r = "TypeError"
+origins: the web's page asks A+'/api' =  ; B/web.html 'Web' back - ; program GET A/api from B
+script r = "TypeError"
+origins: the web's page asks A+'/api',X =  ; B/web.html 'Web' back - ; program OPTIONS A/api from B
+script r = "TypeError"
+origins: the web's page asks A+'/api-open' =  ; B/web.html 'Web' back - ; program GET A/api-open from B
+script r = "[200,\"A/api-open\",\"program\"]"
+origins: the web's page asks A+'/api-open',X =  ; B/web.html 'Web' back - ; program OPTIONS A/api-open from B | program DELETE A/api-open from B
+script r = "[200,\"A/api-open\",\"program\"]"
+origins: the web's page asks 'https://allow.example/one.html' =  ; B/web.html 'Web' back - ; 
+script r = "[200,\"https://allow.example/one.html\",\"\u003C!doctype\"]"
+origins: the web's page asks 'https://deny.example/one.html' =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page asks 'https://cors.example/one.html' =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page, by our scheme asks 'passenger-'+A+'/left' =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page, by our scheme asks 'passenger-'+A+'/left',X =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page, by our scheme asks 'passenger-'+A+'/left',{method:'POST',body:'x',mode:'no-cors'} =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page, by our scheme asks 'passenger-'+B+'/not',X =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page, by our scheme asks 'passenger-https://deny.example/one.html' =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page, by our scheme asks 'passenger-'+A+'/left',{method:'DELETE',headers:{Accept:'text/html'}} =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page, by our scheme asks 'passenger-'+A+'/left',{headers:{Accept:'text/html'}} =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page, by our scheme asks 'passenger-https://deny.example/one.html',{headers:{Accept:'text/html'}} =  ; B/web.html 'Web' back - ; 
+script r = "TypeError"
+origins: the web's page shows 'passenger-'+A+'/left' =  ; B/web.html 'Web' back - ; 
+script r = "error"
+origins: the web's page shows 'passenger-https://deny.example/dot.svg' =  ; B/web.html 'Web' back - ; 
+script r = "error"
+origins: a frame of the web's in the program's page = starting A/framing.html NewDocument by the user | source new | loading | title 'Framing' | read | completed True Unknown 200 ; A/framing.html 'Framing' back - ; program GET A/framing.html | server GET B/framed.html
+origins: a frame of the program's by its whole address = starting A/holding.html NewDocument by the user | source new | loading | title 'Holding' | read | completed True Unknown 200 ; A/holding.html 'Holding' back - ; program GET A/holding.html | program GET A/page.html
+script [document.title,frames[0].document.title] = ["Holding","Program"]
+origins: a page with a cookie = starting https://apart.example/cookie.html NewDocument by the user | source new | loading | title 'Cookie' | read | completed True Unknown 200 ; https://apart.example/cookie.html 'Cookie' back - ; program GET https://apart.example/cookie.html
+origins: the web's page has that one in a frame = starting B/around.html NewDocument by the user | source new | loading | title 'Around' | read | completed True Unknown 200 ; B/around.html 'Around' back - ; server GET B/around.html | program GET https://apart.example/cookie.html
+messages off, the next page = starting app:/one.html NewDocument by the user | source new | loading | title 'One' | read | completed True Unknown 200 ; app:/one.html 'One' back -
 a message of the page's nobody takes =  ; app:/one.html 'One' back -
 the page drawn larger =  ; app:/one.html 'One' back -
 nothing = starting about:blank NewDocument by the user | source new | loading | read | title 'about:blank' | completed True Unknown 0 ; about:blank 'about:blank' back -
 disposed =  ; none
+ends

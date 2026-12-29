@@ -32,6 +32,7 @@ public sealed class ArchiveRulesTests
         ("src/Passenger.App/Updates/LinuxUpdater.cs", "unpacks Passenger's release once checked by the release's SHA256SUMS"),
         ("src/Passenger.Workspace/Conversion/FrameworkAssemblies.cs", "unpacks nothing: System.IO.Compression.ZipFile is one of the assemblies it names"),
         ("src/Passenger.WindowsForms/Streams.cs", "hands on what a person's own app asks of .NET, with the path put right; Passenger reads nothing through it"),
+        ("src/Passenger.WebView2/OwnAddress.cs", "hands on to a web view, as it is read, what a person's own app answers a page of its own with, or the web in its place; nothing of it is gathered"),
         ("src/Passenger.WindowsForms.SqlServer/Values/Collation.cs", "its own table of letters, a resource of the assembly"),
     ];
 

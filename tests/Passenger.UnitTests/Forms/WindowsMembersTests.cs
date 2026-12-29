@@ -67,6 +67,18 @@ public sealed class WindowsMembersTests
         Assert.Contains("OleDbConnection", Assert.Single(await WindowsFixesTests.ToldAsync(document, new WindowsMembers())).GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
+    /// <summary>A page the program answers for itself is told of by what is different there, not as lacking.</summary>
+    [Theory]
+    [InlineData("core.WebResourceRequested += (_, _) => { };")]
+    [InlineData("core.SetVirtualHostNameToFolderMapping(\"app.example\", \"pages\", CoreWebView2HostResourceAccessKind.Allow);")]
+    public async Task A_page_the_program_answers_for_is_told_to_be_another_elsewhere(string code)
+    {
+        using AdhocWorkspace workspace = WindowsFixesTests.Workspace();
+        Document document = WindowsFixesTests.Added(workspace, $"using Microsoft.Web.WebView2.Core;\nclass C\n{{\n    static void M(CoreWebView2 core)\n    {{\n        {code}\n    }}\n}}\n", isCSharp: true);
+        document = document.Project.AddMetadataReference(MetadataReference.CreateFromFile(WebView2FaceTests.Built)).GetDocument(document.Id)!;
+        Assert.Equal("PWF1102", Assert.Single(await WindowsFixesTests.ToldAsync(document, new WindowsMembers())).Id);
+    }
+
     private static string Written(string code) => "using System;\nusing System.Diagnostics;\nusing System.IO;\nusing System.Security.Cryptography;\nusing System.Threading;\nclass C\n{\n    static void M(string text)\n    {\n        "
         + $"{code.Replace("\n", "\n        ", StringComparison.Ordinal)}\n    }}\n}}\n[System.Runtime.Versioning.SupportedOSPlatform(\"windows\")]\nstatic class Own\n{{\n    public static void Works() {{ }}\n}}\n";
 }

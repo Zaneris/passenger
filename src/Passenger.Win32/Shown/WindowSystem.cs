@@ -97,6 +97,9 @@ internal abstract class WindowSystem
     /// <summary>A page over whichever window it is placed on, which says to <paramref name="heard"/> what becomes of it; null where nothing shows any.</summary>
     public virtual ShownPage? Page(IPageHeard heard) => null;
 
+    /// <summary>The folder that what pages keep for this program is in; null where nothing is kept.</summary>
+    public virtual string? PagesFolder => null;
+
     /// <summary>What there is in a window for who reads the screen, all of it, each time something of it changed; said only once a reader came (<see cref="Heard.ReaderCame"/>).</summary>
     public virtual void Said(nint window, Said said)
     {

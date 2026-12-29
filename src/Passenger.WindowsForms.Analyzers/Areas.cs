@@ -17,6 +17,9 @@ internal static class Areas
 
     private static readonly Lazy<HashSet<string>> OfWebView2 = new(() => new HashSet<string>(Answers.Lines("WebView2.txt"), StringComparer.Ordinal));
 
+    /// <summary>Whether a member of WebView2's has a page of the program's own shown, which is not quite one of the web's elsewhere.</summary>
+    public static bool IsOwnPage(string member, string assembly) => assembly == WebView2 && member is "CoreWebView2.WebResourceRequested" or "CoreWebView2.SetVirtualHostNameToFolderMapping";
+
     /// <summary>Whether a member is one of WebView2's that is lacking off Windows, named by its type's own name and its own.</summary>
     public static bool IsLackingInWebView2(string member, string assembly) => assembly == WebView2 && OfWebView2.Value.Contains(member);
 

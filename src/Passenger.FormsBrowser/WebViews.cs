@@ -11,6 +11,8 @@ public sealed class WebViews : IWebPages
 {
     public IWebPage Make(nint parent, IWebPageHeard heard) => new WebView(parent, heard);
 
+    public string? Folder => WindowSystem.It?.PagesFolder;
+
     public void Open(Uri address)
     {
         // Told by who asks; a system that has nothing to open one with leaves it at that.
@@ -75,7 +77,7 @@ internal sealed class WebView : IWebPage, IPageHeard
     }
 
     private void Begin() => shows.Page?.Begin(begins is null ? null : string.Join('\n', offered.Select(each => OfferedAs(each.Key, each.Value)).Prepend($$"""
-        (function(){var prompt=window.prompt.bind(window),write=JSON.stringify;function {{TellsBy}}(kind,value){prompt('{{word}}'+write([kind,String(value)]));}
+        (function(){var prompt=window.prompt.bind(window),write=JSON.stringify;function {{TellsBy}}(kind,value){return prompt('{{word}}'+write([kind,String(value)]));}
         {{begins}}})();
         """)));
 
@@ -174,7 +176,14 @@ internal sealed class WebView : IWebPage, IPageHeard
 
     // What the web view tells, on its own thread.
 
-    bool IPageHeard.MayGo(Uri address, bool isNew) => gate.MayGo(address, isNew, () => shows.Handle != 0 && heard.MayGo(address, isNew), () => shows.Page?.Go(address));
+    bool IPageHeard.MayGo(Uri address, bool isNew, bool isFrame) => gate.MayGo(address, isNew, () => shows.Handle != 0 && heard.MayGo(address, isNew, isFrame), () =>
+    {
+        // A frame that was kept waiting stays as it is: the page is not to go there in its place.
+        if (!isFrame)
+        {
+            shows.Page?.Go(address);
+        }
+    });
 
     Task<string>? IPageHeard.Asked(string text)
     {
@@ -184,12 +193,26 @@ internal sealed class WebView : IWebPage, IPageHeard
         }
         if (JsonSerializer.Deserialize<string[]>(text.AsSpan(word.Length)) is [var kind, var value])
         {
+            if (heard.Asked(kind, value) is { } answer)
+            {
+                return Task.FromResult(answer);
+            }
             Later(() => heard.Told(kind, value));
         }
         return Task.FromResult(string.Empty);
     }
 
     Task<bool> IPageHeard.Says(string text, bool asks) => gate.SaysAsync(() => heard.Says(text, asks) ?? PageHolder.Say(shows.Handle, text, asks));
+
+    Func<PartAsked, Task<PartAnswer?>>? IPageHeard.Answers => AnswerAsync;
+
+    /// <summary>Asked of the program on its own thread, as anything else.</summary>
+    private async Task<PartAnswer?> AnswerAsync(PartAsked asked)
+    {
+        TaskCompletionSource<Task<WebAnswer?>> told = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Later(() => told.SetResult(heard.AnswerAsync(new WebAsked(asked.Method, asked.Address, asked.Headers, asked.Sent))));
+        return await (await told.Task.ConfigureAwait(false)).ConfigureAwait(false) is { } answer ? new PartAnswer(answer.Status, answer.Reason, answer.Headers, answer.Content) : null;
+    }
 
     void IPageHeard.Landed(PageLanded page) => Later(() =>
     {

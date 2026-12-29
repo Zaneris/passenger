@@ -10,10 +10,22 @@ public sealed class WebView2Tests
 {
     private static string Folder => Path.Combine(Debugging.Helpers.Debuggees.Root, "tests", "WebView2App");
 
+    private const string AtWebs = " ; B/web.html 'Web' back - ; ";
+
     /// <summary>What WebKit answers otherwise than Edge: a text the program gave as a page is none that one can go back to.</summary>
     private static readonly Dictionary<string, string> Otherwise = new()
     {
         ["a page"] = "starting app:/one.html NewDocument by the user | source new | loading | title 'One' | read | completed True Unknown 200 ; app:/one.html 'One' - -",
+        ["script [location.href,localStorage.kept,document.cookie,document.referrer]"] = "[\"passenger-https://own.example/page.html?again#at\",\"it\",\"mine=1\",\"\"]",
+        // Edge knows no such scheme; here the program hears of it as of any page's request, by whose it is, and nobody else does.
+        ["origins: the web's page, by our scheme asks 'passenger-'+A+'/left'"] = $"{AtWebs}program GET A/left from B",
+        ["origins: the web's page, by our scheme asks 'passenger-'+A+'/left',X"] = $"{AtWebs}program OPTIONS A/left from B",
+        ["origins: the web's page, by our scheme asks 'passenger-'+A+'/left',{method:'POST',body:'x',mode:'no-cors'}"] = $"{AtWebs}program POST A/left from B",
+        ["origins: the web's page, by our scheme asks 'passenger-'+A+'/left',{method:'DELETE',headers:{Accept:'text/html'}}"] = $"{AtWebs}program OPTIONS A/left from B",
+        ["origins: the web's page, by our scheme asks 'passenger-'+A+'/left',{headers:{Accept:'text/html'}}"] = $"{AtWebs}program GET A/left from B",
+        ["origins: the web's page shows 'passenger-'+A+'/left'"] = $"{AtWebs}program GET A/left",
+        ["origins: a frame of the web's in the program's page"] = "starting A/framing.html NewDocument by the user | source new | loading | title 'Framing' | read | completed True Unknown 200 ; A/framing.html 'Framing' back - ; "
+            + "program GET A/framing.html | server GET B/framed.html | program OPTIONS A/left from B",
         ["back"] = "starting app:/one.html BackOrForward by the user | source new | loading | title 'One' | read | completed True Unknown 200 ; app:/one.html 'One' - forward",
     };
 
@@ -21,20 +33,64 @@ public sealed class WebView2Tests
     [Fact]
     public async Task An_apps_WebView2_does_as_on_Windows()
     {
+        await using FormsAppRun run = await StartAsync(TestFolders.Create("forms-home-"));
+        List<string> said = [];
+        // Each is waited for by itself: all of them take longer than a program is given to say one thing.
+        foreach (string begins in new[] { "own: a page", "own: kept", "cookies: set", "cookies: led", "own: a second", "origins: a page of the program", "origins: the program's page asks B+'/program'", "origins: a page of the web", "origins: the web's page, by", "origins: a frame of the program", "messages off", "ends" })
+        {
+            said.Add(await run.SaysAsync(begins, said));
+        }
+        Dictionary<string, string> here = Read(said);
+        Dictionary<string, string> there = Read(File.ReadLines(Path.Combine(Folder, "Told.txt")));
+        Assert.True(here.Keys.All(there.ContainsKey), $"the app said what it did not on Windows: {string.Join("; ", here.Where(each => !there.ContainsKey(each.Key)))}");
+        string[] differ = [.. there.Where(told => InOrder(here.GetValueOrDefault(told.Key)) != InOrder(Otherwise.GetValueOrDefault(told.Key, OfWebKit(told.Key, told.Value))))
+            .Select(told => $"{told.Key}\n  Windows: {told.Value}\n  here:    {here.GetValueOrDefault(told.Key, "(not answered)")}")];
+        Assert.True(differ.Length == 0, $"{differ.Length} answers are not Windows', nor those listed as WebKit's:\n{string.Join('\n', differ)}");
+    }
+
+    /// <summary>A page the program answers for itself has at the next start what it kept (localStorage, and a cookie with an end), as one of the web's has.</summary>
+    [Fact]
+    public async Task What_a_page_of_the_programs_own_keeps_is_there_at_the_next_start()
+    {
+        string home = TestFolders.Create("forms-home-");
+        List<string> had = [];
+        for (int start = 0; start < 2; start++)
+        {
+            await using FormsAppRun run = await StartAsync(home, "kept");
+            had.Add((await run.SaysAsync("script [localStorage")).Split(" = ")[^1]);
+            await run.SaysAsync("ends");
+        }
+        Assert.True(had is ["[\"nothing\",\"\"]", "[\"it\",\"still=1\"]"], $"the page found {string.Join(", then ", had)}, so what it keeps is lost as the program ends");
+    }
+
+    private static async Task<FormsAppRun> StartAsync(string home, params string[] arguments)
+    {
         bool isMac = OperatingSystem.IsMacOS() && TestRun.OnRunner;
         Assert.SkipUnless(isMac || (OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libwebkit2gtk-4.1.so.0", out _)), "Needs a web view of the system's, on a runner's screen or an X server of the test's");
         string app = FormsAppRun.Built("WebView2App");
         Assert.SkipUnless(File.Exists(app), "tests/WebView2App isn't built here, as its package isn't restored");
-        await using FormsAppRun? run = isMac ? await FormsAppRun.OnScreenOfAsync(app) : await FormsAppRun.StartAsync(seen: true, home: null, [], app: app);
+        FormsAppRun? run = isMac ? await FormsAppRun.OnScreenOfAsync(app, PathNames.Canonical(home), arguments) : await FormsAppRun.StartAsync(seen: true, PathNames.Canonical(home), arguments, app: app);
         Assert.SkipWhen(run is null, "Xvfb is not installed, so no X server draws to memory here");
-        List<string> said = [];
-        await run.SaysAsync("ends", said);
-        Dictionary<string, string> here = Read(said);
-        Dictionary<string, string> there = Read(File.ReadLines(Path.Combine(Folder, "Told.txt")));
-        Assert.True(here.Keys.All(there.ContainsKey), $"the app said what it did not on Windows: {string.Join("; ", here.Where(each => !there.ContainsKey(each.Key)))}");
-        string[] differ = [.. there.Where(told => here.GetValueOrDefault(told.Key) != Otherwise.GetValueOrDefault(told.Key, told.Value))
-            .Select(told => $"{told.Key}\n  Windows: {told.Value}\n  here:    {here.GetValueOrDefault(told.Key, "(not answered)")}")];
-        Assert.True(differ.Length == 0, $"{differ.Length} answers are not Windows', nor those listed as WebKit's:\n{string.Join('\n', differ)}");
+        return run;
+    }
+
+    /// <summary>The parts of a page in one order: a web view asks for a style sheet and a picture at once, and either comes first.</summary>
+    private static string? InOrder(string? told)
+    {
+        const string Asked = "no filter ";
+        return told?.Split(Asked) is { Length: > 1 } parts ? $"{parts[0]}{Asked}{string.Join(Asked, parts[1..].Select(part => part.TrimEnd(' ', '|')).Order(StringComparer.Ordinal))}" : told;
+    }
+
+    /// <summary>What Edge answered as WebKit has it, for a page the program answers for itself: by its own scheme there and asked for with no picture for a tab. A page
+    /// that can't be reached is not tried again, and why isn't told.</summary>
+    private static string OfWebKit(string question, string told)
+    {
+        static bool IsOfAddress(string question) => question.Contains("location", StringComparison.Ordinal) || question.Contains("baseURI", StringComparison.Ordinal) || question.EndsWith(".src", StringComparison.Ordinal);
+
+        const string Site = "https://own.example", TabPicture = " | no filter https://own.example/favicon.ico | Other Document GET https://own.example/favicon.ico had False", Lost = "completed False HostNameNotResolved 0",
+            Again = " | starting https://own.example/page.html Reload | completed False ConnectionAborted 0";
+        return question.StartsWith("script ", StringComparison.Ordinal) ? !IsOfAddress(question) ? told : told.Replace(Site, "passenger-" + Site, StringComparison.Ordinal)
+            : told.Replace(TabPicture, string.Empty, StringComparison.Ordinal).Replace("loading an error", "loading", StringComparison.Ordinal).Replace(Lost + Again, "completed False Unknown 0", StringComparison.Ordinal);
     }
 
     /// <summary>What was said to each question, one that is asked again by how often it was.</summary>

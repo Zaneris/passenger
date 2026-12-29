@@ -67,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{member} केवल Windows पर चलता है, macOS या Linux पर नहीं: पहले OperatingSystem.IsWindows() पूछें और बाकी जगह इसे दूसरे तरीके से करें</target>
         <note>A problem at a place in a program's code. {member} is the name of something of .NET's, such as EventLog.WriteEntry.</note>
       </trans-unit>
+      <trans-unit id="OwnPageTitle">
+        <source>A web page the app answers for itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह वेब पेज जिसका जवाब ऐप खुद देता है</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code. Such a page comes from the app and not from the web, though it has an address of the web's.</note>
+      </trans-unit>
+      <trans-unit id="OwnPage">
+        <source>A page the app answers for itself ({member}) has the scheme passenger-https on macOS and Linux: its scripts see that in location, and an element that names the page's own files by https is given what the web has. Write such addresses from / on, as in /style.css</source>
+        <target state="translated" state-qualifier="leveraged-mt">जिस पेज का जवाब ऐप खुद देता है ({member}), macOS और Linux पर उसकी स्कीम passenger-https होती है: उसकी स्क्रिप्ट location में यही देखती हैं, और जो एलिमेंट पेज की अपनी फ़ाइलों को https से बताता है उसे वेब पर मौजूद चीज़ मिलती है। ऐसे पते / से शुरू करके लिखें, जैसे /style.css</target>
+        <note>A problem at a place in a program's code that shows a web page of its own. {member} is the name of a part of WebView2's, such as CoreWebView2.WebResourceRequested. location is a name in JavaScript; an element is one of a web page's, such as a picture.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -9,11 +9,11 @@ namespace Passenger.WindowsForms.Analyzers;
 
 /// <summary>What of .NET itself works on Windows alone, by .NET's own marks ([SupportedOSPlatform("windows")]) less what Passenger answers elsewhere
 /// (<see cref="Areas"/>), at each place that asks it and is reached off Windows. .NET's own check says none of it in a Windows Forms app, as the whole app
-/// is made for Windows. So are WebView2's members that nobody answers elsewhere. A library of somebody else's is not told of: the SDK marks each one made for Windows Forms.</summary>
+/// is made for Windows. So are WebView2's members that nobody answers elsewhere, and those whose pages are other ones there. A library of somebody else's is not told of: the SDK marks each one made for Windows Forms.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp, LanguageNames.VisualBasic)]
 public sealed class WindowsMembers : DiagnosticAnalyzer
 {
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rules.Member];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rules.Member, Rules.OwnPage];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -23,7 +23,8 @@ public sealed class WindowsMembers : DiagnosticAnalyzer
         {
             ConcurrentDictionary<ISymbol, string> known = new(SymbolEqualityComparer.Default);
             Reached.Tell(start, [OperationKind.Invocation, OperationKind.PropertyReference, OperationKind.ObjectCreation, OperationKind.MethodReference, OperationKind.EventReference], asked =>
-                Member(asked) is { DeclaringSyntaxReferences.IsEmpty: true } member && known.GetOrAdd(member.OriginalDefinition, Said) is { Length: > 0 } said ? Diagnostic.Create(Rules.Member, asked.Syntax.GetLocation(), said) : null);
+                Member(asked) is { DeclaringSyntaxReferences.IsEmpty: true } member && known.GetOrAdd(member.OriginalDefinition, Said) is { Length: > 0 } said
+                    ? Diagnostic.Create(Areas.IsOwnPage(said, member.ContainingAssembly?.Name ?? string.Empty) ? Rules.OwnPage : Rules.Member, asked.Syntax.GetLocation(), said) : null);
         });
     }
 
@@ -44,11 +45,11 @@ public sealed class WindowsMembers : DiagnosticAnalyzer
         ISymbol named = (member as IMethodSymbol)?.AssociatedSymbol ?? member;
         string type = named.ContainingType is { } holder ? holder.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat.WithGenericsOptions(SymbolDisplayGenericsOptions.None)) : string.Empty;
         bool isMade = named is IMethodSymbol { MethodKind: MethodKind.Constructor };
-        if (Areas.IsLackingInWebView2($"{named.ContainingType?.Name}.{named.Name}", named.ContainingAssembly?.Name ?? string.Empty))
+        (string own, string assembly) = ($"{named.ContainingType?.Name}.{named.Name}", named.ContainingAssembly?.Name ?? string.Empty);
+        if (Areas.IsLackingInWebView2(own, assembly) || Areas.IsOwnPage(own, assembly))
         {
-            return $"{named.ContainingType?.Name}.{named.Name}";
+            return own;
         }
-        return Asks.IsMarked(member) && Areas.IsLacking(isMade ? type : $"{type}.{named.Name}", named.ContainingAssembly?.Name ?? string.Empty)
-            ? isMade ? named.ContainingType!.Name : $"{named.ContainingType?.Name}.{named.Name}" : string.Empty;
+        return Asks.IsMarked(member) && Areas.IsLacking(isMade ? type : $"{type}.{named.Name}", assembly) ? isMade ? named.ContainingType!.Name : own : string.Empty;
     }
 }

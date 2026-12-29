@@ -17,8 +17,10 @@ internal static class Program
     private static readonly WebView2 View = new() { Dock = DockStyle.Fill };
 
     [STAThread]
-    private static void Main()
+    /// <param name="arguments">"kept" for what the last start kept alone.</param>
+    private static void Main(string[] arguments)
     {
+        isAgain = arguments is ["kept"];
         Application.ThreadException += (_, failed) => Tell("failed", failed.Exception.ToString().ReplaceLineEndings(" "));
         using Form form = new() { Text = "Pages", ClientSize = new Size(600, 400), StartPosition = FormStartPosition.Manual, Location = new Point(100, 100) };
         form.Controls.Add(View);
@@ -44,7 +46,9 @@ internal static class Program
         }
     }
 
-    private static void Tell(string asked, string said) => Says.WriteLine($"{asked} = {said}");
+    private static bool isAgain;
+
+    private static void Tell(string asked, string said) => Says.WriteLine($"{asked} = {Origins.Lettered(said)}");
 
     /// <summary>What the pages are, made anew for each run.</summary>
     private static string PagesMade()
@@ -61,7 +65,7 @@ internal static class Program
     private static string Own(string address) => address.StartsWith("data:", StringComparison.Ordinal) ? "data:" : address.Replace(Site, "app:/", StringComparison.Ordinal);
 
     /// <summary>Does something and tells what came of it, once nothing more has for a while.</summary>
-    private static async Task StepAsync(string asked, Func<Task> does)
+    private static async Task StepAsync(string asked, Func<Task> does, Func<string>? more = null)
     {
         const int Quiet = 700;
         Log.Clear();
@@ -85,7 +89,7 @@ internal static class Program
         static int Of(string begins) => Log.Count(told => told.StartsWith(begins, StringComparison.Ordinal));
 
         string stands = View.IsDisposed || View.CoreWebView2 is not { } core ? "none" : $"{Own(core.Source)} '{core.DocumentTitle}' {(core.CanGoBack ? "back" : "-")} {(core.CanGoForward ? "forward" : "-")}";
-        Tell(asked, $"{string.Join(" | ", Log)} ; {stands}");
+        Tell(asked, $"{string.Join(" | ", Log)} ; {stands}{(more is null ? string.Empty : $" ; {more()}")}");
     }
 
     private static Task StepAsync(string asked, Action does) => StepAsync(asked, () =>
@@ -125,10 +129,17 @@ internal static class Program
             }
         };
         core.SetVirtualHostNameToFolderMapping("app.example", pages, CoreWebView2HostResourceAccessKind.Allow);
+        if (isAgain)
+        {
+            await Requests.KeptAsync(core, AnswersAsync, GivesAsync);
+            return;
+        }
         await GoesAsync(core);
         await ScriptsAsync(core);
         await SaysAsync(core);
         await ObjectsAsync(core);
+        await Requests.AskAsync(core, AnswersAsync, GivesAsync);
+        await Origins.AskAsync(core, pages, AnswersAsync, GivesAsync);
         core.Settings.IsWebMessageEnabled = false;
         await StepAsync("messages off, the next page", () => core.Navigate($"{Site}one.html"));
         await StepAsync("a message of the page's nobody takes", () => View.ExecuteScriptAsync("chrome.webview.postMessage&&chrome.webview.postMessage('hello')"));
@@ -137,6 +148,12 @@ internal static class Program
         await StepAsync("nothing", () => core.Navigate("about:blank"));
         core.ClearVirtualHostNameToFolderMapping("app.example");
         await StepAsync("disposed", View.Dispose);
+    }
+
+    private static async Task AnswersAsync(string asked, Func<Task> does, List<string> requests)
+    {
+        requests.Clear();
+        await StepAsync(asked, does, () => string.Join(" | ", requests));
     }
 
     private static string TextOf(CoreWebView2WebMessageReceivedEventArgs told)

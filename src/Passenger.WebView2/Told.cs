@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Microsoft.Web.WebView2.Core;
 
 // What a program is told of a page with each event, as WebView2 tells it.
@@ -8,7 +6,7 @@ namespace Microsoft.Web.WebView2.Core;
 public partial class CoreWebView2NavigationStartingEventArgs : EventArgs
 {
     internal CoreWebView2NavigationStartingEventArgs(ulong id, string uri, CoreWebView2NavigationKind kind, bool byPerson) =>
-        (NavigationId, Uri, NavigationKind, IsUserInitiated, RequestHeaders) = (id, uri, kind, byPerson, new CoreWebView2HttpRequestHeaders());
+        (NavigationId, Uri, NavigationKind, IsUserInitiated, RequestHeaders) = (id, uri, kind, byPerson, new CoreWebView2HttpRequestHeaders { Changed = () => Lacking.Say("CoreWebView2HttpRequestHeaders.SetHeader") });
 
     public bool Cancel { get; set; }
 
@@ -154,65 +152,4 @@ public partial class CoreWebView2ScriptException
     public string Name { get; }
 
     public string ToJson => "{}";
-}
-
-/// <summary>What a program is asked in time for: here it is waited for no longer than its handler runs.</summary>
-public partial class CoreWebView2Deferral : IDisposable
-{
-    public void Complete()
-    {
-    }
-
-    public void Dispose() => GC.SuppressFinalize(this);
-}
-
-/// <summary>The headers a page is asked for with, by any letters' case: those a program adds go nowhere, as the system's web view takes an address alone.</summary>
-public partial class CoreWebView2HttpRequestHeaders : IEnumerable
-{
-    private readonly Dictionary<string, string> held = new(StringComparer.OrdinalIgnoreCase);
-
-    internal CoreWebView2HttpRequestHeaders()
-    {
-    }
-
-    public string GetHeader(string name) => held.TryGetValue(name, out string? value) ? value : throw new ArgumentException("Value does not fall within the expected range.");
-
-    public CoreWebView2HttpHeadersCollectionIterator GetHeaders(string name) => new([.. held.Where(each => string.Equals(each.Key, name, StringComparison.OrdinalIgnoreCase))]);
-
-    public bool Contains(string name) => held.ContainsKey(name);
-
-    public void SetHeader(string name, string value)
-    {
-        held[name] = value;
-        Lacking.Say("CoreWebView2HttpRequestHeaders.SetHeader");
-    }
-
-    public void RemoveHeader(string name) => held.Remove(name);
-
-    public CoreWebView2HttpHeadersCollectionIterator GetIterator() => new([.. held]);
-
-    public CoreWebView2HttpHeadersCollectionIterator GetEnumerator() => GetIterator();
-
-    IEnumerator IEnumerable.GetEnumerator() => GetIterator();
-}
-
-/// <summary>Headers one after another.</summary>
-public partial class CoreWebView2HttpHeadersCollectionIterator : IEnumerator, IDisposable
-{
-    private readonly KeyValuePair<string, string>[] all;
-    private int at = -1;
-
-    internal CoreWebView2HttpHeadersCollectionIterator(KeyValuePair<string, string>[] all) => this.all = all;
-
-    public bool HasCurrentHeader => at < all.Length && all.Length > 0;
-
-    public KeyValuePair<string, string> Current => all[Math.Max(0, at)];
-
-    object IEnumerator.Current => Current;
-
-    public bool MoveNext() => ++at < all.Length;
-
-    public void Reset() => at = -1;
-
-    public void Dispose() => GC.SuppressFinalize(this);
 }

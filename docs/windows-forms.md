@@ -155,6 +155,21 @@ xcrun notarytool submit App.zip --keychain-profile PROFILE --wait
 xcrun stapler staple App.app
 ```
 
+## Pages your app answers for itself
+
+A `WebView2` that shows pages of the app's own, from a folder (`SetVirtualHostNameToFolderMapping`) or by answering each request (`WebResourceRequested`), does so on
+macOS and Linux too. Your code sees the same addresses as on Windows, and so do `fetch`, `XMLHttpRequest` and `EventSource` in the page, relative or in full. The system's
+web views let no app answer for https itself, though, so there such a page has the scheme `passenger-https`. What is different by that:
+
+- `location`, `document.baseURI` and an element's `src` or `href` read back show that scheme.
+- An element that names the page's own files in full (`<img src="https://app.example/a.png">`) gets what the web has there. Write `/a.png`.
+- On Linux, a link pressed inside a frame opens in the whole page and not in the frame, where it leads to an address your app answers for.
+- What a page from the web itself asks for isn't told to your app: only the pages it answers for are, and what they ask for.
+
+Cookies and `localStorage` work, and are still there when the app next starts: your app has the cookies in `Cookie` with each request, and sets them with `Set-Cookie`.
+It counts as a secure page on both systems, so `crypto.subtle` is there. The build says where your code shows such a page (`PWF1102`); once you have seen to it, a
+`NoWarn` for that id ends it.
+
 ## A project that names a build for Windows
 
 A project that names a system of Windows' itself (`RuntimeIdentifier` win-x64) keeps it. Passenger runs such an app built for the system it is on; with the SDK alone,

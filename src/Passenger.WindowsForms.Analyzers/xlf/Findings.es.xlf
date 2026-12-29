@@ -67,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{member} solo funciona en Windows, no en macOS ni Linux: pregunte antes por OperatingSystem.IsWindows() y hágalo de otro modo en los demás sistemas</target>
         <note>A problem at a place in a program's code. {member} is the name of something of .NET's, such as EventLog.WriteEntry.</note>
       </trans-unit>
+      <trans-unit id="OwnPageTitle">
+        <source>A web page the app answers for itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una página web que la aplicación responde por sí misma</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code. Such a page comes from the app and not from the web, though it has an address of the web's.</note>
+      </trans-unit>
+      <trans-unit id="OwnPage">
+        <source>A page the app answers for itself ({member}) has the scheme passenger-https on macOS and Linux: its scripts see that in location, and an element that names the page's own files by https is given what the web has. Write such addresses from / on, as in /style.css</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una página que la aplicación responde por sí misma ({member}) tiene el esquema passenger-https en macOS y Linux: sus scripts lo ven en location, y un elemento que nombra con https los archivos de la propia página recibe lo que hay en la web. Escriba esas direcciones desde /, como /style.css</target>
+        <note>A problem at a place in a program's code that shows a web page of its own. {member} is the name of a part of WebView2's, such as CoreWebView2.WebResourceRequested. location is a name in JavaScript; an element is one of a web page's, such as a picture.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

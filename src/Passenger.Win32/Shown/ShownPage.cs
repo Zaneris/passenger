@@ -42,7 +42,8 @@ internal interface IPageHeard
     /// <summary>Whether the page may go where a person or a script of its own sends it: the program is asked and waited for a moment. One that answers later is taken at its
     /// word then.</summary>
     /// <param name="isNew">Whether a window of its own is asked for.</param>
-    bool MayGo(Uri address, bool isNew);
+    /// <param name="isFrame">Whether it is a frame in the page that goes there: on Linux known of one that the page itself has there alone.</param>
+    bool MayGo(Uri address, bool isNew, bool isFrame = false);
 
     /// <summary>What a page's dialog for a text (prompt) is answered with, where it is a call of the program and no dialog: the page waits for it. Null for a dialog.</summary>
     Task<string>? Asked(string text);
@@ -53,8 +54,24 @@ internal interface IPageHeard
     /// <summary>A page is there, whole or as the system says it can't be reached.</summary>
     void Landed(PageLanded page);
 
+    /// <summary>What answers for pages of the program's own; null for a page that has none.</summary>
+    Func<PartAsked, Task<PartAnswer?>>? Answers => null;
+
     /// <summary>There is no web view here, by the name of what the system lacks.</summary>
     void Lacks(string what);
+}
+
+/// <summary>A part of a page of the program's own that is asked for, or the page itself.</summary>
+internal sealed record PartAsked(string Method, Uri Address, IReadOnlyList<KeyValuePair<string, string>> Headers, byte[]? Sent)
+{
+    /// <summary>What stands before http and https in the address of such a page: no web view lets a program answer for those themselves.</summary>
+    public const string Scheme = "passenger-";
+}
+
+/// <summary>What the program answers, null in its place where nobody does.</summary>
+internal sealed record PartAnswer(int Status, string Reason, IReadOnlyList<KeyValuePair<string, string>> Headers, Stream? Content)
+{
+    public string? Kind => Headers.FirstOrDefault(each => string.Equals(each.Key, "Content-Type", StringComparison.OrdinalIgnoreCase)).Value;
 }
 
 /// <summary>A page that is there: its address, what its text and its title are, and whether there is one before it and one after.</summary>

@@ -22,6 +22,9 @@ public partial class CoreWebView2 : IWebPageHeard
     private CoreWebView2NavigationKind? expected;
     private ulong trips;
 
+    /// <summary>Whether the page that is there is one the program answers for itself.</summary>
+    private bool isOwn;
+
     private enum Stage
     {
         Asked, Begun, Read, Whole,
@@ -31,11 +34,15 @@ public partial class CoreWebView2 : IWebPageHeard
     private sealed record Trip(ulong Id, string Uri)
     {
         public Stage Stands { get; set; }
+
+        /// <summary>What the program answered for it, by HTTP's number.</summary>
+        public int? Status { get; set; }
     }
 
     internal CoreWebView2(CoreWebView2Environment environment, CoreWebView2Profile profile, Action<bool> focused)
     {
         (Environment, Profile, this.focused) = (environment, profile, focused);
+        cookies = profile.IsInPrivateModeEnabled ? new OwnCookies(null) : environment.Cookies;
         Settings = new CoreWebView2Settings(this);
     }
 
@@ -95,7 +102,7 @@ public partial class CoreWebView2 : IWebPageHeard
     }
 
     /// <summary>Gives the pages from the next on what they begin with, as the program has it now.</summary>
-    internal void Begins() => page?.Begin(begins.Text(Settings));
+    internal void Begins() => page?.Begin(begins.Text(Settings, [.. hosts.Names.Concat(filters.Hosts)]));
 
     internal void Close() => page = null;
 
@@ -108,14 +115,14 @@ public partial class CoreWebView2 : IWebPageHeard
         Uri to = Addressed(uri);
         if (IsPlaceIn(to))
         {
-            There.Go(to);
+            There.Go(isOwn ? OwnAddress.Of(to) : to);
             return;
         }
-        Leave(hosts.Shown(to, There.Written), CoreWebView2NavigationKind.NewDocument, byPerson: true, there => there.Go(to));
+        Leave(Shown(to), CoreWebView2NavigationKind.NewDocument, byPerson: true, _ => Open(to));
     }
 
     /// <summary>An address with a scheme and nothing less, as WebView2 takes one.</summary>
-    private Uri Addressed(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out Uri? read) && !uri.StartsWith('/') && (hosts.FileOf(read) ?? There.Read(uri)) is { } to
+    private Uri Addressed(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out Uri? read) && !uri.StartsWith('/') && There.Read(uri) is { } to
         ? to : throw new ArgumentException("Value does not fall within the expected range.");
 
     public void NavigateToString(string htmlContent) =>
@@ -162,13 +169,17 @@ public partial class CoreWebView2 : IWebPageHeard
     }
 
     /// <summary>Whether it is another place in the page that is there, for which no page starts.</summary>
-    private bool IsPlaceIn(Uri to) => to.Fragment.Length > 0 && string.Equals(WithoutPlace(hosts.Shown(to, There.Written)), WithoutPlace(Source), StringComparison.Ordinal);
+    private bool IsPlaceIn(Uri to) => to.Fragment.Length > 0 && string.Equals(WithoutPlace(Shown(to)), WithoutPlace(Source), StringComparison.Ordinal);
 
     private static string WithoutPlace(string uri) => uri.Split('#')[0];
 
-    bool IWebPageHeard.MayGo(Uri address, bool isNew)
+    bool IWebPageHeard.MayGo(Uri address, bool isNew, bool isFrame)
     {
-        string uri = page is { } there ? hosts.Shown(address, there.Written) : address.AbsoluteUri;
+        if (isFrame)
+        {
+            return MayFrameGo(address);
+        }
+        string uri = Shown(address);
         if (isNew)
         {
             CoreWebView2NewWindowRequestedEventArgs asked = new(uri);
@@ -190,13 +201,18 @@ public partial class CoreWebView2 : IWebPageHeard
         }
         CoreWebView2NavigationKind kind = expected ?? CoreWebView2NavigationKind.NewDocument;
         expected = null;
-        return Starts(uri, kind, byPerson: true);
+        return Starts(uri, kind, byPerson: true) && !IsLeftToProgram(address);
     }
 
     // What a page tells as it comes.
 
     void IWebPageHeard.Told(string kind, string value)
     {
+        isPassing = kind == PageScript.Begun ? passes is not null && WithoutPlace(value) == passes : isPassing;
+        if (isPassing)
+        {
+            return;
+        }
         switch (kind)
         {
             case PageScript.Begun:
@@ -219,6 +235,8 @@ public partial class CoreWebView2 : IWebPageHeard
 
     private void Begun(string address)
     {
+        hasOthers = false;
+        isOwn = address.StartsWith(IWebPages.Own, StringComparison.Ordinal);
         if (trip.Stands != Stage.Asked)
         {
             // Nobody asked about it: the web view came by it itself, as by a page it kept.
@@ -247,8 +265,8 @@ public partial class CoreWebView2 : IWebPageHeard
 
     private void Titled(string title)
     {
-        // WebView2 names a page without a title by its address.
-        string now = title.Length > 0 ? title : Source;
+        // WebView2 names a page without a title by its address, as a browser shows one.
+        string now = title.Length > 0 ? title : Source.StartsWith(OwnAddress.Web, StringComparison.Ordinal) ? Source[OwnAddress.Web.Length..] : Source;
         if (now != DocumentTitle)
         {
             DocumentTitle = now;
@@ -268,11 +286,18 @@ public partial class CoreWebView2 : IWebPageHeard
         }
     }
 
-    private string Seen(string address) => page is { } there && Uri.TryCreate(address, UriKind.Absolute, out Uri? read) ? hosts.Shown(read, there.Written) : address;
+    private string Seen(string address) => Uri.TryCreate(address, UriKind.Absolute, out Uri? read) ? Shown(read) : address;
+
+    /// <summary>An address as the program knows it.</summary>
+    private string Shown(Uri address) => page?.Written(OwnAddress.Known(address)) ?? address.AbsoluteUri;
 
     void IWebPageHeard.Landed(Uri address, string title, bool isThere, bool hasBack, bool hasForward)
     {
-        const int Found = 200;
+        const int Found = 200, Wrong = 400;
+        if (passes is not null && OwnAddress.WithoutPlace(address) == passes)
+        {
+            return;
+        }
         if (trip.Stands is Stage.Asked or Stage.Whole)
         {
             // What runs no script, a picture or a page that can't be reached, told nothing itself.
@@ -290,7 +315,8 @@ public partial class CoreWebView2 : IWebPageHeard
             HistoryChanged?.Invoke(this, null!);
         }
         Titled(title);
-        NavigationCompleted?.Invoke(this, new CoreWebView2NavigationCompletedEventArgs(trip.Id, isThere, CoreWebView2WebErrorStatus.Unknown, isThere && Source.StartsWith("http", StringComparison.Ordinal) ? Found : 0));
+        int http = !isThere || !Source.StartsWith("http", StringComparison.Ordinal) ? 0 : trip.Status ?? Found;
+        NavigationCompleted?.Invoke(this, new CoreWebView2NavigationCompletedEventArgs(trip.Id, isThere && http < Wrong, CoreWebView2WebErrorStatus.Unknown, http));
     }
 
     void IWebPageHeard.Focused(bool isIn) => focused(isIn);
@@ -378,11 +404,16 @@ public partial class CoreWebView2 : IWebPageHeard
 
     public void SetVirtualHostNameToFolderMapping(string hostName, string folderPath, CoreWebView2HostResourceAccessKind accessKind)
     {
-        hosts.Set(hostName, There.Read(folderPath) is { IsFile: true } folder && Directory.Exists(folder.LocalPath) ? folder.LocalPath : throw new DirectoryNotFoundException());
-        Lacking.Tell("a web page of a folder the program gave a name on the web (WebView2's SetVirtualHostNameToFolderMapping) is shown from its file: its scripts can fetch no other file, and modules don't load");
+        hosts.Set(hostName, There.Read(folderPath) is { IsFile: true } folder && Directory.Exists(folder.LocalPath) ? folder.LocalPath : throw new DirectoryNotFoundException(), accessKind);
+        Begins();
+        TellOfOwn();
     }
 
-    public void ClearVirtualHostNameToFolderMapping(string hostName) => hosts.Set(hostName, null);
+    public void ClearVirtualHostNameToFolderMapping(string hostName)
+    {
+        hosts.Remove(hostName);
+        Begins();
+    }
 
     public void Resume() => IsSuspended = false;
 

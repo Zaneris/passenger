@@ -1,44 +1,88 @@
+using System.Globalization;
+using System.Net.Http.Headers;
+using Passenger.WebPages;
+
 namespace Microsoft.Web.WebView2.Core;
 
-/// <summary>Folders a program shows pages of under a name on the web: the page is the file, and the program is told the address it knows.</summary>
+/// <summary>Folders a program shows pages of under a name on the web.</summary>
 internal sealed class VirtualHosts
 {
-    private readonly Dictionary<string, string> folders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (string Folder, CoreWebView2HostResourceAccessKind Kind)> folders = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Gives a name a folder, or takes it back.</summary>
-    public void Set(string host, string? folder)
-    {
-        folders.Remove(host);
-        if (folder is not null)
-        {
-            folders[host] = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-        }
-    }
+    public IEnumerable<string> Names => folders.Keys;
 
-    /// <summary>The file an address under such a name stands for, by its own place in it; null for any other, and for what leads out of the folder.</summary>
-    public Uri? FileOf(Uri address)
+    /// <param name="kind">What the pages of other names have of it.</param>
+    public void Set(string host, string folder, CoreWebView2HostResourceAccessKind kind) => folders[host] = (Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)), kind);
+
+    public void Remove(string host) => folders.Remove(host);
+
+    public bool Has(Uri address) => folders.ContainsKey(address.Host);
+
+    /// <summary>The file an address under such a name stands for, by its own place in it; null where there is none, and for what leads out of the folder.</summary>
+    /// <param name="part">Which bytes of it are asked for (Range), as a sound's and a film's are.</param>
+    /// <param name="isOwn">Whether it is asked for by a page of the same name, or is a page gone to.</param>
+    public WebAnswer? Answer(Uri address, string? part, bool isOwn)
     {
-        if (address.Scheme is not ("https" or "http") || !folders.TryGetValue(address.Host, out string? folder))
+        const int Found = 200, InPart = 206;
+        (string folder, CoreWebView2HostResourceAccessKind kind) = folders[address.Host];
+        string path = Path.GetFullPath(Path.Combine(folder, Uri.UnescapeDataString(address.AbsolutePath).TrimStart('/')));
+        if ((kind == CoreWebView2HostResourceAccessKind.Deny && !isOwn) || !path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(path))
         {
             return null;
         }
-        string path = Path.GetFullPath(Path.Combine(folder, Uri.UnescapeDataString(address.AbsolutePath).TrimStart('/')));
-        return path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? new Uri(new Uri(path).AbsoluteUri + address.Query + address.Fragment) : null;
+        List<KeyValuePair<string, string>> headers = [new("Content-Type", KindOf(path))];
+        if (kind == CoreWebView2HostResourceAccessKind.Allow)
+        {
+            headers.Add(new("Access-Control-Allow-Origin", "*"));
+        }
+        FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        headers.Add(new("Accept-Ranges", "bytes"));
+        if (!RangeHeaderValue.TryParse(part, out RangeHeaderValue? asked) || asked.Ranges is not { Count: 1 } ranges || ranges.First() is not { From: { } from } range || from >= file.Length)
+        {
+            return new WebAnswer(Found, "OK", headers, file);
+        }
+        long last = Math.Min(range.To ?? long.MaxValue, file.Length - 1);
+        byte[] bytes = new byte[Math.Min(last - from + 1, MostInPart)];
+        file.Position = from;
+        int read = file.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
+        headers.Add(new("Content-Range", string.Create(CultureInfo.InvariantCulture, $"bytes {from}-{from + read - 1}/{file.Length}")));
+        file.Dispose();
+        return new WebAnswer(InPart, "Partial Content", headers, new MemoryStream(bytes, 0, read));
     }
 
-    /// <summary>An address as the program knows it.</summary>
-    public string Shown(Uri address, Func<Uri, string> written)
+    /// <summary>No more than so much of a file is given at once: whoever wants more asks for the next.</summary>
+    private const int MostInPart = 4 << 20;
+
+    /// <summary>What a file is to a page, by its name: a module, a style sheet and a WebAssembly program are taken by no other word.</summary>
+    private static string KindOf(string path) => Path.GetExtension(path).ToUpperInvariant() switch
     {
-        if (address.IsFile)
-        {
-            foreach ((string host, string folder) in folders)
-            {
-                if (address.LocalPath.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-                {
-                    return $"https://{host}{address.AbsolutePath[new Uri(folder).AbsolutePath.Length..]}{address.Query}{address.Fragment}";
-                }
-            }
-        }
-        return written(address);
-    }
+        ".HTML" or ".HTM" => "text/html",
+        ".CSS" => "text/css",
+        ".JS" or ".MJS" => "text/javascript",
+        ".JSON" or ".MAP" => "application/json",
+        ".XML" => "text/xml",
+        ".TXT" or ".MD" => "text/plain",
+        ".WASM" => "application/wasm",
+        ".SVG" => "image/svg+xml",
+        ".PNG" => "image/png",
+        ".JPG" or ".JPEG" => "image/jpeg",
+        ".GIF" => "image/gif",
+        ".WEBP" => "image/webp",
+        ".AVIF" => "image/avif",
+        ".BMP" => "image/bmp",
+        ".ICO" => "image/x-icon",
+        ".WOFF" => "font/woff",
+        ".WOFF2" => "font/woff2",
+        ".TTF" => "font/ttf",
+        ".OTF" => "font/otf",
+        ".MP4" => "video/mp4",
+        ".WEBM" => "video/webm",
+        ".MP3" => "audio/mpeg",
+        ".OGG" => "audio/ogg",
+        ".WAV" => "audio/wav",
+        ".PDF" => "application/pdf",
+        ".VTT" => "text/vtt",
+        ".WEBMANIFEST" => "application/manifest+json",
+        _ => "application/octet-stream",
+    };
 }

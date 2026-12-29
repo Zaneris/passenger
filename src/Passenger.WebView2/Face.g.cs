@@ -544,7 +544,6 @@ public partial class CoreWebView2
     public event System.EventHandler<CoreWebView2NavigationCompletedEventArgs> FrameNavigationCompleted { add => Lacking.Say("CoreWebView2.FrameNavigationCompleted"); remove { } }
     public event System.EventHandler<CoreWebView2NavigationStartingEventArgs> FrameNavigationStarting { add => Lacking.Say("CoreWebView2.FrameNavigationStarting"); remove { } }
     public event System.EventHandler<CoreWebView2PermissionRequestedEventArgs> PermissionRequested { add => Lacking.Say("CoreWebView2.PermissionRequested"); remove { } }
-    public event System.EventHandler<CoreWebView2WebResourceRequestedEventArgs> WebResourceRequested { add => Lacking.Say("CoreWebView2.WebResourceRequested"); remove { } }
     public event System.EventHandler<object> WindowCloseRequested { add => Lacking.Say("CoreWebView2.WindowCloseRequested"); remove { } }
     public event System.EventHandler<CoreWebView2BasicAuthenticationRequestedEventArgs> BasicAuthenticationRequested { add => Lacking.Say("CoreWebView2.BasicAuthenticationRequested"); remove { } }
     public event System.EventHandler<CoreWebView2ContextMenuRequestedEventArgs> ContextMenuRequested { add => Lacking.Say("CoreWebView2.ContextMenuRequested"); remove { } }
@@ -567,17 +566,12 @@ public partial class CoreWebView2
     public System.Threading.Tasks.Task<string> CallDevToolsProtocolMethodAsync(string @methodName, string @parametersAsJson) => Lacking.Given<System.Threading.Tasks.Task<string>>("CoreWebView2.CallDevToolsProtocolMethodAsync");
     public CoreWebView2DevToolsProtocolEventReceiver GetDevToolsProtocolEventReceiver(string @eventName) => Lacking.Given<CoreWebView2DevToolsProtocolEventReceiver>("CoreWebView2.GetDevToolsProtocolEventReceiver");
     public void OpenDevToolsWindow() => Lacking.Say("CoreWebView2.OpenDevToolsWindow");
-    public void AddWebResourceRequestedFilter(string @uri, CoreWebView2WebResourceContext @ResourceContext) => Lacking.Say("CoreWebView2.AddWebResourceRequestedFilter");
-    public void RemoveWebResourceRequestedFilter(string @uri, CoreWebView2WebResourceContext @ResourceContext) => Lacking.Say("CoreWebView2.RemoveWebResourceRequestedFilter");
     public System.Threading.Tasks.Task<string> CallDevToolsProtocolMethodForSessionAsync(string @sessionId, string @methodName, string @parametersAsJson) => Lacking.Given<System.Threading.Tasks.Task<string>>("CoreWebView2.CallDevToolsProtocolMethodForSessionAsync");
     public System.Threading.Tasks.Task ClearServerCertificateErrorActionsAsync() => Lacking.Given<System.Threading.Tasks.Task>("CoreWebView2.ClearServerCertificateErrorActionsAsync");
     public System.Threading.Tasks.Task<System.IO.Stream> GetFaviconAsync(CoreWebView2FaviconImageFormat @format) => Lacking.Given<System.Threading.Tasks.Task<System.IO.Stream>>("CoreWebView2.GetFaviconAsync");
     public System.Threading.Tasks.Task<CoreWebView2PrintStatus> PrintAsync(CoreWebView2PrintSettings @printSettings) => Lacking.Given<System.Threading.Tasks.Task<CoreWebView2PrintStatus>>("CoreWebView2.PrintAsync");
     public System.Threading.Tasks.Task<System.IO.Stream> PrintToPdfStreamAsync(CoreWebView2PrintSettings @printSettings) => Lacking.Given<System.Threading.Tasks.Task<System.IO.Stream>>("CoreWebView2.PrintToPdfStreamAsync");
     public void PostSharedBufferToScript(CoreWebView2SharedBuffer @sharedBuffer, CoreWebView2SharedBufferAccess @access, string @additionalDataAsJson) => Lacking.Say("CoreWebView2.PostSharedBufferToScript");
-    public void NavigateWithWebResourceRequest(CoreWebView2WebResourceRequest @Request) => Lacking.Say("CoreWebView2.NavigateWithWebResourceRequest");
-    public void AddWebResourceRequestedFilter(string @uri, CoreWebView2WebResourceContext @ResourceContext, CoreWebView2WebResourceRequestSourceKinds @requestSourceKinds) => Lacking.Say("CoreWebView2.AddWebResourceRequestedFilter");
-    public void RemoveWebResourceRequestedFilter(string @uri, CoreWebView2WebResourceContext @ResourceContext, CoreWebView2WebResourceRequestSourceKinds @requestSourceKinds) => Lacking.Say("CoreWebView2.RemoveWebResourceRequestedFilter");
     public System.Threading.Tasks.Task<CoreWebView2SaveAsUIResult> ShowSaveAsUIAsync() => Lacking.Given<System.Threading.Tasks.Task<CoreWebView2SaveAsUIResult>>("CoreWebView2.ShowSaveAsUIAsync");
     public System.Threading.Tasks.Task<bool> TrySuspendAsync() => Lacking.Given<System.Threading.Tasks.Task<bool>>("CoreWebView2.TrySuspendAsync");
     public void OpenTaskManagerWindow() => Lacking.Say("CoreWebView2.OpenTaskManagerWindow");
@@ -821,7 +815,6 @@ public partial class CoreWebView2DedicatedWorkerCreatedEventArgs : System.EventA
 
 public partial class CoreWebView2Deferral
 {
-    internal CoreWebView2Deferral() { }
 }
 
 public partial class CoreWebView2DevToolsProtocolEventReceivedEventArgs : System.EventArgs
@@ -891,7 +884,6 @@ public partial class CoreWebView2Environment
     internal CoreWebView2Environment() { }
     public string FailureReportFolderPath { get => Lacking.Given<string>("CoreWebView2Environment.FailureReportFolderPath"); }
     public event System.EventHandler<object> ProcessInfosChanged { add => Lacking.Say("CoreWebView2Environment.ProcessInfosChanged"); remove { } }
-    public CoreWebView2WebResourceResponse CreateWebResourceResponse(System.IO.Stream @Content, int @StatusCode, string @ReasonPhrase, string @Headers) => Lacking.Given<CoreWebView2WebResourceResponse>("CoreWebView2Environment.CreateWebResourceResponse");
     public System.Threading.Tasks.Task<CoreWebView2CompositionController> CreateCoreWebView2CompositionControllerAsync(nint @ParentWindow, CoreWebView2ControllerOptions @options) => Lacking.Given<System.Threading.Tasks.Task<CoreWebView2CompositionController>>("CoreWebView2Environment.CreateCoreWebView2CompositionControllerAsync");
     public CoreWebView2SharedBuffer CreateSharedBuffer(ulong @Size) => Lacking.Given<CoreWebView2SharedBuffer>("CoreWebView2Environment.CreateSharedBuffer");
     public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CoreWebView2ProcessExtendedInfo>> GetProcessExtendedInfosAsync() => Lacking.Given<System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CoreWebView2ProcessExtendedInfo>>>("CoreWebView2Environment.GetProcessExtendedInfosAsync");
@@ -899,7 +891,6 @@ public partial class CoreWebView2Environment
     public CoreWebView2FileSystemHandle CreateWebFileSystemDirectoryHandle(string @path, CoreWebView2FileSystemHandlePermission @permission) => Lacking.Given<CoreWebView2FileSystemHandle>("CoreWebView2Environment.CreateWebFileSystemDirectoryHandle");
     public CoreWebView2FindOptions CreateFindOptions() => Lacking.Given<CoreWebView2FindOptions>("CoreWebView2Environment.CreateFindOptions");
     public CoreWebView2DiagnosticMonitor CreateDiagnosticMonitor() => Lacking.Given<CoreWebView2DiagnosticMonitor>("CoreWebView2Environment.CreateDiagnosticMonitor");
-    public CoreWebView2WebResourceRequest CreateWebResourceRequest(string @uri, string @Method, System.IO.Stream @postData, string @Headers) => Lacking.Given<CoreWebView2WebResourceRequest>("CoreWebView2Environment.CreateWebResourceRequest");
     public System.Threading.Tasks.Task<CoreWebView2CompositionController> CreateCoreWebView2CompositionControllerAsync(nint @ParentWindow) => Lacking.Given<System.Threading.Tasks.Task<CoreWebView2CompositionController>>("CoreWebView2Environment.CreateCoreWebView2CompositionControllerAsync");
     public CoreWebView2PointerInfo CreateCoreWebView2PointerInfo() => Lacking.Given<CoreWebView2PointerInfo>("CoreWebView2Environment.CreateCoreWebView2PointerInfo");
     public CoreWebView2PrintSettings CreatePrintSettings() => Lacking.Given<CoreWebView2PrintSettings>("CoreWebView2Environment.CreatePrintSettings");
@@ -1003,13 +994,6 @@ public partial class CoreWebView2HttpRequestHeaders
 
 public partial class CoreWebView2HttpResponseHeaders
 {
-    internal CoreWebView2HttpResponseHeaders() { }
-    public void AppendHeader(string @name, string @value) => Lacking.Say("CoreWebView2HttpResponseHeaders.AppendHeader");
-    public bool Contains(string @name) => Lacking.Given<bool>("CoreWebView2HttpResponseHeaders.Contains");
-    public string GetHeader(string @name) => Lacking.Given<string>("CoreWebView2HttpResponseHeaders.GetHeader");
-    public CoreWebView2HttpHeadersCollectionIterator GetHeaders(string @name) => Lacking.Given<CoreWebView2HttpHeadersCollectionIterator>("CoreWebView2HttpResponseHeaders.GetHeaders");
-    public CoreWebView2HttpHeadersCollectionIterator GetIterator() => Lacking.Given<CoreWebView2HttpHeadersCollectionIterator>("CoreWebView2HttpResponseHeaders.GetIterator");
-    public CoreWebView2HttpHeadersCollectionIterator GetEnumerator() => Lacking.Given<CoreWebView2HttpHeadersCollectionIterator>("CoreWebView2HttpResponseHeaders.GetEnumerator");
 }
 
 public partial class CoreWebView2LaunchingExternalUriSchemeEventArgs : System.EventArgs
@@ -1354,30 +1338,14 @@ public partial class CoreWebView2WebMessageReceivedEventArgs : System.EventArgs
 
 public partial class CoreWebView2WebResourceRequest
 {
-    internal CoreWebView2WebResourceRequest() { }
-    public System.IO.Stream Content { get => Lacking.Given<System.IO.Stream>("CoreWebView2WebResourceRequest.Content"); set => Lacking.Say("CoreWebView2WebResourceRequest.Content"); }
-    public CoreWebView2HttpRequestHeaders Headers { get => Lacking.Given<CoreWebView2HttpRequestHeaders>("CoreWebView2WebResourceRequest.Headers"); }
-    public string Method { get => Lacking.Given<string>("CoreWebView2WebResourceRequest.Method"); set => Lacking.Say("CoreWebView2WebResourceRequest.Method"); }
-    public string Uri { get => Lacking.Given<string>("CoreWebView2WebResourceRequest.Uri"); set => Lacking.Say("CoreWebView2WebResourceRequest.Uri"); }
 }
 
 public partial class CoreWebView2WebResourceRequestedEventArgs : System.EventArgs
 {
-    internal CoreWebView2WebResourceRequestedEventArgs() { }
-    public CoreWebView2WebResourceRequest Request { get => Lacking.Given<CoreWebView2WebResourceRequest>("CoreWebView2WebResourceRequestedEventArgs.Request"); }
-    public CoreWebView2WebResourceContext ResourceContext { get => Lacking.Given<CoreWebView2WebResourceContext>("CoreWebView2WebResourceRequestedEventArgs.ResourceContext"); }
-    public CoreWebView2WebResourceResponse Response { get => Lacking.Given<CoreWebView2WebResourceResponse>("CoreWebView2WebResourceRequestedEventArgs.Response"); set => Lacking.Say("CoreWebView2WebResourceRequestedEventArgs.Response"); }
-    public CoreWebView2WebResourceRequestSourceKinds RequestedSourceKind { get => Lacking.Given<CoreWebView2WebResourceRequestSourceKinds>("CoreWebView2WebResourceRequestedEventArgs.RequestedSourceKind"); }
-    public CoreWebView2Deferral GetDeferral() => Lacking.Given<CoreWebView2Deferral>("CoreWebView2WebResourceRequestedEventArgs.GetDeferral");
 }
 
 public partial class CoreWebView2WebResourceResponse
 {
-    internal CoreWebView2WebResourceResponse() { }
-    public System.IO.Stream Content { get => Lacking.Given<System.IO.Stream>("CoreWebView2WebResourceResponse.Content"); set => Lacking.Say("CoreWebView2WebResourceResponse.Content"); }
-    public CoreWebView2HttpResponseHeaders Headers { get => Lacking.Given<CoreWebView2HttpResponseHeaders>("CoreWebView2WebResourceResponse.Headers"); }
-    public string ReasonPhrase { get => Lacking.Given<string>("CoreWebView2WebResourceResponse.ReasonPhrase"); set => Lacking.Say("CoreWebView2WebResourceResponse.ReasonPhrase"); }
-    public int StatusCode { get => Lacking.Given<int>("CoreWebView2WebResourceResponse.StatusCode"); set => Lacking.Say("CoreWebView2WebResourceResponse.StatusCode"); }
 }
 
 public partial class CoreWebView2WebResourceResponseReceivedEventArgs : System.EventArgs

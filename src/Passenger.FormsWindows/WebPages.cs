@@ -169,11 +169,17 @@ internal sealed class SystemPage : PageView
     private readonly IPageHeard heard;
     private readonly NativeWebView view = new() { Background = Brushes.White };
 
-    private Action? letsGo, endsFailures;
+    private Action? letsGo, endsAnswers, endsFailures;
 
     public SystemPage(IPageHeard heard)
     {
         this.heard = heard;
+        if (heard.Answers is { } answers)
+        {
+            PageScheme.Prepare();
+            view.AdapterCreated += (_, _) => endsAnswers = PageScheme.Hear(view.TryGetPlatformHandle(), answers);
+            view.AdapterDestroyed += (_, _) => endsAnswers?.Invoke();
+        }
         if (OperatingSystem.IsLinux())
         {
             // The one that is looked for, though another web view may be there as well.
@@ -192,21 +198,28 @@ internal sealed class SystemPage : PageView
         if (OperatingSystem.IsLinux())
         {
             // Asked by WebKit itself: Avalonia's own events hold GTK's thread (PagePolicy).
-            view.AdapterCreated += (_, _) => PagePolicy.Hear(view.TryGetPlatformHandle(), MayGo);
+            view.AdapterCreated += (_, _) => PagePolicy.Hear(view.TryGetPlatformHandle(), MayGo, to => to == sent);
             return;
         }
-        view.NavigationStarted += (_, starting) => starting.Cancel = starting.Request is { } to && !MayGo(to, isNew: false);
+        view.AdapterCreated += (_, _) =>
+        {
+            if (view.TryGetPlatformHandle() is IAppleWKWebViewPlatformHandle apple)
+            {
+                MacFrames.Hear(apple.WKWebView);
+            }
+        };
+        view.NavigationStarted += (_, starting) => starting.Cancel = starting.Request is { } to && !MayGo(to, isNew: false, MacFrames.IsFrame);
         view.NewWindowRequested += (_, asked) =>
         {
             asked.Handled = true;
             if (asked.Request is { } to)
             {
-                MayGo(to, isNew: true);
+                MayGo(to, isNew: true, isFrame: false);
             }
         };
     }
 
-    private bool MayGo(Uri to, bool isNew) => (!isNew && (IsOwn(to) || to == failed)) || heard.MayGo(to, isNew);
+    private bool MayGo(Uri to, bool isNew, bool isFrame) => (!isNew && !isFrame && (IsOwn(to) || to == failed)) || heard.MayGo(to, isNew, isFrame);
 
     public override Control Control => view;
 
@@ -236,9 +249,11 @@ internal sealed class SystemPage : PageView
         return !to.IsAbsoluteUri || to.Scheme is "about" || (isShown && to.Scheme is "data");
     }
 
+    public static string Folder => Path.Combine(Here.Places.Drives, "webview");
+
     private static void Apart(WebViewEnvironmentRequestedEventArgs asked)
     {
-        string folder = Path.Combine(Here.Places.Drives, "webview");
+        string folder = Folder;
         switch (asked)
         {
             case AppleWKWebViewEnvironmentRequestedEventArgs apple:
@@ -282,7 +297,14 @@ internal sealed class SystemPage : PageView
         heard.Landed(new PageLanded(lost ?? to ?? new Uri("about:blank"), title, back, forward) { IsThere = lost is null && isThere });
     }
 
-    public override void Go(Uri address) => view.Navigate(address);
+    /// <summary>Where the program sent it last.</summary>
+    private volatile Uri? sent;
+
+    public override void Go(Uri address)
+    {
+        sent = address;
+        view.Navigate(address);
+    }
 
     public override void Show(string html)
     {

@@ -98,6 +98,8 @@ internal sealed class AvaloniaWindows : WindowSystem
     /// <summary>The pages there are, for the windows' thread alone.</summary>
     private readonly List<WebPage> pages = [];
 
+    public override string PagesFolder => SystemPage.Folder;
+
     public override ShownPage Page(IPageHeard heard)
     {
         WebPage page = new(window => (forms.GetValueOrDefault(window) as WindowForm)?.Over, heard);

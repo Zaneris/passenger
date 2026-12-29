@@ -507,7 +507,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     // What the web view tells, on its own thread.
 
-    public bool MayGo(Uri to, bool isNew) => gate.MayGo(to, isNew, () => Window != 0 && (isNew ? AsksNew() : Asks(to)), () => Page?.Go(to));
+    public bool MayGo(Uri to, bool isNew, bool isFrame) => gate.MayGo(to, isNew, () => Window != 0 && (isNew ? AsksNew() : Asks(to)), () => Page?.Go(to));
 
     Task<string>? IPageHeard.Asked(string text) => external.Asked(text);
 

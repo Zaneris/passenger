@@ -19,6 +19,8 @@ internal static class Rules
 
     public static readonly DiagnosticDescriptor Member = Of("PWF1101", nameof(Member), "member");
 
+    public static readonly DiagnosticDescriptor OwnPage = Of("PWF1102", nameof(OwnPage), "member");
+
     public static readonly DiagnosticDescriptor Program = Of("PWF1201", nameof(Program), "program");
 
     public static readonly DiagnosticDescriptor Cut = Of("PWF1301", nameof(Cut));
