@@ -160,7 +160,7 @@ public partial class MainWindow
 
     internal static StepWording FormsWording { get; } = new(ActionTitles.FormsAnywhere.TrimmedEnd('…'), StepWords.FormsMake, looked =>
     {
-        int places = looked.Projects.Sum(p => p.Notes.Count(n => n.Line > 0)), changed = FilesOf(looked.Projects);
+        int places = looked.Projects.Sum(p => p.Notes.Count(n => n.Line > 0 && !n.IsTold)), changed = FilesOf(looked.Projects);
         return changed > 0 ? StepWords.FormsAbout(files: changed, code: FilesOf(looked.Projects, code: true), places: places) : StepWords.FormsNone(places);
     })
     {

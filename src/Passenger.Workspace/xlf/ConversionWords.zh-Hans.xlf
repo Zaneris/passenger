@@ -203,13 +203,13 @@
         <note>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</note>
       </trans-unit>
       <trans-unit id="FixDesignerSavesWhy">
-        <source>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</source>
-        <target state="translated" state-qualifier="leveraged-mt">这是 .NET Framework 默认的做法；没有它，{framework} 上的 Windows Forms 无法生成</target>
+        <source>As {from} took for granted; Windows Forms on {framework} won''t build without it</source>
+        <target state="translated" state-qualifier="leveraged-mt">这是 {from} 默认的做法；没有它，{framework} 上的 Windows Forms 无法生成</target>
         <note>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</note>
       </trans-unit>
       <trans-unit id="DesignerSavesDone">
-        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
-        <target state="translated" state-qualifier="leveraged-mt">此处{count, plural, other { # 个属性}}已标记为由设计器保存，这是 .NET Framework 默认的做法，也是 {framework} 上 Windows Forms 的要求：不应保存的请自行更改</target>
+        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as {from} took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处{count, plural, other { # 个属性}}已标记为由设计器保存，这是 {from} 默认的做法，也是 {framework} 上 Windows Forms 的要求：不应保存的请自行更改</target>
         <note>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</note>
       </trans-unit>
       <trans-unit id="FixDefaultFont">

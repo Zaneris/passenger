@@ -354,7 +354,7 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
 (Words said, Words? because) = kind.Key switch
             {
                 CodeFixes.Usings => (ConversionWords.FixUsings(kind.Count()), (Words?)null),
-                CodeFixes.DesignerSaves => (ConversionWords.FixDesignerSaves(kind.Count()), ConversionWords.FixDesignerSavesWhy(ModernProject.Release(major))),
+                CodeFixes.DesignerSaves => (ConversionWords.FixDesignerSaves(kind.Count()), ConversionWords.FixDesignerSavesWhy(from: ModernProject.Left(from), framework: ModernProject.Release(major))),
                 _ => (ConversionWords.FixProcessStart(kind.Count()), ConversionWords.FixProcessStartWhy),
             };
             Offer(kind.Key, said, because, kind);
@@ -381,7 +381,7 @@ public sealed class FrameworkUpgrade(bool older = false) : ISolutionStep
         }
         // Every property is marked as it was taken before; which of them a designer should save is the person's to say.
         List<PlannedNote> done = !choices.Takes(project, CodeFixes.DesignerSaves, true) ? [] : [.. of.Code.Select(c => (c.Path, Marked: c.Fixes.Where(f => f.Kind == CodeFixes.DesignerSaves).ToList())).Where(c => c.Marked.Count > 0)
-            .Select(c => new PlannedNote(c.Path, look.Read(c.Path)!.AsSpan(0, c.Marked.Min(f => f.Start)).Count('\n') + 1, ConversionWords.DesignerSavesDone(count: c.Marked.Count, framework: ModernProject.Release(major))) { Named = CodeFixes.DesignerSavesMark })];
+            .Select(c => new PlannedNote(c.Path, look.Read(c.Path)!.AsSpan(0, c.Marked.Min(f => f.Start)).Count('\n') + 1, ConversionWords.DesignerSavesDone(count: c.Marked.Count, from: ModernProject.Left(from), framework: ModernProject.Release(major))) { Named = CodeFixes.DesignerSavesMark })];
         List<PlannedWrite> writes = [.. plan.Writes.Where(w => !PathNames.Same(w.Path, project)),
             new PlannedWrite(project, plan.Writes.FirstOrDefault(w => PathNames.Same(w.Path, project))?.Before ?? of.Text, text)];
         foreach ((string path, List<CodeFix> fixes) in edits)

@@ -203,13 +203,13 @@
         <note>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</note>
       </trans-unit>
       <trans-unit id="FixDesignerSavesWhy">
-        <source>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਜਿਵੇਂ .NET Framework ਮੰਨ ਕੇ ਚੱਲਦਾ ਸੀ; {framework} ਉੱਤੇ Windows Forms ਇਸ ਤੋਂ ਬਿਨਾਂ ਬਿਲਡ ਨਹੀਂ ਹੁੰਦਾ</target>
+        <source>As {from} took for granted; Windows Forms on {framework} won''t build without it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਿਵੇਂ {from} ਮੰਨ ਕੇ ਚੱਲਦਾ ਸੀ; {framework} ਉੱਤੇ Windows Forms ਇਸ ਤੋਂ ਬਿਨਾਂ ਬਿਲਡ ਨਹੀਂ ਹੁੰਦਾ</target>
         <note>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</note>
       </trans-unit>
       <trans-unit id="DesignerSavesDone">
-        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ {count, plural, one {# ਵਿਸ਼ੇਸ਼ਤਾ} other {# ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ}} ਉੱਤੇ ਡਿਜ਼ਾਈਨਰ ਵੱਲੋਂ ਸੰਭਾਲੇ ਜਾਣ ਦਾ ਨਿਸ਼ਾਨ ਲਾਇਆ ਗਿਆ, ਜਿਵੇਂ .NET Framework ਮੰਨ ਕੇ ਚੱਲਦਾ ਸੀ ਅਤੇ {framework} ਉੱਤੇ Windows Forms ਮੰਗਦਾ ਹੈ: ਜਿਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਸੰਭਾਲਣਾ ਚਾਹੀਦਾ ਉਹਨਾਂ ਨੂੰ ਬਦਲੋ</target>
+        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as {from} took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ {count, plural, one {# ਵਿਸ਼ੇਸ਼ਤਾ} other {# ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ}} ਉੱਤੇ ਡਿਜ਼ਾਈਨਰ ਵੱਲੋਂ ਸੰਭਾਲੇ ਜਾਣ ਦਾ ਨਿਸ਼ਾਨ ਲਾਇਆ ਗਿਆ, ਜਿਵੇਂ {from} ਮੰਨ ਕੇ ਚੱਲਦਾ ਸੀ ਅਤੇ {framework} ਉੱਤੇ Windows Forms ਮੰਗਦਾ ਹੈ: ਜਿਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਸੰਭਾਲਣਾ ਚਾਹੀਦਾ ਉਹਨਾਂ ਨੂੰ ਬਦਲੋ</target>
         <note>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</note>
       </trans-unit>
       <trans-unit id="FixDefaultFont">

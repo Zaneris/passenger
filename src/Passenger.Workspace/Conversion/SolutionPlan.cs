@@ -25,6 +25,9 @@ public sealed record PlannedNote(string Path, int Line, Words What)
     /// <summary>Whether the project surely doesn't build, or its program doesn't open, until it is seen to.</summary>
     public bool Breaks { get; init; }
 
+    /// <summary>Whether it is only to be known, of what works another way there, and no place that fails.</summary>
+    public bool IsTold { get; init; }
+
     /// <summary>The line and column, from 1, nearest a line where words stand by themselves in a text, no part of a longer name;
     /// null once they stand nowhere.</summary>
     public static (int Line, int Column)? PlaceOf(string text, string named, int line)

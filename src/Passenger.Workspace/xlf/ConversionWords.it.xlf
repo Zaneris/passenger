@@ -203,13 +203,13 @@
         <note>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</note>
       </trans-unit>
       <trans-unit id="FixDesignerSavesWhy">
-        <source>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Come .NET Framework dava per scontato; Windows Forms su {framework} non si compila senza</target>
+        <source>As {from} took for granted; Windows Forms on {framework} won''t build without it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Come {from} dava per scontato; Windows Forms su {framework} non si compila senza</target>
         <note>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</note>
       </trans-unit>
       <trans-unit id="DesignerSavesDone">
-        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# proprietà contrassegnata qui come salvata} many {# di proprietà contrassegnate qui come salvate} other {# proprietà contrassegnate qui come salvate}} dal designer, come .NET Framework dava per scontato e Windows Forms su {framework} richiede: cambia quelle che non deve salvare</target>
+        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as {from} took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# proprietà contrassegnata qui come salvata} many {# di proprietà contrassegnate qui come salvate} other {# proprietà contrassegnate qui come salvate}} dal designer, come {from} dava per scontato e Windows Forms su {framework} richiede: cambia quelle che non deve salvare</target>
         <note>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</note>
       </trans-unit>
       <trans-unit id="FixDefaultFont">

@@ -173,11 +173,11 @@
     <comment>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</comment>
   </data>
   <data name="FixDesignerSavesWhy" xml:space="preserve">
-    <value>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</value>
+    <value>As {from} took for granted; Windows Forms on {framework} won''t build without it</value>
     <comment>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</comment>
   </data>
   <data name="DesignerSavesDone" xml:space="preserve">
-    <value>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</value>
+    <value>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as {from} took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</value>
     <comment>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</comment>
   </data>
   <data name="FixDefaultFont" xml:space="preserve">

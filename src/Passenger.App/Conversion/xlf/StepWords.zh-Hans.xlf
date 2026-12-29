@@ -158,8 +158,8 @@
         <note>A change to an app's project: the package that has it run on macOS and Linux; {package} is Passenger.WindowsForms.</note>
       </trans-unit>
       <trans-unit id="FormsPackageWhy">
-        <source>It brings what Windows Forms runs over on macOS and Linux; the build for Windows stays as it is</source>
-        <target state="translated" state-qualifier="leveraged-mt">它带来 Windows Forms 在 macOS 和 Linux 上运行所需的内容；面向 Windows 的生成保持不变</target>
+        <source>It brings what Windows Forms runs over on macOS and Linux, and adds nothing to the build for Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">它带来 Windows Forms 在 macOS 和 Linux 上运行所需的内容；不会给面向 Windows 的生成增加任何内容</target>
         <note>Why that package is added.</note>
       </trans-unit>
       <trans-unit id="FormsTargeting">
@@ -216,6 +216,16 @@
         <source>Its project file couldn''t be read</source>
         <target state="translated" state-qualifier="leveraged-mt">无法读取它的项目文件</target>
         <note>Why a project stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="FormsDatabases">
+        <source>On macOS and Linux its SQL Server LocalDB databases are SQLite files: one that is attached by its file beside that file, any other in the person''s own data. What a Windows machine holds stays there</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 macOS 和 Linux 上，它的 SQL Server LocalDB 数据库是 SQLite 文件：通过文件附加的数据库位于该文件旁边，其他数据库位于用户自己的数据中。Windows 计算机上已有的内容仍留在那里</target>
+        <note>Something to know of a Windows Forms app that is made to run on macOS and Linux: where its databases will lie, which on Windows LocalDB keeps.</note>
+      </trans-unit>
+      <trans-unit id="FormsDatabaseMissing">
+        <source>Its database file {file} isn''t in the project: put it there and have it copied to the output folder, where the app finds it on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">它的数据库文件 {file} 不在项目中：请将其放入项目并设置为复制到输出文件夹，应用在 macOS 和 Linux 上会在那里找到它</target>
+        <note>Something to look at in the same app. {file} is as its connection string has it, such as C:\Users\Ann\Documents\shop.mdf.</note>
       </trans-unit>
       <trans-unit id="FormsNotLookedAt">
         <source>Its code wasn''t looked at, as C# support isn''t running for it: its build says what works only on Windows</source>

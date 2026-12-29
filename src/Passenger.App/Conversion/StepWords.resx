@@ -137,7 +137,7 @@
     <comment>A change to an app's project: the package that has it run on macOS and Linux; {package} is Passenger.WindowsForms.</comment>
   </data>
   <data name="FormsPackageWhy" xml:space="preserve">
-    <value>It brings what Windows Forms runs over on macOS and Linux; the build for Windows stays as it is</value>
+    <value>It brings what Windows Forms runs over on macOS and Linux, and adds nothing to the build for Windows</value>
     <comment>Why that package is added.</comment>
   </data>
   <data name="FormsTargeting" xml:space="preserve">
@@ -183,6 +183,14 @@
   <data name="FormsUnread" xml:space="preserve">
     <value>Its project file couldn''t be read</value>
     <comment>Why a project stays as it is.</comment>
+  </data>
+  <data name="FormsDatabases" xml:space="preserve">
+    <value>On macOS and Linux its SQL Server LocalDB databases are SQLite files: one that is attached by its file beside that file, any other in the person''s own data. What a Windows machine holds stays there</value>
+    <comment>Something to know of a Windows Forms app that is made to run on macOS and Linux: where its databases will lie, which on Windows LocalDB keeps.</comment>
+  </data>
+  <data name="FormsDatabaseMissing" xml:space="preserve">
+    <value>Its database file {file} isn''t in the project: put it there and have it copied to the output folder, where the app finds it on macOS and Linux</value>
+    <comment>Something to look at in the same app. {file} is as its connection string has it, such as C:\Users\Ann\Documents\shop.mdf.</comment>
   </data>
   <data name="FormsNotLookedAt" xml:space="preserve">
     <value>Its code wasn''t looked at, as C# support isn''t running for it: its build says what works only on Windows</value>

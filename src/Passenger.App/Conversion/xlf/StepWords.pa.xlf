@@ -158,8 +158,8 @@
         <note>A change to an app's project: the package that has it run on macOS and Linux; {package} is Passenger.WindowsForms.</note>
       </trans-unit>
       <trans-unit id="FormsPackageWhy">
-        <source>It brings what Windows Forms runs over on macOS and Linux; the build for Windows stays as it is</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਉਹ ਸਭ ਲਿਆਉਂਦਾ ਹੈ ਜਿਸ ਉੱਤੇ Windows Forms macOS ਅਤੇ Linux 'ਤੇ ਚੱਲਦਾ ਹੈ; Windows ਲਈ ਬਿਲਡ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਰਹਿੰਦਾ ਹੈ</target>
+        <source>It brings what Windows Forms runs over on macOS and Linux, and adds nothing to the build for Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਉਹ ਸਭ ਲਿਆਉਂਦਾ ਹੈ ਜਿਸ ਉੱਤੇ Windows Forms macOS ਅਤੇ Linux 'ਤੇ ਚੱਲਦਾ ਹੈ; Windows ਦੇ ਬਿਲਡ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਜੋੜਦਾ</target>
         <note>Why that package is added.</note>
       </trans-unit>
       <trans-unit id="FormsTargeting">
@@ -216,6 +216,16 @@
         <source>Its project file couldn''t be read</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸਦੀ ਪ੍ਰੋਜੈਕਟ ਫ਼ਾਈਲ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ</target>
         <note>Why a project stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="FormsDatabases">
+        <source>On macOS and Linux its SQL Server LocalDB databases are SQLite files: one that is attached by its file beside that file, any other in the person''s own data. What a Windows machine holds stays there</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ਅਤੇ Linux ਉੱਤੇ ਇਸਦੇ SQL Server LocalDB ਡਾਟਾਬੇਸ SQLite ਫ਼ਾਈਲਾਂ ਹਨ: ਜੋ ਆਪਣੀ ਫ਼ਾਈਲ ਰਾਹੀਂ ਜੋੜਿਆ ਜਾਂਦਾ ਹੈ ਉਹ ਉਸੇ ਫ਼ਾਈਲ ਦੇ ਕੋਲ, ਬਾਕੀ ਵਿਅਕਤੀ ਦੇ ਆਪਣੇ ਡਾਟੇ ਵਿੱਚ। Windows ਮਸ਼ੀਨ ਉੱਤੇ ਜੋ ਹੈ ਉਹ ਉੱਥੇ ਹੀ ਰਹਿੰਦਾ ਹੈ</target>
+        <note>Something to know of a Windows Forms app that is made to run on macOS and Linux: where its databases will lie, which on Windows LocalDB keeps.</note>
+      </trans-unit>
+      <trans-unit id="FormsDatabaseMissing">
+        <source>Its database file {file} isn''t in the project: put it there and have it copied to the output folder, where the app finds it on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸਦੀ ਡਾਟਾਬੇਸ ਫ਼ਾਈਲ {file} ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਨਹੀਂ ਹੈ: ਇਸਨੂੰ ਉੱਥੇ ਰੱਖੋ ਅਤੇ ਆਉਟਪੁੱਟ ਫੋਲਡਰ ਵਿੱਚ ਕਾਪੀ ਹੋਣ ਦਿਓ, ਜਿੱਥੇ ਐਪ ਇਸਨੂੰ macOS ਅਤੇ Linux ਉੱਤੇ ਲੱਭਦੀ ਹੈ</target>
+        <note>Something to look at in the same app. {file} is as its connection string has it, such as C:\Users\Ann\Documents\shop.mdf.</note>
       </trans-unit>
       <trans-unit id="FormsNotLookedAt">
         <source>Its code wasn''t looked at, as C# support isn''t running for it: its build says what works only on Windows</source>

@@ -203,13 +203,13 @@
         <note>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</note>
       </trans-unit>
       <trans-unit id="FixDesignerSavesWhy">
-        <source>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie .NET Framework es voraussetzte; Windows Forms lässt sich unter {framework} ohne das nicht erstellen</target>
+        <source>As {from} took for granted; Windows Forms on {framework} won''t build without it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wie {from} es voraussetzte; Windows Forms lässt sich unter {framework} ohne das nicht erstellen</target>
         <note>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</note>
       </trans-unit>
       <trans-unit id="DesignerSavesDone">
-        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Eigenschaft} other {# Eigenschaften}} hier als vom Designer gespeichert markiert, wie .NET Framework es voraussetzte und Windows Forms unter {framework} es verlangt: Ändere die, die er nicht speichern soll</target>
+        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as {from} took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Eigenschaft} other {# Eigenschaften}} hier als vom Designer gespeichert markiert, wie {from} es voraussetzte und Windows Forms unter {framework} es verlangt: Ändere die, die er nicht speichern soll</target>
         <note>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</note>
       </trans-unit>
       <trans-unit id="FixDefaultFont">

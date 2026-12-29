@@ -158,8 +158,8 @@
         <note>A change to an app's project: the package that has it run on macOS and Linux; {package} is Passenger.WindowsForms.</note>
       </trans-unit>
       <trans-unit id="FormsPackageWhy">
-        <source>It brings what Windows Forms runs over on macOS and Linux; the build for Windows stays as it is</source>
-        <target state="translated" state-qualifier="leveraged-mt">Porta ciò su cui Windows Forms viene eseguito su macOS e Linux; la compilazione per Windows resta com’è</target>
+        <source>It brings what Windows Forms runs over on macOS and Linux, and adds nothing to the build for Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Porta ciò su cui Windows Forms viene eseguito su macOS e Linux; alla compilazione per Windows non aggiunge nulla</target>
         <note>Why that package is added.</note>
       </trans-unit>
       <trans-unit id="FormsTargeting">
@@ -216,6 +216,16 @@
         <source>Its project file couldn''t be read</source>
         <target state="translated" state-qualifier="leveraged-mt">Non è stato possibile leggere il suo file di progetto</target>
         <note>Why a project stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="FormsDatabases">
+        <source>On macOS and Linux its SQL Server LocalDB databases are SQLite files: one that is attached by its file beside that file, any other in the person''s own data. What a Windows machine holds stays there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Su macOS e Linux i suoi database di SQL Server LocalDB sono file SQLite: quello collegato tramite il suo file sta accanto a quel file, ogni altro nei dati della persona. Ciò che si trova su un computer Windows resta lì</target>
+        <note>Something to know of a Windows Forms app that is made to run on macOS and Linux: where its databases will lie, which on Windows LocalDB keeps.</note>
+      </trans-unit>
+      <trans-unit id="FormsDatabaseMissing">
+        <source>Its database file {file} isn''t in the project: put it there and have it copied to the output folder, where the app finds it on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il suo file di database {file} non è nel progetto: mettilo lì e fallo copiare nella cartella di output, dove l’app lo trova su macOS e Linux</target>
+        <note>Something to look at in the same app. {file} is as its connection string has it, such as C:\Users\Ann\Documents\shop.mdf.</note>
       </trans-unit>
       <trans-unit id="FormsNotLookedAt">
         <source>Its code wasn''t looked at, as C# support isn''t running for it: its build says what works only on Windows</source>

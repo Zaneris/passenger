@@ -203,13 +203,13 @@
         <note>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</note>
       </trans-unit>
       <trans-unit id="FixDesignerSavesWhy">
-        <source>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Comme .NET Framework le tenait pour acquis ; Windows Forms sur {framework} ne se génère pas sans cela</target>
+        <source>As {from} took for granted; Windows Forms on {framework} won''t build without it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comme {from} le tenait pour acquis ; Windows Forms sur {framework} ne se génère pas sans cela</target>
         <note>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</note>
       </trans-unit>
       <trans-unit id="DesignerSavesDone">
-        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# propriété marquée ici comme enregistrée} many {# de propriétés marquées ici comme enregistrées} other {# propriétés marquées ici comme enregistrées}} par le concepteur, comme .NET Framework le tenait pour acquis et comme Windows Forms sur {framework} le demande : modifiez celles qu’il ne doit pas enregistrer</target>
+        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as {from} took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# propriété marquée ici comme enregistrée} many {# de propriétés marquées ici comme enregistrées} other {# propriétés marquées ici comme enregistrées}} par le concepteur, comme {from} le tenait pour acquis et comme Windows Forms sur {framework} le demande : modifiez celles qu’il ne doit pas enregistrer</target>
         <note>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</note>
       </trans-unit>
       <trans-unit id="FixDefaultFont">

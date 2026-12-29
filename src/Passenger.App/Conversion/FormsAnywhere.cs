@@ -127,6 +127,10 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
         {
             bool isServed = served.Contains(project), isOther = !reached.Contains(project.Path);
             List<PlannedNote> notes = isOther ? [] : [.. places.Places.Where(each => PathNames.Same(each.Project, project.Path)).Select(each => each.Note)];
+            if (isServed)
+            {
+                notes.AddRange(await DatabasesAsync(project, look).ConfigureAwait(false));
+            }
             if (!isOther && places.Unread.Contains(project.Path, PathNames.Comparer))
             {
                 notes.Add(new PlannedNote(project.Path, 0, StepWords.FormsNotLookedAt));
@@ -174,6 +178,16 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
             }
         }
         return new SolutionPlan(plans);
+    }
+
+    /// <summary>What the databases an app keeps without a server come to off Windows: where they lie, and each file it attaches that isn't there to go with it.</summary>
+    private static async Task<IReadOnlyList<PlannedNote>> DatabasesAsync(ProjectModel project, SolutionLook look)
+    {
+        IEnumerable<string> held = PathNames.FilesUnder(project.Folder, folder => Path.GetFileName(folder) is not ("bin" or "obj")).SelectMany(each => each.Files).Select(file => Path.GetFileName(file));
+        Lazy<HashSet<string>> names = new(() => held.ToHashSet(StringComparer.OrdinalIgnoreCase));
+        return await BackgroundWork.Run(() => LocalDatabases.In(LocalDatabases.FilesOf(project), look.Read, name => names.Value.Contains(name))).ConfigureAwait(false) is not { } databases ? []
+            : [new PlannedNote(databases.First.Path, databases.First.Line, StepWords.FormsDatabases) { IsTold = true },
+                .. databases.Missing.Select(each => new PlannedNote(each.Path, each.Line, StepWords.FormsDatabaseMissing(each.File)) { IsTold = true })];
     }
 
     private const string PropsFile = "Directory.Build.props";

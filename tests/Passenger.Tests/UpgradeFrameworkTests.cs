@@ -161,7 +161,7 @@ public sealed class UpgradeFrameworkTests
             string form = Path.Combine(folder, "Till", "MainForm.cs");
             Ui.Await(tools.Refactor("upgrade_net_framework", path: "Till/Till.csproj", options: System.Text.Json.JsonSerializer.SerializeToElement(new { release = 11 })), "an agent's move to .NET 11", TimeSpan.FromMinutes(6));
             Assert.Contains(CodeFixes.DesignerSavesMark, File.ReadAllText(form), StringComparison.Ordinal);
-            Words done = ConversionWords.DesignerSavesDone(count: 1, framework: ModernProject.Release(11));
+            Words done = ConversionWords.DesignerSavesDone(count: 1, from: ModernProject.Left("net48"), framework: ModernProject.Release(11));
             Ui.WaitFor(() => window.BottomPanel.Problems.UpgradeProblems.Any(p => p.Path == form && p.Worded?.English == done.English), "the Upgrade tab to say what was marked in the form");
         }
         finally
