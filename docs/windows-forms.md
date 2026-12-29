@@ -74,6 +74,28 @@ An app that keeps its data in LocalDB uses LocalDB on Windows, and a file of SQL
 
 An `.mdf` file SQL Server made is only read: put it in the project with *Copy to Output Directory*, and what is in it is brought over at the first start.
 
+## What works only on Windows
+
+Code that only Windows can run stays in the app and works there as before. A build for macOS or Linux names each such place with its line (warnings PWF1001 to PWF1401), and
+an editor offers a change for most: run it on Windows only, with another way elsewhere, or turn its button off there. Code already guarded by `OperatingSystem.IsWindows()`, or
+marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all the same fails with an exception that says which it was, and the app goes on.
+
+| What an app uses | On macOS and Linux |
+| --- | --- |
+| Office, or another program through COM; ActiveX controls | isn't there. A project that references one by `COMReference` is built by Visual Studio alone, on Windows too, until it references the `Interop` assembly instead (PWF1004) |
+| a DLL its vendor made for Windows | isn't loaded: bring the vendor's build for macOS and Linux with the app, where there is one. The functions of Windows' own that apps call by hand are mostly answered, and the build names those that aren't |
+| WPF beside Windows Forms (`UseWPF`, `ElementHost`) | the app is built for Windows alone (PWF0006) |
+| an Access or an Excel file through OLE DB | isn't opened. SQL Server LocalDB and other databases work |
+| Windows' voices (`System.Speech`), making a WMF or EMF picture, writing to the event log, Windows services | isn't there |
+| one of Windows' own programs by its name (`cmd.exe`, `regedit`) | isn't started. A folder, a document and a web address open with the system's own programs |
+| `WebBrowser` | shows pages with the system's web view, and the app reads, changes and calls them as before. Pages made for Internet Explorer alone (VBScript, ActiveX) don't work; its print and save dialogs, and a page's frames, aren't there |
+| `WebView2` | works for pages, scripts, messages and [pages your app answers for itself](#pages-your-app-answers-for-itself). Its `CookieManager`, downloads, printing, the developer tools and the events of a page's frames aren't there |
+| a serial port by Windows' name (`COM3`) | has another name, such as `/dev/ttyUSB0`: offer what `SerialPort.GetPortNames()` lists |
+| a SQL Server on another machine, with the Windows account | takes a Kerberos ticket of that account's domain. With a SQL Server user and password it works as it is |
+
+An app built for x86 alone (`PlatformTarget`) needs no change, unless it is so for a DLL of its vendor's. On Linux, both web controls need WebKitGTK 4.1 on the person's machine
+(`libwebkit2gtk-4.1-0` on Ubuntu and Debian); where it is missing, the control says so in its place.
+
 ## Quitting
 
 On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's windows to close one after another, as their own close buttons do
