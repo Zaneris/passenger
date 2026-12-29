@@ -175,24 +175,37 @@ public partial class MainWindow
     private IReadOnlyList<Words> proven = [];
 
     /// <summary>Each app changed built for each of the three systems, one after another, and that said of each; the first that doesn't build ends it, its output left to be read, and is
-    /// what is said.</summary>
+    /// what is said. They are built in a folder apart: the C# server restores the projects just then, as they name a package anew, and wrote their assets over for no system between a
+    /// build's restore and its compile. A person's own bin and obj have nothing of the three either.</summary>
     private async Task<Words?> BuildsEverywhereAsync(IReadOnlyList<ProjectPlan> agreed)
     {
         List<Words> said = [];
-        foreach (string app in agreed.Select(p => p.Project).Where(p => session.Projects.Any(project => PathNames.Same(project.Path, p) && FormsAnywhere.Takes(project))))
+        string apart = Path.Combine(UserTemporary.OfThisProcess(UserTemporary.Own(UserTemporary.Of(StateStore.DefaultRoot, UserTemporary.Proofs))), $"{Guid.NewGuid():N}"[..8]);
+        try
         {
-            foreach ((string system, string runtime) in ((string, string)[])[("Windows", "win-x64"), ("macOS", "osx-arm64"), ("Linux", "linux-x64")])
+            foreach (string app in agreed.Select(p => p.Project).Where(p => session.Projects.Any(project => PathNames.Same(project.Path, p) && FormsAnywhere.Takes(project))))
             {
-                BuildOutcome built = await buildRun.BuildForAsync(new BuildStep(app, null) { Properties = [PropertySwitch.Of(MSBuildNames.RuntimeIdentifier, runtime)] }, CancellationToken.None);
-                string name = Path.GetFileNameWithoutExtension(app);
-                if (!built.Succeeded)
+                foreach ((string system, string runtime) in ((string, string)[])[("Windows", "win-x64"), ("macOS", "osx-arm64"), ("Linux", "linux-x64")])
                 {
-                    said.Add(StepWords.FormsBuildsNotFor(project: name, system: system));
-                    Bottom.Build.Say(said);
-                    return said[^1];
+                    BuildOutcome built = await buildRun.BuildForAsync(new BuildStep(app, null)
+                    {
+                        Properties = [PropertySwitch.Of(MSBuildNames.RuntimeIdentifier, runtime), PropertySwitch.Of(MSBuildNames.UseArtifactsOutput, "true"), PropertySwitch.Of(MSBuildNames.ArtifactsPath, apart)],
+                    }, CancellationToken.None);
+                    string name = Path.GetFileNameWithoutExtension(app);
+                    if (!built.Succeeded)
+                    {
+                        said.Add(StepWords.FormsBuildsNotFor(project: name, system: system));
+                        Bottom.Build.Say(said);
+                        return said[^1];
+                    }
+                    said.Add(StepWords.FormsBuildsFor(project: name, system: system));
                 }
-                said.Add(StepWords.FormsBuildsFor(project: name, system: system));
             }
+        }
+        finally
+        {
+            // A build's server may hold a library of it for a while on Windows.
+            IdeErrors.Observe(BackgroundWork.Run(() => UserTemporary.LetGoOfLoadedAsync(apart, TimeSpan.FromMinutes(1))));
         }
         proven = said;
         return null;
