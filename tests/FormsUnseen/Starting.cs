@@ -90,19 +90,7 @@ internal static class Hands
             while (await asked.ReadLineAsync() is { } line)
             {
                 string[] words = line.Split(' ');
-                await answers.WriteLineAsync(words[0] switch
-                {
-                    "stands" => await StandsAsync(),
-                    "called" => await Dispatcher.UIThread.InvokeAsync(() => Avalonia.Application.Current!.Name ?? string.Empty),
-                    "clip" => await ClipAsync(null),
-                    "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
-                    "drag" => await DragAsync(words),
-                    "page" when words is [_, "calls", ..] => await UnseenPage.CallAsync(string.Join(' ', words[2..])),
-                    "page" => await Dispatcher.UIThread.InvokeAsync(() => UnseenPage.Do(words[1..])),
-                    "icon-rows" => await Icons.Held.RowsAsync(),
-                    "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
-                    _ => await InTurnAsync(words),
-                });
+                await answers.WriteLineAsync(await DoneAsync(words));
             }
         }
         catch (Exception e)
@@ -111,6 +99,33 @@ internal static class Hands
             Environment.FailFast("the pipe's end: " + e);
         }
     }
+
+    /// <summary>What came of a thing: where it fails, as at no window, that is the answer, so that the test says it and the program goes on as it is.</summary>
+    private static async Task<string> DoneAsync(string[] words)
+    {
+        try
+        {
+            return words[0] switch
+            {
+                "stands" => await StandsAsync(),
+                "called" => await Dispatcher.UIThread.InvokeAsync(() => Avalonia.Application.Current!.Name ?? string.Empty),
+                "clip" => await ClipAsync(null),
+                "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
+                "drag" => await DragAsync(words),
+                "page" when words is [_, "calls", ..] => await UnseenPage.CallAsync(string.Join(' ', words[2..])),
+                "page" => await Dispatcher.UIThread.InvokeAsync(() => UnseenPage.Do(words[1..])),
+                "icon-rows" => await Icons.Held.RowsAsync(),
+                "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
+                _ => await InTurnAsync(words),
+            };
+        }
+        catch (Exception e)
+        {
+            return Failed(e);
+        }
+    }
+
+    private static string Failed(Exception why) => $"failed: {why}".ReplaceLineEndings(" ");
 
     /// <summary>Does a thing once the mouse isn't on its way over a window that has just opened, and a key only once a window has the keys: the program may have said that it is there before.</summary>
     private static async Task<string> InTurnAsync(string[] words)

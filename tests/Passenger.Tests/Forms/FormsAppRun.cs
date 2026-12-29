@@ -215,8 +215,19 @@ internal sealed class FormsAppRun : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        bool isGone = !DotnetProcesses.Runs(process.Id);
         ChildProcesses.Kill(process);
         await heard;
+        if (isGone)
+        {
+            // Gone from the system, it may not be known here as such yet.
+            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(Most.Scaled(), CancellationToken.None);
+        }
+        if (isGone && process.ExitCode != 0)
+        {
+            // One that nobody ended says why, whatever the test was told instead: the hands on its windows only find them gone.
+            TestContext.Current.TestOutputHelper?.WriteLine($"the app had ended by itself with {process.ExitCode.ToString(CultureInfo.InvariantCulture)}: {string.Join('\n', errors)}");
+        }
         Hands.Dispose();
         process.Dispose();
     }
