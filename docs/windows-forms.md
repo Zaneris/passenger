@@ -8,7 +8,7 @@ its forms, its code and its Windows build stay as they are. The .NET SDK builds,
   <EnableWindowsTargeting>true</EnableWindowsTargeting>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.6" />
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.7" />
 </ItemGroup>
 ```
 
@@ -25,7 +25,8 @@ Both go in the app's own project; its libraries need only `EnableWindowsTargetin
 | `-r linux-x64`, `-r linux-arm64` | a folder with the app, its icon, a desktop entry and `install.sh` |
 | `-p:PublishSingleFile=true` | one file, and beside it what the app itself keeps there |
 
-`--self-contained` makes one for people who have no .NET. Without it, somebody who has none sees nothing happen, as nothing tells them what is missing.
+`--self-contained` makes one for people who have no .NET. Without it the app needs the .NET it is made for: .NET 11 alone doesn't run an app for .NET 10, unless its project
+has `<RollForward>Major</RollForward>`. Somebody who lacks it is told so by Windows, and on Linux where the app is opened from the menu; on a Mac they see nothing happen.
 
 The name people see is the project's `AssemblyTitle`, with its version, company and copyright; the icon is its `ApplicationIcon`. What the systems tell the app
 from others by is made of the company and the assembly's name, or is the project's `ApplicationId`: keep it as it is once people have the app.
@@ -82,6 +83,7 @@ marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all 
 | WPF beside Windows Forms (`UseWPF`, `ElementHost`) | the app is built for Windows alone (PWF0006) |
 | an Access or an Excel file through OLE DB | isn't opened. SQL Server LocalDB and other databases work |
 | Windows' voices (`System.Speech`), making a WMF or EMF picture, writing to the event log, Windows services | isn't there |
+| keys it sends (`SendKeys`), a picture of the screen (`Graphics.CopyFromScreen`), which keys are held (`GetAsyncKeyState`) | reach its own windows alone. Keys sent to another program are let go, and a key held in one reads as up. Other programs' windows are in the picture on a plain X desktop; on a Mac and under Wayland they aren't |
 | one of Windows' own programs by its name (`cmd.exe`, `regedit`) | isn't started. A folder, a document and a web address open with the system's own programs |
 | `WebBrowser` | shows pages with the system's web view, and the app reads, changes and calls them as before. Pages made for Internet Explorer alone (VBScript, ActiveX) don't work; its print and save dialogs, and a page's frames, aren't there |
 | `WebView2` | works for pages, scripts, messages and [pages your app answers for itself](#pages-your-app-answers-for-itself). Its `CookieManager`, downloads, printing, the developer tools and the events of a page's frames aren't there |
@@ -96,7 +98,7 @@ An app built for x86 alone (`PlatformTarget`) needs no change, unless it is so f
 On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's windows to close one after another, as their own close buttons do
 (`CloseReason.UserClosing`), and the first that stays keeps the app. Where the app has a Ctrl+Q of its own, Command with Q is that. When the person signs out, or the
 app is told to end by `SIGTERM`, on macOS and Linux, all its windows are asked as at the end of a Windows session (`CloseReason.WindowsShutDown`), and one that refuses
-keeps the app.
+keeps the app. What your `Main` does after `Application.Run`, as saving settings, is done in each case: it has 30 seconds, after which the app is ended.
 
 An app started by `dotnet` stands in a Mac's Dock as "dotnet"; a published one is an app of its own.
 
@@ -199,3 +201,6 @@ web views let no app answer for https itself, though, so there such a page has t
 Cookies and `localStorage` work, and are still there when the app next starts: your app has the cookies in `Cookie` with each request, and sets them with `Set-Cookie`.
 It counts as a secure page on both systems, so `crypto.subtle` is there. The build says where your code shows such a page (`PWF1102`); once you have seen to it, a
 `NoWarn` for that id ends it.
+
+Texts, numbers, lists and objects that `ExecuteScriptAsync` gives your app of any page come as on Windows. One with a function in it doesn't on macOS: a list comes back as
+`{}`, and before macOS 27 an object does too. Have the script give `JSON.stringify(…)` of it, and the other values come.
