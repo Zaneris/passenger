@@ -302,7 +302,17 @@ internal sealed class AvaloniaWindows : WindowSystem
         return answer.Wait();
     }
 
-    public override void LetGoOfKey(int number) => Do(() => keys?.LetGo(number));
+    /// <summary>Done as it comes back, as on Windows: another program may ask for the key right after.</summary>
+    public override void LetGoOfKey(int number)
+    {
+        KeyAnswer answer = new();
+        Do(() =>
+        {
+            keys?.LetGo(number);
+            answer.Is(KeyTaken.InFront);
+        });
+        answer.Wait();
+    }
 
     public override bool LetsOut => true;
 
