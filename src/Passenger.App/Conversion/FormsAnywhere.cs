@@ -100,8 +100,8 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
         // Each once, a library before what is built with it; then what else the solution builds for Windows, its tests among them, which have to build elsewhere with the rest.
         List<ProjectModel> all = [];
         apps.ForEach(app => Reach(app, look, all));
-        all.AddRange(look.All.Where(project => !all.Contains(project) && !project.IsClassic && IsWindows(project) && (isWhole || Uses(project, apps, look))));
-        List<ProjectModel> lacking = [.. all.Where(project => IsWindows(project) && LacksTargeting(project, look))];
+        all.AddRange(look.All.Where(project => !all.Contains(project) && !project.IsClassic && project.IsForWindows && (isWhole || Uses(project, apps, look))));
+        List<ProjectModel> lacking = [.. all.Where(project => project.IsForWindows && LacksTargeting(project, look))];
         // One that says it for itself takes no other file's word.
         List<ProjectModel> own = [.. lacking.Where(project => look.Read(project.Path) is { } file && ProjectEdits.PropertyIn(file, MSBuildNames.EnableWindowsTargeting) is not null)];
         List<ProjectModel> silent = [.. lacking.Except(own)];
@@ -268,8 +268,6 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
     /// <summary>The .NETs a machine needs to publish the app and run the solution's tests, in order.</summary>
     private static string[] DotnetsOf(ProjectModel app, SolutionLook look) =>
         [.. look.All.Where(project => project == app || project.IsTestProject).SelectMany(project => project.TargetFrameworks).Select(FrameworkNames.VersionOf).OfType<Version>().Distinct().Order().Select(version => version.ToString(2))];
-
-    private static bool IsWindows(ProjectModel project) => project.TargetFrameworks.Any(framework => framework.Contains("-windows", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether a project for Windows says nothing of being built elsewhere, which dotnet asks of it before it reads a package. Off Windows its evaluation tells; on Windows
     /// that is alike either way, so its file and its Directory.Build.props are read.</summary>

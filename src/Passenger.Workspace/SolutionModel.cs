@@ -613,6 +613,10 @@ public sealed record ProjectModel(
     /// the SDK marks Windows-only that the project does not enable itself), which Passenger's own builds of it give too.</summary>
     public bool WindowsTargeting => Evaluated?.Dependencies.Any(d => d.WindowsTargeting) == true;
 
+    /// <summary>Whether it is built for Windows, as its framework says from .NET 5 on, and before that the desktop it uses.</summary>
+    public bool IsForWindows => TargetFrameworks.Any(framework => FrameworkNames.PlatformOf(framework) == "windows"
+        || (FrameworkNames.Major(framework) < 5 && DesktopReferences().Any(FrameworkNames.IsWindowsDesktop)));
+
     /// <summary>Off Windows, its target frameworks whose program runs only on Windows, each with the Windows desktop UI it
     /// references (WPF, Windows Forms, or both: the WindowsDesktop shared framework, which only Windows has), but one of
     /// Windows Forms alone that has the package it runs over here, or can be given it (<see cref="LacksFormsPackage"/>); none

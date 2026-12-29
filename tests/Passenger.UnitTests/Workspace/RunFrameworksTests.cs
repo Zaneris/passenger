@@ -39,6 +39,20 @@ public sealed class RunFrameworksTests
         Assert.Equal(OperatingSystem.IsWindows(), project.RunsOnlyOnWindows("net48") is null);
     }
 
+    /// <summary>What has to say that it is built elsewhere too: before .NET 5 no framework names Windows, and the desktop a project uses does.</summary>
+    [Fact]
+    public void A_project_is_for_windows_by_its_framework_or_before_dotnet_5_by_the_desktop_it_uses() => Cases.Each<(string Framework, bool Desktop, bool IsForWindows)>(
+    [
+        ("netcoreapp3.1", true, true), ("netcoreapp3.1", false, false), ("net8.0-windows", false, true), ("net10.0-windows10.0.19041.0", true, true), ("net8.0", false, false),
+    ], row => Assert.Equal(row.IsForWindows, (Of(row.Framework) with
+    {
+        Evaluated = new EvaluatedProject
+        {
+            Path = "Weights.csproj", TargetFrameworks = [row.Framework], Properties = new Dictionary<string, EvaluatedProperty>(),
+            Dependencies = [new FrameworkDependencies(null, [], []) { FrameworkReferences = row.Desktop ? [FrameworkNames.WindowsForms] : [] }],
+        },
+    }).IsForWindows));
+
     /// <summary>A Windows Forms app off Windows: one that has the package, or can be given it, is said to run there, and one that names a
     /// build for Windows of its own is built for this system by a run alone, its project's own build as it says.</summary>
     [Fact]
