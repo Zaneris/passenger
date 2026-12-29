@@ -1048,8 +1048,8 @@ public sealed class ExplorerTree
         ? new(NodeKind.Project, given.Name, given.Path, depth, dimmed: true, null, ExplorerWords.Unloaded)
         : new(NodeKind.Project, given.Name, given.Path, depth, !given.Exists, node =>
         {
-            // A Docker Compose project and a shared project reference nothing, nor does one that is not there: files alone.
-            List<ExplorerNode> children = Containers.ContainerConfigurations.IsComposeProject(given.Path) || SharedProjects.Is(given.Path) || !Current(given).Exists ? []
+            // A Docker Compose project, a shared project and a setup project reference nothing, nor does one that is not there: files alone.
+            List<ExplorerNode> children = Containers.ContainerConfigurations.IsComposeProject(given.Path) || SharedProjects.Is(given.Path) || VisualStudioProjects.IsSetup(given.Path) || !Current(given).Exists ? []
                 : [Dependencies(given, node.Depth + 1)];
             children.AddRange(HeldIn(given, string.Empty, node.Depth + 1));
             return children;
@@ -1096,11 +1096,11 @@ public sealed class ExplorerTree
     }
 
     /// <summary>What hovering a project's row says: where its file was looked for, for one not there; why the folder has no
-    /// SDK, or MSBuild could not read it; why a database project of the older format isn't built; else, for a Windows-only
-    /// one, why, and what Passenger still does with it here.</summary>
+    /// SDK, or MSBuild could not read it; why a database project of the older format isn't built, or what isn't made of one whose
+    /// package only Visual Studio's own steps make; else, for a Windows-only one, why, and what Passenger still does with it here.</summary>
     private Words? TipOf(ProjectModel project) => SharedProjects.Is(project.Path) ? SharedTip(project)
         : !project.Exists ? ExplorerWords.NotFoundTip(Words.Verbatim(project.Path))
-        : noSdk ?? (project.Problem is { } failed ? Passenger.App.Run.LaunchWords.PublishDidNotLoad(project.Shown, failed) : project.DataToolsUnbuilt is { } unbuilt ? unbuilt : project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
+        : noSdk ?? (project.Problem is { } failed ? Passenger.App.Run.LaunchWords.PublishDidNotLoad(project.Shown, failed) : (project.DataToolsUnbuilt ?? project.PackageUnmade) is { } unbuilt ? unbuilt : project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
             ? ExplorerWords.WindowsOnlyTip(why, Words.Verbatim(project.Name))
             : null);
 

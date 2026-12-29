@@ -244,4 +244,20 @@
     <value>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</value>
     <comment>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</comment>
   </data>
+  <data name="OfficeAddInUnmade" xml:space="preserve">
+    <value>{project} is an Office add-in (VSTO), which Passenger doesn't make: the manifests Office loads it by, and libraries its code is built on, come only with Visual Studio</value>
+    <comment>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name. VSTO is the name such projects go by (Visual Studio Tools for Office).</comment>
+  </data>
+  <data name="ExtensionUnmade" xml:space="preserve">
+    <value>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the licence of the tools that make one allows them only with Microsoft's own editors</value>
+    <comment>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vsix the extension of the file it is installed from.</comment>
+  </data>
+  <data name="SharePointUnmade" xml:space="preserve">
+    <value>{project} is a SharePoint project. Its code is built, but not the package it is deployed by (.wsp), which is left to Visual Studio's own tools</value>
+    <comment>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</comment>
+  </data>
+  <data name="SetupUnbuilt" xml:space="preserve">
+    <value>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</value>
+    <comment>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vdproj its file's extension. The rest is the solution's other projects.</comment>
+  </data>
 </root>

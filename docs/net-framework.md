@@ -69,7 +69,10 @@ The rest of a solution works with any of these in it.
 | Workflow 3 (`.xoml`) | .NET Framework builds it only with its own compiler of 2012, and all of the project's code with it |
 | Registering a library for COM as it is built | Windows lets only an administrator do that. The library is built, and the build says so |
 | Giving an assembly its strong name with a `.pfx` | .NET's build can't sign with one, and says so. The same key in a `.snk` file works |
-| Office add-ins (VSTO), Visual Studio extensions (VSIX), SharePoint projects and setup projects (`.vdproj`) | Not looked at yet |
+| Office add-ins (VSTO) | The manifests Office loads an add-in by, and libraries its code is built on, come only with Visual Studio. The code has its help |
+| The `.vsix` of an extension for Visual Studio | The licence of the tools that make one allows them only with Microsoft's own editors. The extension's code has its help, and is built as a library |
+| The `.wsp` of a SharePoint project | Visual Studio's own tools make it. The project's code has its help, and is built as a library |
+| Setup projects (`.vdproj`) | An extension of Visual Studio's builds them, and MSBuild can't. A build passes over them and says so |
 
 ## Moving to .NET
 

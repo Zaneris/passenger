@@ -338,10 +338,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
                 stamped.Add(Stamps.File(path));
             }
         }
-        // A Docker Compose project is read as XML for its run configurations, a shared project for its files: neither loads.
+        // A Docker Compose project is read as XML for its run configurations, a shared project for its files: neither loads, nor does a setup project.
         if (path is not null && SolutionModel.Load(path, out unread) is { } solution)
         {
-            return new WorkspaceModel(folder, solution, [.. solution.Projects.Where(p => !IsComposeProject(p.Path) && !Workspace.SharedProjects.Is(p.Path))])
+            return new WorkspaceModel(folder, solution, [.. solution.Projects.Where(p => !IsComposeProject(p.Path) && !Workspace.SharedProjects.Is(p.Path) && !VisualStudioProjects.IsSetup(p.Path))])
             {
                 Filter = filter,
                 ReadFrom = stamped,

@@ -206,6 +206,11 @@
   </Target>
   <Target Name="UnmanagedUnregistration" />
 
+  <!-- What a build of a project whose package only Visual Studio's own steps make says once: v0's files in their place name it. -->
+  <Target Name="PassengerUnmade" BeforeTargets="PrepareForBuild" Condition="'$(PassengerUnmade)' != '' And '$(DesignTimeBuild)' != 'true'">
+    <Warning Code="PNF0021" File="$(MSBuildProjectFullPath)" Text="$(MSBuildProjectName) is $(PassengerUnmade)" />
+  </Target>
+
   <!-- A workflow's class is made from its XAML by a step of Windows' own MSBuild, which .NET's has not, run by Passenger's
        program: its first half alone for the editor, which gives the classes, and whole in a build. -->
   <Target Name="PassengerWorkflowsAsked" Condition="'@(XamlAppDef)' != ''" DependsOnTargets="PassengerHelped">

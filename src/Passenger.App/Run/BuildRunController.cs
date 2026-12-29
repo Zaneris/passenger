@@ -809,9 +809,14 @@ public sealed partial class BuildRunController
     }
 
     /// <summary>A build's problem with why global.json's SDK does not build its project, where that is what it says, or as why
-    /// nothing builds its workflows or its database, where what it lacks is their targets.</summary>
+    /// nothing builds its workflows or its database, where what it lacks is their targets, or as what isn't made of a project
+    /// whose package only Visual Studio's own steps make, a setup project MSBuild passes over among them.</summary>
     private Problem Chosen(Problem problem) =>
         problem.Code == Run.SdkChosen.TooOld && parts.SdkChosen?.Invoke() is { } chosen ? chosen.Placed(problem)
+            : problem is { Code: "PNF0021", Path: { } made } && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, made))?.PackageUnmade is { } unmade
+                ? problem with { Message = unmade.English, Worded = unmade }
+            : problem is { Code: "MSB4078", Path: { } passed } && VisualStudioProjects.SetupPassedOver(passed) is { } setup && ProjectModel.Unevaluated(setup).PackageUnmade is { } unbuiltSetup
+                ? problem with { Path = setup, Message = unbuiltSetup.English, Worded = unbuiltSetup }
             : problem is { Code: "MSB4019" or "MSB4278", Path: { } lacking } && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, lacking)) is { } unbuilt
                 && (unbuilt.WorkflowsUnbuilt ?? unbuilt.DataToolsUnbuilt) is { } why
                 ? problem with { Message = why.English, Worded = why } : problem;

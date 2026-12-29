@@ -1,0 +1,6 @@
+<Project>
+  <!-- In the place of Visual Studio's own, so that an extension's project is read and its code built. -->
+  <PropertyGroup>
+    <PassengerUnmade>an extension for Visual Studio, of which its code alone is built: the licence of the tools that make its .vsix allows them only with Microsoft's own editors</PassengerUnmade>
+  </PropertyGroup>
+</Project>

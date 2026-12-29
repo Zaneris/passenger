@@ -292,6 +292,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Workflow 3 ਦੇ ਵਰਕਫਲੋ (.xoml) ਹਨ, ਜਿਨ੍ਹਾਂ ਨੂੰ .NET Framework ਸਿਰਫ਼ 2012 ਦੇ ਆਪਣੇ ਕੰਪਾਈਲਰ ਨਾਲ, ਪ੍ਰੋਜੈਕਟ ਦੇ ਸਾਰੇ ਕੋਡ ਸਮੇਤ ਬਿਲਡ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ Passenger ਇਸਨੂੰ ਬਿਲਡ ਨਹੀਂ ਕਰਦਾ। Workflow 4 ਦੇ ਵਰਕਫਲੋ (.xaml) ਬਿਲਡ ਹੁੰਦੇ ਹਨ</target>
         <note>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</note>
       </trans-unit>
+      <trans-unit id="OfficeAddInUnmade">
+        <source>{project} is an Office add-in (VSTO), which Passenger doesn't make: the manifests Office loads it by, and libraries its code is built on, come only with Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਇੱਕ Office ਐਡ-ਇਨ (VSTO) ਹੈ, ਜਿਸਨੂੰ Passenger ਨਹੀਂ ਬਣਾਉਂਦਾ: ਉਹ ਮੈਨੀਫ਼ੈਸਟ ਜਿਨ੍ਹਾਂ ਨਾਲ Office ਇਸਨੂੰ ਲੋਡ ਕਰਦਾ ਹੈ, ਅਤੇ ਉਹ ਲਾਇਬ੍ਰੇਰੀਆਂ ਜਿਨ੍ਹਾਂ 'ਤੇ ਇਸਦਾ ਕੋਡ ਬਣਦਾ ਹੈ, ਸਿਰਫ਼ Visual Studio ਨਾਲ ਆਉਂਦੀਆਂ ਹਨ</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name. VSTO is the name such projects go by (Visual Studio Tools for Office).</note>
+      </trans-unit>
+      <trans-unit id="ExtensionUnmade">
+        <source>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the licence of the tools that make one allows them only with Microsoft's own editors</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} Visual Studio ਦੀ ਇੱਕ ਐਕਸਟੈਂਸ਼ਨ ਹੈ। ਇਸਦਾ ਕੋਡ ਬਿਲਡ ਹੁੰਦਾ ਹੈ, ਪਰ ਉਹ .vsix ਨਹੀਂ ਜਿਸ ਤੋਂ ਇਹ ਇੰਸਟਾਲ ਹੁੰਦੀ ਹੈ: ਉਸਨੂੰ ਬਣਾਉਣ ਵਾਲੇ ਟੂਲਾਂ ਦਾ ਲਾਇਸੰਸ ਉਹਨਾਂ ਨੂੰ ਸਿਰਫ਼ Microsoft ਦੇ ਆਪਣੇ ਐਡੀਟਰਾਂ ਨਾਲ ਵਰਤਣ ਦਿੰਦਾ ਹੈ</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vsix the extension of the file it is installed from.</note>
+      </trans-unit>
+      <trans-unit id="SharePointUnmade">
+        <source>{project} is a SharePoint project. Its code is built, but not the package it is deployed by (.wsp), which is left to Visual Studio's own tools</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਇੱਕ SharePoint ਪ੍ਰੋਜੈਕਟ ਹੈ। ਇਸਦਾ ਕੋਡ ਬਿਲਡ ਹੁੰਦਾ ਹੈ, ਪਰ ਉਹ ਪੈਕੇਜ ਨਹੀਂ ਜਿਸ ਨਾਲ ਇਸਨੂੰ ਡਿਪਲੌਏ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (.wsp): ਉਹ Visual Studio ਦੇ ਆਪਣੇ ਟੂਲਾਂ 'ਤੇ ਛੱਡਿਆ ਗਿਆ ਹੈ</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</note>
+      </trans-unit>
+      <trans-unit id="SetupUnbuilt">
+        <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਇੱਕ ਸੈੱਟਅੱਪ ਪ੍ਰੋਜੈਕਟ (.vdproj) ਹੈ, ਜਿਸਨੂੰ ਸਿਰਫ਼ Visual Studio ਦੀ ਇੱਕ ਐਕਸਟੈਂਸ਼ਨ ਬਿਲਡ ਕਰਦੀ ਹੈ। Passenger ਇਸਨੂੰ ਛੱਡ ਕੇ ਬਾਕੀ ਨੂੰ ਬਿਲਡ ਕਰਦਾ ਹੈ</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vdproj its file's extension. The rest is the solution's other projects.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

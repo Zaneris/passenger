@@ -236,11 +236,16 @@ public partial class MainWindow
 
     /// <summary>Problems' Toolset rows of the projects built for a .NET Framework older than is supported, for information alone,
     /// and of those that don't build, their tests of a framework only Visual Studio brings, their workflows of
-    /// Workflow 3 or their database's of the format only Visual Studio builds.</summary>
+    /// Workflow 3 or their database's of the format only Visual Studio builds; a warning of what is deployed as something only
+    /// Visual Studio's own build steps make.</summary>
     private IEnumerable<Problem> UnsupportedFrameworkProblems()
     {
-        foreach (ProjectModel project in Projects)
+        foreach (ProjectModel project in Projects.Concat(session.Workspace?.Solution?.Projects.Where(p => p.Exists && VisualStudioProjects.IsSetup(p.Path)) ?? []))
         {
+            if (project.PackageUnmade is { } unmade)
+            {
+                yield return Row(ProblemSeverity.Warning, unmade, project);
+            }
             if (project.UnsupportedNetFramework is { } said && session.Workspace?.IsUnitys(project) != true)
             {
                 yield return Row(ProblemSeverity.Message, said, project);

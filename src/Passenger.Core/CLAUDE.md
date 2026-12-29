@@ -23,7 +23,8 @@ Each name is the one way for its thing.
   `ShortCommit`, `Program`); for agents and logs `Durations.Said`, `Sizes.Said`, `Numbers.Said` (PSG0011); a log below
   the App `PassengerLog`, never `IdeLog`; an MSBuild name `MSBuildNames`, what a build of .NET
   Framework's older projects lacks `NetFrameworkBuilds` (the files in src/Passenger.NetFramework/build, which a project
-  of the SDK takes nothing of), a property switch `PropertySwitch.Of`, never
+  of the SDK takes nothing of), a project whose package only Visual Studio's own steps make, a .vdproj among them,
+  `VisualStudioProjects`, a property switch `PropertySwitch.Of`, never
   a `-p:` by hand (PropertySwitchTests); another program's JSON `JsonMembers`, never a bare `TryGetProperty`
   (PSG0008); a compiler-made name `CompilerNames`; a path in a project file `ItemPaths`, its items `ProjectItems`; a database project
   `DatabaseProjects.Is`, the frameworks a project is shown with `ProjectModel.ShownFrameworks`, never `TargetFrameworks`;

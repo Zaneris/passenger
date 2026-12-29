@@ -1,0 +1,6 @@
+<Project>
+  <!-- In the place of Visual Studio's own, so that an Office add-in's project is read and its code built. -->
+  <PropertyGroup>
+    <PassengerUnmade>an Office add-in (VSTO), which Passenger doesn't make: the manifests Office loads it by, and libraries its code is built on, come only with Visual Studio</PassengerUnmade>
+  </PropertyGroup>
+</Project>

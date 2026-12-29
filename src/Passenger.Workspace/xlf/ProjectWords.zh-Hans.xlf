@@ -292,6 +292,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} 包含 Workflow 3 的工作流 (.xoml)。.NET Framework 只能用其自带的 2012 年编译器连同项目的全部代码一起生成它们，因此 Passenger 不生成该项目。Workflow 4 的工作流 (.xaml) 可以生成</target>
         <note>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</note>
       </trans-unit>
+      <trans-unit id="OfficeAddInUnmade">
+        <source>{project} is an Office add-in (VSTO), which Passenger doesn't make: the manifests Office loads it by, and libraries its code is built on, come only with Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 是 Office 外接程序 (VSTO)，Passenger 不制作这类程序：Office 用来加载它的清单，以及生成其代码所需的一些库，都只随 Visual Studio 提供</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name. VSTO is the name such projects go by (Visual Studio Tools for Office).</note>
+      </trans-unit>
+      <trans-unit id="ExtensionUnmade">
+        <source>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the licence of the tools that make one allows them only with Microsoft's own editors</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 是 Visual Studio 的扩展。它的代码会生成，但用来安装它的 .vsix 不会生成：制作该文件的工具，其许可只允许与 Microsoft 自己的编辑器一起使用</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vsix the extension of the file it is installed from.</note>
+      </trans-unit>
+      <trans-unit id="SharePointUnmade">
+        <source>{project} is a SharePoint project. Its code is built, but not the package it is deployed by (.wsp), which is left to Visual Studio's own tools</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 是 SharePoint 项目。它的代码会生成，但用来部署它的包 (.wsp) 不会生成，那要由 Visual Studio 自己的工具来完成</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</note>
+      </trans-unit>
+      <trans-unit id="SetupUnbuilt">
+        <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 是安装项目 (.vdproj)，只有 Visual Studio 的扩展才能生成。Passenger 会跳过它并生成其余项目</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vdproj its file's extension. The rest is the solution's other projects.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

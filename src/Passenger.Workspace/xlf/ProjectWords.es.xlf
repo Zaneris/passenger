@@ -292,6 +292,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} contiene flujos de trabajo de Workflow 3 (.xoml), que .NET Framework solo compila con su propio compilador de 2012, junto con todo el código del proyecto, así que Passenger no lo compila. Los flujos de trabajo de Workflow 4 (.xaml) sí se compilan</target>
         <note>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</note>
       </trans-unit>
+      <trans-unit id="OfficeAddInUnmade">
+        <source>{project} is an Office add-in (VSTO), which Passenger doesn't make: the manifests Office loads it by, and libraries its code is built on, come only with Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} es un complemento de Office (VSTO), que Passenger no crea: los manifiestos con los que Office lo carga y las bibliotecas sobre las que se compila su código solo vienen con Visual Studio</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name. VSTO is the name such projects go by (Visual Studio Tools for Office).</note>
+      </trans-unit>
+      <trans-unit id="ExtensionUnmade">
+        <source>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the licence of the tools that make one allows them only with Microsoft's own editors</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} es una extensión para Visual Studio. Su código se compila, pero no el .vsix con el que se instala: la licencia de las herramientas que lo crean solo las permite con los editores de Microsoft</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vsix the extension of the file it is installed from.</note>
+      </trans-unit>
+      <trans-unit id="SharePointUnmade">
+        <source>{project} is a SharePoint project. Its code is built, but not the package it is deployed by (.wsp), which is left to Visual Studio's own tools</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} es un proyecto de SharePoint. Su código se compila, pero no el paquete con el que se implementa (.wsp), que queda a cargo de las propias herramientas de Visual Studio</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</note>
+      </trans-unit>
+      <trans-unit id="SetupUnbuilt">
+        <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} es un proyecto de instalación (.vdproj), que solo compila una extensión de Visual Studio. Passenger lo omite y compila el resto</target>
+        <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vdproj its file's extension. The rest is the solution's other projects.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
