@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Passenger.App.Conversion;
 using Passenger.App.CSharp;
@@ -41,8 +42,8 @@ public sealed partial class PassengerTools
         PlanChoices choices = LeftOut(options, scope);
         SolutionPlan looked = await window.LookAsync(step, scope, choices, cancel);
         IReadOnlyList<ProjectPlan> plans = looked.Projects;
-        List<string> stays = [.. plans.Where(p => p.Left is not null).Select(p => $"{Relative(p.Project)}{(p.LeftLine is { } line ? $":{Numbers.Said(line)}" : string.Empty)} stays as it is: {p.Left!.English}"),
-            .. plans.SelectMany(p => (IEnumerable<PlannedNote>)[.. p.Notes, .. p.Done]).Select(n => $"{Relative(n.Path)}{(n.Line > 0 ? $":{Numbers.Said(n.Line)}" : string.Empty)}: {n.What.English}")];
+        List<string> stays = [.. plans.Where(p => p.Left is not null).Select(p => $"{Relative(p.Project)}{(p.LeftLine is { } line ? $":{Text(line)}" : string.Empty)} stays as it is: {p.Left!.English}"),
+            .. plans.SelectMany(p => (IEnumerable<PlannedNote>)[.. p.Notes, .. p.Done]).Select(n => $"{Relative(n.Path)}{(n.Line > 0 ? $":{Text(n.Line)}" : string.Empty)}: {n.What.English}")];
         List<ProjectPlan> agreed = [.. plans.Where(p => p.Writes.Count > 0)];
         List<RefactorFile> files = [.. agreed.SelectMany(p => p.Writes.Select((write, at) => new RefactorFile(Relative(write.Path),
             describe ? "unchanged" : Words(write.After is null ? RefactoredChange.Deleted : RefactoredChange.Changed), [],
@@ -55,6 +56,9 @@ public sealed partial class PassengerTools
         Words? said = await window.MakeStepAsync(agreed, wording);
         bool written = said != null && agreed.SelectMany(p => p.Writes).All(write => window.TextNow(write.Path) == write.After);
         return new RefactorAnswer(kind, said?.English ?? string.Empty, written ? files : [], stays);
+
+        // A place is a path and a line as every tool takes them.
+        static string Text(int line) => line.ToString(CultureInfo.InvariantCulture);
 
         static string Said(PlannedChange change) => change.What.English + (change.Why is { } why ? $" ({why.English})" : string.Empty)
             + (change.Optional ? $" [{change.Id}{(change.Chosen ? string.Empty : ", left out")}]" : string.Empty);
