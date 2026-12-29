@@ -690,11 +690,20 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             write = (title, made) => writes(title, [.. made.Select(c => c is { Edits: { } edits } && PathNames.Same(c.Path, files.Designer)
                 ? c with { Edits = text => text == found ? [TextEdit.Between(found, TextEdit.Applied(was, edits(was)))] : [] } : c)]);
         }
-        if (edit is { Kind: DesignEditKinds.Add, Type: { } added } && held.Licences is { } licences && await BackgroundWork.Run(() => licences(files)) is { } list)
+        if (edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste && held.Licences is { } licences && await BackgroundWork.Run(() => licences(files)) is { } list)
         {
-            // With the control, so one Undo takes both back; what it is licensed by is known once its making is.
+            IReadOnlyList<string> brought = edit is { Kind: DesignEditKinds.Add, Type: { } added } ? [added] : await BackgroundWork.Run(() => KindsIn(edit.Text));
+            // A pasted kind is asked of the drawing as one added is, which here alone says who licenses it.
+            foreach (string kind in edit.Kind == DesignEditKinds.Paste ? brought.Where(k => !templates.ContainsKey(k)) : [])
+            {
+                if (await TrialAsync(was, kind) is { } asked)
+                {
+                    templates[kind] = asked.Making;
+                }
+            }
+            // With the controls, so one Undo takes all back; what an added one is licensed by is known once its making is.
             Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> writes = write;
-            write = (title, made) => writes(title, [.. made, .. Licensed(list, templates.GetValueOrDefault(added)?.Licensed, Newline(was))]);
+            write = (title, made) => writes(title, [.. made, .. Licensed(list, [.. brought.Select(k => templates.GetValueOrDefault(k)?.Licensed).OfType<string>()], Newline(was))]);
         }
         string? resx = texts(files.Resources)?.ToString();
         // A localizable form is edited as the plain form it stands for in its language, then written back localized.
@@ -1705,24 +1714,20 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
     }
 
-    /// <summary>The line of a licensed kind put in the file its project's build takes licences by, made where there is none; nothing where
-    /// the kind is licensed by nobody or named there already, whatever version that says.</summary>
-    private IEnumerable<XamlFileChange> Licensed(string list, string? kind, string newline)
+    /// <summary>The lines of licensed kinds put in the file their project's build takes licences by, made where there is none; nothing for
+    /// those named there already, whatever version that says.</summary>
+    private IReadOnlyList<XamlFileChange> Licensed(string list, IReadOnlyList<string> kinds, string newline)
     {
-        if (kind is null)
-        {
-            yield break;
-        }
         string? there = texts(list)?.ToString();
-        if (there is null)
-        {
-            yield return new XamlFileChange(list, null, kind + newline);
-        }
-        else if (!there.Split('\n').Any(l => l.Split(',')[0].Trim() == kind.Split(',')[0]))
-        {
-            yield return new XamlFileChange(list, now => now == there ? [new TextEdit(now.Length, 0, $"{(now.Length == 0 || now.EndsWith('\n') ? string.Empty : newline)}{kind}{newline}")] : []);
-        }
+        HashSet<string> named = [.. there?.Split('\n').Select(l => l.Split(',')[0].Trim()) ?? []];
+        string lines = string.Concat(kinds.Where(k => named.Add(k.Split(',')[0])).Select(k => k + newline));
+        return lines.Length == 0 ? [] : there is null ? [new XamlFileChange(list, null, lines)]
+            : [new XamlFileChange(list, now => now == there ? [new TextEdit(now.Length, 0, (now.Length == 0 || now.EndsWith('\n') ? string.Empty : newline) + lines)] : [])];
     }
+
+    /// <summary>The kinds of the components copied controls' code makes that Windows Forms' own model does not know.</summary>
+    private static IReadOnlyList<string> KindsIn(string? copied) => copied is null || DesignerCode.Read(copied, FormEdits.Copies) is not { } copy ? []
+        : [.. copy.Statements.Where(s => s.Act == DesignerAct.Create).Select(s => s.Value?.Type).OfType<string>().Where(t => FormKinds.Named(t) is null).Distinct()];
 
     /// <summary>The line break a text writes, CRLF where it has one, as a file made beside it takes it.</summary>
     private static string Newline(string text) => text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";

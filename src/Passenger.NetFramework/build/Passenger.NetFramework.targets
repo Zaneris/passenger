@@ -196,14 +196,16 @@
   <Import Project="$(MSBuildThisFileDirectory)Passenger.Languages.targets" Condition="'$(PassengerNetFramework)' == 'true'" />
 
   <!-- What Windows alone makes of a project fails its build elsewhere, once its code is compiled: the program goes nowhere, but
-       its classes lie with the libraries they use where the form designer draws the project's own controls from. A project of
-       the SDK's is refused alike, and told no such place, as nothing of these files' is added to it. -->
+       its classes lie with the libraries they use where the form designer draws the project's own controls from. In a
+       project of the SDK's, which none of these files' properties is added to, that is a folder of its obj folder. -->
   <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true' And !$([MSBuild]::IsOSPlatform('Windows'))">
     <PassengerDrawnFrom>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)passenger.drawn', '$(TargetFileName)'))</PassengerDrawnFrom>
   </PropertyGroup>
   <Target Name="PassengerWindowsAlone" AfterTargets="CoreCompile" Condition="'@(PassengerWindowsAlone)' != '' And '$(DesignTimeBuild)' != 'true'">
-    <Copy SourceFiles="@(IntermediateAssembly);@(ReferenceCopyLocalPaths)" DestinationFolder="$([System.IO.Path]::GetDirectoryName('$(PassengerDrawnFrom)'))" SkipUnchangedFiles="true"
-          Condition="'$(PassengerDrawnFrom)' != ''" />
+    <PropertyGroup Condition="'$(PassengerDrawnFrom)' == ''">
+      <PassengerDrawnFrom>$([System.IO.Path]::GetDirectoryName('$(ProjectAssetsFile)'))/passenger.drawn/$(TargetFileName)</PassengerDrawnFrom>
+    </PropertyGroup>
+    <Copy SourceFiles="@(IntermediateAssembly);@(ReferenceCopyLocalPaths)" DestinationFolder="$([System.IO.Path]::GetDirectoryName('$(PassengerDrawnFrom)'))" SkipUnchangedFiles="true" />
     <Error Code="%(PassengerWindowsAlone.Identity)" File="%(PassengerWindowsAlone.In)" Text="%(PassengerWindowsAlone.Said)" />
   </Target>
 

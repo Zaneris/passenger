@@ -128,11 +128,23 @@ public sealed class WinFormsFrameworkTests
             Ui.WaitFor(() => File.ReadAllText(file).Contains("private Seals.Stamp stamp1;", StringComparison.Ordinal), () => $"the licensed control added, where the status bar says {window.Status}:\n{File.ReadAllText(file)}");
             Ui.WaitFor(() => File.ReadAllText(licences) == before + "Seals.Stamp, Seals, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null\n", () => $"its line among the licences:\n{File.ReadAllText(licences)}");
 
+            // So does one pasted, as from a form of another project, whose licences are not this one's.
+            pane.Choose("stamp1");
+            pane.Focus();
+            Ui.Settle();
+            Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+            string added = File.ReadAllText(licences);
+            File.WriteAllText(licences, before);
+            pane.Choose(string.Empty);
+            Ui.Press(window, Ui.Shortcut(EditorActions.Paste));
+            Ui.WaitFor(() => File.ReadAllText(file).Contains("private Seals.Stamp stamp2;", StringComparison.Ordinal) && File.ReadAllText(licences) == added,
+                () => $"the licensed control pasted with its line, where the status bar says {window.Status}:\n{File.ReadAllText(licences)}");
+
             Builds("once its form is edited");
             if (OperatingSystem.IsWindows())
             {
                 ChildResult ran = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.Command(Path.Combine(folder, "Old", "bin", "Debug", "Old.exe"), ["say"]), limit: Restore.Limit), "the edited program to run");
-                Assert.Equal((0, "4 acme"), (ran.ExitCode, ran.Output.Trim()));
+                Assert.Equal((0, "5 acme"), (ran.ExitCode, ran.Output.Trim()));
             }
         }
         finally
@@ -151,6 +163,34 @@ public sealed class WinFormsFrameworkTests
             Assert.Equal(OperatingSystem.IsWindows(), File.Exists(Path.Combine(folder, "Old", "bin", "Debug", "Old.exe")));
         }
     }
+
+    /// <summary>The same of projects in the SDK's format, whose licences too only Windows makes: every control is drawn everywhere.</summary>
+    [AvaloniaFact]
+    public void A_net_framework_project_of_the_sdk_with_licences_has_every_control_drawn_on_every_system()
+    {
+        string folder = Older();
+        TestFolders.Write(folder, "Seals/Seals.csproj", Project("Library", string.Empty));
+        TestFolders.Write(folder, "Old/Old.csproj", Project("WinExe", "  <ItemGroup>\n    <EmbeddedResource Include=\"Properties\\licenses.licx\" />\n    <ProjectReference Include=\"../Seals/Seals.csproj\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Old/Properties/licenses.licx", "Seals.Seal, Seals, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            BuildOutcome built = Ui.Await(window.BuildAsync(), "the solution's build", TimeSpan.FromMinutes(4));
+            Assert.True(OperatingSystem.IsWindows() ? built.Succeeded : built.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => $"{p.Code}").SequenceEqual(["PNF0005"]),
+                $"The solution's build ended otherwise: {string.Join("\n", built.Output)}");
+            window.OpenFile(Path.Combine(folder, "Old", "Form1.cs"));
+            FormDesignPane pane = WinFormsDesignerTests.Drawn(window);
+            Ui.WaitFor(() => pane.Design.DrawnFrom is not null, () => $"the form drawn from what its build made, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(2));
+            Assert.Empty(pane.Design.Components.Where(c => c.Stopped is not null).Select(c => $"{c.Field}: {c.Stopped!.English}"));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static string Project(string kind, string more) => "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n"
+        + $"    <OutputType>{kind}</OutputType>\n    <UseWindowsForms>true</UseWindowsForms>\n  </PropertyGroup>\n{more}</Project>\n";
 
     /// <summary>A solution of two projects of the older format: a library's licensed control, and a form with it, a control of the
     /// project's own and a button, whose program says how many controls it has and the licence its seal was given.</summary>
@@ -236,8 +276,6 @@ public sealed class WinFormsFrameworkTests
     private static string Written()
     {
         string folder = PathNames.Canonical(TestFolders.Create("netfx-forms-"));
-        static string Project(string kind, string more) => "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n"
-            + $"    <OutputType>{kind}</OutputType>\n    <UseWindowsForms>true</UseWindowsForms>\n  </PropertyGroup>\n{more}</Project>\n";
         TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Acme48/Acme48.csproj\" />\n  <Project Path=\"Old/Old.csproj\" />\n</Solution>\n");
         TestFolders.Write(folder, "Acme48/Acme48.csproj", Project("Library", string.Empty));
         TestFolders.Write(folder, "Acme48/Controls.cs", """

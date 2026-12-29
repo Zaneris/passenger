@@ -1025,12 +1025,19 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The assembly a form's project's last build made, or left unfinished where only Windows can finish it, the later of the
-    /// two; null where it has none. Read off the window's thread.</summary>
-    private static string? BuiltFor(IReadOnlyList<ProjectModel> projects, FormFiles files) =>
-        ProjectModel.Owning(projects, files.Designer) is not { } project ? null
-            : ((string?[])[project.Property(Passenger.Host.CarriedProperties.TargetPath), project.Property(Passenger.Host.CarriedProperties.PassengerDrawnFrom)])
-                .OfType<string>().Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
+    /// <summary>The assembly a form's project's last build made, or left unfinished where only Windows can finish it (in one of the SDK's
+    /// formats, in its obj folder), the later of the two; null where it has none. Read off the window's thread.</summary>
+    private static string? BuiltFor(IReadOnlyList<ProjectModel> projects, FormFiles files)
+    {
+        if (ProjectModel.Owning(projects, files.Designer) is not { } project || project.Property(Passenger.Host.CarriedProperties.TargetPath) is not { } built)
+        {
+            return null;
+        }
+        string? unfinished = project.Property(Passenger.Host.CarriedProperties.PassengerDrawnFrom)
+            ?? (project.TargetFrameworks.Any(FrameworkNames.IsNetFramework) && project.Property(Passenger.Host.CarriedProperties.ProjectAssetsFile) is { } assets
+                ? Path.Combine(Path.GetDirectoryName(assets)!, "passenger.drawn", Path.GetFileName(built)) : null);
+        return ((string?[])[built, unfinished]).OfType<string>().Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
+    }
 
     /// <summary>The licenses.licx of a .NET Framework project: the one it has, else in the folder of its properties, as Visual Studio makes
     /// it, for one of the format from before the SDK; none for one of the SDK's that has none, nor for any other. Read off the window's thread.</summary>
