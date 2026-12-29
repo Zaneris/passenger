@@ -1259,6 +1259,27 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>On a runner's screen alone: how high a title bar is shows only once the first window has one, and a window goes along with the one that owns it, so two that come up
+    /// right after another each find their place late, and by macOS' own word stay there.</summary>
+    [Fact]
+    public async Task On_a_runners_Mac_forms_that_open_right_after_another_stand_where_they_were_put()
+    {
+        const int IntoForm = 10;
+        Assert.SkipUnless(OperatingSystem.IsMacOS() && TestRun.OnRunner, "Shows windows on the screen, which a runner's alone is for");
+        Assert.SkipUnless(MacHands.MaySee, "macOS tells no test of another program's windows here");
+        await using FormsAppRun app = await FormsAppRun.OnScreenAsync();
+        await app.AskAsync("texts");
+        SKRectI form = FormsAppRun.Place(await app.SaysAsync("form at ")), line = FormsAppRun.Place(await app.SaysAsync("line at "));
+        IReadOnlyList<SystemWindow> windows = [];
+        await UntilAsync(async () =>
+        {
+            windows = await app.Hands.WindowsAsync();
+            return windows.Any(window => window.Title == "Forms app" && window.Place.Location == form.Location) && windows.Any(window => window.Title == "Texts" && window.Place.Location == new SKPointI(line.Left - IntoForm, line.Top - IntoForm));
+        }, () => $"the forms were put at {form} and round {line}, and macOS has {string.Join(", ", windows)}");
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>On a runner's screen alone: macOS takes the window along by a press the program handed on, each of the two ways programs do, and the program hears that the person has done with it.</summary>
     [Fact]
     public async Task On_a_runners_Mac_a_window_without_a_title_bar_is_moved_by_the_bar_the_program_draws()

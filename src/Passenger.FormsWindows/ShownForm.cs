@@ -112,6 +112,13 @@ internal sealed class WindowForm : ShownForm
 
     private ShownWindow now;
     private PixelPoint asked;
+
+    /// <summary>The frame the window was placed by: another may have shown since that frames are other than that.</summary>
+    private PixelVector guessed;
+
+    /// <summary>Whether it has stood still once since it was shown: a busy start may take longer than <see cref="ToFrame"/> until anybody looks.</summary>
+    private bool hasStood;
+
     private Rect seen;
     private int looks;
     private bool isFramed;
@@ -240,7 +247,7 @@ internal sealed class WindowForm : ShownForm
         {
             // Said as it comes: a desktop gives no keys to a window that says it wants none, and may take what is asked of it after that for a call for the person's eye.
             shell.ShowActivated = asked.IsAlone || (!asked.IsQuiet && !system.IsLeft);
-            (isFramed, shownAt) = (asked.Frame == ShownFrame.None, Stopwatch.GetTimestamp());
+            (isFramed, hasStood, shownAt) = (asked.Frame == ShownFrame.None, false, Stopwatch.GetTimestamp());
             if (owner is { shell.IsVisible: true })
             {
                 shell.Show(owner.shell);
@@ -278,7 +285,8 @@ internal sealed class WindowForm : ShownForm
     {
         Begin();
         PixelPoint corner = new((int)Math.Round(place.Left * system.PlaceScale), (int)Math.Round(place.Top * system.PlaceScale));
-        shell.Position = asked = now.Frame == ShownFrame.None ? corner : corner - inFrame;
+        guessed = now.Frame == ShownFrame.None ? default : inFrame;
+        shell.Position = asked = corner - guessed;
         (shell.Width, shell.Height) = (place.Width, place.Height);
     }
 
@@ -315,10 +323,17 @@ internal sealed class WindowForm : ShownForm
             Begin();
             return;
         }
-        if (!isThere && IsBeingFramed && frame != inFrame)
+        bool isFirst = !hasStood && !isFramed && now.State == ShownState.Normal;
+        hasStood = true;
+        if (!isThere && (IsBeingFramed || isFirst) && frame != guessed)
         {
             (isFramed, inFrame) = (true, frame);
             GoTo(now.Place);
+            // A Mac moves what a window owns along with it.
+            foreach (WindowForm owned in system.Forms.Where(form => form.owner == this && form.shell.IsVisible))
+            {
+                owned.GoTo(owned.now.Place);
+            }
             return;
         }
         if (shell.WindowState != WindowState.Minimized)
