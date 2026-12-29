@@ -216,11 +216,13 @@ public sealed class XamlService : IDisposable
     }
 
     /// <summary>The project a Web Forms page is in, read for the types it names as XAML's are, its load begun if it has not been, as
-    /// it stands; null for a page of none, or of one that isn't .NET Framework's.</summary>
+    /// it stands; a web site of no project file by its Web.config (<see cref="Sites"/>). Null for a page of neither, or of a
+    /// project that isn't .NET Framework's.</summary>
     public async Task<XamlProject?> SiteAsync(string path)
     {
         UiThread.Check();
-        while (!disposed && (Listed?.Invoke(path) ?? ProjectFile(path, "*.csproj", "*.vbproj")) is { } project)
+        while (!disposed && (ConfigOf(Sites?.Invoke(path)) ?? Listed?.Invoke(path) ?? ProjectFile(path, "*.csproj", "*.vbproj")
+            ?? ConfigOf(Passenger.Xaml.Pages.PageConfig.SiteOf(path, OpenFolder?.Invoke()))) is { } project)
         {
             XamlLoading loading = LoadingOf(project);
             if (await loading.Loaded is null)
@@ -229,11 +231,27 @@ public sealed class XamlService : IDisposable
             }
             if (projects.GetValueOrDefault(project) == loading && await loading.Builder is { } builder)
             {
-                return builder.Current;
+                if (!await BackgroundWork.Run(() => builder.IsBehindBin))
+                {
+                    return builder.Current;
+                }
+                if (projects.GetValueOrDefault(project) == loading)
+                {
+                    Reload(loading);
+                }
             }
         }
         return null;
     }
+
+    /// <summary>A site's Web.config, by which it is read; null for none.</summary>
+    private static string? ConfigOf(string? site) => site is null ? null : Passenger.Xaml.Pages.PageConfig.ConfigIn(site);
+
+    /// <summary>The folder of the web site of no project file the window lists that holds a file; null for a file in none. UI thread.</summary>
+    public Func<string, string?>? Sites { get; set; }
+
+    /// <summary>The folder open, no site being looked for above it. UI thread.</summary>
+    public Func<string?>? OpenFolder { get; set; }
 
     /// <summary>An open XAML file's text as it stands, by its path; null when it is not open.</summary>
     public TextSnapshot? OpenText(string path)
@@ -379,7 +397,8 @@ public sealed class XamlService : IDisposable
         {
             XamlLoading loading = changed.Key;
             List<string> files = [.. changed];
-            if (files.Any(f => f.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(f) == "project.assets.json"))
+            if (files.Any(f => f.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(f) == "project.assets.json"
+                || PathNames.Same(f, loading.ProjectPath)))
             {
                 Reload(loading);
                 continue;

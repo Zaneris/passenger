@@ -17,6 +17,7 @@ public sealed record PageProperty(string Name, ClrMember Member, bool IsEvent, b
 public sealed class PageControls
 {
     private const string ControlType = "System.Web.UI.Control";
+    private const string UserControlType = "System.Web.UI.UserControl";
     private const string TemplateType = "System.Web.UI.ITemplate";
 
     private readonly IReadOnlyList<PagePrefix> prefixes;
@@ -94,9 +95,10 @@ public sealed class PageControls
     /// <summary>Whether all that may declare a prefix's types is read, as it stands.</summary>
     private bool Reads(PagePrefix said) => said.AssemblyName is { } assembly && assemblies.Contains(assembly);
 
-    /// <summary>The class a user control's own directive names, where its type is known.</summary>
+    /// <summary>The class a user control's own directive names, where its type is known; what each derives from for one that names none.</summary>
     private ClrType? ClassOf(string? source) => source is null ? null
-        : classes.GetOrAdd(source, path => read(path) is { } text && PageFile.Read(text).Main?["Inherits"]?.Split(',')[0].Trim() is { Length: > 0 } name ? Types.Find(name) : null);
+        : classes.GetOrAdd(source, path => read(path) is not { } text || PageFile.Read(text).Main is not { } said ? null
+            : Types.Find(said["Inherits"]?.Split(',')[0].Trim() is { Length: > 0 } name ? name : UserControlType));
 
     /// <summary>The class of each user control asked for, its file read once.</summary>
     private readonly ConcurrentDictionary<string, ClrType?> classes = new(PathNames.Comparer);

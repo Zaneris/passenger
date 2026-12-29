@@ -33,13 +33,13 @@
         <note>A Web Forms page's problem, marked in the editor; {property} the attribute, {type} its type (bool, HorizontalAlign).</note>
       </trans-unit>
       <trans-unit id="ControlUnbuilt">
-        <source>What {name} is isn''t known, so nothing in it is marked. The project may need a build first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} öğesinin ne olduğu bilinmiyor, bu yüzden içinde hiçbir şey işaretlenmez. Önce projenin derlenmesi gerekebilir</target>
+        <source>What {name} is isn''t known, so nothing in it is marked: its assembly may not be there yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} öğesinin ne olduğu bilinmiyor, bu yüzden içinde hiçbir şey işaretlenmez: derlemesi henüz orada olmayabilir</target>
         <note>On the hover card of a server control in a Web Forms page whose type isn't known; {name} its tag.</note>
       </trans-unit>
       <trans-unit id="UserControlUnbuilt">
-        <source>The control in {file}, whose class isn''t known, so nothing in it is marked. The project may need a build first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} içindeki denetim; sınıfı bilinmiyor, bu yüzden içinde hiçbir şey işaretlenmez. Önce projenin derlenmesi gerekebilir</target>
+        <source>The control in {file}, whose class isn''t known, so nothing in it is marked: its assembly may not be there yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} içindeki denetim; sınıfı bilinmiyor, bu yüzden içinde hiçbir şey işaretlenmez: derlemesi henüz orada olmayabilir</target>
         <note>On the hover card of a user control in a Web Forms page whose class isn't known; {file} its .ascx file.</note>
       </trans-unit>
       <trans-unit id="AsLastBuilt">

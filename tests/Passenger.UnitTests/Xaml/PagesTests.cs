@@ -64,12 +64,13 @@ public sealed class PagesTests
     /// <summary>A page read with a caret at its '|', where it has one.</summary>
     private static (PageFile Page, int Caret, PageControls Controls) Read(string text, params string[] unread)
     {
-        const string Registers = "<%@ Register TagPrefix=\"uc\" TagName=\"Card\" Src=\"Card.ascx\" %><%@ Register TagPrefix=\"uc\" TagName=\"Lost\" Src=\"~/Lost.ascx\" %>";
+        const string Registers = "<%@ Register TagPrefix=\"uc\" TagName=\"Card\" Src=\"Card.ascx\" %><%@ Register TagPrefix=\"uc\" TagName=\"Lost\" Src=\"~/Lost.ascx\" %>"
+            + "<%@ Register TagPrefix=\"uc\" TagName=\"Plain\" Src=\"~/Plain.ascx\" %>";
         int caret = Registers.Length + text.IndexOf('|');
         PageFile page = PageFile.Read(Registers + text.Replace("|", string.Empty, StringComparison.Ordinal));
         string path = Path.Combine(Root, "Page.aspx");
         PageConfig config = new(null, [.. PageConfig.Read(Config, Root, Root)!.Prefixes, new PagePrefix("asp", "System.Web.UI.WebControls", "System.Web", null, null, null)], true);
-        return (page, caret, new PageControls(Types, config.With(page, path, Root), file => Path.GetFileName(file) == "Card.ascx" ? "<%@ Control Inherits=\"Shop.Card\" %>" : null, true,
+        return (page, caret, new PageControls(Types, config.With(page, path, Root), file => Path.GetFileName(file) switch { "Card.ascx" => "<%@ Control Inherits=\"Shop.Card\" %>", "Plain.ascx" => "<%@ Control %>", _ => null }, true,
             new HashSet<string>(((string[])["System.Web", "Shop"]).Except(unread), StringComparer.OrdinalIgnoreCase)));
     }
 
@@ -161,6 +162,7 @@ public sealed class PagesTests
         ("<asp:Grid runat=\"server\"><Col|umns />", "Columns Grid.Columns", false),
         ("<uc:Ca|rd />", "class Shop.Card", true),
         ("<uc:Lo|st />", null, true),
+        ("<uc:Pla|in />", "class System.Web.UI.UserControl", true),
         ("<out:Th|ing />", null, true),
     ], each =>
     {

@@ -71,12 +71,18 @@ public sealed class WebFormsFrameworkTests
     /// <summary>The controls here that .NET Framework doesn't have, whose types a page's project would.</summary>
     private static readonly string[] Others = ["ajax:CalendarExtender", "mine:Thing"];
 
-    [Fact]
-    public void Nothing_in_a_page_of_the_frameworks_own_controls_used_rightly_is_marked()
+    /// <summary>The folder of .NET Framework 4.8's reference assemblies, as the tests' own graph restored them.</summary>
+    internal static string ReferenceAssemblies()
     {
         string package = Path.Combine(NuGetSettings.PackageCache(Path.GetTempPath()), "microsoft.netframework.referenceassemblies.net48");
         Assert.True(Directory.Exists(package), $"{package}, which tests/UnitTestGraphs/NetFramework restores, isn't there to read a page against");
-        string folder = Path.Combine(Directory.EnumerateDirectories(package).First(), "build", FrameworkNames.NetFramework, "v4.8");
+        return Path.Combine(Directory.EnumerateDirectories(package).First(), "build", FrameworkNames.NetFramework, "v4.8");
+    }
+
+    [Fact]
+    public void Nothing_in_a_page_of_the_frameworks_own_controls_used_rightly_is_marked()
+    {
+        string folder = ReferenceAssemblies();
         AssemblyTypes[] assemblies = [.. Directory.EnumerateFiles(folder, "*.dll").Select(AssemblyTypes.Get).OfType<AssemblyTypes>()];
         TypeSystem types = new(assemblies, [], "Shop");
         string root = Path.Combine(Path.GetTempPath(), "no-such-site"), path = Path.Combine(root, "Page.aspx");

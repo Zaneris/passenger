@@ -57,6 +57,52 @@ public sealed class WebFormsControlsTests : FileColoursFolder
     private static string Config(string controls, string compilation = "") =>
         $"<configuration>\n  <system.web>\n    {compilation}\n    <pages><controls>{controls}</controls></pages>\n  </system.web>\n</configuration>\n";
 
+    /// <summary>A web site of no project file, as many old ones are, on every system: .NET Framework's controls are known, its App_Code's,
+    /// its user controls' and those of its Bin, each as it comes, and nothing of what isn't there.</summary>
+    [AvaloniaFact]
+    public void A_web_site_of_no_project_file_knows_its_own_controls_and_the_frameworks()
+    {
+        const string Controls = "<add tagPrefix=\"own\" namespace=\"Shop.Controls\" /><add tagPrefix=\"own\" tagName=\"Total\" src=\"~/Total.ascx\" /><add tagPrefix=\"out\" namespace=\"Vendor\" assembly=\"Vendor\" />";
+        TestFolders.Write(folder, "Web.config", Config(Controls, "<compilation targetFramework=\"4.7.2\" />"));
+        TestFolders.Write(folder, "App_Code/Star.cs", Star);
+        TestFolders.Write(folder, "Total.ascx", "<%@ Control Language=\"C#\" CodeFile=\"Total.ascx.cs\" Inherits=\"Total\" %>\n<p>Total</p>\n");
+        TestFolders.Write(folder, "Total.ascx.cs", "public partial class Total : System.Web.UI.UserControl\n{\n    public int Days { get; set; }\n}\n");
+        TestFolders.Write(folder, "Default.aspx", """
+            <%@ Page Language="C#" %>
+            <form runat="server">
+              <asp:Label Visible="maybe" runat="server" />
+              <asp:Labl runat="server" />
+              <own:Star Points="4" Most="5" runat="server" />
+              <own:Total Days="soon" runat="server" />
+              <out:Rating Stars="many" Of="5" runat="server" />
+            </form>
+
+            """);
+        MainWindow window = Ui.OpenFolder(PathNames.Canonical(folder), languageServer: false, autosaves: false);
+        try
+        {
+            window.OpenFile(PathNames.Canonical(Path.Combine(folder, "Default.aspx")));
+            Ui.Settle();
+            OpenDocument page = window.EditorArea.Active!;
+            Flow.Step("what is wrong in the framework's controls and the site's own is marked, and nothing of an assembly that isn't there", () =>
+                Ui.WaitFor(() => Marked().SequenceEqual(["maybe", "asp:Labl", "Most", "soon"]), () => $"the page's mistakes: {string.Join(", ", page.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(1)));
+            Flow.Step("an assembly put into the Bin is read as the page is typed in", () =>
+            {
+                Directory.CreateDirectory(Path.Combine(folder, "Bin"));
+                TestProjects.CompileNetFramework(Path.Combine(folder, "Bin", "Vendor.dll"), "namespace Vendor { public class Rating : System.Web.UI.Control { public int Stars { get; set; } } }", "the vendor's control");
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "</form>");
+                window.KeyTextInput(" ");
+                Ui.WaitFor(() => Marked().SequenceEqual(["maybe", "asp:Labl", "Most", "soon", "many", "Of"]), () => $"the control known: {string.Join(", ", page.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(1));
+            });
+
+            string[] Marked() => [.. page.Markers.OrderBy(m => m.Range.Start).Select(m => page.Text.Snapshot.GetText(m.Range.Start, m.Range.Length))];
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A Visual Basic site of the format from before the SDK, whose code Passenger doesn't read: its own controls are known from
     /// its last build, which their card says, and before one nothing of them is marked, .NET Framework's own being known.</summary>
     [AvaloniaFact]

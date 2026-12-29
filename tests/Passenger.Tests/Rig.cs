@@ -3789,6 +3789,10 @@ public static class TestProjects
         Compile(path, code, what, Directory.EnumerateFiles(Path.Combine(version, "ref", framework), "*.dll"), Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary);
     }
 
+    /// <summary>C# compiled into a library of .NET Framework's, against its reference assemblies the tests' graph restored.</summary>
+    public static void CompileNetFramework(string path, string code, string what) =>
+        Compile(path, code, what, ((string[])["mscorlib.dll", "System.dll", "System.Web.dll"]).Select(a => Path.Combine(WebFormsFrameworkTests.ReferenceAssemblies(), a)), Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary);
+
     private static void Compile(string path, string code, string what, string[] references, Microsoft.CodeAnalysis.OutputKind kind) =>
         Compile(path, code, what, ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll")).Concat(references), kind);

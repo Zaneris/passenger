@@ -91,6 +91,11 @@ public sealed class XamlProjectBuilder
     public static XamlProjectBuilder? For(string projectPath, WorkloadFolders? dotnet, CSharpParseOptions unevaluated, Action<Exception>? failed = null,
         Func<string, ProjectEvaluation?>? evaluations = null)
     {
+        if (Path.GetFileName(projectPath).Equals(Pages.PageConfig.FileName, StringComparison.OrdinalIgnoreCase))
+        {
+            // A web site of no project file, by its configuration.
+            return new XamlProjectBuilder(ProjectInputs.OfSite(projectPath), PagesDialect.Instance, dotnet, unevaluated, failed, evaluations);
+        }
         ProjectInputs inputs = ProjectInputs.Read(projectPath, dotnet, evaluations?.Invoke(projectPath));
         return DialectOf(inputs) is { } dialect ? new XamlProjectBuilder(inputs, dialect, dotnet, unevaluated, failed, evaluations) : null;
     }
@@ -157,7 +162,7 @@ public sealed class XamlProjectBuilder
         {
             inputs = inputs.ReadFor is { } readFor
                 ? ProjectInputs.Read(readFor, dotnet, evaluations?.Invoke(readFor)).Library(inputs.AssemblyName, inputs.Folder) ?? inputs
-                : ProjectInputs.Read(inputs.ProjectPath, dotnet, evaluations?.Invoke(inputs.ProjectPath));
+                : inputs.Site is not null ? ProjectInputs.OfSite(inputs.ProjectPath) : ProjectInputs.Read(inputs.ProjectPath, dotnet, evaluations?.Invoke(inputs.ProjectPath));
             // A library's XAML reads its own assembly's internal types, as its compiler did.
             string? library = inputs.LibraryAssembly;
             assemblies = [.. inputs.References.AsParallel().AsOrdered().Select(r => r == library ? AssemblyTypes.Own(r) : AssemblyTypes.Get(r)).OfType<AssemblyTypes>()];
@@ -221,6 +226,20 @@ public sealed class XamlProjectBuilder
         {
             failed?.Invoke(error);
             return null;
+        }
+    }
+
+    /// <summary>Whether a site's Bin changed since it was read (<see cref="ProjectInputs.IsBehindBin"/>).</summary>
+    public bool IsBehindBin
+    {
+        get
+        {
+            ProjectInputs read;
+            lock (gate)
+            {
+                read = inputs;
+            }
+            return read.IsBehindBin;
         }
     }
 

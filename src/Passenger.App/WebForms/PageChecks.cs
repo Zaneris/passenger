@@ -119,7 +119,7 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
         string? open = folder();
         return BackgroundWork.Run(() =>
         {
-            string root = project?.Inputs.Folder ?? SiteOf(path, open);
+            string root = project?.Inputs.Folder ?? PageConfig.SiteOf(path, open) ?? Path.GetDirectoryName(path)!;
             PageFile page = PageFile.Read(text.ToString());
             PageConfig config = PageConfig.Of(path, root, read);
             PageControls? controls = project is null ? null : new PageControls(project.Types, config.With(page, path, root), read, config.Whole, Known(project));
@@ -131,19 +131,6 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
     /// is known as of a build alone.</summary>
     private static HashSet<string> Known(XamlProject project) =>
         [with(StringComparer.OrdinalIgnoreCase), .. project.Types.Assemblies.Select(a => a.Name).Append(project.Types.AssemblyName).Concat(project.Referenced.Select(r => r.AssemblyName)).Where(n => !project.Unread.Contains(n))];
-
-    /// <summary>The folder of the site a page of no project is in: the farthest above it that has a configuration, within the folder
-    /// open; the page's own where none has.</summary>
-    private static string SiteOf(string path, string? within)
-    {
-        string own = Path.GetDirectoryName(path)!;
-        string site = own;
-        for (string? at = own; at is not null && within is not null && (PathNames.Same(at, within) || PathNames.IsUnder(at, within)); at = Path.GetDirectoryName(at))
-        {
-            site = PageConfig.IsSite(at) ? at : site;
-        }
-        return site;
-    }
 
     /// <summary>A site's own files of an extension, by the address a page names each by.</summary>
     public static IReadOnlyList<string> FilesOf(string root, string extension) =>

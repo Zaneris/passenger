@@ -33,13 +33,13 @@
         <note>A Web Forms page's problem, marked in the editor; {property} the attribute, {type} its type (bool, HorizontalAlign).</note>
       </trans-unit>
       <trans-unit id="ControlUnbuilt">
-        <source>What {name} is isn''t known, so nothing in it is marked. The project may need a build first</source>
-        <target state="translated" state-qualifier="leveraged-mt">On ne sait pas ce qu’est {name}, rien n’y est donc signalé. Il faut peut-être d’abord générer le projet</target>
+        <source>What {name} is isn''t known, so nothing in it is marked: its assembly may not be there yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">On ne sait pas ce qu’est {name}, rien n’y est donc signalé : son assembly n’est peut-être pas encore là</target>
         <note>On the hover card of a server control in a Web Forms page whose type isn't known; {name} its tag.</note>
       </trans-unit>
       <trans-unit id="UserControlUnbuilt">
-        <source>The control in {file}, whose class isn''t known, so nothing in it is marked. The project may need a build first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le contrôle de {file}, dont la classe n’est pas connue : rien n’y est donc signalé. Il faut peut-être d’abord générer le projet</target>
+        <source>The control in {file}, whose class isn''t known, so nothing in it is marked: its assembly may not be there yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le contrôle de {file}, dont la classe n’est pas connue, rien n’y est donc signalé : son assembly n’est peut-être pas encore là</target>
         <note>On the hover card of a user control in a Web Forms page whose class isn't known; {file} its .ascx file.</note>
       </trans-unit>
       <trans-unit id="AsLastBuilt">

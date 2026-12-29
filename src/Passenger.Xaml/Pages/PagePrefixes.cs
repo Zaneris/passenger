@@ -17,13 +17,28 @@ public sealed record PagePrefix(string Prefix, string? Namespace, string? Assemb
 /// page may use, and whether each could be read.</summary>
 public sealed record PageConfig(string? DefaultLanguage, IReadOnlyList<PagePrefix> Prefixes, bool Whole)
 {
+    /// <summary>The version of .NET Framework its pages are compiled for (4.7.2); null where it names none.</summary>
+    public string? TargetFramework { get; init; }
+
     public const string FileName = "Web.config";
 
     /// <summary>Whether a folder is a site's: one with its configuration, its name in any case.</summary>
     public static bool IsSite(string folder) => ConfigIn(folder) is not null;
 
+    /// <summary>The folder of the site a page of no project is in: the farthest above it that has a configuration, within the folder
+    /// open; null where none has.</summary>
+    public static string? SiteOf(string path, string? within)
+    {
+        string? site = null;
+        for (string? at = Path.GetDirectoryName(path); at is not null && within is not null && (PathNames.Same(at, within) || PathNames.IsUnder(at, within)); at = Path.GetDirectoryName(at))
+        {
+            site = IsSite(at) ? at : site;
+        }
+        return site;
+    }
+
     /// <summary>A folder's Web.config as the disk names it; null for none.</summary>
-    private static string? ConfigIn(string folder)
+    public static string? ConfigIn(string folder)
     {
         try
         {
@@ -110,7 +125,10 @@ public sealed record PageConfig(string? DefaultLanguage, IReadOnlyList<PagePrefi
                 }
             }
         }
-        return new PageConfig(Named(config, "compilation").Select(c => Said(c, "defaultLanguage")).LastOrDefault(l => l is not null), prefixes, whole);
+        return new PageConfig(Named(config, "compilation").Select(c => Said(c, "defaultLanguage")).LastOrDefault(l => l is not null), prefixes, whole)
+        {
+            TargetFramework = Named(config, "compilation").Concat(Named(config, "httpRuntime")).Select(c => Said(c, "targetFramework")).FirstOrDefault(f => f is not null),
+        };
     }
 
     /// <summary>Every prefix a page may use: the configuration's and its own Register directives'.</summary>
