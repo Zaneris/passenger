@@ -420,7 +420,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 break;
             }
             bool composes = !isCue && composed.Text.Length > 0 && i == CaretLine;
-            int typesAt = composes ? caret - line.Start : line.Length;
+            (int typesAt, int goesOnAt) = composes ? GivesWay(line) : (line.Length, line.Length);
             Row(line, 0, typesAt, x, y);
             if (composes)
             {
@@ -428,7 +428,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 int from = x + Along(line, typesAt), wide = Face.Width(composed.Text, kerned: true);
                 Put(composed.Text, from, y, color);
                 context.Fill(new Rect(from, y + Face.Ascent + 1, from + wide, y + Face.Ascent + 2), color);
-                Row(line, typesAt, line.Length, x + wide, y);
+                Row(line, goesOnAt, line.Length, from + wide - Along(line, goesOnAt), y);
             }
         }
 

@@ -58,6 +58,27 @@ internal sealed class ThreadInput
     /// <summary>What an input method composes for the window with the keys now, and where its cursor is in it; nothing for most.</summary>
     public (string Text, int At) Composed { get; private set; } = (string.Empty, 0);
 
+    /// <summary>The window with the keys that wants characters and has no caret, as a grid does, which makes a field for them only as the first is typed: an input method is told of it.</summary>
+    private Window? opens;
+
+    /// <summary>Whether that window was told that an input method has the key, by which it makes its field.</summary>
+    private bool isOpened;
+
+    /// <summary>Tells the system where what is typed may be composed, as the keys came to a window. One of the system's own says so itself.</summary>
+    public void TellComposed()
+    {
+        Window? now = Desk.Of(Focus) is { State: null } window && Desk.Mine.Caret.Window is null && ((int)Desk.Send(window, Wm.GetDialogCode) & DialogCode.Characters) != 0 ? window : null;
+        if (now is null && opens is { Destroyed: false } before && Desk.Mine.Caret.Window is null)
+        {
+            Shown.CaretWent(before, null);
+        }
+        opens = now;
+        if (now is not null)
+        {
+            Shown.CaretWent(now, new Rect(0, 0, 1, 1).Offset(now.PixelCorner.X + now.Client.Left, now.PixelCorner.Y + now.Client.Top));
+        }
+    }
+
     private bool isComposing;
 
     /// <summary>The Mac's own of the keys held as the message taken last came.</summary>
@@ -310,12 +331,14 @@ internal sealed class ThreadInput
     /// <summary>A composition begins with a message of its own, then has one for each change, and one as it ends.</summary>
     private Meaning? MeaningOf(TextComposed input)
     {
-        const nint Text = 0x8, Cursor = 0x80;
+        // One time, by some key: one of no place at all is how Windows says that the input method itself was changed.
+        const nint Text = 0x8, Cursor = 0x80, ByKey = 0x1E0001;
         if (Desk.Of(Focus) is not { } window || (input.Text.Length == 0 && !isComposing))
         {
             return null;
         }
-        return input.Text.Length == 0 ? new Meaning(new Message { Window = window.Handle, Number = Wm.EndComposition }, window)
+        return !isComposing && !isOpened && window == opens ? new Meaning(new Message { Window = window.Handle, Number = Wm.KeyDown, W = VirtualKey.Composed, L = ByKey }, window, Waits: true)
+            : input.Text.Length == 0 ? new Meaning(new Message { Window = window.Handle, Number = Wm.EndComposition }, window)
             : !isComposing ? new Meaning(new Message { Window = window.Handle, Number = Wm.StartComposition }, window, Waits: true)
             : new Meaning(new Message { Window = window.Handle, Number = Wm.Composition, W = input.Text[^1], L = Text | Cursor }, window);
     }
@@ -481,6 +504,12 @@ internal sealed class ThreadInput
         }
         if (input is TextComposed composed)
         {
+            isOpened = number == Wm.KeyDown;
+            if (isOpened)
+            {
+                typed = null;
+                return true;
+            }
             isComposing = composed.Text.Length > 0;
             Composed = number == Wm.StartComposition ? (string.Empty, 0) : (composed.Text, composed.At);
             return true;

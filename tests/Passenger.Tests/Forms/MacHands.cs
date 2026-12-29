@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using Passenger.Core;
 using SkiaSharp;
 
 namespace Passenger.Tests.Forms;
@@ -16,7 +17,8 @@ internal sealed partial class MacHands : IHands
     private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(40);
 
     /// <summary>Where each key a test presses lies on the keyboard.</summary>
-    private static readonly Dictionary<string, ushort> Places = new() { ["A"] = 0, ["C"] = 8, ["N"] = 45, ["Y"] = 16, ["K"] = 40, ["Enter"] = 36, ["Return"] = 36, ["Escape"] = 53, ["Q"] = 12 };
+    private static readonly Dictionary<string, ushort> Places = new() { ["A"] = 0, ["C"] = 8, ["N"] = 45, ["Y"] = 16, ["K"] = 40, ["Enter"] = 36, ["Return"] = 36, ["Escape"] = 53, ["Q"] = 12,
+        ["F"] = 3, ["G"] = 5, ["H"] = 4, ["I"] = 34, ["M"] = 46, ["O"] = 31, ["R"] = 15, ["S"] = 1, ["Space"] = 49, ["Tab"] = 48, ["Z"] = 6 };
 
     private readonly nint program;
     private bool isHeld;
@@ -200,8 +202,18 @@ internal sealed partial class MacHands : IHands
         nint name = Written("AXFrontmost");
         _ = AXUIElementSetAttributeValue(program, name, CFBooleanTrue);
         CFRelease(name);
-        Assert.True(await Waiting.UntilAsync(() => Task.FromResult(Of(program, "AXFrontmost") is not 0 and nint front && CFBooleanGetValue(front) != 0), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "macOS doesn't bring the program to the front");
+        Assert.True(await Waiting.UntilAsync(() => Task.FromResult(IsFront()), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "macOS doesn't bring the program to the front");
     }
+
+    /// <summary>Goes to the Finder, as by its icon in the Dock.</summary>
+    public async Task LeaveAsync()
+    {
+        using Process opens = await ChildProcesses.StartAsync(ChildProcesses.Command("/usr/bin/open", ["-a", "Finder"]));
+        await opens.WaitForExitAsync(TestContext.Current.CancellationToken);
+        Assert.True(await Waiting.UntilAsync(() => Task.FromResult(!IsFront()), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "macOS leaves the program in front as another is gone to");
+    }
+
+    private bool IsFront() => Of(program, "AXFrontmost") is not 0 and nint front && CFBooleanGetValue(front) != 0;
 
     /// <summary>What stands in the program's own menu, beside the apple; the last quits it.</summary>
     public IReadOnlyList<string> AppMenu() => [.. Items().Select(item => Text(Of(item, "AXTitle"))).Where(title => title.Length > 0)];

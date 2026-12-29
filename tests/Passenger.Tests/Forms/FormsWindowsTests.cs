@@ -837,6 +837,16 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("grid 0:0 is [no]");
             await app.SaysAsync("grid at 0:1");
         });
+        await Flow.StepAsync("what is composed for a cell stands in it from the first letter on, though its field opens only by that", async () =>
+        {
+            const int Letter = 5;
+            await hands.OfDeskAsync("compose 1 ㅎ");
+            // The input method is told of the field's caret then, and no more of the grid as a whole.
+            await UntilAsync(async () => FormsAppRun.Place(await hands.OfDeskAsync("compose 1 한")).Height > Letter, "the first letter opens no field, so nobody sees what is composed");
+            await hands.HeldAsync("None", "한", "None");
+            await hands.HeldAsync("Tab", "-", "None");
+            await app.SaysAsync("grid 0:1 is [한]");
+        });
         await app.AskAsync("close");
         Assert.Equal(0, await app.EndsAsync());
     }
@@ -923,6 +933,23 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("lines holds [aか] 2+0");
             await hands.HeldAsync("Enter", "-", "None");
             await app.SaysAsync("lines holds [aか|]");
+        });
+        await Flow.StepAsync("what is composed stands in place of what is chosen, which goes only once it is done", async () =>
+        {
+            await OnAsync("line");
+            await hands.HeldAsync("A", "-", command);
+            await hands.HeldAsync("Back", "-", "None");
+            await app.SaysAsync("line stands [] 0+0");
+            SKRectI begins = FormsAppRun.Place(await hands.OfDeskAsync("compose 0 k"));
+            await hands.OfDeskAsync("compose");
+            await TypeAsync("wide");
+            await app.SaysAsync("line holds [wide] 4+0");
+            await hands.HeldAsync("A", "-", command);
+            await app.SaysAsync("line stands [wide] 0+4");
+            await UntilAsync(async () => FormsAppRun.Place(await hands.OfDeskAsync("compose 0 か")) == begins, "what is composed stands behind the word it takes the place of");
+            Assert.DoesNotContain(app.Said(), line => line.StartsWith("line holds", StringComparison.Ordinal));
+            await hands.HeldAsync("None", "か", "None");
+            await app.SaysAsync("line holds [か] 1+0");
         });
         await app.AskAsync("close");
         Assert.Equal(0, await app.EndsAsync());

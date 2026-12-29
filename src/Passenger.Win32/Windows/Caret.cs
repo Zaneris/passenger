@@ -26,7 +26,10 @@ internal sealed class Caret
     private bool IsShown => Window is { Destroyed: false } && hidden == 0;
 
     /// <summary>Its place on its top window, in units; none where it isn't shown.</summary>
-    public Rect? Place => IsShown && Window is { IsShown: true } window
+    public Rect? Place => IsShown ? Stands : null;
+
+    /// <summary>The same whether or not it shows now, which is where one types: a box puts its caret in place before it shows it.</summary>
+    private Rect? Stands => Window is { Destroyed: false, IsShown: true } window
         ? new Rect(0, 0, width, height).Offset(window.PixelCorner.X + window.Client.Left + At.X, window.PixelCorner.Y + window.Client.Top + At.Y) : null;
 
     /// <summary>A window has it from now on, hidden until it is asked to show.</summary>
@@ -66,7 +69,7 @@ internal sealed class Caret
         if (Window is { } window)
         {
             Changed(window);
-            Shown.CaretWent(window, Place);
+            Shown.CaretWent(window, Stands);
         }
     }
 
@@ -75,7 +78,7 @@ internal sealed class Caret
     {
         if (Window == window)
         {
-            Shown.CaretWent(window, Place);
+            Shown.CaretWent(window, Stands);
         }
     }
 

@@ -235,8 +235,9 @@ internal sealed unsafe partial class RichBox
             if (Composing is { Length: > 0 } composed && i == CaretLine)
             {
                 Look look = TypingLook;
-                (int x, int wide) = (left + Along(line, caret - line.Start), FaceOf(look).Width(composed, kerned: true));
-                context.Fill(new Rect(x, y, x + wide, y + high), Ground(context).Color);
+                (int from, int to) = GivesWay(line);
+                int x = left + Along(line, from), wide = FaceOf(look).Width(composed, kerned: true);
+                context.Fill(new Rect(x, y, Math.Max(x + wide, left + Along(line, to)), y + high), Ground(context).Color);
                 Put(context, composed, look with { IsUnderlined = true }, x, y + ascent, ColorOf(look));
             }
             y += high;

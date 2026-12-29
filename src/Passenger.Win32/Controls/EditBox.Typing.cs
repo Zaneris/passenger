@@ -651,6 +651,11 @@ internal unsafe partial class EditBox
     {
         int line = CaretLine;
         (int Start, int Length) held = Lines[line];
-        return new Point(LeftOf(held) + Along(held, caret - held.Start), TopOf(line));
+        return new Point(LeftOf(held) + Along(held, composed.Text.Length > 0 ? GivesWay(held).From : caret - held.Start), TopOf(line));
     }
+
+    /// <summary>From where to where on the caret's line what is composed stands in place of the text: what is chosen there goes once it is done, and is
+    /// there again where it is given up. Until then the text holds it, as Windows' own does.</summary>
+    protected (int From, int To) GivesWay((int Start, int Length) line) =>
+        end > start ? (Math.Clamp(start - line.Start, 0, line.Length), Math.Clamp(end - line.Start, 0, line.Length)) : (caret - line.Start, caret - line.Start);
 }

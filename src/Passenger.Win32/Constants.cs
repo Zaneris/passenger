@@ -62,6 +62,9 @@ internal static class VirtualKey
         LeftAlt = 0xA4, RightAlt = 0xA5, OpenBracket = 0xDB, Backslash = 0xDC, CloseBracket = 0xDD;
 
     public const int F6 = 0x75;
+
+    /// <summary>A key that an input method has taken, whichever it was.</summary>
+    public const int Composed = 0xE5;
 }
 
 /// <summary>SetWindowPos' flags (SWP_).</summary>

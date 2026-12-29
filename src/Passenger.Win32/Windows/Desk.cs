@@ -342,6 +342,10 @@ internal static unsafe class Desk
         {
             Send(window, Wm.SetFocus, before);
         }
+        if (Focus == handle)
+        {
+            Mine.Input.TellComposed();
+        }
         return before;
     }
 

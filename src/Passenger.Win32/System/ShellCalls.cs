@@ -47,6 +47,10 @@ internal static unsafe class ShellCalls
         {
             window.IsComposedIn = context != 0;
             Desk.Mine.Caret.Tell(window);
+            if (Desk.Focus == handle)
+            {
+                Desk.Mine.Input.TellComposed();
+            }
         }
         return before;
     }

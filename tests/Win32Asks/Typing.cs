@@ -12,6 +12,8 @@ internal static unsafe class Typing
     private const ushort Back = 0x08, Tab = 0x09, Enter = 0x0D, Shift = 0x10, Control = 0x11, Alt = 0x12, Escape = 0x1B, PageUp = 0x21, PageDown = 0x22, End = 0x23, Home = 0x24, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28,
         Insert = 0x2D, Delete = 0x2E;
 
+    private const uint ComposingBegins = 0x10D, ComposingEnds = 0x10E;
+
     private static readonly List<string> Log = [];
 
     private static readonly List<Asked> Heard = [];
@@ -141,6 +143,8 @@ internal static unsafe class Typing
         Step("copied by the program", () => { line.SelectAll(); line.Copy(); });
         Step("cut by the program", line.Cut);
         Step("pasted by the program", line.Paste);
+        Step("composing begins over two", () => { Key(Left, Shift); Key(Left, Shift); SendMessageW(line.Handle, ComposingBegins, 0, 0); });
+        Step("composing ends with nothing", () => SendMessageW(line.Handle, ComposingEnds, 0, 0));
         On(lines, "lines");
         Take(lines);
         Step("lines pasted", () => { Clipboard.SetText("one\r\ntwo\nthree"); Key('V', Control); });
