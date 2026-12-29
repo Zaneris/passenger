@@ -86,6 +86,36 @@ internal sealed class MainForm : Form
         }
     }
 
+    private static async Task ManyPagesAsync(string folder)
+    {
+        const int Many = 12, Steps = 4;
+        for (int step = 0; step < Steps; step++)
+        {
+            File.WriteAllText(Path.Combine(folder, $"step{step}.html"), step == Steps - 1 ? "<title>last</title>" : $"<title>{step}</title><script>location.href='step{step + 1}.html'</script>");
+        }
+        Form many = new() { Text = "Many", ClientSize = new Size(620, 320) };
+        FlowLayoutPanel all = new() { Dock = DockStyle.Fill };
+        many.Controls.Add(all);
+        many.Show();
+        int there = 0;
+        for (int i = 0; i < Many; i++)
+        {
+            WebBrowser one = new() { Size = new Size(90, 90) };
+            one.DocumentCompleted += (_, _) =>
+            {
+                _ = one.CanGoBack;
+                if (one.DocumentTitle == "last" && ++there == Many)
+                {
+                    Program.Say("all there");
+                    many.Close();
+                }
+            };
+            all.Controls.Add(one);
+            one.Navigate(Path.Combine(folder, "step0.html"));
+            await Task.Delay(8);
+        }
+    }
+
     private Bare? bare;
 
     private async Task Do(string[] asked)
@@ -448,6 +478,10 @@ internal sealed class MainForm : Form
                 // Can't save as it is to close.
                 FormClosing += (_, _) => throw new IOException("no room is left");
                 Program.Say("fails to close");
+                break;
+            case "web-many":
+                // web-many FOLDER: page after page control comes, while those before are on their way from page to page.
+                await ManyPagesAsync(asked[1]);
                 break;
             case "hides":
                 closes.Hides = true;

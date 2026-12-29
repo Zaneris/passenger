@@ -261,6 +261,21 @@ public sealed class WebPageTests
         }
     }
 
+    /// <summary>A page control made while other pages are about to start: the thread that shows the windows asks something of the system's web view then, which asks something of it.</summary>
+    [Fact]
+    public async Task Page_after_page_control_comes_while_others_go_from_page_to_page()
+    {
+        const int Times = 5;
+        await using FormsAppRun app = await InAViewAsync();
+        for (int i = 0; i < Times; i++)
+        {
+            await app.AskAsync($"web-many {PathNames.Canonical(TestFolders.Create("forms-many-"))}");
+            await app.SaysAsync("all there");
+        }
+        await app.AskAsync("where");
+        await app.SaysAsync("there");
+    }
+
     /// <summary>What a page says and asks by itself (alert, confirm) comes up in the app's own box over it, and the page has the answer: a Mac's web view shows nothing by itself.</summary>
     [Fact]
     public async Task What_a_page_says_and_asks_comes_up_in_the_apps_own_box()

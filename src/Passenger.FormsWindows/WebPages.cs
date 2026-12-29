@@ -186,17 +186,25 @@ internal sealed class SystemPage : PageView
         view.AdapterCreated += (_, _) => Begin(begins);
         view.AdapterCreated += (_, _) => Zoom(zoom);
         view.AdapterCreated += (_, _) => Cut();
-        view.NavigationStarted += (_, starting) => starting.Cancel = starting.Request is { } to && !IsOwn(to) && !heard.MayGo(to, isNew: false);
         view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed));
+        if (OperatingSystem.IsLinux())
+        {
+            // Asked by WebKit itself: Avalonia's own events hold GTK's thread (PagePolicy).
+            view.AdapterCreated += (_, _) => PagePolicy.Hear(view.TryGetPlatformHandle(), MayGo);
+            return;
+        }
+        view.NavigationStarted += (_, starting) => starting.Cancel = starting.Request is { } to && !MayGo(to, isNew: false);
         view.NewWindowRequested += (_, asked) =>
         {
             asked.Handled = true;
             if (asked.Request is { } to)
             {
-                heard.MayGo(to, isNew: true);
+                MayGo(to, isNew: true);
             }
         };
     }
+
+    private bool MayGo(Uri to, bool isNew) => (!isNew && IsOwn(to)) || heard.MayGo(to, isNew);
 
     public override Control Control => view;
 
@@ -216,7 +224,7 @@ internal sealed class SystemPage : PageView
     }, DispatcherPriority.Background);
 
     /// <summary>Whether a text of the program's own was given and isn't gone to yet.</summary>
-    private bool shows;
+    private volatile bool shows;
 
     /// <summary>A text of the program's own, which the web view goes to as it does to an address: only right after it was given, as a page may send itself to one that holds its text.</summary>
     private bool IsOwn(Uri to)
