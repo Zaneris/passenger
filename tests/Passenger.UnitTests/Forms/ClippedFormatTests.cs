@@ -4,7 +4,8 @@ using Passenger.Win32;
 namespace Passenger.UnitTests.Forms;
 
 /// <summary>The clipboard's formats besides text, pictures and files, in Windows' own bytes and in those of other systems.</summary>
-public sealed class ClippedFormatTests
+[Collection(FailuresTests.Hearing)]
+public sealed unsafe class ClippedFormatTests
 {
     private const string Page = "<html><body>\r\n<!--StartFragment--><b>Maß</b><!--EndFragment-->\r\n</body></html>";
 
@@ -13,7 +14,36 @@ public sealed class ClippedFormatTests
         ("a page goes out without the lines before it, its letters' kind said", GoesOut),
         ("a page comes in with those lines, which count its bytes", ComesIn),
         ("rich text loses the zero Windows ends it by, and gets it back", EndsAsItDoes),
-        ("a name of any letters is one every system takes, and is found again", IsNamed));
+        ("a name of any letters is one every system takes, and is found again", IsNamed),
+        ("what is in memory is carried, and what isn't is told of once however often it is copied, never where it is only dragged", IsTold));
+
+    /// <summary>An object with a format in memory and one it gives as a stream, copied twice and dragged.</summary>
+    private static void IsTold()
+    {
+        const uint AsStream = 4;
+        string held = $"held {Guid.NewGuid():N}", streamed = $"streamed {Guid.NewGuid():N}";
+        List<string> heard = [];
+        Action<string>? said = Answers.Said;
+        nint data;
+        Assert.Equal(0, ComCalls.Made(new ClippedData([(new ClippedFormat(held, []).Number, ClipFormat.InMemory, () => ClippedData.Written([1, 2])), (new ClippedFormat(streamed, []).Number, AsStream, () => 0)]), typeof(IDataHeld).GUID, &data));
+        try
+        {
+            Answers.Said = heard.Add;
+            Assert.Null(Clip.Read(data, own: false).Formats);
+            Assert.Empty(heard);
+            for (int i = 0; i < 2; i++)
+            {
+                ClippedFormat carried = Assert.Single(Clip.Read(data).Formats!);
+                Assert.Equal((held, "0102"), (carried.Name, Convert.ToHexString(carried.Bytes)));
+            }
+            Assert.Contains(streamed, Assert.Single(heard), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Answers.Said = said;
+            System.Runtime.InteropServices.Marshal.Release(data);
+        }
+    }
 
     private static void GoesOut()
     {

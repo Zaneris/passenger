@@ -10,7 +10,7 @@ namespace Passenger.Tests.Forms;
 [Collection(Beside.Name)]
 public sealed class FormsClipboardTests
 {
-    private const string OwnSaid = "clips own 01020300 order 12 Añez sound False";
+    internal const string OwnSaid = "clips own 01020300 order 12 Añez sound False";
 
     private static string Rich => OperatingSystem.IsMacOS() ? "public.rtf" : "text/rtf";
 
@@ -164,7 +164,7 @@ public sealed class FormsClipboardTests
         }
     }
 
-    private static async Task CopiedAsync(FormsAppRun app, string what)
+    internal static async Task CopiedAsync(FormsAppRun app, string what)
     {
         await app.AskAsync($"clips {what}");
         await app.SaysAsync("copied");
@@ -177,7 +177,7 @@ public sealed class FormsClipboardTests
     }
 
     /// <summary>What one app put there is the X server's a moment after the app has gone on.</summary>
-    private static async Task UntilSaidAsync(FormsAppRun app, string what, string part)
+    internal static async Task UntilSaidAsync(FormsAppRun app, string what, string part)
     {
         string said = string.Empty;
         await Waiting.UntilAsync(async () => (said = await SaidAsync(app, what)).Contains(part, StringComparison.Ordinal), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
