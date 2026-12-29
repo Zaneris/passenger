@@ -12,6 +12,7 @@ using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Welcome;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -93,6 +94,69 @@ public sealed class BuildWaitsTests : BuildRunRig<BuildWaitsTests>
         {
             TestFolders.Delete(wpfApp);
             TestFolders.Delete(avaloniaApp);
+        }
+    }
+
+    /// <summary>#3849: the language server restores a project never restored as it loads it, and a build started then restores it
+    /// too: one waits for the other, whichever began, and both end. A restore says as it begins and ends, and the first is held
+    /// open until the other waits for it.</summary>
+    [AvaloniaFact]
+    public void A_project_is_restored_by_one_at_a_time_whether_the_server_or_a_build_began()
+    {
+        Flow.Step("a build waits for the server's restore", () => OneRestoreAtATime(serverFirst: true));
+        Flow.Step("the server's restore waits for a build's", () => OneRestoreAtATime(serverFirst: false));
+    }
+
+    private static void OneRestoreAtATime(bool serverFirst)
+    {
+        string app = PathNames.Canonical(TestFolders.Create("restores-"));
+        string release = Path.Combine(app, "release"), said = Path.Combine(app, "restores.txt");
+        TestFolders.Write(app, "Overlap.csproj", TestProjects.Console());
+        TestFolders.Write(app, "Program.cs", "System.Console.WriteLine(\"Hello\");\n");
+        TestFolders.Write(app, "Directory.Build.targets", """
+            <Project>
+              <Target Name="Begins" BeforeTargets="Restore">
+                <WriteLinesToFile File="$(MSBuildThisFileDirectory)restores.txt" Lines="begins" />
+                <Exec Condition="'$(OS)' == 'Windows_NT' And !Exists('$(MSBuildThisFileDirectory)release')" Timeout="240000"
+                      Command="powershell -NoProfile -Command &quot;while (-not (Test-Path '$(MSBuildThisFileDirectory)release')) { Start-Sleep -Milliseconds 100 }&quot;" />
+                <Exec Condition="'$(OS)' != 'Windows_NT' And !Exists('$(MSBuildThisFileDirectory)release')" Timeout="240000" Command="while [ ! -f release ]; do sleep 0.1; done" WorkingDirectory="$(MSBuildThisFileDirectory)" />
+              </Target>
+              <Target Name="Ended" AfterTargets="Restore">
+                <WriteLinesToFile File="$(MSBuildThisFileDirectory)restores.txt" Lines="ended" />
+              </Target>
+            </Project>
+            """);
+        MainWindow window = new() { Width = 1200, Height = 800 };
+        window.Show();
+        try
+        {
+            window.OpenFolder(app);
+            // Pumped, not settled: what the window waits for is held.
+            Ui.PumpUntil(() => window.Projects.Count == 1, "the project to be read", TimeSpan.FromMinutes(2));
+            RestoreTurns turns = window.Session.DesignTimeBuilds.Restores;
+            Task<BuildOutcome> building;
+            using (Ui.Await(turns.TakeAsync(null, CancellationToken.None), "a turn of the test's own, which both queue behind"))
+            {
+                Ui.PumpUntil(() => !serverFirst || turns.Waiting == 1, "the server to ask for its restore", TimeSpan.FromMinutes(3));
+                building = window.Builds.BuildAsync(CancellationToken.None);
+                Ui.PumpUntil(() => turns.Waiting == 2, "the server and the build to wait for their turns", TimeSpan.FromMinutes(3));
+                Assert.False(File.Exists(said), "A restore began while another had the turn");
+            }
+            Ui.PumpUntil(() => File.Exists(said), "the first of the two to begin its restore", TimeSpan.FromMinutes(3));
+            Assert.Equal(1, turns.Waiting);
+            File.WriteAllText(release, "go");
+            Ui.PumpUntil(() => building.IsCompleted, "the build", TimeSpan.FromMinutes(3));
+            BuildOutcome built = Ui.Await(building, "the build");
+            Assert.True(built.Succeeded, $"The project did not build beside the server's restore: {string.Join('\n', built.Output)}");
+            Ui.PumpUntil(() => window.CSharpService?.Session is { IsLoaded: true } && !turns.IsTaken, "the server to have the project, and nobody to restore any more", TimeSpan.FromMinutes(3));
+            string[] lines = File.ReadAllLines(said);
+            Assert.True(lines.Length >= 4 && lines.Chunk(2).All(two => two is ["begins", "ended"]), $"Two restores of the project ran at once: {string.Join(' ', lines)}");
+        }
+        finally
+        {
+            File.WriteAllText(release, "go");
+            window.Close();
+            TestFolders.Delete(app);
         }
     }
 

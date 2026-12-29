@@ -33,6 +33,8 @@
     <Compile Include="../Passenger.Core/UnixFileMetadata.cs" Link="UnixFileMetadata.cs" />
     <Compile Include="../Passenger.Core/PassengerLog.cs" Link="PassengerLog.cs" />
     <Compile Include="../Passenger.Core/Plural.cs" Link="Plural.cs" />
+    <!-- Word to Passenger that nothing here waits for (a restore's end). -->
+    <Compile Include="../Passenger.Core/UnawaitedWork.cs" Link="UnawaitedWork.cs" />
     <Compile Include="../Passenger.Core/Numbers.cs" Link="Numbers.cs" />
     <!-- A file nested past what a parser is given, left out of its project, read as the rest of Passenger reads it. -->
     <Compile Include="../Passenger.Core/DeepText.cs" Link="DeepText.cs" />

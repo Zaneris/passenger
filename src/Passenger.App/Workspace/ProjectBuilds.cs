@@ -61,6 +61,12 @@ public sealed class ProjectBuilds
     /// <summary>The hold on the host's design-time builds that a build of the IDE's own has until it ends.</summary>
     private CancellationTokenSource? holding;
 
+    /// <summary>The turn at restoring that such a build has until its own restore is over (<see cref="RestoredByBuild"/>).</summary>
+    private IDisposable? restoring;
+
+    /// <summary>Whose turn it is to restore the folder's projects: a build's of the IDE's, a package change's or the server's.</summary>
+    public RestoreTurns Restores { get; init; } = new();
+
     /// <summary>The host building the folder's round while it builds, and the projects asked of it whose folders going
     /// would hold it (<see cref="FolderChanged"/>).</summary>
     private (ProjectHost Host, List<string> Projects)? inHost;
@@ -209,8 +215,9 @@ public sealed class ProjectBuilds
 
     /// <summary>Holds the project host's design-time builds of WPF and Avalonia projects off (every window's on that host)
     /// for a build of the IDE's own, which writes the generated code and resources they write in obj/: done once those running, named to
-    /// <paramref name="waiting"/>, have ended, and none starts until <see cref="Release"/>. Done at once without a host.</summary>
-    public async Task HoldAsync(Action<IReadOnlyList<string>> waiting, CancellationToken cancel)
+    /// <paramref name="waiting"/>, have ended, and none starts until <see cref="Release"/>. Done at once without a host. The
+    /// build's turn at restoring is waited for first, <paramref name="restores"/> told of it.</summary>
+    public async Task HoldAsync(Action restores, Action<IReadOnlyList<string>> waiting, CancellationToken cancel)
     {
         UiThread.Check();
         Release();
@@ -220,6 +227,13 @@ public sealed class ProjectBuilds
         }
         CancellationTokenSource hold = holding = CancellationTokenSource.CreateLinkedTokenSource(ending.Token, cancel);
         CancellationToken released = hold.Token;
+        IDisposable turn = await Restores.TakeAsync(restores, released);
+        if (released.IsCancellationRequested)
+        {
+            turn.Dispose();
+            released.ThrowIfCancellationRequested();
+        }
+        restoring = turn;
         try
         {
             ProjectHost host = await BackgroundWork.Run(() => ProjectHosts.ForAsync(following, released));
@@ -238,6 +252,16 @@ public sealed class ProjectBuilds
         holding?.Cancel();
         holding?.Dispose();
         holding = null;
+        RestoredByBuild();
+    }
+
+    /// <summary>The IDE's own build is past its restore, which comes before any project is compiled: the server's may begin,
+    /// however long the build still takes.</summary>
+    public void RestoredByBuild()
+    {
+        UiThread.Check();
+        restoring?.Dispose();
+        restoring = null;
     }
 
     /// <summary>The build configuration chosen changed: no build known stands, so each project the server asks for next is
@@ -826,6 +850,8 @@ public sealed class ProjectBuilds
         public Task<FedProject> InfoAsync(string path, CancellationToken cancel) => UiThread.InvokeAsync(() => builds.InfoAsync(path));
 
         public IReadOnlyDictionary<string, string>? Restored => Volatile.Read(ref builds.restored);
+
+        public async Task<IDisposable?> RestoresAsync(CancellationToken cancel) => await builds.Restores.TakeAsync(null, cancel).ConfigureAwait(false);
     }
 }
 

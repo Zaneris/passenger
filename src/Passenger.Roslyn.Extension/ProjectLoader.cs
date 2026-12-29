@@ -158,8 +158,30 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
 
     /// <summary>What a load restores: the projects of the solution open restored with the solution, whose restore leaves
     /// its MSBuild nodes with the server, and the rest on their own; each under the folder's build configuration, given the
-    /// dotnet restore the server starts through its environment (<see cref="RestoreEnvironment"/>).</summary>
+    /// dotnet restore the server starts through its environment (<see cref="RestoreEnvironment"/>), and begun once nothing
+    /// of Passenger's restores them too.</summary>
     public override async ValueTask<ImmutableArray<string>> GetPathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, CancellationToken cancellationToken)
+    {
+        // The restore is the last a batch of loads does, so its end is the batch's, however it went.
+        Task batch = _projectsToReload._updateTask;
+        ImmutableArray<string> paths = await PathsToRestoreAsync(projectsThatNeedRestore, cancellationToken).ConfigureAwait(false);
+        ServerRestore restore = new(Interlocked.Increment(ref restores));
+        await client.SendRequestAsync<ServerRestore, bool>(ProjectMethods.Restore, restore, cancellationToken).ConfigureAwait(false);
+        // It fails only where Passenger is gone, which lets go of the turn itself.
+        UnawaitedWork.Dismiss(TellEndedAsync(batch, restore));
+        return paths;
+    }
+
+    /// <summary>How many restores the server has asked for.</summary>
+    private int restores;
+
+    private async Task TellEndedAsync(Task batch, ServerRestore restore)
+    {
+        await batch.Ended().ConfigureAwait(false);
+        await client.SendNotificationAsync(ProjectMethods.RestoreEnded, restore, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private async ValueTask<ImmutableArray<string>> PathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, CancellationToken cancellationToken)
     {
         RestoreEnvironment.Give(Volatile.Read(ref restoredWith));
         foreach (string project in projectsThatNeedRestore.Where(packagesGone.ContainsKey))

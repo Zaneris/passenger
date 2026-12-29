@@ -21,6 +21,10 @@ public interface IProjectFeed
     /// configuration the builds are made under; null leaves them as they were. Read on any thread.</summary>
     IReadOnlyDictionary<string, string>? Restored => null;
 
+    /// <summary>The server's turn at restoring, once no build or package change of the client's restores: disposed as its
+    /// restore has ended, or the server has. Null where the client restores nothing meanwhile. Asked on any thread.</summary>
+    Task<IDisposable?> RestoresAsync(CancellationToken cancel) => Task.FromResult<IDisposable?>(null);
+
     /// <summary>Whether a file is compiled with code that isn't known here (a part of a web site that ASP.NET writes some of), so that a name not
     /// found in it is no mistake to be told of. Asked on any thread.</summary>
     bool IsUnread(string path) => false;

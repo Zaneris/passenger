@@ -439,7 +439,7 @@ public static partial class BuildOutput
     /// <summary>The location is the parenthesis just before ": error", so the path may hold parentheses of its own
     /// ("Shop (copy)", "C:\Program Files (x86)"); MSBuild's subcategory may stand before the category (Avalonia's XAML
     /// compiler's "Avalonia error AVLN2000"). A line of a message with nothing on it has its project after the
-    /// code.</summary>
-    [GeneratedRegex(@"^\s*(?<file>.*?)(?:\((?<line>\d+)(?:,(?<column>\d+))?(?:[-,]\d+)*\))?\s*:\s*(?:[A-Za-z][\w.]*\s+)?(?<severity>error|warning)\s+(?<code>[A-Za-z]+\d+)\s*:(?<gap>\s*)(?<message>(?!\[[^\]]*[\\/.][^\]]*\]\s*$).*?)(?:\s+\[(?<project>[^\]]+)\])?\s*$")]
+    /// code. An error may have no code (a task's own failure, NuGet's): then the project after it is what tells it from prose.</summary>
+    [GeneratedRegex(@"^\s*(?<file>.*?)(?:\((?<line>\d+)(?:,(?<column>\d+))?(?:[-,]\d+)*\))?\s*:\s*(?:[A-Za-z][\w.]*\s+)?(?<severity>error|warning)(?:\s+(?<code>[A-Za-z]+\d+))?\s*:(?<gap>\s*)(?<message>(?!\[[^\]]*[\\/.][^\]]*\]\s*$).*?)(?(code)(?:\s+\[(?<project>[^\]]+)\])?|\s+\[(?<project>[^\]]*[\\/.][^\]]*)\])\s*$")]
     private static partial Regex Diagnostic();
 }

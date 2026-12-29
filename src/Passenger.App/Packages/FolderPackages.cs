@@ -25,7 +25,7 @@ public sealed partial class FolderPackages
 
     private readonly Func<IReadOnlyList<ProjectModel>> projects;
     private readonly Func<string?> root;
-    private readonly PackageManager manager = new();
+    private readonly PackageManager manager;
     private Dictionary<string, IPackageFeed> feeds = new(StringComparer.OrdinalIgnoreCase);
     private Task? reading;
 
@@ -46,10 +46,12 @@ public sealed partial class FolderPackages
 
     /// <param name="projects">The folder's projects, whose packages are listed and changed.</param>
     /// <param name="root">The folder NuGet's configuration is read from: the solution's, else the one open.</param>
-    public FolderPackages(Func<IReadOnlyList<ProjectModel>> projects, Func<string?> root)
+    /// <param name="restores">Whose turn it is to restore the folder's projects.</param>
+    public FolderPackages(Func<IReadOnlyList<ProjectModel>> projects, Func<string?> root, RestoreTurns restores)
     {
         this.projects = projects;
         this.root = root;
+        manager = new PackageManager(restores);
         manager.Line += (_, line) => Line?.Invoke(this, line);
     }
 

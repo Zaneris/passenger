@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Host;
 
@@ -105,7 +106,7 @@ public enum LockUse
 /// <summary>Adds, updates and removes a project's packages through dotnet add and remove package, so the SDK checks the
 /// package fits and writes a central version where it belongs, none in a folder not trusted. What the command says goes
 /// to the log.</summary>
-public sealed class PackageManager
+public sealed class PackageManager(RestoreTurns restores)
 {
     /// <summary>How many times a command is run that found its project file in another program's hands.</summary>
     private const int Attempts = 3;
@@ -114,6 +115,10 @@ public sealed class PackageManager
     private const string InUse = "being used by another process";
 
     private Process? running;
+
+    /// <summary>What ends a command's wait for its turn (<see cref="Stop"/>).</summary>
+    private CancellationTokenSource? waits;
+
     private bool stopped;
 
     /// <summary>A line the command printed, for the NuGet window's log; raised on the UI thread in the order heard, each
@@ -199,6 +204,7 @@ public sealed class PackageManager
     {
         UiThread.Check();
         stopped = true;
+        waits?.Cancel();
         if (running is { } change)
         {
             ChildProcesses.Kill(change);
@@ -231,6 +237,23 @@ public sealed class PackageManager
             Line?.Invoke(this, Refusals.Untrusted);
             return false;
         }
+        // Each command restores but one told not to, which writes the project a restore reads.
+        using CancellationTokenSource left = new();
+        waits = left;
+        IDisposable turn;
+        try
+        {
+            turn = await restores.TakeAsync(null, left.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            waits = null;
+        }
+        using IDisposable mine = turn;
         for (int attempt = 1; ; attempt++)
         {
             // Each run its own start: a child's is its own once it has started.

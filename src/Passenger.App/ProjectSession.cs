@@ -299,7 +299,8 @@ public sealed class ProjectSession : IAsyncDisposable
         Vcs.Changed += (_, _) => HeldBack.Follow(Vcs);
         Models.Changed += (_, changed) => OnEvaluated(changed);
         PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
-        Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder)
+        RestoreTurns restores = new();
+        Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder, restores)
         {
             Work = setup.Work,
             Unread = () => Trusted ? null : Refusals.Untrusted,
@@ -332,6 +333,7 @@ public sealed class ProjectSession : IAsyncDisposable
         };
         DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace, () => opensOn)
         {
+            Restores = restores,
             Checks = Models.Checks,
         };
         Models.MadeBy = project => madeTaken.GetValueOrDefault(project) ?? [];

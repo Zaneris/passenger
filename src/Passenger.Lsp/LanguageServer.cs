@@ -193,6 +193,8 @@ public sealed class LanguageServer : IAsyncDisposable
         Live[this] = 0;
         rpc.Disconnected += (_, e) =>
         {
+            gone.Cancel();
+            RestoreEnded();
             if (!disposing)
             {
                 // Noted before it is told, so a handler added meanwhile hears it or finds it in Ended.
@@ -382,8 +384,76 @@ public sealed class LanguageServer : IAsyncDisposable
 
     private int projectLoads;
 
-    /// <summary>Where Passenger's project loader in the server gets the projects' design-time builds it asks for.</summary>
-    public IProjectFeed? Feed { get; set; }
+    /// <summary>Where Passenger's project loader in the server gets the projects' design-time builds it asks for. A restore
+    /// under way as another client takes the server up has its turn there from then on.</summary>
+    public IProjectFeed? Feed
+    {
+        get => Volatile.Read(ref feed);
+        set
+        {
+            Volatile.Write(ref feed, value);
+            if (value is not null && Volatile.Read(ref restore) is { Turn: null } begun)
+            {
+                UnawaitedWork.Observe(TakeTurnAsync(begun, value));
+            }
+        }
+    }
+
+    private IProjectFeed? feed;
+
+    /// <summary>The restore the server asked for last, until it has ended; its turn once its client has given it one.</summary>
+    private sealed record RestoreBegun(int Number)
+    {
+        public IDisposable? Turn;
+    }
+
+    private RestoreBegun? restore;
+
+    /// <summary>The server's turn at restoring, waited for: it restores one after another, so that it asks says that the last
+    /// has ended.</summary>
+    private async Task RestoreAsync(int number)
+    {
+        RestoreBegun begun = new(number);
+        LetGoOfRestore(Interlocked.Exchange(ref restore, begun));
+        if (Feed is { } from)
+        {
+            await TakeTurnAsync(begun, from).ConfigureAwait(false);
+        }
+    }
+
+    private async Task TakeTurnAsync(RestoreBegun begun, IProjectFeed from)
+    {
+        IDisposable? mine = await from.RestoresAsync(gone.Token).ConfigureAwait(false);
+        // Another feed's turn given first is kept; one that comes once the restore has ended is nobody's.
+        if (mine is not null && Interlocked.CompareExchange(ref begun.Turn, mine, null) is not null)
+        {
+            mine.Dispose();
+        }
+        if (Volatile.Read(ref restore) != begun)
+        {
+            LetGoOfRestore(begun);
+        }
+    }
+
+    private static void LetGoOfRestore(RestoreBegun? ended)
+    {
+        if (ended is not null)
+        {
+            Interlocked.Exchange(ref ended.Turn, null)?.Dispose();
+        }
+    }
+
+    /// <summary>A restore has ended (the one numbered so; whichever it is once the server has).</summary>
+    private void RestoreEnded(int? number = null)
+    {
+        if (Volatile.Read(ref restore) is { } begun && (number is null || number == begun.Number))
+        {
+            LetGoOfRestore(Interlocked.Exchange(ref restore, null));
+        }
+    }
+
+    /// <summary>Cancelled once the server is gone, which takes no turn any more.</summary>
+    private readonly CancellationTokenSource gone = new();
 
     /// <summary>The words the server logs its loads in, as Passenger's loader in it says them; null for a server without it.</summary>
     public LoaderWords? LoaderWords
@@ -2279,6 +2349,20 @@ public sealed class LanguageServer : IAsyncDisposable
             owner.ProjectGiven?.Invoke(owner, new ProjectGiven(asked.Path, at, fed.Changed.Count > 0, fed.Info.Infos));
             return fed.Info;
         }
+
+        /// <summary>The server is to restore, once nothing of the client's restores the same projects.</summary>
+        [JsonRpcMethod(Roslyn.Extension.ProjectMethods.Restore)]
+        public async Task<bool> Restore(Roslyn.Extension.ServerRestore asked)
+        {
+            if (Owner is { } owner)
+            {
+                await owner.RestoreAsync(asked.Number).ConfigureAwait(false);
+            }
+            return true;
+        }
+
+        [JsonRpcMethod(Roslyn.Extension.ProjectMethods.RestoreEnded)]
+        public void RestoreEnded(Roslyn.Extension.ServerRestore ended) => Owner?.RestoreEnded(ended.Number);
 
         [JsonRpcMethod(LspMethods.SemanticTokensRefresh)]
         public object? RefreshTokens(JsonElement? request = null)

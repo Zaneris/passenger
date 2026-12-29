@@ -221,6 +221,7 @@ public sealed partial class BuildRunController
             if (BuildOutput.Made(line) is { } assembly)
             {
                 made.Add(assembly);
+                session.DesignTimeBuilds.RestoredByBuild();
             }
             builtLines.Enqueue(line);
             if (builtLines.Count > BuiltLinesKept)
@@ -791,16 +792,22 @@ public sealed partial class BuildRunController
 
     /// <summary>Waits for the project host's design-time builds of WPF and Avalonia projects under way, the Build window
     /// saying which, and holds the rest off until the build ends (<see cref="FinishBuild"/>): both write a project's
-    /// obj/…/App.g.cs or obj/…/Avalonia/resources, and on Windows the second writer fails (MC1000, MSB4018).</summary>
-    private Task HoldDesignTimeBuildsAsync(CancellationToken stop) => session.DesignTimeBuilds.HoldAsync(running =>
+    /// obj/…/App.g.cs or obj/…/Avalonia/resources, and on Windows the second writer fails (MC1000, MSB4018). Before that, for
+    /// a restore under way, as the build begins with its own (<see cref="RestoreTurns"/>).</summary>
+    private Task HoldDesignTimeBuildsAsync(CancellationToken stop)
     {
-        if (session.Builder.IsRunning)
+        return session.DesignTimeBuilds.HoldAsync(() => Waits(BuildWords.Restoring(session.CSharp?.RestoreUnderWay() ?? AssistWords.FolderProjects)),
+            running => Waits(running.Count == 1 ? BuildWords.WaitingForDesignTime(session.ProjectShown(running[0])) : BuildWords.WaitingForDesignTimes(running.Count)), stop);
+
+        void Waits(Words waiting)
         {
-            Words waiting = running.Count == 1 ? BuildWords.WaitingForDesignTime(session.ProjectShown(running[0])) : BuildWords.WaitingForDesignTimes(running.Count);
-            parts.Views.Build.Say(waiting);
-            buildWork?.Say(waiting);
+            if (session.Builder.IsRunning)
+            {
+                parts.Views.Build.Say(waiting);
+                buildWork?.Say(waiting);
+            }
         }
-    }, stop);
+    }
 
     /// <summary>Puts a problem read in Problems at its line as the editor counts it, unless it is there already.</summary>
     private void AddProblem(Problem? read)
@@ -1603,6 +1610,11 @@ public sealed partial class BuildRunController
             try
             {
                 (_, unreloaded) = await session.Debug.HostAsync(reloaded ? plan.RunsAs : null, work, work.Stopping);
+                if (watched)
+                {
+                    // dotnet watch restores first too, and says nothing of that restore's end: its turn is let go as it begins.
+                    (await session.DesignTimeBuilds.Restores.TakeAsync(null, work.Stopping)).Dispose();
+                }
             }
             catch (OperationCanceledException) when (work.Stopping.IsCancellationRequested)
             {
