@@ -29,6 +29,13 @@
     </PropertyGroup>
   </Target>
 
+  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true'">
+    <PassengerNamesNoPackage Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)')), '&lt;PackageReference\s'))">true</PassengerNamesNoPackage>
+    <!-- A project whose pages use its own classes is compiled twice, the first time as a project WPF writes: given the references as they are, never
+         the files of a restore, which are not where WPF looks for them (PassengerRestores). -->
+    <IncludePackageReferencesDuringMarkupCompilation Condition="'$(PassengerNamesNoPackage)' == 'true' And '$(IncludePackageReferencesDuringMarkupCompilation)' == ''">false</IncludePackageReferencesDuringMarkupCompilation>
+  </PropertyGroup>
+
   <!-- WPF's targets as the SDK has them, whose compiler is told of mscorlib like any reference below. -->
   <Import Project="$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets"
           Condition="'$(PassengerNetFramework)' == 'true' And '$(_PresentationBuildTasksAssembly)' == '' And Exists('$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets')" />
@@ -54,7 +61,7 @@
        nor NuGet looks: a file of a restore's beside its packages.config fails their builds. -->
   <PropertyGroup Condition="'$(PassengerBrought)' != ''">
     <RestoreProjectStyle Condition="'$(RestoreProjectStyle)' == ''">PackageReference</RestoreProjectStyle>
-    <PassengerRestores Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)')), '&lt;PackageReference\s'))">true</PassengerRestores>
+    <PassengerRestores Condition="'$(PassengerNamesNoPackage)' == 'true'">true</PassengerRestores>
     <MSBuildProjectExtensionsPath Condition="'$(MSBuildProjectExtensionsPath)' == ''">$(MSBuildProjectDirectory)\obj\</MSBuildProjectExtensionsPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(PassengerRestores)' == 'true'">
@@ -62,8 +69,11 @@
     <ProjectAssetsFile>$(RestoreOutputPath)project.assets.json</ProjectAssetsFile>
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
   </PropertyGroup>
-  <Import Project="$(RestoreOutputPath)$(MSBuildProjectFile).nuget.g.props"
-          Condition="'$(PassengerRestores)' == 'true' And '$(ExcludeRestorePackageImports)' != 'true' And Exists('$(RestoreOutputPath)$(MSBuildProjectFile).nuget.g.props')" />
+  <PropertyGroup Condition="'$(PassengerRestores)' == 'true'">
+    <!-- The project WPF writes to compile another's classes first (Shop_x1y2z3_wpftmp.csproj) has that one's restore. -->
+    <PassengerRestored>$(RestoreOutputPath)$([System.Text.RegularExpressions.Regex]::Replace('$(MSBuildProjectFile)', '_[a-z0-9]+_wpftmp(?=\.\w+$)', '')).nuget.g.props</PassengerRestored>
+  </PropertyGroup>
+  <Import Project="$(PassengerRestored)" Condition="'$(PassengerRestores)' == 'true' And '$(ExcludeRestorePackageImports)' != 'true' And Exists('$(PassengerRestored)')" />
   <ItemGroup Condition="'$(PassengerBrought)' != ''">
     <PackageDownload Include="$(PassengerBrought)" Version="[$(PassengerBroughtVersion)]" />
   </ItemGroup>
