@@ -1953,6 +1953,18 @@ for them are in `tests/Passenger.Tests/Designers`; Passenger carries neither:
 - `404.aspx` and `404.aspx.designer.vb` from https://github.com/gaepdit/geco (`GECO` at commit
   07e078c8d17d4032cbad0eeaefc108e4377bb28d), released into the public domain under the Unlicense.
 
+## Two typed data sets of Microsoft's samples
+
+The tests have a Windows Forms app keep its data through two data sets as Visual Studio's designer wrote them, both under the MIT licence, Copyright (c) Microsoft
+Corporation. They are in `tests/Passenger.Tests/Designers`, as they were; Passenger carries neither:
+
+- `NorthwindDataSet.Designer.cs` from https://github.com/dotnet/docs-desktop
+  (`dotnet-desktop-guide/samples/snippets/csharp/VS_Snippets_Wpf/WPFWithWFAndDatabinding/CSharp/WPFWithWFAndDatabinding` at commit
+  542aa2c79729faee79374896d9caaf7bd1201f4e), SHA-256 87106e3392fab50dc65e9919efa259c431f4a935d21e13cd9c5dd030c17cb654.
+- `adventureworkslt2008dataset.designer.cs` from https://github.com/dotnet/dotnet-api-docs
+  (`snippets/csharp/System.Windows.Controls/DataGrid/FrozenColumnCount` at commit 6522aef11d5b4ff014e08c2c3ec4f99ab54cb75b), SHA-256
+  cad22738fdf0fb8475ead9e48b6a2128a2baf77e9b8f17f20bbe9de110c05bbc.
+
 ## JustyBase's Netezza catalog SQL
 
 The catalog queries DB Deck reads IBM Netezza through — its columns from `_v_relation_column`, its distribution keys

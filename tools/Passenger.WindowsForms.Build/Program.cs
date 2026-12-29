@@ -13,7 +13,7 @@ namespace Passenger.WindowsForms.Build;
 /// scripts the app's database is made by (<see cref="ScriptFiles"/>), and <c>published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...</c> says which of them a
 /// publish leaves out, and writes that to a file for the app (<see cref="PublishedScripts"/>); <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names
 /// Microsoft's Windows Forms in the app's .deps.json (<see cref="Dependencies"/>). For a publish, <c>given</c> writes what macOS or Linux wants beside the app
-/// (<see cref="MacBundle"/>, <see cref="LinuxEntry"/>), and <c>clear</c> and <c>listed</c> see to one published there before (<see cref="EarlierBundle"/>).</summary>
+/// (<see cref="MacBundle"/>, <see cref="LinuxEntry"/>), and <c>clear</c> and <c>listed</c> see to one published there before (<see cref="EarlierBundle"/>); <c>beside</c> lists the app's files (<see cref="Beside"/>).</summary>
 public static class Program
 {
     private const string By = "Passenger.WindowsForms", Stays = "its calls stay as they are, and those only Windows takes fail elsewhere";
@@ -84,6 +84,9 @@ public static class Program
                 case ["given", ("mac" or "linux") and { } system, { } assembly, { } icon, { } identifier, { } into, .. string[] rest]:
                     Give(system, assembly, icon, identifier, into, rest);
                     return 0;
+                case ["beside", { } assembly, { } identifier, { } named, { } into]:
+                    File.WriteAllLines(into, Beside(identifier.Length == 0 ? AppFacts.Of(assembly).Identifier : identifier, File.ReadAllLines(named)));
+                    return 0;
                 case ["clear", { } bundle]:
                     return Clear(bundle);
                 case ["listed", { } bundle]:
@@ -135,6 +138,11 @@ public static class Program
             return 1;
         }
     }
+
+    /// <summary>The list of what lies beside an app: its id, then each file as the build names it, the app's own after a <c>=</c> with where it is taken from after a tab, which its sum
+    /// stands for here. For an app that has a folder of the person's in place of its own (Passenger.WindowsForms' BesideFiles).</summary>
+    private static IEnumerable<string> Beside(string identifier, IEnumerable<string> named) => named.Where(each => each.Length > 0).Select(each => each.Replace('\\', '/').Split('\t'))
+        .Select(each => each is [['=', .. string name], string from] ? $"={EarlierBundle.Sum(new FileInfo(from))} {name}" : each[0]).Order(StringComparer.Ordinal).Prepend(identifier);
 
     /// <summary>Writes what a system wants beside a published app, and in <c>name</c> what its folder is called.</summary>
     private static void Give(string system, string assembly, string icon, string identifier, string into, string[] rest)

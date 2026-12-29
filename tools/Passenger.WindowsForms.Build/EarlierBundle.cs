@@ -81,7 +81,7 @@ internal static class EarlierBundle
         }
     }
 
-    private static string Sum(FileInfo file)
+    internal static string Sum(FileInfo file)
     {
         using FileStream read = file.OpenRead();
         return Convert.ToHexString(SHA256.HashData(read));

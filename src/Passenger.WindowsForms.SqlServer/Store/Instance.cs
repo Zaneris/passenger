@@ -57,7 +57,7 @@ internal sealed class Instance(string folder, string beside, Func<string, string
         {
             return Master;
         }
-        return Known(master => master.Ask("SELECT name, file FROM \"~databases\" WHERE name=?1", name).Select(row => new Database((string)row[0]!, (string)row[1]!)).FirstOrDefault()) is { } found && File.Exists(found.File) ? found : null;
+        return Known(master => master.Ask("SELECT name, file FROM \"~databases\" WHERE name=?1", name).Select(row => new Database((string)row[0]!, at((string)row[1]!))).FirstOrDefault()) is { } found && File.Exists(found.File) ? found : null;
     }
 
     /// <summary>The names of all there are, in the order of their numbers: the four a server has by itself come first.</summary>

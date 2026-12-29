@@ -107,7 +107,7 @@ internal static unsafe partial class KernelCalls
 
     public static nint GetProcAddress(nint module, byte* name) => module != System || (nint)name <= MostNumber ? 0 : Answers.Address(Marshal.PtrToStringUTF8((nint)name)!);
 
-    public static uint GetModuleFileNameW(nint module, char* into, uint most) => (uint)Strings.Put(Environment.ProcessPath ?? string.Empty, into, (int)most);
+    public static uint GetModuleFileNameW(nint module, char* into, uint most) => (uint)Strings.Put(Answers.ProgramPath() ?? string.Empty, into, (int)most);
 
     public static uint GetTickCount() => Ticks.Now;
 

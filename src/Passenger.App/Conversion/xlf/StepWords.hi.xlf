@@ -228,8 +228,8 @@
         <note>Why a project stays as it is.</note>
       </trans-unit>
       <trans-unit id="FormsDatabases">
-        <source>On macOS and Linux its SQL Server LocalDB databases are SQLite files: one that is attached by its file beside that file, any other in the person''s own data. What a Windows machine holds stays there</source>
-        <target state="translated" state-qualifier="leveraged-mt">macOS और Linux पर इसके SQL Server LocalDB डेटाबेस SQLite फ़ाइलें हैं: जो अपनी फ़ाइल से जोड़ा जाता है वह उसी फ़ाइल के पास, बाकी व्यक्ति के अपने डेटा में। Windows मशीन पर जो है वह वहीं रहता है</target>
+        <source>On macOS and Linux its SQL Server LocalDB databases are SQLite files. While you develop, one that is attached by its file lies beside that file. In an app published for a Mac it lies in the person''s own data, as any other database does on both systems. What a Windows machine holds stays there</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS और Linux पर इसके SQL Server LocalDB डेटाबेस SQLite फ़ाइलें हैं। विकास के दौरान, जो अपनी फ़ाइल से जोड़ा जाता है वह उसी फ़ाइल के पास रहता है। Mac के लिए प्रकाशित ऐप में वह व्यक्ति के अपने डेटा में रहता है, जैसे दोनों सिस्टम पर हर दूसरा डेटाबेस। Windows मशीन पर जो है वह वहीं रहता है</target>
         <note>Something to know of a Windows Forms app that is made to run on macOS and Linux: where its databases will lie, which on Windows LocalDB keeps.</note>
       </trans-unit>
       <trans-unit id="FormsDatabaseMissing">

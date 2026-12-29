@@ -40,6 +40,40 @@ nothing is copied: a folder that moved is told of by running it again.
 
 `-p:PassengerWindowsFormsBundle=false` leaves the files as the SDK lays them, for a package of your own.
 
+## Where an app keeps its data
+
+Many an app keeps its settings, a log or its database beside itself. It goes on doing so, with nothing in it changed:
+
+| The app lies | What it keeps beside itself lies |
+| --- | --- |
+| in the build's output folder | beside it, as on Windows |
+| in a folder on Linux the person may write to | beside it, as on Windows. A new version is unpacked over the old one: that brings back each file you publish, and leaves alone what the app made |
+| in `Your App.app` on a Mac, or in a folder the person may not write to | in a folder of the person's, which the app takes for its own |
+
+That folder is `Beside the app`, in `~/Library/Application Support/<assembly name>` on a Mac and `~/.local/share/<assembly name>` on Linux. The files you publish beside the
+app are copied into it once for each version, and the app is told that folder wherever it asks for its own: `Application.StartupPath`, `Application.ExecutablePath`,
+`AppContext.BaseDirectory`, `Assembly.Location`, `|DataDirectory|`, `App.config`, and a file it names without a folder. So nothing breaks the seal of a Mac's app, and a new
+version put in the old one's place has all that the person entered:
+
+- What the app changed stays as it is, and what it left alone is the new version's. Where both have changed a file, the app's stays, and its log says where the new one lies.
+- What the app made stays, and what it deleted stays deleted.
+- A second copy of the app beside the first, such as your own publish beside the installed one, has a folder of its own: `Beside the app 2`. One that was moved keeps its
+  folder. Two different apps are told apart by `ApplicationId`, or else by their company and assembly name, so give an app one of the two.
+
+What the app says of this, its folder among it, is in the terminal it is started from; started otherwise, it is in `passenger-forms.log` in the same folder of the person's.
+
+### SQL Server LocalDB
+
+An app that keeps its data in LocalDB uses LocalDB on Windows, and a file of SQLite's on macOS and Linux, through the same code, connection string and typed data sets.
+
+| Its connection string | on macOS and Linux its data lies |
+| --- | --- |
+| attaches a file (`AttachDbFilename=\|DataDirectory\|\shop.mdf`) | beside that file, as `shop.mdf.db` |
+| attaches a file by a folder of your own machine (`C:\Users\Ann\shop.mdf`) | the same, beside the `shop.mdf` that lies beside the app |
+| names a database alone (`Initial Catalog=Shop`) | in `~/Library/Application Support/Passenger.WindowsForms/Databases` or `~/.local/share/Passenger.WindowsForms/Databases`, one place for all of a person's apps, as LocalDB has it |
+
+An `.mdf` file SQL Server made is only read: put it in the project with *Copy to Output Directory*, and what is in it is brought over at the first start.
+
 ## Quitting
 
 On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's windows to close one after another, as their own close buttons do

@@ -309,6 +309,21 @@
     </ItemGroup>
   </Target>
 
+  <!-- What lies beside a published app that is its own, for one that may not write in its folder and has one of the person's in its place (OwnFolder): the runtime's files, ours
+       and the app's symbols are nobody's to look for. -->
+  <Target Name="ListBesideOffWindows" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="PublishScriptsForOffWindows;PublishManagementOffWindows" Condition="'$(PassengerFormsOwnProgram)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsListed Include="@(ResolvedFileToPublish)" Condition="!$([MSBuild]::ValueOrDefault('%(ResolvedFileToPublish.RelativePath)', '').Replace('\', '/').StartsWith('Passenger.WindowsForms/')) And !$([MSBuild]::ValueOrDefault('%(ResolvedFileToPublish.NuGetPackageId)', '').StartsWith('Microsoft.NETCore.App.Runtime.')) And !$([MSBuild]::ValueOrDefault('%(ResolvedFileToPublish.RelativePath)', '').EndsWith('.resources.dll'))" />
+      <PassengerFormsListedCode Include="@(PassengerFormsListed)" Condition="'%(PassengerFormsListed.Extension)' == '.dll' Or '%(PassengerFormsListed.Extension)' == '.exe' Or '%(PassengerFormsListed.AssetType)' == 'native' Or '%(PassengerFormsListed.AssetType)' == 'runtime'" />
+      <PassengerFormsListedFile Include="@(PassengerFormsListed)" Exclude="@(PassengerFormsListedCode)" Condition="'%(PassengerFormsListed.Extension)' != '.pdb' And '%(PassengerFormsListed.IsKeyOutput)' != 'true' And '%(PassengerFormsListed.RelativePath)' != '$(AssemblyName)' And '%(PassengerFormsListed.RelativePath)' != '$(AssemblyName).deps.json' And '%(PassengerFormsListed.RelativePath)' != '$(AssemblyName).runtimeconfig.json'" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)off-windows/beside.in" Lines="@(PassengerFormsListedFile->'=%(RelativePath)%09%(FullPath)');@(PassengerFormsListedCode->'&gt;%(RelativePath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; beside &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(ApplicationId)&quot; &quot;$(IntermediateOutputPath)off-windows/beside.in&quot; &quot;$(IntermediateOutputPath)off-windows/beside.txt&quot;" />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(IntermediateOutputPath)off-windows/beside.txt" RelativePath="Passenger.WindowsForms/beside.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
   <!-- dotnet publish -r for a Mac makes what a Mac takes for an app, NAME.app, and for Linux a folder with a desktop entry, its icon and an install.sh. One file stays one file, and
        PassengerWindowsFormsBundle=false leaves a publish as the SDK makes it. ApplicationId names the app to the systems where the project has one. -->
   <PropertyGroup Condition="'$(PassengerFormsOwnProgram)' == 'true' And '$(RuntimeIdentifier)' != '' And '$(PublishSingleFile)' != 'true' And '$(UseAppHost)' != 'false' And '$(PassengerWindowsFormsBundle)' != 'false'">

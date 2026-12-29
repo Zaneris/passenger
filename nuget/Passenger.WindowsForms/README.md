@@ -18,6 +18,7 @@ Add both to the app's own project, not only to a library it references. Then, on
 - `dotnet publish -r linux-x64` (or `linux-arm64`) makes a folder with an `install.sh`, which puts the app among a person's own on the desktop, and takes it out again with `--uninstall`.
 - `--self-contained` with either makes one for people who have no .NET.
 - `-p:PublishSingleFile=true` makes one file of it. .NET lays out what is in it in a folder of the person's at the first start; the app's own files stay beside it, as on Windows.
+- What the app keeps beside itself, its settings, a log or a database, goes on in a folder of the person's where it may not write there, as in a Mac's `Your App.app`, and is there in its next version. One that uses SQL Server LocalDB has a file of SQLite's off Windows. [Where it all lies](https://github.com/Zaneris/passenger/blob/main/docs/windows-forms.md#where-an-app-keeps-its-data).
 - `dotnet test` runs the app's tests, their forms on no screen, so a machine with no display runs them too.
 - `dotnet publish -r win-x64` makes the Windows app it always was: this package adds nothing to it.
 

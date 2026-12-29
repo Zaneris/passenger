@@ -126,6 +126,71 @@ public sealed class FormsPackageTests
         await TestedAsync();
     }
 
+    /// <summary>An app of typed data sets, its database's file brought along: what a person enters is there at the next start, from the build and published, and once another version has been put in the published
+    /// one's place, as a person puts it there. A Mac's is replaced whole; on Linux a new one is unpacked over it, or it lies where the person may not write.</summary>
+    [Fact]
+    public async Task An_app_of_typed_data_sets_keeps_what_was_entered_from_the_build_published_and_in_its_next_version()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "on Windows an app has LocalDB itself");
+        FormsDataApp.Write(folder, await FormsPackage.PackAsync(folder), framework);
+        string project = Path.Combine(folder, FormsDataApp.Name);
+        await DotnetAsync(FormsDataApp.Name, "build");
+        string built = Path.Combine(project, "bin", "Debug", framework, FormsDataApp.Name);
+        Assert.Equal([FormsDataApp.Told(1), FormsDataApp.Told(2)], [.. await StartedAsync(built), .. await StartedAsync(built)]);
+        // Named by a folder of its author's machine, it is the one beside the app all the same.
+        string config = Path.Combine(project, "App.config");
+        File.WriteAllText(built + ".dll.config", OfAuthors(File.ReadAllText(built + ".dll.config")));
+        Assert.Equal([FormsDataApp.Told(3)], await StartedAsync(built));
+
+        await PublishedAsync("first");
+        File.WriteAllText(Path.Combine(project, "settings.ini"), "sound=off");
+        File.WriteAllText(config, OfAuthors(File.ReadAllText(config)));
+        await PublishedAsync("second");
+        string place = Path.Combine(folder, "My Applications"), installed = await PutAsync("first", place, replaces: true);
+        Assert.Equal([FormsDataApp.Told(1), FormsDataApp.Told(2)], [.. await StartedAsync(installed), .. await StartedAsync(installed)]);
+        Assert.Equal(installed, await PutAsync("second", place, replaces: OperatingSystem.IsMacOS()));
+        Assert.Equal([FormsDataApp.Told(3, "off")], await StartedAsync(installed));
+        if (OperatingSystem.IsMacOS())
+        {
+            ChildResult whole = await ChildProcesses.RunAsync(ChildProcesses.Command("codesign", ["--verify", "--strict", "--deep", Assert.Single(Directory.GetDirectories(place, "*.app"))]), cancel: TestContext.Current.CancellationToken);
+            Assert.True(whole.Succeeded, $"What the app saved has broken its seal: {whole.Error}");
+            // The developer's own, beside the one that is installed.
+            Assert.Equal([FormsDataApp.Told(1, "off"), FormsDataApp.Told(4, "off")], [.. await StartedAsync(Program(Path.Combine(folder, "second"))), .. await StartedAsync(installed)]);
+            return;
+        }
+        string everyones = Path.Combine(folder, "opt"), shared = await PutAsync("first", everyones, replaces: true);
+        await MayWriteAsync(everyones, false);
+        Assert.Equal([FormsDataApp.Told(1), FormsDataApp.Told(2)], [.. await StartedAsync(shared), .. await StartedAsync(shared)]);
+        await MayWriteAsync(everyones, true);
+        await PutAsync("second", everyones, replaces: true);
+        await MayWriteAsync(everyones, false);
+        Assert.Equal([FormsDataApp.Told(3, "off")], await StartedAsync(shared));
+        await MayWriteAsync(everyones, true);
+
+        static string OfAuthors(string settings) => settings.Contains("|DataDirectory|", StringComparison.Ordinal) ? settings.Replace("|DataDirectory|", @"C:\Users\author", StringComparison.Ordinal) : throw new InvalidOperationException(settings);
+
+        // As a desktop starts it: from the folder it lies in, and a Mac's app from the disk's top one.
+        Task<string[]> StartedAsync(string program) => RunAsync(program, display: null, [], from: program.Contains(".app/", StringComparison.Ordinal) ? "/" : Path.GetDirectoryName(program));
+
+        async Task PublishedAsync(string into) => await DotnetAsync(FormsDataApp.Name, "publish", "-o", Path.Combine(folder, into), "-r", FormsPackage.Machine, "--no-self-contained", "-p:DisableTransitiveFrameworkReferenceDownloads=true");
+
+        static string Program(string published) => OperatingSystem.IsMacOS() ? Path.Combine(Assert.Single(Directory.GetDirectories(published, "*.app")), "Contents", "MacOS", FormsDataApp.Name) : Path.Combine(published, FormsDataApp.Name);
+
+        async Task<string> PutAsync(string version, string into, bool replaces)
+        {
+            if (replaces && Directory.Exists(into))
+            {
+                Directory.Delete(into, recursive: true);
+            }
+            Directory.CreateDirectory(into);
+            ChildResult copied = await ChildProcesses.RunAsync(ChildProcesses.Command("cp", ["-R", Path.Combine(folder, version) + "/.", into]), cancel: TestContext.Current.CancellationToken);
+            Assert.True(copied.Succeeded, copied.Error);
+            return Program(into);
+        }
+
+        static async Task MayWriteAsync(string place, bool may) => Assert.True((await ChildProcesses.RunAsync(ChildProcesses.Command("chmod", ["-R", may ? "u+w" : "a-w", place]), cancel: TestContext.Current.CancellationToken)).Succeeded);
+    }
+
     /// <summary>The app's tests by dotnet test, as a person or a workflow runs them, with no display: they reach the package through the app alone. One asks for a thread of one
     /// apartment, which NUnit skips off Windows.</summary>
     private async Task TestedAsync()
@@ -249,10 +314,7 @@ public sealed class FormsPackageTests
         string app = Path.Combine(folder, "App"), library = Path.Combine(folder, "Library");
         Directory.CreateDirectory(app);
         Directory.CreateDirectory(library);
-        // The client's version is the repository's, whose restore has it already.
-        XDocument central = XDocument.Load(Path.Combine(Debuggees.Root, "Directory.Packages.props"));
-        string Of(string package) => $"<PackageReference Include=\"{package}\" Version=\"{central.Descendants("PackageVersion").Single(each => each.Attribute("Include")?.Value == package).Attribute("Version")!.Value}\" />";
-        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, framework, "<AssemblyTitle>Shop Till</AssemblyTitle><ApplicationIcon>till.ico</ApplicationIcon>", Of("Microsoft.Data.SqlClient") + Of("Microsoft.Bcl.Cryptography") + "<Content Include=\"note.txt\" CopyToOutputDirectory=\"PreserveNewest\" /><ProjectReference Include=\"../Library/Library.csproj\" />"));
+        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, framework, "<AssemblyTitle>Shop Till</AssemblyTitle><ApplicationIcon>till.ico</ApplicationIcon>", FormsPackage.Of("Microsoft.Data.SqlClient") + FormsPackage.Of("Microsoft.Bcl.Cryptography") + "<Content Include=\"note.txt\" CopyToOutputDirectory=\"PreserveNewest\" /><ProjectReference Include=\"../Library/Library.csproj\" />"));
         File.WriteAllText(Path.Combine(app, "note.txt"), "a note");
         File.Copy(Path.Combine(Debuggees.Root, "src", "Passenger.App", "Assets", "Passenger.ico"), Path.Combine(app, "till.ico"));
         File.WriteAllText(Path.Combine(library, "Library.csproj"), $"""

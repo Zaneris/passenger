@@ -10,7 +10,8 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   app that has it is its own program, which starts the layer itself (`App.Run`, `Passenger.FormsLayer`) from one folder beside
   it, so nothing of ours goes elsewhere there; what goes along is what lies in the host's `winforms/` and in FormsWindows'
   output. Its parts are of .NET 10, the oldest served, but for `Passenger.FormsBrowser`. A build for Windows has nothing of it
-  (FormsPackageTests). Real windows go only through
+  (FormsPackageTests). An app that may not write beside itself, as in a Mac's bundle, has a folder of the person's for its own
+  (`OwnFolder`, `BesideFiles`): a new way to ask .NET where an app lies gets its helper there. Real windows go only through
   `WindowSystem` (`Passenger.FormsWindows`, over Avalonia's; `tests/FormsUnseen` the same off-screen), what the system
   and the person do comes in only through `Heard`, and focus, front and mouse belong to a thread's `ThreadInput`, each
   as Windows told `tests/Win32Asks` (#3533).

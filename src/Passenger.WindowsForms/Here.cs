@@ -67,7 +67,7 @@ public static class Here
         {
             hasDrive = Directory.CreateDirectory(places.DriveOf('C')).Exists;
         }
-        return here;
+        return OwnFolder.At(here);
     }
 
     /// <summary>What to ask .NET by for a file that is written, or for one opened so that it is made where it isn't there: the person's folder it goes in is made first.</summary>

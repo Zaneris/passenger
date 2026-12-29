@@ -56,6 +56,9 @@ public static unsafe class Answers
 
     public static Func<string, string> PathShown { get; set; } = path => path;
 
+    /// <summary>The program's own path as it is told it; what runs it may know another for it than the system does.</summary>
+    public static Func<string?> ProgramPath { get; set; } = () => Environment.ProcessPath;
+
     /// <summary>Where the system's panel for files opens, given the folder the program asks for, if any; and a folder the person chose
     /// something in, for the next.</summary>
     public static Func<string?, string?> PanelStart { get; set; } = folder => folder;

@@ -58,8 +58,7 @@ public static class App
         MakeFolders();
         StartLayer();
         Watch();
-        StandByTheFile();
-        StandInTheFolder();
+        Stand();
         if (AppContext.GetData(ServesData) is not Action<Thread> serves)
         {
             Threads.Main = Thread.CurrentThread;
@@ -137,28 +136,33 @@ public static class App
         }
     }
 
-    /// <summary>Has the app of a single file look for its own files beside that, as on Windows, and not where .NET has laid out what is in it.</summary>
+    /// <summary>Has the app take the right folder for its own: that of its one file, as on Windows, and not where .NET has laid out what is in it; and where it may not write in
+    /// that, one of the person's (<see cref="OwnFolder"/>). An app started where nobody chose a folder to work in, as the Finder starts every one in the disk's top folder, works in it
+    /// too, as one opened from Windows' own menu or desktop does.</summary>
     [DebuggerNonUserCode]
-    private static void StandByTheFile()
+    private static void Stand()
     {
-        // .NET's own name for what it keeps a program's folder under. The file is told by the app's assembly not lying beside the program that runs.
-        const string Base = "APP_CONTEXT_BASE_DIRECTORY", Host = "dotnet";
-        if (!OperatingSystem.IsWindows() && AppContext.TryGetSwitch(OneFileData, out bool isOurs) && isOurs && Environment.ProcessPath is { } program && Path.GetFileName(program) != Host
-            && Path.GetDirectoryName(program) is { } beside && !File.Exists(Path.Combine(beside, Assembly.GetEntryAssembly()?.GetName().Name + ".dll")))
+        // The file is told by the app's assembly not lying beside the program that runs.
+        const string Host = "dotnet", Nowhere = "/";
+        if (OperatingSystem.IsWindows() || AppContext.GetData(NameData) is not null || Environment.ProcessPath is not { } program || Path.GetDirectoryName(program) is not { } beside)
         {
-            AppContext.SetData(Base, Path.EndsInDirectorySeparator(beside) ? beside : beside + Path.DirectorySeparatorChar);
+            return;
         }
-    }
+        string laid = AppContext.BaseDirectory, lies = laid;
+        if (AppContext.TryGetSwitch(OneFileData, out bool isOurs) && isOurs && Path.GetFileName(program) != Host && !File.Exists(Path.Combine(beside, Assembly.GetEntryAssembly()?.GetName().Name + ".dll")))
+        {
+            lies = Path.EndsInDirectorySeparator(beside) ? beside : beside + Path.DirectorySeparatorChar;
+            Base(lies);
+        }
+        string own = OwnFolder.Take(lies, Path.Combine(laid, Folder), Here.Places.Drives, Base) ?? lies;
+        string works = Environment.CurrentDirectory;
+        if ((works == Nowhere || own != lies && works == Path.TrimEndingDirectorySeparator(lies)) && Directory.Exists(own))
+        {
+            Environment.CurrentDirectory = own;
+        }
 
-    /// <summary>Has an app opened from the Finder, which starts every one in the disk's top folder, look for a file it names without one where it itself lies, as an app opened from
-    /// Windows' own menu or desktop does.</summary>
-    [DebuggerNonUserCode]
-    private static void StandInTheFolder()
-    {
-        if (OperatingSystem.IsMacOS() && Environment.CurrentDirectory == "/" && Directory.Exists(AppContext.BaseDirectory))
-        {
-            Environment.CurrentDirectory = AppContext.BaseDirectory;
-        }
+        // .NET's own name for what it keeps a program's folder under.
+        static void Base(string folder) => AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY", folder);
     }
 
     /// <summary>Makes the person's two folders for apps' data where they aren't there yet, as in a new account on Linux: .NET gives no path to one that isn't, and on

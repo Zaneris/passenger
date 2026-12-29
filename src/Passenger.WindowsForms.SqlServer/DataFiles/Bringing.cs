@@ -66,6 +66,11 @@ internal static class Bringing
         {
             return beside;
         }
+        // Of an app that had no folder of its own for it yet (OwnFolder).
+        if (OwnFolder.Before(from) is { } before && Among(before) is var kept && File.Exists(kept))
+        {
+            return kept;
+        }
         try
         {
             using FileStream tried = new(beside + ".new", FileMode.Create, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
@@ -73,8 +78,10 @@ internal static class Bringing
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return Path.Combine(instance.Folder, $"{Path.GetFileNameWithoutExtension(from)}-{Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(from)))[..12]}.mdf{Extension}");
+            return Among(from);
         }
+
+        string Among(string file) => Path.Combine(instance.Folder, $"{Path.GetFileNameWithoutExtension(file)}-{Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(file)))[..12]}.mdf{Extension}");
     }
 
     /// <summary>What is in the file, in a few letters: a copy of the same one, whenever it was made, has the same.</summary>

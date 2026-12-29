@@ -74,6 +74,7 @@ public static class Layer
         Answers.Said = words => Telling.Say($"passenger-forms: {words}");
         AppContext.SetData(WindowsForms.App.TellsData, (Action<string>)Answers.Tell);
         (Answers.PathAt, Answers.PathInto, Answers.PathShown) = (path => Here.At(path), path => Here.Into(path), path => Here.Shown(path));
+        Answers.ProgramPath = () => OwnFolder.Program;
         (Answers.PanelStart, Answers.PanelUsed) = (PanelFolders.Start, PanelFolders.Used);
         (Answers.IconMenu, Answers.IconMenuChosen) = (IconMenus.Rows, IconMenus.Chosen);
         Answers.Start(AnswersContext.Native(own, Answers.FileName) ?? Path.Combine(own, Answers.FileName));

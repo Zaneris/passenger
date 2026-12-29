@@ -103,7 +103,7 @@ internal sealed record ProgramPlaces
 
     private static readonly Lazy<ProgramPlaces> Found = new(() => new ProgramPlaces
     {
-        At = path => WindowsForms.Here.At(path),
+        At = path => OwnFolder.Real(WindowsForms.Here.At(path)),
         IsFile = File.Exists,
         IsFolder = Directory.Exists,
         Runs = IsProgram,

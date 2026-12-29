@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Tests.Debugging.Helpers;
@@ -62,6 +63,10 @@ internal static class FormsPackage
         string bin = Path.Combine(app, "bin");
         return [.. Directory.EnumerateFiles(bin, "*", SearchOption.AllDirectories).Select(file => $"{PathNames.Relative(file, bin)} {Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))}").Order(StringComparer.Ordinal)];
     }
+
+    /// <summary>A reference to a package at the repository's own version, whose restore has it already.</summary>
+    public static string Of(string package) => $"<PackageReference Include=\"{package}\" Version=\"{XDocument.Load(Path.Combine(Debuggees.Root, "Directory.Packages.props")).Descendants("PackageVersion")
+        .Single(each => each.Attribute("Include")?.Value == package).Attribute("Version")!.Value}\" />";
 
     public static string Project(string version, string framework, string property, string items) => $"""
         <Project Sdk="Microsoft.NET.Sdk">
