@@ -49,13 +49,9 @@ __unDName
 __unDNameEx
 __uncaught_exception
 __uncaught_exceptions
-_fpclassf
-_get_FMA3_enable
 _get_purecall_handler
 _get_unexpected
 _is_exception_typeof
-_isnanf
-_nextafterf
 _o__Getdays
 _o__Getmonths
 _o__Gettnames
@@ -1117,8 +1113,6 @@ _o_wctomb
 _o_wctomb_s
 _o_wmemcpy_s
 _o_wmemmove_s
-_scalbf
-_set_FMA3_enable
 _set_purecall_handler
 _set_se_translator
 longjmp
