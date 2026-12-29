@@ -119,7 +119,8 @@ internal sealed unsafe partial class TreeView
                 PressTwice(point);
                 return 0;
             case Wm.MouseWheel when !IsHeldDown(VirtualKey.Control):
-                return Turn((short)(w >> 16)) ? 0 : null;
+                Turn((short)(w >> 16));
+                return 0;
             case Wm.VerticalScroll:
                 ScrollDown((int)w & 0xFFFF, (int)(w >> 16) & 0xFFFF);
                 return 0;
@@ -521,20 +522,18 @@ internal sealed unsafe partial class TreeView
         }
     }
 
-    /// <summary>The wheel by its notches; whether there is anything to scroll, else it is for whoever holds the tree.</summary>
-    private bool Turn(int by)
+    /// <summary>The wheel by its notches, which is the tree's own also where there is nothing to scroll.</summary>
+    private void Turn(int by)
     {
         const int Notch = 120;
         turned += by;
         int rows = turned * RowsEachNotch / Notch;
         turned -= rows * Notch / RowsEachNotch;
-        if (Shown.Count <= Page)
+        if (Shown.Count > Page)
         {
-            return false;
+            position -= rows;
+            Moved();
         }
-        position -= rows;
-        Moved();
-        return true;
     }
 
     private void ScrollDown(int what, int where)

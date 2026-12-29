@@ -372,7 +372,8 @@ internal sealed unsafe partial class ListView
                 PressTwice(point);
                 return 0;
             case Wm.MouseWheel when !IsHeldDown(VirtualKey.Control):
-                return Turn((short)(w >> 16)) ? 0 : null;
+                Turn((short)(w >> 16));
+                return 0;
             case Wm.VerticalScroll:
                 ScrollDown((int)w & 0xFFFF, (int)(w >> 16) & 0xFFFF);
                 return 0;
@@ -753,15 +754,14 @@ internal sealed unsafe partial class ListView
         }
     }
 
-    /// <summary>The wheel by its notches; whether there is anything to scroll, else it is for whoever holds the list.</summary>
-    private bool Turn(int by)
+    /// <summary>The wheel by its notches, which is the list's own also where there is nothing to scroll.</summary>
+    private void Turn(int by)
     {
         const int Notch = 120;
         turned += by;
         int notches = turned / Notch;
         turned -= notches * Notch;
         ListViewLayout at = Layout;
-        bool scrolls = Kind == ListViewStyle.List ? at.Across.Most > at.Across.Page : at.Down.Most > at.Down.Page;
         if (Kind == ListViewStyle.List)
         {
             shownAcross -= notches;
@@ -771,7 +771,6 @@ internal sealed unsafe partial class ListView
             shownDown -= notches * (Kind != ListViewStyle.Details ? at.Cell.Height : at.IsGrouped ? RowsEachNotch * at.Cell.Height : RowsEachNotch);
         }
         Moved();
-        return scrolls;
     }
 
     private void ScrollDown(int what, int where)

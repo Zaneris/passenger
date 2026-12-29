@@ -1,6 +1,7 @@
 namespace FormsApp;
 
-/// <summary>A form a person goes through a list, a tree and a grid in, which says what is chosen, sorted, opened and written there, and where they stand.</summary>
+/// <summary>A form a person goes through a list, a tree and a grid in, which says what is chosen, sorted, opened and written there, where they stand, and which
+/// of them, a list box and a rich text box hears the wheel.</summary>
 internal sealed class Tables : Form
 {
     private readonly ListView list = new() { Name = "list", Bounds = new Rectangle(10, 10, 260, 130), View = View.Details, FullRowSelect = true };
@@ -23,7 +24,13 @@ internal sealed class Tables : Form
         grid.Columns.Add("count", "Count");
         grid.Rows.Add("Pear", "4");
         grid.Rows.Add("Apple", "5");
-        Controls.AddRange([list, tree, grid]);
+        ListBox few = new() { Name = "few", Bounds = new Rectangle(280, 150, 160, 60) };
+        few.Items.Add("Pear");
+        Controls.AddRange([list, tree, grid, few, new RichTextBox { Name = "note", Text = "Pear", Bounds = new Rectangle(280, 220, 160, 60) }]);
+        foreach (Control each in Controls.Cast<Control>().Prepend(this))
+        {
+            each.MouseWheel += (_, _) => Program.Say($"{(each == this ? "form" : each.Name)} turned");
+        }
         list.ColumnClick += (_, pressed) =>
         {
             list.ListViewItemSorter = Comparer<object>.Create((one, other) => string.CompareOrdinal(((ListViewItem)one).SubItems[pressed.Column].Text, ((ListViewItem)other).SubItems[pressed.Column].Text));

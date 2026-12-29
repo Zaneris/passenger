@@ -107,7 +107,7 @@ internal unsafe partial class EditBox
                 (isDragged, word) = (false, null);
                 return 0;
             case Wm.MouseWheel when IsMultiline && !IsHeld(VirtualKey.Control):
-                return Turn((short)(w >> 16)) ? 0 : null;
+                return Turn((short)(w >> 16)) || KeepsWheel ? 0 : null;
             case Wm.VerticalScroll:
                 // The bar's own place is whole, where the message has 16 bits of it.
                 return Scrolled(() => Scroll((int)w & 0xFFFF, Window.Bars[1].Dragged ?? ((int)(w >> 16) & 0xFFFF)));
@@ -549,6 +549,9 @@ internal unsafe partial class EditBox
         }
         Moved();
     }
+
+    /// <summary>Whether the wheel is the box's own also where there is nothing to scroll, as a rich one's is.</summary>
+    protected virtual bool KeepsWheel => false;
 
     /// <summary>The wheel by its notches; whether there is anything to scroll, else it is for whoever holds the box.</summary>
     private bool Turn(int by)

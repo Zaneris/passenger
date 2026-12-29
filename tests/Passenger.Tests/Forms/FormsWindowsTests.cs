@@ -907,11 +907,24 @@ public sealed class FormsWindowsTests
         await app.SaysAsync("there");
         await app.AskAsync("tables");
         Dictionary<string, SKRectI> at = [];
-        foreach (string each in new[] { "list", "tree", "grid" })
+        foreach (string each in new[] { "list", "tree", "grid", "few", "note" })
         {
             at[each] = FormsAppRun.Place(await app.SaysAsync($"{each} at "));
         }
         await app.SaysAsync("tables there");
+        await Flow.StepAsync("the wheel over what lists or holds rich text is its own, also where nothing is to be scrolled, and not the form's as well", async () =>
+        {
+            const int Beside = 5;
+            string[] own = ["list", "tree", "few", "note"];
+            foreach (string each in own)
+            {
+                await hands.TurnAsync(-1, at[each].MidX, at[each].MidY);
+            }
+            await hands.TurnAsync(-1, at["list"].Right + Beside, at["list"].MidY);
+            List<string> heard = [];
+            await app.SaysAsync("form turned", heard);
+            Assert.Equal(own.Select(each => $"{each} turned"), heard);
+        });
         await Flow.StepAsync("a heading pressed sorts the list, and a row is chosen and opened", async () =>
         {
             await PressAsync(hands, at["list"].Left + 40, at["list"].Top + 14);

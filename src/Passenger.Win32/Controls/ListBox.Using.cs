@@ -125,7 +125,8 @@ internal sealed unsafe partial class ListBox
                 (isHeld, kept) = (false, null);
                 return 0;
             case Wm.MouseWheel when !IsHeldDown(VirtualKey.Control) && !IsHeldDown(VirtualKey.Shift):
-                return Turn((short)(w >> 16)) ? 0 : null;
+                Turn((short)(w >> 16));
+                return 0;
             case Wm.VerticalScroll:
                 ScrollBy((int)w & 0xFFFF, (int)(w >> 16) & 0xFFFF);
                 return 0;
@@ -369,19 +370,17 @@ internal sealed unsafe partial class ListBox
         Repaint();
     }
 
-    /// <summary>The wheel by its notches; whether there is anything to scroll, else it is for whoever holds the box.</summary>
-    private bool Turn(int by)
+    /// <summary>The wheel by its notches, which is the box's own also where there is nothing to scroll.</summary>
+    private void Turn(int by)
     {
         const int Notch = 120;
         turned += by;
         int rowsBy = turned * EachNotch / Notch;
         turned -= rowsBy * Notch / EachNotch;
-        if (IsMultiColumn ? PerColumn * Math.Max(1, Client.Width / ColumnWidth) >= rows.Count : Fitting >= rows.Count)
+        if (IsMultiColumn ? PerColumn * Math.Max(1, Client.Width / ColumnWidth) < rows.Count : Fitting < rows.Count)
         {
-            return false;
+            ScrollTo(first - (rowsBy * (IsMultiColumn ? PerColumn : 1)));
         }
-        ScrollTo(first - (rowsBy * (IsMultiColumn ? PerColumn : 1)));
-        return true;
     }
 
     private void ScrollBy(int what, int where)
