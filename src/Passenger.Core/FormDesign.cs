@@ -225,6 +225,9 @@ public sealed record DesignEdit(string Kind)
 
     public string? Parent { get; init; }
 
+    /// <summary>The control of the <see cref="Parent"/> chosen as an item of no point of its own is added, which it goes a step from.</summary>
+    public string? Beside { get; init; }
+
     public int X { get; init; }
 
     public int Y { get; init; }

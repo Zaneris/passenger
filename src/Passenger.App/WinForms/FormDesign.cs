@@ -1149,7 +1149,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         if (edit.Kind == DesignEditKinds.Add)
         {
-            return edit.Type is { } typed && place is { } at && Added(model, cls, typed, at, drawn, toolbox, spell, measured) is { } added
+            return edit.Type is { } typed && place is { } at && Added(model, cls, typed, edit.Parent is null ? at : Standing(model, edit, typed, drawn), drawn, toolbox, spell, measured) is { } added
                 ? Laid(added)
                 : null;
         }
@@ -1466,7 +1466,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         };
     }
 
-    /// <summary>Where a Toolbox item goes: the container chosen, at its client area's corner, or the front-most container
+    /// <summary>Where a Toolbox item goes: the container chosen, its place there <see cref="Standing"/>'s to say, or the front-most container
     /// under the point it was dropped at, the point in its client area; null where the drawing gives no client area.</summary>
     private static (string Holder, int X, int Y)? PlaceOf(DesignEdit edit, IReadOnlyList<DesignedBox> drawn)
     {
@@ -1481,6 +1481,15 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             inside = drawn.FirstOrDefault(b => b.Parent == holder.Field && b.Holds && b.Width > 0 && b.X <= edit.X && edit.X < b.X + b.Width && b.Y <= edit.Y && edit.Y < b.Y + b.Height);
         }
         return holder is { ClientX: { } x, ClientY: { } y } ? (holder.Field, edit.X - (int)x, edit.Y - (int)y) : null;
+    }
+
+    /// <summary>Where a Toolbox item of no point of its own goes in the container chosen for it (<see cref="FormEdits.Standing"/>).</summary>
+    private static (string Holder, int X, int Y) Standing(FormModel model, DesignEdit edit, string typed, IReadOnlyList<DesignedBox> drawn)
+    {
+        string holder = edit.Parent ?? string.Empty;
+        (int, int) room = drawn.FirstOrDefault(b => b.Field == holder) is { ClientWidth: { } width, ClientHeight: { } height } ? ((int)width, (int)height) : (int.MaxValue, int.MaxValue);
+        (int x, int y) = FormEdits.Standing(model, holder, edit.Beside, room, FormKinds.Named(typed) is { } kind ? (kind.Width, kind.Height) : (0, 0));
+        return (holder, x, y);
     }
 
     /// <summary>The namespaces the designer file names a type alone in: its own usings and the project's global ones (the SDK's

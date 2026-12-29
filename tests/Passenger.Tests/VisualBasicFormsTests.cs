@@ -51,6 +51,13 @@ public sealed class VisualBasicFormsTests
             Ui.Press(window, "RIGHT");
             Ui.WaitFor(() => Designer() != added && WinFormsDesignerTests.Component(pane, "Button1").X > stood.X, () => $"the button moved ({window.Status})");
 
+            // With Shift they size it.
+            DesignedBox small = WinFormsDesignerTests.Component(pane, "Button1");
+            string sized = Designer().Split('\n').Single(l => l.Contains("Button1.Size = New Size(", StringComparison.Ordinal));
+            Ui.Press(window, "shift RIGHT");
+            Ui.WaitFor(() => !Designer().Contains(sized, StringComparison.Ordinal) && WinFormsDesignerTests.Component(pane, "Button1").Width > small.Width, () => $"the button made wider ({window.Status}):\n{Designer()}");
+            Assert.Contains("        Button1.Size = New Size(", Designer(), StringComparison.Ordinal);
+
             DesignedBox button = WinFormsDesignerTests.Component(pane, "Button1");
             Ui.DoubleClick(pane.Frame, new Point(button.X + (button.Width / 2), button.Y + (button.Height / 2)));
             Ui.WaitFor(() => window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor, () => $"a double click to show the button's handler ({window.Status})");
@@ -81,6 +88,8 @@ public sealed class VisualBasicFormsTests
             // With several chosen, a value is given to each (#3773), and one Undo takes it from each.
             WinFormsDesignerTests.AddFromToolbox(window, "Label");
             Ui.WaitFor(() => pane.Chosen?.Field == "Label1", () => $"the new label chosen ({window.Status})");
+            // Beside the button chosen before it, never over it.
+            Assert.True(WinFormsDesignerTests.Component(pane, "Label1").X > WinFormsDesignerTests.Component(pane, "Adds").X, "The label was put at the button's own left edge");
             pane.Focus();
             Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
             Ui.WaitFor(() => pane.Design.InspectedTogether.Count == 2 && properties.Rows.Any(r => r.Name == "Text"), () => $"what the two share listed, not {string.Join(", ", pane.Design.InspectedTogether)}'s");
@@ -100,6 +109,8 @@ public sealed class VisualBasicFormsTests
 
             Builds();
 
+            // One of several chosen keeps the rest.
+            pane.Choose(string.Empty);
             pane.Choose("Adds");
             Ui.WaitFor(() => pane.AllChosen.Count == 1 && pane.Chosen?.Field == "Adds", "the button alone chosen");
             string named = Code();
@@ -113,6 +124,15 @@ public sealed class VisualBasicFormsTests
             Ui.Run(window, EditorActions.Undo);
             Ui.WaitFor(() => Code() == named && Designer().Contains("WithEvents Adds", StringComparison.Ordinal), () => $"one Undo to bring the button and its handler back ({window.Status}):\n{Code()}");
             Assert.NotEqual(wasCode, named);
+
+            // The last build has a Label1, but the form has none any more, so the name is free.
+            pane.Choose("Label1");
+            pane.Focus();
+            Ui.Press(window, "DELETE");
+            Ui.WaitFor(() => pane.Design.Components.All(c => c.Field != "Label1") && !pane.Design.Editing, () => $"the label gone from the design ({window.Status})");
+            WinFormsDesignerTests.AddFromToolbox(window, "Label");
+            Ui.WaitFor(() => pane.Chosen?.Field.StartsWith("Label", StringComparison.Ordinal) == true, () => $"another label chosen ({window.Status})");
+            Assert.Equal("Label1", pane.Chosen?.Field);
         }
         finally
         {

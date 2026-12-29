@@ -8,6 +8,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Resources;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
 using Passenger.Core;
@@ -315,13 +316,15 @@ internal sealed class Designer(Assembly? project) : IDisposable
 
     /// <summary>The names a new component may not take beside those the designer file says: its base's that the class sees, and
     /// those only the project's last build knows (another file's part of the class; a component's field there may be one
-    /// deleted since).</summary>
+    /// deleted since, as may the property Visual Basic makes of one declared WithEvents).</summary>
     private List<string> Taken(FormDesignRequest request, Type based)
     {
         const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         IEnumerable<MemberInfo> inherited = based.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy)
             .Where(m => m is not (FieldInfo { IsPrivate: true } or MethodBase { IsPrivate: true }));
-        return [.. inherited.Select(m => m.Name).Concat(project?.GetType(request.Class, throwOnError: false)?.GetMembers(Own).Where(m => m is not FieldInfo field || !Component(field)).Select(m => m.Name) ?? [])
+        MemberInfo[] built = project?.GetType(request.Class, throwOnError: false)?.GetMembers(Own) ?? [];
+        HashSet<string?> heard = [.. built.OfType<FieldInfo>().Where(Component).Select(f => f.GetCustomAttribute<AccessedThroughPropertyAttribute>()?.PropertyName)];
+        return [.. inherited.Select(m => m.Name).Concat(built.Where(m => !(m is FieldInfo field ? Component(field) : m is PropertyInfo && heard.Contains(m.Name))).Select(m => m.Name))
             .Where(n => char.IsAsciiDigit(n[^1])).Distinct(StringComparer.Ordinal)];
 
         static bool Component(FieldInfo field)

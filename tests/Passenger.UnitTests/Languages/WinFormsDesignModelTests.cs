@@ -36,6 +36,7 @@ public sealed class WinFormsDesignModelTests
             ("a kind known only by the code Windows Forms writes of a new one is made as that code makes it, twice with what it made renamed", MadeByTemplates),
             ("what the form's font scaled of its controls is written, a padding of equal sides as one, and the form's scale dimensions and client size", Scaled),
             ("a flow's control dragged before another and a table's dropped in a free cell are put there in the code", Rearranged),
+            ("a control given no point stands a step from the one chosen, never just where another stands, and at the corner where it has no room", StoodApart),
             ("a form made localizable keeps each value, and each component's name, type, holder and place, in its .resx, read by ApplyResources first in its section and a tool tip's "
                 + "text by GetString, and reads back as the plain form; in French only what differs is kept, with every control's tool tip, and a French value reset goes", Localized),
             ("a character, a cursor, a moment, a tag, a font's part and a flat look's part are written as their converters make them, a colour reset leaves the button off "
@@ -451,6 +452,22 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal("new Font(\"Segoe UI\", 12F)", code.Value(FormValues.Of(font, "Segoe UI, 12pt", false, english)!));
         Assert.Equal("new Font(\"Consolas\", 10.5F, FontStyle.Bold | FontStyle.Italic)", code.Value(FormValues.Of(font, "Consolas, 10.5pt, style=Italic, Bold", false, english)!));
         Assert.Null(FormValues.Of(font, "Segoe UI, 12px", false, english));
+    }
+
+    /// <summary>Two buttons, one at the corner and one a step on, and a flow of its own places.</summary>
+    private static void StoodApart()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        IReadOnlyList<DesignerChange>? Add(FormModel model, string type, int at) => FormEdits.Add(model, FormKinds.All[$"System.Windows.Forms.{type}"], string.Empty, at, at, modern)?.Changes;
+        FormModel form = Model(Made(m => Add(m, "Button", 0), m => Add(m, "Button", 8), m => Add(m, "FlowLayoutPanel", 100)), "FormsTreeApp.Blank");
+        (int, int) Stood(string? beside, int room = 400, string holder = "") => FormEdits.Standing(form, holder, beside, (room, room), (75, 23));
+        Assert.Equal((16, 16), Stood("button2"));
+        Assert.Equal((16, 16), Stood("button1"));
+        Assert.Equal((16, 16), Stood(null));
+        Assert.Equal((108, 108), Stood("flowLayoutPanel1"));
+        Assert.Equal((16, 16), Stood("flowLayoutPanel1", room: 150));
+        Assert.Equal((0, 0), Stood("button2", room: 12));
+        Assert.Equal((0, 0), Stood("button1", holder: "flowLayoutPanel1"));
     }
 
     /// <summary>A flow's control dragged before another is added before it, and a table's moved to the free cell it is dropped in.</summary>

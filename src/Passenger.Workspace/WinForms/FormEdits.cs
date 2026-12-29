@@ -103,6 +103,36 @@ public static partial class FormEdits
         };
     }
 
+    /// <summary>The step of Windows Forms' design grid, which one put beside another goes on by.</summary>
+    private const int Grid = 8;
+
+    /// <summary>Where a control given no point goes in its holder, as Windows Forms' designer has it: a step from the control
+    /// chosen there (<paramref name="beside"/>), at the corner where none is or it would have no room, and on by a step from
+    /// every control standing just there, so that each of several added in turn is seen; the corner of a layout panel, which
+    /// places its own.</summary>
+    public static (int X, int Y) Standing(FormModel model, string holder, string? beside, (int Width, int Height) room, (int Width, int Height) size)
+    {
+        if (model.TypeOf(holder) is { } type && LaysOut(type))
+        {
+            return (0, 0);
+        }
+        HashSet<(int, int)> taken = [.. model.ControlsOf(holder).Select(c => FormModel.PairOf(model.ValueOf(c, "Location"))).OfType<(int, int)>()];
+        (int x, int y) = beside is { Length: > 0 } && FormModel.PairOf(model.ValueOf(beside, "Location")) is (int left, int above) ? (left + Grid, above + Grid) : (0, 0);
+        if (x + size.Width >= room.Width || y + size.Height >= room.Height)
+        {
+            (x, y) = (0, 0);
+        }
+        while (taken.Contains((x, y)))
+        {
+            (x, y) = (x + Grid, y + Grid);
+            if (x + Grid > room.Width || y + Grid > room.Height)
+            {
+                return (0, 0);
+            }
+        }
+        return (x, y);
+    }
+
     /// <summary>A Toolbox kind's new component added as the classic designer adds one: a control to a holder at a place in its
     /// client area (<see cref="Inserted"/>), named after its type, its tab index after its holder's others', what its kind
     /// sets, a tab control with its pages, a split container filling a holder where nothing stands undocked, a strip docked,
@@ -574,8 +604,8 @@ public static partial class FormEdits
         bool wrapped = false;
         while (pasted.Any(p => standing.Contains((x + p.X, y + p.Y, p.Width, p.Height))))
         {
-            (x, y) = (x + 8, y + 8);
-            if (x + 8 > room.Width || y + 8 > room.Height)
+            (x, y) = (x + Grid, y + Grid);
+            if (x + Grid > room.Width || y + Grid > room.Height)
             {
                 (x, y) = (0, 0);
                 if (wrapped)
