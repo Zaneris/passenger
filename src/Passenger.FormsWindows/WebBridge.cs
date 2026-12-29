@@ -82,6 +82,44 @@ internal static unsafe partial class WebBridge
         }
     }
 
+    public const int Back = -1, Forward = 1;
+
+    /// <summary>Goes a page of GTK's back or forward, if it can; false for another's. Avalonia asks first whether it can (<see cref="StepsAsync"/>).</summary>
+    public static bool Step(IPlatformHandle? handle, int by)
+    {
+        if (handle is not IGtkWebViewPlatformHandle gtk)
+        {
+            return false;
+        }
+        nint view = gtk.WebKitWebView;
+        OnGtk(() =>
+        {
+            if (by == Back)
+            {
+                webkit_web_view_go_back(view);
+            }
+            else
+            {
+                webkit_web_view_go_forward(view);
+            }
+        });
+        return true;
+    }
+
+    /// <summary>Whether a page of GTK's can go back and forward; null for another's. Avalonia's own answer (CanGoBack, CanGoForward) waits for GTK's thread, which waits for this one where
+    /// a page asks at that moment whether it may start: neither goes on then, and the program's windows stand still for good.</summary>
+    public static Task<(bool Back, bool Forward)?> StepsAsync(IPlatformHandle? handle)
+    {
+        if (handle is not IGtkWebViewPlatformHandle gtk)
+        {
+            return Task.FromResult<(bool, bool)?>(null);
+        }
+        nint view = gtk.WebKitWebView;
+        TaskCompletionSource<(bool, bool)?> told = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        OnGtk(() => told.SetResult((webkit_web_view_can_go_back(view) != 0, webkit_web_view_can_go_forward(view) != 0)));
+        return told.Task;
+    }
+
     /// <summary>Runs something on GTK's own thread, which alone may ask anything of a web view, in turn with what Avalonia asks there.</summary>
     internal static void OnGtk(Action does) => _ = g_timeout_add(0, (nint)(delegate* unmanaged<nint, int>)&Does, GCHandle.ToIntPtr(GCHandle.Alloc(does)));
 
@@ -120,6 +158,18 @@ internal static unsafe partial class WebBridge
 
     [LibraryImport(Gtk)]
     private static partial void webkit_user_script_unref(nint script);
+
+    [LibraryImport(Gtk)]
+    private static partial void webkit_web_view_go_back(nint view);
+
+    [LibraryImport(Gtk)]
+    private static partial void webkit_web_view_go_forward(nint view);
+
+    [LibraryImport(Gtk)]
+    private static partial int webkit_web_view_can_go_back(nint view);
+
+    [LibraryImport(Gtk)]
+    private static partial int webkit_web_view_can_go_forward(nint view);
 
     [LibraryImport(Gtk)]
     private static partial void webkit_web_view_set_zoom_level(nint view, double factor);

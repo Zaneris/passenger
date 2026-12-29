@@ -263,7 +263,8 @@ internal sealed class SystemPage : PageView
             return;
         }
         string title = PageText.Of(await AskAsync("document.title")) ?? string.Empty;
-        heard.Landed(new PageLanded(completed.Request ?? new Uri("about:blank"), title, view.CanGoBack, view.CanGoForward) { IsThere = completed.IsSuccess });
+        (bool back, bool forward) = await WebBridge.StepsAsync(view.TryGetPlatformHandle()) ?? (view.CanGoBack, view.CanGoForward);
+        heard.Landed(new PageLanded(completed.Request ?? new Uri("about:blank"), title, back, forward) { IsThere = completed.IsSuccess });
     }
 
     public override void Go(Uri address) => view.Navigate(address);
@@ -290,9 +291,17 @@ internal sealed class SystemPage : PageView
 
     public override void Stop() => view.Stop();
 
-    public override void Back() => view.GoBack();
+    public override void Back() => Step(WebBridge.Back, view.GoBack);
 
-    public override void Forward() => view.GoForward();
+    public override void Forward() => Step(WebBridge.Forward, view.GoForward);
+
+    private void Step(int by, Func<bool> otherwise)
+    {
+        if (!WebBridge.Step(view.TryGetPlatformHandle(), by))
+        {
+            otherwise();
+        }
+    }
 
     private double zoom = 1;
 
