@@ -208,6 +208,14 @@
     <value>The code asks for an encoding modern .NET has only once they are</value>
     <comment>Why the program registers the code pages.</comment>
   </data>
+  <data name="SerialPortName" xml:space="preserve">
+    <value>{port} is what Windows calls a serial port; macOS and Linux call it otherwise, such as /dev/ttyUSB0: offer what SerialPort.GetPortNames() lists</value>
+    <comment>Something to look at in an app that is made to run on macOS and Linux, at the line that names a serial port. {port} is such as COM3.</comment>
+  </data>
+  <data name="SignsInByWindows" xml:space="preserve">
+    <value>{server} knows the person by their Windows account, which on macOS and Linux takes a Kerberos ticket of its domain (kinit). A SQL Server user and password work everywhere</value>
+    <comment>Something to look at in an app that is made to run on macOS and Linux, at the line of a connection string. {server} is a SQL Server on another machine; kinit is a command.</comment>
+  </data>
   <data name="FileMissing" xml:space="preserve">
     <value>{file} is in the project but not on disk</value>
     <comment>Something to look at in a project being converted, at its line.</comment>

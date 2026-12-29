@@ -132,6 +132,10 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
             {
                 notes.AddRange(await DatabasesAsync(project, look).ConfigureAwait(false));
             }
+            if (!isOther)
+            {
+                notes.AddRange((await BackgroundWork.Run(() => WindowsNames.In(LocalDatabases.FilesOf(project), look.Read)).ConfigureAwait(false)).Select(note => note with { IsWindowsOnly = true }));
+            }
             if (!isOther && places.Unread.Contains(project.Path, PathNames.Comparer))
             {
                 notes.Add(new PlannedNote(project.Path, 0, StepWords.FormsNotLookedAt));

@@ -247,6 +247,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਅਜਿਹੀ ਐਨਕੋਡਿੰਗ ਮੰਗਦਾ ਹੈ ਜੋ ਆਧੁਨਿਕ .NET ਵਿੱਚ ਇਸ ਤੋਂ ਬਾਅਦ ਹੀ ਮਿਲਦੀ ਹੈ</target>
         <note>Why the program registers the code pages.</note>
       </trans-unit>
+      <trans-unit id="SerialPortName">
+        <source>{port} is what Windows calls a serial port; macOS and Linux call it otherwise, such as /dev/ttyUSB0: offer what SerialPort.GetPortNames() lists</source>
+        <target state="translated" state-qualifier="leveraged-mt">{port} ਸੀਰੀਅਲ ਪੋਰਟ ਦਾ Windows ਵਾਲਾ ਨਾਂ ਹੈ; macOS ਅਤੇ Linux ਵਿੱਚ ਉਸਦਾ ਨਾਂ ਹੋਰ ਹੁੰਦਾ ਹੈ, ਜਿਵੇਂ /dev/ttyUSB0: ਉਹੀ ਦਿਖਾਓ ਜੋ SerialPort.GetPortNames() ਦੱਸਦਾ ਹੈ</target>
+        <note>Something to look at in an app that is made to run on macOS and Linux, at the line that names a serial port. {port} is such as COM3.</note>
+      </trans-unit>
+      <trans-unit id="SignsInByWindows">
+        <source>{server} knows the person by their Windows account, which on macOS and Linux takes a Kerberos ticket of its domain (kinit). A SQL Server user and password work everywhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} ਵਿਅਕਤੀ ਨੂੰ ਉਸਦੇ Windows ਖਾਤੇ ਨਾਲ ਪਛਾਣਦਾ ਹੈ, ਜਿਸ ਲਈ macOS ਅਤੇ Linux ਉੱਤੇ ਉਸਦੇ ਡੋਮੇਨ ਦੀ Kerberos ਟਿਕਟ (kinit) ਚਾਹੀਦੀ ਹੈ। SQL Server ਦਾ ਯੂਜ਼ਰ ਅਤੇ ਪਾਸਵਰਡ ਹਰ ਥਾਂ ਕੰਮ ਕਰਦਾ ਹੈ</target>
+        <note>Something to look at in an app that is made to run on macOS and Linux, at the line of a connection string. {server} is a SQL Server on another machine; kinit is a command.</note>
+      </trans-unit>
       <trans-unit id="FileMissing">
         <source>{file} is in the project but not on disk</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਹੈ ਪਰ ਡਿਸਕ ’ਤੇ ਨਹੀਂ</target>

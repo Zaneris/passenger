@@ -247,6 +247,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Kod, modern .NET’te yalnızca bundan sonra bulunan bir kodlama istiyor</target>
         <note>Why the program registers the code pages.</note>
       </trans-unit>
+      <trans-unit id="SerialPortName">
+        <source>{port} is what Windows calls a serial port; macOS and Linux call it otherwise, such as /dev/ttyUSB0: offer what SerialPort.GetPortNames() lists</source>
+        <target state="translated" state-qualifier="leveraged-mt">{port}, bir seri bağlantı noktasının Windows’taki adıdır; macOS ve Linux’ta adı başkadır, örneğin /dev/ttyUSB0: SerialPort.GetPortNames() ne listeliyorsa onu sunun</target>
+        <note>Something to look at in an app that is made to run on macOS and Linux, at the line that names a serial port. {port} is such as COM3.</note>
+      </trans-unit>
+      <trans-unit id="SignsInByWindows">
+        <source>{server} knows the person by their Windows account, which on macOS and Linux takes a Kerberos ticket of its domain (kinit). A SQL Server user and password work everywhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} kişiyi Windows hesabından tanır; bunun için macOS ve Linux’ta o etki alanının Kerberos bileti (kinit) gerekir. SQL Server kullanıcısı ve parolası her yerde çalışır</target>
+        <note>Something to look at in an app that is made to run on macOS and Linux, at the line of a connection string. {server} is a SQL Server on another machine; kinit is a command.</note>
+      </trans-unit>
       <trans-unit id="FileMissing">
         <source>{file} is in the project but not on disk</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} projede var ama diskte yok</target>

@@ -247,6 +247,16 @@
         <target state="translated" state-qualifier="leveraged-mt">代码请求的编码在新版 .NET 中只有注册后才可用</target>
         <note>Why the program registers the code pages.</note>
       </trans-unit>
+      <trans-unit id="SerialPortName">
+        <source>{port} is what Windows calls a serial port; macOS and Linux call it otherwise, such as /dev/ttyUSB0: offer what SerialPort.GetPortNames() lists</source>
+        <target state="translated" state-qualifier="leveraged-mt">{port} 是 Windows 对串行端口的命名；在 macOS 和 Linux 上名称不同，例如 /dev/ttyUSB0：请提供 SerialPort.GetPortNames() 列出的端口</target>
+        <note>Something to look at in an app that is made to run on macOS and Linux, at the line that names a serial port. {port} is such as COM3.</note>
+      </trans-unit>
+      <trans-unit id="SignsInByWindows">
+        <source>{server} knows the person by their Windows account, which on macOS and Linux takes a Kerberos ticket of its domain (kinit). A SQL Server user and password work everywhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} 通过 Windows 帐户识别用户，在 macOS 和 Linux 上这需要其域的 Kerberos 票证 (kinit)。SQL Server 用户名和密码在任何地方都可用</target>
+        <note>Something to look at in an app that is made to run on macOS and Linux, at the line of a connection string. {server} is a SQL Server on another machine; kinit is a command.</note>
+      </trans-unit>
       <trans-unit id="FileMissing">
         <source>{file} is in the project but not on disk</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} 在项目中，但不在磁盘上</target>
