@@ -228,8 +228,8 @@
         <note>Something to look at in the same app. {file} is as its connection string has it, such as C:\Users\Ann\Documents\shop.mdf.</note>
       </trans-unit>
       <trans-unit id="FormsNotLookedAt">
-        <source>Its code wasn''t looked at, as C# support isn''t running for it: its build says what works only on Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">O código dele não foi examinado, porque o suporte a C# não está em execução para ele: a compilação dirá o que só funciona no Windows</target>
+        <source>Not all of its code could be looked at, as C# support isn''t running for it or its packages aren''t there: its build says what works only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nem todo o código pôde ser examinado, porque o suporte a C# não está em execução para ele ou faltam os pacotes: a compilação diz o que só funciona no Windows</target>
         <note>A note on a project whose code the look at Windows-only code couldn't read.</note>
       </trans-unit>
       <trans-unit id="FormsDiffTitle">

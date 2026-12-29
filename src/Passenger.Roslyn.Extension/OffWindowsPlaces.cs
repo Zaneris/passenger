@@ -17,6 +17,9 @@ public sealed class OffWindowsPlaces : IExtensionWorkspaceMessageHandler<OffWind
     /// <summary>The longest code a place is named by.</summary>
     private const int Longest = 80;
 
+    /// <summary>What the compiler says of a type or a namespace it doesn't find, as in a project whose packages aren't there: what the code asks of one is then not known.</summary>
+    private static readonly HashSet<string> MissingTypes = ["CS0246", "CS0234", "CS0012", "CS1069"];
+
     private static readonly Lazy<ImmutableArray<DiagnosticAnalyzer>> Analyzers = new(() =>
     {
         Assembly own = typeof(OffWindowsPlaces).Assembly;
@@ -36,6 +39,10 @@ public sealed class OffWindowsPlaces : IExtensionWorkspaceMessageHandler<OffWind
             {
                 unread.Add(path);
                 continue;
+            }
+            if (compilation.GetDeclarationDiagnostics(cancellationToken).Any(each => MissingTypes.Contains(each.Id)))
+            {
+                unread.Add(path);
             }
             CompilationWithAnalyzers analyzed = compilation.WithAnalyzers(Analyzers.Value, new CompilationWithAnalyzersOptions(project.AnalyzerOptions, onAnalyzerException: null, concurrentAnalysis: true, logAnalyzerExecutionTime: false));
             foreach (Diagnostic found in await analyzed.GetAnalyzerDiagnosticsAsync(cancellationToken).ConfigureAwait(false))

@@ -214,12 +214,19 @@ public partial class MainWindow
 
     internal FormsAnywhere FormsStep(string? project) => new((projects, cancel) => UiThread.InvokeAsync(() => WindowsPlacesAsync(projects, cancel)), () => UiThread.InvokeAsync(WorkflowPlaceAsync), Solution?.Path, isWhole: project is null);
 
+    /// <summary>How long the places wait for a first restore, as a solution just cloned has, and for what it brings: without its packages a project's code says little.</summary>
+    private static readonly TimeSpan RestoresLimit = TimeSpan.FromMinutes(3);
+
     /// <summary>The places of projects' code that work on Windows alone, as the C# server finds them once it has loaded; every project unread where it doesn't run.</summary>
     private async Task<WindowsPlaces> WindowsPlacesAsync(IReadOnlyList<string> projects, CancellationToken cancel)
     {
         if (session.CSharp is not { } csharp || !await ReadyAsync(csharp, cancel) || csharp.Session is not { } server)
         {
             return new WindowsPlaces([], projects);
+        }
+        for (Deadline until = Deadline.In(RestoresLimit); csharp.IsReady && (csharp.ReloadingWhat(null) is not null || csharp.RestoreAwaited() is not null) && !until.Passed;)
+        {
+            await Task.Delay(50, cancel);
         }
         OffWindowsFound found;
         try
