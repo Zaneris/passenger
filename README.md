@@ -113,8 +113,9 @@ debugger reaches a program's runtime through pipes in your temporary folder, so 
 `TMPDIR`, and with `DOTNET_EnableDiagnostics` not set to 0.
 
 On Windows the same debugger takes .NET Framework 4.x programs: console, Windows Forms and WPF apps and tests, 32-bit
-and 64-bit, started or attached to, with portable PDBs or Windows ones. Hot Reload, Step Back, profiling, data
-breakpoints and the Live Visual Tree need .NET, and Passenger says so where you reach for them. Mono isn't Passenger's.
+and 64-bit, started or attached to, with portable PDBs or Windows ones. Hot Reload and the Live Visual Tree work while the
+program is debugged, and profiling and memory snapshots work too. Step Back and data breakpoints need .NET, and Passenger
+says so where you reach for them. Mono isn't Passenger's.
 Projects for .NET Framework 4.7 and later build without Visual Studio, those in the format from before .NET's SDK too:
 Passenger adds what Visual Studio did and restores `packages.config`, and the project files stay as they are. A build in
 a terminal still needs what it needed before.
