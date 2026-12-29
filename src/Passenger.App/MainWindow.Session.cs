@@ -98,6 +98,7 @@ public partial class MainWindow
     private BuildRunParts BuildRunParts() => new(Bottom, Editors, Dock, () => settings, Say, ShowInTerminal,
         OpenBrowserOnceListening, () => StateFolder, work, ShowAspireEngineAsync)
     {
+        TakeDisk = TakeDisk,
         Reveal = project =>
         {
             containersView?.Reveal(project);

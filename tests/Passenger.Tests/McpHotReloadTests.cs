@@ -123,6 +123,11 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
             && restarted.GetProperty("debugger").GetProperty("location").GetString()!.StartsWith("Program.cs:12:", StringComparison.Ordinal),
             $"The restart for the rude edit did not stop at the breakpoint again: {restarted}");
         Assert.Equal("114", Local(await Call(client, McpTools.DebugContinue), "total"));
+        // Such an edit still waiting as the program is told to go on restarts it too: the answer is the new program's stop, never the old one's end.
+        await Call(client, McpTools.Edit, new() { ["path"] = "Helper.cs", ["oldText"] = "static uint calls", ["newText"] = "static long calls" });
+        JsonElement anew = await Call(client, McpTools.DebugContinue);
+        Assert.True(anew.TryGetProperty("location", out JsonElement anewAt) && anewAt.GetString()!.StartsWith("Program.cs:12:", StringComparison.Ordinal) && Local(anew, "total") == "111",
+            $"Going on with an edit that needs a restart answered {anew}");
         await Call(client, McpTools.Stop);
     }
 

@@ -4310,11 +4310,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugSession paused = await Paused(session, choose: true);
         // A debugged test run (tests_run's, or the Unit Tests window's Debug) whose host ends is answered with its tally.
         bool testing = Session.Tests.IsBusy;
+        DebugSession going = paused;
         if (await Session.Debug.ApplyBeforeResumingAsync(paused))
         {
             await resume(paused);
         }
-        DebugSnapshot after = await AfterResume(TimeSpan.FromSeconds(waitSeconds), cancel, paused);
+        else if (paused.State == DebugState.Ended && Session.Debug.Session is { } restarted)
+        {
+            // Restarted for edits its runtime can't take: the program that runs them is the one to tell of.
+            going = restarted;
+        }
+        DebugSnapshot after = await AfterResume(TimeSpan.FromSeconds(waitSeconds), cancel, going);
         if (!testing || after.Debugged is not null)
         {
             return after;

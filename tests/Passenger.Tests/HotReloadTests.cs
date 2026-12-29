@@ -67,6 +67,11 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
                 ResetWindow(window);
                 An_edit_made_between_the_build_and_the_launch_is_applied_once_the_program_runs(window);
             });
+            Flow.Step("a file another program wrote before the build is no edit made since however late the window hears of it", () =>
+            {
+                ResetWindow(window);
+                A_file_another_program_wrote_before_the_build_is_no_edit_made_since(window);
+            });
             Flow.Step("an edit typed while an apply works is applied by the next continue and a breakpoint below it binds to its line", () =>
             {
                 ResetWindow(window);
@@ -365,6 +370,41 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         finally
         {
             program.Kill();
+        }
+    }
+
+    /// <summary>A file open in the editor written by another program just before Debug, the folder's watcher telling of it only as the program
+    /// is paused: it was built with it, so nothing waits to be applied and going on doesn't restart it, though the file holds what a running
+    /// program can't take (#3834).</summary>
+    private void A_file_another_program_wrote_before_the_build_is_no_edit_made_since(MainWindow window)
+    {
+        window.OpenFile(GreeterPath);
+        string was = File.ReadAllText(GreeterPath);
+        try
+        {
+            using (window.FolderWatcher!.HoldBack())
+            {
+                File.WriteAllText(GreeterPath, was.Replace("static class Greeter\n{", "static class Greeter\n{\n    static int count;\n", StringComparison.Ordinal)
+                    .Replace("Hello {i}", "Hello {i} {count++}", StringComparison.Ordinal));
+                Ui.Run(window, AppActions.Debug);
+                Ui.WaitFor(() => Output(window).Contains("Hello 1 0", StringComparison.Ordinal), $"the program built from what was written ({Output(window)})");
+                Ui.Run(window, AppActions.Pause);
+                Paused(window, "the program to be held");
+            }
+            DebugSession first = window.Debugger.Session!;
+            Ui.WaitFor(() => window.EditorArea.Find(GreeterPath)!.Text.Snapshot.ToString().Contains("count++", StringComparison.Ordinal), "the editor to hold what was written");
+            Ui.Settle();
+            Assert.False(window.Debugger.HotReload is { Changed: true }, $"What the program was built from waits to be applied to it: {window.Status}");
+            int greeted = Greeted(window).Count;
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => window.Debugger.Session != first || Output(window).Split('\n').Count(line => line.StartsWith("Hello", StringComparison.Ordinal)) > 3, "the program to go on");
+            Assert.True(window.Debugger.Session == first && first.State == DebugState.Running, $"Going on ended the program for a file it was built from: {first.State}, {window.Status}");
+        }
+        finally
+        {
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+            File.WriteAllText(GreeterPath, was);
         }
     }
 

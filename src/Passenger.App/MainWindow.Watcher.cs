@@ -425,6 +425,16 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Each open file with nothing unsaved takes the disk's text now, whether or not the folder's watcher has told of it; one with
+    /// edits is asked about as it is saved.</summary>
+    private void TakeDisk()
+    {
+        foreach (OpenDocument document in Editors.Documents.Where(d => !d.IsModified && RemoteVolume.FileThere(d.Path)).ToList())
+        {
+            FollowDisk(document);
+        }
+    }
+
     /// <summary>Waits for the saves still landing of files the IDE just wrote (<see cref="EditorArea.LandedAsync(IEnumerable{string}, Action{Words}?)"/>),
     /// the status bar saying meanwhile which another program holds: why the first that never landed did not, or null once
     /// each has, so the change says what the disk holds in the words a write refused at once gets.</summary>

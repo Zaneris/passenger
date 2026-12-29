@@ -36,6 +36,10 @@ public sealed record BuildRunParts(
     ActionWork Work,
     Func<RunConfiguration, CancellationToken, Task<Words?>>? PrepareAspire = null)
 {
+    /// <summary>Has the open files take what another program wrote of them on disk, which a build is about to read: their folder's
+    /// watcher may tell of it only once the program runs, whose Hot Reload would take it for an edit made since.</summary>
+    public Action? TakeDisk { get; init; }
+
     /// <summary>Shows a Compose project in the Containers window, chosen there, as a container run comes up.</summary>
     public Action<string>? Reveal { get; init; }
 
@@ -1383,7 +1387,8 @@ public sealed partial class BuildRunController
                 }
                 continue;
             }
-            // In the save's own turn of the window's thread: an edit made after it is not the build's.
+            // In the save's own turn of the window's thread: an edit made after it is not the build's, a text another program wrote before it is.
+            parts.TakeDisk?.Invoke();
             reading?.Invoke();
             if (await parts.Editors.SaveAllLandedAsync(work, stopping) is { } unsaved)
             {
