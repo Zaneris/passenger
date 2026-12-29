@@ -8,7 +8,7 @@ its forms, its code and its Windows build stay as they are. The .NET SDK builds,
   <EnableWindowsTargeting>true</EnableWindowsTargeting>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.5" />
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.6" />
 </ItemGroup>
 ```
 
@@ -68,6 +68,28 @@ An app that keeps its data in LocalDB uses LocalDB on Windows, and a file of SQL
 | names a database alone (`Initial Catalog=Shop`) | in `~/Library/Application Support/Passenger.WindowsForms/Databases` or `~/.local/share/Passenger.WindowsForms/Databases`, one place for all of a person's apps, as LocalDB has it |
 
 An `.mdf` file SQL Server made is only read: put it in the project with *Copy to Output Directory*, and what is in it is brought over at the first start.
+
+## What works only on Windows
+
+Code that only Windows can run stays in the app and works there as before. A build for macOS or Linux names each such place with its line (warnings PWF1001 to PWF1401), and
+an editor offers a change for most: run it on Windows only, with another way elsewhere, or turn its button off there. Code already guarded by `OperatingSystem.IsWindows()`, or
+marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all the same fails with an exception that says which it was, and the app goes on.
+
+| What an app uses | On macOS and Linux |
+| --- | --- |
+| Office, or another program through COM; ActiveX controls | isn't there. A project that references one by `COMReference` is built by Visual Studio alone, on Windows too, until it references the `Interop` assembly instead (PWF1004) |
+| a DLL its vendor made for Windows | isn't loaded: bring the vendor's build for macOS and Linux with the app, where there is one. The functions of Windows' own that apps call by hand are mostly answered, and the build names those that aren't |
+| WPF beside Windows Forms (`UseWPF`, `ElementHost`) | the app is built for Windows alone (PWF0006) |
+| an Access or an Excel file through OLE DB | isn't opened. SQL Server LocalDB and other databases work |
+| Windows' voices (`System.Speech`), making a WMF or EMF picture, writing to the event log, Windows services | isn't there |
+| one of Windows' own programs by its name (`cmd.exe`, `regedit`) | isn't started. A folder, a document and a web address open with the system's own programs |
+| `WebBrowser` | shows pages with the system's web view, and the app reads, changes and calls them as before. Pages made for Internet Explorer alone (VBScript, ActiveX) don't work; its print and save dialogs, and a page's frames, aren't there |
+| `WebView2` | works for pages, scripts, messages and [pages your app answers for itself](#pages-your-app-answers-for-itself). Its `CookieManager`, downloads, printing, the developer tools and the events of a page's frames aren't there |
+| a serial port by Windows' name (`COM3`) | has another name, such as `/dev/ttyUSB0`: offer what `SerialPort.GetPortNames()` lists |
+| a SQL Server on another machine, with the Windows account | takes a Kerberos ticket of that account's domain. With a SQL Server user and password it works as it is |
+
+An app built for x86 alone (`PlatformTarget`) needs no change, unless it is so for a DLL of its vendor's. On Linux, both web controls need WebKitGTK 4.1 on the person's machine
+(`libwebkit2gtk-4.1-0` on Ubuntu and Debian); where it is missing, the control says so in its place.
 
 ## Quitting
 
@@ -149,3 +171,31 @@ ditto -c -k --keepParent App.app App.zip
 xcrun notarytool submit App.zip --keychain-profile PROFILE --wait
 xcrun stapler staple App.app
 ```
+
+## Keys for the whole desktop
+
+`RegisterHotKey` works as on Windows on a Mac and in an X11 session: your app hears of the key whichever program is in front.
+
+A Wayland desktop, as Ubuntu's is, gives such keys only once the person agrees. It asks them in a dialog of its own, once for all the keys your app has asked for as it
+starts, and they may choose others there; `WM_HOTKEY` still comes with your own id and key. Until they agree, and after a no, the keys reach your app while one of its
+windows is in front.
+
+- `RegisterHotKey` answers yes at once, as it can't wait for a person.
+- The desktop asks only for an app among the person's own, so `install.sh` has to have run. One that runs from a build or an unpacked folder has its keys in front alone.
+- A yes holds for the next starts. So does a no: the person is asked again once your app wants other keys, or once `install.sh` has run again.
+- Another key than before brings the dialog again, with all of them. So does one that your app let go of and asks for again, while it kept others.
+
+## Pages your app answers for itself
+
+A `WebView2` that shows pages of the app's own, from a folder (`SetVirtualHostNameToFolderMapping`) or by answering each request (`WebResourceRequested`), does so on
+macOS and Linux too. Your code sees the same addresses as on Windows, and so do `fetch`, `XMLHttpRequest` and `EventSource` in the page, relative or in full. The system's
+web views let no app answer for https itself, though, so there such a page has the scheme `passenger-https`. What is different by that:
+
+- `location`, `document.baseURI` and an element's `src` or `href` read back show that scheme.
+- An element that names the page's own files in full (`<img src="https://app.example/a.png">`) gets what the web has there. Write `/a.png`.
+- On Linux, a link pressed inside a frame opens in the whole page and not in the frame, where it leads to an address your app answers for.
+- What a page from the web itself asks for isn't told to your app: only the pages it answers for are, and what they ask for.
+
+Cookies and `localStorage` work, and are still there when the app next starts: your app has the cookies in `Cookie` with each request, and sets them with `Set-Cookie`.
+It counts as a secure page on both systems, so `crypto.subtle` is there. The build says where your code shows such a page (`PWF1102`); once you have seen to it, a
+`NoWarn` for that id ends it.
