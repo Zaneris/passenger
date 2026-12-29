@@ -5,12 +5,14 @@ name: AOT linker
 
 on:
   workflow_dispatch:
+  # From nuget.yml, which pushes the package once all of this has passed.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: aot-linker-${{ github.ref }}
+  group: aot-linker-${{ github.workflow }}-${{ github.ref }}
 
 env:
   DOTNET_NOLOGO: true

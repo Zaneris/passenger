@@ -1,14 +1,20 @@
 # Passenger's packages on nuget.org, by hand only (Actions > NuGet > Run workflow). nuget.org trusts this file by its name and
 # its environment, both named in the owner's policy there, and hands it a key that lasts an hour, so no key is kept here. A
-# run gathers each system's native entries, packs, looks into what it packed and logs in; it pushes only where that is asked
-# for, as nuget.org deletes no version once pushed.
+# run makes the one package chosen, looks into it and logs in; it pushes only where that is asked for, as nuget.org deletes no
+# version once pushed. Passenger.WindowsForms is packed here, of each system's native entries. Passenger.AotLinker is made and
+# tested by its own workflow, called whole, so what is pushed is the very file its tests published apps with.
 name: NuGet
 
 on:
   workflow_dispatch:
     inputs:
+      package:
+        description: The package
+        type: choice
+        options: [Passenger.WindowsForms, Passenger.AotLinker]
+        default: Passenger.WindowsForms
       push:
-        description: Push the packages to nuget.org, which never deletes a version
+        description: Push it to nuget.org, which never deletes a version
         type: boolean
         default: false
 
@@ -22,6 +28,7 @@ jobs:
   # What answers to Windows' functions by their names (src/Passenger.Win32.Entries, Rust), for the systems each runner builds.
   entries:
     name: Entries (${{ matrix.for }})
+    if: inputs.package == 'Passenger.WindowsForms'
     strategy:
       matrix:
         include:
@@ -72,14 +79,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  push:
+  forms:
+    name: Passenger.WindowsForms
     needs: entries
     runs-on: ubuntu-26.04
-    environment: nuget
     timeout-minutes: 30
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,6 +114,42 @@ jobs:
           name: Passenger.WindowsForms
           path: packed/
           if-no-files-found: error
+
+  aot-linker:
+    name: Passenger.AotLinker
+    if: inputs.package == 'Passenger.AotLinker'
+    uses: ./.github/workflows/aot-linker.yml
+
+  # Only what was made in this run, and for Passenger.AotLinker tested in it: nothing is pushed where a job before it failed.
+  push:
+    needs: [forms, aot-linker]
+    if: >-
+      !cancelled() && !failure() &&
+      (inputs.package == 'Passenger.AotLinker' && needs.aot-linker.result == 'success' || inputs.package == 'Passenger.WindowsForms' && needs.forms.result == 'success')
+    runs-on: ubuntu-26.04
+    environment: nuget
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: .NET
+        uses: ./.github/actions/dotnet
+
+      - name: The package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.package }}
+          path: packed
+
+      - name: Look into it once more
+        run: |
+          [ "$(ls packed/*.nupkg | wc -l)" = 1 ] || { echo "::error::Not one package: $(ls packed)"; exit 1; }
+          python3 -I tools/check-package.py packed/*.nupkg
 
       - name: Log in to nuget.org
         id: login

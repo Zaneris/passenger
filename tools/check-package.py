@@ -2,7 +2,7 @@
 """Looks into a finished package of ours before anybody has it, as nuget.org replaces none: fails, naming each, where a file holds a
 path of the machine that packed it, a name or a mail address of who did, or something is missing that the package is for: for
 Passenger.WindowsForms a system's native entries, a .NET's Windows Forms or the notices, which alone have LICENSE's copyright line; for
-Passenger.AotLinker a processor's linker, start-up code or import libraries, or a licence.
+Passenger.AotLinker a processor's linker, start-up code or import libraries, or a licence; or where its README names another version.
 
     check-package.py PACKAGE [--systems osx-arm64,osx-x64] [--working-build]
 
@@ -116,6 +116,9 @@ def main():
                 if not theirs and (path.encode() in held or path.encode("utf-16-le") in held):
                     problems.append(f"{name} holds {path}")
         problems += lacks(names, given.systems)
+        version = re.search(rb"<version>([^<]+)</version>", next(package.read(name) for name in names if name.endswith(".nuspec") and "/" not in name)).group(1)
+        if not given.working_build and version not in package.read("README.md"):
+            problems.append(f"its README names another version than its own, {version.decode()}")
     for problem in sorted(set(problems)):
         print(f"check-package: {problem}", file=sys.stderr)
     if problems:
