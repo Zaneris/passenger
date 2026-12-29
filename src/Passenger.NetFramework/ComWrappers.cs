@@ -72,13 +72,12 @@ internal sealed class ComWrappers(string folder, string processor, StrongNameKey
     private bool embedding;
 
     /// <summary>Wraps each library, one that can't be said as MSBuild reads a warning, and tells the list <paramref name="made"/>
-    /// what was read and what came of it where every one could.</summary>
-    public void Make(IReadOnlyList<ComReference> references, string project, string made)
+    /// what was read and what came of it, as a part to be made again where not every one could or <paramref name="whole"/> is false.</summary>
+    public void Make(IReadOnlyList<ComReference> references, string project, string made, bool whole)
     {
         Directory.CreateDirectory(folder);
         AppDomain.CurrentDomain.ReflectionOnlyAssemblyResolve += (_, wanted) => Read(wanted.Name);
         Dictionary<ComReference, ITypeLib> libraries = [];
-        bool whole = true;
         foreach (ComReference reference in references)
         {
             whole &= Try(reference, project, () => libraries[reference] = Read(reference));

@@ -12,7 +12,7 @@ public sealed partial class ClassicConversion
     public static IReadOnlyList<string> Kept { get; } =
     [
         MSBuildNames.AssemblyName, MSBuildNames.RootNamespace, MSBuildNames.OutputType, MSBuildNames.OutputPath, MSBuildNames.PlatformTarget, "Prefer32Bit", MSBuildNames.AllowUnsafeBlocks,
-        "CheckForOverflowUnderflow", "Optimize", "DebugSymbols", "DebugType", MSBuildNames.DefineConstants, "SignAssembly", "DelaySign", "AssemblyOriginatorKeyFile",
+        "CheckForOverflowUnderflow", "Optimize", "DebugSymbols", "DebugType", MSBuildNames.DefineConstants, MSBuildNames.SignAssembly, "DelaySign", MSBuildNames.AssemblyOriginatorKeyFile,
         "StartupObject", MSBuildNames.ApplicationIcon, "ApplicationManifest", "Win32Resource", "NoWin32Manifest", "DocumentationFile", MSBuildNames.LangVersion, "NoStdLib", MSBuildNames.TreatWarningsAsErrors,
         "WarningsAsErrors", "WarningLevel", "BaseAddress", "FileAlignment", "HighEntropyVA", "SubsystemVersion", "ErrorReport", "Deterministic",
         "GenerateSerializationAssemblies", "NoConfig", "RemoveIntegerChecks",
@@ -231,7 +231,7 @@ public sealed partial class ClassicConversion
     /// way. Symbols are compared as a set, a path by its parts, and both older kinds of symbols as one.</summary>
     internal static bool Same(string name, string now, string then) => name == MSBuildNames.DefineConstants ? SameSymbols(now, then) : now.Length == 0 || name switch
     {
-        MSBuildNames.OutputPath or "DocumentationFile" or "AssemblyOriginatorKeyFile" or MSBuildNames.ApplicationIcon or "ApplicationManifest" =>
+        MSBuildNames.OutputPath or "DocumentationFile" or MSBuildNames.AssemblyOriginatorKeyFile or MSBuildNames.ApplicationIcon or "ApplicationManifest" =>
             now.Replace('\\', '/').TrimEnd('/').Equals(then.Replace('\\', '/').TrimEnd('/'), StringComparison.Ordinal),
         "DebugType" => Older(now) == Older(then),
         "ErrorReport" => true,

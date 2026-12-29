@@ -62,7 +62,8 @@ internal static class Program
         // wrappers|FOLDER|PROCESSOR|KEY FILE|PROJECT|LIST, and com|NAME|ID|MAJOR|MINOR|LANGUAGE|FILE|TOOL|EMBEDDED|COPIED for each library.
         if (lines.FirstOrDefault(l => l.Length == 6 && l[0] == Wrapped) is { } wrapped)
         {
-            StrongNameKeyPair? key = wrapped[3].Length > 0 ? new StrongNameKeyPair(File.ReadAllBytes(wrapped[3])) : null;
+            string? keyFile = KeyFile(wrapped[3]);
+            StrongNameKeyPair? key = keyFile is null ? null : new StrongNameKeyPair(File.ReadAllBytes(keyFile));
             ComReference[] references = [.. lines.Where(l => l.Length == 10 && l[0] == Com).Select(l => new ComReference(l[1])
             {
                 Id = Guid.TryParse(l[2], out Guid id) ? id : Guid.Empty,
@@ -76,7 +77,8 @@ internal static class Program
             })];
             failed += OnOneApartment(() =>
             {
-                new ComWrappers(wrapped[1], wrapped[2], key).Make(references, wrapped[4], wrapped[5]);
+                // Made for the editor with no key to be had, they are made again by the build that has it.
+                new ComWrappers(wrapped[1], wrapped[2], key).Make(references, wrapped[4], wrapped[5], whole: wrapped[3].Length == 0 || key is not null);
                 return true;
             }) ? 0 : 1;
         }
@@ -111,6 +113,22 @@ internal static class Program
         thread.Start();
         thread.Join();
         return done;
+    }
+
+    /// <summary>The variable naming the keys of certificates' files (.pfx) that Passenger opened for the build, a line each of the file,
+    /// '|' and its key's.</summary>
+    private const string SigningKeys = "PASSENGER_SIGNING_KEYS";
+
+    /// <summary>The .snk file of a project's key: its own, or the one made of its certificate's file for this build; null for none.</summary>
+    private static string? KeyFile(string named)
+    {
+        if (!named.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
+        {
+            return named.Length > 0 ? named : null;
+        }
+        string? list = Environment.GetEnvironmentVariable(SigningKeys);
+        return !File.Exists(list) ? null
+            : File.ReadAllLines(list).Where(l => l.StartsWith(named + "|", StringComparison.OrdinalIgnoreCase)).Select(l => l.Substring(named.Length + 1)).FirstOrDefault();
     }
 
     /// <summary>What an error says on one line, the one within where reflection only wrapped it.</summary>

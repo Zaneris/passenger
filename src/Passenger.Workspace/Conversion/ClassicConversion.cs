@@ -157,8 +157,8 @@ public sealed partial class ClassicConversion
             ? plan with { Changes = [.. plan.Changes.Select(change => change.Id == ProjectChange ? change with { What = Rewritten(plan.Project, before, after) } : change)] } : plan;
 
     /// <summary>A program signed with a .pfx, which the .NET SDK doesn't sign with.</summary>
-    private Converted? Signing() => project.Root.Descendants().Any(e => ClassicProject.Is(e, "SignAssembly") && e.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
-        && project.Root.Descendants().FirstOrDefault(e => ClassicProject.Is(e, "AssemblyOriginatorKeyFile") && e.Value.Trim().EndsWith(".pfx", StringComparison.OrdinalIgnoreCase)) is { } key
+    private Converted? Signing() => project.Root.Descendants().Any(e => ClassicProject.Is(e, MSBuildNames.SignAssembly) && e.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
+        && project.Root.Descendants().FirstOrDefault(e => ClassicProject.Is(e, MSBuildNames.AssemblyOriginatorKeyFile) && e.Value.Trim().EndsWith(".pfx", StringComparison.OrdinalIgnoreCase)) is { } key
             ? Converted.LeftWhole(ConversionWords.LeftKey(Words.Verbatim(key.Value.Trim())), ClassicProject.LineOf(key)) : null;
 
     /// <summary>A folder of its own for what a build makes on the way, which the SDK reads before the project says it.</summary>

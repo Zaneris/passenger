@@ -1,6 +1,4 @@
 using System.IO.Pipes;
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Passenger.Core;
 
@@ -11,8 +9,8 @@ namespace Passenger.App.Run;
 public sealed record ClickOnceSigning(string? KeyFile, string? Thumbprint)
 {
     /// <summary>The service a certificate file's password is kept under in the system's store of secrets, where the person says
-    /// to keep it; the account is the file's path.</summary>
-    public const string CredentialService = "Passenger ClickOnce certificate";
+    /// to keep it, for a publish and a build's strong names alike; the account is the file's path.</summary>
+    public const string CredentialService = "Passenger signing certificate";
 
     /// <summary>What a project's evaluation says signs it: nothing where its manifests aren't to be signed (SignManifests).</summary>
     public static ClickOnceSigning Of(string project, IReadOnlyDictionary<string, string> evaluated) =>
@@ -20,21 +18,6 @@ public sealed record ClickOnceSigning(string? KeyFile, string? Thumbprint)
             ? new ClickOnceSigning(evaluated.GetValueOrDefault(MSBuildNames.ManifestKeyFile) is { Length: > 0 } file ? PublishProfiles.Full(project, file) : null,
                 evaluated.GetValueOrDefault(MSBuildNames.ManifestCertificateThumbprint) is { Length: > 0 } thumbprint ? thumbprint : null)
             : new ClickOnceSigning(null, null);
-
-    /// <summary>Whether a certificate file opens with a password (none for null), its key held in memory alone and no store
-    /// touched. Reads the disk.</summary>
-    public static bool Opens(string file, string? password)
-    {
-        try
-        {
-            using X509Certificate2 opened = X509CertificateLoader.LoadPkcs12FromFile(file, password, X509KeyStorageFlags.EphemeralKeySet);
-            return opened.HasPrivateKey;
-        }
-        catch (CryptographicException)
-        {
-            return false;
-        }
-    }
 }
 
 /// <summary>A certificate file's password as the person gave it, and whether to keep it in the system's store of secrets.</summary>

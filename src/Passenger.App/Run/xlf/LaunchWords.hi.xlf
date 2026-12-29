@@ -4278,9 +4278,24 @@
         <note>A checkbox in the question for a certificate file's password: the store is Windows' Credential Manager.</note>
       </trans-unit>
       <trans-unit id="SigningPasswordForNow">
-        <source>It is used for this publish alone: this system has no credential store Passenger reaches.</source>
-        <target state="translated" state-qualifier="leveraged-mt">यह केवल इसी प्रकाशन के लिए उपयोग होता है: इस सिस्टम में ऐसा कोई क्रेडेंशियल स्टोर नहीं जिस तक Passenger पहुँचे।</target>
-        <note>Under the password in that question, where it can't be kept.</note>
+        <source>It is asked for again once you open this folder anew: this system has no credential store Passenger reaches.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस फ़ोल्डर को दोबारा खोलने पर इसे फिर पूछा जाएगा: इस सिस्टम में ऐसा कोई क्रेडेंशियल स्टोर नहीं जिस तक Passenger पहुँचे।</target>
+        <note>Under the password in that question, where it can't be kept: Passenger remembers it only while the folder stays open.</note>
+      </trans-unit>
+      <trans-unit id="BuildPasswordAsked">
+        <source>Building {name} signs it with {file}, which opens with its password.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को बिल्ड करते समय {file} से हस्ताक्षर होता है, जो अपने पासवर्ड से खुलती है।</target>
+        <note>The question for a certificate file's password as a project is built: the file gives its assembly the strong name.</note>
+      </trans-unit>
+      <trans-unit id="BuildPasswordNotGiven">
+        <source>Not built: the password of {file} wasn't given</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड नहीं हुआ: {file} का पासवर्ड नहीं दिया गया</target>
+        <note>A build the person canceled at the question for the password of the certificate that signs it.</note>
+      </trans-unit>
+      <trans-unit id="BuildSignedButton">
+        <source>Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड करें</target>
+        <note>The button of that question, which goes on with the build. A verb.</note>
       </trans-unit>
     </body>
   </file>

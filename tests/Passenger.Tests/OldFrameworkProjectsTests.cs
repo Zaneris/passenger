@@ -820,11 +820,6 @@ public sealed class OldFrameworkProjectsTests
                 Assert.Equal((made, token, true), (made, NameOf(made).Token, NameOf(made).Signed));
             }
             Assert.Equal((token, false), NameOf("Late/bin/Debug/Late.dll"));
-            // A key in a certificate's file, which .NET's build can't sign with, is said to be the reason.
-            string late = Path.Combine(folder, "Late", "Late.csproj");
-            File.WriteAllText(late, File.ReadAllText(late).Replace("public.snk", "own.pfx", StringComparison.Ordinal));
-            BuildOutcome refused = Ui.Await(window.Builds.BuildTestsAsync([late], TestContext.Current.CancellationToken), "the build of a project signed by a .pfx", Within(3));
-            Assert.Equal(["PNF0020"], refused.Problems.Select(p => p.Code));
             if (OperatingSystem.IsWindows())
             {
                 ChildResult ran = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.Command(Path.Combine(folder, "App", "bin", "Debug", "App.exe"), []), limit: Restore.Limit), "the signed program to run");
@@ -842,14 +837,119 @@ public sealed class OldFrameworkProjectsTests
             Assert.True(built.Succeeded, $"{project} did not build: {string.Join('\n', built.Problems.Select(p => $"{p.Code} {p.Message}"))}\n{string.Join('\n', built.Output)}");
         }
 
-        // An assembly's public key token, and whether it was signed rather than given the key alone.
-        (string Token, bool Signed) NameOf(string made)
+        (string Token, bool Signed) NameOf(string made) => StrongNameOf(Path.Combine(folder, made));
+    }
+
+    /// <summary>A project whose strong name is a key in a certificate's file is built once the person gives the file's password, one of
+    /// the SDK's by the same answer: asked for once, tried on the file, in no line of the build, and the key gone from the disk as the
+    /// build ends. Canceled, nothing is built; a build with nobody to ask says why.</summary>
+    [AvaloniaFact]
+    public void A_project_signed_by_a_certificates_file_is_built_once_its_password_is_given()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        const string password = "Grüße 1|2", signed = "<SignAssembly>true</SignAssembly><AssemblyOriginatorKeyFile>..\\own.pfx</AssemblyOriginatorKeyFile>";
+        string folder = PathNames.Canonical(TestFolders.Create("old-pfx-"));
+        string token;
+        using (RSA pair = RSA.Create(2048))
         {
-            using PEReader image = new(File.OpenRead(Path.Combine(folder, made)));
-            MetadataReader reader = image.GetMetadataReader();
-            byte[] held = reader.GetBlobBytes(reader.GetAssemblyDefinition().PublicKey);
-            return (held.Length == 0 ? string.Empty : Convert.ToHexStringLower([.. SHA1.HashData(held)[^8..].Reverse()]), image.PEHeaders.CorHeader!.Flags.HasFlag(CorFlags.StrongNameSigned));
+            CertificateRequest asked = new("CN=Tests", pair, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using X509Certificate2 made = asked.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+            File.WriteAllBytes(Path.Combine(folder, "own.pfx"), made.Export(X509ContentType.Pfx, password));
+            using RSACryptoServiceProvider key = new();
+            key.ImportParameters(pair.ExportParameters(includePrivateParameters: true));
+            token = Convert.ToHexStringLower([.. SHA1.HashData(StrongNameKey(key))[^8..].Reverse()]);
         }
+        // On Windows a COM component's wrapper too, which a signed assembly takes only signed.
+        string component = OperatingSystem.IsWindows() ? "<COMReference Include=\"Scripting\"><Guid>{420B2830-E718-11CF-893D-00A0C9054228}</Guid><VersionMajor>1</VersionMajor><VersionMinor>0</VersionMinor><Lcid>0</Lcid></COMReference>" : string.Empty;
+        string old = TestFolders.Write(folder, "Old/Old.csproj", Project("Old", "Library", ["System"], "<Compile Include=\"Part.cs\" />", component).Replace("<OutputType>", signed + "<OutputType>", StringComparison.Ordinal));
+        string sdks = TestFolders.Write(folder, "New/New.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>{TestProjects.Framework}</TargetFramework>{signed}</PropertyGroup></Project>\n");
+        TestFolders.Write(folder, "Old/Part.cs", "public class Part\n{\n}\n");
+        TestFolders.Write(folder, "New/Part.cs", "public class Part\n{\n}\n");
+        // What a Passenger that ended as it built left, in a folder of a process that runs no more.
+        string kept = UserTemporary.Own(UserTemporary.Of(Passenger.App.State.StateStore.DefaultRoot, UserTemporary.SigningKeys));
+        string left = TestFolders.Write(kept, $"{int.MaxValue}/some/own.snk", "a key");
+        string keys = Path.Combine(kept, Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.Evaluated is not null), "the projects read", Within(2));
+            Task<BuildOutcome> building = Building(old);
+            Asked().Close(null);
+            BuildOutcome canceled = Ui.Await(building, "the build canceled");
+            Assert.Equal((BuildStatus.NotStarted, LaunchWords.BuildPasswordNotGiven("own.pfx")), (canceled.Status, canceled.Message));
+
+            building = Building(old);
+            SigningPasswordDialog question = Asked();
+            question.Password = "wrong";
+            Ui.AwaitPumped(question.AcceptAsync(), "the password tried");
+            Assert.True(question.IsVisible && question.Problem.Length > 0, "A wrong password was taken");
+            question.Password = password;
+            Ui.AwaitPumped(question.AcceptAsync(), "the password tried");
+            BuildOutcome built = Done(building);
+            string library = Path.Combine(folder, "Old", "bin", "Debug", "Old.dll");
+            Assert.Equal((token, true), StrongNameOf(library));
+            Assert.DoesNotContain(built.Output, line => line.Contains(password, StringComparison.Ordinal));
+            // The folder its key lay in is this process's own, and holds nothing now; the project's holds no key either.
+            Assert.True(Directory.Exists(keys), $"The key was never in {keys}, so nothing here says that it went");
+            Ui.WaitFor(() => !Directory.EnumerateFileSystemEntries(keys).Any(), "the key gone as the build ended");
+            Assert.False(File.Exists(left), "The key a Passenger left as it ended while it built stays");
+            Assert.Empty(Directory.EnumerateFiles(folder, "*.snk", SearchOption.AllDirectories));
+            Assert.DoesNotContain(Directory.EnumerateFiles(Path.Combine(folder, "Old", "obj"), "*.txt", SearchOption.AllDirectories), file => File.ReadAllText(file).Contains(keys, StringComparison.OrdinalIgnoreCase));
+            string compiler = $"csc /keyfile:{Path.Combine(keys, FileNames.Hash(folder, 16), "own.snk")}";
+            Assert.DoesNotContain(keys, Passenger.App.Containers.ContainerSecrets.Masking()(compiler), StringComparison.Ordinal);
+            if (OperatingSystem.IsWindows())
+            {
+                Assert.Equal((token, true), StrongNameOf(Path.Combine(folder, "Old", "bin", "Debug", "Interop.Scripting.dll")));
+            }
+
+            DateTime compiled = File.GetLastWriteTimeUtc(Path.Combine(folder, "Old", "obj", "Debug", "Old.dll"));
+            Done(Building(old));
+            Assert.Equal(compiled, File.GetLastWriteTimeUtc(Path.Combine(folder, "Old", "obj", "Debug", "Old.dll")));
+            Done(Building(sdks));
+            Assert.Equal((token, true), StrongNameOf(Path.Combine(folder, "New", "bin", "Debug", TestProjects.Framework, "New.dll")));
+
+            // As a build of an agent's or a terminal of Passenger's own is, with no key given it.
+            ChildResult unasked = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", old, "--no-incremental"], folder), limit: Restore.Limit), "a build with nobody to ask");
+            Assert.True(!unasked.Succeeded && unasked.Output.Contains("PNF0020", StringComparison.Ordinal), $"A build with no password said:\n{unasked.Output}");
+
+            // The folder closed as it builds, its key goes with the build it ends.
+            string begun = Path.Combine(folder, "begun");
+            TestFolders.Write(folder, "New/Directory.Build.targets", $"<Project>\n  <Target Name=\"Waits\" AfterTargets=\"Build\">\n    <WriteLinesToFile File=\"{begun}\" />\n"
+                + $"    <Exec Command=\"{(OperatingSystem.IsWindows() ? "ping -n 300 127.0.0.1" : "sleep 300")}\" />\n  </Target>\n</Project>\n");
+            Task<BuildOutcome> ended = Building(sdks);
+            Ui.PumpUntil(() => File.Exists(begun) || ended.IsCompleted, "the build to reach its wait", Within(3));
+            Assert.True(!ended.IsCompleted && Directory.EnumerateFileSystemEntries(keys).Any(), "The key is not there while the build runs");
+        }
+        finally
+        {
+            window.Close();
+        }
+        Ui.WaitFor(() => !Directory.EnumerateFileSystemEntries(keys).Any(), "the key gone with the build that the closed folder ended");
+
+        Task<BuildOutcome> Building(string project) => window.Builds.BuildTestsAsync([project], TestContext.Current.CancellationToken);
+
+        SigningPasswordDialog Asked()
+        {
+            // The build that asks is under way all along.
+            Ui.PumpUntil(() => window.SigningQuestion is not null, "the certificate's password to be asked for", Within(2));
+            return DialogButtonsTests.Check(window.SigningQuestion!);
+        }
+
+        BuildOutcome Done(Task<BuildOutcome> building)
+        {
+            BuildOutcome built = Ui.Await(building, "the build", Within(3));
+            Assert.True(built.Succeeded, $"A project signed by a certificate's file did not build: {built.Message.English}\n{string.Join('\n', built.Output)}");
+            return built;
+        }
+    }
+
+    /// <summary>An assembly's public key token, and whether it was signed rather than given the key alone.</summary>
+    private static (string Token, bool Signed) StrongNameOf(string made)
+    {
+        using PEReader image = new(File.OpenRead(made));
+        MetadataReader reader = image.GetMetadataReader();
+        byte[] held = reader.GetBlobBytes(reader.GetAssemblyDefinition().PublicKey);
+        return (held.Length == 0 ? string.Empty : Convert.ToHexStringLower([.. SHA1.HashData(held)[^8..].Reverse()]), image.PEHeaders.CorHeader!.Flags.HasFlag(CorFlags.StrongNameSigned));
     }
 
     /// <summary>A key as a .snk file holds it, one for signing (CALG_RSA_SIGN) in the blob of Windows' own form.</summary>

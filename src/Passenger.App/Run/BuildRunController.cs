@@ -85,9 +85,9 @@ public sealed record BuildRunParts(
     /// once the start is stopped.</summary>
     public Func<string, string, IReadOnlyList<string>, CancellationToken, Task<bool>>? AskReplace { get; init; }
 
-    /// <summary>Asks the person for the password of the certificate file (its path) that signs a project's publish (its name): the
-    /// password, or null with why where nobody is asked; closed unanswered once the publish is stopped.</summary>
-    public Func<string, string, CancellationToken, Task<(SigningPassword? Given, Words? Unasked)>>? AskSigningPassword { get; init; }
+    /// <summary>Asks the person for the password of the certificate file (its path) that signs a project (its name), as it is
+    /// published (true) or built: the password, or null with why where nobody is asked; closed unanswered once that is stopped.</summary>
+    public Func<string, string, bool, CancellationToken, Task<(SigningPassword? Given, Words? Unasked)>>? AskSigningPassword { get; init; }
 
     /// <summary>Plays a configuration whose game an engine's editor open on the project plays, Godot's or Unity's
     /// (<see cref="RunConfiguration.PlaysInEditor"/>), under the debugger where asked: null once it plays, else why not.</summary>
@@ -188,6 +188,9 @@ public sealed partial class BuildRunController
     private readonly List<(string Project, string Path)> made = [];
 
     private TaskCompletionSource? building;
+
+    /// <summary>What holds the build under way as work (<see cref="BackgroundWork.Track"/>), but while it asks the person something.</summary>
+    private TaskCompletionSource? counted;
 
     /// <summary>The build under way as the window's actions show it, from its start to <see cref="FinishBuild"/>.</summary>
     private Working? buildWork;
@@ -524,7 +527,7 @@ public sealed partial class BuildRunController
             parts.Dock.Show(ToolWindowIds.Build);
         }
         building = new TaskCompletionSource();
-        BackgroundWork.Track(building.Task);
+        Count();
         // A build is a start Stop ends, as the Build window's Stop does; held until it ends, whoever began it.
         buildWork = work ?? parts.Work.Begin(AppActions.Build, BuildWords.Doing("build", together?.Shown ?? BuiltShown(buildQueue.Peek())));
         if (unsaved is not null)
@@ -554,7 +557,7 @@ public sealed partial class BuildRunController
             return;
         }
         string? sdk = null;
-        Words? unrestored = null;
+        Words? unready = null;
         IReadOnlyList<string>? asked = together?.Projects ?? lastProjects;
         try
         {
@@ -570,7 +573,7 @@ public sealed partial class BuildRunController
                 await JoinAsync();
             }
             sdk = await SdkOfAsync(folder, stopping);
-            unrestored = await session.PackagesFolders.BringAsync(asked, said => work?.Say(said), stopping);
+            unready = await session.PackagesFolders.BringAsync(asked, said => work?.Say(said), stopping) ?? await UnsignedAsync(asked, work);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
@@ -584,9 +587,9 @@ public sealed partial class BuildRunController
         {
             FinishBuild(new BuildOutcome(BuildStatus.NotStarted, Refusals.NoFolderTo("build")));
         }
-        else if (unrestored is not null)
+        else if (unready is not null)
         {
-            FinishBuild(new BuildOutcome(BuildStatus.NotStarted, unrestored));
+            FinishBuild(new BuildOutcome(BuildStatus.NotStarted, unready));
         }
         else
         {
@@ -686,7 +689,7 @@ public sealed partial class BuildRunController
                 await CheckBeforeAsync(target, windows, checks, stop);
             };
         }
-        if (session.Builder.StartDotnet(arguments, session.Folder!, publishing?.Environment, after: after) is { } problem)
+        if (session.Builder.StartDotnet(arguments, session.Folder!, Signing(publishing?.Environment), after: after) is { } problem)
         {
             FinishBuild(new BuildOutcome(BuildStatus.NotStarted, problem));
         }
@@ -932,12 +935,14 @@ public sealed partial class BuildRunController
         // A build that did not succeed leaves no last build standing for what it checked.
         checking?.ForEach(each => UpToDate.Forget(each.Check));
         checking = null;
+        LetKeysGo();
         List<Problem> problems = session.Problems;
         BuildOutcome outcome = ended with { Problems = [.. problems], Output = [.. builtLines] };
         buildQueue.Clear();
         Action<BuildOutcome>? then = afterBuild;
         afterBuild = null;
-        TaskCompletionSource? held = building;
+        // What follows may begin the next build.
+        TaskCompletionSource? held = building, work = counted;
         building = null;
         publishing = null;
         together = null;
@@ -970,6 +975,7 @@ public sealed partial class BuildRunController
         finally
         {
             held?.TrySetResult();
+            work?.TrySetResult();
         }
     }
 

@@ -1,4 +1,3 @@
-using Passenger.App.Containers;
 using Passenger.Core;
 
 namespace Passenger.App.Run;
@@ -41,50 +40,18 @@ public sealed partial class BuildRunController
         {
             return (null, null);
         }
-        string? kept = null;
         try
         {
-            (bool there, bool opens) = await BackgroundWork.Run(() =>
-            {
-                if (!File.Exists(file))
-                {
-                    return (false, false);
-                }
-                if (ClickOnceSigning.Opens(file, null))
-                {
-                    return (true, true);
-                }
-                kept = SystemCredentials.Read(ClickOnceSigning.CredentialService, file);
-                return (true, kept is not null && ClickOnceSigning.Opens(file, kept));
-            });
-            if (!there)
+            if (!await BackgroundWork.Run(() => File.Exists(file)))
             {
                 return (null, signing.Thumbprint is null ? LaunchWords.ClickOnceKeyGone(name: request.Called, file: file, publish: ActionTitles.Publish) : null);
             }
-            if (opens)
-            {
-                ContainerSecrets.Mark(kept ?? string.Empty);
-                return (kept, null);
-            }
+            (string? password, Words? unasked, bool canceled) = await PasswordOfAsync(file, request.Called, publishes: true, work);
+            return (password, canceled ? LaunchWords.SigningPasswordNotGiven(Path.GetFileName(file)) : unasked);
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
             return (null, RefusedException.Of(unread));
         }
-        work.Say(LaunchWords.AskingSigningPassword(Path.GetFileName(file)));
-        if (parts.AskSigningPassword is not { } ask)
-        {
-            return (null, Refusals.SigningPasswordByThePerson);
-        }
-        (SigningPassword? given, Words? unasked) = await ask(file, request.Called, work.Stopping);
-        if (given is null)
-        {
-            return (null, unasked ?? LaunchWords.SigningPasswordNotGiven(Path.GetFileName(file)));
-        }
-        if (given.Keeps)
-        {
-            await BackgroundWork.Run(() => SystemCredentials.Store(ClickOnceSigning.CredentialService, file, given.Password));
-        }
-        return (given.Password, null);
     }
 }

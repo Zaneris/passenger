@@ -5,7 +5,7 @@ using Passenger.Editor;
 
 namespace Passenger.App.Run;
 
-/// <summary>Asks for the password of the certificate file that signs what ClickOnce installs, typed unseen and tried on the file
+/// <summary>Asks for the password of the certificate file that signs what is published or built, typed unseen and tried on the file
 /// before it closes; kept in the system's store of secrets only where the person says so. Closes with the
 /// <see cref="SigningPassword"/>, or null for Cancel.</summary>
 public sealed class SigningPasswordDialog : IdeWindow
@@ -18,7 +18,7 @@ public sealed class SigningPasswordDialog : IdeWindow
     /// <summary>Whether the password typed is being tried on the file.</summary>
     private bool trying;
 
-    public SigningPasswordDialog(string file, string project)
+    public SigningPasswordDialog(string file, string project, bool publishes)
     {
         this.file = file;
         FormRows.Scope(this);
@@ -28,11 +28,12 @@ public sealed class SigningPasswordDialog : IdeWindow
         {
             fields.Children.Add(FormRows.Of(null, keeps));
         }
-        Button sign = DialogFooter.Default(LaunchWords.PublishButton);
+        Button sign = DialogFooter.Default(publishes ? LaunchWords.PublishButton : LaunchWords.BuildSignedButton);
         sign.Click += (_, _) => IdeErrors.Observe(AcceptAsync());
         TypedText.Hear(password, () => Say(null));
-        DialogFooter.Question(this, LaunchWords.SigningPasswordTitle(System.IO.Path.GetFileName(file)),
-            [DialogFooter.Paragraph(LaunchWords.SigningPasswordAsked(name: project, file: System.IO.Path.GetFileName(file))), fields, problem],
+        string shown = System.IO.Path.GetFileName(file);
+        Words asked = publishes ? LaunchWords.SigningPasswordAsked(name: project, file: shown) : LaunchWords.BuildPasswordAsked(name: project, file: shown);
+        DialogFooter.Question(this, LaunchWords.SigningPasswordTitle(shown), [DialogFooter.Paragraph(asked), fields, problem],
             DialogFooter.Of(sign, DialogFooter.Cancel(() => Close(null))));
         FirstKeys = password;
     }
@@ -66,7 +67,7 @@ public sealed class SigningPasswordDialog : IdeWindow
         bool opens;
         try
         {
-            opens = await BackgroundWork.Run(() => ClickOnceSigning.Opens(file, typed));
+            opens = await BackgroundWork.Run(() => CertificateFile.Opens(file, typed));
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {

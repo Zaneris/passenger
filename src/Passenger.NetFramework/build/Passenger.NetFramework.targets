@@ -210,4 +210,6 @@
   </Target>
 
   <Import Project="$(MSBuildThisFileDirectory)Passenger.Publish.targets" Condition="'$(PassengerNetFramework)' == 'true'" />
+  <!-- Any project's, one of the SDK's too. -->
+  <Import Project="$(MSBuildThisFileDirectory)Passenger.Signed.targets" Condition="'$(SignAssembly)' == 'true' And $(AssemblyOriginatorKeyFile.EndsWith('.pfx', StringComparison.OrdinalIgnoreCase))" />
 </Project>

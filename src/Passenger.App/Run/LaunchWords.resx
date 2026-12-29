@@ -3433,7 +3433,19 @@
     <comment>A checkbox in the question for a certificate file's password: the store is Windows' Credential Manager.</comment>
   </data>
   <data name="SigningPasswordForNow" xml:space="preserve">
-    <value>It is used for this publish alone: this system has no credential store Passenger reaches.</value>
-    <comment>Under the password in that question, where it can't be kept.</comment>
+    <value>It is asked for again once you open this folder anew: this system has no credential store Passenger reaches.</value>
+    <comment>Under the password in that question, where it can't be kept: Passenger remembers it only while the folder stays open.</comment>
+  </data>
+  <data name="BuildPasswordAsked" xml:space="preserve">
+    <value>Building {name} signs it with {file}, which opens with its password.</value>
+    <comment>The question for a certificate file's password as a project is built: the file gives its assembly the strong name.</comment>
+  </data>
+  <data name="BuildPasswordNotGiven" xml:space="preserve">
+    <value>Not built: the password of {file} wasn't given</value>
+    <comment>A build the person canceled at the question for the password of the certificate that signs it.</comment>
+  </data>
+  <data name="BuildSignedButton" xml:space="preserve">
+    <value>Build</value>
+    <comment>The button of that question, which goes on with the build. A verb.</comment>
   </data>
 </root>

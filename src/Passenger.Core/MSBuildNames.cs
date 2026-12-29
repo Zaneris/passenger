@@ -310,6 +310,10 @@ public static class MSBuildNames
     public const string PassengerPublishedList = "PassengerPublishedList";
     public const string PublishAot = "PublishAot";
 
+    // What gives an assembly its strong name.
+    public const string SignAssembly = "SignAssembly";
+    public const string AssemblyOriginatorKeyFile = "AssemblyOriginatorKeyFile";
+
     // What signs an application ClickOnce installs, and its version.
     public const string SignManifests = "SignManifests";
     public const string ManifestKeyFile = "ManifestKeyFile";

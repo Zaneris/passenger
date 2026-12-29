@@ -33,6 +33,10 @@ own or NuGet's cache has to have `Microsoft.NETFramework.ReferenceAssemblies`.
 
 Without IIS Express, Passenger's own host serves a web app, and the console says what it goes without.
 
+A project whose assembly gets its strong name from a `.pfx` builds on every system. Passenger asks for the file's password at the first build and
+remembers it while the folder is open, or in your system's credential store if you say so. A build of an agent's never asks: it works once you kept the
+password.
+
 ## Web Forms, MVC 5 and web sites
 
 - **Web Forms pages** know their directives, the server controls of .NET Framework, of your libraries and of your own `.ascx` files, and their events. The C# in a page
@@ -69,7 +73,6 @@ The rest of a solution works with any of these in it.
 | The T4 templates of Entity Framework 4 and 5 | They need .NET Framework's own `System.Data.Entity`. Those of Entity Framework 6 run |
 | Workflow 3 (`.xoml`) | .NET Framework builds it only with its own compiler of 2012, and all of the project's code with it |
 | Registering a library for COM as it is built | Windows lets only an administrator do that. The library is built, and the build says so |
-| Giving an assembly its strong name with a `.pfx` | .NET's build can't sign with one, and says so. The same key in a `.snk` file works |
 | Office add-ins (VSTO) | The manifests Office loads an add-in by, and libraries its code is built on, come only with Visual Studio. The code has its help |
 | The `.vsix` of an extension for Visual Studio | The licence of the tools that make one allows them only with Microsoft's own editors. The extension's code has its help, and is built as a library |
 | The `.wsp` of a SharePoint project | Visual Studio's own tools make it. The project's code has its help, and is built as a library |

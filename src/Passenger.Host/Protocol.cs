@@ -370,7 +370,7 @@ public static class CarriedProperties
         AndroidApplication, Configurations, Platforms, AzureFunctionsVersion, EnableAvaloniaXamlCompilation, MSBuildNames.UseMaui,
         MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, MSBuildNames.ImplicitUsings, XamlDebuggingInformation, UnityPlatformInclude, RestoreSuccess, PassengerFormsOwnProgram, PassengerDatabase,
         MSBuildNames.RuntimeIdentifier, MSBuildNames.PlatformTarget, MSBuildNames.NETCoreSdkRuntimeIdentifier,
-        MSBuildNames.ProjectTypeGuids, PassengerDrawnFrom,
+        MSBuildNames.ProjectTypeGuids, PassengerDrawnFrom, MSBuildNames.SignAssembly, MSBuildNames.AssemblyOriginatorKeyFile,
     ];
 }
 
