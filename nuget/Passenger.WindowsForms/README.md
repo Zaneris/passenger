@@ -27,7 +27,8 @@ Publish for each system on that system where you can: only a Mac can seal an app
 
 - It is for .NET 10 and .NET 11. An app for .NET 9 or older builds for Windows as before; for macOS and Linux its build says that it has to move to .NET 10 first.
 - Not every control and not every function of Windows is there. The build warns where your code calls one it knows to be missing.
-- Emoji are blank on macOS.
+- Typing Chinese, Japanese and Korean through the system's input method has been tried little so far: Chinese alone, and on Linux.
+- A form mirrored whole for a language read from the right (`RightToLeftLayout`) is drawn unmirrored ([#3759](https://github.com/Zaneris/passenger/issues/3759)). Controls with `RightToLeft` alone are read from the right.
 
 An app that uses WPF beside Windows Forms is for Windows alone, and its build says so.
 

@@ -1264,6 +1264,22 @@ Selawik, under the SIL Open Font License 1.1, whose full text is beside the font
 | `selawk.ttf` | `e9d98518d8ac2817782a9a382430463a2e0793ea68350b695bb727d9a830ee1c` |
 | `selawkb.ttf` | `f0db5e174a90e0956ad7d2844bdca1d5e6da92ec65b2c04e57ba9b180668c904` |
 
+## Noto Emoji and Noto Sans Symbols 2
+
+`src/Passenger.Win32/Text/` holds two fonts of Google Fonts (https://github.com/google/fonts at
+`d50d12f162efc7bde4ce60f64b03949c56c9f317`, `ofl/notoemoji` and `ofl/notosanssymbols2`), by which Windows Forms draws the
+emoji and signs that no font of a system has as outlines: Noto Emoji 3.002, Copyright 2013 Google LLC, and Noto Sans
+Symbols 2 2.008, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols), both under the SIL Open
+Font License 1.1, whose full text is beside the fonts (`OFL-Noto.txt`). Neither reserves a font name. Noto Sans Symbols 2
+is unmodified; Noto Emoji is changed: it is its default weight alone, the tables that vary it taken out by
+`tools/one-weight.py` from `NotoEmoji[wght].ttf`
+(SHA-256 `de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551`). Their SHA-256:
+
+| File | SHA-256 |
+|---|---|
+| `NotoEmoji.ttf` | `65d8794d403b609345baaf7a656608990a836b27af5650f6cc921088b0b026d6` |
+| `NotoSansSymbols2.ttf` | `7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21` |
+
 ## Fluent UI System Icons
 
 `src/Passenger.App/Theme/Icons.axaml` holds path data from Microsoft's Fluent UI System Icons

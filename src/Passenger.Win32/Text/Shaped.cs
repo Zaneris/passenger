@@ -100,9 +100,9 @@ internal sealed class Shaped
     /// <summary>Each character another face has drawn, with that face, as the system takes its time to name one.</summary>
     internal static readonly ConcurrentDictionary<(int Point, bool Bold, string? Language), SKTypeface?> Lent = new();
 
-    /// <summary>The installed typeface the system names for a character, in the forms of a language; null for none.</summary>
+    /// <summary>The typeface that draws a character, in the forms of a language: the one the system names, or one that has it as an outline; null for none.</summary>
     public static SKTypeface? Lender(int point, bool bold, string? language) => Lent.GetOrAdd((point, bold, language), static asked =>
-        SKFontManager.Default.MatchCharacter(null, asked.Bold ? SKFontStyle.Bold : SKFontStyle.Normal, asked.Language is { } named ? [named] : [], asked.Point));
+        Lenders.For(asked.Point, SKFontManager.Default.MatchCharacter(null, asked.Bold ? SKFontStyle.Bold : SKFontStyle.Normal, asked.Language is { } named ? [named] : [], asked.Point)));
 
     /// <summary>The language in whose forms a text's letters are drawn that Chinese, Japanese and Korean share: the one it says itself by a
     /// letter only that one has, else the first of those the person's system asks for; null where neither says.</summary>

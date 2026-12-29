@@ -137,6 +137,8 @@
       <NoticeLine Include="leftOut=Avalonia.Win32;leftOut=Avalonia.Angle.Windows.Natives;leftOut=SkiaSharp.NativeAssets.Win32;leftOut=HarfBuzzSharp.NativeAssets.Win32;leftOut=Microsoft.Data.SqlClient;leftOut=Microsoft.Data.SqlClient.SNI.runtime" />
       <NoticeLine Include="section=Selawik" />
       <NoticeLine Include="text=Selawik is under the SIL Open Font License 1.1, as Selawik gives it|$(NoticesRepository)src/Passenger.Win32/Text/OFL.txt" />
+      <NoticeLine Include="section=Noto Emoji and Noto Sans Symbols 2" />
+      <NoticeLine Include="text=Noto Emoji and Noto Sans Symbols 2 are under the SIL Open Font License 1.1, as their makers give it|$(NoticesRepository)src/Passenger.Win32/Text/OFL-Noto.txt" />
     </ItemGroup>
     <WriteLinesToFile File="$(GatheredIn)notices.txt" Lines="@(NoticeLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(NoticesTool)&quot; &quot;$(GatheredIn)notices.txt&quot;" />

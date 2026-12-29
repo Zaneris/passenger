@@ -75,7 +75,7 @@ public sealed class LentLettersTests
     }
 
     /// <summary>Signs between words read from the right are read from the right too, each in a room of its own, where the first had no glyph and the last had all: by this
-    /// machine's fonts and by none. Asked of places, as a font of colored pictures alone has no outline to draw.</summary>
+    /// machine's fonts and by none.</summary>
     [Theory]
     [InlineData("😀😀", 2)]
     [InlineData("👍🏽💾", 2)]

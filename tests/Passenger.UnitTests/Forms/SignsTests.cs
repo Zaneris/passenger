@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using Passenger.Win32;
 using SkiaSharp;
 
@@ -17,11 +18,21 @@ public sealed class SignsTests
     [InlineData("Wingdings", 'à')]
     public void A_letter_in_a_face_of_signs_is_drawn_as_its_sign(string family, char letter)
     {
-        SKTypeface found = Typefaces.Of(family, 400, italic: false);
-        Assert.SkipWhen(Signs.Of(family, found) is { } none && none[letter].Glyph == GlyphOf(found, letter), $"No face here has the sign of {letter} in {family}");
         Assert.False(Ink(family, letter).SequenceEqual(Ink("Segoe UI", letter)), $"{family} draws {letter} as a letter");
         Assert.True(Ink(family, letter).Any(each => each), $"{family} draws nothing for {letter}");
         Assert.Equal(Ink(family, letter), Ink(family, (char)(0xF000 + letter)));
+    }
+
+    /// <summary>Whichever fonts a machine has: colored pictures alone, as a Mac's emoji are, draw nothing in a text's one color, and what goes along has the rest.</summary>
+    [Fact]
+    public void Every_picture_windows_draws_in_a_text_is_drawn_on_every_machine()
+    {
+        const int First = 0x2100, Last = 0x1FAFF;
+        int[] pictures = [.. Enumerable.Range(First, Last - First).Where(Pictures.Has)];
+        Assert.True(pictures.Length > 1000, "the pictures Windows draws aren't there to be asked of");
+        int[] here = [.. pictures.Where(point => Shaped.Lender(point, bold: false, language: null) is not { } face || Lenders.OutlineOf(face, point) == 0)];
+        int[] bare = [.. pictures.Where(point => Lenders.For(point, named: null) is not { } face || Lenders.OutlineOf(face, point) == 0)];
+        Assert.True(here.Length + bare.Length == 0, $"nothing draws {string.Join(' ', here.Concat(bare).Distinct().Select(point => point.ToString("X", CultureInfo.InvariantCulture)))}");
     }
 
     /// <summary>Such a face keeps its signs from U+F020 on and has none at the letters' own codes, where Windows finds them all the same.</summary>
