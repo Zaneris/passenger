@@ -1,0 +1,14 @@
+namespace Passenger.Tests;
+
+/// <summary>A list, in every view, and what is dragged and scrolled in it, answered as Windows does (<see cref="Win32Asked"/>): a class of their own, as classes are dealt to processes and these take minutes.</summary>
+[Collection(Beside.Name)]
+public sealed class Win32ListAnswersTests
+{
+    [Theory]
+    [InlineData("lists")]
+    [InlineData("views")]
+    [InlineData("framed")]
+    [InlineData("scrolled")]
+    [InlineData("drags")]
+    public Task The_answers_windows_forms_runs_on_are_windows_own(string area) => Win32Asked.HoldAsync(area);
+}
