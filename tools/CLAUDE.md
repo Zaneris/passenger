@@ -50,7 +50,10 @@ list.
 A security report is handled by `SECURITY.md`'s steps in its private advisory, never a public issue. Releases: `ci.yml`
 and `release.yml` (from a `vX.Y.Z` tag, its body `docs/release-notes/X.Y.Z.md`, refused while a word or a language's
 notes are unfinished: `just words --check`, `just words --notes X.Y.Z`) call `test.yml`; a published release is told to
-Homebrew, WinGet and the AUR by `tools/package-managers.sh` (#1457). `site/` is passenger-ide.net, plain HTML and CSS
+Homebrew, WinGet and the AUR by `tools/package-managers.sh` (#1457). A preview is the tag `vX.Y.Z-preview.N` alone
+(`release_kind` in `tools/release-common.sh`; #3845): the same files, notes in English only, a pre-release that no
+package manager is told of; a stable security release needs a new preview the same day, as one never gets it otherwise.
+`site/` is passenger-ide.net, plain HTML and CSS
 loading only its own files (CSP 'self'), built by `just site` from `site-src` (its words from the `.xlf` files by
 `tools/site-words/reading.json`), never `site/*.html` edited by hand, each page with its own title, description,
 canonical, Open Graph tags and `sitemap.xml` entry, none scrolling sideways from 320 px up; what it says of agents is

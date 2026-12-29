@@ -446,6 +446,42 @@ public sealed partial class ToolsRulesTests
         Assert.True(github.Listings == 0, $"With the release's own file read, GitHub's list of releases was asked {github.Listings} times");
     }
 
+    /// <summary>What the release workflow takes for a release's version (tools/release-common.sh), the release's own file and a
+    /// release's notes alike: numbers alone, or a preview's label numbered from 1, whose notes are in English alone and whose
+    /// file names a preview's security release where a stable one's never does; any other label no Passenger would find.</summary>
+    [Fact]
+    public async Task A_release_is_a_stable_one_or_a_numbered_preview_and_any_other_label_is_refused()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string top = TestFolders.Create("release-kinds-");
+        string assets = Directory.CreateDirectory(Path.Combine(top, "assets")).FullName;
+        string notes = Path.Combine(top, "notes");
+        string marker = Passenger.App.Updates.ReleaseNotes.SecurityMarker;
+        TestFolders.Write(notes, "0.9.0.md", $"{marker}\n\n## Security\n\n- One.\n");
+        TestFolders.Write(notes, "1.0.0-preview.2.md", $"{marker}\n\n## Security\n\n- Two.\n");
+        string tools = Path.Combine(Debuggees.Root, "tools");
+        List<string> wrong = [];
+        foreach ((string version, string? kind, string? security) in ((string, string?, string?)[])
+            [("1.0.0", "stable", "v0.9.0"), ("1.0.0-preview.1", "preview", "v0.9.0"), ("1.0.0-preview.10", "preview", "v1.0.0-preview.2"),
+                ("1.0.0-preview.0", null, null), ("1.0.0-preview", null, null), ("1.0.0-rc.1", null, null), ("1.0", null, null)])
+        {
+            ChildResult said = await Ran("/bin/sh", ["-c", ". \"$1\"; release_kind \"$2\"", "release", Path.Combine(tools, "release-common.sh"), version]);
+            ChildResult wrote = await Ran("python3", ["-I", "-B", Path.Combine(tools, "release-file.py"), version, assets, notes]);
+            string file = Path.Combine(assets, Passenger.App.Updates.ReleaseFeed.OwnFile);
+            using System.Text.Json.JsonDocument? own = wrote.Succeeded ? System.Text.Json.JsonDocument.Parse(File.ReadAllText(file)) : null;
+            string? marked = own?.RootElement.GetProperty("security").GetProperty("tag").GetString();
+            if ((said.Succeeded ? said.Output.Trim() : null) != kind || wrote.Succeeded != (kind is not null) || marked != security)
+            {
+                wrong.Add($"{version} is {(said.Succeeded ? said.Output.Trim() : "refused")}, its file {(wrote.Succeeded ? $"names {marked}" : "refused")}, not {kind ?? "refused"} naming {security}");
+            }
+        }
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+
+        async Task<ChildResult> Ran(string program, string[] arguments) => await ChildProcesses.RunAsync(ChildProcesses.Command(program, arguments, top),
+            limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+    }
+
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
     /// version property of Directory.Packages.props, each action a workflow uses and each dependency of a package.json, so
     /// one added where the tool reads none is never left unchecked (#3002); a test's image is tools/supported-versions.json's,

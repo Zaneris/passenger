@@ -1,9 +1,9 @@
 #!/bin/sh
-# A release's notes, for `gh release create --notes-file`: `tools/release-notes.sh [vX.Y.Z]` writes to standard output
+# A release's notes, for `gh release create --notes-file`: `tools/release-notes.sh [vX.Y.Z]` (or a preview's tag) writes to standard output
 # the version's own notes, docs/release-notes/X.Y.Z.md, the English alone, so the release and the app's What's New say
 # the same; the version is the tag's, else VERSION's (a dry run from a branch). Notes not written, still the stand-in
 # (their "<!-- Stand-in" line), or not translated in each language Passenger carries from the English as it stands
-# (docs/release-notes/<tag>/X.Y.Z.md; tools/words.py --notes names each language) fail a release PUBLISH=true publishes,
+# (docs/release-notes/<tag>/X.Y.Z.md; tools/words.py --notes names each language; a preview's have none) fail a release PUBLISH=true publishes,
 # and only warn otherwise. A dry run with none takes an annotated tag's message when it says more than its name, else the
 # first line of each commit since the previous vX.Y.Z tag (every commit, for the first release), cut to GitHub's 125,000
 # characters with a link to the rest. A security release's notes carry the line "<!-- Security release -->" and a

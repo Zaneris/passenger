@@ -7,7 +7,8 @@ each language of a translation file under src/, as its build does (WordsResource
 
 A release's notes (docs/release-notes/X.Y.Z.md) are translated in each language carried, docs/release-notes/<tag>/X.Y.Z.md,
 which What's New shows in that language, each naming the English it was translated from; a release is held to them apart
-from the words (--notes), as notes are written at its end. Its command line is main's.
+from the words (--notes), as notes are written at its end. A preview's (X.Y.Z-preview.N) are in English alone. Its command
+line is main's.
 """
 import functools
 import hashlib
@@ -684,12 +685,16 @@ def notes_check(version):
     """Fails naming each language Passenger carries whose notes of a version are missing, still the stand-in, name no
     English they were translated from or one the English has changed since, or have no machine's mark though a commit an
     agent made last wrote them, writing nothing; tells first, never failing for them, the languages whose notes a machine
-    made alone and those no commit tells of yet. A version whose English notes are not written fails too."""
+    made alone and those no commit tells of yet. A version whose English notes are not written fails too, a preview's
+    held to no more than that."""
     languages = sorted(carried())
     english = os.path.join(NOTES, f"{version}.md")
     if not os.path.exists(english):
         print(f"words: {shown(english)} is not written, so {version} has no notes, which a release refuses until it has")
         return 1
+    if "-" in version:
+        print(f"words: {version} is a preview, whose notes are in English alone")
+        return 0
     refused, machine, untold = [], [], []
     unhistoried = 0
     stands = english_named(open(english, "rb").read())
@@ -752,8 +757,10 @@ def main():
     if arguments == ["--check"]:
         sys.exit(check())
     if len(arguments) >= 2 and arguments[0] == "--notes" and (len(arguments) == 2 or (len(arguments) > 3 and arguments[2] == "--stamp")):
-        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", arguments[1]):
-            sys.exit(f"{arguments[1]} is no version X.Y.Z in numbers")
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(-preview\.[1-9][0-9]*)?", arguments[1]):
+            sys.exit(f"{arguments[1]} is no version X.Y.Z in numbers, nor a preview's, X.Y.Z-preview.N")
+        if "-" in arguments[1] and arguments[2:]:
+            sys.exit(f"{arguments[1]} is a preview, whose notes are in English alone")
         sys.exit(notes_stamp(arguments[1], arguments[3:]) if arguments[2:] else notes_check(arguments[1]))
     if arguments and (len(arguments) != 2 or arguments[0] != "--add"):
         sys.exit("just words [--add LANGUAGE | --check | --notes X.Y.Z [--stamp LANGUAGE...]]")

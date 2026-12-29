@@ -215,7 +215,8 @@ so a reviewer can take an area at a time.
 Each release's notes are written in English as `docs/release-notes/X.Y.Z.md`, and translated into every language
 Passenger carries as `docs/release-notes/<language>/X.Y.Z.md` (`docs/release-notes/de/0.5.2.md`). What's New shows a
 version's notes in the language a person reads Passenger in, and the English where that language has none; a patch
-release's earlier notes of its minor version beneath its own, each the same way. The GitHub release's notes stay English.
+release's earlier notes of its minor version beneath its own, each the same way. The GitHub release's notes stay
+English, and so do a preview's (`X.Y.Z-preview.N.md`), which no language translates.
 
 They are translated at the end of each release's preparation, once the English is final, as the words are, by each
 language's glossary: action names, menus and Settings' places as the window shows them in that language (`Settings ›

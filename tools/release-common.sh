@@ -25,14 +25,36 @@ checkout_root() {
     cd "$(dirname "$0")/.." && pwd
 }
 
-# Prints the version, taken as version=$(release_version ROOT): a vX.Y.Z tag on the commit, else Directory.Build.props'
-# Version; anything but X.Y.Z in numbers fails.
-release_version() {
-    version=$(git -C "$1" describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null | sed 's/^v//' || true)
-    [ -n "$version" ] || version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$1/Directory.Build.props" | head -n 1)
-    if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-        fail "the version '$version' is not X.Y.Z in numbers (a vX.Y.Z tag on the commit, or Version in Directory.Build.props)"
+# Prints what a version is a release of, stable (X.Y.Z in numbers) or preview (X.Y.Z-preview.N, N from 1), and fails on
+# any other, whose label no Passenger would find (Releases.cs).
+release_kind() {
+    numbers='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+    if echo "$1" | grep -Eq "^$numbers\$"; then
+        echo stable
+    elif echo "$1" | grep -Eq "^$numbers-preview\.[1-9][0-9]*\$"; then
+        echo preview
+    else
+        return 1
     fi
+}
+
+# Prints the release tag a checkout, ROOT, is of, or nothing: the tag the release workflow runs from, else the one on the
+# commit, a stable release's before a preview's, the newest first.
+release_tag() {
+    if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+        echo "$GITHUB_REF_NAME"
+        return
+    fi
+    git -C "$1" tag --points-at HEAD --list 'v[0-9]*' --sort=-version:refname | awk '!/-/ { print; found = 1; exit } !first { first = $0 } END { if (!found && first) print first }'
+}
+
+# Prints the version, taken as version=$(release_version ROOT): its release tag's (release_tag), else Directory.Build.props'
+# Version; anything but a release's version (release_kind) fails.
+release_version() {
+    version=$(release_tag "$1" | sed 's/^v//')
+    [ -n "$version" ] || version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$1/Directory.Build.props" | head -n 1)
+    release_kind "$version" > /dev/null \
+        || fail "the version '$version' is not X.Y.Z in numbers nor X.Y.Z-preview.N (a tag on the commit with a v before it, or Version in Directory.Build.props)"
     echo "$version"
 }
 
