@@ -120,17 +120,7 @@ public sealed partial class PassengerTools
         }
         if (Session.Web is { } languages && languages.For(document) is { } web)
         {
-            bool waited = web.Lsp is null && !languages.CannotStart(document);
-            if (waited)
-            {
-                AgentCall.Say($"Waiting for the {WebLanguages.Name(web.Kind)} language server to start");
-            }
-            // Looked at every 50 ms: a web server's document comes as the server starts, raising nothing.
-            await Until(() => web.Lsp is not null || languages.CannotStart(document), ServerLimit, cancel);
-            if (waited)
-            {
-                AgentCall.Say(null);
-            }
+            await WebStarted(languages, document, web, cancel);
             return web.Lsp is { } server ? new ServerServed(document, LanguageOf(document), server, web)
                 : languages.CannotStart(document) ? throw new InvalidOperationException(languages.Unready("Its code help", document).English)
                 : throw new TimeoutException(Refusals.StillStarting(WebLanguages.Name(web.Kind), ServerLimit).English);
@@ -346,6 +336,20 @@ public sealed partial class PassengerTools
         return await window.Assist.Languages.Xaml.XamlUsesAsync(xaml.File, symbol) is { } uses
             ? await Places(uses, cancel, kinds: true)
             : throw new InvalidOperationException($"{XamlAssist.XamlUsesWhat.English}; {symbol.Name} is none of them");
+    }
+
+    /// <summary>Waits, up to <see cref="ServerLimit"/>, for a web language's server to start, which on a machine's first use of one
+    /// unpacks them all, or to be found unable to.</summary>
+    private static async Task WebStarted(WebLanguages languages, OpenDocument document, WebDocument web, CancellationToken cancel)
+    {
+        if (web.Lsp is not null || languages.CannotStart(document))
+        {
+            return;
+        }
+        AgentCall.Say($"Waiting for the {WebLanguages.Name(web.Kind)} language server to start");
+        // Looked at every 50 ms: a web server's document comes as the server starts, raising nothing.
+        await Until(() => web.Lsp is not null || languages.CannotStart(document), ServerLimit, cancel);
+        AgentCall.Say(null);
     }
 
     /// <summary>Waits for the C# server to load the workspace, when one runs: until then it finds no element's field in the

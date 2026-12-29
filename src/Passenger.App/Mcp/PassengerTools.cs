@@ -481,6 +481,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 // The C# in its markup is the C# server's to check, once that has loaded.
                 await PageAsync(path, cancel);
             }
+            if (Session.Web is { } starting && starting.For(marked) is { Kind: not WebServerKind.GDScript } checking)
+            {
+                await WebStarted(starting, marked, checking, cancel);
+            }
             TimeSpan waited = await Checked(marked, cancel);
             if (unmatched is not null)
             {
