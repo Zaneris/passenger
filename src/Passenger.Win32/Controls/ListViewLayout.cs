@@ -20,7 +20,7 @@ internal sealed class ListViewLayout
     /// <summary>The rows they stand in there from the top down: how far down each is, and the first item in it, by its place among them.</summary>
     private readonly List<(int Top, int First)> rows = [];
 
-    private readonly List<(string Text, Rect Place)> headings = [];
+    private readonly List<(string Text, Rect Place, int Group, int From, int To)> headings = [];
     private readonly Size picture;
 
     /// <summary>The items as a person sees them, and the place of each in that; none where that is their own order.</summary>
@@ -79,6 +79,12 @@ internal sealed class ListViewLayout
     /// <summary>Each group's heading and where it stands.</summary>
     public IEnumerable<(string Text, Rect Place)> Headings => headings.Select(each => (each.Text, each.Place.Offset(0, -list.Position)));
 
+    /// <summary>The items of the group whose heading a point is on; none where it is on none.</summary>
+    public int[] Headed(Point at) => at.Y < Header ? [] : [.. headings.Where(each => each.Place.Offset(0, -list.Position).Holds(at)).SelectMany(each => Enumerable.Range(each.From, each.To - each.From)).Select(At)];
+
+    /// <summary>Where a group's heading stands, by the group's place among them; none for one with no items.</summary>
+    public Rect? HeadingOf(int group) => headings.FindIndex(each => each.Group == group) is >= 0 and int at ? headings[at].Place.Offset(0, -list.Position) : null;
+
     /// <summary>Whether its items stand under their groups' headings.</summary>
     public bool IsGrouped { get; }
 
@@ -119,6 +125,17 @@ internal sealed class ListViewLayout
         }
         int from = Math.Max(0, RowBefore(top + list.Position) - 1), to = RowBefore(bottom + list.Position) + 1;
         return rows.Count == 0 ? (0, 0) : (rows[from].First, to < rows.Count ? rows[to].First : Count);
+    }
+
+    /// <summary>The places of the items that an area may touch, those the list is scrolled past too.</summary>
+    public (int From, int To) Within(Rect area)
+    {
+        if (list.Kind == ListViewStyle.List)
+        {
+            int wide = Math.Max(1, Cell.Width);
+            return (Math.Clamp((list.PositionAcross + (area.Left / wide) - 1) * PerColumn, 0, Count), Math.Clamp((list.PositionAcross + (area.Right / wide) + 1) * PerColumn, 0, Count));
+        }
+        return Between(area.Top - Cell.Height, area.Bottom);
     }
 
     /// <summary>The last row that begins no lower than a height.</summary>
@@ -277,7 +294,7 @@ internal sealed class ListViewLayout
             {
             }
             int under = y + list.Shown.Height + HeadingEdges;
-            headings.Add((group < list.Groups.Count ? list.Groups[group].Heading : string.Empty, new Rect(0, y, Room.Width, under)));
+            headings.Add((group < list.Groups.Count ? list.Groups[group].Heading : string.Empty, new Rect(0, y, Room.Width, under), group, from, to));
             y = under;
             if (list.Kind == ListViewStyle.Details)
             {
@@ -309,6 +326,9 @@ internal sealed class ListViewLayout
     }
 
     private int LabelWidth(int index) => (list.At(index).Wide ??= list.Shown.Width(list.At(index).Cells[0], kerned: true)) + IconEdge;
+
+    /// <summary>How wide an item's words are.</summary>
+    public int WordsWidth(int index) => LabelWidth(index) - IconEdge;
 
     private int WidestLabel(int least)
     {
@@ -363,7 +383,7 @@ internal sealed class ListViewLayout
     {
         const int BesideRow = 8, BesideName = 4, TileEnd = 2;
         Rect label = Of(index).Label;
-        int words = LabelWidth(index) - IconEdge;
+        int words = WordsWidth(index);
         return list.Kind switch
         {
             ListViewStyle.Details => label with { Right = Math.Min(label.Right, label.Left + words + BesideRow) },

@@ -49,6 +49,7 @@ internal static class Program
         ["shown-tips"] = ShownTips.Ask,
         ["completes"] = Completes.Ask,
         ["views"] = Views.Ask,
+        ["framed"] = Framed.Ask,
         ["trees"] = Trees.Ask,
         ["grids"] = Grids.Ask,
         ["emoji"] = Emoji.Ask,

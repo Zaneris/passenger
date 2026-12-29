@@ -379,6 +379,9 @@ internal sealed unsafe partial class ListView
             case Wm.HorizontalScroll:
                 ScrollAcross((int)w & 0xFFFF, (int)(w >> 16) & 0xFFFF);
                 return 0;
+            case Wm.Timer when w == FrameTimer:
+                ReachOn();
+                return 0;
             case Wm.Timer when w == WritesTimer:
                 Desk.Mine.Stop(Window.Handle, WritesTimer);
                 WriteWherePressed();
@@ -566,6 +569,8 @@ internal sealed unsafe partial class ListView
         }
         if (Kind != ListViewStyle.Details)
         {
+            // A tile is pressed on its words, as wide as it is.
+            label.Right = Kind == ListViewStyle.Tiles ? layout.Shines(item).Right : label.Right;
             return label.Holds(at) || (Kind == ListViewStyle.LargeIcons && whole.Holds(at) && at.Y >= label.Top) ? (item, OnLabel, 0) : (-1, Nowhere, 0);
         }
         int cell = Enumerable.Range(0, Columns.Count).FirstOrDefault(each => at.X >= LeftOf(each) && at.X < LeftOf(each) + Columns[each].Width, -1);
@@ -611,13 +616,21 @@ internal sealed unsafe partial class ListView
         bool shift = IsHeldDown(VirtualKey.Shift) && !ChoosesOne, control = IsHeldDown(VirtualKey.Control) && !ChoosesOne;
         // One of several chosen is alone only once the button goes up, as they may be dragged together.
         bool waits = item >= 0 && !shift && !control && IsChosen(item), isAgain = waits && item == focused && !right;
-        if (part != OnCheck)
+        int[] group = item < 0 && !ChoosesOne ? Layout.Headed(at) : [];
+        if (part != OnCheck && !(right && group.Length > 0))
         {
             Choose(item, shift, control, waits);
         }
-        Held held = Holding.Wait(Window, new Point(at.X + Window.ClientCorner.X, at.Y + Window.ClientCorner.Y), right, drags: item >= 0);
+        Held held = item < 0 && !right && !ChoosesOne && group.Length == 0 ? Frame(at, control)
+            : Holding.Wait(Window, new Point(at.X + Window.ClientCorner.X, at.Y + Window.ClientCorner.Y), right, drags: item >= 0 || (ChoosesOne && !right));
         if (Window.Destroyed || held == Held.Lost)
         {
+            return;
+        }
+        if (held == Held.Dragged && item < 0)
+        {
+            // Where one may be chosen no frame is drawn, and the list lets go of the mouse.
+            Desk.Send(Window, Wm.LeftButtonUp, 0, WindowKeeper.Pair(at.X, at.Y));
             return;
         }
         if (held == Held.Dragged)
@@ -630,6 +643,7 @@ internal sealed unsafe partial class ListView
             ChooseAlone(item);
         }
         Tell(right ? PressedRight : Pressed, item, cell, at);
+        ChooseGroup(right ? [] : group, shift);
         if (right)
         {
             Desk.Send(Window, Wm.ContextMenu, Window.Handle, WindowKeeper.Pair(KeysNow.At.X, KeysNow.At.Y));

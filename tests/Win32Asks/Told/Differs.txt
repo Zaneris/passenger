@@ -220,3 +220,9 @@ mdi-menus | an item by the mouse, told | one Escape ends it here; on Windows it 
 mdi-menus | a press on the icon, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
 mdi-menus | the mouse over an item, then the arrows, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
 mdi-menus | small by its letter | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale
+framed | rows: below the list for a while | how many rows it went in that while is another each time, on Windows too
+framed | whole: below the list for a while | the same
+views | rows: a frame drawn over the second | this hand draws it in no time: here the rows it came over are chosen as it goes, on Windows once it has rested a moment (area "framed")
+views | rows: the wheel | the rows of that frame are still chosen
+views | rows: its bar's lower arrow | the same
+views | rows: chosen by the program | the same

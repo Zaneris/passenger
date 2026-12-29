@@ -111,7 +111,7 @@ internal static class Views
         }
     }
 
-    private static ListView Made(string name, Rectangle at, View view)
+    internal static ListView Made(string name, Rectangle at, View view)
     {
         ListView made = new() { Name = name, Bounds = at, View = view };
         made.Columns.Add("Name", 90);
@@ -123,7 +123,7 @@ internal static class Views
         return made;
     }
 
-    private static string Stands(ListView view)
+    internal static string Stands(ListView view)
     {
         const uint TopIndex = 0x1027, Writing = 0x1018;
         string top = view.View is View.Details or View.List ? $" top {SendMessageW(view.Handle, TopIndex, 0, 0)}" : $" down {-view.GetItemRect(0).Y}";
@@ -132,10 +132,10 @@ internal static class Views
         return string.Create(CultureInfo.InvariantCulture, $"chosen {Numbered(view)} at {view.FocusedItem?.Index ?? -1}{top}{marked}{writing}{(view.ContainsFocus ? "" : " no keys")}");
     }
 
-    private static void Now(ListView view) => Lists.On(view, () => Stands(view));
+    internal static void Now(ListView view) => Lists.On(view, () => Stands(view));
 
     /// <summary>The mouse goes to places of the list in turn, a button going down at the first and up at the last, from a thread of its own.</summary>
-    private static void Mouse(ListView view, uint down, uint up, params Point[] places)
+    internal static void Mouse(ListView view, uint down, uint up, params Point[] places)
     {
         nint handle = view.Handle;
         Clicks.Hand(() =>
@@ -150,7 +150,7 @@ internal static class Views
         });
     }
 
-    private static void Click(ListView view, Point place) => Mouse(view, LeftDown, LeftUp, place);
+    internal static void Click(ListView view, Point place) => Mouse(view, LeftDown, LeftUp, place);
 
     /// <summary>Two presses right after one another, as a person's double click is.</summary>
     private static void Twice(ListView view, Point place)
@@ -164,13 +164,13 @@ internal static class Views
         });
     }
 
-    private static Point On(ListView view, int item)
+    internal static Point On(ListView view, int item)
     {
         Rectangle at = view.GetItemRect(item, ItemBoundsPortion.Label);
         return new Point(at.X + 12, at.Y + 7);
     }
 
-    private static void Alone(string asked, Action does)
+    internal static void Alone(string asked, Action does)
     {
         Thread.Sleep(Apart);
         Step(asked, does);

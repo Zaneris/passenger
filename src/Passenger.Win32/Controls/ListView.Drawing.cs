@@ -49,6 +49,7 @@ internal sealed unsafe partial class ListView
         {
             DrawGrid(context, at);
         }
+        DrawFrame(context, at);
         context.Restore(saved);
     }
 

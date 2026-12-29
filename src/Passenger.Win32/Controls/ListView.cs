@@ -311,7 +311,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Wm.Notify when ((Notice*)l)->What == ToolTips.AsksWords => TellOf(),
         Wm.Notify => 0,
         Wm.Size => Sized(),
-        >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled => AnswerGroups(message, w, l),
+        >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetGroupRect => AnswerGroups(message, w, l),
         Lvm.SetColumnOrder or Lvm.GetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth => AnswerColumns(message, w, l),
         Lvm.GetItemCount => Count,
         Lvm.SetItemCount when IsAsked => Recount((int)w),
@@ -660,6 +660,16 @@ internal sealed unsafe partial class ListView : SystemControl
                 return Groups.Any(group => group.Id == (int)w) ? 1 : 0;
             case Lvm.IsGroupViewEnabled:
                 return IsGrouped ? 1 : 0;
+            case Lvm.GetGroupRect:
+                // Which part of it stands where the top of the answer comes; the heading alone is known here.
+                const int OfHeading = 1;
+                Rect* asks = (Rect*)l;
+                if (asks->Top != OfHeading || Layout.HeadingOf(Groups.FindIndex(group => group.Id == (int)w)) is not { } stands)
+                {
+                    return 0;
+                }
+                *asks = stands;
+                return 1;
             default:
                 return null;
         }

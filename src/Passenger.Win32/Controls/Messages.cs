@@ -89,7 +89,7 @@ internal static class Lvm
         SetColumnWidth = 0x101E, GetHeader = 0x101F, SetIconSpacing = 0x1035, SetTextColor = 0x1024, SetTextBackColor = 0x1026, GetTopIndex = 0x1027, Update = 0x102A, SetItemState = 0x102B, GetItemState = 0x102C, SetItemCount = 0x102F,
         SortItems = 0x1030, FindItem = 0x1053, GetTileViewInfo = 0x10A3, SetItemPosition = 0x1031, GetSelectedCount = 0x1032, SetExtendedStyle = 0x1036, GetExtendedStyle = 0x1037, GetSubItemRect = 0x1038, SubItemHitTest = 0x1039, SetColumnOrder = 0x103A,
         SetSelectionMark = 0x1043, GetItem = 0x104B, SetItem = 0x104C, InsertItem = 0x104D, GetTooltips = 0x104E, SetColumn = 0x1060, InsertColumn = 0x1061, SetTooltips = 0x104A, SetItemText = 0x1074,
-        SetBackImage = 0x108A, SetView = 0x108E, GetView = 0x108F, InsertGroup = 0x1091, SetGroupInfo = 0x1093, RemoveGroup = 0x1096, EnableGroupView = 0x109D, RemoveAllGroups = 0x10A0, HasGroup = 0x10A1,
+        SetBackImage = 0x108A, SetView = 0x108E, GetView = 0x108F, GetGroupRect = 0x1062, InsertGroup = 0x1091, SetGroupInfo = 0x1093, RemoveGroup = 0x1096, EnableGroupView = 0x109D, RemoveAllGroups = 0x10A0, HasGroup = 0x10A1,
         SetTileViewInfo = 0x10A2, IsGroupViewEnabled = 0x10AF, SetInsertMarkColor = 0x10AA, GetInsertMarkColor = 0x10AB, SetInsertMark = 0x10A6,
         EditLabel = 0x1076, CancelEditLabel = 0x10B3, GetSelectionMark = 0x1042, GetCountPerPage = 0x1028, GetColumnOrder = 0x103B;
 }

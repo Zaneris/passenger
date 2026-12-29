@@ -119,6 +119,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("shown-tips")]
     [InlineData("completes")]
     [InlineData("views")]
+    [InlineData("framed")]
     [InlineData("trees")]
     [InlineData("grids")]
     [InlineData("dialogs")]
