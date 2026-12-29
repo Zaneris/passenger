@@ -80,3 +80,6 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
 - **Typed on the form**: a menu's or a strip's texts are typed in the room Windows Forms itself lays out for an item more
   (`Menus.Opened`), looking as it says (`FormsLook`), never as the theme's fields do. In the designer's process a picture is
   saved before a pixel of it is read (`GetPixel` settles it to one pixel a unit).
+- **WebView2**: `Passenger.WebView2` is `Microsoft.Web.WebView2.Core` for an app off Windows (#3593): what is answered is written by
+  hand, `Face.g.cs` and `Lacking.txt` come only from `just webview2-face`, and a new answer begins with its question in
+  `tests/WebView2App`, asked on Windows.
