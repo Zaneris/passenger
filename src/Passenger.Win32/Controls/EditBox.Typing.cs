@@ -116,6 +116,12 @@ internal unsafe partial class EditBox
             case Wm.HorizontalScroll:
                 ScrollAcross((int)w & 0xFFFF, Window.Bars[0].Dragged ?? ((int)(w >> 16) & 0xFFFF));
                 return 0;
+            case Wm.RightButtonDown:
+                InputCalls.SetFocus(Window.Handle);
+                return 0;
+            case Wm.ContextMenu when HasMenu:
+                Offer(l);
+                return 0;
             case Wm.Copy:
                 Copy();
                 return 0;

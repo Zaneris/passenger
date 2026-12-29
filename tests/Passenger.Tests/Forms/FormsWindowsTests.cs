@@ -1014,6 +1014,22 @@ public sealed class FormsWindowsTests
             await hands.HeldAsync("V", "-", command);
             await app.SaysAsync("line holds [from elsewhere] 14+0");
         });
+        await Flow.StepAsync("a right press brings what can be done with the text, which its keys choose in and Escape leaves", async () =>
+        {
+            // From its top: undo, cut, copy, paste, delete and all of it, the last being the first one up.
+            await FromMenuAsync("line", "Up", "Enter");
+            await app.SaysAsync("line stands [from elsewhere] 0+14");
+            await FromMenuAsync("line", "Down", "Down", "Enter");
+            await app.SaysAsync("line holds [] 0+0");
+            await FromMenuAsync("line", "Down", "Enter");
+            await app.SaysAsync("line holds [from elsewhere]");
+            // The program hears of the press itself only once the menu is gone.
+            await app.SaysAsync("line pressed, with the keys");
+            await app.SaysAsync("line stands [from elsewhere]");
+            await FromMenuAsync("line", "Down", "Down", "Escape");
+            await app.SaysAsync("line stands [from elsewhere]");
+            Assert.DoesNotContain(app.Said(), line => line.StartsWith("line holds", StringComparison.Ordinal));
+        });
         await Flow.StepAsync("a password is typed and composed by nobody, and never copied", async () =>
         {
             await OnAsync("secret");
@@ -1024,6 +1040,8 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("secret stands [key] 0+3");
             await hands.HeldAsync("C", "-", command);
             await hands.HeldAsync("X", "-", command);
+            // Neither from its menu, where the two are there and can't be chosen: it stays open.
+            await FromMenuAsync("secret", "Down", "Down", "Enter", "Down", "Enter", "Escape");
             await hands.HeldAsync("End", "-", "None");
             await app.SaysAsync("secret stands [key] 3+0");
             Assert.Equal("from elsewhere", await hands.OfDeskAsync("clip"));
@@ -1066,6 +1084,16 @@ public sealed class FormsWindowsTests
         {
             await PressAsync(hands, at[box].MidX, at[box].MidY);
             await app.SaysAsync($"{box} pressed, with the keys");
+        }
+
+        async Task FromMenuAsync(string box, params string[] keys)
+        {
+            await hands.ButtonAsync("Right", down: true, at[box].MidX, at[box].MidY);
+            await hands.ButtonAsync("Right", down: false, at[box].MidX, at[box].MidY);
+            foreach (string key in keys)
+            {
+                await hands.HeldAsync(key, "-", "None");
+            }
         }
 
         async Task TypeAsync(string text)
@@ -1138,7 +1166,9 @@ public sealed class FormsWindowsTests
         await app.AskAsync("notes");
         SKRectI rich = FormsAppRun.Place(await app.SaysAsync("rich at ")), red = FormsAppRun.Place(await app.SaysAsync("red at "));
         await app.SaysAsync("notes there");
-        await PressAsync(hands, rich.MidX, rich.MidY);
+        // Its right press brings no menu, as on Windows: one would have the letters.
+        await hands.ButtonAsync("Right", down: true, rich.MidX, rich.MidY);
+        await hands.ButtonAsync("Right", down: false, rich.MidX, rich.MidY);
         foreach (char each in "www.example.org or not")
         {
             await hands.HeldAsync(each switch { ' ' => "Space", '.' => "OemPeriod", _ => char.ToUpperInvariant(each).ToString() }, each == ' ' ? "␣" : each.ToString(), "None");

@@ -637,6 +637,36 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅਗਲੀ</target>
         <note>An item of the menu a window inside an app's main one has under its icon: goes on to the next window of the app. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
       </trans-unit>
+      <trans-unit id="TextUndo">
+        <source>&amp;Undo</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਣਕੀਤਾ ਕਰੋ(&amp;U)</target>
+        <note>An item of the menu a right press in a text box brings: takes back what was changed last in it. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextCut">
+        <source>Cu&amp;t</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੱਟੋ(&amp;T)</target>
+        <note>An item of the menu a right press in a text box brings: takes the chosen text out onto the clipboard. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextCopy">
+        <source>&amp;Copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਪੀ ਕਰੋ(&amp;C)</target>
+        <note>An item of the menu a right press in a text box brings: copies the chosen text to the clipboard. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextPaste">
+        <source>&amp;Paste</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੇਸਟ ਕਰੋ(&amp;P)</target>
+        <note>An item of the menu a right press in a text box brings: puts the clipboard's text in. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextDelete">
+        <source>&amp;Delete</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਿਟਾਓ(&amp;D)</target>
+        <note>An item of the menu a right press in a text box brings: takes the chosen text out. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="TextSelectAll">
+        <source>Select &amp;All</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰਾ ਚੁਣੋ(&amp;A)</target>
+        <note>An item of the menu a right press in a text box brings: chooses all of its text. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
       <trans-unit id="MenuAbout">
         <source>About {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਬਾਰੇ</target>

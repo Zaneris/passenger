@@ -520,6 +520,30 @@
     <value>Nex&amp;t</value>
     <comment>An item of the menu a window inside an app's main one has under its icon: goes on to the next window of the app. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
   </data>
+  <data name="TextUndo" xml:space="preserve">
+    <value>&amp;Undo</value>
+    <comment>An item of the menu a right press in a text box brings: takes back what was changed last in it. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextCut" xml:space="preserve">
+    <value>Cu&amp;t</value>
+    <comment>An item of the menu a right press in a text box brings: takes the chosen text out onto the clipboard. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextCopy" xml:space="preserve">
+    <value>&amp;Copy</value>
+    <comment>An item of the menu a right press in a text box brings: copies the chosen text to the clipboard. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextPaste" xml:space="preserve">
+    <value>&amp;Paste</value>
+    <comment>An item of the menu a right press in a text box brings: puts the clipboard's text in. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextDelete" xml:space="preserve">
+    <value>&amp;Delete</value>
+    <comment>An item of the menu a right press in a text box brings: takes the chosen text out. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="TextSelectAll" xml:space="preserve">
+    <value>Select &amp;All</value>
+    <comment>An item of the menu a right press in a text box brings: chooses all of its text. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
   <data name="MenuAbout" xml:space="preserve">
     <value>About {name}</value>
     <comment>The first item of an app's own menu on a Mac, with the app's name in the place of {name}: shows macOS' panel about the app.</comment>

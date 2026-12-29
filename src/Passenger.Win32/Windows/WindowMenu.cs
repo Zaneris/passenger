@@ -2,8 +2,8 @@ using System.Diagnostics;
 
 namespace Passenger.Win32;
 
-/// <summary>A window's own menu opened under its icon, which has the thread's messages until something in it is taken or it is closed;
-/// what is taken is asked of the window as its title's buttons ask it (WM_SYSCOMMAND).</summary>
+/// <summary>A menu of the system's opened, which has the thread's messages until something in it is taken or it is closed: a window's own under its icon, of which what is taken is
+/// asked of the window as its title's buttons ask it (WM_SYSCOMMAND), and a control's, as a text box has one.</summary>
 internal static class WindowMenu
 {
     private const int Around = 3;
@@ -41,22 +41,54 @@ internal static class WindowMenu
     /// <summary>Opens it with its corner at a point; how long it was open where a press beside it closed it.</summary>
     private static TimeSpan? Open(Window window, Point at, bool byKeys)
     {
-        if (!window.Has(Style.SystemMenu) || Handles.Of<SystemMenu>(MenuCalls.GetSystemMenu(window.Handle, 0)) is not { Items.Count: > 0 } menu || DropWindow.Of(window, DropWindow.OfMenu) is not { } drop
-            || Builtin.Of<MenuRows>(Builtin.Part(drop.Window, MenuRows.ClassName, 1, 0)) is not { } rows)
+        if (!window.Has(Style.SystemMenu) || Handles.Of<SystemMenu>(MenuCalls.GetSystemMenu(window.Handle, 0)) is not { Items.Count: > 0 } menu)
         {
             return null;
         }
-        long began = Stopwatch.GetTimestamp();
         Desk.Send(window, Wm.EnterMenuLoop);
         Desk.Send(window, Wm.InitMenu, window.OwnMenu);
         Say(0, Opens | (byKeys ? 0 : ByMouse));
         Desk.Send(window, Wm.InitMenuPopup, window.OwnMenu, 1 << 16);
-        (int Command, nint Where)? taken = null;
+        Ended ended = Run(window, menu, at, byKeys, lightsFirst: byKeys, (item, byMouse) => Say(item.Id, ((item.How & (SystemMenu.Gray | SystemMenu.Off)) != 0 ? (int)(SystemMenu.Gray | SystemMenu.Off) : 0) | (byMouse ? ByMouse : 0)));
+        if (!window.Destroyed)
+        {
+            Desk.Send(window, Wm.UninitMenuPopup, window.OwnMenu, 1 << 16);
+            Desk.Send(window, Wm.MenuSelect, WindowKeeper.Pair(0, None));
+            Desk.Send(window, Wm.ExitMenuLoop);
+        }
+        if (ended.Taken is { } taken && !window.Destroyed)
+        {
+            Desk.Send(window, Wm.SystemCommand, taken.Id, ended.Where);
+        }
+        else if (ended.Unknown is { } letter && !window.Destroyed)
+        {
+            // A letter of nothing in it may be one of the main window's menu.
+            Desk.Send(window.Top, Wm.SystemCommand, SystemCommand.KeyMenu, letter);
+        }
+        return ended.IsClosed || ended.Taken is not null ? null : ended.Open;
+
+        void Say(nint item, int how) => Desk.Send(window, Wm.MenuSelect, WindowKeeper.Pair((int)item, OfSystem | IsLit | how), window.OwnMenu);
+    }
+
+    /// <summary>Opens a control's menu with its corner at a point; the number of what is taken in it, 0 for nothing. By the keys its letters are marked and nothing is lit yet.</summary>
+    public static int Take(Window window, SystemMenu menu, Point at, bool byKeys) => (int)(Run(window, menu, at, byKeys, lightsFirst: false, null).Taken?.Id ?? 0);
+
+    /// <summary>How a menu ended: what was taken in it, and where the mouse took it, or else whether it was closed, by which letter where nothing in it has that, and after how long.</summary>
+    private readonly record struct Ended(SystemMenu.Item? Taken, nint Where, bool IsClosed, char? Unknown, TimeSpan Open);
+
+    private static Ended Run(Window window, SystemMenu menu, Point at, bool byKeys, bool lightsFirst, Action<SystemMenu.Item, bool>? told)
+    {
+        if (DropWindow.Of(window, DropWindow.OfMenu) is not { } drop || Builtin.Of<MenuRows>(Builtin.Part(drop.Window, MenuRows.ClassName, 1, 0)) is not { } rows)
+        {
+            return new Ended(null, 0, IsClosed: true, null, default);
+        }
+        long began = Stopwatch.GetTimestamp();
+        (SystemMenu.Item Item, nint Where)? taken = null;
         TimeSpan open = default;
-        rows.Told = (item, byMouse) => Say(item.Id, ((item.How & (SystemMenu.Gray | SystemMenu.Off)) != 0 ? (int)(SystemMenu.Gray | SystemMenu.Off) : 0) | (byMouse ? ByMouse : 0));
+        rows.Told = told;
         rows.Taken = (item, byMouse) =>
         {
-            taken = ((int)item.Id, byMouse ? WindowKeeper.Pair(Desk.Mine.Input.At.X, Desk.Mine.Input.At.Y) : 0);
+            taken = (item, byMouse ? WindowKeeper.Pair(Desk.Mine.Input.At.X, Desk.Mine.Input.At.Y) : 0);
             drop.Close();
         };
         Size room = rows.Begin(menu, byKeys);
@@ -69,29 +101,12 @@ internal static class WindowMenu
             open = Stopwatch.GetElapsedTime(began);
             MessageCalls.PostMessageW(window.Handle, 0, 0, 0);
         });
-        if (byKeys)
+        if (lightsFirst)
         {
             rows.LightFirst();
         }
         (bool isClosed, char? unknown) = Follow(window, drop, rows, Desk.Active);
-        if (!window.Destroyed)
-        {
-            Desk.Send(window, Wm.UninitMenuPopup, window.OwnMenu, 1 << 16);
-            Desk.Send(window, Wm.MenuSelect, WindowKeeper.Pair(0, None));
-            Desk.Send(window, Wm.ExitMenuLoop);
-        }
-        if (taken is var (command, where) && !window.Destroyed)
-        {
-            Desk.Send(window, Wm.SystemCommand, command, where);
-        }
-        else if (unknown is { } letter && !window.Destroyed)
-        {
-            // A letter of nothing in it may be one of the main window's menu.
-            Desk.Send(window.Top, Wm.SystemCommand, SystemCommand.KeyMenu, letter);
-        }
-        return isClosed || taken is not null ? null : open;
-
-        void Say(nint item, int how) => Desk.Send(window, Wm.MenuSelect, WindowKeeper.Pair((int)item, OfSystem | IsLit | how), window.OwnMenu);
+        return new Ended(taken?.Item, taken?.Where ?? 0, isClosed, unknown, open);
     }
 
     /// <summary>Takes the thread's messages until the menu is gone; it goes too as another window comes in front. Whether it was closed here, not by a press, and the letter that did

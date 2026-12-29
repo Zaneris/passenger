@@ -86,6 +86,8 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
 
     protected override ControlEdge? Edge => null;
 
+    protected override bool HasMenu => false;
+
     /// <summary>They go where it needs none, unless its style keeps them (ES_DISABLENOSCROLL).</summary>
     protected override bool KeepsBars => Window.Has(0x2000);
 
