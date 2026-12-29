@@ -398,9 +398,20 @@ internal sealed class WindowForm : ShownForm
         if (shell.IsActive)
         {
             // Said by no event then, and the program waits for the word.
+            TakeKeys();
             Heard.Activated(now.Handle, true);
         }
         ToFront();
+    }
+
+    /// <summary>A box that closed took the keys along, though the form behind it was active all the while: what is typed would come to nobody until it is pressed. What has them
+    /// in the window already, as a page does, keeps them.</summary>
+    private void TakeKeys()
+    {
+        if (shell.FocusManager?.GetFocusedElement() is not Visual has || TopLevel.GetTopLevel(has) != shell)
+        {
+            Face.Focus();
+        }
     }
 
     private void ToFront()
