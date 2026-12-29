@@ -16,13 +16,11 @@ namespace Passenger.FormsWindows;
 /// <summary>All of what is in a window: the program's picture of it, and what the person does on it told to the program.</summary>
 internal sealed class Face : Control
 {
-    private const double Notch = 120;
-
     private readonly nint window;
     private readonly Pixels pixels;
     private (int Key, HeldKeys Held, string Text)? pressed;
-    private double turnedDown;
-    private double turnedAcross;
+    private readonly WheelNotches down = new();
+    private readonly WheelNotches across = new();
     private readonly Composing composing;
     private readonly Patch patch;
 
@@ -206,18 +204,15 @@ internal sealed class Face : Control
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
-        Turn(ref turnedDown, e.Delta.Y, across: false);
-        Turn(ref turnedAcross, -e.Delta.X, across: true);
+        (double Down, double Across)? lines = MacWheel.Lines();
+        Turn(lines is { } y ? down.AddLines(y.Down) : down.Add(e.Delta.Y), isAcross: false);
+        Turn(lines is { } x ? across.AddLines(-x.Across) : across.Add(-e.Delta.X), isAcross: true);
 
-        // What is less than a wheel's smallest step is kept for the next.
-        void Turn(ref double held, double by, bool across)
+        void Turn(int turned, bool isAcross)
         {
-            held += by * Notch;
-            int whole = (int)held;
-            held -= whole;
-            if (whole != 0)
+            if (turned != 0)
             {
-                Heard.Turned(window, At(e), Held(e.KeyModifiers), whole, across);
+                Heard.Turned(window, At(e), Held(e.KeyModifiers), turned, isAcross);
             }
         }
     }
