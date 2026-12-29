@@ -33,9 +33,16 @@ internal sealed partial class Session
     }
 
     /// <summary>What a batch, a procedure or a text run by one has of its own.</summary>
-    private sealed class Frame(string? name, Frame? outer = null)
+    private sealed class Frame(string? kept, Frame? outer = null)
     {
-        public string? Name => name;
+        /// <summary>The store's name for the procedure or trigger it is; null for a text's.</summary>
+        public string? Kept => kept;
+
+        /// <summary>What an error in it is told to be from: a trigger's schema isn't said.</summary>
+        public string? Name => kept is null ? null : Cause is null ? InSchema.Said(kept) : InSchema.Bare(kept);
+
+        /// <summary>The schema whose tables its queries find before those of dbo; null for dbo's own.</summary>
+        public string? Schema => kept is not null && InSchema.Schema(kept) is not InSchema.Usual and var own ? own : null;
 
         public Frame? Outer { get; set; } = outer;
 
@@ -84,16 +91,17 @@ internal sealed partial class Session
     private Action? Made(ProcedureStatementBody create)
     {
         ProcedureReference reference = create.ProcedureReference;
-        string name = reference.Name.BaseIdentifier.Value;
-        if (!IsPlain(reference.Name) || !IsHere(reference.Name) || name.StartsWith('#') || reference.Number is not null || create.IsForReplication || create.MethodSpecifier is not null
+        string bare = reference.Name.BaseIdentifier.Value;
+        if (!IsHere(reference.Name) || bare.StartsWith('#') || reference.Number is not null || create.IsForReplication || create.MethodSpecifier is not null
             || create.Options.Any(each => each.OptionKind is not (ProcedureOptionKind.Recompile or ProcedureOptionKind.Encryption or ProcedureOptionKind.ExecuteAs)))
         {
             throw Binder.No(reference.Name);
         }
+        string name = Placed(reference.Name);
         bool isThere = Catalog.Procedure(name) is not null;
         if (IsNamed(name) && (!isThere || create is CreateProcedureStatement))
         {
-            throw IsThere(name);
+            throw IsThere(bare);
         }
         if (!isThere && create is AlterProcedureStatement)
         {
@@ -131,7 +139,7 @@ internal sealed partial class Session
         }
     }
 
-    private static string ToldOfProcedure(string name) => $"the procedure {name} is kept, and refused where it is called";
+    private static string ToldOfProcedure(string name) => $"the procedure {InSchema.Said(name)} is kept, and refused where it is called";
 
     private static void Tell(SqlFault? refused, string what)
     {
@@ -166,7 +174,7 @@ internal sealed partial class Session
 
     private bool IsHere(SchemaObjectName name) => name.ServerIdentifier is null && (name.DatabaseIdentifier is null || name.DatabaseIdentifier.Value.Equals(Database, StringComparison.OrdinalIgnoreCase));
 
-    private static string Whole(SchemaObjectName name) => string.Join('.', name.Identifiers.Select(each => each.Value));
+    public static string Whole(SchemaObjectName name) => string.Join('.', name.Identifiers.Select(each => each.Value));
 
     /// <summary>What kind of thing a name is of, as DROP calls each; null for none.</summary>
     private string? Kind(string name) => Catalog.Find(name) is not null ? "table" : Catalog.Procedure(name) is not null ? "procedure" : Catalog.Trigger(name) is not null ? "trigger" : null;
@@ -179,15 +187,15 @@ internal sealed partial class Session
         List<SqlFault> missing = [];
         foreach (SchemaObjectName each in drop.Objects)
         {
-            string name = each.BaseIdentifier.Value;
-            if (!IsHere(each) || name.StartsWith('#'))
+            string name = Whole(each);
+            if (!IsHere(each) || each.BaseIdentifier.Value.StartsWith('#'))
             {
                 throw Binder.No(drop);
             }
-            string? what = IsPlain(each) ? Kind(name) : null;
+            string? kept = Kept(each), what = kept is null ? null : Kind(kept);
             if (what == kind)
             {
-                gone.Add(name);
+                gone.Add(kept!);
             }
             else if (what is not null)
             {
@@ -293,7 +301,7 @@ internal sealed partial class Session
             && !bare.StartsWith("sp_", StringComparison.OrdinalIgnoreCase) && !bare.StartsWith("xp_", StringComparison.OrdinalIgnoreCase) && !bare.StartsWith('#');
     }
 
-    private string? Procedure(SchemaObjectName name) => IsPlain(name) && IsHere(name) ? Catalog.Procedure(name.BaseIdentifier.Value) : null;
+    private string? Procedure(SchemaObjectName name) => IsHere(name) && Kept(name) is { } kept ? Catalog.Procedure(kept) : null;
 
     /// <summary>What a call in a batch gives, each as it is there: how it becomes the parameter's is another's to say.</summary>
     private List<Argument> Given(IList<ExecuteParameter> parameters)
@@ -337,13 +345,13 @@ internal sealed partial class Session
             return name.BaseIdentifier.Value.Equals(ExecuteSql, StringComparison.OrdinalIgnoreCase) ? ExecuteText(given, hears) : throw Unfit(new SqlFault(2812, $"Could not find stored procedure '{Whole(name)}'."));
         }
         ProcedureStatementBody made = Written<ProcedureStatementBody>(text);
-        string known = Catalog.Procedures.First(each => each.Equals(name.BaseIdentifier.Value, StringComparison.OrdinalIgnoreCase));
+        string kept = Catalog.Procedures.First(each => Is(each, Kept(name)!)), known = InSchema.Bare(kept);
         List<Parameter> parameters = Parameters(made.Parameters);
         if (given.Count > parameters.Count)
         {
             throw Unfit(parameters.Count == 0 ? new SqlFault(8146, $"Procedure {known} has no parameters and arguments were supplied.") : new SqlFault(8144, $"Procedure or function {known} has too many arguments specified."));
         }
-        Frame inner = new(known);
+        Frame inner = new(kept);
         Argument?[] taken = Fit(given, parameters, missing => new SqlFault(201, $"Procedure or function '{known}' expects parameter '{missing}', which was not supplied."), unknown => new SqlFault(8145, $"{unknown} is not a parameter for procedure {known}."));
         return Within(inner, () =>
         {

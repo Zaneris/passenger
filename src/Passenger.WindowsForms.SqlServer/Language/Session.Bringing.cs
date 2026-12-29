@@ -78,6 +78,6 @@ internal sealed partial class Session
     {
         store.Run("CREATE TABLE IF NOT EXISTS \"~others\"(name TEXT COLLATE NOCASE PRIMARY KEY, text TEXT) STRICT, WITHOUT ROWID");
         store.Run("INSERT INTO \"~others\" VALUES (?1,?2)", name, text);
-        ConnectionText.Tell($"{name} is kept, and refused where the app asks for it: views and functions of a database aren't answered yet");
+        ConnectionText.Tell($"{InSchema.Said(name)} is kept, and refused where the app asks for it: views and functions of a database aren't answered yet");
     }
 }

@@ -20,6 +20,9 @@ internal sealed partial class Session
         CreateIndexStatement create => Made(create),
         DropIndexStatement drop => Dropped(drop),
         TruncateTableStatement truncate => Emptied(truncate),
+        CreateSchemaStatement create => Made(create),
+        DropSchemaStatement drop => Dropped(drop),
+        AlterSchemaStatement alter => Moved(alter),
         ProcedureStatementBody create => Made(create),
         DropProcedureStatement drop => Dropped(drop, "procedure", Catalog.ForgetProcedure),
         TriggerStatementBody create => Made(create),
@@ -48,14 +51,15 @@ internal sealed partial class Session
     private Action Made(CreateTableStatement create)
     {
         SchemaObjectName name = create.SchemaObjectName;
-        string table = name.BaseIdentifier.Value;
-        if (!IsPlain(name) || name.DatabaseIdentifier is { } database && !database.Value.Equals(Database, StringComparison.OrdinalIgnoreCase) || table.StartsWith('#') || table.StartsWith(Catalog.Own) || create.Definition is null || create.AsFileTable || create.SelectStatement is not null)
+        string bare = name.BaseIdentifier.Value;
+        if (!IsHere(name) || bare.StartsWith('#') || bare.StartsWith(Catalog.Own) || create.Definition is null || create.AsFileTable || create.SelectStatement is not null)
         {
             throw Binder.No(create);
         }
+        string table = Placed(name);
         if (IsNamed(table))
         {
-            throw IsThere(table);
+            throw IsThere(bare);
         }
         (Table made, List<Key> beside) = Shaped(create.Definition, table, create);
         return () =>
@@ -115,7 +119,7 @@ internal sealed partial class Session
         string name = each.ColumnIdentifier.Value;
         if (before.Any(other => other.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new SqlFault(2705, $"Column names in each table must be unique. Column name '{name}' in table '{table}' is specified more than once.");
+            throw new SqlFault(2705, $"Column names in each table must be unique. Column name '{name}' in table '{(Catalog.Find(table) is null ? InSchema.Bare(table) : InSchema.Said(table))}' is specified more than once.");
         }
         if (each.ComputedColumnExpression is not null || each.Collation is not null || each.IsRowGuidCol || each.Encryption is not null || each.StorageOptions is not null || each.GeneratedAlways is not null || each.Index is not null)
         {
@@ -125,7 +129,7 @@ internal sealed partial class Session
         SqlType type = each.DataType is null && name.Equals("timestamp", StringComparison.OrdinalIgnoreCase) ? SqlType.RowVersion : Binder.TypeOf(each.DataType ?? throw Binder.No(each), SqlType.Of, bare: 1);
         if (type.Kind == SqlKind.RowVersion && before.Any(other => other.Type.Kind == SqlKind.RowVersion))
         {
-            throw new SqlFault(2738, $"A table can only have one timestamp column. Because table '{table}' already has one, the column '{name}' cannot be added.");
+            throw new SqlFault(2738, $"A table can only have one timestamp column. Because table '{InSchema.Bare(table)}' already has one, the column '{name}' cannot be added.");
         }
         if (!isPadded && type.Kind is SqlKind.VarChar or SqlKind.Char or SqlKind.VarBinary or SqlKind.Binary)
         {
@@ -139,7 +143,7 @@ internal sealed partial class Session
             throw new SqlFault(2749, $"Identity column '{name}' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.");
         }
         Column column = new(name, type, !isIdentity && each.Constraints.OfType<NullableConstraintDefinition>().All(rule => rule.Nullable), isIdentity, Counted(each.IdentityOptions?.IdentitySeed), Counted(each.IdentityOptions?.IdentityIncrement), preset is null ? null : Words(preset.Expression)) { Called = preset is null ? null : preset.ConstraintIdentifier?.Value ?? Catalog.MadeUp("DF", table, name) };
-        if (preset?.ConstraintIdentifier is { } named && IsTaken(named.Value))
+        if (preset?.ConstraintIdentifier is { } named && IsTaken(InSchema.Of(InSchema.Schema(table), named.Value)))
         {
             throw Taken(named.Value);
         }
@@ -165,7 +169,7 @@ internal sealed partial class Session
     /// <summary>What stands before a check's condition in its words to SQLite.</summary>
     private const string Checks = " CHECK (";
 
-    private bool IsTaken(string name) => Catalog.Tables.Any(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || each.Columns.Any(column => name.Equals(column.Called, StringComparison.OrdinalIgnoreCase)) || each.Keys.Any(key => key.Kind is not (KeyKind.Index or KeyKind.UniqueIndex) && key.Name.Equals(name, StringComparison.OrdinalIgnoreCase)));
+    private bool IsTaken(string kept) => Catalog.Tables.Any(each => Is(each.Name, kept) || Is(each.Schema, InSchema.Schema(kept)) && Rules(each).Any(rule => Is(rule, InSchema.Bare(kept))));
 
     private static SqlFault Taken(string name) => SqlFault.Unmade(2714, $"There is already an object named '{name}' in the database.");
 
@@ -173,7 +177,7 @@ internal sealed partial class Session
     private Key Ruled(ConstraintDefinition rule, Column? of, Table table)
     {
         string? named = rule.ConstraintIdentifier?.Value;
-        if (named is not null && (IsTaken(named) || table.Keys.Any(each => each.Name.Equals(named, StringComparison.OrdinalIgnoreCase))))
+        if (named is not null && (IsTaken(InSchema.Of(table.Schema, named)) || table.Keys.Any(each => each.Name.Equals(named, StringComparison.OrdinalIgnoreCase))))
         {
             throw Taken(named);
         }
@@ -187,20 +191,20 @@ internal sealed partial class Session
                 }
                 if (unique.IsPrimaryKey && table.Primary is not null)
                 {
-                    throw SqlFault.Unmade(1779, $"Table '{table.Name}' already has a primary key defined on it.");
+                    throw Catalog.Find(table.Name) is null ? new SqlFault(8110, $"Cannot add multiple PRIMARY KEY constraints to table '{InSchema.Said(table.Name)}'.") : SqlFault.Unmade(1779, $"Table '{table.Bare}' already has a primary key defined on it.");
                 }
-                return new Key(unique.IsPrimaryKey ? KeyKind.Primary : KeyKind.Unique, named ?? Catalog.MadeUp(unique.IsPrimaryKey ? "PK" : "UQ", table.Name),
+                return new Key(unique.IsPrimaryKey ? KeyKind.Primary : KeyKind.Unique, named ?? Catalog.MadeUp(unique.IsPrimaryKey ? "PK" : "UQ", table.Bare),
                     [.. unique.Columns.Count == 0 ? [of!.Name] : unique.Columns.Select(each => Known(each.Column.MultiPartIdentifier.Identifiers[^1].Value, static name => new SqlFault(1911, $"Column name '{name}' does not exist in the target table or view.")))]);
             case ForeignKeyConstraintDefinition foreign:
-                return Leading(foreign, named, foreign.Columns.Count == 0 ? [of!.Name] : [.. foreign.Columns.Select(each => Known(each.Value, name => SqlFault.Unmade(1769, $"Foreign key '{named ?? "FK"}' references invalid column '{name}' in referencing table '{table.Name}'.")))], table);
+                return Leading(foreign, named, foreign.Columns.Count == 0 ? [of!.Name] : [.. foreign.Columns.Select(each => Known(each.Value, name => SqlFault.Unmade(1769, $"Foreign key '{named ?? "FK"}' references invalid column '{name}' in referencing table '{table.Bare}'.")))], table);
             case CheckConstraintDefinition check:
                 Mentioned mentions = new();
                 check.CheckCondition.Accept(mentions);
-                string called = named ?? Catalog.MadeUp("CK", table.Name, of?.Name);
+                string called = named ?? Catalog.MadeUp("CK", table.Bare, of?.Name);
                 List<string> mentioned = [.. mentions.Names.Select(each => Known(each, static name => SqlFault.NoColumn(name)))];
                 if (of is not null && mentioned.Exists(each => each != of.Name))
                 {
-                    throw SqlFault.Unmade(8141, $"Column CHECK constraint for column '{of.Name}' references another column, table '{table.Name}'.");
+                    throw SqlFault.Unmade(8141, $"Column CHECK constraint for column '{of.Name}' references another column, table '{table.Bare}'.");
                 }
                 return new Key(KeyKind.Check, called, mentioned) { Clause = $"CONSTRAINT {Catalog.Quoted(called)}{Checks}{Tested(check.CheckCondition, table)})" };
             default:
@@ -211,21 +215,22 @@ internal sealed partial class Session
     /// <summary>A foreign key, held to what it leads to: a key of just those columns, of the same types, and by no two ways whose rows would go together.</summary>
     private Key Leading(ForeignKeyConstraintDefinition foreign, string? named, IReadOnlyList<string> columns, Table table)
     {
-        string name = named ?? Catalog.MadeUp("FK", table.Name, columns[0]), other = foreign.ReferenceTableName.BaseIdentifier.Value;
-        Table there = other.Equals(table.Name, StringComparison.OrdinalIgnoreCase) ? table : Catalog.Find(other) ?? throw SqlFault.Unmade(1767, $"Foreign key '{name}' references invalid table '{other}'.");
+        string name = named ?? Catalog.MadeUp("FK", table.Bare, columns[0]), other = Whole(foreign.ReferenceTableName);
+        string? kept = Kept(foreign.ReferenceTableName);
+        Table there = table.Name.Equals(kept, StringComparison.OrdinalIgnoreCase) ? table : (kept is null ? null : Catalog.Find(kept)) ?? throw SqlFault.Unmade(1767, $"Foreign key '{name}' references invalid table '{other}'.");
         IReadOnlyList<string> theirs = foreign.ReferencedTableColumns.Count > 0 ? [.. foreign.ReferencedTableColumns.Select(each => there.Of(each.Value)?.Name ?? throw SqlFault.Unmade(1770, $"Foreign key '{name}' references invalid column '{each.Value}' in referenced table '{other}'."))]
             : there.Primary?.Columns ?? throw SqlFault.Unmade(1773, $"Foreign key '{name}' has implicit reference to object '{other}' which does not have a primary key defined on it.");
         if (theirs.Count != columns.Count)
         {
-            throw new SqlFault(8139, $"Number of referencing columns in foreign key differs from number of referenced columns, table '{table.Name}'.");
-        }
-        if (columns.Zip(theirs).FirstOrDefault(each => table.Of(each.First)!.Type.Kind != there.Of(each.Second)!.Type.Kind) is { First: { } mine, Second: { } its })
-        {
-            throw SqlFault.Unmade(1778, $"Column '{there.Name}.{its}' is not the same data type as referencing column '{table.Name}.{mine}' in foreign key '{name}'.");
+            throw new SqlFault(8139, $"Number of referencing columns in foreign key differs from number of referenced columns, table '{InSchema.Said(table.Name)}'.");
         }
         if (Candidate(there, theirs) is null)
         {
-            throw SqlFault.Unmade(1776, $"There are no primary or candidate keys in the referenced table '{there.Name}' that match the referencing column list in the foreign key '{name}'.");
+            throw SqlFault.Unmade(1776, $"There are no primary or candidate keys in the referenced table '{other}' that match the referencing column list in the foreign key '{name}'.");
+        }
+        if (columns.Zip(theirs).FirstOrDefault(each => table.Of(each.First)!.Type.Kind != there.Of(each.Second)!.Type.Kind) is { First: { } mine, Second: { } its })
+        {
+            throw SqlFault.Unmade(1778, $"Column '{other}.{its}' is not the same data type as referencing column '{table.Bare}.{mine}' in foreign key '{name}'.");
         }
         bool follows = foreign.DeleteAction is not (DeleteUpdateAction.NotSpecified or DeleteUpdateAction.NoAction) || foreign.UpdateAction is not (DeleteUpdateAction.NotSpecified or DeleteUpdateAction.NoAction);
         if (follows && Catalog.TriggersOf(table.Name).Any(each => each.IsInstead && each.On != Happening.Insert))
@@ -237,7 +242,7 @@ internal sealed partial class Session
             HashSet<string> above = Above(there.Name, table);
             if (above.Contains(table.Name) || above.Overlaps(Above(table.Name, table).Where(each => !each.Equals(table.Name, StringComparison.OrdinalIgnoreCase))))
             {
-                throw SqlFault.Unmade(1785, $"Introducing FOREIGN KEY constraint '{name}' on table '{table.Name}' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.");
+                throw SqlFault.Unmade(1785, $"Introducing FOREIGN KEY constraint '{name}' on table '{table.Bare}' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.");
             }
         }
         Key key = new(KeyKind.Foreign, name, columns, there.Name, theirs) { Follows = follows };
@@ -299,16 +304,16 @@ internal sealed partial class Session
     }
 
     /// <summary>An index's name to SQLite, where two tables can't each have one of the same.</summary>
-    private static string Physical(Table table, Key key) => key.Kind is KeyKind.Index or KeyKind.UniqueIndex ? $"{table.Name}.{key.Name}" : key.Name;
+    private static string Physical(Table table, Key key) => key.Kind is KeyKind.Index or KeyKind.UniqueIndex ? $"{table.Name}.{key.Name}" : InSchema.Of(table.Schema, key.Name);
 
     private Action Dropped(DropTableStatement drop)
     {
         List<Table> gone = [];
         foreach (SchemaObjectName each in drop.Objects)
         {
-            string name = each.BaseIdentifier.Value;
-            Table? table = IsPlain(each) ? Catalog.Find(name) : null;
-            if (table is null && IsPlain(each) && Kind(name) is { } other)
+            string name = Whole(each);
+            Table? table = Known(each);
+            if (table is null && Kept(each) is { } kept && Kind(kept) is { } other)
             {
                 throw OfAnother(name, "table", other);
             }
@@ -343,10 +348,10 @@ internal sealed partial class Session
             throw Binder.No(create);
         }
         SchemaObjectName on = create.OnName;
-        Table table = IsPlain(on) && Catalog.Find(on.BaseIdentifier.Value) is { } known ? known : throw new SqlFault(1088, $"Cannot find the object \"{string.Join('.', on.Identifiers.Select(each => each.Value))}\" because it does not exist or you do not have permissions.");
+        Table table = Known(on) ?? throw new SqlFault(1088, $"Cannot find the object \"{string.Join('.', on.Identifiers.Select(each => each.Value))}\" because it does not exist or you do not have permissions.");
         if (table.Keys.Any(each => each.Name.Equals(create.Name.Value, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new SqlFault(1913, $"The operation failed because an index or statistics with name '{create.Name.Value}' already exists on table '{table.Name}'.");
+            throw new SqlFault(1913, $"The operation failed because an index or statistics with name '{create.Name.Value}' already exists on table '{Whole(on)}'.");
         }
         List<string> names = [.. create.Columns.Select(each => each.Column.MultiPartIdentifier.Identifiers[^1].Value).Select(name => table.Of(name)?.Name ?? throw new SqlFault(1911, $"Column name '{name}' does not exist in the target table or view."))];
         Key key = new(create.Unique ? KeyKind.UniqueIndex : KeyKind.Index, create.Name.Value, names) { Clause = create.FilterPredicate is null ? null : $" WHERE {Tested(create.FilterPredicate, table)}" };
@@ -363,8 +368,8 @@ internal sealed partial class Session
         List<(Table Table, Key Key)> gone = [];
         foreach (DropIndexClauseBase each in drop.DropIndexClauses)
         {
-            (string name, SchemaObjectName? on) = each switch { DropIndexClause { Options.Count: 0 } one => (one.Index.Value, one.Object), BackwardsCompatibleDropIndexClause { Index: { } old } => (old.ChildIdentifier.Value, new SchemaObjectName { Identifiers = { old.BaseIdentifier } }), _ => throw Binder.No(each) };
-            Table? table = Catalog.Find(on.BaseIdentifier.Value);
+            (string name, SchemaObjectName? on) = each switch { DropIndexClause { Options.Count: 0 } one => (one.Index.Value, one.Object), BackwardsCompatibleDropIndexClause { Index: { } old } => (old.ChildIdentifier.Value, Over(old)), _ => throw Binder.No(each) };
+            Table? table = Known(on);
             Key? key = table?.Keys.FirstOrDefault(one => one.Kind is KeyKind.Index or KeyKind.UniqueIndex && one.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (table is null || key is null)
             {
@@ -372,7 +377,7 @@ internal sealed partial class Session
                 {
                     continue;
                 }
-                throw new SqlFault(3701, $"Cannot drop the index '{on.BaseIdentifier.Value}.{name}', because it does not exist or you do not have permission.", 11);
+                throw new SqlFault(3701, $"Cannot drop the index '{Whole(on)}.{name}', because it does not exist or you do not have permission.", 11);
             }
             if (Children(table).Any(each => Candidate(table, each.Key.Theirs!) == key))
             {
@@ -391,17 +396,28 @@ internal sealed partial class Session
         });
     }
 
+    /// <summary>The table an index is of, as the old way to name one has it.</summary>
+    private static SchemaObjectName Over(ChildObjectName old)
+    {
+        SchemaObjectName on = new();
+        foreach (Identifier each in ((Identifier?[])[old.SchemaIdentifier, old.BaseIdentifier]).OfType<Identifier>())
+        {
+            on.Identifiers.Add(each);
+        }
+        return on;
+    }
+
     private Action Emptied(TruncateTableStatement truncate)
     {
         if (truncate.PartitionRanges.Count > 0)
         {
             throw Binder.No(truncate);
         }
-        Table table = IsPlain(truncate.TableName) && Catalog.Find(truncate.TableName.BaseIdentifier.Value) is { } known ? known
-            : throw new SqlFault(4701, $"Cannot find the object \"{truncate.TableName.BaseIdentifier.Value}\" because it does not exist or you do not have permissions.");
+        Table table = Known(truncate.TableName)
+            ?? throw new SqlFault(4701, $"Cannot find the object \"{truncate.TableName.BaseIdentifier.Value}\" because it does not exist or you do not have permissions.");
         if (Catalog.Tables.Any(each => each.Keys.Any(key => key.Kind == KeyKind.Foreign && table.Name.Equals(key.Table, StringComparison.OrdinalIgnoreCase) && each.Name != table.Name)))
         {
-            throw new SqlFault(4712, $"Cannot truncate table '{table.Name}' because it is being referenced by a FOREIGN KEY constraint.");
+            throw new SqlFault(4712, $"Cannot truncate table '{Whole(truncate.TableName)}' because it is being referenced by a FOREIGN KEY constraint.");
         }
         return () =>
         {

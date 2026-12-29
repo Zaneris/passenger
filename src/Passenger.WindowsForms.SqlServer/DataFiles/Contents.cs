@@ -13,6 +13,7 @@ internal sealed record FileLink(string Name, IReadOnlyList<string> Columns, stri
 
 internal sealed record FileRule(string Name, string Text, string? Column, bool IsOff);
 
+/// <param name="Name">The store's name for it (<see cref="InSchema"/>), as those of links, of what is written and of triggers.</param>
 internal sealed record FileTable(int Id, string Name, IReadOnlyList<FileColumn> Columns, IReadOnlyList<FileIndex> Indexes, IReadOnlyList<FileLink> Links, IReadOnlyList<FileRule> Checks, IReadOnlyList<FileRule> Presets);
 
 /// <summary>What a database's file says of itself, in tables of the server's own that are kept as anybody's: read by their numbers and those of
@@ -65,6 +66,9 @@ internal sealed class Contents
             throw UnreadException.Holds(e.Message);
         }
     }
+
+    /// <summary>The schemas an app has made.</summary>
+    public List<string> Schemas { get; } = [];
 
     public List<FileTable> Tables { get; } = [];
 
@@ -162,9 +166,9 @@ internal sealed class Contents
         const int OfColumnStore = 0x10000;
         if (own.Length != 1)
         {
-            throw UnreadException.Holds($"{table.Name}: PARTITION");
+            throw UnreadException.Holds($"{InSchema.Said(table.Name)}: PARTITION");
         }
-        return (Whole(own[0][5]) & OfColumnStore) != 0 || Whole(own[0][8]) != 0 ? throw UnreadException.Holds($"{table.Name}: DATA_COMPRESSION") : own[0];
+        return (Whole(own[0][5]) & OfColumnStore) != 0 || Whole(own[0][8]) != 0 ? throw UnreadException.Holds($"{InSchema.Said(table.Name)}: DATA_COMPRESSION") : own[0];
     }
 
     private void Read()
@@ -175,33 +179,33 @@ internal sealed class Contents
         ILookup<int, object?[]> columns = Own(OfTheirColumns).Where(each => each[1] is 0L).ToLookup(each => Whole(each[0])), indexColumns = Own(OfIndexColumns).ToLookup(each => Whole(each[0]));
         ILookup<(int Kind, int Of), object?[]> texts = Own(OfTexts).ToLookup(each => (Whole(each[0]), Whole(each[1])));
         Dictionary<int, object?[]> named = objects.ToDictionary(each => Whole(each[0]));
+        const int OfServers = 4, OfRoles = 16384;
+        Schemas.AddRange(schemas.Where(each => each.Key is > OfServers and < OfRoles).OrderBy(each => each.Key).Select(each => each.Value));
         foreach (object?[] each in objects.OrderBy(each => (long)each[9]!).ThenBy(each => Whole(each[0])))
         {
-            string kind = ((string)each[5]!).Trim(), name = (string)each[1]!;
-            if (kind is "U" or "V" or "P" or "FN" or "IF" or "TF" && schemas[Whole(each[2])] is not "dbo" and var schema)
-            {
-                throw UnreadException.Holds($"{schema}.{name}");
-            }
+            string kind = ((string)each[5]!).Trim(), name = Kept(each);
             switch (kind)
             {
                 case "U":
                     Tables.Add(Table(Whole(each[0]), name));
                     break;
                 case "V" or "P" or "FN" or "IF" or "TF":
-                    HoldTo(FileParts.Written, true, name);
+                    HoldTo(FileParts.Written, true, InSchema.Said(name));
                     Written.Add((name, kind, Text(Whole(each[0]), null)));
                     break;
                 // What belongs to a table is read with it; the server's own queues come with every database.
                 case "PK" or "UQ" or "F" or "C" or "D" or "SQ" or "IT" or "S" or "ST":
                     break;
                 case "TR":
-                    HoldTo(FileParts.Trigger, true, $"TRIGGER {name}");
+                    HoldTo(FileParts.Trigger, true, $"TRIGGER {InSchema.Said(name)}");
                     Triggers.Add(Made(each, name));
                     break;
                 default:
-                    throw UnreadException.Holds($"{kind} {name}");
+                    throw UnreadException.Holds($"{kind} {InSchema.Said(name)}");
             }
         }
+
+        string Kept(object?[] each) => InSchema.Of(schemas[Whole(each[2])], (string)each[1]!);
 
         Trigger Made(object?[] each, string name)
         {
@@ -211,10 +215,10 @@ internal sealed class Contents
             // One that is encrypted, was made under other settings, or is given a place among the others isn't read.
             if ((status & ~(Off | Instead | NotReplicated)) != Usual || events.Length == 0 || events.Any(one => Whole(one[2]) is < 1 or > 3 || Values.Inside((byte[])one[4]!)[0] != 0))
             {
-                throw UnreadException.Holds($"TRIGGER {name}{((status & Encrypted) != 0 ? " WITH ENCRYPTION" : string.Empty)}");
+                throw UnreadException.Holds($"TRIGGER {InSchema.Said(name)}{((status & Encrypted) != 0 ? " WITH ENCRYPTION" : string.Empty)}");
             }
             Happening on = events.Aggregate(Happening.None, (all, one) => all | (Happening)(1 << (Whole(one[2]) - 1)));
-            return new Trigger(name, (string)named[Whole(each[6])][1]!, Text(id, null), on, (status & Instead) != 0, (status & Off) != 0);
+            return new Trigger(name, Kept(named[Whole(each[6])]), Text(id, null), on, (status & Instead) != 0, (status & Off) != 0);
         }
 
         void HoldTo(FileParts part, bool isThere, string which) => file.Hold(!isThere || file.Known.Parts.HasFlag(part), $"{which}");
@@ -253,15 +257,15 @@ internal sealed class Contents
                 (string called, int status, uint collation) = ((string)each[3]!, Whole(each[10]), unchecked((uint)Whole(each[9])));
                 if ((status & Computed) != 0)
                 {
-                    throw UnreadException.Holds($"{name}.{called} AS");
+                    throw UnreadException.Holds($"{InSchema.Said(name)}.{called} AS");
                 }
                 if (collation != 0 && collation != Western)
                 {
-                    throw UnreadException.Holds($"{name}.{called} COLLATE");
+                    throw UnreadException.Holds($"{InSchema.Said(name)}.{called} COLLATE");
                 }
-                SqlType type = Values.TypeOf((byte)Whole(each[4]), Whole(each[6]), (byte)Whole(each[7]), (byte)Whole(each[8])) ?? throw UnreadException.Holds($"{name}.{called} {types.GetValueOrDefault(Whole(each[5]))}");
-                file.Hold(file.Known.Types.Contains(type.Kind), $"{name}.{called} {type}");
-                HoldTo(FileParts.Identity, (status & Identity) != 0, $"{name}.{called} IDENTITY");
+                SqlType type = Values.TypeOf((byte)Whole(each[4]), Whole(each[6]), (byte)Whole(each[7]), (byte)Whole(each[8])) ?? throw UnreadException.Holds($"{InSchema.Said(name)}.{called} {types.GetValueOrDefault(Whole(each[5]))}");
+                file.Hold(file.Known.Types.Contains(type.Kind), $"{InSchema.Said(name)}.{called} {type}");
+                HoldTo(FileParts.Identity, (status & Identity) != 0, $"{InSchema.Said(name)}.{called} IDENTITY");
                 return new FileColumn(Whole(each[2]), called, type, (status & NotNull) == 0, (status & Identity) != 0 ? Values.Numbers(type, (byte[])each[15]!) : null);
             }
 
@@ -276,10 +280,10 @@ internal sealed class Contents
                 bool isUnique = (status & Unique) != 0;
                 if (kind is not (1 or 2))
                 {
-                    throw UnreadException.Holds($"{name}: INDEX {each[2]}");
+                    throw UnreadException.Holds($"{InSchema.Said(name)}: INDEX {each[2]}");
                 }
                 bool isOverSome = (status & Filtered) != 0 && isUnique;
-                HoldTo(FileParts.Filter, isOverSome, $"{name}: INDEX {each[2]}");
+                HoldTo(FileParts.Filter, isOverSome, $"{InSchema.Said(name)}: INDEX {each[2]}");
                 HoldTo((status & Primary) != 0 ? FileParts.Primary : (status & Rule) != 0 ? FileParts.Unique : FileParts.Index, true, (string)each[2]!);
                 object?[][] of = [.. indexColumns[id].Where(one => Whole(one[1]) == number && (Whole(one[3]) & (Chosen | Included)) == Chosen).OrderBy(one => Whole(one[5])).ThenBy(one => Whole(one[2]))];
                 return new FileIndex((string)each[2]!, kind == 1, isUnique, (status & Primary) != 0, (status & Rule) != 0, [.. of.Select(one => (names[Whole(one[4])], (Whole(one[3]) & Down) != 0))], isOverSome ? Worded(texts[(OfFilter, id)].Single(one => Whole(one[2]) == number)) : null);
@@ -291,7 +295,7 @@ internal sealed class Contents
                 (int link, int status) = (Whole(each[0]), Whole(each[4]));
                 int to = Whole(Of(To).Single()[3]);
                 Dictionary<int, string> other = columns[to].ToDictionary(one => Whole(one[2]), one => (string)one[3]!);
-                return new FileLink((string)each[1]!, [.. Of(Ours).Select(one => names[Whole(one[4])])], (string)named[to][1]!, [.. Of(Theirs).Select(one => other[Whole(one[4])])], Then(status >> 14), Then(status >> 12), (status & Off) != 0);
+                return new FileLink((string)each[1]!, [.. Of(Ours).Select(one => names[Whole(one[4])])], Kept(named[to]), [.. Of(Theirs).Select(one => other[Whole(one[4])])], Then(status >> 14), Then(status >> 12), (status & Off) != 0);
 
                 IEnumerable<object?[]> Of(int kind) => references.Where(one => Whole(one[0]) == kind && Whole(one[1]) == link).OrderBy(one => Whole(one[2]));
 

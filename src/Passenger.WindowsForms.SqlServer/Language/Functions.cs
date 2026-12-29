@@ -147,7 +147,7 @@ internal sealed partial class Binder
             case "SCOPE_IDENTITY":
                 return Value(session.ScopeIdentity, SqlType.Identity);
             case "IDENT_CURRENT" when given is [StringLiteral table]:
-                return Value(session.Catalog.LastNumber(table.Value) is { } last ? Numbers.Decimal(last, SqlType.Identity) : null, SqlType.Identity);
+                return Value(Object(table.Value, call) is { } counted && session.Catalog.LastNumber(counted.Name) is { } last ? Numbers.Decimal(last, SqlType.Identity) : null, SqlType.Identity);
             case "SERVERPROPERTY" when given is [StringLiteral asked]:
                 return Property(asked.Value, call);
             case "ERROR_NUMBER":
@@ -294,7 +294,7 @@ internal sealed partial class Binder
     private static bool IsServers(string name) => name is "FORMAT" or "STRING_AGG" or "STRING_SPLIT" or "STDEV" or "STDEVP" or "VAR" or "VARP" or "CHECKSUM" or "CHECKSUM_AGG" or "GROUPING" or "RAND" or "OBJECT_ID" or "OBJECT_NAME" or "COL_LENGTH" or "HASHBYTES"
         or "SUSER_NAME" or "SUSER_SNAME" or "USER_NAME" or "HOST_NAME" or "APP_NAME" or "SERVERPROPERTY" or "DATABASEPROPERTYEX" or "NEWSEQUENTIALID" or "SOUNDEX" or "DIFFERENCE" or "TRANSLATE" or "CONCAT_WS" or "CHOOSE" or "GREATEST" or "LEAST"
         or "DATETIMEFROMPARTS" or "DATETIME2FROMPARTS" or "TIMEFROMPARTS" or "SWITCHOFFSET" or "TODATETIMEOFFSET" or "SYSDATETIMEOFFSET" or "DATETRUNC" or "DATEDIFF_BIG" or "ACOS" or "ASIN" or "ATAN" or "ATN2" or "COT" or "DEGREES" or "RADIANS"
-        or "PARSENAME" or "ERROR_MESSAGE" or "ERROR_NUMBER" or "ROWCOUNT_BIG" or "DB_ID" or "DB_NAME" or "SCHEMA_NAME" or "TYPE_NAME" or "COL_NAME" or "IDENT_CURRENT" or "IDENT_SEED" or "IDENT_INCR" or "COMPRESS" or "DECOMPRESS" or "JSON_VALUE" or "JSON_QUERY" or "ISJSON" or "BINARY_CHECKSUM" or "FORMATMESSAGE" or "STRING_ESCAPE";
+        or "PARSENAME" or "ERROR_MESSAGE" or "ERROR_NUMBER" or "ROWCOUNT_BIG" or "DB_ID" or "DB_NAME" or "SCHEMA_NAME" or "SCHEMA_ID" or "OBJECT_SCHEMA_NAME" or "TYPE_NAME" or "COL_NAME" or "IDENT_CURRENT" or "IDENT_SEED" or "IDENT_INCR" or "COMPRESS" or "DECOMPRESS" or "JSON_VALUE" or "JSON_QUERY" or "ISJSON" or "BINARY_CHECKSUM" or "FORMATMESSAGE" or "STRING_ESCAPE";
 
     private static string Function(string name, params IReadOnlyList<Bound> given) => $"s_call({Text(name)},{((given.Count > 0 && given[0].Type.IsWide) ? 1 : 0).ToString(CultureInfo.InvariantCulture)}{string.Concat(given.Select(each => $",{each.Sql}"))})";
 

@@ -111,13 +111,13 @@ internal sealed partial class Binder
                 {
                     throw new SqlFault(263, "Must specify table to select from.");
                 }
-                string? of = star.Qualifier?.Identifiers[^1].Value;
-                List<Field> all = [.. scope.Sources.Where(each => of is null || each.Name.Equals(of, StringComparison.OrdinalIgnoreCase)).SelectMany(each => each.Fields)];
+                List<string> of = [.. star.Qualifier?.Identifiers.Select(each => each.Value) ?? []];
+                List<Field> all = [.. scope.Meant(of).SelectMany(each => each.Fields)];
                 if (scope.Groups is not null)
                 {
                     all.ForEach(each => scope.Find([each.Name]));
                 }
-                return all.Count > 0 ? all : throw new SqlFault(107, $"The column prefix '{of}' does not match with a table name or alias name used in the query.", 15);
+                return all.Count > 0 ? all : throw new SqlFault(107, $"The column prefix '{string.Join('.', of)}' does not match with a table name or alias name used in the query.", 15);
             case SelectScalarExpression one:
                 Bound bound = Of(one.Expression, scope);
                 return [new Field(one.ColumnName?.Value ?? (one.Expression is ColumnReferenceExpression named ? named.MultiPartIdentifier?.Identifiers[^1].Value ?? Action : string.Empty), bound)];
@@ -249,7 +249,8 @@ internal sealed partial class Binder
                 // Of all that a hint asks for only this changes what an app finds: that nobody writes between its reading and its own writing.
                 HoldsRows |= named.TableHints.Any(each => each.HintKind is TableHintKind.UpdLock or TableHintKind.XLock or TableHintKind.TabLockX or TableHintKind.HoldLock or TableHintKind.Serializable or TableHintKind.RepeatableRead);
                 Table table = session.Find(named.SchemaObject);
-                return Named(table, named.Alias?.Value ?? table.Name, scope);
+                scope.Name(Session.Whole(named.SchemaObject), table.Bare, named.Alias?.Value);
+                return Named(table, named.Alias?.Value ?? table.Bare, scope, named.Alias is null ? scope.Apart(table) : null);
             case VariableTableReference own:
                 return Named(session.Own(own), own.Alias?.Value ?? own.Variable.Name, scope);
             case QueryDerivedTable derived:
@@ -315,10 +316,12 @@ internal sealed partial class Binder
         }
     }
 
-    public static string Named(Table table, string name, Scope scope)
+    /// <param name="inside">What SQLite is to call it, where that isn't the name.</param>
+    public static string Named(Table table, string name, Scope scope, string? inside = null)
     {
-        scope.Sources.Add((name, table, [.. table.Columns.Select(each => new Field(each.Name, new Bound($"{Catalog.Quoted(name)}.{Catalog.Quoted(each.Name)}", each.Type, each.IsNull) { Column = each, Table = table }))]));
-        return $"{Catalog.Quoted(table.Name)} AS {Catalog.Quoted(name)}";
+        string called = Catalog.Quoted(inside ?? name);
+        scope.Sources.Add((name, table, [.. table.Columns.Select(each => new Field(each.Name, new Bound($"{called}.{Catalog.Quoted(each.Name)}", each.Type, each.IsNull) { Column = each, Table = table }))]));
+        return $"{Catalog.Quoted(table.Name)} AS {called}";
     }
 
     private static List<Field> Renamed(IReadOnlyList<Field> fields, IList<Identifier> names, string of) =>

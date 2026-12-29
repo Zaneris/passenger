@@ -337,7 +337,7 @@ internal sealed class Talk(Door door, Socket client) : IHears
         List<Table> tables = [.. fields.Select(each => each.From.Table).OfType<Table>().Distinct()];
         if (tables.Count > 0)
         {
-            answer.Whole(Token.TableNames, all => tables.ForEach(each => all.Bytes(1).LongText(each.Name)));
+            answer.Whole(Token.TableNames, all => tables.ForEach(each => (each.Schema == InSchema.Usual ? all.Bytes(1) : all.Bytes(2).LongText(each.Schema)).LongText(each.Bare)));
         }
         answer.Whole(Token.ColumnInfo, all =>
         {

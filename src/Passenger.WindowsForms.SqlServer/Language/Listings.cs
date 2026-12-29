@@ -14,7 +14,7 @@ internal sealed partial class Binder
     /// <summary>A row of a view, by its columns: each a value, its type and whether the view says it may be NULL.</summary>
     private sealed record Listing(string Name, IReadOnlyList<(string Name, SqlType Type, bool IsNull)> Columns, IReadOnlyList<object?[]> Rows);
 
-    /// <summary>One of a database's own objects: a table, or a key, a rule or a default of one.</summary>
+    /// <summary>One of a database's own objects by the store's name for it: a table, or a key, a rule or a default of one.</summary>
     private sealed record Listed(string Name, string Kind, string Said, string? Parent);
 
     private IEnumerable<Listed> Objects() => session.Catalog.Tables.SelectMany(table => (IEnumerable<Listed>)
@@ -22,11 +22,18 @@ internal sealed partial class Binder
         new(table.Name, "U ", "USER_TABLE", null),
         .. table.Keys.Where(each => each.Kind is not (KeyKind.Index or KeyKind.UniqueIndex)).Select(each => each.Kind switch
         {
-            KeyKind.Primary => new Listed(each.Name, "PK", "PRIMARY_KEY_CONSTRAINT", table.Name), KeyKind.Unique => new(each.Name, "UQ", "UNIQUE_CONSTRAINT", table.Name),
-            KeyKind.Foreign => new(each.Name, "F ", "FOREIGN_KEY_CONSTRAINT", table.Name), _ => new(each.Name, "C ", "CHECK_CONSTRAINT", table.Name),
+            KeyKind.Primary => new Listed(In(table, each.Name), "PK", "PRIMARY_KEY_CONSTRAINT", table.Name), KeyKind.Unique => new(In(table, each.Name), "UQ", "UNIQUE_CONSTRAINT", table.Name),
+            KeyKind.Foreign => new(In(table, each.Name), "F ", "FOREIGN_KEY_CONSTRAINT", table.Name), _ => new(In(table, each.Name), "C ", "CHECK_CONSTRAINT", table.Name),
         }),
-        .. table.Columns.Where(each => each.Default is not null).Select(each => new Listed(each.Called!, "D ", "DEFAULT_CONSTRAINT", table.Name)),
+        .. table.Columns.Where(each => each.Default is not null).Select(each => new Listed(In(table, each.Called!), "D ", "DEFAULT_CONSTRAINT", table.Name)),
     ]).Concat(session.Catalog.Procedures.Select(each => new Listed(each, "P ", "SQL_STORED_PROCEDURE", null))).Concat(session.Catalog.Triggers.Select(each => new Listed(each.Name, OfTrigger, SaidOfTrigger, each.Table)));
+
+    private static string In(Table table, string name) => InSchema.Of(table.Schema, name);
+
+    /// <summary>The schemas there are, with their numbers: the server's own and the app's.</summary>
+    private IEnumerable<(string Name, long Id)> Schemas => Session.Systems.Concat(session.Catalog.Schemas);
+
+    private long SchemaOf(string kept) => Schemas.First(each => each.Name.Equals(InSchema.Schema(kept), StringComparison.OrdinalIgnoreCase)).Id;
 
     private const string OfTrigger = "TR", SaidOfTrigger = "SQL_TRIGGER";
 
@@ -60,29 +67,30 @@ internal sealed partial class Binder
         return view switch
         {
             "sys.DATABASES" => new(view, [("name", Name, false), ("database_id", whole, false), ("state", Tiny, true), ("state_desc", Sixty, true)], [.. session.Databases.Select((each, i) => (object?[])[each, i + 1L, 0L, "ONLINE"])]),
+            "sys.SCHEMAS" => new(view, [("name", Name, false), ("schema_id", whole, false), ("principal_id", whole, true)], [.. Schemas.Select(each => (object?[])[each.Name, each.Id, session.Catalog.Schema(each.Name) is null ? each.Id : 1L])]),
             "sys.IDENTITY_COLUMNS" => new(view, [("object_id", whole, false), ("name", Name, true), ("column_id", whole, false), ("is_nullable", bit, true), ("is_identity", bit, false)],
                 [.. columns.Where(each => each.Column.IsIdentity).Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, 0L, 1L])]),
             "sys.DEFAULT_CONSTRAINTS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("parent_column_id", whole, false), ("is_ms_shipped", bit, false)],
-                [.. columns.Where(each => each.Column.Default is not null).Select(each => (object?[])[each.Column.Called, Id(each.Column.Called), 1L, Id(each.Table.Name), each.At, 0L])]),
+                [.. columns.Where(each => each.Column.Default is not null).Select(each => (object?[])[each.Column.Called, Id(In(each.Table, each.Column.Called!)), SchemaOf(each.Table.Name), Id(each.Table.Name), each.At, 0L])]),
             // Notes for a person's tools, none of which is kept.
             "sys.EXTENDED_PROPERTIES" => new(view, [("class", Tiny, false), ("major_id", whole, false), ("minor_id", whole, false), ("name", Name, false)], []),
             "SYSDATABASES" => new(view, [("name", Name, false), ("dbid", Small, true)], [.. session.Databases.Select((each, i) => (object?[])[each, i + 1L])]),
-            "sys.TABLES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. tables.Select(each => (object?[])[each.Name, Id(each.Name), 1L, "U ", "USER_TABLE"])]),
-            "sys.OBJECTS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true), ("is_ms_shipped", bit, false)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), 1L, Id(each.Parent), each.Kind, each.Said, 0L])]),
-            "sys.PROCEDURES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. session.Catalog.Procedures.Select(each => (object?[])[each, Id(each), 1L, "P ", "SQL_STORED_PROCEDURE"])]),
+            "sys.TABLES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. tables.Select(each => (object?[])[each.Bare, Id(each.Name), SchemaOf(each.Name), "U ", "USER_TABLE"])]),
+            "sys.OBJECTS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true), ("is_ms_shipped", bit, false)], [.. Objects().Select(each => (object?[])[InSchema.Bare(each.Name), Id(each.Name), SchemaOf(each.Name), Id(each.Parent), each.Kind, each.Said, 0L])]),
+            "sys.PROCEDURES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. session.Catalog.Procedures.Select(each => (object?[])[InSchema.Bare(each), Id(each), SchemaOf(each), "P ", "SQL_STORED_PROCEDURE"])]),
             "sys.TRIGGERS" => new(view, [("name", Name, false), ("object_id", whole, false), ("parent_id", whole, false), ("type", Two, false), ("type_desc", Sixty, true), ("is_ms_shipped", bit, false), ("is_disabled", bit, false), ("is_instead_of_trigger", bit, false)],
-                [.. session.Catalog.Triggers.Select(each => (object?[])[each.Name, Id(each.Name), Id(each.Table), OfTrigger, SaidOfTrigger, 0L, each.IsOff ? 1L : 0L, each.IsInstead ? 1L : 0L])]),
-            "INFORMATION_SCHEMA.ROUTINES" => new(view, [("ROUTINE_CATALOG", Name, true), ("ROUTINE_SCHEMA", Name, true), ("ROUTINE_NAME", Name, false), ("ROUTINE_TYPE", new(SqlKind.NVarChar, 20), true)], [.. session.Catalog.Procedures.Select(each => (object?[])[session.Database, "dbo", each, "PROCEDURE"])]),
-            "SYSOBJECTS" => new(view, [("name", Name, false), ("id", whole, false), ("xtype", Two, false), ("type", Two, true), ("uid", Small, true), ("parent_obj", whole, false)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), each.Kind, each.Kind is "PK" or "UQ" ? "K " : each.Kind, 1L, Id(each.Parent)])]),
+                [.. session.Catalog.Triggers.Select(each => (object?[])[InSchema.Bare(each.Name), Id(each.Name), Id(each.Table), OfTrigger, SaidOfTrigger, 0L, each.IsOff ? 1L : 0L, each.IsInstead ? 1L : 0L])]),
+            "INFORMATION_SCHEMA.ROUTINES" => new(view, [("ROUTINE_CATALOG", Name, true), ("ROUTINE_SCHEMA", Name, true), ("ROUTINE_NAME", Name, false), ("ROUTINE_TYPE", new(SqlKind.NVarChar, 20), true)], [.. session.Catalog.Procedures.Select(each => (object?[])[session.Database, InSchema.Schema(each), InSchema.Bare(each), "PROCEDURE"])]),
+            "SYSOBJECTS" => new(view, [("name", Name, false), ("id", whole, false), ("xtype", Two, false), ("type", Two, true), ("uid", Small, true), ("parent_obj", whole, false)], [.. Objects().Select(each => (object?[])[InSchema.Bare(each.Name), Id(each.Name), each.Kind, each.Kind is "PK" or "UQ" ? "K " : each.Kind, SchemaOf(each.Name), Id(each.Parent)])]),
             "sys.COLUMNS" => new(view, [("object_id", whole, false), ("name", Name, true), ("column_id", whole, false), ("max_length", Small, false), ("precision", Tiny, false), ("scale", Tiny, false), ("is_nullable", bit, true), ("is_identity", bit, false), ("default_object_id", whole, false)],
-                [.. columns.Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, Size(each.Column.Type), Digits(each.Column.Type).Precision, Digits(each.Column.Type).Scale, each.Column.IsNull ? 1L : 0L, each.Column.IsIdentity ? 1L : 0L, Id(each.Column.Called)])]),
+                [.. columns.Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, Size(each.Column.Type), Digits(each.Column.Type).Precision, Digits(each.Column.Type).Scale, each.Column.IsNull ? 1L : 0L, each.Column.IsIdentity ? 1L : 0L, each.Column.Called is { } called ? Id(In(each.Table, called)) : 0L])]),
             "SYSCOLUMNS" => new(view, [("id", whole, false), ("name", Name, true), ("colid", Small, true), ("length", Small, false), ("isnullable", whole, true)], [.. columns.Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, Size(each.Column.Type), each.Column.IsNull ? 1L : 0L])]),
             "sys.INDEXES" => new(view, [("object_id", whole, false), ("name", Name, true), ("is_unique", bit, true), ("is_primary_key", bit, true), ("is_unique_constraint", bit, true)], [.. tables.SelectMany(Indexes)]),
             "sys.FOREIGN_KEYS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("referenced_object_id", whole, true)],
-                [.. tables.SelectMany(table => table.Keys.Where(each => each.Kind == KeyKind.Foreign).Select(each => (object?[])[each.Name, Id(each.Name), 1L, Id(table.Name), Id(each.Table)]))]),
-            "INFORMATION_SCHEMA.TABLES" => new(view, [("TABLE_CATALOG", Name, true), ("TABLE_SCHEMA", Name, true), ("TABLE_NAME", Name, false), ("TABLE_TYPE", new(SqlKind.VarChar, 10), true)], [.. tables.Select(each => (object?[])[session.Database, "dbo", each.Name, "BASE TABLE"])]),
+                [.. tables.SelectMany(table => table.Keys.Where(each => each.Kind == KeyKind.Foreign).Select(each => (object?[])[each.Name, Id(In(table, each.Name)), SchemaOf(table.Name), Id(table.Name), Id(each.Table)]))]),
+            "INFORMATION_SCHEMA.TABLES" => new(view, [("TABLE_CATALOG", Name, true), ("TABLE_SCHEMA", Name, true), ("TABLE_NAME", Name, false), ("TABLE_TYPE", new(SqlKind.VarChar, 10), true)], [.. tables.Select(each => (object?[])[session.Database, each.Schema, each.Bare, "BASE TABLE"])]),
             "INFORMATION_SCHEMA.COLUMNS" => new(view, [("TABLE_CATALOG", Name, true), ("TABLE_SCHEMA", Name, true), ("TABLE_NAME", Name, false), ("COLUMN_NAME", Name, true), ("ORDINAL_POSITION", whole, true), ("IS_NULLABLE", new(SqlKind.VarChar, 3), true), ("DATA_TYPE", Name, true), ("CHARACTER_MAXIMUM_LENGTH", whole, true), ("NUMERIC_PRECISION", Tiny, true), ("NUMERIC_SCALE", whole, true)],
-                [.. columns.Select(each => (object?[])[session.Database, "dbo", each.Table.Name, each.Column.Name, each.At, each.Column.IsNull ? "YES" : "NO", each.Column.Type.Name, Letters(each.Column.Type), .. Exactly(each.Column.Type)])]),
+                [.. columns.Select(each => (object?[])[session.Database, each.Table.Schema, each.Table.Bare, each.Column.Name, each.At, each.Column.IsNull ? "YES" : "NO", each.Column.Type.Name, Letters(each.Column.Type), .. Exactly(each.Column.Type)])]),
             _ => null,
         };
 
@@ -157,7 +165,7 @@ internal sealed partial class Binder
         {
             throw No(call);
         }
-        return name.SchemaIdentifier is null or { Value: "" } || name.SchemaIdentifier.Value.Equals("dbo", StringComparison.OrdinalIgnoreCase) ? Objects().FirstOrDefault(each => each.Name.Equals(name.BaseIdentifier.Value, StringComparison.OrdinalIgnoreCase)) : null;
+        return session.Kept(name) is { } kept ? Objects().FirstOrDefault(each => each.Name.Equals(kept, StringComparison.OrdinalIgnoreCase)) : null;
     }
 
     /// <summary>A function that looks something of the database's up; null for another.</summary>
@@ -169,12 +177,15 @@ internal sealed partial class Binder
                 Listed? found = Object(Known(given[0]), call);
                 string? kind = given.Count == 2 ? Known(given[1]) : found?.Kind;
                 return Value(found is not null && kind is not null && kind.Trim().Equals(found.Kind.Trim(), StringComparison.OrdinalIgnoreCase) ? Id(found.Name) : null, SqlType.Int);
-            case ("OBJECT_NAME", 1):
-                Bound which = Cast(Of(given[0], scope), SqlType.Int);
-                IEnumerable<string> named = Objects().DistinctBy(each => Id(each.Name)).Select(each => $"WHEN {Id(each.Name).ToString(CultureInfo.InvariantCulture)} THEN {Text(each.Name)}");
-                return new Bound($"CASE {which.Sql} {string.Join(' ', named.DefaultIfEmpty("WHEN 0 THEN NULL"))} END", Name);
-            case ("SCHEMA_NAME", 0 or 1):
-                return given.Count == 0 ? Value("dbo", Name) : new Bound($"CASE {Cast(Of(given[0], scope), SqlType.Int).Sql} WHEN 1 THEN 'dbo' END", Name);
+            case ("OBJECT_NAME" or "OBJECT_SCHEMA_NAME", 1):
+                return Named(Objects().DistinctBy(each => Id(each.Name)).Select(each => (name == "OBJECT_NAME" ? InSchema.Bare(each.Name) : InSchema.Schema(each.Name), Id(each.Name))));
+            case ("SCHEMA_NAME", 0):
+                return Value(InSchema.Usual, Name);
+            case ("SCHEMA_NAME", 1):
+                return Named(Schemas);
+            case ("SCHEMA_ID", 0 or 1):
+                string? schema = given.Count == 0 ? InSchema.Usual : Known(given[0]);
+                return Value(Schemas.Where(each => each.Name.Equals(schema, StringComparison.OrdinalIgnoreCase)).Select(each => (long?)each.Id).FirstOrDefault(), SqlType.Int);
             case ("COLUMNS_UPDATED", 0):
                 return Value(session.Changed(call), new SqlType(SqlKind.VarBinary, 4000));
             case ("TRIGGER_NESTLEVEL", 0):
@@ -199,6 +210,13 @@ internal sealed partial class Binder
                 return new Bound($"CASE WHEN {id.Sql} IN ({string.Join(',', all[true])}) THEN 1 WHEN {id.Sql} IN ({string.Join(',', all[false])}) THEN 0 END", SqlType.Int);
             default:
                 return null;
+        }
+
+        // What has the number that is asked for.
+        Bound Named(IEnumerable<(string Name, long Id)> all)
+        {
+            IEnumerable<string> named = all.Select(each => $"WHEN {each.Id.ToString(CultureInfo.InvariantCulture)} THEN {Text(each.Name)}");
+            return new Bound($"CASE {Cast(Of(given[0], scope), SqlType.Int).Sql} {string.Join(' ', named.DefaultIfEmpty("WHEN 0 THEN NULL"))} END", Name);
         }
     }
 }

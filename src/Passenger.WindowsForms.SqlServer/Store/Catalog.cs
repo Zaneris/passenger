@@ -24,10 +24,15 @@ internal sealed record Key(KeyKind Kind, string Name, IReadOnlyList<string> Colu
     public bool Follows { get; init; }
 }
 
+/// <param name="Name">The store's name for it, which has its schema in it (<see cref="InSchema"/>).</param>
 internal sealed record Table(string Name, IReadOnlyList<Column> Columns, IReadOnlyList<Key> Keys)
 {
     /// <summary>The name with its schema, as SQL Server's messages have it.</summary>
-    public string Shown => $"dbo.{Name}";
+    public string Shown => InSchema.Shown(Name);
+
+    public string Bare => InSchema.Bare(Name);
+
+    public string Schema => InSchema.Schema(Name);
 
     public Key? Primary => Keys.FirstOrDefault(each => each.Kind == KeyKind.Primary);
 
@@ -69,6 +74,7 @@ internal sealed class Catalog
     private readonly Dictionary<string, Table> tables = new(StringComparer.OrdinalIgnoreCase);
     private readonly SortedDictionary<string, string> procedures = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Trigger> triggers = [];
+    private readonly List<(string Name, long Id)> schemas = [];
     private long? read;
     private readonly bool isBrought;
     private readonly HashSet<string> others = new(StringComparer.OrdinalIgnoreCase);
@@ -171,6 +177,12 @@ internal sealed class Catalog
         tables.Clear();
         procedures.Clear();
         triggers.Clear();
+        schemas.Clear();
+        if (store.One("SELECT COUNT(*) FROM sqlite_schema WHERE name='~schemas'") is 1L)
+        {
+            // The numbers below are the server's own schemas'.
+            schemas.AddRange(store.Ask("SELECT name, n+4 FROM \"~schemas\" ORDER BY n").Select(each => ((string)each[0]!, (long)each[1]!)));
+        }
         ILookup<string, Column> columns = store.Ask("SELECT tab, name, type, nullable, isidentity, seed, step, preset, called FROM \"~columns\" ORDER BY tab, n")
             .Select(row => (Table: (string)row[0]!, Column: new Column((string)row[1]!, SqlType.Read((string)row[2]!), row[3] is 1L, row[4] is 1L, (long)row[5]!, (long)row[6]!, (string?)row[7]) { Called = (string?)row[8] })).ToLookup(each => each.Table, each => each.Column, StringComparer.OrdinalIgnoreCase);
         ILookup<string, Key> keys = store.Ask("SELECT tab, kind, name, columns, other, theirs, clause, follows FROM \"~keys\" ORDER BY tab, n")
@@ -188,6 +200,26 @@ internal sealed class Catalog
     }
 
     private static string[] Parted(string text) => text.Split(Apart, StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>The schemas an app has made, with their numbers.</summary>
+    public IReadOnlyList<(string Name, long Id)> Schemas => schemas;
+
+    /// <summary>The name a schema was made by, whatever capitals it is asked for in; null for none of an app's, nor dbo.</summary>
+    public string? Schema(string name) => name.Equals(InSchema.Usual, StringComparison.OrdinalIgnoreCase) ? InSchema.Usual : schemas.Find(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Name;
+
+    /// <summary>Notes a schema, in a table that a file has only from its first one on.</summary>
+    public void KeepSchema(string name)
+    {
+        store.Run("CREATE TABLE IF NOT EXISTS \"~schemas\"(n INTEGER PRIMARY KEY, name TEXT COLLATE NOCASE UNIQUE) STRICT");
+        store.Run("INSERT INTO \"~schemas\"(name) VALUES (?1)", name);
+        store.Run(HasChanged);
+    }
+
+    public void ForgetSchema(string name)
+    {
+        store.Run("DELETE FROM \"~schemas\" WHERE name=?1", name);
+        store.Run(HasChanged);
+    }
 
     public IEnumerable<Table> Tables => tables.Values;
 

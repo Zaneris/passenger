@@ -28,8 +28,8 @@ internal static class FormsDataApp
         File.WriteAllText(Path.Combine(app, Name + ".csproj"), FormsPackage.Project(version, framework, "<AssemblyTitle>Order Book</AssemblyTitle>",
             client + "<Content Include=\"Shop.mdf;settings.ini\" CopyToOutputDirectory=\"PreserveNewest\" />"));
         File.WriteAllText(Path.Combine(app, "NorthwindDataSet.Designer.cs"), For(Designer("NorthwindDataSet.Designer.cs.txt")));
-        // Its table is in a schema of its sample's, and here in the one every database has.
-        File.WriteAllText(Path.Combine(app, "AdventureWorksLT2008DataSet.Designer.cs"), For(Designer("adventureworkslt2008dataset.designer.cs.txt").Replace("[SalesLT]", "[dbo]", StringComparison.Ordinal).Replace("SalesLT.", "dbo.", StringComparison.Ordinal)));
+        // Its table is in a schema of its sample's, where the database has another of the first set's names too.
+        File.WriteAllText(Path.Combine(app, "AdventureWorksLT2008DataSet.Designer.cs"), For(Designer("adventureworkslt2008dataset.designer.cs.txt")));
         string brought = Path.Combine(app, "Shop.mdf");
         if (file is not null)
         {

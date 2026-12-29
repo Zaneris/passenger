@@ -102,6 +102,7 @@ internal static class Bringing
         {
             Run($"CREATE DATABASE {Name}");
             session.Move(Name);
+            contents.Schemas.ForEach(each => Run($"CREATE SCHEMA {Named(each)}"));
             foreach (FileTable table in contents.Tables)
             {
                 Run(Made(table));
@@ -111,12 +112,12 @@ internal static class Bringing
             {
                 foreach (FileIndex index in table.Indexes.Where(each => !each.IsPrimary && !each.IsRule))
                 {
-                    Run($"CREATE {(index.IsUnique ? "UNIQUE " : string.Empty)}INDEX {Named(index.Name)} ON {Named(table.Name)} {Listed(index)}{(index.Where is null ? string.Empty : $" WHERE {index.Where}")}");
+                    Run($"CREATE {(index.IsUnique ? "UNIQUE " : string.Empty)}INDEX {Named(index.Name)} ON {Whole(table.Name)} {Listed(index)}{(index.Where is null ? string.Empty : $" WHERE {index.Where}")}");
                 }
                 // One that is switched off holds nobody to anything; one that rows already there break is held to from now on, as before.
                 foreach (FileLink link in table.Links.Where(each => !each.IsOff))
                 {
-                    Run($"ALTER TABLE {Named(table.Name)} WITH NOCHECK ADD CONSTRAINT {Named(link.Name)} FOREIGN KEY ({Joined(link.Columns)}) REFERENCES {Named(link.To)} ({Joined(link.Theirs)}) ON DELETE {link.OnDelete} ON UPDATE {link.OnUpdate}");
+                    Run($"ALTER TABLE {Whole(table.Name)} WITH NOCHECK ADD CONSTRAINT {Named(link.Name)} FOREIGN KEY ({Joined(link.Columns)}) REFERENCES {Whole(link.To)} ({Joined(link.Theirs)}) ON DELETE {link.OnDelete} ON UPDATE {link.OnUpdate}");
                 }
             }
             foreach ((string name, string kind, string text) in contents.Written)
@@ -154,6 +155,8 @@ internal static class Bringing
 
     private static string Named(string name) => $"[{name.Replace("]", "]]", StringComparison.Ordinal)}]";
 
+    private static string Whole(string kept) => $"{Named(InSchema.Schema(kept))}.{Named(InSchema.Bare(kept))}";
+
     private static string Joined(IEnumerable<string> names) => string.Join(',', names.Select(Named));
 
     private static string Listed(FileIndex index) => $"({string.Join(',', index.Columns.Select(each => $"{Named(each.Column)}{(each.IsDown ? " DESC" : string.Empty)}"))})";
@@ -168,6 +171,6 @@ internal static class Bringing
         });
         parts = parts.Concat(table.Indexes.Where(each => each.IsPrimary || each.IsRule).Select(each => $"CONSTRAINT {Named(each.Name)} {(each.IsPrimary ? "PRIMARY KEY" : "UNIQUE")} {(each.IsClustered ? "CLUSTERED" : "NONCLUSTERED")} {Listed(each)}"));
         parts = parts.Concat(table.Checks.Where(each => !each.IsOff).Select(each => $"CONSTRAINT {Named(each.Name)} CHECK {each.Text}"));
-        return $"CREATE TABLE {Named(table.Name)} ({string.Join(", ", parts)})";
+        return $"CREATE TABLE {Whole(table.Name)} ({string.Join(", ", parts)})";
     }
 }

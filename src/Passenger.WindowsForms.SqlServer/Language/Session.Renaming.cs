@@ -66,38 +66,38 @@ internal sealed partial class Session
     {
         bool isOfTable = kind is "COLUMN" or "INDEX";
         int names = isOfTable ? 2 : 1;
-        if (parts.Count < names || parts.Count > names + 1 || parts.Count > names && !parts[0].Equals("dbo", StringComparison.OrdinalIgnoreCase))
+        if (parts.Count < names || parts.Count > names + 1 || Catalog.Schema(parts.Count > names ? parts[0] : InSchema.Usual) is not { } schema)
         {
             return null;
         }
-        string old = parts[^1];
+        string old = parts[^1], kept = InSchema.Of(schema, old), now = InSchema.Of(schema, to);
         if (isOfTable)
         {
-            Table? table = Catalog.Find(parts[^2]);
+            Table? table = Catalog.Find(InSchema.Of(schema, parts[^2]));
             return table is null ? null : kind == "COLUMN" ? table.Of(old) is { } column ? Renamed(table, column, from, to) : null
                 : table.Keys.FirstOrDefault(each => each.Kind is not (KeyKind.Foreign or KeyKind.Check) && Is(each.Name, old)) is { } key ? Renamed(table, key, to) : null;
         }
-        if (!Is(old, to) && (IsNamed(to)))
+        if (!Is(old, to) && IsNamed(now))
         {
-            return IsNamed(old) ? throw InUse(to, "object") : null;
+            return IsNamed(kept) ? throw InUse(to, "object") : null;
         }
-        if (Catalog.Find(old) is { } whole)
+        if (Catalog.Find(kept) is { } whole)
         {
-            return () => Renamed(whole, to);
+            return () => Renamed(whole, now);
         }
-        if (Catalog.Procedure(old) is { } text)
+        if (Catalog.Procedure(kept) is { } text)
         {
             return () =>
             {
-                Catalog.ForgetProcedure(old);
-                Catalog.Keep(to, text);
+                Catalog.ForgetProcedure(kept);
+                Catalog.Keep(now, text);
             };
         }
-        if (Catalog.Trigger(old) is not null)
+        if (Catalog.Trigger(kept) is not null)
         {
-            return () => Catalog.RenameTrigger(old, to);
+            return () => Catalog.RenameTrigger(kept, now);
         }
-        foreach (Table each in Catalog.Tables)
+        foreach (Table each in Catalog.Tables.Where(each => Is(each.Schema, schema)))
         {
             if (each.Keys.FirstOrDefault(key => key.Kind is not (KeyKind.Index or KeyKind.UniqueIndex) && Is(key.Name, old)) is { } key)
             {
@@ -109,13 +109,11 @@ internal sealed partial class Session
             }
         }
         return null;
-
-        static bool Is(string name, string other) => name.Equals(other, StringComparison.OrdinalIgnoreCase);
     }
 
     private static SqlFault InUse(string name, string kind) => Said(15335, $"Error: The new name '{name}' is already in use as a {kind} name and would cause a duplicate that is not permitted.");
 
-    /// <summary>A table's new name, which its indexes begin with and other tables' keys lead to.</summary>
+    /// <summary>A table's new name, in its schema or another, which its indexes begin with and other tables' keys lead to.</summary>
     private void Renamed(Table table, string to)
     {
         const string Meanwhile = "~renamed";
@@ -125,7 +123,7 @@ internal sealed partial class Session
         // By way of another, as SQLite takes a name in other capitals for one that is there.
         store.Run($"ALTER TABLE {Catalog.Quoted(table.Name)} RENAME TO {Catalog.Quoted(Meanwhile)}");
         store.Run($"ALTER TABLE {Catalog.Quoted(Meanwhile)} RENAME TO {Catalog.Quoted(to)}");
-        foreach (Key each in table.Keys.Where(each => each.Kind is KeyKind.Index or KeyKind.UniqueIndex))
+        foreach (Key each in table.Keys.Where(each => each.Kind is not (KeyKind.Foreign or KeyKind.Check)))
         {
             Called(Physical(table, each), Physical(now, each));
             Called(Beside(table, each), Beside(now, each));

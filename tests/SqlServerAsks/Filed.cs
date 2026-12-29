@@ -57,21 +57,22 @@ public static class Filed
 
     public static IEnumerable<string> Tell(DbConnection connection)
     {
-        List<string> tables = [];
+        List<(string Shown, string Quoted)> tables = [];
         using (DbCommand names = connection.CreateCommand())
         {
-            names.CommandText = "SELECT name FROM sys.tables";
+            names.CommandText = "SELECT SCHEMA_NAME(schema_id), name FROM sys.tables";
             using DbDataReader told = names.ExecuteReader();
             while (told.Read())
             {
-                tables.Add(told.GetString(0));
+                (string schema, string name) = (told.GetString(0), told.GetString(1));
+                tables.Add((schema == "dbo" ? name : $"{schema}.{name}", $"{Quoted(schema)}.{Quoted(name)}"));
             }
         }
-        foreach (string table in tables.Order(StringComparer.Ordinal))
+        foreach ((string shown, string quoted) in tables.OrderBy(each => each.Shown, StringComparer.Ordinal))
         {
-            yield return table;
+            yield return shown;
             using DbCommand all = connection.CreateCommand();
-            all.CommandText = $"SELECT * FROM [{table.Replace("]", "]]", StringComparison.Ordinal)}]";
+            all.CommandText = $"SELECT * FROM {quoted}";
             using DbDataReader told = all.ExecuteReader();
             yield return "  " + string.Join(", ", told.GetColumnSchema().Select(each => $"{each.ColumnName} {each.DataTypeName} {each.ColumnSize} {each.NumericPrecision} {each.NumericScale}{(each.AllowDBNull == true ? string.Empty : " not null")}{(each.IsIdentity == true ? " identity" : string.Empty)}"));
             List<string> rows = [];
@@ -87,6 +88,8 @@ public static class Filed
             }
         }
     }
+
+    private static string Quoted(string name) => $"[{name.Replace("]", "]]", StringComparison.Ordinal)}]";
 
     private static string Sum(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes))[..24];
 

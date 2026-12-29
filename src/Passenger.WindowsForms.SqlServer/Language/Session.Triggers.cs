@@ -52,7 +52,7 @@ internal sealed partial class Session
     }
 
     /// <summary>The name of the procedure or the trigger that is run; null for a batch.</summary>
-    public string? Module => frame.Name;
+    public string? Module => frame.Kept;
 
     /// <summary>UPDATE(column): whether the statement gave the column a value, another or the same; an INSERT gives every one.</summary>
     public bool IsChanged(string column, TSqlFragment asked)
@@ -145,7 +145,7 @@ internal sealed partial class Session
         List<Led> led = on.HasFlag(Happening.Delete) && !own.Exists(each => each.IsInstead) ? Leads(table) : [];
         if (on.HasFlag(Happening.Update) && Children(table).Any(each => each.Key.Clause!.Contains(ChangesToo, StringComparison.Ordinal) && each.Key.Theirs!.Any(columns.Contains) && Catalog.TriggersOf(each.Child.Name).Any(one => one.On.HasFlag(Happening.Update))))
         {
-            throw Refusals.Unanswered($"UPDATE {table.Name}");
+            throw Refusals.Unanswered($"UPDATE {table.Bare}");
         }
         if (own.Find(each => each.IsInstead) is { } instead)
         {
@@ -284,11 +284,11 @@ internal sealed partial class Session
     {
         if (answered is not null && Catalog.TriggersOf(table.Name).Any(each => (each.On & on) != 0))
         {
-            throw new SqlFault(334, $"The target table '{table.Name}' of the DML statement cannot have any enabled triggers if the statement contains an OUTPUT clause without INTO clause.");
+            throw new SqlFault(334, $"The target table '{InSchema.Said(table.Name)}' of the DML statement cannot have any enabled triggers if the statement contains an OUTPUT clause without INTO clause.");
         }
     }
 
-    private static string ToldOfTrigger(Trigger trigger) => $"the trigger {trigger.Name} is kept, and {trigger.Table}'s rows can't be changed where it would run";
+    private static string ToldOfTrigger(Trigger trigger) => $"the trigger {InSchema.Said(trigger.Name)} is kept, and {InSchema.Said(trigger.Table)}'s rows can't be changed where it would run";
 
     private Action Made(TriggerStatementBody create)
     {
@@ -298,37 +298,39 @@ internal sealed partial class Session
         {
             throw Binder.No(create.TriggerObject);
         }
-        if (!IsPlain(called))
+        SchemaObjectName on = create.TriggerObject.Name;
+        Table table = Known(on) ?? throw new SqlFault(8197, $"The object '{Whole(on)}' does not exist or is invalid for this operation.");
+        if (called.SchemaIdentifier is { Value.Length: > 0 } said && !Is(said.Value, table.Schema))
         {
             throw new SqlFault(2103, $"Cannot create trigger '{Whole(called)}' because its schema is different from the schema of the target table or view.", 15);
         }
-        SchemaObjectName on = create.TriggerObject.Name;
-        Table table = IsPlain(on) && Catalog.Find(on.BaseIdentifier.Value) is { } known ? known : throw new SqlFault(8197, $"The object '{Whole(on)}' does not exist or is invalid for this operation.");
-        Trigger? before = Catalog.Trigger(name);
+        // One made without a schema is in its table's.
+        string kept = InSchema.Of(table.Schema, name);
+        Trigger? before = Catalog.Trigger(kept);
         if (before is null && create is AlterTriggerStatement)
         {
             throw SqlFault.NoObject(Whole(called));
         }
-        if (IsNamed(name) && (before is null || create is CreateTriggerStatement))
+        if (IsNamed(kept) && (before is null || create is CreateTriggerStatement))
         {
             throw IsThere(name);
         }
         if (before is not null && !before.Table.Equals(table.Name, StringComparison.OrdinalIgnoreCase))
         {
-            throw new SqlFault(2110, $"Cannot alter trigger '{name}' on '{table.Name}' because this trigger does not belong to this object. Specify the correct trigger name or the correct target object name.", 15);
+            throw new SqlFault(2110, $"Cannot alter trigger '{Whole(called)}' on '{Whole(on)}' because this trigger does not belong to this object. Specify the correct trigger name or the correct target object name.", 15);
         }
         Happening what = create.TriggerActions.Aggregate(Happening.None, (all, each) => all | each.TriggerActionType switch { TriggerActionType.Insert => Happening.Insert, TriggerActionType.Update => Happening.Update, TriggerActionType.Delete => Happening.Delete, _ => throw Binder.No(create) });
         bool isInstead = create.TriggerType == TriggerType.InsteadOf;
         if (isInstead && Catalog.Triggers.FirstOrDefault(each => each != before && each.IsInstead && (each.On & what) != 0 && each.Table.Equals(table.Name, StringComparison.OrdinalIgnoreCase)) is { } other)
         {
             Happening both = ((Happening[])[Happening.Insert, Happening.Update, Happening.Delete]).First(each => (each & what & other.On) != 0);
-            throw new SqlFault(2111, $"Cannot create trigger '{name}' on table '{table.Name}' because an INSTEAD OF {both.ToString().ToUpperInvariant()} trigger already exists on this object.");
+            throw new SqlFault(2111, $"Cannot create trigger '{name}' on table '{Whole(on)}' because an INSTEAD OF {both.ToString().ToUpperInvariant()} trigger already exists on this object.");
         }
         if (isInstead && what != Happening.Insert && table.Keys.Any(each => each.Follows))
         {
-            throw new SqlFault(2113, $"Cannot create INSTEAD OF DELETE or INSTEAD OF UPDATE TRIGGER '{name}' on table '{table.Name}'. This is  because the table has a FOREIGN KEY with cascading DELETE or UPDATE.");
+            throw new SqlFault(2113, $"Cannot create INSTEAD OF DELETE or INSTEAD OF UPDATE TRIGGER '{name}' on table '{table.Bare}'. This is  because the table has a FOREIGN KEY with cascading DELETE or UPDATE.");
         }
-        Trigger made = new(before?.Name ?? name, table.Name, string.Concat(create.ScriptTokenStream.Select(each => each.Text)), what, isInstead, before?.IsOff ?? false);
+        Trigger made = new(before?.Name ?? kept, table.Name, string.Concat(create.ScriptTokenStream.Select(each => each.Text)), what, isInstead, before?.IsOff ?? false);
         SqlFault? refused = Held(Framed(new Cause(made, table, what, new HashSet<string>()), null), create.StatementList.Statements, [], isProcedure: false);
         return () =>
         {
@@ -341,18 +343,18 @@ internal sealed partial class Session
     private Action Enforced(Table table, IList<Identifier> names, bool isAll, TriggerEnforcement how, Func<string, SqlFault> none)
     {
         List<Trigger> those = [.. isAll ? Catalog.Triggers.Where(each => each.Table.Equals(table.Name, StringComparison.OrdinalIgnoreCase))
-            : names.Select(each => Catalog.Trigger(each.Value) is { } one && one.Table.Equals(table.Name, StringComparison.OrdinalIgnoreCase) ? one : throw none(each.Value))];
+            : names.Select(each => Catalog.Trigger(InSchema.Of(table.Schema, each.Value)) is { } one && one.Table.Equals(table.Name, StringComparison.OrdinalIgnoreCase) ? one : throw none(each.Value))];
         return () => those.ForEach(each => Catalog.Keep(each with { IsOff = how == TriggerEnforcement.Disable }));
     }
 
     private Action Enforced(EnableDisableTriggerStatement enforce)
     {
-        if (enforce.TriggerObject.TriggerScope != TriggerScope.Normal || enforce.TriggerNames.Any(each => !IsPlain(each)))
+        if (enforce.TriggerObject.TriggerScope != TriggerScope.Normal || enforce.TriggerNames.Any(each => !IsHere(each)))
         {
             throw Binder.No(enforce);
         }
         SchemaObjectName on = enforce.TriggerObject.Name;
-        Table table = IsPlain(on) && Catalog.Find(on.BaseIdentifier.Value) is { } known ? known : throw None(Whole(on));
+        Table table = Known(on) ?? throw None(Whole(on));
         return Enforced(table, [.. enforce.TriggerNames.Select(each => each.BaseIdentifier)], enforce.All, enforce.TriggerEnforcement, None);
 
         static SqlFault None(string name) => new(1088, $"Cannot find the object \"{name}\" because it does not exist or you do not have permissions.");
@@ -361,6 +363,6 @@ internal sealed partial class Session
     private Action Enforced(AlterTableTriggerModificationStatement enforce)
     {
         Table table = Altered(enforce.SchemaObjectName);
-        return Enforced(table, enforce.TriggerNames, enforce.All, enforce.TriggerEnforcement, name => new SqlFault(4920, $"ALTER TABLE failed because trigger '{name}' on table '{table.Name}' does not exist."));
+        return Enforced(table, enforce.TriggerNames, enforce.All, enforce.TriggerEnforcement, name => new SqlFault(4920, $"ALTER TABLE failed because trigger '{name}' on table '{table.Bare}' does not exist."));
     }
 }

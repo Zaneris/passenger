@@ -9,7 +9,7 @@ namespace Passenger.WindowsForms.SqlServer.Language;
 /// only a key its rows are kept by has the table made anew.</summary>
 internal sealed partial class Session
 {
-    private Table Altered(SchemaObjectName name) => IsPlain(name) && Catalog.Find(name.BaseIdentifier.Value) is { } table ? table
+    private Table Altered(SchemaObjectName name) => Known(name) is { } table ? table
         : throw new SqlFault(4902, $"Cannot find the object \"{string.Join('.', name.Identifiers.Select(each => each.Value))}\" because it does not exist or you do not have permissions.");
 
     private static SqlFault Dependent(string on, string statement, string column) => new(5074, on) { Then = [new(4922, $"ALTER TABLE {statement} COLUMN {column} failed because one or more objects access this column.")] };
@@ -40,7 +40,7 @@ internal sealed partial class Session
             {
                 int at = columns.FindIndex(each => each.Name.Equals(to.Value, StringComparison.OrdinalIgnoreCase));
                 Column has = at < 0 ? throw SqlFault.NoColumn(to.Value) : columns[at];
-                string called = preset.ConstraintIdentifier?.Value ?? Catalog.MadeUp("DF", table.Name, has.Name);
+                string called = preset.ConstraintIdentifier?.Value ?? Catalog.MadeUp("DF", table.Bare, has.Name);
                 columns[at] = has.Default is null && !IsTaken(called) ? has with { Default = Words(preset.Expression), Called = called } : throw (has.Default is null ? Taken(called) : SqlFault.Unmade(1781, "Column already has a DEFAULT bound to it."));
                 _ = Preset(columns[at], new Binder(this) { IsInline = true });
                 continue;
@@ -57,7 +57,7 @@ internal sealed partial class Session
         List<Key> made = keys[table.Keys.Count..];
         if (made.Find(each => each.Kind == KeyKind.Primary) is { } primary && primary.Columns.Any(name => columns.Find(each => each.Name == name)!.IsNull))
         {
-            throw SqlFault.Unmade(8111, $"Cannot define PRIMARY KEY constraint on nullable column in table '{table.Name}'.");
+            throw SqlFault.Unmade(8111, $"Cannot define PRIMARY KEY constraint on nullable column in table '{table.Bare}'.");
         }
         Table after = table with { Columns = columns, Keys = keys };
         bool withValues = add.Definition.ColumnDefinitions.Any(each => each.DefaultConstraint is { WithValues: true }), isTrusted = add.ExistingRowsCheckEnforcement != ConstraintEnforcement.NoCheck;
@@ -87,7 +87,7 @@ internal sealed partial class Session
         {
             if (column.Default is null && column.Type.Kind != SqlKind.RowVersion && store.One($"SELECT 1 FROM {Catalog.Quoted(table.Name)} LIMIT 1") is not null)
             {
-                throw new SqlFault(4901, $"ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified, or the column being added is an identity or timestamp column, or alternatively if none of the previous conditions are satisfied the table must be empty to allow addition of this column. Column '{column.Name}' cannot be added to non-empty table '{table.Name}' because it does not satisfy these conditions.");
+                throw new SqlFault(4901, $"ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified, or the column being added is an identity or timestamp column, or alternatively if none of the previous conditions are satisfied the table must be empty to allow addition of this column. Column '{column.Name}' cannot be added to non-empty table '{table.Bare}' because it does not satisfy these conditions.");
             }
             // SQLite wants a value even where there is no row to have it.
             Binder binder = new(this) { IsInline = true };
@@ -142,7 +142,7 @@ internal sealed partial class Session
     {
         if (key.Kind == KeyKind.Foreign && IsMissing(table, key))
         {
-            throw Conflict("ALTER TABLE", OfKey(key, table), key.Name, $"dbo.{key.Table}", key.Theirs!);
+            throw Conflict("ALTER TABLE", OfKey(key, table), key.Name, InSchema.Shown(key.Table!), key.Theirs!);
         }
         if (key.Kind == KeyKind.Check && store.One($"SELECT 1 FROM {Catalog.Quoted(table.Name)} WHERE NOT ({key.Clause![(key.Clause!.IndexOf(Checks, StringComparison.Ordinal) + Checks.Length)..]} LIMIT 1") is not null)
         {
@@ -239,7 +239,7 @@ internal sealed partial class Session
                 case TableElementType.Column or TableElementType.Constraint when each.IsIfExists:
                     break;
                 case TableElementType.Column:
-                    throw new SqlFault(4924, $"ALTER TABLE DROP COLUMN failed because column '{name}' does not exist in table '{table.Name}'.");
+                    throw new SqlFault(4924, $"ALTER TABLE DROP COLUMN failed because column '{name}' does not exist in table '{table.Bare}'.");
                 case TableElementType.Constraint:
                     throw new SqlFault(3728, $"'{name}' is not a constraint.") { Then = [Undropped()] };
                 default:
@@ -282,7 +282,7 @@ internal sealed partial class Session
     {
         Table table = Altered(alter.SchemaObjectName);
         string name = alter.ColumnIdentifier.Value;
-        Column was = table.Of(name) ?? throw new SqlFault(4924, $"ALTER TABLE ALTER COLUMN failed because column '{name}' does not exist in table '{table.Name}'.");
+        Column was = table.Of(name) ?? throw new SqlFault(4924, $"ALTER TABLE ALTER COLUMN failed because column '{name}' does not exist in table '{table.Bare}'.");
         if (alter.DataType is null || alter.Collation is not null || alter.Encryption is not null || alter.StorageOptions is not null || alter.GeneratedAlways is not null || alter.AlterTableAlterColumnOption is not (AlterTableAlterColumnOption.NoOptionDefined or AlterTableAlterColumnOption.Null or AlterTableAlterColumnOption.NotNull))
         {
             throw Binder.No(alter);

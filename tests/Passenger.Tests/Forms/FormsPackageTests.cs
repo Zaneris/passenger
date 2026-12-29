@@ -6,6 +6,7 @@ using Passenger.App.Godot;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 using Passenger.WindowsForms.SqlServer.DataFiles;
+using Passenger.WindowsForms.SqlServer.Store;
 
 namespace Passenger.Tests.Forms;
 
@@ -240,7 +241,7 @@ public sealed class FormsPackageTests
             using DataFile read = new(made);
             read.Check();
             Contents contents = new(read);
-            Assert.Equal([("Customers", 2), ("Orders", 1), ("SalesOrderDetail", 1)], contents.Tables.Select(each => (each.Name, contents.RowsOf(each).Count())).Order());
+            Assert.Equal([("dbo.Customers", 2), ("dbo.Orders", 1), ("SalesLT.Orders", 2), ("SalesLT.SalesOrderDetail", 1)], contents.Tables.Select(each => (InSchema.Shown(each.Name), contents.RowsOf(each).Count())).Order());
             Assert.Contains("Žlutý kůň", contents.RowsOf(contents.Tables.Single(each => each.Name == "Customers")).SelectMany(row => row));
             return made;
         }

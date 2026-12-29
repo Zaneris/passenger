@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.IO.Compression;
 using Microsoft.Data.SqlClient;
+using Passenger.Tests.Debugging.Helpers;
 using Passenger.WindowsForms.SqlServer;
 using Passenger.WindowsForms.SqlServer.DataFiles;
 using SqlServerAsks;
@@ -65,6 +66,27 @@ public sealed class SqlServerFilesTests
         Assert.Equal(1, SqlServerRig.Do(connection, "DELETE FROM Makers WHERE code = 'de'"));
         Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Goods WHERE code = 'de'"));
         Assert.Equal(bytes, File.ReadAllBytes(file));
+    }
+
+    /// <summary>The database of an app whose tables are in two schemas, two of them, their keys and an index of one name each.</summary>
+    [Fact]
+    public void The_schemas_of_a_file_are_kept_apart()
+    {
+        using GZipStream packed = new(File.OpenRead(Path.Combine(Debuggees.Root, "tests", "Passenger.Tests", "Designers", "Shop.mdf.gz")), CompressionMode.Decompress);
+        using MemoryStream all = new();
+        packed.CopyTo(all);
+        (SqlServerRig rig, _) = Placed(all.ToArray());
+        using DbConnection connection = Opened(rig);
+        Assert.Equal(["Customers", "Orders", "SalesLT.Orders", "SalesLT.SalesOrderDetail"], Filed.Tell(connection).Where(each => !each.StartsWith(' ')));
+        Assert.Equal("1 2 2", SqlServerRig.Ask(connection, "SELECT CONCAT((SELECT COUNT(*) FROM Orders), ' ', (SELECT COUNT(*) FROM SalesLT.Orders), ' ', (SELECT COUNT(*) FROM sys.objects WHERE name = 'PK_Orders'))"));
+        Assert.Equal(2, SqlServerRig.Ask(connection, "EXEC SalesLT.Counted"));
+
+        // What leads from one schema to the other holds, and each table's numbers go on.
+        Assert.Equal(547, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "DELETE FROM dbo.Orders")));
+        Assert.Equal(3, SqlServerRig.Ask(connection, "INSERT INTO SalesLT.Orders (CustomerID) VALUES (N'ZLUTY'); SELECT CAST(SCOPE_IDENTITY() AS int)"));
+        SqlServerRig.Do(connection, "DELETE FROM SalesLT.Orders WHERE OrderID = 1; DELETE FROM dbo.Orders");
+        Assert.Equal("none", SqlServerRig.Ask(connection, "SELECT Fax FROM Customers WHERE CustomerID = N'BERG'"));
+        Assert.Equal(2, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM SalesLT.Orders"));
     }
 
     /// <summary>At any place, one byte or some: a page in use is held to its checksum, so that what is read is right or nothing is.</summary>

@@ -117,7 +117,7 @@ internal sealed partial class Session : IDisposable
     }
 
     /// <summary>The names of SQL Server's own that need no schema before them; an app's tables may begin alike.</summary>
-    private static readonly HashSet<string> Systems = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> SystemTables = new(StringComparer.OrdinalIgnoreCase)
     {
         "sysaltfiles", "syscacheobjects", "syscharsets", "syscolumns", "syscomments", "sysconfigures", "sysconstraints", "syscurconfigs", "sysdatabases", "sysdepends", "sysdevices", "sysfilegroups", "sysfiles", "sysforeignkeys", "sysfulltextcatalogs",
         "sysindexes", "sysindexkeys", "syslanguages", "syslockinfo", "syslogins", "sysmembers", "sysmessages", "sysobjects", "sysperfinfo", "syspermissions", "sysprocesses", "sysprotects", "sysreferences", "sysservers", "systypes", "sysusers",
@@ -131,23 +131,27 @@ internal sealed partial class Session : IDisposable
             return frame.Tables[bare];
         }
         if (name.ServerIdentifier is not null || bare.StartsWith('#') || name.DatabaseIdentifier is { } database && !database.Value.Equals(Database, StringComparison.OrdinalIgnoreCase)
-            || name.SchemaIdentifier is { } schema && schema.Value.ToUpperInvariant() is "SYS" or "INFORMATION_SCHEMA" || name.SchemaIdentifier is null && Systems.Contains(bare) && Catalog.Find(bare) is null)
+            || name.SchemaIdentifier is { } schema && schema.Value.ToUpperInvariant() is "SYS" or "INFORMATION_SCHEMA" || name.SchemaIdentifier is null && SystemTables.Contains(bare) && Catalog.Find(bare) is null)
         {
             throw Binder.No(name);
         }
-        if (Catalog.IsOther(bare))
+        // A procedure's or a trigger's own schema comes before dbo.
+        foreach (string kept in ((string?[])[name.SchemaIdentifier is null && frame.Schema is { } own ? InSchema.Of(own, bare) : null, Kept(name)]).OfType<string>())
         {
-            throw Binder.No(name);
+            if (Catalog.IsOther(kept))
+            {
+                throw Binder.No(name);
+            }
+            if (Catalog.Find(kept) is { } table)
+            {
+                return table;
+            }
         }
-        string whole = string.Join('.', name.Identifiers.Select(each => each.Value));
-        return IsPlain(name) && Catalog.Find(bare) is { } table ? table : throw SqlFault.NoObject(whole);
+        throw SqlFault.NoObject(Whole(name));
     }
 
     /// <summary>Whether a name is of one of a trigger's two tables.</summary>
     private static bool IsOfTrigger(SchemaObjectName name) => name.Identifiers.Count == 1 && (name.BaseIdentifier.Value.Equals(After, StringComparison.OrdinalIgnoreCase) || name.BaseIdentifier.Value.Equals(Before, StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>Whether a name is of the schema every table is in here.</summary>
-    private static bool IsPlain(SchemaObjectName name) => name.SchemaIdentifier is null or { Value.Length: 0 } || name.SchemaIdentifier.Value.Equals("dbo", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Runs a batch, with what its parameters are given; their values after it are <see cref="Variable"/>'s.</summary>
     public void Execute(string batch, IReadOnlyList<(string Name, SqlType Type, object? Value)>? given, IHears hears) => Answer(() =>
@@ -294,6 +298,10 @@ internal sealed partial class Session : IDisposable
         if (from is [TSqlTokenType.Create or TSqlTokenType.Alter, TSqlTokenType.Trigger, ..])
         {
             return new SqlFault(111, $"'{(from[0] == TSqlTokenType.Create ? "CREATE" : "ALTER")} TRIGGER' must be the first statement in a query batch.", 15) { Line = error.Line };
+        }
+        if (from is [TSqlTokenType.Create, TSqlTokenType.Schema, ..])
+        {
+            return new SqlFault(111, "'CREATE SCHEMA' must be the first statement in a query batch.", 15) { Line = error.Line };
         }
         string message = Named(error, script);
         int number = message.StartsWith("Must pass parameter number", StringComparison.Ordinal) ? 119 : message.StartsWith("Cannot use the OUTPUT option", StringComparison.Ordinal) ? 179 : 102;
@@ -470,7 +478,7 @@ internal sealed partial class Session : IDisposable
             return;
         }
         Frame outer = frame;
-        frame = new Frame(null, outer);
+        frame = new Frame(Kept(Named(execute.ExecuteSpecification)), outer);
         try
         {
             ProcedureStatementBody made = Written<ProcedureStatementBody>(text);
@@ -665,7 +673,7 @@ internal sealed partial class Session : IDisposable
 
                 long Nothing()
                 {
-                    hears.Said($"The '{frame.Name}' procedure attempted to return a status of NULL, which is not allowed. A status of 0 will be returned instead.", 282);
+                    hears.Said($"The '{InSchema.Bare(frame.Kept ?? string.Empty)}' procedure attempted to return a status of NULL, which is not allowed. A status of 0 will be returned instead.", 282);
                     return 0;
                 }
 

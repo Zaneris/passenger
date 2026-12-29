@@ -302,7 +302,7 @@ internal sealed partial class Session
             throw new SqlFault(286, "The logical tables INSERTED and DELETED cannot be updated.");
         }
         Table table = Find(named.SchemaObject);
-        name = named.Alias?.Value ?? table.Name;
+        name = named.Alias?.Value ?? table.Bare;
         return table;
     }
 
@@ -393,7 +393,7 @@ internal sealed partial class Session
             numbered = table.Columns.FirstOrDefault(each => each.IsIdentity);
             if (to.Exists(each => each.IsIdentity) && isNamed && session.insertsNumbers?.Equals(table.Name, StringComparison.OrdinalIgnoreCase) != true)
             {
-                throw new SqlFault(Explicit, $"Cannot insert explicit value for identity column in table '{table.Name}' when IDENTITY_INSERT is set to OFF.") { IsRunning = true };
+                throw new SqlFault(Explicit, $"Cannot insert explicit value for identity column in table '{table.Bare}' when IDENTITY_INSERT is set to OFF.") { IsRunning = true };
             }
             for (int i = 0; i < to.Count; i++)
             {
@@ -488,7 +488,7 @@ internal sealed partial class Session
         if (row.ColumnValues.Count != to.Count)
         {
             HoldToWhole(isWhole && !(row.ColumnValues.Count == table.Columns.Count && table.Columns.Any(each => each.IsIdentity)));
-            throw isWhole ? new SqlFault(8101, $"An explicit value for the identity column in table '{table.Name}' can only be specified when a column list is used and IDENTITY_INSERT is ON.")
+            throw isWhole ? new SqlFault(8101, $"An explicit value for the identity column in table '{InSchema.Said(table.Name)}' can only be specified when a column list is used and IDENTITY_INSERT is ON.")
                 : row.ColumnValues.Count < to.Count ? new SqlFault(109, "There are more columns in the INSERT statement than values specified in the VALUES clause. The number of values in the VALUES clause must match the number of columns specified in the INSERT statement.", 15)
                 : new SqlFault(110, "There are fewer columns in the INSERT statement than values specified in the VALUES clause. The number of values in the VALUES clause must match the number of columns specified in the INSERT statement.", 15);
         }
@@ -597,7 +597,7 @@ internal sealed partial class Session
         Key? leads = table.Keys.FirstOrDefault(each => each.Kind == KeyKind.Foreign && each.Columns.All(column => given(column) is { Value: not null }) && !Exists(each.Table!, each.Theirs!, [.. each.Columns.Select(column => given(column)!.Value.Value)]));
         if (leads is not null)
         {
-            return Conflict(statement, OfKey(leads, table), leads.Name, $"dbo.{Catalog.Find(leads.Table!)?.Name ?? leads.Table}", leads.Theirs!);
+            return Conflict(statement, OfKey(leads, table), leads.Name, InSchema.Shown(Catalog.Find(leads.Table!)?.Name ?? leads.Table!), leads.Theirs!);
         }
         if (statement == "INSERT")
         {
@@ -760,7 +760,7 @@ internal sealed partial class Session
     {
         if (store.Ask("SELECT 1 FROM sqlite_schema s, pragma_foreign_key_list(s.name) f WHERE s.type='table' AND f.\"table\"=?1 COLLATE NOCASE AND f.on_delete NOT IN ('NO ACTION','RESTRICT')", table.Name).Any())
         {
-            throw Refusals.Unanswered($"UPDATE {table.Name}");
+            throw Refusals.Unanswered($"UPDATE {table.Bare}");
         }
         IReadOnlyList<string> locator = table.Locator;
         bool isOfOwnOrder = locator is ["rowid"] && table.RowNumber is null;
@@ -849,9 +849,9 @@ internal sealed partial class Session
         List<(string Name, Table? Table, IReadOnlyList<Field> Fields)> same = scope.Sources.FindAll(each => each.Table == table);
         return same switch
         {
-            [] => (table, table.Name, $"{Binder.Named(table, table.Name, scope)} CROSS JOIN {from}"),
+            [] => (table, table.Bare, $"{Binder.Named(table, table.Bare, scope)} CROSS JOIN {from}"),
             [var only] => (table, only.Name, from),
-            _ => throw new SqlFault(8154, $"The table '{aimed.BaseIdentifier.Value}' is ambiguous."),
+            _ => throw new SqlFault(8154, $"The table '{Whole(aimed)}' is ambiguous."),
         };
     }
 

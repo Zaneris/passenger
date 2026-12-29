@@ -304,6 +304,20 @@ public sealed class SqlServerAppsTests
         adapter.FillSchema(shape, SchemaType.Source);
         Assert.Equal(["Id"], shape.PrimaryKey.Select(each => each.ColumnName));
         Assert.True(shape.Columns["Id"]!.AutoIncrement, "A form's grid would ask a person for the number the database gives");
+
+        // Of a table with the same name in another schema: what the builder writes goes by what the server says the table is.
+        SqlServerRig.Do(connection, "CREATE SCHEMA Stock");
+        SqlServerRig.Do(connection, "CREATE TABLE Stock.goods (Id int NOT NULL PRIMARY KEY, name nvarchar(100) NULL); INSERT INTO Stock.goods VALUES (1, N'theirs'), (2, N'gone')");
+        using DbDataAdapter other = Client(client).CreateDataAdapter()!;
+        other.SelectCommand = SqlServerRig.Command(connection, "SELECT * FROM Stock.goods");
+        using DbCommandBuilder stockBuilder = Client(client).CreateCommandBuilder()!;
+        stockBuilder.DataAdapter = other;
+        using DataTable stock = new();
+        other.Fill(stock);
+        stock.Rows[0]["name"] = "changed";
+        stock.Rows[1].Delete();
+        Assert.Equal(2, other.Update(stock));
+        Assert.Equal(("changed", 1, 2), ((string)SqlServerRig.Ask(connection, "SELECT name FROM Stock.goods")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Stock.goods")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM goods")!));
     }
 
     [Theory]
