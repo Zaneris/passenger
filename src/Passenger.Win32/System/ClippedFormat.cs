@@ -12,7 +12,7 @@ internal sealed record ClippedFormat(string Name, byte[] Bytes)
     /// <summary>The first number of a format registered by its name; one below it is Windows' own, named by its number alone.</summary>
     public const ushort FirstNamed = 0xC000;
 
-    private const string StartsFragment = "<!--StartFragment-->", EndsFragment = "<!--EndFragment-->", Unnamed = "#";
+    private const string StartsFragment = "<!--StartFragment-->", EndsFragment = "<!--EndFragment-->", Unnamed = "#", Ahead = "x";
 
     /// <summary>A format's name: the one it was registered by, or its number for one of Windows' own (<c>#12</c>, a sound).</summary>
     public static string? NameOf(ushort number) => number < FirstNamed ? string.Create(CultureInfo.InvariantCulture, $"{Unnamed}{number}") : MessageCalls.NameOf(number);
@@ -20,16 +20,20 @@ internal sealed record ClippedFormat(string Name, byte[] Bytes)
     public ushort Number => Name.StartsWith(Unnamed, StringComparison.Ordinal) && ushort.TryParse(Name.AsSpan(Unnamed.Length), NumberStyles.None, CultureInfo.InvariantCulture, out ushort number)
         && number is > 0 and < FirstNamed ? number : (ushort)MessageCalls.NumberOf(Name);
 
-    /// <summary>A name as one of ASCII letters, digits, dots and hyphens, which is all that a name of an app's own may have on every system: any other sign
-    /// by its number after a hyphen.</summary>
-    public static string Plain(string name) => string.Concat(name.Select(each => char.IsAsciiLetterOrDigit(each) || each == '.' ? each.ToString() : $"-{(int)each:X4}"));
+    /// <summary>A name as one of ASCII letters, digits and hyphens that begins with a letter, which every system takes: any other sign is there by its number after a
+    /// hyphen. macOS leaves out of a copy, saying nothing, a format with a part between dots that is empty or begins or ends with a hyphen.</summary>
+    public static string Plain(string name) => Ahead + string.Concat(name.Select(each => char.IsAsciiLetterOrDigit(each) ? each.ToString() : $"-{(int)each:X4}"));
 
     /// <summary>The name <see cref="Plain"/> was made of; null for one it makes of none.</summary>
     public static string? Named(string plain)
     {
         const int Digits = 4;
         StringBuilder name = new();
-        for (int i = 0; i < plain.Length; i++)
+        if (!plain.StartsWith(Ahead, StringComparison.Ordinal))
+        {
+            return null;
+        }
+        for (int i = Ahead.Length; i < plain.Length; i++)
         {
             if (plain[i] != '-')
             {

@@ -86,14 +86,18 @@ public sealed unsafe class ClippedFormatTests
 
     private static void IsNamed()
     {
-        foreach (string name in (string[])["Order", "My app's 2nd format, größer", "Shop.Order+Line", "a-b", "#12", "注文"])
+        foreach (string name in (string[])["Order", "My app's 2nd format, größer", "Shop.Order+Line", "a-b", "#12", "注文", " x", ".a", "a..b", "a.", "ä", "-a", "a-", "x"])
         {
             string plain = ClippedFormat.Plain(name);
-            Assert.True(plain.All(each => char.IsAsciiLetterOrDigit(each) || each is '.' or '-'), $"{name} is {plain}, which no system takes");
+            // macOS takes a name whose parts between dots each begin and end with a letter or a digit.
+            Assert.True(plain.Split('.').All(part => part.Length > 0 && char.IsAsciiLetterOrDigit(part[0]) && char.IsAsciiLetterOrDigit(part[^1]) && part.All(each => char.IsAsciiLetterOrDigit(each) || each == '-')),
+                $"{name} is {plain}, which not every system takes");
             Assert.Equal(name, ClippedFormat.Named(plain));
         }
-        Assert.Null(ClippedFormat.Named("cut-00"));
+        Assert.Null(ClippedFormat.Named("xcut-00"));
         Assert.Null(ClippedFormat.Named(string.Empty));
+        Assert.Null(ClippedFormat.Named("x"));
+        Assert.Null(ClippedFormat.Named("Order"));
         // Windows' own go by their number, and any other by the one its name was given.
         Assert.Equal(12, new ClippedFormat("#12", []).Number);
         Assert.Equal("#12", ClippedFormat.NameOf(12));
