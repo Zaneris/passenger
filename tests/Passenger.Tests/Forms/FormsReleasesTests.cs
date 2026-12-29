@@ -37,6 +37,7 @@ public sealed class FormsReleasesTests
             ("a page that calls the app", new WebPageTests().A_page_calls_the_apps_object_which_may_look_into_the_page_meanwhile_and_no_other_may),
             ("printing", new FormsPrintingTests().A_document_becomes_a_pdf_goes_to_a_queue_and_is_seen_before),
             ("screen readers", new FormsReadersTests().Who_reads_the_screen_hears_what_an_apps_controls_are_and_what_happens_in_them),
+            ("screen readers in long lists", new FormsReadersTests().Who_reads_the_screen_hears_the_rows_that_show_of_a_long_list_a_grid_and_a_tree_and_where_the_keys_are),
         ];
         await Cases.EachAsync(held, each => each.Holds(), each => each.What);
     }

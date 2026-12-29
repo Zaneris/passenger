@@ -152,6 +152,27 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
         return depth;
     }
 
+    /// <summary>The nodes in view and those they are in, by the way to what each is in ("2/14", its place among its siblings after that of each it is in, from 1): its places there.</summary>
+    public ILookup<string, int> InView()
+    {
+        HashSet<(string Way, int Place)> found = [];
+        foreach ((Node shown, _) in Shown.Skip(position).Take(Page + 1))
+        {
+            Stack<int> places = new();
+            for (Node node = shown; node.Parent is { } parent; node = parent)
+            {
+                places.Push(parent.Nodes.IndexOf(node) + 1);
+            }
+            string way = string.Empty;
+            foreach (int place in places)
+            {
+                found.Add((way, place));
+                way = way.Length == 0 ? $"{place}" : $"{way}/{place}";
+            }
+        }
+        return found.OrderBy(each => each.Place).ToLookup(each => each.Way, each => each.Place, StringComparer.Ordinal);
+    }
+
     /// <summary>Whether all a node lies in is open.</summary>
     private bool IsShown(Node node)
     {

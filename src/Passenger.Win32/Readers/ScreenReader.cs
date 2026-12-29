@@ -18,6 +18,9 @@ internal static class ScreenReader
     /// <summary>How many of a list's rows are read, round those that show.</summary>
     private const int MostRows = 100;
 
+    /// <summary>How many of what is in anything else, as a group of a list.</summary>
+    private const int MostParts = 1000;
+
     private const int Deepest = 12;
 
     private static volatile bool listens;
@@ -159,7 +162,7 @@ internal static class ScreenReader
             said = speaker?.Read(key, screen) ?? SystemSays.Of(window, key, screen);
             if (speaker is not null && !IsWhole(window))
             {
-                Read(speaker, window, screen, string.Empty, depth, inside, read);
+                Read(speaker, window, screen, string.Empty, depth, inside, read, (window.State as TreeView)?.InView());
             }
         }
         foreach (Window child in window.Children.ToArray().Where(child => child.IsVisible && !read.Contains(child.Handle) && depth < Deepest && !IsWhole(window)))
@@ -181,13 +184,13 @@ internal static class ScreenReader
         said.Width > 0 ? said : new Rect(0, 0, window.Bounds.Width, window.Bounds.Height).Offset(window.Corner.X - screen.Left, window.Corner.Y - screen.Top);
 
     /// <summary>Reads what is in one: what is a window of its own is read as that, with the windows in it.</summary>
-    private static void Read(Speaker speaker, Window window, Rect screen, string way, int depth, List<Said> into, HashSet<nint> read)
+    private static void Read(Speaker speaker, Window window, Rect screen, string way, int depth, List<Said> into, HashSet<nint> read, ILookup<string, int>? inView)
     {
         if (depth >= Deepest)
         {
             return;
         }
-        (IEnumerable<(int Number, Speaker Speaker)> parts, int of) = Parts(speaker, window, way);
+        (IEnumerable<(int Number, Speaker Speaker)> parts, int of) = Parts(speaker, window, way, inView);
         foreach ((int number, Speaker part) in parts)
         {
             using (part)
@@ -204,27 +207,82 @@ internal static class ScreenReader
                 SaidKey key = new(window.Handle, way.Length == 0 ? $"{number}" : $"{way}/{number}");
                 Said said = part.Read(key, screen);
                 List<Said> inside = [];
-                Read(part, window, screen, key.Way, depth + 1, inside, read);
+                Read(part, window, screen, key.Way, depth + 1, inside, read, inView);
                 into.Add(said with { Inside = inside, Among = of > 0 ? (number, of) : default });
             }
         }
     }
 
     /// <summary>What is in one with its numbers, and how many there are where they are a list's: of a long one those round what shows.</summary>
-    private static (IEnumerable<(int Number, Speaker Speaker)> Parts, int Of) Parts(Speaker speaker, Window window, string way)
+    private static (IEnumerable<(int Number, Speaker Speaker)> Parts, int Of) Parts(Speaker speaker, Window window, string way, ILookup<string, int>? inView)
     {
-        if (way.Length > 0 || window.State is not ListBox)
+        if (inView is not null)
         {
-            return (speaker.Inside().Select((part, i) => (i + 1, part)), 0);
+            return (Among(speaker, [.. inView[way]]), 0);
         }
-        int count = speaker.Count;
-        if (count == 0)
+        if (way.Length > 0 || !IsByNumber(speaker, window))
         {
             // A combo box's list tells its rows one after another alone.
-            return (speaker.Inside().Take(MostRows).Select((part, i) => (i + 1, part)), (int)Desk.Send(window, Lb.GetCount));
+            bool isList = way.Length == 0 && window.State is ListBox;
+            return (speaker.Inside().Take(isList ? MostRows : MostParts).Select((part, i) => (i + 1, part)), isList ? (int)Desk.Send(window, Lb.GetCount) : 0);
         }
-        int first = Math.Clamp((int)Desk.Send(window, Lb.GetTopIndex) - (MostRows / 4), 0, Math.Max(0, count - MostRows));
+        int count = speaker.Count;
+        if (window.State is not (ListBox or ListView))
+        {
+            return (ShownIn(speaker, window).SelectMany(number => Rows(speaker, number, 1)), 0);
+        }
+        int first = Math.Clamp((window.State is ListView view ? view.FirstShown : (int)Desk.Send(window, Lb.GetTopIndex)) - (MostRows / 4), 0, Math.Max(0, count - MostRows));
         return (Rows(speaker, first + 1, Math.Min(MostRows, count)), count);
+    }
+
+    /// <summary>Whether what is in a window is asked for by its number rather than walked: a list's rows, and a long grid's, of which only those that show are ever read. Windows
+    /// Forms works out where a grid's hidden row is from the row beside it, one after another, which held an app for half a minute.</summary>
+    private static bool IsByNumber(Speaker speaker, Window window) => window.State switch
+    {
+        ListBox => speaker.Count > 0, ListView view => !(view.IsGrouped && view.Groups.Count > 0) && speaker.Count > 0, _ => speaker.Kind == SaidKinds.DataGrid && speaker.Count > MostRows,
+    };
+
+    /// <summary>The numbers of a grid's rows that show, its headings' first: the rows found down its height, as some at its top may stand still while the others are scrolled.</summary>
+    private static IEnumerable<int> ShownIn(Speaker grid, Window window)
+    {
+        const int Step = 6, Columns = 8;
+        SortedSet<int> rows = [];
+        for (int y = Step / 2; y < window.Client.Height; y += Step)
+        {
+            for (int column = 0; column < Columns; column++)
+            {
+                if (grid.RowAt(window.ClientCorner.X + (window.Client.Width * ((2 * column) + 1) / (2 * Columns)), window.ClientCorner.Y + y) is { } row)
+                {
+                    rows.Add(row);
+                    break;
+                }
+            }
+        }
+        using Speaker? top = grid.ChildAt(1);
+        Speaker[] headings = [.. top?.Inside().Take(1) ?? []];
+        bool hasHeadings = headings.Any(each => each.Kind is SaidKinds.Header or SaidKinds.HeaderItem);
+        Array.ForEach(headings, each => each.Dispose());
+        return [.. hasHeadings ? (int[])[1] : [], .. rows.Select(row => row + (hasHeadings ? 2 : 1))];
+    }
+
+    /// <summary>Those of what is in one that have these numbers, in their order: a tree's nodes tell their children one after another alone, and the others are passed by unread.</summary>
+    private static IEnumerable<(int Number, Speaker Speaker)> Among(Speaker holder, int[] numbers)
+    {
+        if (numbers.Length == 0)
+        {
+            yield break;
+        }
+        foreach ((int before, Speaker part) in holder.Inside().Take(numbers[^1]).Index())
+        {
+            if (Array.BinarySearch(numbers, before + 1) >= 0)
+            {
+                yield return (before + 1, part);
+            }
+            else
+            {
+                part.Dispose();
+            }
+        }
     }
 
     private static IEnumerable<(int Number, Speaker Speaker)> Rows(Speaker list, int first, int count)
@@ -282,20 +340,20 @@ internal static class ScreenReader
         }
         _ = speaker is null ? SystemSays.Do(window, deed, value) : deed switch
         {
-            SaidDeed.Press => speaker.Do(), SaidDeed.Focus => key.Way.Length == 0 || speaker.Take(Keys), SaidDeed.Choose => speaker.Take(Keys | Chosen), _ => speaker.Put(value),
+            SaidDeed.Press => speaker.Do(), SaidDeed.Focus => key.Way.Length == 0 || speaker.Take(Keys), SaidDeed.Choose => speaker.Kind == SaidKinds.TabItem ? speaker.Do() : speaker.Take(Keys | Chosen), SaidDeed.Tick => speaker.Tick(), _ => speaker.Put(value),
         };
         Drawn(window.Top);
     }
 
     private static Speaker? Found(Window window, string way)
     {
-        Speaker? at = SpeakerOf(window);
+        Speaker? at = SpeakerOf(window), whole = at;
         foreach (int number in way.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(part => int.Parse(part, CultureInfo.InvariantCulture)))
         {
             Speaker? next = null;
             if (at is not null)
             {
-                foreach (Speaker part in window.State is ListBox && at.Count > 0 && at.ChildAt(number) is { } row ? [row] : at.Inside().Take(number))
+                foreach (Speaker part in at == whole && IsByNumber(at, window) && at.ChildAt(number) is { } row ? [row] : at.Inside().Take(number))
                 {
                     next?.Dispose();
                     next = part;
@@ -314,6 +372,7 @@ internal enum SaidDeed
     Press,
     Focus,
     Choose,
+    Tick,
     Write,
 
     /// <summary>Put the caret somewhere, or choose a piece of the words: two places in them, the caret at the second.</summary>

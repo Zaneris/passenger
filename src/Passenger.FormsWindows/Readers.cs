@@ -91,11 +91,16 @@ internal sealed class FacePeer : ControlAutomationPeer
         }
     }
 
-    internal IReadOnlyList<AutomationPeer> Inside(Said said, AutomationPeer holder) => [.. RowsOf(said).Where(each => !each.Is(SaidStates.Invisible) && each.Kind != SaidKinds.TitleBar).Select(each => PeerOf(each, holder))];
+    internal IReadOnlyList<AutomationPeer> Inside(Said said, AutomationPeer holder) => [.. RowsOf(said).SelectMany(Apart).Where(each => (!each.Is(SaidStates.Invisible) || (each.Kind == SaidKinds.TreeItem && each.Inside.Count > 0)) && each.Kind != SaidKinds.TitleBar).Select(each => PeerOf(each, holder))];
 
     /// <summary>What is in a thing. Orca takes what a combo box holds from its chosen row alone, so it is given that one, closed or open.</summary>
     private static IEnumerable<Said> RowsOf(Said said) => !OperatingSystem.IsLinux() || said is not { Kind: SaidKinds.ComboBox, Value.Length: > 0 } ? said.Inside
         : said.Inside.Append(new Said(said.Key with { Way = said.Key.Way + "/chosen" }, SaidKinds.ListItem, said.Value) { States = SaidStates.Selectable | SaidStates.Selected, Place = said.Place });
+
+    /// <summary>A strip of tabs and the page that is open, one beside the other: Avalonia's bridge to Orca takes the rows of whatever is below a thing one chooses in for its own, and tells of
+    /// nothing else there, so of a page within its tabs a grid was never heard.</summary>
+    private static IEnumerable<Said> Apart(Said said) => !OperatingSystem.IsLinux() || said.Kind != SaidKinds.Tab ? [said]
+        : said.Inside.Where(each => each.Kind != SaidKinds.TabItem).Prepend(said with { Inside = [.. said.Inside.Where(each => each.Kind == SaidKinds.TabItem)] });
 
     private ThingPeer PeerOf(Said said, AutomationPeer holder)
     {
@@ -188,10 +193,10 @@ internal sealed class ThingPeer(FacePeer face, Said said) : AutomationPeer, IInv
     }
 
     private static Ways WaysOf(Said said) =>
-        (said.Kind is SaidKinds.CheckBox or SaidKinds.Radio || (said.Kind == SaidKinds.MenuItem && said.Is(SaidStates.Checked)) ? Ways.Marked : 0)
+        (said.Kind is SaidKinds.CheckBox or SaidKinds.Radio || (said.Kind == SaidKinds.MenuItem && said.Is(SaidStates.Checked)) || said.Ticks ? Ways.Marked : 0)
         | (said.Kind is SaidKinds.ListItem or SaidKinds.TabItem or SaidKinds.TreeItem or SaidKinds.Radio ? Ways.Row : 0)
         | (said.Kind is SaidKinds.Edit or SaidKinds.Document or SaidKinds.ComboBox or SaidKinds.Spinner || said is { Kind: not (SaidKinds.CheckBox or SaidKinds.Button or SaidKinds.Text), Value.Length: > 0 } ? Ways.Written : 0)
-        | (said.Is(SaidStates.Expanded | SaidStates.Collapsed) ? Ways.Opens : 0) | (said.Kind is SaidKinds.List or SaidKinds.Tab or SaidKinds.Tree or SaidKinds.ComboBox ? Ways.HasRows : 0)
+        | (said.Is(SaidStates.Expanded | SaidStates.Collapsed) ? Ways.Opens : 0) | (said.Kind is SaidKinds.List or SaidKinds.Table or SaidKinds.Tab or SaidKinds.Tree or SaidKinds.ComboBox ? Ways.HasRows : 0)
         | (said.Kind is SaidKinds.Button or SaidKinds.Link or SaidKinds.MenuItem or SaidKinds.SplitButton ? Ways.Pressed : 0);
 
     /// <summary>What it lets a reader do, by which the system asked of it as it met it.</summary>
@@ -390,7 +395,7 @@ internal sealed class ThingPeer(FacePeer face, Said said) : AutomationPeer, IInv
 
     public ToggleState ToggleState => MarkOf(said);
 
-    public void Toggle() => Press();
+    public void Toggle() => face.Does(said.Key, said.Ticks ? SaidDeed.Tick : SaidDeed.Press);
 
     public bool IsReadOnly => said.Is(SaidStates.ReadOnly | SaidStates.Unavailable) || said.Kind != SaidKinds.Edit;
 

@@ -291,6 +291,12 @@ internal sealed class MainForm : Form
                 Choices choices = new();
                 choices.Show(this);
                 break;
+            case "told":
+                Program.Say($"told {Many.Told}");
+                break;
+            case "many":
+                new Many().Show(this);
+                break;
             case "tables":
                 Tables tables = new();
                 tables.Show(this);

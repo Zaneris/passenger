@@ -33,7 +33,21 @@ internal static unsafe class ReaderCalls
         return Results.Ok;
     }
 
-    public static int UiaRaiseAutomationEvent(nint provider, int what) => Changed();
+    public static int UiaRaiseAutomationEvent(nint provider, int what)
+    {
+        const int LiveRegionChanged = 20024;
+        if (what == LiveRegionChanged && provider != 0 && Desk.Of(Desk.Active) is { } window)
+        {
+            // A label whose words a person is to hear as they change, wherever the keys are.
+            Marshal.AddRef(provider);
+            using Speaker? label = Speaker.Of(provider);
+            if (label?.Name is { Length: > 0 } words)
+            {
+                WindowSystem.It?.Announce(window.Handle, words, label.IsUrgent);
+            }
+        }
+        return Changed();
+    }
 
     public static int UiaRaiseAutomationPropertyChangedEvent(nint provider, int property, IWindowAccessible.Which before, IWindowAccessible.Which now) => Changed();
 

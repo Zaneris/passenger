@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Passenger.Tests.Forms;
 
 /// <summary>What who reads the screen is told of a Windows Forms app off Windows (tests/FormsApp's Spoken): by the peers VoiceOver's and Orca's bridges ask, which a
@@ -116,19 +118,100 @@ public sealed class FormsReadersTests
             Assert.Equal(0, await app.EndsAsync());
         });
 
-        Task KeyAsync(string key, string types) => hands.HeldAsync(key, types, "None");
+        Task KeyAsync(string key, string types) => FormsReadersTests.KeyAsync(hands, key, types);
 
-        async Task<string> ListensUntilAsync(string part)
-        {
-            string last = string.Empty;
-            await FormsWindowsTests.UntilAsync(async () => (last = await hands.OfDeskAsync("listens")).Contains(part, StringComparison.Ordinal), $"nobody is told of {part}");
-            return last;
-        }
+        Task<string> ListensUntilAsync(string part) => FormsReadersTests.ListensUntilAsync(hands, part);
 
-        async Task HearsAsync(string part)
+        Task HearsAsync(string part) => FormsReadersTests.HearsAsync(hands, part);
+    }
+
+    /// <summary>Of thousands of rows those that show are read, and no more: to read a grid's hidden ones held an app for half a minute.</summary>
+    [Fact]
+    public async Task Who_reads_the_screen_hears_the_rows_that_show_of_a_long_list_a_grid_and_a_tree_and_where_the_keys_are()
+    {
+        const string Unread = "4000'";
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows' own readers ask Windows Forms itself");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("many");
+        await app.SaysAsync("many there");
+        await Flow.StepAsync("a list in columns is told by the rows that show, each with its place, and its ticks", async () =>
         {
-            string heard = string.Empty;
-            await FormsWindowsTests.UntilAsync(async () => (heard += await hands.OfDeskAsync("heard")).Contains(part, StringComparison.Ordinal), $"nobody hears {part}");
-        }
+            string there = await ListensUntilAsync(hands, "TabItem 'Lists' chosen");
+            Assert.Contains("ListItem 'Good 1' 1 of 5000 [Text 'Good 1', Text '1']", there, StringComparison.Ordinal);
+            Assert.DoesNotContain(Unread, there, StringComparison.Ordinal);
+            Assert.Contains("ListItem 'One' On", there, StringComparison.Ordinal);
+            Assert.Contains("ListItem 'Two' Off", there, StringComparison.Ordinal);
+            // What the bridge to Orca needs to tell of a page at all.
+            Assert.Equal(OperatingSystem.IsLinux(), there.Contains("Tab '' [TabItem 'Lists'", StringComparison.Ordinal));
+        });
+        await Flow.StepAsync("the keys are heard from row to row, and a tick as it is made", async () =>
+        {
+            await KeyAsync(hands, "Tab", "-");
+            await HearsAsync(hands, "keys at ListItem 'Good 1'");
+            await KeyAsync(hands, "Down", "-");
+            await HearsAsync(hands, "keys at ListItem 'Good 2'");
+            await KeyAsync(hands, "End", "-");
+            await HearsAsync(hands, "keys at ListItem 'Good 5000'");
+            await KeyAsync(hands, "Tab", "-");
+            await HearsAsync(hands, "keys at ListItem 'One'");
+            await KeyAsync(hands, "Space", "-");
+            await HearsAsync(hands, "ListItem 'One': Off");
+            Assert.Equal("done", await hands.OfDeskAsync("reader press Two"));
+            await HearsAsync(hands, "ListItem 'Two': On");
+        });
+        await Flow.StepAsync("a tab chosen is heard, and the words of a label that are to be", async () =>
+        {
+            Assert.Equal("done", await hands.OfDeskAsync("reader choose Grid"));
+            await app.SaysAsync("tab Grid");
+            string heard = await HearsAsync(hands, "keys at DataItem 'Name Row 1");
+            Assert.Contains("Grid chosen", heard, StringComparison.Ordinal);
+            string there = await ListensUntilAsync(hands, "holds 'Item 1'");
+            Assert.DoesNotContain(Unread, there, StringComparison.Ordinal);
+        });
+        await Flow.StepAsync("a grid's cells are heard as the keys go through them, and one that is ticked", async () =>
+        {
+            await KeyAsync(hands, "PageDown", "-");
+            await KeyAsync(hands, "PageDown", "-");
+            await KeyAsync(hands, "Right", "-");
+            await HearsAsync(hands, "keys at CheckBox 'Sold Row ");
+            await KeyAsync(hands, "Space", "-");
+            await app.SaysAsync("sold True");
+            await HearsAsync(hands, ": On");
+            await app.AskAsync("told");
+            int told = int.Parse((await app.SaysAsync("told "))["told ".Length..], CultureInfo.InvariantCulture);
+            Assert.True(told is > 0 and < 100, $"{told} of the grid's 5000 rows were read, where some 25 were ever in view");
+        });
+        await Flow.StepAsync("a tree is told by the nodes that show", async () =>
+        {
+            Assert.Equal("done", await hands.OfDeskAsync("reader choose Tree"));
+            await app.SaysAsync("tab Tree");
+            await HearsAsync(hands, "keys at TreeItem 'World'");
+            string there = await ListensUntilAsync(hands, "TreeItem 'Place 1'");
+            Assert.DoesNotContain(Unread, there, StringComparison.Ordinal);
+            await KeyAsync(hands, "End", "-");
+            await HearsAsync(hands, "keys at TreeItem 'Place 5000'");
+            Assert.DoesNotContain("'Place 1'", await ListensUntilAsync(hands, "TreeItem 'World'"), StringComparison.Ordinal);
+        });
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
+    private static Task KeyAsync(UnseenHands hands, string key, string types) => hands.HeldAsync(key, types, "None");
+
+    private static async Task<string> ListensUntilAsync(UnseenHands hands, string part)
+    {
+        string last = string.Empty;
+        await FormsWindowsTests.UntilAsync(async () => (last = await hands.OfDeskAsync("listens")).Contains(part, StringComparison.Ordinal), $"nobody is told of {part}");
+        return last;
+    }
+
+    /// <summary>What was heard until a part of it was.</summary>
+    private static async Task<string> HearsAsync(UnseenHands hands, string part)
+    {
+        string heard = string.Empty;
+        await FormsWindowsTests.UntilAsync(async () => (heard += await hands.OfDeskAsync("heard")).Contains(part, StringComparison.Ordinal), $"nobody hears {part}");
+        return heard;
     }
 }

@@ -27,6 +27,9 @@ internal sealed record Said(SaidKey Key, int Kind, string Name)
     /// <summary>What is done as it is pressed, in words; empty where nothing is.</summary>
     public string Does { get; init; } = string.Empty;
 
+    /// <summary>Whether a person can tick it, as a row or a cell with a box before it; its states say whether it is.</summary>
+    public bool Ticks { get; init; }
+
     /// <summary>Its place among what its list holds, from 1, and how many there are; 0 where it is in none.</summary>
     public (int At, int Of) Among { get; init; }
 

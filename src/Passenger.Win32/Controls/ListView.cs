@@ -123,6 +123,9 @@ internal sealed unsafe partial class ListView : SystemControl
     /// <summary>How far down it is scrolled, by whole rows where it shows its columns; and how far across, by columns of a list.</summary>
     public int Position => shownDown;
 
+    /// <summary>The first of its items that may show.</summary>
+    public int FirstShown => Count == 0 ? 0 : Layout.Between(0, Client.Height).From;
+
     public int PositionAcross => shownAcross;
 
     protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, Window.HasDarkTheme ? (uint)Contexts.ColorOf(back) : White, Line) : null;

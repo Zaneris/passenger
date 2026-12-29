@@ -10,13 +10,13 @@ namespace Passenger.Win32;
 /// <param name="simple">Its element; zero where it is none.</param>
 internal sealed unsafe class Speaker(nint accessible, nint fragment, nint simple) : IDisposable
 {
-    private static readonly Guid Accessible = typeof(IWindowAccessible).GUID, Fragment = new("F7063DA8-8359-439C-9297-BBC5299A7D87"), Simple = new("D6DD68D1-86FD-4332-8666-9ABEDEA2D24C");
+    private static readonly Guid Accessible = typeof(IWindowAccessible).GUID, Fragment = new("F7063DA8-8359-439C-9297-BBC5299A7D87"), GridItem = new("D02541F1-FB81-4D64-AE32-F520F8A6DBD1"), Toggled = new("56D00BD0-C4F4-433C-A836-1A52A57E0892"), Simple = new("D6DD68D1-86FD-4332-8666-9ABEDEA2D24C");
 
     /// <summary>Where each call stands in its interface's table.</summary>
-    private const int ChildCount = 8, Child = 9, Name = 10, Value = 11, Description = 12, Role = 13, State = 14, Shortcut = 17, DefaultAction = 20, SelectIt = 21, DoIt = 25, PutValue = 27, Property = 5, Goes = 3, Bounds = 5, TakesKeys = 7;
+    private const int ChildCount = 8, Child = 9, NameOf = 10, Value = 11, Description = 12, Role = 13, State = 14, Shortcut = 17, DefaultAction = 20, SelectIt = 21, HitTest = 24, DoIt = 25, Row = 3, Pattern = 4, Toggles = 3, ToggleState = 4, PutValue = 27, Property = 5, Goes = 3, Bounds = 5, TakesKeys = 7;
 
-    private const int KindAsked = 30003, HandleAsked = 30020, NextSibling = 1, FirstChild = 3;
-    private const ushort Number = 3, Text = 8, Object = 9;
+    private const int KindAsked = 30003, HandleAsked = 30020, HasKeysAsked = 30008, ToggleWay = 10015, LiveAsked = 30135, NextSibling = 1, FirstChild = 3;
+    private const ushort Number = 3, Text = 8, Object = 9, Truth = 11;
 
     private static IWindowAccessible.Which Itself => new() { Kind = Number };
 
@@ -42,12 +42,102 @@ internal sealed unsafe class Speaker(nint accessible, nint fragment, nint simple
     {
         int role = NumberOf(Role), kind = Asked(KindAsked);
         SaidStates states = (SaidStates)NumberOf(State);
+        bool ticks = false;
+        if (kind is SaidKinds.ListItem or SaidKinds.TreeItem or SaidKinds.DataItem || (kind == SaidKinds.CheckBox && key.Way.Length > 0))
+        {
+            // A row not chosen says by the older way what its whole list does, that it has the keys.
+            states = HasKeys() is { } has ? (states & ~SaidStates.Focused) | (has ? SaidStates.Focused : 0) : states;
+            nint toggled = Toggle();
+            if (toggled != 0)
+            {
+                int state = 0;
+                ticks = ((delegate* unmanaged<nint, int*, int>)Call(toggled, ToggleState))(toggled, &state) == Results.Ok;
+                states = (states & ~(SaidStates.Checked | SaidStates.Mixed)) | (state == 1 ? SaidStates.Checked : state == 2 ? SaidStates.Mixed : 0);
+                Marshal.Release(toggled);
+            }
+        }
         // A password is told as one, and neither what it is nor how long.
-        return new Said(key, kind != 0 ? kind : SaidKinds.Of(role), TextOf(Name) ?? string.Empty)
+        return new Said(key, kind != 0 ? kind : SaidKinds.Of(role), TextOf(NameOf) ?? string.Empty)
         {
             Value = (states & SaidStates.Protected) != 0 ? null : TextOf(Value), States = states, Place = Place().Offset(-screen.Left, -screen.Top), Help = TextOf(Description) ?? string.Empty, Keys = TextOf(Shortcut) ?? string.Empty,
-            Does = TextOf(DefaultAction) ?? string.Empty,
+            Does = TextOf(DefaultAction) ?? string.Empty, Ticks = ticks,
         };
+    }
+
+    /// <summary>Whether it has the keys, as UI Automation has it; null where it doesn't say.</summary>
+    private bool? HasKeys()
+    {
+        IWindowAccessible.Which answer = default;
+        if (simple == 0 || ((delegate* unmanaged<nint, int, IWindowAccessible.Which*, int>)Call(simple, Property))(simple, HasKeysAsked, &answer) != Results.Ok)
+        {
+            return null;
+        }
+        if (answer.Kind == Truth)
+        {
+            return (short)answer.Value != 0;
+        }
+        Taken(&answer);
+        return null;
+    }
+
+    /// <summary>What ticks it, held; 0 for one that can't be.</summary>
+    private nint Toggle()
+    {
+        nint found = 0;
+        if (simple == 0 || ((delegate* unmanaged<nint, int, nint*, int>)Call(simple, Pattern))(simple, ToggleWay, &found) != Results.Ok || found == 0)
+        {
+            return 0;
+        }
+        nint toggled = As(found, Toggled);
+        Marshal.Release(found);
+        return toggled;
+    }
+
+    /// <summary>Ticks it, or takes its tick away; whether it could.</summary>
+    public bool Tick()
+    {
+        nint toggled = Toggle();
+        if (toggled == 0)
+        {
+            return false;
+        }
+        bool done = ((delegate* unmanaged<nint, int>)Call(toggled, Toggles))(toggled) == Results.Ok;
+        Marshal.Release(toggled);
+        return done;
+    }
+
+    /// <summary>What it is, by UI Automation's number; 0 where it doesn't say.</summary>
+    public int Kind => Asked(KindAsked);
+
+    public string? Name => TextOf(NameOf);
+
+    /// <summary>Whether what it says as it changes is to be said at once.</summary>
+    public bool IsUrgent
+    {
+        get
+        {
+            const int Assertive = 2;
+            return Asked(LiveAsked) == Assertive;
+        }
+    }
+
+    /// <summary>In a grid: which of its rows, from 0, has a cell at a point of the screen; null where none has.</summary>
+    public int? RowAt(int x, int y)
+    {
+        IWindowAccessible.Which found = default;
+        if (((delegate* unmanaged<nint, int, int, IWindowAccessible.Which*, int>)Call(accessible, HitTest))(accessible, x, y, &found) != Results.Ok || found.Kind != Object || found.Value == 0)
+        {
+            return null;
+        }
+        nint cell = As((nint)found.Value, GridItem);
+        Marshal.Release((nint)found.Value);
+        int row = -1;
+        if (cell != 0)
+        {
+            ((delegate* unmanaged<nint, int*, int>)Call(cell, Row))(cell, &row);
+            Marshal.Release(cell);
+        }
+        return row < 0 ? null : row;
     }
 
     /// <summary>The window it is, where it is one of its own; 0 for a part of one.</summary>
