@@ -45,8 +45,11 @@ public sealed partial class LinkedAppsTests(PublishedApps apps)
         Cases.Each(PublishedApps.Frameworks, framework =>
         {
             string folder = apps.Of("Checks", framework);
-            Ran runtime = InIt(folder, "cmd", "/c", @"if exist C:\Windows\System32\vcruntime140.dll (echo has one) else (echo has none)");
-            Assert.Contains("has none", runtime.Said, StringComparison.Ordinal);
+            // The container's plain user is none this machine knows, and the folder lies among the user's own: everyone may read and run what is in it.
+            Ran given = PublishedApps.Run("icacls", [folder, "/grant", "*S-1-1-0:(OI)(CI)RX", "/T", "/Q"]);
+            Assert.True(given.Code == 0, $"{folder} was not given to the container's user, {given.Code}:\n{given.Said}");
+            Ran runtime = InIt(folder, "cmd", "/c", @"copy /b C:\app\Checks.exe NUL && if exist C:\Windows\System32\vcruntime140.dll (echo has one) else (echo has none)");
+            Assert.True(runtime.Code == 0 && runtime.Said.Contains("has none", StringComparison.Ordinal), $"The container could not read {folder}, or has a C++ runtime, {runtime.Code}:\n{runtime.Said}");
             Ran ran = InIt(folder, [@"C:\app\Checks.exe", .. Checked]);
             Assert.True(ran.Code == 0 && Ok().Count(ran.Said) == 10, $"exit {ran.Code}:\n{ran.Said}");
         });
