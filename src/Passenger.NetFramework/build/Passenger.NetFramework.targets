@@ -162,8 +162,9 @@
     </PropertyGroup>
     <ItemGroup>
       <_PassengerResx Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.Type)' == 'Resx' And '%(EmbeddedResource.GenerateResource)' != 'false' And '%(EmbeddedResource.StronglyTypedClassName)' == ''" />
+      <!-- Without its comments: the one Visual Studio begins each file with shows a picture as an example. -->
       <_PassengerResx>
-        <Objects>$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(FullPath)')), $(_PassengerObjects)))</Objects>
+        <Objects>$([System.Text.RegularExpressions.Regex]::IsMatch($([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(FullPath)')), '(?s)&lt;!--.*?--&gt;', '')), $(_PassengerObjects)))</Objects>
       </_PassengerResx>
       <_PassengerResx Remove="@(_PassengerResx)" Condition="'%(_PassengerResx.Objects)' != 'True'" />
       <_PassengerResx>

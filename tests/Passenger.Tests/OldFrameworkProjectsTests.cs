@@ -208,6 +208,31 @@ public sealed class OldFrameworkProjectsTests
             if (!OperatingSystem.IsWindows())
             {
                 Assert.Equal(["PNF0002"], built.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Code));
+                // Words alone are written here, though the comment Visual Studio begins every such file with shows pictures as its examples.
+                string said = TestFolders.Write(folder, "Form/Pictures.resx", """
+                    <?xml version="1.0" encoding="utf-8"?>
+                    <root>
+                      <!--
+                        Example:
+
+                        ... ado.net/XML headers & schema ...
+                        <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+                        <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+                        <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+                            <value>[base64 mime encoded serialized .NET Framework object]</value>
+                        </data>
+                        -->
+                      <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+                      <resheader name="version"><value>2.0</value></resheader>
+                      <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+                      <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+                      <data name="Said" xml:space="preserve"><value>it's said; (once)</value></data>
+                    </root>
+
+                    """);
+                TestFolders.Write(folder, "Form/Pictures.fr.resx", File.ReadAllText(said).Replace("it's said", "c'est dit", StringComparison.Ordinal));
+                BuildOutcome words = Ui.Await(window.BuildAsync(), "the build of an app whose resources are words", TimeSpan.FromMinutes(4));
+                Assert.True(words.Succeeded, $"Resources of words alone weren't built here: {string.Join("; ", words.Problems.Select(p => p.Message))}");
                 return;
             }
             Assert.True(built.Succeeded, $"The app with a picture did not build: {built.Message.English}\n{string.Join("\n", built.Output)}");
