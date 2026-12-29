@@ -180,10 +180,15 @@ public sealed class UntrustedGitProgramsTests
     [Fact]
     public async Task Git_does_not_run_by_settings_it_cannot_be_kept_from_until_the_folder_is_trusted()
     {
-        foreach ((string key, bool runs) in ((string, bool)[])[("include.path", false), ("includeIf.gitdir:nowhere.path", false), ("gc.recentObjectsHook", false), ("branch.main.description", true)])
+        foreach ((string key, string value, bool runs) in ((string, string, bool)[])
+        [
+            ("include.path", "nothing-there", false), ("includeIf.gitdir:nowhere.path", "nothing-there", false), ("gc.recentObjectsHook", "nothing-there", false),
+            // A share, which git would sign in to for the file as it starts: here this machine's own.
+            ("core.excludesFile", "//127.0.0.1/none/x", false), ("core.excludesFile", "nothing-there", true), ("branch.main.description", "nothing-there", true),
+        ])
         {
             string tree = await NewAsync();
-            await TestGit.RunAsync(tree, "config", key, "nothing-there");
+            await TestGit.RunAsync(tree, "config", key, value);
             using (WorkspaceTrust.Ask(tree))
             {
                 GitLookup found = await Git.OpenAsync(tree, TestContext.Current.CancellationToken);
