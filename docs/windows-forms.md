@@ -113,8 +113,8 @@ xcrun stapler staple App.app
 
 ## A project that names a build for Windows
 
-A project that names a build for Windows itself (`RuntimeIdentifier` win-x64, `PlatformTarget` x86) keeps it. Passenger runs such an app built for the system it is
-on; with the SDK alone that is `dotnet run -p:RuntimeIdentifier= -p:SelfContained=false -p:PlatformTarget=AnyCPU`.
+A project that names a system of Windows' itself (`RuntimeIdentifier` win-x64) keeps it. Passenger runs such an app built for the system it is on; with the SDK alone,
+name yours: `dotnet run -r osx-arm64`, and `dotnet publish -r` as for any app. One for a processor alone (`PlatformTarget` x86) needs nothing.
 
 ## Edits while it runs
 
