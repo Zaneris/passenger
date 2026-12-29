@@ -141,6 +141,7 @@ internal sealed class WindowForm : ShownForm
         settling.Stop();
         moving = new DispatcherTimer(ToRest, DispatcherPriority.Background, (_, _) => Rest());
         moving.Stop();
+        (Face.Pressed, Face.Released) = (ComeForward, OwnedOver);
         shell.Resized += (_, _) => Moved();
         shell.PositionChanged += (_, _) => Moved();
         shell.ScalingChanged += (_, _) => Heard.Scaled(window.Handle, Scale);
@@ -205,6 +206,7 @@ internal sealed class WindowForm : ShownForm
         (shell.CanMinimize, shell.CanMaximize) = (asked.CanMinimize, isLarge || (asked.CanMaximize && asked.Frame == ShownFrame.Sizable));
         X11Properties.SetNetWmWindowType(shell, asked.Frame != ShownFrame.None && !asked.CanMinimize && !asked.CanMaximize ? X11NetWmWindowType.Dialog : X11NetWmWindowType.Normal);
         (shell.ShowInTaskbar, shell.Topmost) = (asked.IsListed, asked.IsTopmost);
+        MacFront.Give(shell.TryGetPlatformHandle(), asked.IsEnabled);
         (shell.MinWidth, shell.MinHeight) = (asked.Least.Width, asked.Least.Height);
         (shell.MaxWidth, shell.MaxHeight) = (Most(asked.Most.Width), Most(asked.Most.Height));
         if (asked.Opacity < 1 || shell.Opacity < 1)
@@ -386,6 +388,31 @@ internal sealed class WindowForm : ShownForm
     public override void Call(bool does) => Attention.Call(shell.TryGetPlatformHandle(), does);
 
     public override void Front() => shell.Activate();
+
+    /// <summary>What the window owns stands over it, as on Windows and on a Linux desktop: a dialog it waits for, a tool window. A Mac brings the window that was pressed in front of
+    /// all others as the button goes up, before the program hears of that, so a dialog would stand behind it, unseen and with the keys; NSApplication's preventWindowOrdering as it
+    /// goes down keeps macOS from none of it.</summary>
+    private void OwnedOver()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            foreach (WindowForm owned in system.Forms.Where(form => form.owner == this && form.IsShown).OrderBy(form => form.IsActive))
+            {
+                MacFront.PutOver(owned.shell.TryGetPlatformHandle(), shell.TryGetPlatformHandle());
+                owned.OwnedOver();
+            }
+        }
+    }
+
+    /// <summary>A press with Command leaves a Mac's window behind and without the keys. The program takes Command for Control, with which a press brings a window forward on Windows:
+    /// not a menu or a list, nor one that waits for its dialog.</summary>
+    private void ComeForward()
+    {
+        if (OperatingSystem.IsMacOS() && !shell.IsActive && now is { IsQuiet: false, IsEnabled: true })
+        {
+            shell.Activate();
+        }
+    }
 
     public override void TakeAlong(int edge)
     {

@@ -174,6 +174,36 @@ public sealed class FormsWindowsTests
                 await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Beside"), "the second form stays once it is closed");
             });
         }
+        if (hands.HasManager)
+        {
+            await Flow.StepAsync("a form that another owns stays over it as that one is pressed", async () =>
+            {
+                await app.AskAsync("over");
+                await app.SaysAsync("beside shown");
+                await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Beside"), "the owned form has no window");
+                SKRectI beside = (await hands.WindowsAsync()).Single(window => window.Title == "Beside").Place;
+                await PressAsync(hands, parts["other"].Right - 4, parts["other"].Bottom - 4);
+                await app.SaysAsync("other click");
+                await PressAsync(hands, beside.MidX, beside.MidY);
+                await app.SaysAsync("beside pressed");
+                await hands.CloseAsync("Beside");
+                await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Beside"), "the owned form stays once it is closed");
+            });
+        }
+        if (hands is MacHands onMac)
+        {
+            await Flow.StepAsync("a press with Command, an app's Control, brings a form forward, with the keys", async () =>
+            {
+                await app.AskAsync("beside");
+                await app.SaysAsync("beside shown");
+                await UntilAsync(() => Task.FromResult(onMac.KeysAt() == "Beside"), () => $"the second form comes up without the keys, which are at \"{onMac.KeysAt()}\"");
+                await onMac.PressWithCommandAsync(parts["other"].Right - 4, parts["other"].Bottom - 4);
+                await app.SaysAsync("other click");
+                await UntilAsync(() => Task.FromResult(onMac.KeysAt() == "Renamed"), () => $"the app takes its form for the one in front, and macOS has the keys at \"{onMac.KeysAt()}\"");
+                await hands.CloseAsync("Beside");
+                await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Beside"), "the second form stays once it is closed");
+            });
+        }
         await Flow.StepAsync("a dialog stands over its form, which takes nothing until it is answered", async () =>
         {
             app.Said();
@@ -181,6 +211,7 @@ public sealed class FormsWindowsTests
             SKRectI yes = FormsAppRun.Place(await app.SaysAsync("dialog shown yes at "));
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Asking"), "the dialog has no window");
             await PressAsync(hands, parts["other"].Right - 4, parts["other"].Top + 3);
+            // It is still over the form that was pressed: what lies under the mouse there is its button.
             await PressOnceOverAsync(app, yes, "dialog over yes");
             await app.SaysAsync("dialog yes");
             await app.SaysAsync("dialog said Yes");
@@ -331,7 +362,8 @@ public sealed class FormsWindowsTests
         SKRectI yes = FormsAppRun.Place(await app.SaysAsync("late shown yes at "));
         if (app.Hands is MacHands)
         {
-            // The form comes long after the start and behind the program that is in front, which alone hears of the mouse there: the first press is the button's all the same.
+            // The app says that the form is there before macOS shows it, and another program may be in front: the first press is the button's all the same, with no move before it.
+            await UntilAsync(async () => (await app.Hands.WindowsAsync()).Any(window => window.Title == "Late"), "macOS shows no window of the form that came late");
             await PressAsync(app.Hands, yes.MidX, yes.MidY);
         }
         else

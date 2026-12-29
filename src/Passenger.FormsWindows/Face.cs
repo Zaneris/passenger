@@ -78,6 +78,12 @@ internal sealed class Face : Control
         e.Handled = true;
     }
 
+    /// <summary>A button goes down on the window, before the program hears of it.</summary>
+    public Action? Pressed { get; set; }
+
+    /// <summary>The button is up again.</summary>
+    public Action? Released { get; set; }
+
     /// <summary>The press what is dragged began with, which the system goes on from.</summary>
     private PointerPressedEventArgs? began;
 
@@ -181,12 +187,14 @@ internal sealed class Face : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         began = e;
+        Pressed?.Invoke();
         Press(e, down: true);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         began = null;
+        Released?.Invoke();
         Press(e, down: false);
     }
 

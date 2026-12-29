@@ -15,7 +15,7 @@ internal sealed partial class MacHands : IHands
     private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(40);
 
     /// <summary>Where each key a test presses lies on the keyboard.</summary>
-    private static readonly Dictionary<string, ushort> Places = new() { ["A"] = 0, ["C"] = 8, ["N"] = 45, ["Y"] = 16, ["Enter"] = 36, ["Return"] = 36, ["Escape"] = 53 };
+    private static readonly Dictionary<string, ushort> Places = new() { ["A"] = 0, ["C"] = 8, ["N"] = 45, ["Y"] = 16, ["K"] = 40, ["Enter"] = 36, ["Return"] = 36, ["Escape"] = 53 };
 
     private readonly nint program;
     private bool isHeld;
@@ -36,12 +36,21 @@ internal sealed partial class MacHands : IHands
     /// <summary>Whether macOS tells the tests of another program's windows.</summary>
     public static bool MaySee => AXIsProcessTrusted() != 0;
 
-    public Task MoveAsync(int x, int y)
+    /// <summary>On the way there in some steps, as a hand goes: a window that has only just come hears nothing of a single one.</summary>
+    public async Task MoveAsync(int x, int y)
     {
         const uint Moved = 5, Dragged = 6;
+        const int Steps = 5;
+        (int fromX, int fromY) = isHeld ? (x, y) : at;
+        for (int step = isHeld ? Steps : 1; step <= Steps; step++)
+        {
+            Send(isHeld ? Dragged : Moved, fromX + ((x - fromX) * step / Steps), fromY + ((y - fromY) * step / Steps));
+            if (step < Steps)
+            {
+                await Rest();
+            }
+        }
         at = (x, y);
-        Send(isHeld ? Dragged : Moved, x, y);
-        return Task.CompletedTask;
     }
 
     public async Task ButtonAsync(string button, bool down, int x, int y)
@@ -58,13 +67,28 @@ internal sealed partial class MacHands : IHands
         await Rest();
     }
 
+    /// <summary>A press with Command held, by which macOS itself brings no window forward.</summary>
+    public async Task PressWithCommandAsync(int x, int y)
+    {
+        const uint LeftDown = 1, LeftUp = 2;
+        await MoveAsync(x, y);
+        await Rest();
+        foreach (uint kind in new[] { LeftDown, LeftUp })
+        {
+            Send(kind, x, y, Command);
+            await Rest();
+        }
+    }
+
     private static Task Rest() => Waiting.ForAsync(Step, "a hand rests between what it does", TestContext.Current.CancellationToken);
 
-    private static void Send(uint kind, int x, int y)
+    private static void Send(uint kind, int x, int y, ulong held = 0)
     {
         const uint Left = 0, Right = 1, Clicks = 1, FirstOfRight = 3, LastOfRight = 4;
         nint made = CGEventCreateMouseEvent(0, kind, x, y, kind is FirstOfRight or LastOfRight ? Right : Left);
         CGEventSetIntegerValueField(made, Clicks, 1);
+        // Else those of the last key made are held on.
+        CGEventSetFlags(made, held);
         Post(made);
     }
 
@@ -96,11 +120,20 @@ internal sealed partial class MacHands : IHands
     /// <summary>A key with what it types; with Control the system's own key for it, Command.</summary>
     public async Task KeyAsync(string key, string types, bool control, bool shift)
     {
-        const ulong Command = 0x100000, Shift = 0x20000;
+        const ulong Shift = 0x20000;
+        await KeyWithAsync(key, control ? Command : shift ? Shift : 0);
+    }
+
+    /// <summary>What a Mac's keys that are held are to an event (kCGEventFlagMask…).</summary>
+    public const ulong Control = 0x40000, Command = 0x100000;
+
+    /// <summary>A key with others held, as an event has them.</summary>
+    public async Task KeyWithAsync(string key, ulong held)
+    {
         foreach (bool down in new[] { true, false })
         {
             nint made = CGEventCreateKeyboardEvent(0, Places[key], down ? (byte)1 : (byte)0);
-            CGEventSetFlags(made, control ? Command : shift ? Shift : 0);
+            CGEventSetFlags(made, held);
             Post(made);
             await Rest();
         }
@@ -169,10 +202,21 @@ internal sealed partial class MacHands : IHands
         Assert.True(await Waiting.UntilAsync(() => Task.FromResult(Of(program, "AXFrontmost") is not 0 and nint front && CFBooleanGetValue(front) != 0), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "macOS doesn't bring the program to the front");
     }
 
+    /// <summary>Which of the program's windows has the keys, by its title.</summary>
+    public string KeysAt() => Of(program, "AXFocusedWindow") is not 0 and nint window ? Text(Of(window, "AXTitle")) : string.Empty;
+
     /// <summary>What Core Foundation has for yes.</summary>
     private static nint CFBooleanTrue => Marshal.ReadIntPtr(NativeLibrary.GetExport(NativeLibrary.Load(Foundation), "kCFBooleanTrue"));
 
-    public Task CloseAsync(string title) => PressAsync(title, "AXCloseButton");
+    /// <summary>Brings the window forward first, as from the menu of the program's windows: its button may lie under another one.</summary>
+    public async Task CloseAsync(string title)
+    {
+        nint raise = Written("AXRaise");
+        _ = AXUIElementPerformAction(Named(title), raise);
+        CFRelease(raise);
+        Assert.True(await Waiting.UntilAsync(() => Task.FromResult(KeysAt() == title), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), $"macOS doesn't bring \"{title}\" forward");
+        await PressAsync(title, "AXCloseButton");
+    }
 
     /// <summary>A button of the window's own bar, by the mouse.</summary>
     private async Task PressAsync(string title, string button)
@@ -261,6 +305,9 @@ internal sealed partial class MacHands : IHands
 
     [LibraryImport(Services)]
     private static partial int AXUIElementCopyAttributeValue(nint element, nint name, out nint value);
+
+    [LibraryImport(Services)]
+    private static partial int AXUIElementPerformAction(nint element, nint name);
 
     [LibraryImport(Services)]
     private static partial int AXUIElementSetAttributeValue(nint element, nint name, nint value);

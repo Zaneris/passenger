@@ -132,11 +132,20 @@ internal sealed class MainForm : Form
             case "quiet":
                 new Quiet { Text = "Quiet" }.Show();
                 break;
-            case "beside":
+            case "beside" or "over":
                 // Over the first button and beside the second, for the person to go back from.
                 Form beside = new() { Text = "Beside", StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(button.PointToScreen(Point.Empty) - new Size(20, 60), new Size(button.Width + 20, 140)) };
                 beside.Shown += (_, _) => Program.Say("beside shown");
-                beside.Show();
+                beside.MouseDown += (_, _) => Program.Say("beside pressed");
+                if (asked[0] == "over")
+                {
+                    beside.Show(this);
+                }
+                else
+                {
+                    // Owned by none; one shown for null is the active form's.
+                    beside.Show();
+                }
                 break;
             case "dialog":
                 Program.Say($"dialog said {new Asking().ShowDialog(this)}");

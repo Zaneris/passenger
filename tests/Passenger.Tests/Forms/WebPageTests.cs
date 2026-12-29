@@ -266,30 +266,29 @@ public sealed class WebPageTests
     public async Task What_a_page_says_and_asks_comes_up_in_the_apps_own_box()
     {
         Assert.SkipWhen(OperatingSystem.IsMacOS() && TestRun.OnRunner && !(MacHands.MayPress && MacHands.MaySee), "macOS lets no test press its keys and see its windows here");
-        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "says.html");
-        await File.WriteAllTextAsync(page, """
-            <title>says</title><script>
-            setTimeout(function () { alert('Words'); window.external.Back('agrees: ' + confirm('Sure?')); window.external.Back('agrees: ' + confirm('Sure?')); }, 0);
-            </script>
-            """, TestContext.Current.CancellationToken);
+        string folder = PathNames.Canonical(TestFolders.Create("forms-web-"));
         await using FormsAppRun app = await InAViewAsync();
         await app.AskAsync("web-do object");
         await app.SaysAsync("did object");
         int before = (await app.Hands.WindowsAsync()).Count;
-        await app.AskAsync($"web-do go {new Uri(page)}");
-        await AnswerAsync("Return");
-        await AnswerAsync("Return");
-        Assert.StartsWith($"came {"agrees: true".Length} ", await app.SaysAsync("came "), StringComparison.Ordinal);
-        await AnswerAsync("Escape");
-        Assert.StartsWith($"came {"agrees: false".Length} ", await app.SaysAsync("came "), StringComparison.Ordinal);
+        await ((app.Hands as MacHands)?.FrontAsync() ?? Task.CompletedTask);
+        await AnswerAsync("(alert('Words'), 'went on after it')", "Return", "went on after it");
+        await AnswerAsync("'agrees: ' + confirm('Sure?')", "Return", "agrees: true");
+        await AnswerAsync("'agrees: ' + confirm('Sure?')", "Escape", "agrees: false");
 
-        async Task AnswerAsync(string key)
+        // Each box by a page of its own, once the one before is gone: all have the same title.
+        async Task AnswerAsync(string asks, string key, string says)
         {
+            string page = Path.Combine(folder, $"{Guid.NewGuid():N}.html");
+            await File.WriteAllTextAsync(page, $$"""<title>says</title><script>setTimeout(function () { window.external.Back({{asks}}); }, 0);</script>""", TestContext.Current.CancellationToken);
+            await app.AskAsync($"web-do go {new Uri(page)}");
             Assert.True(await Waiting.UntilAsync(async () => (await app.Hands.WindowsAsync()).Count > before, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "no box came up for what the page says");
-            await ((app.Hands as MacHands)?.FrontAsync() ?? Task.CompletedTask);
+            string box = (await app.Hands.WindowsAsync()).Select(each => each.Title).First(title => title is not ("Forms app" or "Tries")), keys = string.Empty;
+            Assert.True(app.Hands is not MacHands mac || await Waiting.UntilAsync(() => (keys = mac.KeysAt()) == box, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), $"the box comes up without the keys, which are at \"{keys}\"");
             // An X server without a window manager gives the keys to nobody by itself.
-            (app.Hands as XHands)?.Front((await app.Hands.WindowsAsync()).Select(each => each.Title).First(title => title is not ("Forms app" or "Tries")));
+            (app.Hands as XHands)?.Front(box);
             await app.Hands.KeyAsync(key, string.Empty);
+            Assert.StartsWith($"came {says.Length} ", await app.SaysAsync("came "), StringComparison.Ordinal);
             Assert.True(await Waiting.UntilAsync(async () => (await app.Hands.WindowsAsync()).Count == before, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "the box stays up once it is answered");
         }
     }

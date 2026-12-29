@@ -44,7 +44,9 @@ internal sealed class AvaloniaWindows : WindowSystem
     public bool HasPopups { get; init; }
 
     /// <summary>The system's windows there are, menus and tips aside; for the loop's own thread.</summary>
-    public IEnumerable<Window> Windows => forms.Values.OfType<WindowForm>().Select(form => form.Window);
+    public IEnumerable<Window> Windows => Forms.Select(form => form.Window);
+
+    public IEnumerable<WindowForm> Forms => forms.Values.OfType<WindowForm>();
 
     /// <summary>The program's handles of the windows that are shown.</summary>
     public IEnumerable<nint> Handles => forms.Where(form => form.Value.IsShown).Select(form => form.Key);

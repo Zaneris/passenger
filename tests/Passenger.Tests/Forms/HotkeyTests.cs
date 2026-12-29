@@ -4,7 +4,8 @@ using SkiaSharp;
 namespace Passenger.Tests.Forms;
 
 /// <summary>What an app asks of the desktop by hand on an X server with a second app beside it: keys it hears of wherever the person is (RegisterHotKey), the person's eye
-/// (FlashWindow) and a picture of the screen. A Mac's are the real system's, which no test asks.</summary>
+/// (FlashWindow) and a picture of the screen. A Mac's are the real system's, asked on a runner alone.</summary>
+[AboutMacOS]
 [Collection(Beside.Name)]
 public sealed class HotkeyTests
 {
@@ -67,6 +68,31 @@ public sealed class HotkeyTests
         hands.PressTogether(Pressed);
         await two.SaysAsync("pressed 3");
         Assert.DoesNotContain(one.Said(), line => line.StartsWith("pressed", StringComparison.Ordinal));
+    }
+
+    /// <summary>The same by a Mac's own hot keys, with the Finder in front.</summary>
+    [Fact]
+    public async Task On_a_runners_Mac_a_key_is_heard_with_another_program_in_front_until_it_is_let_go_of()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS() && TestRun.OnRunner, "Takes the keys of a Mac's own screen, which a runner's alone is for");
+        Assert.SkipUnless(MacHands.MayPress && MacHands.MaySee, "macOS lets no test press its keys and see its windows here");
+        await using FormsAppRun app = await FormsAppRun.OnScreenAsync();
+        await app.SaysAsync("there");
+        Assert.Equal(Taken, await TakesAsync(app, 1));
+        // The desktop beside the app's window is the Finder's: a press there goes to it, which no program may do for another.
+        const int Beside = 200;
+        MacHands hands = (MacHands)app.Hands;
+        SKRectI window = (await hands.WindowsAsync()).First(each => each.Title == First).Place;
+        await hands.ButtonAsync("Left", down: true, window.Right + Beside, window.MidY);
+        await hands.ButtonAsync("Left", down: false, window.Right + Beside, window.MidY);
+        await app.SaysAsync("form deactivated");
+        await hands.KeyWithAsync(Key, MacHands.Control);
+        await app.SaysAsync("pressed 1");
+        await LetsGoAsync(app, 1);
+        await hands.KeyWithAsync(Key, MacHands.Control);
+        await app.AskAsync("where");
+        await app.SaysAsync("there");
+        Assert.DoesNotContain(app.Said(), line => line.StartsWith("pressed", StringComparison.Ordinal));
     }
 
     /// <summary>A desktop looks at what a window says of itself as it is to be shown, and gives it the keys or not by that. The window is held at that moment here, however long
