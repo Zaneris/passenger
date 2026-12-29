@@ -42,7 +42,7 @@ public sealed partial class PassengerTools
         SolutionPlan looked = await window.LookAsync(step, scope, choices, cancel);
         IReadOnlyList<ProjectPlan> plans = looked.Projects;
         List<string> stays = [.. plans.Where(p => p.Left is not null).Select(p => $"{Relative(p.Project)}{(p.LeftLine is { } line ? $":{Numbers.Said(line)}" : string.Empty)} stays as it is: {p.Left!.English}"),
-            .. plans.SelectMany(p => (IEnumerable<PlannedNote>)[.. p.Notes, .. p.Done]).Select(n => $"{Relative(n.Path)}:{Numbers.Said(n.Line)}: {n.What.English}")];
+            .. plans.SelectMany(p => (IEnumerable<PlannedNote>)[.. p.Notes, .. p.Done]).Select(n => $"{Relative(n.Path)}{(n.Line > 0 ? $":{Numbers.Said(n.Line)}" : string.Empty)}: {n.What.English}")];
         List<ProjectPlan> agreed = [.. plans.Where(p => p.Writes.Count > 0)];
         List<RefactorFile> files = [.. agreed.SelectMany(p => p.Writes.Select((write, at) => new RefactorFile(Relative(write.Path),
             describe ? "unchanged" : Words(write.After is null ? RefactoredChange.Deleted : RefactoredChange.Changed), [],

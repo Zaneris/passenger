@@ -93,9 +93,9 @@
         <note>Why the build no longer makes ClickOnce manifests.</note>
       </trans-unit>
       <trans-unit id="ModernTarget">
-        <source>{framework} instead of .NET Framework</source>
-        <target state="translated" state-qualifier="leveraged-mt">.NET Framework yerine {framework}</target>
-        <note>A change listed before a project is upgraded, which may be left out: the project moves to modern .NET. {framework} is such as .NET 10.</note>
+        <source>{framework} instead of {from}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from} yerine {framework}</target>
+        <note>A change listed before a project is upgraded, which may be left out: the project moves to modern .NET. {framework} is such as .NET 10, {from} such as .NET Framework or .NET 8.</note>
       </trans-unit>
       <trans-unit id="ModernBreaks">
         <source>Left out for now: {count, plural, one {# place} other {# places}} in its code won''t work there, listed below</source>
@@ -108,8 +108,8 @@
         <note>Why a project's move to modern .NET is one choice with other projects'.</note>
       </trans-unit>
       <trans-unit id="ModernStays">
-        <source>It stays on .NET Framework: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">.NET Framework’te kalıyor: {why}</target>
+        <source>It stays on {from}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from} sürümünde kalıyor: {why}</target>
         <note>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</note>
       </trans-unit>
       <trans-unit id="ModernHeldBy">

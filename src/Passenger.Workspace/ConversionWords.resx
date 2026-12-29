@@ -85,8 +85,8 @@
     <comment>Why the build no longer makes ClickOnce manifests.</comment>
   </data>
   <data name="ModernTarget" xml:space="preserve">
-    <value>{framework} instead of .NET Framework</value>
-    <comment>A change listed before a project is upgraded, which may be left out: the project moves to modern .NET. {framework} is such as .NET 10.</comment>
+    <value>{framework} instead of {from}</value>
+    <comment>A change listed before a project is upgraded, which may be left out: the project moves to modern .NET. {framework} is such as .NET 10, {from} such as .NET Framework or .NET 8.</comment>
   </data>
   <data name="ModernBreaks" xml:space="preserve">
     <value>Left out for now: {count, plural, one {# place} other {# places}} in its code won''t work there, listed below</value>
@@ -97,7 +97,7 @@
     <comment>Why a project's move to modern .NET is one choice with other projects'.</comment>
   </data>
   <data name="ModernStays" xml:space="preserve">
-    <value>It stays on .NET Framework: {why}</value>
+    <value>It stays on {from}: {why}</value>
     <comment>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</comment>
   </data>
   <data name="ModernHeldBy" xml:space="preserve">

@@ -25,10 +25,7 @@ public static class CreateFromUsage
 
     /// <summary>The namespaces the SDK uses in every file of a project with ImplicitUsings on, before a build has written
     /// them out.</summary>
-    private static readonly HashSet<string> ImplicitUsings = new(StringComparer.Ordinal)
-    {
-        "System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks",
-    };
+    private static readonly HashSet<string> ImplicitUsings = new(SdkUsings.Every, StringComparer.Ordinal);
 
     /// <summary>The setter the change-notifying bases of the MVVM libraries give their properties, by base.</summary>
     private static readonly Dictionary<string, string> KnownSetters = new(StringComparer.Ordinal)

@@ -25,6 +25,36 @@ public class ModernProjectTests
             + "  <ItemGroup>\n    <PackageReference Include=\"One\" Version=\"1.0.0\" />\n    <PackageReference Include=\"Three\" Version=\"3.1.0\" />\n    <PackageReference Include=\"Four\" Version=\"10.0.0\" />\n  </ItemGroup>\n</Project>\n",
         ModernProject.Written(Net48, ModernProject.TargetOf(10, forms: true), forms: true, wpf: false, [new MovedPackage("Two", "2.0.0", null), new MovedPackage("Three", "3.0.0", "3.1.0")], [("Four", "10.0.0")]));
 
+    /// <summary>So the SDK says of the app that it is Windows' own, and nothing else that AssemblyInfo.cs says or leaves unsaid.</summary>
+    [Fact]
+    public void A_desktop_project_that_keeps_its_own_attributes_has_the_sdk_write_the_others()
+    {
+        const string own = "    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>\n";
+        string had = Net48.Replace("    <Ours>", own + "    <Ours>", StringComparison.Ordinal), moved = ModernProject.Written(had, "net10.0-windows", forms: true, wpf: false, [], []);
+        Assert.DoesNotContain("GenerateAssemblyInfo>", moved, StringComparison.Ordinal);
+        Assert.Contains("\n    <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>\n    <GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute>\n    <Ours>", moved, StringComparison.Ordinal);
+        Assert.Contains(own, ModernProject.Written(had, "net10.0", forms: false, wpf: false, [], []), StringComparison.Ordinal);
+    }
+
+    private static readonly (string From, string? To)[] Older =
+    [
+        ("net8.0-windows", "net10.0-windows"), ("net6.0-windows10.0.19041.0", "net10.0-windows10.0.19041.0"), ("netcoreapp3.1", "net10.0-windows"), ("net10.0-windows", null), ("net8.0-android", null), ("netstandard2.0", null),
+    ];
+
+    /// <summary>One for an older .NET takes the new one and keeps the Windows it names, and all else it says.</summary>
+    [Fact]
+    public void A_project_of_an_older_dotnet_changes_its_framework_alone() => Cases.All([.. Older.Select(row => (row.From, (Action)(() =>
+    {
+        string had = Net48.Replace("net48", row.From, StringComparison.Ordinal);
+        Assert.Equal(row.To is null ? null : row.From, ModernProject.From(had));
+        if (row.To is not null)
+        {
+            string to = ModernProject.TargetOf(10, forms: true, row.From);
+            Assert.Equal(row.To, to);
+            Assert.Equal(Net48.Replace("net48", to, StringComparison.Ordinal), ModernProject.Written(had, to, forms: false, wpf: false, [], []));
+        }
+    })))]);
+
     [Fact]
     public void A_project_naming_its_framework_twice_says_where() => Cases.All(
         ("once alone", () => Assert.Null(ModernProject.NamedAgain(Net48))),
@@ -74,6 +104,11 @@ public class ModernProjectTests
                 Assert.Contains("[System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)] public", Fixed("class G : System.Windows.Forms.Form { public int A { get; set; } }", CodeFixes.DesignerSaves), StringComparison.Ordinal)),
             ("one nobody else sets, or of the class", () => { Stays("public int A { get; private set; }"); Stays("public int A { get { return 1; } }"); Stays("int A { get; set; }"); Stays("protected int A { get; set; }"); Stays("public static int A { get; set; }"); }),
             ("one that says so already", () => { Stays("[DefaultValue(1)] public int A { get; set; }"); Stays("public int A { get; set; } bool ShouldSerializeA() { return false; }"); Stays("public override string Text { get; set; }"); }),
+            ("a control under the usings its whole project has", () =>
+            {
+                Assert.Contains(marked.Replace("(", "(System.ComponentModel.", StringComparison.Ordinal).Replace("[", "[System.ComponentModel.", StringComparison.Ordinal), Fixed("class G : UserControl { public int A { get; set; } }", CodeFixes.DesignerSaves, "System.Windows.Forms"), StringComparison.Ordinal);
+                Assert.Equal(["System.Windows.Forms"], new FrameworkUses().GlobalUsings("global using System.Windows.Forms;\nglobal using static System.Math;\nusing System.IO;\n"));
+            }),
             ("a class that is no component", () => Stays("public int A { get; set; }", "System.Exception")));
     }
 
@@ -148,11 +183,11 @@ public class ModernProjectTests
     private static CodeRead Read(string text, params string[] declared) => new FrameworkUses().Read("F.cs", text, new CodeContext(ModernTypes.For(10), [], declared.ToHashSet(), new HashSet<string>()));
 
     /// <summary>A file on its own, read with the types it declares, the changes made that are of one kind.</summary>
-    private static string Fixed(string text, string kind)
+    private static string Fixed(string text, string kind, params string[] usings)
     {
         FrameworkUses reader = new();
-        (IReadOnlySet<string> declared, IReadOnlySet<string> components) = CodeContext.Of(reader.Declared(text, [], ModernTypes.For(10)));
-        return reader.Read("F.cs", text, new CodeContext(ModernTypes.For(10), [], declared, components)).Fixes.Where(f => f.Kind == kind).OrderByDescending(f => f.Start)
+        (IReadOnlySet<string> declared, IReadOnlySet<string> components) = CodeContext.Of(reader.Declared(text, [], usings, ModernTypes.For(10)));
+        return reader.Read("F.cs", text, new CodeContext(ModernTypes.For(10), [], declared, components) { Usings = usings }).Fixes.Where(f => f.Kind == kind).OrderByDescending(f => f.Start)
             .Aggregate(text, (made, fix) => made.Remove(fix.Start, fix.Length).Insert(fix.Start, fix.With));
     }
 

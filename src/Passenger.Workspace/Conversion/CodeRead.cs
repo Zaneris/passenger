@@ -73,6 +73,9 @@ public sealed record CodeContext(ModernTypes There, IReadOnlyList<string> Symbol
 {
     public bool Wpf { get; init; }
 
+    /// <summary>The namespaces every file of the project names types of without a using of its own.</summary>
+    public IReadOnlyList<string> Usings { get; init; } = [];
+
     /// <summary>What a solution's types make of these names: every one, and those that are components by themselves or by the
     /// solution's own types they derive from.</summary>
     public static (IReadOnlySet<string> Declared, IReadOnlySet<string> Components) Of(IReadOnlyCollection<DeclaredType> types)
@@ -90,7 +93,11 @@ public sealed record CodeContext(ModernTypes There, IReadOnlyList<string> Symbol
 public interface ICodeReading
 {
     /// <summary>The types a file declares.</summary>
-    IReadOnlyList<DeclaredType> Declared(string text, IReadOnlyList<string> symbols, ModernTypes there);
+    /// <param name="usings">The project's own (<see cref="CodeContext.Usings"/>).</param>
+    IReadOnlyList<DeclaredType> Declared(string text, IReadOnlyList<string> symbols, IReadOnlyList<string> usings, ModernTypes there);
+
+    /// <summary>The namespaces a file uses for its whole project (global using).</summary>
+    IReadOnlyList<string> GlobalUsings(string text);
 
     /// <summary>A file read; a name the solution declares is its own, never taken for .NET Framework's.</summary>
     CodeRead Read(string path, string text, CodeContext context);

@@ -20,10 +20,10 @@ public sealed class FrameworkUses : ICodeReading
     private static readonly HashSet<string> Encodings = new(StringComparer.OrdinalIgnoreCase)
         { "65001", "1200", "1201", "12000", "12001", "20127", "28591", "utf-8", "utf8", "utf-16", "utf-16le", "utf-16be", "utf-32", "unicode", "us-ascii", "ascii", "iso-8859-1", "latin1" };
 
-    public IReadOnlyList<DeclaredType> Declared(string text, IReadOnlyList<string> symbols, ModernTypes there)
+    public IReadOnlyList<DeclaredType> Declared(string text, IReadOnlyList<string> symbols, IReadOnlyList<string> usings, ModernTypes there)
     {
         CompilationUnitSyntax root = Root(text, symbols);
-        string[] spaces = [.. root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax).OfType<UsingDirectiveSyntax>().Where(u => u.Alias is null).Select(u => u.Name?.ToString()).OfType<string>(),
+        string[] spaces = [.. usings, .. root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax).OfType<UsingDirectiveSyntax>().Where(u => u.Alias is null).Select(u => u.Name?.ToString()).OfType<string>(),
             .. root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax).OfType<BaseNamespaceDeclarationSyntax>().SelectMany(n => Enclosing(n.Name.ToString()))];
         return [.. root.DescendantNodes(n => n is not BaseMethodDeclarationSyntax).Select(n => n switch
         {
@@ -40,6 +40,9 @@ public sealed class FrameworkUses : ICodeReading
                     : spaces.Any(s => there.IsComponent(s, p[0])) || (p[0] == "IComponent" && spaces.Contains("System.ComponentModel"))));
         }
     }
+
+    public IReadOnlyList<string> GlobalUsings(string text) => !text.Contains("global using", StringComparison.Ordinal) ? []
+        : [.. Root(text, []).Usings.Where(u => u.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) && u.Alias is null && !u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword)).Select(u => u.Name?.ToString()).OfType<string>()];
 
     /// <summary>A namespace and each it is inside, whose types its code names by themselves.</summary>
     private static IEnumerable<string> Enclosing(string space) => space.Split('.') is var parts ? parts.Select((_, i) => string.Join('.', parts[..(i + 1)])) : [];
@@ -80,6 +83,7 @@ public sealed class FrameworkUses : ICodeReading
                     spaces.Add(directive.Name!.ToString());
                 }
             }
+            spaces.UnionWith(context.Usings);
             foreach (BaseNamespaceDeclarationSyntax space in root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>())
             {
                 spaces.UnionWith(Enclosing(space.Name.ToString()));

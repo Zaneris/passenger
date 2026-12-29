@@ -13,7 +13,8 @@ public sealed record WindowsPlaces(IReadOnlyList<(string Project, PlannedNote No
 }
 
 /// <summary>The step that has a solution's Windows Forms apps run on macOS and Linux too, as on Windows: each app is given the package that brings what they run over there, and it and
-/// the libraries it is built with say that they are built on any system. No code is changed: what of it works on Windows alone is listed with its place, for a person to see to.</summary>
+/// the libraries it is built with say that they are built on any system. One for a .NET older than the package's moves to one it serves first, as an upgrade moves it, which alone may
+/// change code: what of that works on Windows alone is listed with its place, for a person to see to.</summary>
 /// <param name="placesOf">What finds those places in projects' code.</param>
 /// <param name="workflowOf">Where the solution's GitHub workflow would go, for one that has none; null elsewhere.</param>
 /// <param name="solution">The solution's file, whose tests that runs; null for a folder without one.</param>
@@ -28,10 +29,64 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
 
     private Task<string?>? goes;
 
+    /// <summary>What takes on an app of an older .NET, whose evaluations it keeps between looks.</summary>
+    private readonly FrameworkUpgrade upgrade = new(older: true);
+
     /// <summary>Whether a solution has a Windows Forms app on modern .NET, whatever it lacks.</summary>
     public static bool Takes(ProjectModel project) => project is { IsRunnable: true, IsTestProject: false, IsClassic: false } && FrameworkNames.UsesWindowsForms(project.DesktopReferences());
 
     public async Task<SolutionPlan> LookAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel = default)
+    {
+        List<ProjectModel> older = [.. look.Projects.Where(app => Takes(app) && !app.TargetFrameworks.Any(FormsPackage.Serves) && !choices.LeftOut.Contains(app.Path) && WhyWindows(app, look) is null)];
+        if (older.Count == 0)
+        {
+            return await ServedAsync(look, choices, cancel).ConfigureAwait(false);
+        }
+        // What uses such an app moves with it, its tests among them; a library it uses serves a newer .NET as it is.
+        SolutionPlan raised = await upgrade.LookAsync(look with { Projects = [.. look.All.Where(project => older.Contains(project) || Uses(project, older, look))] }, choices, cancel).ConfigureAwait(false);
+        Dictionary<string, ProjectPlan> moves = raised.Projects.ToDictionary(plan => plan.Project, PathNames.Comparer);
+        Dictionary<string, string?> written = new(PathNames.Comparer);
+        foreach (PlannedWrite write in moves.Values.SelectMany(plan => plan.Writes))
+        {
+            written[write.Path] = write.After;
+        }
+        // Each made once, as two of one project are never equal.
+        Dictionary<string, ProjectModel> models = look.All.Concat(look.Projects).DistinctBy(project => project.Path, PathNames.Comparer).Select(project => moves.GetValueOrDefault(project.Path)?.Target is { } target
+            ? project with { TargetFrameworks = [target] } : project).ToDictionary(project => project.Path, PathNames.Comparer);
+        SolutionLook moved = look with { Projects = [.. look.Projects.Select(project => models[project.Path])], All = [.. look.All.Select(project => models[project.Path])], Read = path => written.TryGetValue(path, out string? after) ? after : look.Read(path) };
+        SolutionPlan served = await ServedAsync(moved, choices, cancel).ConfigureAwait(false);
+        List<ProjectPlan> plans = [.. served.Projects.Select(plan => moves.Remove(plan.Project, out ProjectPlan? move) ? Together(move, plan) : plan)];
+        plans.AddRange(moves.Values.Where(move => move.Target is not null).Select(Said));
+        return new SolutionPlan(plans) { Offered = [.. raised.Offered.Where(major => FormsPackage.Serves(ModernProject.TargetOf(major, forms: true)))], Major = raised.Major };
+
+        // A file both write goes from what it is now to what the second makes of the first's.
+        ProjectPlan Together(ProjectPlan move, ProjectPlan plan)
+        {
+            if (move.Target is null)
+            {
+                return move.Changes.Count == 0 ? plan with { Notes = [.. plan.Notes, .. move.Notes] }
+                    : Said(plan with { Left = null, Changes = move.Changes, Notes = [.. plan.Left is { } left ? [new PlannedNote(plan.Project, 0, left)] : (PlannedNote[])[], .. plan.Notes, .. move.Notes] });
+            }
+            return Said(plan with
+            {
+                Changes = [.. move.Changes, .. plan.Changes], Notes = [.. move.Notes, .. plan.Notes], Done = move.Done, Target = move.Target,
+                Writes = [.. move.Writes.Select(first => plan.Writes.FirstOrDefault(write => PathNames.Same(write.Path, first.Path)) is { } then ? first with { After = then.After } : first),
+                    .. plan.Writes.Where(write => !move.Writes.Any(first => PathNames.Same(first.Path, write.Path)))],
+            });
+        }
+
+        ProjectPlan Said(ProjectPlan plan) => plan with
+        {
+            Changes = [.. plan.Changes.Select(change => change.Id != FrameworkUpgrade.ModernChange || raised.Major is not { } major ? change : change with
+            {
+                What = StepWords.FormsMoves(project: plan.Name, release: ModernProject.Release(major)),
+                Why = change.Why ?? (look.Read(plan.Project) is { } text && ModernProject.From(text) is { } from ? StepWords.FormsMovesWhy(ModernProject.Left(from)) : null),
+            })],
+        };
+    }
+
+    /// <summary>What is changed in projects as they are for a .NET the package serves, and which apps stay as they are for another.</summary>
+    private async Task<SolutionPlan> ServedAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel)
     {
         List<ProjectModel> apps = [.. look.Projects.Where(Takes)];
         Dictionary<string, Words> stays = new(PathNames.Comparer);
@@ -182,8 +237,16 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
     }
 
     /// <summary>Why an app stays for Windows alone; null for one the package runs.</summary>
-    private static Words? WhyNot(ProjectModel app, SolutionLook look) => Reached(app, look).FirstOrDefault(each => FrameworkNames.UsesWpf(each.DesktopReferences())) is { } wpf ? StepWords.FormsWithWpf(wpf.Name)
-        : app.TargetFrameworks.Any(FormsPackage.Serves) ? null : StepWords.FormsServes(oldest: FormsPackage.Oldest, newest: FormsPackage.Newest, framework: app.TargetFrameworks.FirstOrDefault() ?? string.Empty);
+    private static Words? WhyNot(ProjectModel app, SolutionLook look) => WhyWindows(app, look) ?? (app.TargetFrameworks.Any(FormsPackage.Serves) ? null : StepWords.FormsServes(oldest: FormsPackage.Oldest, newest: FormsPackage.Newest, framework: app.TargetFrameworks.FirstOrDefault() ?? string.Empty));
+
+    /// <summary>What of an app or of what it is built with is there on Windows alone, whatever its .NET: WPF, or a COM component that no build of dotnet's takes a reference to; null where
+    /// nothing is.</summary>
+    private static Words? WhyWindows(ProjectModel app, SolutionLook look)
+    {
+        List<ProjectModel> reached = Reached(app, look);
+        return reached.FirstOrDefault(each => FrameworkNames.UsesWpf(each.DesktopReferences())) is { } wpf ? StepWords.FormsWithWpf(wpf.Name)
+            : reached.Select(each => look.Read(each.Path) is { } text ? ModernProject.ComComponent(text) : null).OfType<string>().FirstOrDefault() is { } component ? ConversionWords.LeftCom(component) : null;
+    }
 
     /// <summary>Whether an app has the package, or a library of the solution's that it is built with has it: as their files say, not as an earlier restore left it.</summary>
     private static bool HasPackage(ProjectModel app, SolutionLook look) => Reached(app, look).Any(each => each.NamesFormsPackage);

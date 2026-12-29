@@ -161,15 +161,16 @@ public partial class MainWindow
     internal static StepWording FormsWording { get; } = new(ActionTitles.FormsAnywhere.TrimmedEnd('…'), StepWords.FormsMake, looked =>
     {
         int places = looked.Projects.Sum(p => p.Notes.Count(n => n.Line > 0)), changed = FilesOf(looked.Projects);
-        return changed > 0 ? StepWords.FormsAbout(files: changed, places: places) : StepWords.FormsNone(places);
+        return changed > 0 ? StepWords.FormsAbout(files: changed, code: FilesOf(looked.Projects, code: true), places: places) : StepWords.FormsNone(places);
     })
     {
-        Command = StepWords.FormsCommand, Counted = FilesOf, Made = count => StepWords.FormsMade(count), Built = count => StepWords.FormsBuilt(count), NotBuilt = count => StepWords.FormsNotBuilt(count),
+        Command = StepWords.FormsCommand, Counted = plans => FilesOf(plans), Made = count => StepWords.FormsMade(count), Built = count => StepWords.FormsBuilt(count), NotBuilt = count => StepWords.FormsNotBuilt(count),
         Proves = (window, agreed) => window.BuildsEverywhereAsync(agreed), NotMade = why => StepWords.FormsNotMade(why), DiffTitle = file => StepWords.FormsDiffTitle(file), Then = StepWords.FormsDiffThen,
     };
 
-    /// <summary>How many files these write, the one all projects take counted once, as its links show them.</summary>
-    private static int FilesOf(IReadOnlyList<ProjectPlan> plans) => plans.SelectMany(plan => plan.Writes).Select(write => write.Path).Distinct(PathNames.Comparer).Count();
+    /// <summary>How many files these write, the one all projects take counted once, as its links show them; or how many of those are code.</summary>
+    private static int FilesOf(IReadOnlyList<ProjectPlan> plans, bool code = false) =>
+        plans.SelectMany(plan => plan.Writes).Select(write => write.Path).Where(path => !code || path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Distinct(PathNames.Comparer).Count();
 
     /// <summary>What the last step's proof came to, a line for each thing it tried.</summary>
     private IReadOnlyList<Words> proven = [];

@@ -9,8 +9,8 @@ using Passenger.Workspace;
 
 namespace Passenger.Tests.Forms;
 
-/// <summary>Run Windows Forms Apps on macOS and Linux over a solution as its author on Windows has it: an app and its library, a second app that uses WPF, and code that works on Windows
-/// alone. The look writes nothing and says each such place; what is agreed to is what is written, one step Undo takes back byte for byte; what then builds for Windows is what was.</summary>
+/// <summary>Run Windows Forms Apps on macOS and Linux over a solution as its author on Windows has it: an app and its library, a second app that uses WPF, a third for an older .NET with
+/// its tests, and code that works on Windows alone. The look writes nothing and says each such place; what is agreed to is what is written, one step Undo takes back byte for byte; what then builds for Windows is what was.</summary>
 public sealed class FormsAnywhereTests
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("forms-anywhere-"));
@@ -36,21 +36,34 @@ public sealed class FormsAnywhereTests
             Ui.WaitFor(() => dialog.Plans.Count > 0, "the look at the solution", TimeSpan.FromMinutes(3));
             DialogButtonsTests.Check(dialog);
             ProjectPlan Plan(string name) => dialog.Plans.Single(p => p.Name == name);
-            Assert.Equal(["Goods", "Signs", "Till"], dialog.Plans.Select(p => p.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(["Goods", "Scales", "Scales.Tests", "Signs", "Till"], dialog.Plans.Select(p => p.Name).Order(StringComparer.Ordinal));
             Assert.Equal(StepWords.FormsWithWpf("Signs"), Plan("Signs").Left);
             Assert.Equal([FormsAnywhere.PackageChange, FormsAnywhere.TargetingChange], Plan("Till").Changes.Select(c => c.Id));
             // One line for the three projects that are Windows' by their framework, in the solution's own file.
             Assert.Empty(Plan("Goods").Changes);
             Assert.Equal(["Directory.Build.props", "Till.csproj"], Plan("Till").Writes.Select(w => Path.GetFileName(w.Path)).Order(StringComparer.Ordinal));
 
+            // One for an older .NET moves to one the package serves, and what uses it with it; it stays where the person says so.
+            Assert.Equal([FrameworkUpgrade.ModernChange, CodeFixes.DesignerSaves, FormsAnywhere.PackageChange], Plan("Scales").Changes.Select(c => c.Id));
+            Assert.Equal(("net10.0-windows", "net10.0-windows"), (Plan("Scales").Target, Plan("Scales.Tests").Target));
+            UpgradeFrameworkTests.Tick(dialog, "Scales", FrameworkUpgrade.ModernChange, false);
+            Ui.WaitFor(() => Plan("Scales").Target is null, "Scales to stay on its own .NET");
+            Assert.Contains(StepWords.FormsServes(oldest: Workspace.WinForms.FormsPackage.Oldest, newest: Workspace.WinForms.FormsPackage.Newest, framework: "net8.0-windows"), Plan("Scales").Notes.Select(n => n.What));
+            Assert.DoesNotContain(dialog.Plans.Where(p => p.Name.StartsWith("Scales", StringComparison.Ordinal)), p => p.Writes.Count > 0);
+            UpgradeFrameworkTests.Tick(dialog, "Scales", FrameworkUpgrade.ModernChange, true);
+            // The references of the .NET the tests run on are here, 10's only in a feed.
+            Ui.WaitFor(() => Plan("Scales").Target is not null, "Scales to move again");
+            dialog.Release.SelectedIndex = dialog.Looked.Offered.ToList().IndexOf(11);
+            Ui.WaitFor(() => Plan("Scales").Target == "net11.0-windows" && Plan("Scales.Tests").Target == "net11.0-windows", () => $"the look at .NET 11: {Plan("Scales").Target}");
+
             // Each place where it is, in the library too; one that asks for Windows first is none.
-            Assert.Equal([("Stock.cs", 6), ("Program.cs", 9)], dialog.Plans.SelectMany(p => p.Notes).Select(n => (Path.GetFileName(n.Path), n.Line)));
+            Assert.Equal([("Stock.cs", 6), ("Program.cs", 9)], dialog.Plans.Where(p => p.Name is "Goods" or "Till").SelectMany(p => p.Notes).Select(n => (Path.GetFileName(n.Path), n.Line)));
             UpgradeFrameworkTests.Same(before, Repository, "The look alone changed");
 
             UpgradeFrameworkTests.Tick(dialog, "Till", null, false);
-            Ui.WaitFor(() => dialog.Agreed.Count == 0, "nothing to be left to change without the app");
+            Ui.WaitFor(() => !dialog.Agreed.Any(p => p.Name == "Till"), "the app to be left out");
             UpgradeFrameworkTests.Tick(dialog, "Till", null, true);
-            Ui.WaitFor(() => dialog.Agreed.Count == 1, "the app to be changed again");
+            Ui.WaitFor(() => dialog.Agreed.Count == 3, "the app to be changed again");
             Dictionary<string, string?> planned = dialog.Agreed.SelectMany(p => p.Writes).ToDictionary(w => w.Path, w => w.After);
 
             Ui.Click(dialog.Make);
@@ -59,7 +72,8 @@ public sealed class FormsAnywhereTests
             Assert.True(said == StepWords.FormsBuilt(planned.Count), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}");
             Dictionary<string, byte[]> after = UpgradeFrameworkTests.Files(Repository);
             string output = window.BottomPanel.Build.Document.Snapshot.ToString();
-            Assert.All((string[])["Windows", "macOS", "Linux"], system => Assert.Contains(StepWords.FormsBuildsFor(project: "Till", system: system).Shown, output, StringComparison.Ordinal));
+            Assert.All((string[])["Windows", "macOS", "Linux"], system => Assert.All((string[])["Till", "Scales"], name => Assert.Contains(StepWords.FormsBuildsFor(project: name, system: system).Shown, output, StringComparison.Ordinal)));
+            Assert.Contains(CodeFixes.DesignerSavesMark, File.ReadAllText(Path.Combine(Repository, "Scales", "Gauge.cs")), StringComparison.Ordinal);
             Assert.Equal(planned.Keys.Order(StringComparer.Ordinal), after.Where(f => !before.TryGetValue(f.Key, out byte[]? was) || !was.AsSpan().SequenceEqual(f.Value)).Select(f => f.Key).Order(StringComparer.Ordinal));
             Assert.All(planned, write => Assert.Equal(write.Value, File.ReadAllText(write.Key)));
             // The builds for the three are apart from the person's own, which the C# server restores for no system meanwhile: another system's, as an own build may be in its system's folder.
@@ -68,7 +82,7 @@ public sealed class FormsAnywhereTests
             Assert.Empty(Directory.GetDirectories(Path.Combine(app, "bin"), another, SearchOption.AllDirectories));
             Assert.Empty(Directory.GetFiles(Path.Combine(app, "bin"), OperatingSystem.IsLinux() ? "libpassenger_win32.dylib" : "libpassenger_win32.so", SearchOption.AllDirectories));
             Assert.Equal(built, Ui.Await(FormsPackage.WindowsFilesAsync(app, forWindows), "the app's build for Windows as it is now", TimeSpan.FromMinutes(4)));
-            Assert.Equal(2, window.BottomPanel.Problems.UpgradeProblems.Count);
+            Assert.Equal(["Gauge.cs", "Program.cs", "Stock.cs"], window.BottomPanel.Problems.UpgradeProblems.Select(p => Path.GetFileName(p.Path!)).Where(name => name.EndsWith(".cs", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
 
             Ui.Run(window, AppActions.FocusExplorer);
             Ui.Run(window, EditorActions.Undo);
@@ -78,7 +92,7 @@ public sealed class FormsAnywhereTests
 
             // An agent is told the same places, with nothing written.
             RefactorAnswer looked = Ui.Await(new PassengerTools(window).Refactor("forms_anywhere", describe: true), "the look for an agent", TimeSpan.FromMinutes(3));
-            Assert.Equal(["Directory.Build.props", "Till/Till.csproj"], looked.Files.Select(f => f.Path.Replace('\\', '/')).Order(StringComparer.Ordinal));
+            Assert.Equal(["Directory.Build.props", "Scales.Tests/Scales.Tests.csproj", "Scales/Gauge.cs", "Scales/Scales.csproj", "Till/Till.csproj"], looked.Files.Select(f => f.Path.Replace('\\', '/')).Order(StringComparer.Ordinal));
             Assert.Contains(looked.NotApplied, n => n.Contains("Program.cs:9", StringComparison.Ordinal));
             UpgradeFrameworkTests.Same(before, Repository, "An agent's look changed");
         }
@@ -105,6 +119,12 @@ public sealed class FormsAnywhereTests
         Assert.Equal([FormsAnywhere.PackageChange, FormsAnywhere.TargetingChange], Of(proposed, "Till").Changes.Select(c => c.Id));
         Assert.Equal([FormsAnywhere.TargetingChange], Of(proposed, "Tests").Changes.Select(c => c.Id));
         Assert.Contains(Of(proposed, "Old").Notes, n => n.What == StepWords.FormsServes(oldest: Workspace.WinForms.FormsPackage.Oldest, newest: Workspace.WinForms.FormsPackage.Newest, framework: "net9.0-windows"));
+
+        // One with a component of COM's builds with Visual Studio alone, whatever its .NET.
+        SolutionLook components = look with { Read = path => look.Read(path)?.Replace("</Project>", PathNames.Same(path, till.Path) ? "  <ItemGroup>\n    <COMReference Include=\"Ledger.Interop\" />\n  </ItemGroup>\n</Project>" : "</Project>", StringComparison.Ordinal) };
+        SolutionPlan kept = await step.LookAsync(components, PlanChoices.Proposed, TestContext.Current.CancellationToken);
+        Assert.Equal(ConversionWords.LeftCom("Ledger.Interop"), Of(kept, "Till").Left);
+        Assert.Empty(kept.Projects.SelectMany(p => p.Writes));
 
         // One of them says no itself, and the others have a file of settings that all of them take.
         string props = Path.Combine(folder, "Directory.Build.props"), had = "<Project>\n\t<PropertyGroup>\n\t\t<Company>Us</Company>\n\t</PropertyGroup>\n</Project>\n";
@@ -140,7 +160,7 @@ public sealed class FormsAnywhereTests
 
     private void MakeSolution()
     {
-        Write("Shop.slnx", """<Solution><Project Path="Goods/Goods.csproj" /><Project Path="Signs/Signs.csproj" /><Project Path="Till/Till.csproj" /></Solution>""");
+        Write("Shop.slnx", """<Solution><Project Path="Goods/Goods.csproj" /><Project Path="Signs/Signs.csproj" /><Project Path="Till/Till.csproj" /><Project Path="Scales/Scales.csproj" /><Project Path="Scales.Tests/Scales.Tests.csproj" /></Solution>""");
         Write("Goods/Goods.csproj", Project("Library", "<UseWindowsForms>true</UseWindowsForms>", string.Empty));
         Write("Goods/Stock.cs", """
             namespace Goods;
@@ -174,12 +194,25 @@ public sealed class FormsAnywhereTests
         Write("Signs/Signs.csproj", Project("WinExe", "<UseWindowsForms>true</UseWindowsForms><UseWPF>true</UseWPF>", string.Empty));
         Write("Signs/Program.cs", "internal static class Program { [STAThread] private static void Main() => System.Windows.Forms.Application.Run(new System.Windows.Forms.Form()); }");
 
-        static string Project(string output, string uses, string items) => $"""
+        Write("Scales/Scales.csproj", Project("WinExe", "<UseWindowsForms>true</UseWindowsForms>", string.Empty, "net8.0-windows"));
+        Write("Scales/Gauge.cs", """
+            namespace Scales;
+
+            public sealed class Gauge : UserControl
+            {
+                public int Weight { get; set; }
+            }
+            """);
+        Write("Scales/Program.cs", "internal static class Program { [STAThread] private static void Main() => Application.Run(new Form { Controls = { new Scales.Gauge { Weight = 1 } } }); }");
+        Write("Scales.Tests/Scales.Tests.csproj", Project("Library", "<UseWindowsForms>true</UseWindowsForms>", """<ProjectReference Include="../Scales/Scales.csproj" />""", "net8.0-windows"));
+        Write("Scales.Tests/GaugeTests.cs", "namespace Scales.Tests;\n\npublic static class GaugeTests\n{\n    public static bool Weighs() => new Gauge { Weight = 2 }.Weight == 2;\n}\n");
+
+        static string Project(string output, string uses, string items, string? framework = null) => $"""
             <Project Sdk="Microsoft.NET.Sdk">
 
               <PropertyGroup>
                 <OutputType>{output}</OutputType>
-                <TargetFramework>{FormsPackage.Framework}</TargetFramework>
+                <TargetFramework>{framework ?? FormsPackage.Framework}</TargetFramework>
                 {uses}
                 <ImplicitUsings>enable</ImplicitUsings>
               </PropertyGroup>

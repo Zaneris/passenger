@@ -10,7 +10,7 @@ namespace Passenger.Workspace;
 /// has it already.</summary>
 public sealed record MovedPackage(string Id, string From, string? To);
 
-/// <summary>A project of the SDK's format on .NET Framework written for modern .NET, by changes of its text: its target framework,
+/// <summary>A project of the SDK's format on .NET Framework, or on a .NET older than <see cref="First"/>, written for modern .NET, by changes of its text: its target framework,
 /// its packages, and the settings and references that meant something on .NET Framework alone. Everything else stays.</summary>
 public static class ModernProject
 {
@@ -23,6 +23,10 @@ public static class ModernProject
         "Prefer32Bit", "AutoGenerateBindingRedirects", "GenerateBindingRedirectsOutputType", "EmbeddedResourceUseDependentUponConvention", "GenerateResourceUsePreserializedResources",
         "FileAlignment", "NoStdLib", "HighEntropyVA", "SubsystemVersion",
     };
+
+    /// <summary>What the SDK says of an assembly by itself, of a project that gives none of it: AssemblyInfo.cs says it instead, and what that leaves unsaid stays so, as Windows
+    /// Forms names the folder of a person's settings by it.</summary>
+    private static readonly string[] SaidOfAssembly = ["Company", "Configuration", "FileVersion", "InformationalVersion", "Product", "Title", "Version"];
 
     /// <summary>Whether a .NET is supported long: each even release, for three years from the November it comes in.</summary>
     public static bool IsLongTerm(int major) => major % 2 == 0;
@@ -43,17 +47,40 @@ public static class ModernProject
     public static Words Release(int major) => Words.Code($".NET {Said(major)}");
 
     /// <summary>The target framework a project moves to: Windows' own where it uses Windows Forms.</summary>
-    public static string TargetOf(int major, bool forms) => $"net{Said(major)}.0{(forms ? "-windows" : string.Empty)}";
+    /// <param name="from">The framework it leaves, whose Windows version, where it names one, it keeps.</param>
+    public static string TargetOf(int major, bool forms, string from = "") =>
+        $"net{Said(major)}.0{(!FrameworkNames.IsNetFramework(from.Split('-')[0]) && from.IndexOf('-') is > 0 and var at ? from[at..] : forms ? "-windows" : string.Empty)}";
 
-    /// <summary>The project's text read, and its one target framework where that is .NET Framework's; null for any other project.</summary>
+    /// <summary>The one framework a project moves from, as its text says; null for a project that doesn't move.</summary>
+    public static string? From(string text) => Read(text)?.Framework;
+
+    /// <summary>A framework a project leaves, as a person reads it: .NET Framework, .NET 8, .NET Core 3.1.</summary>
+    public static Words Left(string framework) => Words.Code(FrameworkNames.VersionOf(framework) is not { } version ? ".NET Framework"
+        : version.Major < 5 ? $".NET Core {version.ToString(2)}" : $".NET {Said(version.Major)}");
+
+    /// <summary>The project's text read, and its one target framework where that is .NET Framework's, or a .NET's older than <see cref="First"/> for no system but Windows; null for any other project.</summary>
     internal static (XmlText Xml, XElement At, string Framework)? Read(string text)
     {
         try
         {
             XmlText xml = new(text);
             return Properties(xml).Where(p => p.Name.LocalName is MSBuildNames.TargetFramework or MSBuildNames.TargetFrameworks).ToList() is [{ } only]
-                && !ProjectItems.Conditioned(only) && !ProjectItems.Conditioned(only.Parent!) && only.Value.Trim() is var framework && FrameworkNames.IsNetFramework(framework.Split('-')[0])
+                && !ProjectItems.Conditioned(only) && !ProjectItems.Conditioned(only.Parent!) && only.Value.Trim() is var framework
+                && (FrameworkNames.IsNetFramework(framework.Split('-')[0]) || (FrameworkNames.Major(framework) < First && FrameworkNames.PlatformOf(framework) is null or "windows"))
                     ? (xml, only, framework) : null;
+        }
+        catch (System.Xml.XmlException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The first COM component a project refers to, which only Visual Studio's build can; null where it refers to none.</summary>
+    public static string? ComComponent(string text)
+    {
+        try
+        {
+            return new XmlText(text).Root.Descendants().FirstOrDefault(e => e.Name.LocalName == MSBuildNames.COMReference && e.Parent is { } group && ProjectItems.IsItemGroup(group)) is { } item ? ClassicProject.Include(item) : null;
         }
         catch (System.Xml.XmlException)
         {
@@ -71,13 +98,19 @@ public static class ModernProject
     /// brought in where it uses them without having said so.</summary>
     public static string Written(string text, string target, bool forms, bool wpf, IReadOnlyList<MovedPackage> moves, IReadOnlyList<(string Id, string Version)> added)
     {
-        (XmlText xml, XElement at, _) = Read(text) ?? throw new ArgumentException("not one framework's project", nameof(text));
+        (XmlText xml, XElement at, string from) = Read(text) ?? throw new ArgumentException("not one framework's project", nameof(text));
+        bool isFramework = FrameworkNames.VersionOf(from) is null;
         List<(int, int, string)> edits = [xml.Replacing(at, $"<{MSBuildNames.TargetFramework}>{target}</{MSBuildNames.TargetFramework}>")];
-        edits.AddRange(Properties(xml).Where(p => Framework.Contains(p.Name.LocalName) || (p.Name.LocalName == "DebugType" && p.Value.Trim() is "full" or "pdbonly")).Select(p => xml.Removing(p)));
+        edits.AddRange(Properties(xml).Where(p => isFramework && (Framework.Contains(p.Name.LocalName) || (p.Name.LocalName == "DebugType" && p.Value.Trim() is "full" or "pdbonly"))).Select(p => xml.Removing(p)));
+        // Among the attributes the SDK writes is that the app is Windows' own, without which every use of Windows Forms is warned of (CA1416).
+        if ((isFramework || FrameworkNames.Major(from) < 5) && FrameworkNames.PlatformOf(target) is not null && Properties(xml).FirstOrDefault(p => p.Name.LocalName == "GenerateAssemblyInfo" && p.Value.Trim() == "false" && !ProjectItems.Conditioned(p)) is { Parent: { } group } written)
+        {
+            edits.Add(xml.Replacing(written, string.Join(xml.NewLine + xml.IndentIn(group), SaidOfAssembly.Select(each => $"<GenerateAssembly{each}Attribute>false</GenerateAssembly{each}Attribute>"))));
+        }
         foreach (XElement item in xml.Root.Elements().Where(ProjectItems.IsItemGroup).SelectMany(g => g.Elements()))
         {
             string include = ClassicProject.Include(item);
-            if (item.Name.LocalName == MSBuildNames.Reference && ProjectItems.Value(item, MSBuildNames.HintPath) is null && !AssemblyFiles.Is(include) && FrameworkAssemblies.Holds(include.Split(',', 2)[0].Trim()))
+            if (isFramework && item.Name.LocalName == MSBuildNames.Reference && ProjectItems.Value(item, MSBuildNames.HintPath) is null && !AssemblyFiles.Is(include) && FrameworkAssemblies.Holds(include.Split(',', 2)[0].Trim()))
             {
                 edits.Add(xml.Removing(item));
             }

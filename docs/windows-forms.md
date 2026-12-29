@@ -12,7 +12,8 @@ its forms, its code and its Windows build stay as they are. The .NET SDK builds,
 </ItemGroup>
 ```
 
-It is for apps of .NET 10 and .NET 11. One for .NET 9 or older moves to .NET 10 first (`TargetFramework`); until then it builds for Windows as before.
+It is for apps of .NET 10 and .NET 11. One for .NET 9 or older moves to .NET 10 first (`TargetFramework`); until then it builds for Windows as before. Passenger's
+command below moves it, with its tests and with what Windows Forms has asked of a control's properties since .NET 9.
 
 Both go in the app's own project; its libraries need only `EnableWindowsTargeting`, which a `Directory.Build.props` can say for all.
 

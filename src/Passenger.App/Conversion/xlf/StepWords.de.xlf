@@ -128,9 +128,19 @@
         <note>The name of the change, as Undo says it, that has the solution's Windows Forms apps run on macOS and Linux too.</note>
       </trans-unit>
       <trans-unit id="FormsAbout">
-        <source>{files, plural, one {# file changes} other {# files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{files, plural, one {# Datei ändert sich} other {# Dateien ändern sich}}, der Code nicht.{places, plural, =0 {} one { # Stelle im Code funktioniert nur unter Windows, unten aufgeführt.} other { # Stellen im Code funktionieren nur unter Windows, unten aufgeführt.}} Geschrieben wird erst, wenn du „Ändern“ wählst, und einmal Rückgängig nimmt alles zurück.</target>
-        <note>What the look comes to, under its title: how many files change, Directory.Build.props among them, and how many places of their code work only on Windows.</note>
+        <source>{files, plural, one {# file changes} other {# files change}}{code, plural, =0 {, and no code} other {, # of them code}}.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, one {# Datei ändert sich} other {# Dateien ändern sich}}{code, plural, =0 {, der Code nicht} one {, davon # mit Code} other {, davon # mit Code}}.{places, plural, =0 {} one { # Stelle im Code funktioniert nur unter Windows, unten aufgeführt.} other { # Stellen im Code funktionieren nur unter Windows, unten aufgeführt.}} Geschrieben wird erst, wenn du „Ändern“ wählst, und einmal Rückgängig nimmt alles zurück.</target>
+        <note>What the look comes to, under its title: how many files change, Directory.Build.props among them, how many of those are code (which only a move from an older .NET changes), and how many places of their code work only on Windows.</note>
+      </trans-unit>
+      <trans-unit id="FormsMoves">
+        <source>{project} moves to {release}, which the package serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} wechselt zu {release}, wofür es das Paket gibt</target>
+        <note>A change listed before a Windows Forms app is made to run on macOS and Linux, which may be left out: it is for an older .NET than the package it is given. {release} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="FormsMovesWhy">
+        <source>Microsoft no longer supports {from}; the build for Windows moves too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Microsoft unterstützt {from} nicht mehr; der Build für Windows wechselt mit</target>
+        <note>Why, beside that change. {from} is such as .NET 8 or .NET Core 3.1.</note>
       </trans-unit>
       <trans-unit id="FormsNone">
         <source>{places, plural, =0 {These apps run on macOS and Linux as they are, or say why not.} one {Nothing to change; # place in the code works only on Windows.} other {Nothing to change; # places in the code work only on Windows.}}</source>

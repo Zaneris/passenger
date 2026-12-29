@@ -128,9 +128,19 @@
         <note>The name of the change, as Undo says it, that has the solution's Windows Forms apps run on macOS and Linux too.</note>
       </trans-unit>
       <trans-unit id="FormsAbout">
-        <source>{files, plural, one {# file changes} other {# files change}}, and no code.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{files, plural, other {# 个文件}}将更改，代码不变。{places, plural, =0 {} other {代码中有 # 处只能在 Windows 上运行，列在下方。}}在你选择“更改”之前不会写入任何内容，一次撤消即可全部还原。</target>
-        <note>What the look comes to, under its title: how many files change, Directory.Build.props among them, and how many places of their code work only on Windows.</note>
+        <source>{files, plural, one {# file changes} other {# files change}}{code, plural, =0 {, and no code} other {, # of them code}}.{places, plural, =0 {} one { # place in the code works only on Windows, listed below.} other { # places in the code work only on Windows, listed below.}} Nothing is written before you choose Change, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, other {# 个文件}}将更改{code, plural, =0 {，代码不变} other {，其中 # 个是代码}}。{places, plural, =0 {} other {代码中有 # 处只能在 Windows 上运行，列在下方。}}在你选择“更改”之前不会写入任何内容，一次撤消即可全部还原。</target>
+        <note>What the look comes to, under its title: how many files change, Directory.Build.props among them, how many of those are code (which only a move from an older .NET changes), and how many places of their code work only on Windows.</note>
+      </trans-unit>
+      <trans-unit id="FormsMoves">
+        <source>{project} moves to {release}, which the package serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 迁移到软件包支持的 {release}</target>
+        <note>A change listed before a Windows Forms app is made to run on macOS and Linux, which may be left out: it is for an older .NET than the package it is given. {release} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="FormsMovesWhy">
+        <source>Microsoft no longer supports {from}; the build for Windows moves too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Microsoft 已不再支持 {from}；Windows 版本的生成也随之迁移</target>
+        <note>Why, beside that change. {from} is such as .NET 8 or .NET Core 3.1.</note>
       </trans-unit>
       <trans-unit id="FormsNone">
         <source>{places, plural, =0 {These apps run on macOS and Linux as they are, or say why not.} one {Nothing to change; # place in the code works only on Windows.} other {Nothing to change; # places in the code work only on Windows.}}</source>

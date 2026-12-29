@@ -19,8 +19,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 {
     /// <summary>The namespaces a Windows Forms project's code reads names in when it says none of its own: the SDK's implicit
     /// usings for one.</summary>
-    public static readonly IReadOnlyList<string> ImplicitUsings =
-        ["System", "System.Collections.Generic", "System.Drawing", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks", "System.Windows.Forms"];
+    public static readonly IReadOnlyList<string> ImplicitUsings = SdkUsings.Forms;
 
     private readonly Func<string, TextSnapshot?> texts;
     private readonly Func<FormProject> project;
