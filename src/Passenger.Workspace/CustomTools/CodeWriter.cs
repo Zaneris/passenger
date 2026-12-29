@@ -70,7 +70,8 @@ internal sealed class CodeWriter(CodeDomProvider language, string comment)
     {
         using StringWriter written = new(CultureInfo.InvariantCulture) { NewLine = "\n" };
         language.GenerateCodeFromExpression(new CodePrimitiveExpression(value), written, new CodeGeneratorOptions());
-        string code = written.ToString();
+        // Between the parts of a long one it breaks the line as the system does, whatever the writer is told.
+        string code = written.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
         return code.StartsWith('@') ? code : code.Replace("\n", "\n" + Indent, StringComparison.Ordinal);
     }
 
