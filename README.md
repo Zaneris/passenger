@@ -118,7 +118,13 @@ program is debugged, and profiling and memory snapshots work too. Step Back and 
 says so where you reach for them. Mono isn't Passenger's.
 Projects for .NET Framework 4.7 and later build without Visual Studio, those in the format from before .NET's SDK too:
 Passenger adds what Visual Studio did and restores `packages.config`, and the project files stay as they are. A build in
-a terminal still needs what it needed before.
+a terminal still needs what it needed before. [.NET Framework solutions](docs/net-framework.md) says what works on which
+system, and what doesn't.
+
+A Windows Forms app runs on macOS and Linux too, with Microsoft's own Windows Forms and the package
+[Passenger.WindowsForms](https://www.nuget.org/packages/Passenger.WindowsForms), a preview so far: Run Windows Forms Apps
+on macOS and Linux… changes the project for it, in one step of Undo.
+[Windows Forms apps on macOS and Linux](docs/windows-forms.md) says how it is published, and what works only on Windows.
 
 A Blazor Web App's WebAssembly components debug in the browser as its server's code does: breakpoints, steps, frames and
 values, in Chrome, Edge or another Chromium, through .NET's own browser debug proxy, under Aspire and in containers too.
@@ -163,8 +169,8 @@ an Avalonia app's frames, and a failed Avalonia.Headless test (xUnit v3) carries
 
 WPF projects get the same XAML help on every system, with binding paths checked against the design-time data context. On
 Windows, XAML Preview draws WPF files, and a debugged WPF app's Live Visual Tree shows where each value came from and
-which styles and triggers set it, with Break When Value Changes and its failed bindings. Elsewhere a WPF or Windows
-Forms project builds for its code help and says it runs only on Windows.
+which styles and triggers set it, with Break When Value Changes and its failed bindings. Elsewhere a WPF
+project builds for its code help and says it runs only on Windows.
 
 On Windows, a Windows Forms form's design shows beside its code, drawn by Windows Forms itself as you type: drag
 controls in from the Toolbox, place, anchor and dock them, edit their properties and events, and every change is written
