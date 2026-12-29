@@ -53,8 +53,25 @@ internal static unsafe partial class Stacked
         nint two = Windows.Make("two", Child | Visible, 0, 20, 20, 200, 200, first);
         All.AddRange([one, two]);
         Each("a press on a child", () => Press(two, 150, 150));
+        Owners([("first", first), ("second", second), ("third", third), ("owned", owned), ("within", within), ("one", one)]);
         All.ForEach(each => _ = Of(each) ? DestroyWindow(each) : 0);
         Windows.Unregister();
+    }
+
+    /// <summary>A window given another owner after it was made, as Windows Forms does with each menu it opens: itself among them, and one that it owns, by which the owners would go round.</summary>
+    private static void Owners((string Name, nint Window)[] all)
+    {
+        const int OwnerAt = -8;
+        const uint Owner = 4;
+        nint Of(string name) => all.Single(each => each.Name == name).Window;
+        string Named(nint window) => window == 0 ? "none" : all.FirstOrDefault(each => each.Window == window).Name ?? "another";
+        foreach ((string window, string owner) in new[] { ("second", "third"), ("second", "second"), ("first", "within"), ("first", "owned"), ("third", "second"), ("owned", "owned"), ("within", "third"), ("within", "one"), ("second", ""), ("within", "") })
+        {
+            Marshal.SetLastSystemError(0);
+            nint before = SetWindowLongPtrW(Of(window), OwnerAt, owner.Length == 0 ? 0 : Of(owner));
+            int error = Marshal.GetLastSystemError();
+            Program.Tell($"{window} owned by {(owner.Length == 0 ? "none" : owner)}", $"{Named(before)} {error}; owner {Named(GetWindow(Of(window), Owner))}");
+        }
     }
 
     [LibraryImport("user32")] private static partial int IsWindow(nint window);

@@ -350,6 +350,15 @@ internal static unsafe class WindowCalls
                 window.Procedure = value;
                 break;
             case ParentAt:
+                if (Desk.IsInCircle(window, value))
+                {
+                    return LastError.Is(LastError.WrongParameter);
+                }
+                if (value == 0)
+                {
+                    // Said beside the owner it had, though it is done.
+                    LastError.Is(LastError.InvalidWindow);
+                }
                 window.Owner = value;
                 Shown.Follow(window);
                 break;

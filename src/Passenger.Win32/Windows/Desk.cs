@@ -120,6 +120,9 @@ internal static unsafe class Desk
     /// <summary>The first place a top window may stand at: below those that lie over all others, unless it is one.</summary>
     private static int Below(Window window) => window.HasExtended(ExtendedStyle.Topmost) ? 0 : Standing.TakeWhile(top => top.HasExtended(ExtendedStyle.Topmost)).Count();
 
+    /// <summary>Whether a window would own itself by an owner it is to have, over however many others.</summary>
+    public static bool IsInCircle(Window window, nint owner) => Of(owner) is { } of && (of == window || IsOwnedBy(of, window));
+
     private static bool IsOwnedBy(Window top, Window owner)
     {
         for (Window? at = Of(top.Owner); at is not null; at = Of(at.Owner))
