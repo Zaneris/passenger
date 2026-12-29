@@ -6,8 +6,8 @@ using Passenger.Workspace;
 
 namespace Passenger.App.Web;
 
-/// <summary>The stylesheets a page links on the web (a CDN's Bootstrap): each downloaded only while Settings allow it, never
-/// before, once for its address and its link's integrity however many ask at once, over HTTP or HTTPS, and kept in the
+/// <summary>The stylesheets a page links on the web (a CDN's Bootstrap): each downloaded only for a file that is trusted
+/// while Settings allow it, once for its address and its link's integrity however many ask at once, and kept in the
 /// state's cache under both, where the editor shows it read-only: a page that moves to another integrity is given what the
 /// address serves now. A copy is kept and used only where its bytes are what the integrity says. One whose link gives no
 /// integrity says nothing of what the address serves now, so it is asked again each time the folder is opened, the copy
@@ -27,7 +27,7 @@ public sealed class RemoteStylesheets(Func<bool> download)
 
     /// <summary>Each link's fetch for the folder, by its address and integrity: one that gave a copy still there is the one
     /// every ask takes; one that gave none is made again by the next ask.</summary>
-    private readonly SharedWork<(string Address, string? Integrity), Fetched> fetches = new(Kept);
+    private readonly SharedWork<(string Address, string? Integrity, bool Trusted), Fetched> fetches = new(Kept);
 
     /// <summary>Until when each download that was not what its link's integrity says is left, by its address and that integrity.</summary>
     private readonly ConcurrentDictionary<(string Address, string? Integrity), Deadline> refused = new();
@@ -43,24 +43,25 @@ public sealed class RemoteStylesheets(Func<bool> download)
     /// <summary>Whether a file is a stylesheet's copy, which the editor shows read-only.</summary>
     public static bool IsCopy(string path) => PathNames.IsUnder(path, Folder);
 
-    /// <summary>The stylesheet at an address, as its copy has it: kept, else downloaded now where Settings allow it; why
+    /// <summary>The stylesheet at an address, as its copy has it: kept, else downloaded now where it may be; why
     /// not where it cannot be had or is not what the link's integrity says. A cancelled ask leaves the fetch to the others.</summary>
-    public async Task<Fetched> FetchAsync(Uri address, string? integrity, CancellationToken cancel)
+    /// <param name="trusted">Whether the file whose pages link it is trusted.</param>
+    public async Task<Fetched> FetchAsync(Uri address, string? integrity, bool trusted, CancellationToken cancel)
     {
         if (address.Scheme != Uri.UriSchemeHttps && address.Scheme != Uri.UriSchemeHttp)
         {
             return new Fetched(null, null, WebWords.HttpStylesheetsOnly(address.ToString()));
         }
-        (string, string?) link = (address.AbsoluteUri, integrity);
-        return await fetches.Take(link, () => FetchOnceAsync(address, integrity, link)).WaitAsync(cancel);
+        return await fetches.Take((address.AbsoluteUri, integrity, trusted), () => FetchOnceAsync(address, integrity, trusted)).WaitAsync(cancel);
     }
 
     /// <summary>Whether a fetch ended with a copy that is still there.</summary>
     private static bool Kept(Task<Fetched> fetch) => fetch.IsCompletedSuccessfully && fetch.Result.Path is { } kept && File.Exists(kept);
 
-    /// <summary>A link's copy, read, else downloaded where Settings allow it, for every ask of the link: never cancelled.</summary>
-    private async Task<Fetched> FetchOnceAsync(Uri address, string? integrity, (string, string?) link)
+    /// <summary>A link's copy, read, else downloaded where it may be, for every ask of the link: never cancelled.</summary>
+    private async Task<Fetched> FetchOnceAsync(Uri address, string? integrity, bool trusted)
     {
+        (string, string?) link = (address.AbsoluteUri, integrity);
         if (refused.TryGetValue(link, out Deadline until) && !until.Passed)
         {
             return NotWhatItSays(address);
@@ -76,11 +77,11 @@ public sealed class RemoteStylesheets(Func<bool> download)
             return new Fetched(null, null, WebWords.CopyUnread(address.ToString(), RefusedException.Of(error)));
         }
         bool unsaid = bytes is not null && integrity is null;
-        if (bytes is null || !PageLinks.Matches(integrity, bytes) || unsaid && download())
+        if (bytes is null || !PageLinks.Matches(integrity, bytes) || unsaid && WhyNot(address, trusted) is null)
         {
-            if (!download())
+            if (WhyNot(address, trusted) is { } why)
             {
-                return new Fetched(null, null, WebWords.NotDownloaded(address.ToString(), SettingsDialog.PlaceOf(SettingsDialog.WebPage)));
+                return new Fetched(null, null, why);
             }
             try
             {
@@ -103,6 +104,10 @@ public sealed class RemoteStylesheets(Func<bool> download)
         refused.TryRemove(link, out _);
         return new Fetched(path, FileText.Decoded(bytes), null);
     }
+
+    /// <summary>Why an address is not asked now; null where it may be.</summary>
+    private Words? WhyNot(Uri address, bool trusted) => !trusted ? WebWords.NotDownloadedUntrusted(address.ToString())
+        : download() ? null : WebWords.NotDownloaded(address.ToString(), SettingsDialog.PlaceOf(SettingsDialog.WebPage));
 
     private static Fetched NotWhatItSays(Uri address) => new(null, null, WebWords.BytesNotIntegrity(address.ToString()));
 

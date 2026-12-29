@@ -108,8 +108,8 @@ public sealed class WebLanguages : IAsyncDisposable
     private (Task Until, TaskCompletionSource<int> Holding)? configureHeld;
 
     /// <summary>A folder's servers, run on the Node.js Settings names (null for the PATH's), with ESLint and Prettier as
-    /// <paramref name="settings"/> configure them; remote JSON schemas are downloaded, and Docker Hub asked for image
-    /// tags, while Settings allows it. The container <paramref name="engine"/> (the person's when none is given) checks
+    /// <paramref name="settings"/> configure them; remote JSON schemas are downloaded once the folder is trusted, and Docker
+    /// Hub asked for image tags, while Settings allows it. The container <paramref name="engine"/> (the person's when none is given) checks
     /// the Dockerfiles and compose files.</summary>
     public WebLanguages(string folder, Func<AppSettings> settings, Func<Containers.ContainerEngine>? engine = null)
     {
@@ -121,7 +121,7 @@ public sealed class WebLanguages : IAsyncDisposable
         linting = Linting(now);
         asksDockerHub = now.DockerHubTags;
         trusted = WorkspaceTrust.Trusts(folder);
-        Schemas = new JsonSchemas(() => settings().DownloadJsonSchemas);
+        Schemas = new JsonSchemas(() => settings().DownloadJsonSchemas, () => WorkspaceTrust.Trusts(folder));
         Tools = new FolderTools(folder, settings, FindNodeAsync);
         Prettier = new PrettierService(folder, settings, FindNodeAsync);
         Checks = new Containers.EngineChecks(engine ?? (() => Containers.ContainerEngine.Shared), now.BuildKitChecks);
@@ -740,7 +740,8 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>The folder came to be trusted: TypeScript's server, running or starting, starts again on the project's own
-    /// TypeScript, and ESLint and Prettier check and format its files from now on.</summary>
+    /// TypeScript, ESLint and Prettier check and format its files from now on, and the servers whose files name schemas not
+    /// downloaded till then start again, which ask for them.</summary>
     public void Trust()
     {
         UiThread.Check();
@@ -751,8 +752,8 @@ public sealed class WebLanguages : IAsyncDisposable
         trusted = true;
         Tools.Reset();
         IdeErrors.Observe(Prettier.ResetAsync());
-        ServerPlace place = new(WebServerKind.TypeScript, null);
-        if (servers.TryGetValue(place, out NodeServer? server))
+        bool asksAgain = Schemas.TakeHeldBack();
+        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => s.Key.Kind == WebServerKind.TypeScript || (asksAgain && WebServers.Of(s.Key.Kind).AsksSchemas)).ToList())
         {
             Replace(place, server);
         }

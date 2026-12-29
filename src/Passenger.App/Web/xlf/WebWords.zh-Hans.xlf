@@ -407,6 +407,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未下载 {uri}：{place} 不允许</target>
         <note>What the JSON or YAML server, or a page's stylesheet, shows where Settings keep Passenger from the web; {place} is a place in Settings.</note>
       </trans-unit>
+      <trans-unit id="NotDownloadedUntrusted">
+        <source>{uri} is not downloaded until you trust this folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">在您信任此文件夹之前，不会下载 {uri}</target>
+        <note>What the JSON or YAML server, or a page's stylesheet, shows in a folder the person hasn't trusted, where nothing its files name is asked of the web.</note>
+      </trans-unit>
       <trans-unit id="CouldNotBeDownloaded">
         <source>{uri} could not be downloaded: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法下载 {uri}：{why}</target>
