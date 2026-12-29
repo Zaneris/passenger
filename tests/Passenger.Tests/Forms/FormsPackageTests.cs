@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Xml.Linq;
+using Microsoft.Data.SqlClient;
 using Passenger.App.Godot;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
+using Passenger.WindowsForms.SqlServer.DataFiles;
 
 namespace Passenger.Tests.Forms;
 
@@ -131,7 +133,7 @@ public sealed class FormsPackageTests
     [Fact]
     public async Task An_app_of_typed_data_sets_keeps_what_was_entered_from_the_build_published_and_in_its_next_version()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "on Windows an app has LocalDB itself");
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "On_Windows_the_same_build_goes_on_using_LocalDB is for Windows");
         FormsDataApp.Write(folder, await FormsPackage.PackAsync(folder), framework);
         string project = Path.Combine(folder, FormsDataApp.Name);
         await DotnetAsync(FormsDataApp.Name, "build");
@@ -189,6 +191,72 @@ public sealed class FormsPackageTests
         }
 
         static async Task MayWriteAsync(string place, bool may) => Assert.True((await ChildProcesses.RunAsync(ChildProcesses.Command("chmod", ["-R", may ? "u+w" : "a-w", place]), cancel: TestContext.Current.CancellationToken)).Succeeded);
+    }
+
+    /// <summary>Published for Windows, with the package as without it, the two kinds of app have LocalDB itself: it says so, asked by itself what they entered.</summary>
+    [Fact]
+    public async Task On_Windows_the_same_build_goes_on_using_LocalDB()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "LocalDB is Windows' alone");
+        Assert.SkipUnless(TestRun.OnRunner, "its windows would open on the person's desktop, and its databases be made in their LocalDB");
+        await using SqlConnection server = new(SqlServerRig.LocalServer);
+        try
+        {
+            await server.OpenAsync(TestContext.Current.CancellationToken);
+        }
+        catch (SqlException e)
+        {
+            Assert.Skip($"This machine has no LocalDB: {e.Message}");
+        }
+        string version = await FormsPackage.PackAsync(folder);
+        MakeApp(version);
+        string file = await MadeByLocalDbAsync();
+        FormsDataApp.Write(folder, version, framework, file);
+        foreach (string app in (string[])["App", FormsDataApp.Name])
+        {
+            await DotnetAsync(app, "publish", "-o", Path.Combine(folder, "with", app), "-r", FormsPackage.Machine, "--no-self-contained");
+        }
+        await DotnetAsync("App", "publish", "-o", Path.Combine(folder, "without", "App"), "-r", FormsPackage.Machine, "--no-self-contained", "-p:Without=true");
+        string having = Path.Combine(folder, "with", "App", "App.exe"), orders = Path.Combine(folder, "with", FormsDataApp.Name);
+        Assert.Equal(["1 of the database", "2 of the database", "3 of the database"], [(await StartedAsync(having))[1], (await StartedAsync(having))[1], (await StartedAsync(Path.Combine(folder, "without", "App", "App.exe")))[1]]);
+        Assert.Equal(3, await AskAsync("SELECT COUNT(*) FROM Packed.dbo.starts"));
+
+        Assert.Equal([FormsDataApp.Told(1), FormsDataApp.Told(2)], [.. await StartedAsync(Path.Combine(orders, FormsDataApp.Name + ".exe")), .. await StartedAsync(Path.Combine(orders, FormsDataApp.Name + ".exe"))]);
+        Assert.Equal(1, await AskAsync($"SELECT COUNT(*) FROM sys.master_files WHERE physical_name = N'{Path.Combine(orders, "Shop.mdf")}'"));
+        Assert.Empty(Directory.GetFiles(folder, "*.mdf.db", SearchOption.AllDirectories));
+
+        // As Visual Studio makes one: a file of LocalDB's own, which a server for another system's paths are in is none. It is read here too as elsewhere, by ours.
+        async Task<string> MadeByLocalDbAsync()
+        {
+            string made = Path.Combine(folder, "Shop.mdf");
+            await using SqlConnection maker = new(SqlServerRig.LocalServer);
+            await maker.OpenAsync(TestContext.Current.CancellationToken);
+            foreach (string batch in FormsDataApp.Script.Split("\nGO\n").Prepend("USE ShopMade").Prepend($"CREATE DATABASE ShopMade ON (NAME = ShopMade, FILENAME = N'{made}')").Append("USE master").Append("ALTER DATABASE ShopMade SET SINGLE_USER WITH ROLLBACK IMMEDIATE").Append("EXEC sp_detach_db 'ShopMade', 'true'"))
+            {
+                await using SqlCommand command = new(batch, maker);
+                await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+            }
+            SqlConnection.ClearAllPools();
+            using DataFile read = new(made);
+            read.Check();
+            Contents contents = new(read);
+            Assert.Equal([("Customers", 2), ("Orders", 1), ("SalesOrderDetail", 1)], contents.Tables.Select(each => (each.Name, contents.RowsOf(each).Count())).Order());
+            Assert.Contains("Žlutý kůň", contents.RowsOf(contents.Tables.Single(each => each.Name == "Customers")).SelectMany(row => row));
+            return made;
+        }
+
+        async Task<object?> AskAsync(string sql)
+        {
+            await using SqlCommand command = new(sql, server);
+            return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+        }
+
+        static async Task<string[]> StartedAsync(string program)
+        {
+            ChildResult ended = await ChildProcesses.RunAsync(ChildProcesses.Command(program, [], Path.GetDirectoryName(program)), cancel: TestContext.Current.CancellationToken);
+            Assert.True(ended.ExitCode == 0, $"{program} ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
+            return ended.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
     }
 
     /// <summary>The app's tests by dotnet test, as a person or a workflow runs them, with no display: they reach the package through the app alone. One asks for a thread of one
