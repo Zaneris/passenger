@@ -271,8 +271,10 @@ public sealed class UnityPackagesTests
 
             // Taken out once agreed, and put back by Undo.
             string before = File.ReadAllText(manifest);
+            IReadOnlyList<UnityScopedRegistry> shown = view.RegistriesView.Registries;
             view.ShowRegistries();
-            Ui.WaitFor(() => view.RegistriesView.Registries.Count == 2, "the registries listed again");
+            Ui.WaitFor(() => view.RegistriesView.Registries is { Count: 2 } again && !ReferenceEquals(again, shown), "the registries listed again");
+            Ui.Settle();
             Ui.Click(view.GetVisualDescendants().OfType<Button>().Last(b => ToolTip.GetTip(b) as string == UnityPackagesWords.RemoveRegistry.Shown && b.IsEffectivelyVisible));
             Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the question before the registry goes");
             Ui.Press(window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible), "ENTER");
