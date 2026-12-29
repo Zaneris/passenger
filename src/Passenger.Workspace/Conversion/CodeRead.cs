@@ -12,6 +12,9 @@ public sealed record CodeRead(string Path)
 
     public IReadOnlyList<CodeFix> Fixes { get; init; } = [];
 
+    /// <summary>Names it takes from Windows Forms by a using that WPF's own would answer to as well, said of a project that uses both.</summary>
+    public IReadOnlyList<CodeNote> Shared { get; init; } = [];
+
     /// <summary>The usings of namespaces modern .NET hasn't in every project (<see cref="ModernTypes.IsAbsent"/>).</summary>
     public IReadOnlyList<AbsentUsing> Usings { get; init; } = [];
 

@@ -10,11 +10,11 @@ namespace Passenger.Workspace;
 /// platforms its conditions name, the import its build comes from, and what in it only Visual Studio's build can do.</summary>
 public sealed partial class ClassicProject
 {
-    /// <summary>The kinds ProjectTypeGuids name that say nothing of the build: C#, and a test project.</summary>
-    private static readonly HashSet<string> PlainKinds = new(StringComparer.OrdinalIgnoreCase)
-        { "{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}", "{3AC096D0-A1C2-E12C-1390-A8335801FDAB}" };
-
     private const string WpfKind = "{60DC8134-EBA5-43B8-BCC9-BB4BC16C2548}";
+
+    /// <summary>The kinds ProjectTypeGuids name that the .NET SDK builds: C#, a test project and WPF.</summary>
+    private static readonly HashSet<string> PlainKinds = new(StringComparer.OrdinalIgnoreCase)
+        { "{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}", "{3AC096D0-A1C2-E12C-1390-A8335801FDAB}", WpfKind };
 
     /// <summary>The kinds that are web apps for IIS, or their websites.</summary>
     private static readonly HashSet<string> WebKinds = new(StringComparer.OrdinalIgnoreCase)
@@ -101,7 +101,6 @@ public sealed partial class ClassicProject
         {
             string[] named = ItemPaths.Parts(kinds.Value);
             Words? kind = named.Any(WebKinds.Contains) ? ConversionWords.LeftWeb
-                : named.Contains(WpfKind, StringComparer.OrdinalIgnoreCase) ? ConversionWords.LeftWpf
                 : named.All(PlainKinds.Contains) ? null : ConversionWords.LeftKind;
             if (kind is not null)
             {
@@ -116,11 +115,7 @@ public sealed partial class ClassicProject
             {
                 return (ConversionWords.LeftWeb, LineOf(import));
             }
-            if (file.Equals("Microsoft.WinFX.targets", StringComparison.OrdinalIgnoreCase))
-            {
-                return (ConversionWords.LeftWpf, LineOf(import));
-            }
-            if (OfVisualStudio().IsMatch(from) && !IsTestTools(import))
+            if (OfVisualStudio().IsMatch(from) && !IsTestTools(import) && !IsWpfs(import))
             {
                 return (ConversionWords.LeftImport(file), LineOf(import));
             }
@@ -129,7 +124,8 @@ public sealed partial class ClassicProject
         {
             Words? why = item.Name.LocalName switch
             {
-                MSBuildNames.Page or MSBuildNames.ApplicationDefinition => ConversionWords.LeftWpf,
+                // A workflow's XAML, which another compiler than WPF's makes.
+                "XamlAppDef" => ConversionWords.LeftKind,
                 MSBuildNames.COMReference => ConversionWords.LeftCom(Include(item)),
                 MSBuildNames.EntityDeploy => ConversionWords.LeftModel(Include(item)),
                 _ => null,
@@ -139,9 +135,18 @@ public sealed partial class ClassicProject
                 return (why, LineOf(item));
             }
         }
-        return Root.Descendants().FirstOrDefault(e => Is(e, "RegisterForComInterop") && e.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase)) is { } registers
-            ? (ConversionWords.LeftComRegistration, LineOf(registers)) : null;
+        return Turned("RegisterForComInterop") is { } registers ? (ConversionWords.LeftComRegistration, LineOf(registers))
+            // An app run in a browser, published as nothing else builds.
+            : Turned("HostInBrowser") is { } browser ? (ConversionWords.LeftKind, LineOf(browser)) : null;
+
+        XElement? Turned(string name) => Root.Descendants().FirstOrDefault(e => Is(e, name) && e.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>Whether it says that it is a WPF project.</summary>
+    internal bool IsWpf => Property("ProjectTypeGuids") is { } kinds && ItemPaths.Parts(kinds.Value).Contains(WpfKind, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether an Import is of WPF's own build, which C#'s brings from .NET Framework 3.5 on.</summary>
+    internal static bool IsWpfs(XElement import) => FileOf(import).Equals("Microsoft.WinFX.targets", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether an Import is of Visual Studio's own tests' targets, which a project takes only where they are there.</summary>
     internal static bool IsTestTools(XElement import) =>

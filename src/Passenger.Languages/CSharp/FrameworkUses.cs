@@ -58,8 +58,12 @@ public sealed class FrameworkUses : ICodeReading
         private readonly SourceText source = root.SyntaxTree.GetText();
         private readonly List<FrameworkUse> uses = [];
         private readonly List<CodeNote> notes = [];
+        private readonly List<CodeNote> shared = [];
         private readonly List<CodeFix> fixes = [];
         private readonly HashSet<string> spaces = new(StringComparer.Ordinal);
+
+        /// <summary>The namespaces its usings open, each with where the using stands.</summary>
+        private readonly Dictionary<string, SyntaxNode> opened = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> aliases = new(StringComparer.Ordinal);
 
         /// <summary>The names the file gives its fields, properties, parameters and locals, which an expression may mean.</summary>
@@ -81,6 +85,7 @@ public sealed class FrameworkUses : ICodeReading
                 else if (!directive.StaticKeyword.IsKind(SyntaxKind.StaticKeyword))
                 {
                     spaces.Add(directive.Name!.ToString());
+                    opened.TryAdd(directive.Name!.ToString(), directive.Parent!);
                 }
             }
             spaces.UnionWith(context.Usings);
@@ -105,7 +110,7 @@ public sealed class FrameworkUses : ICodeReading
             }
             return new CodeRead(path)
             {
-                Uses = uses, Notes = notes, Fixes = fixes, AsksCodePage = codePage, Entry = Entry(),
+                Uses = uses, Notes = notes, Shared = shared, Fixes = fixes, AsksCodePage = codePage, Entry = Entry(),
                 Usings = [.. usings.Where(u => u.Alias is null && u.Name is not null && !u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword) && there.IsAbsent(u.Name.ToString()))
                     .Select(u => new AbsentUsing(u.Name!.ToString(), LineOf(u).Line, LineSpan(u).Start, LineSpan(u).Length, there.In(u.Name.ToString()).Keys.Any(named.Contains)))],
             };
@@ -162,6 +167,11 @@ public sealed class FrameworkUses : ICodeReading
             {
                 return;
             }
+            if (Shares(first, at) is { } ofForms)
+            {
+                Add(ofForms.Space, first, ofForms.Place, at);
+                return;
+            }
             foreach (string space in spaces)
             {
                 if (Placed(space, first, at) is { } place && (typed || !place.Hollow))
@@ -170,6 +180,28 @@ public sealed class FrameworkUses : ICodeReading
                     return;
                 }
             }
+        }
+
+        /// <summary>The place in Windows Forms of a name that a using of WPF's, standing beside its own, would have too: the code
+        /// compiled, so the project never referred to WPF's. Null for any other name.</summary>
+        private (string Space, TypePlace Place)? Shares(string name, SyntaxNode at)
+        {
+            List<(string Space, TypePlace Place)> had = [];
+            foreach (string space in opened.Keys)
+            {
+                if (Placed(space, name, at) is { Hollow: false } place)
+                {
+                    had.Add((space, place));
+                }
+            }
+            if (had.FirstOrDefault(p => p.Place.Desktop == TypePlace.Forms) is not { Space: { } forms } form
+                || had.FirstOrDefault(p => p.Place.Desktop == TypePlace.Wpf && opened[p.Space] == opened[forms]) is not { Space: { } wpf })
+            {
+                return null;
+            }
+            (int line, int column) = LineOf(at);
+            shared.Add(new CodeNote(line, column, name, ConversionWords.NameShared(type: name, first: $"{forms}.{name}", second: $"{wpf}.{name}")) { Breaks = true });
+            return form;
         }
 
         /// <summary>Where a type of a namespace is; one of WPF's says nothing in a project that never referenced WPF, where the name

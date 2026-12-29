@@ -135,10 +135,75 @@ public class ClassicConversionTests
             Assert.Equal([ConversionWords.ClickOnceKept], own.Notes.Select(n => n.What));
         }));
 
+    private const string Xaml = "<ResourceDictionary />";
+
+    /// <summary>A WPF app as Visual Studio wrote one: its XAML and the code beside it are the SDK's to find, its pictures stay its own to
+    /// name, and Windows Forms beside it is said too.</summary>
+    [Fact]
+    public void A_wpf_project_visual_studio_made_keeps_only_what_the_sdk_does_not_give()
+    {
+        static string Compiled(string type, string file, string rest = "") => $"    <{type} Include=\"{file}\">\r\n{rest}      <Generator>MSBuild:Compile</Generator>\r\n      <SubType>Designer</SubType>\r\n    </{type}>\r\n";
+        static string Beside(string file) => $"    <Compile Include=\"{file}.cs\">\r\n      <DependentUpon>{file.Split('\\')[^1]}</DependentUpon>\r\n      <SubType>Code</SubType>\r\n    </Compile>\r\n";
+        Project made = new(Head.Replace("    <FileAlignment>", "    <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>\r\n    <FileAlignment>", StringComparison.Ordinal) + Builds
+            + "  <ItemGroup>\r\n    <Reference Include=\"System.Xaml\">\r\n      <RequiredTargetFramework>4.0</RequiredTargetFramework>\r\n    </Reference>\r\n    <Reference Include=\"WindowsBase\" />\r\n    <Reference Include=\"PresentationFramework\" />\r\n"
+            + "    <Reference Include=\"WindowsFormsIntegration\" />\r\n    <Reference Include=\"System.Speech\" />\r\n" + Forms + "  </ItemGroup>\r\n"
+            + Items(Compiled("ApplicationDefinition", "App.xaml") + Compiled("Page", @"Views\Main.xaml") + Compiled("Page", @"Views\Copied.xaml", "      <CopyToOutputDirectory>Always</CopyToOutputDirectory>\r\n") + Compiled("Page", @"..\Shared\Look.xaml", "      <Link>Look.xaml</Link>\r\n")
+                + Beside("App.xaml") + Beside(@"Views\Main.xaml"))
+            + Items("    <Resource Include=\"Images\\logo.png\" />\r\n    <SplashScreen Include=\"splash.png\" />\r\n")
+            + "  <Import Project=\"$(MSBuildBinPath)\\Microsoft.WinFX.targets\" />\r\n" + End)
+        {
+            Files = { ["App.xaml"] = Xaml, ["App.xaml.cs"] = "", ["Views/Main.xaml"] = Xaml, ["Views/Main.xaml.cs"] = "", ["Views/Copied.xaml"] = Xaml, ["../Shared/Look.xaml"] = Xaml, ["Images/logo.png"] = "", ["splash.png"] = "" },
+        };
+        Converted converted = made.Convert();
+        Assert.Null(converted.Left?.Why.English);
+        Assert.Equal("<Project Sdk=\"Microsoft.NET.Sdk\">\r\n  <PropertyGroup>\r\n    <OutputType>WinExe</OutputType>\r\n    <TargetFramework>net48</TargetFramework>\r\n"
+            + Given.Replace("    <GenerateAssemblyInfo>", "    <UseWPF>true</UseWPF>\r\n    <GenerateAssemblyInfo>", StringComparison.Ordinal) + "    <DebugType>full</DebugType>\r\n  </PropertyGroup>\r\n"
+            + Items("    <Reference Include=\"System.Speech\" />\r\n")
+            + Items("    <Page Update=\"Views\\Copied.xaml\">\r\n      <CopyToOutputDirectory>Always</CopyToOutputDirectory>\r\n    </Page>\r\n    <Page Include=\"..\\Shared\\Look.xaml\">\r\n      <Link>Look.xaml</Link>\r\n    </Page>\r\n")
+            + Items("    <Resource Include=\"Images\\logo.png\" />\r\n    <SplashScreen Include=\"splash.png\" />\r\n") + "</Project>", converted.Text);
+        Assert.Empty(converted.Notes);
+    }
+
+    [Fact]
+    public void Xaml_the_sdk_would_compile_differently_is_said() => Cases.All(
+        ("a file the project leaves out, or takes as another kind, is no page", () =>
+        {
+            string text = new Project(Head + Items("    <ApplicationDefinition Include=\"App.xaml\" />\r\n    <Page Include=\"Main.xaml\" />\r\n    <Page Include=\"Look.xaml\" />\r\n    <Resource Include=\"Loose.xaml\" />\r\n    <EmbeddedResource Include=\"Kept.xaml\" />\r\n") + End)
+                { Files = { ["App.xaml"] = Xaml, ["Main.xaml"] = Xaml, ["Look.xaml"] = Xaml, ["Loose.xaml"] = Xaml, ["Kept.xaml"] = Xaml, ["Old/Main.xaml"] = Xaml } }.Text();
+            Assert.Contains("<DefaultItemExcludes>$(DefaultItemExcludes);Kept.xaml;Old\\**</DefaultItemExcludes>", text, StringComparison.Ordinal);
+            Assert.Contains("<Resource Include=\"Loose.xaml\" />\r\n    <EmbeddedResource Include=\"Kept.xaml\" />", text, StringComparison.Ordinal);
+        }),
+        ("the application's own XAML by another name keeps an App.xaml beside it a page", () =>
+        {
+            string text = new Project(Head + Items("    <ApplicationDefinition Include=\"Start.xaml\" />\r\n    <Page Include=\"App.xaml\" />\r\n") + End) { Files = { ["App.xaml"] = Xaml, ["Start.xaml"] = Xaml } }.Text();
+            Assert.Contains("<EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>", text, StringComparison.Ordinal);
+            Assert.Contains("  <ItemGroup>\r\n    <ApplicationDefinition Include=\"Start.xaml\" />\r\n  </ItemGroup>\r\n", text, StringComparison.Ordinal);
+        }),
+        ("a file beside the program is named to WPF, and to nothing else", () =>
+        {
+            const string content = "    <Content Include=\"media\\day.wmv\" />\r\n";
+            Assert.Contains(content, new Project(Head + Items("    <Page Include=\"Main.xaml\" />\r\n" + content) + End) { Files = { ["Main.xaml"] = Xaml, ["media/day.wmv"] = "" } }.Text(), StringComparison.Ordinal);
+            Assert.DoesNotContain("<Content", new Project(Head + Items(Forms + content) + End) { Files = { ["media/day.wmv"] = "" } }.Text(), StringComparison.Ordinal);
+        }),
+        ("pages named by a wildcard stay the project's own list", () =>
+        {
+            string text = new Project(Head + Items("    <Page Include=\"Look*.xaml\" />\r\n") + End) { Files = { ["Look1.xaml"] = Xaml } }.Text();
+            Assert.Contains("<EnableDefaultPageItems>false</EnableDefaultPageItems>", text, StringComparison.Ordinal);
+            Assert.Contains("<Page Include=\"Look*.xaml\" />", text, StringComparison.Ordinal);
+        }),
+        ("a file under a condition is the project's alone to take", () =>
+        {
+            string text = new Project(Head + Items("    <Page Include=\"Main.xaml\" />\r\n    <Page Include=\"Trial.xaml\" Condition=\"'$(Channel)' == 'trial'\" />\r\n    <Compile Include=\"Trial.cs\" Condition=\"'$(Channel)' == 'trial'\" />\r\n") + End)
+                { Files = { ["Main.xaml"] = Xaml, ["Trial.xaml"] = Xaml, ["Trial.cs"] = "" } }.Text();
+            Assert.Contains("<DefaultItemExcludes>$(DefaultItemExcludes);Trial.xaml;Trial.cs</DefaultItemExcludes>", text, StringComparison.Ordinal);
+            Assert.Contains("<Compile Include=\"Trial.cs\" Condition=\"'$(Channel)' == 'trial'\" />", text, StringComparison.Ordinal);
+        }));
+
     [Fact]
     public void What_only_visual_studio_builds_or_nothing_says_leaves_the_project_whole() => Cases.All(
         ("a COM reference, at its line", () => Left(Items("    <COMReference Include=\"WMPLib\" />\r\n"), ConversionWords.LeftCom("WMPLib"), 15)),
-        ("a WPF page", () => Left(Items("    <Page Include=\"Main.xaml\" />\r\n"), ConversionWords.LeftWpf, 15)),
+        ("a workflow's XAML, which WPF's build doesn't compile", () => Left(Items("    <XamlAppDef Include=\"Steps.xaml\" />\r\n"), ConversionWords.LeftKind, 15)),
+        ("a WPF app run in a browser", () => Left("  <PropertyGroup>\r\n    <HostInBrowser>true</HostInBrowser>\r\n  </PropertyGroup>\r\n", ConversionWords.LeftKind, 15)),
         ("a web project's targets", () => Left("  <Import Project=\"$(VSToolsPath)\\WebApplications\\Microsoft.WebApplication.targets\" />\r\n", ConversionWords.LeftWeb, 14)),
         ("an assembly nothing says the file of", () => Left(Items("    <Reference Include=\"CrystalDecisions.Shared, Version=13.0\" />\r\n"), ConversionWords.LeftAssembly("CrystalDecisions.Shared"), 15)),
         ("a .pfx it is signed with", () => Left("  <PropertyGroup>\r\n    <SignAssembly>true</SignAssembly>\r\n    <AssemblyOriginatorKeyFile>shop.pfx</AssemblyOriginatorKeyFile>\r\n  </PropertyGroup>\r\n", ConversionWords.LeftKey("shop.pfx"), 16)),
@@ -160,9 +225,16 @@ public class ClassicConversionTests
         IReadOnlyList<ProjectMakes> prefers = [.. input.Now.Select((n, i) => n with { Properties = new Dictionary<string, string>(n.Properties) { ["Prefer32Bit"] = i == 0 ? "true" : "false" } })];
         Assert.Equal("Prefer32Bit", ClassicConversion.Differs(input with { Now = prefers }, input.Now, out IReadOnlyList<(string Name, string Value, string? Condition)> wanted));
         Assert.Equal([("Prefer32Bit", "true", "'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'")], wanted);
+        // Passenger's own build says it of a project once restored, which is no word of the project's.
+        IReadOnlyList<ProjectMakes> restored = [.. input.Now.Select(n => n with { Properties = new Dictionary<string, string>(n.Properties) { ["NoStdLib"] = "true" } })];
+        Assert.Null(ClassicConversion.Differs(input with { Now = restored }, input.Now, out _));
         IReadOnlyList<ProjectMakes> more = [.. input.Now.Select(n => n with { Items = [.. n.Items, new MadeItem(MSBuildNames.Compile, "Stray.cs", Path.Combine(Folder, "Stray.cs"), new Dictionary<string, string>(), true)] })];
         Assert.Equal(MSBuildNames.Compile, ClassicConversion.Differs(input, more, out wanted));
         Assert.Empty(wanted);
+        // Once more what is there already, which the SDK refuses to build.
+        MadeItem page = new(MSBuildNames.Page, "Main.xaml", Path.Combine(Folder, "Main.xaml"), new Dictionary<string, string>(), true);
+        IReadOnlyList<ProjectMakes> once = [.. input.Now.Select(n => n with { Items = [.. n.Items, page] })];
+        Assert.Equal(MSBuildNames.Page, ClassicConversion.Differs(input with { Now = once }, [.. once.Select(n => n with { Items = [.. n.Items, page] })], out _));
     }
 
     [Fact]
@@ -200,8 +272,11 @@ public class ClassicConversionTests
             XElement root = XDocument.Parse(text).Root!;
             List<MadeItem> items = [.. root.Elements().Where(e => e.Name.LocalName == "ItemGroup").Elements().Select(i => new MadeItem(i.Name.LocalName, (string)i.Attribute("Include")!,
                 PathOf((string)i.Attribute("Include")!), i.Elements().ToDictionary(m => m.Name.LocalName, m => m.Value), true))];
-            List<MadeItem> given = [new(MSBuildNames.Reference, "System", string.Empty, new Dictionary<string, string>(), false), new(MSBuildNames.Reference, "System.Windows.Forms", string.Empty, new Dictionary<string, string>(), false),
-                .. files.Keys.Where(f => PathNames.IsUnder(f, Folder)).Select(f => new MadeItem(Path.GetExtension(f) switch { ".cs" => MSBuildNames.Compile, ".resx" => MSBuildNames.EmbeddedResource, _ => MSBuildNames.None },
+            bool wpf = ClassicConversion.UsesWpf("4.8", text, new ProjectMakes(new Dictionary<string, string>(), items, []));
+            List<MadeItem> given = [.. ((string[])["System", "System.Windows.Forms", .. wpf ? (string[])["WindowsBase", "PresentationFramework", "System.Xaml", "WindowsFormsIntegration"] : []])
+                    .Select(r => new MadeItem(MSBuildNames.Reference, r, string.Empty, new Dictionary<string, string>(), false)),
+                .. files.Keys.Where(f => PathNames.IsUnder(f, Folder)).Select(f => new MadeItem(Path.GetExtension(f) switch { ".cs" => MSBuildNames.Compile, ".resx" => MSBuildNames.EmbeddedResource,
+                        ".xaml" when wpf => PathNames.Same(f, PathOf("App.xaml")) ? MSBuildNames.ApplicationDefinition : MSBuildNames.Page, _ => MSBuildNames.None },
                     Path.GetRelativePath(Folder, f), f, new Dictionary<string, string>(), false))];
             string platform = text.Contains("|x86'", StringComparison.Ordinal) ? "x86" : "AnyCPU";
             string name = root.Descendants().First(e => e.Name.LocalName == MSBuildNames.AssemblyName).Value;

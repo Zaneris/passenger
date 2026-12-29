@@ -137,6 +137,7 @@ public static class MSBuildNames
     public const string Page = "Page";
     public const string Resource = "Resource";
     public const string ApplicationDefinition = "ApplicationDefinition";
+    public const string SplashScreen = "SplashScreen";
     public const string Folder = "Folder";
     public const string COMReference = "COMReference";
     public const string EntityDeploy = "EntityDeploy";

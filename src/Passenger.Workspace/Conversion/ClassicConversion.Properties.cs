@@ -110,6 +110,10 @@ public sealed partial class ClassicConversion
         {
             yield return (MSBuildNames.UseWindowsForms, "true", null);
         }
+        if (UsesWpf(input.Framework, input.Text, input.Now[0]))
+        {
+            yield return (MSBuildNames.UseWPF, "true", null);
+        }
         yield return ("GenerateAssemblyInfo", "false", null);
         yield return ("AppendTargetFrameworkToOutputPath", "false", null);
         if (convention)
@@ -136,6 +140,14 @@ public sealed partial class ClassicConversion
         if (listed)
         {
             yield return (CarriedProperties.EnableDefaultCompileItems, "false", null);
+        }
+        if (pagesListed)
+        {
+            yield return ("EnableDefaultPageItems", "false", null);
+        }
+        if (ownApplication)
+        {
+            yield return ("EnableDefaultApplicationDefinition", "false", null);
         }
     }
 
@@ -250,7 +262,8 @@ public sealed partial class ClassicConversion
         List<(string, string, string?)> mended = [];
         string? first = null;
         IReadOnlyList<(string Configuration, string Platform)> builds = ClassicProject.Read(input.Text)!.Builds;
-        foreach (string name in Kept)
+        // Passenger's own build files say NoStdLib of a project whose restore has run: only one that writes it itself means it.
+        foreach (string name in Kept.Where(k => k != "NoStdLib" || input.Text.Contains("<NoStdLib", StringComparison.Ordinal)))
         {
             List<int> unlike = [.. Enumerable.Range(0, builds.Count).Where(i => !Same(name, input.Now[i].Properties[name], then[i].Properties[name]))];
             if (unlike.Count == 0)
@@ -263,7 +276,7 @@ public sealed partial class ClassicConversion
                 : unlike.Select(i => (name, input.Now[i].Properties[name], (string?)$"'$({MSBuildNames.Configuration})|$({MSBuildNames.Platform})' == '{builds[i].Configuration}|{builds[i].Platform}'")));
         }
         wanted = mended;
-        foreach (string type in (string[])[MSBuildNames.Compile, MSBuildNames.EmbeddedResource, MSBuildNames.ProjectReference])
+        foreach (string type in (string[])[MSBuildNames.Compile, MSBuildNames.EmbeddedResource, MSBuildNames.ProjectReference, .. OfWpf, .. UsesWpf(input.Framework, input.Text, input.Now[0]) ? [MSBuildNames.Content] : (string[])[]])
         {
             for (int i = 0; i < builds.Count; i++)
             {
@@ -277,16 +290,22 @@ public sealed partial class ClassicConversion
         return first;
     }
 
-    /// <summary>Whether two evaluations hold the same files of a type, each resource named the same in the assembly.</summary>
+    /// <summary>Whether two evaluations hold the same files of a type, none twice where it was once, which the SDK refuses, and each
+    /// resource named the same in the assembly.</summary>
     internal static bool Alike(ProjectMakes now, ProjectMakes then, string type)
     {
         Dictionary<string, MadeItem> theirs = new(PathNames.Comparer);
+        bool twice = false;
         foreach (MadeItem item in then.Items.Where(i => i.Type == type))
         {
-            theirs[item.Path] = item;
+            twice |= !theirs.TryAdd(item.Path, item);
+        }
+        if (twice && now.Items.Where(i => i.Type == type).GroupBy(i => i.Path, PathNames.Comparer).All(g => g.Count() == 1))
+        {
+            return false;
         }
         HashSet<string> own = new(now.Items.Where(i => i.Type == type).Select(i => i.Path), PathNames.Comparer);
-        return own.SetEquals(theirs.Keys) && (type != MSBuildNames.EmbeddedResource || now.Items.Where(i => i.Type == type).All(i => theirs[i.Path] is var other
+        return own.SetEquals(theirs.Keys) && ((type != MSBuildNames.EmbeddedResource && !OfWpf.Contains(type)) || now.Items.Where(i => i.Type == type).All(i => theirs[i.Path] is var other
             && i["LogicalName"] == other["LogicalName"] && i[MSBuildNames.Link] == other[MSBuildNames.Link] && Named(i) == Named(other)));
     }
 

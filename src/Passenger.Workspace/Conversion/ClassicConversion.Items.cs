@@ -8,9 +8,15 @@ namespace Passenger.Workspace;
 
 public sealed partial class ClassicConversion
 {
+    /// <summary>The item types WPF's build takes: XAML compiled, the application's own among it, and files put in beside it.</summary>
+    internal static readonly string[] OfWpf = [MSBuildNames.Page, MSBuildNames.ApplicationDefinition, MSBuildNames.Resource, MSBuildNames.SplashScreen];
+
+    /// <summary>What Visual Studio had read a XAML file as it was saved, which the SDK says of each by itself.</summary>
+    private static readonly HashSet<string> XamlGenerators = new(StringComparer.OrdinalIgnoreCase) { "MSBuild:Compile", "MSBuild:UpdateDesignTimeXaml", "XamlIntelliSenseFileGenerator" };
+
     /// <summary>The item types an evaluation is asked for.</summary>
     public static IReadOnlyList<string> ItemTypes { get; } =
-        [MSBuildNames.Compile, MSBuildNames.EmbeddedResource, MSBuildNames.None, MSBuildNames.Reference, MSBuildNames.ProjectReference];
+        [MSBuildNames.Compile, MSBuildNames.EmbeddedResource, MSBuildNames.None, MSBuildNames.Content, MSBuildNames.Reference, MSBuildNames.ProjectReference, .. OfWpf];
 
     private static readonly HashSet<string> Languages = CultureInfo.GetCultures(CultureTypes.AllCultures).Select(c => c.Name).Where(n => n.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -26,12 +32,22 @@ public sealed partial class ClassicConversion
     /// <summary>Whether the project keeps its own list of C# files, one with wildcards or leaving out more than it takes in.</summary>
     private bool listed;
 
+    /// <summary>The same of its XAML.</summary>
+    private bool pagesListed;
+
+    /// <summary>Whether the App.xaml the SDK takes for the application's is none of the project's: it says itself which file is.</summary>
+    private bool ownApplication;
+
+    /// <summary>Whether WPF builds it, which writes in the program the name of each Content file, so that a pack:// address finds it.</summary>
+    private bool namesContent;
+
     /// <summary>How many of the project's .resx files hold pictures or other objects, which need a package to build.</summary>
     private int Pictures { get; set; }
 
     private Converted? Items()
     {
         List<MadeItem> now = [.. input.Now.SelectMany(n => n.Items).DistinctBy(i => (i.Type, i.Path, i.Include))];
+        namesContent = UsesWpf(input.Framework, input.Text, input.Now[0]);
         compiled.UnionWith(now.Where(i => i.Type == MSBuildNames.Compile).Select(i => i.Path));
         List<MadeItem> resources = [.. now.Where(i => i.Type == MSBuildNames.EmbeddedResource && IsResx(i.Path)).DistinctBy(i => i.Path)];
         Pictures = resources.Count(r => input.Read(r.Path) is { } text && HoldsObjects(text));
@@ -40,7 +56,8 @@ public sealed partial class ClassicConversion
         List<XElement> code = [.. project.Items.Where(i => ClassicProject.Is(i, MSBuildNames.Compile))];
         IReadOnlyList<string> takenIn = [.. Given(MSBuildNames.Compile).Except(compiled, PathNames.Comparer)];
         listed = code.Any(c => PathOf(c) is not { Glob: false }) || takenIn.Count > compiled.Count;
-        LeaveOut([.. listed ? [] : takenIn, .. Given(MSBuildNames.EmbeddedResource).Except(resources.Select(r => r.Path), PathNames.Comparer)], now);
+        LeaveOut([.. listed ? [] : takenIn, .. Given(MSBuildNames.EmbeddedResource).Except(resources.Select(r => r.Path), PathNames.Comparer), .. StrayXaml(now)], now);
+        LeaveOutConditioned();
         foreach (XElement item in project.Items)
         {
             if (Item(item) is { } left)
@@ -51,8 +68,37 @@ public sealed partial class ClassicConversion
         return null;
     }
 
-    /// <summary>The files of a type the SDK takes in by itself.</summary>
-    private IEnumerable<string> Given(string type) => input.Bare[0].Items.Where(i => i.Type == type).Select(i => i.Path);
+    /// <summary>The files of a type the SDK takes in by itself; an App.xaml it isn't told to take for the application's is a page.</summary>
+    private IEnumerable<string> Given(string type) => ownApplication && type is MSBuildNames.ApplicationDefinition ? []
+        : input.Bare[0].Items.Where(i => i.Type == type || (ownApplication && type == MSBuildNames.Page && i.Type == MSBuildNames.ApplicationDefinition)).Select(i => i.Path);
+
+    /// <summary>The XAML the SDK would compile that the project does not: files it leaves out, one of another kind among them where
+    /// the SDK would compile it all the same.</summary>
+    private IReadOnlyList<string> StrayXaml(List<MadeItem> now)
+    {
+        ownApplication = input.Bare[0].Items.Any(i => i.Type == MSBuildNames.ApplicationDefinition && !now.Any(n => n.Type == MSBuildNames.ApplicationDefinition && PathNames.Same(n.Path, i.Path)));
+        List<XElement> pages = [.. project.Items.Where(i => ClassicProject.Is(i, MSBuildNames.Page))];
+        // What an item of these kinds names, the SDK takes out of the pages by itself.
+        string[] kinds = [MSBuildNames.Page, MSBuildNames.ApplicationDefinition, MSBuildNames.Resource, MSBuildNames.Content, .. ownApplication ? [] : (string[])[MSBuildNames.None]];
+        List<string> stray = [.. Given(MSBuildNames.Page).Except(now.Where(i => kinds.Contains(i.Type)).Select(i => i.Path), PathNames.Comparer)];
+        pagesListed = pages.Any(p => PathOf(p) is not { Glob: false }) || stray.Count > Math.Max(pages.Count, 1);
+        return pagesListed ? [] : stray;
+    }
+
+    /// <summary>A file the project takes under a condition alone, which the SDK would take beside it whatever is built.</summary>
+    private void LeaveOutConditioned()
+    {
+        foreach (XElement item in project.Items.Where(i => !ProjectItems.Unconditioned(i)))
+        {
+            bool taken = item.Name.LocalName switch { MSBuildNames.Compile => !listed, MSBuildNames.Page => !pagesListed, MSBuildNames.EmbeddedResource => true, _ => false };
+            if (taken && PathOf(item) is { Glob: false } file && Given(item.Name.LocalName).Contains(file.Path, PathNames.Comparer) && Relative(file.Path) is var relative && !leftOut.Contains(relative))
+            {
+                leftOut.Add(relative);
+            }
+        }
+    }
+
+    private string Relative(string path) => ItemPaths.Named(Path.GetRelativePath(input.Folder, path)).Replace('/', '\\');
 
     /// <summary>What an item of the project's own becomes: gone where the SDK gives the same, changed to an Update where it
     /// says more of a file the SDK takes in, else as written; or why it leaves the project whole.</summary>
@@ -78,7 +124,8 @@ public sealed partial class ClassicConversion
                     gone.Add(item);
                 }
                 return null;
-            case MSBuildNames.Compile or MSBuildNames.EmbeddedResource or MSBuildNames.None or MSBuildNames.Content:
+            case MSBuildNames.Compile or MSBuildNames.EmbeddedResource or MSBuildNames.None or MSBuildNames.Content or MSBuildNames.Page or MSBuildNames.ApplicationDefinition
+                or MSBuildNames.Resource or MSBuildNames.SplashScreen:
                 return File(item, include);
             default:
                 return null;
@@ -113,10 +160,14 @@ public sealed partial class ClassicConversion
             notes.Add(new PlannedNote(input.Project, ClassicProject.LineOf(item), ConversionWords.FileMissing(include)));
             return null;
         }
-        // Content's own list is the project's, but a file the SDK takes in as None builds alike where nothing more is said of it.
-        bool given = ProjectItems.Unconditioned(item) && !(type == MSBuildNames.Compile && listed)
-            && Given(type == MSBuildNames.Content ? MSBuildNames.None : type).Contains(path, PathNames.Comparer);
+        // Content's own list is the project's, but outside WPF a file the SDK takes in as None builds alike where nothing more is said of it.
+        bool given = ProjectItems.Unconditioned(item) && !(type == MSBuildNames.Compile && listed) && !(type == MSBuildNames.Page && pagesListed)
+            && !(type == MSBuildNames.Content && namesContent) && Given(type == MSBuildNames.Content ? MSBuildNames.None : type).Contains(path, PathNames.Comparer);
         List<string> unread = ["SubType"];
+        if (type is MSBuildNames.Page or MSBuildNames.ApplicationDefinition && XamlGenerators.Contains(ProjectItems.Value(item, MSBuildNames.Generator)?.Trim() ?? string.Empty))
+        {
+            unread.Add(MSBuildNames.Generator);
+        }
         if (type != MSBuildNames.EmbeddedResource && item.Elements().Any(e => ClassicProject.Is(e, MSBuildNames.DependentUpon)) && NestsByName(path, ProjectItems.Value(item, MSBuildNames.DependentUpon)!)
             || type == MSBuildNames.EmbeddedResource && convention && NamedBeside(path, ProjectItems.Value(item, MSBuildNames.DependentUpon)))
         {
@@ -128,7 +179,7 @@ public sealed partial class ClassicConversion
         }
         else if (type == MSBuildNames.Content || !given)
         {
-            Pruned(item, ["SubType"], update: false);
+            Pruned(item, [.. unread.Where(u => u != MSBuildNames.DependentUpon)], update: false);
         }
         else
         {
@@ -215,7 +266,7 @@ public sealed partial class ClassicConversion
                 left = folder;
                 whole = true;
             }
-            string relative = ItemPaths.Named(Path.GetRelativePath(input.Folder, left)).Replace('/', '\\');
+            string relative = Relative(left);
             if (written.Add(whole ? relative + @"\**" : relative))
             {
                 leftOut.Add(whole ? relative + @"\**" : relative);
@@ -225,10 +276,11 @@ public sealed partial class ClassicConversion
 
     private ItemPath? PathOf(XElement item) => ProjectItems.PathOf(input.Folder, ClassicProject.Include(item));
 
-    /// <summary>Whether a file stands under another by its name alone, as every IDE shows it: Form1.Designer.cs under Form1.cs.</summary>
-    private static bool NestsByName(string path, string under) =>
-        Path.GetFileName(path) is var name && Path.GetExtension(under).Equals(".cs", StringComparison.OrdinalIgnoreCase)
-        && name.StartsWith(Path.GetFileNameWithoutExtension(under) + ".", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether a file stands under another by its name alone, as every IDE shows it: Form1.Designer.cs under Form1.cs, App.xaml.cs
+    /// under App.xaml.</summary>
+    private static bool NestsByName(string path, string under) => Path.GetFileName(path) is var name && Path.GetExtension(under) is var kind
+        && (kind.Equals(".cs", StringComparison.OrdinalIgnoreCase) && name.StartsWith(Path.GetFileNameWithoutExtension(under) + ".", StringComparison.OrdinalIgnoreCase)
+            || kind.Equals(".xaml", StringComparison.OrdinalIgnoreCase) && name.Equals(under + ".cs", StringComparison.OrdinalIgnoreCase));
 
     private bool NamedBeside(string resource, string? dependsOn) =>
         dependsOn is not null && dependsOn.Equals(Path.GetFileName(BesideOf(resource)), StringComparison.OrdinalIgnoreCase) && input.Exists(BesideOf(resource));

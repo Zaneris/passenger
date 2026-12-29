@@ -20,7 +20,8 @@ namespace Passenger.Tests;
 
 /// <summary>Upgrade Projects to a Newer .NET over a solution Visual Studio made: a Windows Forms app with a picture, an icon, a
 /// manifest and a build event, a library of its own with a NuGet package and a text resource, a second app on 4.5 that has to
-/// move for its picture, a WPF app and one that uses it, which both stay, as does one on an assembly nothing says the file of.
+/// move for its picture, a WPF app with a library of WPF controls, a web project and one that uses it, which both stay, as does one
+/// on an assembly nothing says the file of, and a WPF app too old for anything but modern .NET.
 /// The look writes nothing; the upgrade is one command Undo takes back byte for byte; what builds then is the program there
 /// was. The move to modern .NET, a choice of its own, is left out there and made over a solution without Windows Forms, whose
 /// references no test has.</summary>
@@ -36,19 +37,23 @@ public sealed class UpgradeFrameworkTests
         try
         {
             Dictionary<string, byte[]> before = Files(folder);
-            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, () => $"the solution's classic projects to be evaluated: {string.Join(", ", window.Session.Projects.Select(p => $"{p.Name} {p.IsClassic} {p.Problem}"))}");
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 9, () => $"the solution's classic projects to be evaluated: {string.Join(", ", window.Session.Projects.Select(p => $"{p.Name} {p.IsClassic} {p.Problem}"))}");
             Banner banner = window.FindControl<Banner>("ClassicBanner")!;
             Ui.WaitFor(() => banner.Said is not null, "the banner over the classic solution");
-            Assert.Equal(StepWords.ClassicBanner(count: 6, project: window.Session.Projects.First(p => p.IsClassic).Name).Shown, banner.Said);
+            Assert.Equal(StepWords.ClassicBanner(count: 9, project: window.Session.Projects.First(p => p.IsClassic).Name).Shown, banner.Said);
 
             SolutionStepDialog dialog = Opened(window, null);
             StayOnFramework(dialog);
             ProjectPlan Plan(string name) => dialog.Plans.Single(p => p.Name == name);
-            Assert.Equal((ConversionWords.LeftWpf, ConversionWords.LeftReferences("Kiosk")), (Plan("Kiosk").Left, Plan("Signs").Left));
+            Assert.Equal((ConversionWords.LeftWeb, ConversionWords.LeftReferences("Portal")), (Plan("Portal").Left, Plan("Links").Left));
+            // Its own .NET Framework is older than any WPF is converted for, so it waits for the person's word, or for modern .NET.
+            Words release = ModernProject.Release(dialog.Looked.Major!.Value);
+            Assert.Equal((ConversionWords.LeftEither(version: "4.6.2", framework: release), (int?)null), (Plan("Album").Left, Plan("Album").LeftLine));
+            Assert.Equal(Clauses.Then(ConversionWords.FrameworkForWpf("4.5"), ConversionWords.NeededToRun("4.6.2")), Assert.Single(Plan("Album").Changes, c => c.Id == ClassicProjects.FrameworkChange).Why);
             // Moving on from 2.0 would not be enough for it, so it isn't asked.
             Assert.Equal(ConversionWords.LeftAssembly("Vendor.Grid"), Plan("Grids").Left);
             Assert.Empty(Plan("Grids").Changes);
-            Assert.All((string[])["Core", "Shop", "Till"], name => Assert.True(Plan(name).Left is null, $"{name} stays as it is: {Plan(name).Left?.English}"));
+            Assert.All((string[])["Core", "Shop", "Till", "Signs", "Kiosk"], name => Assert.True(Plan(name).Left is null, $"{name} stays as it is: {Plan(name).Left?.English}"));
             PlannedChange raised = Assert.Single(Plan("Till").Changes, c => c.Id == ClassicProjects.FrameworkChange);
             Assert.Equal((ConversionWords.FrameworkRaised(to: "4.6.2", from: "4.5"), true, true), (raised.What, raised.Optional, raised.Chosen));
             Assert.Equal(Clauses.Then(ConversionWords.FrameworkForPictures, ConversionWords.NeededToRun("4.6.2")), raised.Why);
@@ -59,19 +64,25 @@ public sealed class UpgradeFrameworkTests
             Tick(dialog, "Core", null, false);
             Ui.WaitFor(() => Plan("Shop").Left == ConversionWords.LeftReferences("Core"), () => $"Shop to stay with Core: {Plan("Shop").Left?.English}");
             Tick(dialog, "Till", ClassicProjects.FrameworkChange, false);
-            Ui.WaitFor(() => Plan("Till").Left == ConversionWords.LeftFramework("4.6.2"), () => $"Till to stay on 4.5: {Plan("Till").Left?.English}");
+            Ui.WaitFor(() => Plan("Till").Left == ConversionWords.LeftEither(version: "4.6.2", framework: release), () => $"Till to stay on 4.5: {Plan("Till").Left?.English}");
+            Tick(dialog, "Signs", null, false);
+            Ui.WaitFor(() => Plan("Kiosk").Left == ConversionWords.LeftReferences("Signs"), () => $"Kiosk to stay with Signs: {Plan("Kiosk").Left?.English}");
             Assert.False(dialog.Make.IsEnabled, "Upgrade stays lit with every project left out");
             Tick(dialog, "Till", ClassicProjects.FrameworkChange, true);
             Tick(dialog, "Core", null, true);
-            Ui.WaitFor(() => dialog.Agreed.Count == 3, () => $"the three projects to be converted again: {string.Join("; ", dialog.Plans.Select(p => $"{p.Name}: {p.Left?.English}"))}");
+            Tick(dialog, "Signs", null, true);
+            Ui.WaitFor(() => dialog.Agreed.Count == 5, () => $"the five projects to be converted again: {string.Join("; ", dialog.Plans.Select(p => $"{p.Name}: {p.Left?.English}"))}");
             Same(before, folder, "The look alone changed");
 
             Ui.Click(dialog.Make);
             Ui.WaitFor(() => window.StepResult is not null, "the conversion to begin");
             Words? said = Ui.Await(window.StepResult!, "the conversion and its build", TimeSpan.FromMinutes(6));
-            Assert.True(said == StepWords.ConvertedBuilt(3), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}\n{File.ReadAllText(Path.Combine(folder, "Shop", "Shop.csproj"))}");
+            Assert.True(said == StepWords.ConvertedBuilt(5), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}\n{File.ReadAllText(Path.Combine(folder, "Shop", "Shop.csproj"))}");
             Assert.False(File.Exists(Path.Combine(folder, "Core", "packages.config")), "packages.config stayed beside the package references made of it");
-            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 3, "the converted projects to be read again");
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 4, "the converted projects to be read again");
+
+            Assert.All(before.Where(f => dialog.Plans.Any(p => p.Left is not null && PathNames.IsUnder(f.Key, Path.GetDirectoryName(p.Project)!))),
+                file => Assert.True(file.Value.AsSpan().SequenceEqual(File.ReadAllBytes(file.Key)), $"{file.Key} was written though its project stays as it is"));
 
             Built shop = Built.Of(Path.Combine(folder, "Shop", "bin", "Debug", "Shop.exe"));
             Assert.Equal(("Shop", new Version(2, 3, 0, 0)), (shop.Name, shop.Version));
@@ -82,6 +93,11 @@ public sealed class UpgradeFrameworkTests
             Built core = Built.Of(Path.Combine(folder, "Core", "bin", "Debug", "Core.dll"));
             Assert.Equal(["Core.Words.resources"], core.Resources);
             Assert.Contains("Newtonsoft.Json", core.References);
+            Built kiosk = Built.Of(Path.Combine(folder, "Kiosk", "bin", "Debug", "Kiosk.exe"));
+            Assert.Equal(["app.baml", "images/logo.png", "splash.png", "views/look.baml", "views/main.baml"], kiosk.Packed);
+            Assert.Equal(["notes/about.txt"], kiosk.Loose);
+            Assert.True(kiosk.Types.Contains("Main") && !kiosk.Types.Contains("Stale"), $"Kiosk.exe holds other XAML than its project listed: {string.Join(", ", kiosk.Types)}");
+            Assert.Equal(["themes/generic.baml"], Built.Of(Path.Combine(folder, "Signs", "bin", "Debug", "Signs.dll")).Packed);
 
             Ui.Run(window, AppActions.FocusExplorer);
             Ui.Run(window, EditorActions.Undo);
@@ -95,46 +111,61 @@ public sealed class UpgradeFrameworkTests
         }
     }
 
-    /// <summary>On Windows, the program .NET Framework's own MSBuild makes of the solution as it was, and the one built of it once
-    /// converted, hold the same types, resources, version and references, and the converted one shows its picture.</summary>
+    /// <summary>On Windows, the programs .NET Framework's own MSBuild makes of the solution as it was, Windows Forms' and WPF's, and those
+    /// built of it once converted hold the same types, resources, XAML, version and references, and the converted ones show their
+    /// pictures, WPF's its library's control by its theme too.</summary>
     [AvaloniaFact]
     public void On_windows_the_converted_program_is_the_one_net_frameworks_own_msbuild_made_and_it_runs()
     {
         string msbuild = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Microsoft.NET", "Framework64", "v4.0.30319", "MSBuild.exe");
         Assert.SkipUnless(OperatingSystem.IsWindows() && File.Exists(msbuild), ".NET Framework's own MSBuild builds only on Windows");
         string folder = Solution();
-        string project = Path.Combine(folder, "Till", "Till.csproj");
-        using (Process classic = Process.Start(new ProcessStartInfo(msbuild, ["/nologo", "/v:m", project]) { RedirectStandardOutput = true })!)
+        (string Name, string File)[] programs = [("Till", "Till.exe"), ("Kiosk", "Signs.dll"), ("Kiosk", "Kiosk.exe")];
+        foreach (string name in programs.Select(p => p.Name).Distinct())
         {
+            using Process classic = Process.Start(new ProcessStartInfo(msbuild, ["/nologo", "/v:m", Path.Combine(folder, name, $"{name}.csproj")]) { RedirectStandardOutput = true })!;
             string output = classic.StandardOutput.ReadToEnd();
             classic.WaitForExit();
-            Assert.True(classic.ExitCode == 0, $".NET Framework's own MSBuild did not build the classic project:\n{output}");
+            Assert.True(classic.ExitCode == 0, $".NET Framework's own MSBuild did not build {name}'s classic project:\n{output}");
         }
-        string program = Path.Combine(folder, "Till", "bin", "Debug", "Till.exe");
-        Built before = Built.Of(program);
-        File.Delete(program);
+        string Program((string Name, string File) of) => Path.Combine(folder, of.Name, "bin", "Debug", of.File);
+        Dictionary<string, Built> made = programs.ToDictionary(p => p.File, p => Built.Of(Program(p)));
+        Assert.All(programs, p => File.Delete(Program(p)));
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, "the solution's classic projects to be evaluated");
-            SolutionStepDialog dialog = Opened(window, project);
-            StayOnFramework(dialog);
-            Assert.Equal(["Till"], dialog.Plans.Select(p => p.Name));
-            Ui.Click(dialog.Make);
-            Ui.WaitFor(() => window.StepResult is not null, "the conversion to begin");
-            Assert.Equal(StepWords.ConvertedBuilt(1), Ui.Await(window.StepResult!, "the conversion and its build", TimeSpan.FromMinutes(6)));
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 9, "the solution's classic projects to be evaluated");
+            foreach ((string name, string[] together) in new[] { ("Till", (string[])["Till"]), ("Kiosk", ["Signs", "Kiosk"]) })
+            {
+                Task<Words?>? last = window.StepResult;
+                SolutionStepDialog dialog = Opened(window, Path.Combine(folder, name, $"{name}.csproj"));
+                StayOnFramework(dialog);
+                Assert.Equal(together, dialog.Plans.Select(p => p.Name));
+                Ui.Click(dialog.Make);
+                Ui.WaitFor(() => window.StepResult is { } step && step != last, $"{name}'s conversion to begin");
+                Words? said = Ui.Await(window.StepResult!, $"{name}'s conversion and its build", TimeSpan.FromMinutes(6));
+                Assert.True(said == StepWords.ConvertedBuilt(together.Length), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}");
+            }
         }
         finally
         {
             window.Close();
         }
-        Built after = Built.Of(program);
-        Assert.Equal((before.Name, before.Version, before.Icon), (after.Name, after.Version, after.Icon));
-        Assert.Equal(before.Resources, after.Resources);
-        Assert.Equal(before.Types, after.Types);
-        Assert.Equal(before.References, after.References);
-        using Process run = Process.Start(new ProcessStartInfo(program) { RedirectStandardOutput = true, UseShellExecute = false })!;
-        Assert.Equal("8x8", run.StandardOutput.ReadToEnd().Trim());
+        foreach ((string Name, string File) program in programs)
+        {
+            (Built before, Built after) = (made[program.File], Built.Of(Program(program)));
+            Assert.Equal((before.Name, before.Version, before.Icon), (after.Name, after.Version, after.Icon));
+            Assert.Equal(before.Resources, after.Resources);
+            Assert.Equal(before.Packed, after.Packed);
+            Assert.Equal(before.Loose, after.Loose);
+            Assert.Equal(before.Types, after.Types);
+            Assert.Equal(before.References, after.References);
+        }
+        foreach ((string program, string shows) in new[] { (Program(programs[0]), "8x8"), (Program(programs[2]), "8x8 Navy signed") })
+        {
+            using Process run = Process.Start(new ProcessStartInfo(program) { RedirectStandardOutput = true, UseShellExecute = false })!;
+            Assert.Equal(shows, run.StandardOutput.ReadToEnd().Trim());
+        }
     }
 
     /// <summary>An agent's describe answers what would change, what stays and why, with nothing written; the change itself makes
@@ -146,16 +177,21 @@ public sealed class UpgradeFrameworkTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, "the solution's classic projects to be evaluated");
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 9, "the solution's classic projects to be evaluated");
             Dictionary<string, byte[]> before = Files(folder);
             PassengerTools tools = new(window);
-            RefactorAnswer looked = Ui.Await(tools.Refactor("upgrade_dotnet", describe: true, options: Options("Shop:modern", "Till:modern")), "the look for an agent", TimeSpan.FromMinutes(3));
-            Assert.Equal(["Core/Core.csproj", "Core/packages.config", "Shop/Shop.csproj", "Till/App.config", "Till/Till.csproj"], looked.Files.Select(f => f.Path.Replace('\\', '/')).Order(StringComparer.Ordinal));
-            Assert.Contains(looked.NotApplied, n => n.Contains("Kiosk.csproj", StringComparison.Ordinal) && n.Contains(ConversionWords.LeftWpf.English, StringComparison.Ordinal));
+            RefactorAnswer looked = Ui.Await(tools.Refactor("upgrade_dotnet", describe: true, options: Options("Shop:modern", "Till:modern", "Kiosk:modern", "Album:modern")), "the look for an agent", TimeSpan.FromMinutes(3));
+            Assert.Equal(["Core/Core.csproj", "Core/packages.config", "Kiosk/Kiosk.csproj", "Shop/Shop.csproj", "Signs/Signs.csproj", "Till/App.config", "Till/Till.csproj"], looked.Files.Select(f => f.Path.Replace('\\', '/')).Order(StringComparer.Ordinal));
+            Assert.Contains(looked.NotApplied, n => n.Contains("Portal.csproj", StringComparison.Ordinal) && n.Contains(ConversionWords.LeftWeb.English, StringComparison.Ordinal));
             Same(before, folder, "An agent's look changed");
-            RefactorAnswer made = Ui.Await(tools.Refactor("upgrade_dotnet", options: Options("Till", "Core:modern")), "an agent's conversion", TimeSpan.FromMinutes(6));
+            RefactorAnswer made = Ui.Await(tools.Refactor("upgrade_dotnet", options: Options("Till", "Core:modern", "Signs", "Album")), "an agent's conversion", TimeSpan.FromMinutes(6));
             Assert.Equal(StepWords.ConvertedBuilt(2).English, made.Said);
             Assert.DoesNotContain(made.Files, f => f.Path.Contains("Till", StringComparison.Ordinal));
+
+            // A WPF app of 4.0 goes from its old format to modern .NET in one step, its settings' classes among what WPF brings there.
+            RefactorAnswer album = Ui.Await(tools.Refactor("upgrade_dotnet", describe: true, path: "Album/Album.csproj"), "the look at an old WPF app", TimeSpan.FromMinutes(3));
+            Assert.Equal(["Album/Album.csproj"], album.Files.Select(f => f.Path.Replace('\\', '/')));
+            Assert.Empty(album.NotApplied);
 
             // Whether it builds isn't asked: Windows Forms' references are in no test's reach.
             string form = Path.Combine(folder, "Till", "MainForm.cs");
@@ -176,20 +212,20 @@ public sealed class UpgradeFrameworkTests
     public void A_project_is_judged_by_its_own_file_whatever_the_solution_beside_it_knows_of_it()
     {
         string folder = Solution(), core = Path.Combine(folder, "Core", "Core.csproj"), gone = Path.Combine(folder, "Before", "Core.csproj");
-        File.WriteAllText(Path.Combine(folder, "Shop.sln"), SolutionFile("Core", "Kiosk").Replace(@"Core\Core.csproj", @"Before\Core.csproj", StringComparison.Ordinal));
+        File.WriteAllText(Path.Combine(folder, "Shop.sln"), SolutionFile("Core", "Portal").Replace(@"Core\Core.csproj", @"Before\Core.csproj", StringComparison.Ordinal));
         TaskCompletionSource evaluated = new(TaskCreationOptions.RunContinuationsAsynchronously);
         MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
         window.Show();
         window.OpenFolder(folder);
-        Task held = window.Session.Models.HoldEvaluation(Path.Combine(folder, "Kiosk", "Kiosk.csproj"), evaluated.Task);
+        Task held = window.Session.Models.HoldEvaluation(Path.Combine(folder, "Portal", "Portal.csproj"), evaluated.Task);
         try
         {
             // Right after opening MSBuild hasn't said a word of any project: their files are asked.
-            Ui.PumpUntil(() => held.IsCompleted, "the first round to hold Kiosk's evaluation", TimeSpan.FromMinutes(1));
+            Ui.PumpUntil(() => held.IsCompleted, "the first round to hold Portal's evaluation", TimeSpan.FromMinutes(1));
             Assert.DoesNotContain(window.Session.Projects, p => p.IsEvaluated);
             SolutionStepDialog early = window.ShowUpgrade(null) ?? throw new InvalidOperationException($"it didn't open: {window.Status}");
             Ui.PumpUntil(() => early.Plans.Count > 0, "the look at projects not evaluated yet", TimeSpan.FromMinutes(3));
-            Assert.Contains(early.Plans, p => p.Name == "Kiosk" && p.Left == ConversionWords.LeftWpf);
+            Assert.Contains(early.Plans, p => p.Name == "Portal" && p.Left == ConversionWords.LeftWeb);
             early.Close();
             evaluated.SetResult();
             Ui.WaitFor(() => window.Session.Projects.Any(p => p.IsClassic), "the project the solution holds to be evaluated");
@@ -203,7 +239,7 @@ public sealed class UpgradeFrameworkTests
             Assert.Contains(ConversionWords.LeftGone(PathNames.Shown(gone, null)).English, refused.ToString(), StringComparison.Ordinal);
             RefactorAnswer all = Ui.Await(tools.Refactor("upgrade_dotnet", describe: true), "the look at all the solution holds", TimeSpan.FromMinutes(3));
             Assert.Contains(all.NotApplied, n => n.Contains(ConversionWords.LeftGone(PathNames.Shown(gone, null)).English, StringComparison.Ordinal));
-            Assert.Contains(all.NotApplied, n => n.Contains("Kiosk.csproj", StringComparison.Ordinal) && n.Contains(ConversionWords.LeftWpf.English, StringComparison.Ordinal));
+            Assert.Contains(all.NotApplied, n => n.Contains("Portal.csproj", StringComparison.Ordinal) && n.Contains(ConversionWords.LeftWeb.English, StringComparison.Ordinal));
             // Named as the solution names it, and by its path with what it references, of which the solution knows nothing either.
             foreach ((string asked, string[] files) in new[] { ("Core", (string[])["Core/Core.csproj", "Core/packages.config"]), ("Shop/Shop.csproj", ["Core/Core.csproj", "Core/packages.config", "Shop/Shop.csproj"]) })
             {
@@ -446,6 +482,12 @@ public sealed class UpgradeFrameworkTests
     /// <summary>What a built assembly holds, as its metadata says it.</summary>
     private sealed record Built(string Name, Version Version, IReadOnlyList<string> Resources, IReadOnlyList<string> Types, IReadOnlyList<string> References, bool Icon)
     {
+        /// <summary>What WPF's build packed: the compiled XAML, pictures and the splash screen, by their names in the program.</summary>
+        public IReadOnlyList<string> Packed { get; private init; } = [];
+
+        /// <summary>The files beside the program that WPF is told of, for a pack:// address to find.</summary>
+        public IReadOnlyList<string> Loose { get; private init; } = [];
+
         public static Built Of(string path)
         {
             byte[] whole = File.ReadAllBytes(path);
@@ -456,7 +498,32 @@ public sealed class UpgradeFrameworkTests
                 [.. reader.ManifestResources.Select(r => reader.GetString(reader.GetManifestResource(r).Name)).Order(StringComparer.Ordinal)],
                 [.. reader.TypeDefinitions.Select(t => reader.GetString(reader.GetTypeDefinition(t).Name)).Order(StringComparer.Ordinal)],
                 [.. reader.AssemblyReferences.Select(r => reader.GetString(reader.GetAssemblyReference(r).Name)).Order(StringComparer.Ordinal)],
-                whole.AsSpan().IndexOf(IconFile().AsSpan(^1088..^64)) >= 0 && whole.AsSpan().IndexOf("MyApplication.app"u8) >= 0);
+                whole.AsSpan().IndexOf(IconFile().AsSpan(^1088..^64)) >= 0 && whole.AsSpan().IndexOf("MyApplication.app"u8) >= 0)
+            {
+                Packed = [.. reader.ManifestResources.Select(reader.GetManifestResource).Where(r => reader.GetString(r.Name).EndsWith(".g.resources", StringComparison.Ordinal)).SelectMany(r => NamesIn(image, r)).Order(StringComparer.Ordinal)],
+                Loose = [.. assembly.GetCustomAttributes().Select(reader.GetCustomAttribute).Where(a => a.Constructor.Kind == HandleKind.MemberReference && reader.GetMemberReference((MemberReferenceHandle)a.Constructor).Parent is { Kind: HandleKind.TypeReference } of
+                    && reader.GetString(reader.GetTypeReference((TypeReferenceHandle)of).Name) == "AssemblyAssociatedContentFileAttribute").Select(a => FirstOf(reader.GetBlobReader(a.Value))).Order(StringComparer.Ordinal)],
+            };
+        }
+
+        /// <summary>An attribute's one text, after the two bytes each value begins with.</summary>
+        private static string FirstOf(BlobReader value)
+        {
+            value.ReadUInt16();
+            return value.ReadSerializedString()!;
+        }
+
+        private static List<string> NamesIn(PEReader image, ManifestResource resource)
+        {
+            BlobReader at = image.GetSectionData(image.PEHeaders.CorHeader!.ResourcesDirectory.RelativeVirtualAddress).GetReader();
+            at.Offset = (int)resource.Offset;
+            using System.Resources.ResourceReader packed = new(new MemoryStream(at.ReadBytes(at.ReadInt32())));
+            List<string> names = [];
+            for (System.Collections.IDictionaryEnumerator each = packed.GetEnumerator(); each.MoveNext();)
+            {
+                names.Add((string)each.Key);
+            }
+            return names;
         }
     }
 
@@ -491,7 +558,7 @@ public sealed class UpgradeFrameworkTests
             Directory.CreateDirectory(Path.GetDirectoryName(whole)!);
             return whole;
         }
-        Write("Shop.sln", SolutionFile("Core", "Shop", "Till", "Kiosk", "Signs", "Grids"));
+        Write("Shop.sln", SolutionFile("Core", "Shop", "Till", "Kiosk", "Signs", "Grids", "Portal", "Links", "Album"));
         Write("Core/Core.csproj", Project("Library", "Core", "v4.8", 1,
             Item("Reference", "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed", ("HintPath", @"..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll"))
             + Item("Reference", "System") + Item("Compile", "Stock.cs") + Item("Compile", @"Properties\AssemblyInfo.cs") + Item("EmbeddedResource", "Words.resx") + Item("None", "packages.config")));
@@ -505,14 +572,51 @@ public sealed class UpgradeFrameworkTests
         Write("Shop/Properties/Resources.resx", Resources("  <data name=\"Title\" xml:space=\"preserve\">\n    <value>Shop</value>\n  </data>\n"));
         Write("Shop/Old/Unused.cs", "namespace Shop { public class Unused { this does not compile } }\n");
         App("Till", "v4.5", 3, "Till", string.Empty, string.Empty);
-        Write("Kiosk/Kiosk.csproj", Project("WinExe", "Kiosk", "v4.8", 4, Item("Page", "Main.xaml")));
-        Write("Signs/Signs.csproj", Project("Library", "Signs", "v4.8", 5, Item("ProjectReference", @"..\Kiosk\Kiosk.csproj", ("Project", Guid(4)), ("Name", "Kiosk"))));
+        Kiosk();
+        Write("Portal/Portal.csproj", Project("Library", "Portal", "v4.8", 7, Item("Content", "Default.aspx"), "    <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>\n"));
+        Write("Links/Links.csproj", Project("Library", "Links", "v4.8", 8, Item("ProjectReference", @"..\Portal\Portal.csproj", ("Project", Guid(7)), ("Name", "Portal"))));
+        Write("Album/Album.csproj", Project("WinExe", "Album", "v4.0", 9, WpfReferences + Compiled("ApplicationDefinition", "App.xaml") + Compiled("Page", "Main.xaml") + Beside("App.xaml") + Beside("Main.xaml") + Item("Compile", "Settings.cs"), WpfKind));
+        Write("Album/Settings.cs", "namespace Album { internal sealed class Settings : System.Configuration.ApplicationSettingsBase { } }\n");
+        Write("Album/App.xaml", $"<Application x:Class=\"Album.App\" {Xaml} StartupUri=\"Main.xaml\" />");
+        Write("Album/App.xaml.cs", "namespace Album { public partial class App : System.Windows.Application { } }\n");
+        Write("Album/Main.xaml", $"<Window x:Class=\"Album.Main\" {Xaml} />");
+        Write("Album/Main.xaml.cs", "namespace Album { public partial class Main : System.Windows.Window { public Main() { InitializeComponent(); } } }\n");
         Write("Grids/Grids.csproj", Project("Library", "Grids", "v2.0", 6, Item("Reference", "Vendor.Grid, Version=1.0.0.0") + Item("Compile", "Grid.cs") + Item("EmbeddedResource", "Titles.resx")));
         Write("Grids/Grid.cs", "namespace Grids { public class Grid { } }\n");
         Write("Grids/Titles.resx", Resources("  <data name=\"Name\" xml:space=\"preserve\">\n    <value>Name</value>\n  </data>\n"));
         Write("Directory.Build.targets", "<Project />");
         File.WriteAllText(Made("nuget.config"), TestRun.Feedless);
         return folder;
+
+        // A WPF app with a root namespace of its own, a dictionary by its pack address, pictures, Windows Forms beside WPF and a library's control; a page on disk none of its own.
+        void Kiosk()
+        {
+            Write("Signs/Signs.csproj", Project("Library", "Signs", "v4.8", 5, WpfReferences + Compiled("Page", @"Themes\Generic.xaml") + Item("Compile", "Sign.cs") + Item("Compile", @"Properties\AssemblyInfo.cs"), WpfKind));
+            Write("Signs/Sign.cs", "using System.Windows;\nusing System.Windows.Controls;\n\nnamespace Signs\n{\n    public class Sign : Control\n    {\n        static Sign() { DefaultStyleKeyProperty.OverrideMetadata(typeof(Sign), new FrameworkPropertyMetadata(typeof(Sign))); }\n    }\n}\n");
+            Write("Signs/Themes/Generic.xaml", $"<ResourceDictionary {Xaml} xmlns:s=\"clr-namespace:Signs\">\n  <Style TargetType=\"{{x:Type s:Sign}}\">\n    <Setter Property=\"Tag\" Value=\"signed\" />\n  </Style>\n</ResourceDictionary>");
+            Write("Signs/Properties/AssemblyInfo.cs", Attributes("Signs") + "[assembly: System.Windows.ThemeInfo(System.Windows.ResourceDictionaryLocation.None, System.Windows.ResourceDictionaryLocation.SourceAssembly)]\n");
+            Write("Kiosk/Kiosk.csproj", Project("WinExe", "Kiosk", "v4.8", 4, WpfReferences + Item("Reference", "System.Windows.Forms") + Item("Reference", "WindowsFormsIntegration")
+                + Compiled("ApplicationDefinition", "App.xaml") + Compiled("Page", @"Views\Main.xaml") + Compiled("Page", @"Views\Look.xaml") + Beside("App.xaml") + Beside(@"Views\Main.xaml")
+                + Item("Compile", @"Properties\AssemblyInfo.cs") + Item("Compile", @"Properties\Settings.Designer.cs", ("AutoGen", "True"), ("DependentUpon", "Settings.settings"), ("DesignTimeSharedInput", "True"))
+                + Item("None", @"Properties\Settings.settings", ("Generator", "SettingsSingleFileGenerator"), ("LastGenOutput", "Settings.Designer.cs")) + Item("Resource", @"Images\logo.png") + Item("SplashScreen", "splash.png") + Item("Content", @"Notes\about.txt")
+                + Item("ProjectReference", @"..\Signs\Signs.csproj", ("Project", Guid(5)), ("Name", "Signs")), WpfKind).Replace("<RootNamespace>Kiosk<", "<RootNamespace>Shop.Stand<", StringComparison.Ordinal));
+            Write("Kiosk/App.xaml", $"<Application x:Class=\"Shop.Stand.App\" {Xaml}>\n  <Application.Resources>\n    <ResourceDictionary Source=\"pack://application:,,,/Kiosk;component/Views/Look.xaml\" />\n  </Application.Resources>\n</Application>");
+            Write("Kiosk/App.xaml.cs", "using System;\nusing System.Windows;\n\nnamespace Shop.Stand\n{\n    public partial class App : Application\n    {\n        protected override void OnStartup(StartupEventArgs e)\n        {\n            Views.Main main = new Views.Main();\n"
+                + "            Console.WriteLine(main.Logo.Source.Width + \"x\" + main.Logo.Source.Height + \" \" + FindResource(\"Ink\") + \" \" + main.Sign.Tag);\n            Shutdown();\n        }\n    }\n}\n");
+            Write("Kiosk/Views/Look.xaml", $"<ResourceDictionary {Xaml} xmlns:sys=\"clr-namespace:System;assembly=mscorlib\">\n  <sys:String x:Key=\"Ink\">Navy</sys:String>\n</ResourceDictionary>");
+            Write("Kiosk/Views/Main.xaml", $"<Window x:Class=\"Shop.Stand.Views.Main\" {Xaml} xmlns:s=\"clr-namespace:Signs;assembly=Signs\" xmlns:v=\"clr-namespace:Shop.Stand.Views\" xmlns:f=\"clr-namespace:System.Windows.Forms;assembly=System.Windows.Forms\">\n  <StackPanel>\n"
+                + "    <Image x:Name=\"Logo\" Source=\"/Images/logo.png\" />\n    <s:Sign x:Name=\"Sign\" />\n    <v:Own />\n    <WindowsFormsHost>\n      <f:Label Text=\"Old\" />\n    </WindowsFormsHost>\n  </StackPanel>\n</Window>");
+            Write("Kiosk/Views/Main.xaml.cs", "namespace Shop.Stand.Views\n{\n    public partial class Main : System.Windows.Window\n    {\n        public Main() { InitializeComponent(); }\n    }\n\n    public class Own : System.Windows.Controls.TextBlock { }\n}\n");
+            Write("Kiosk/Notes/about.txt", "A stand.\n");
+            Write("Kiosk/Views/Stale.xaml", $"<Window x:Class=\"Shop.Stand.Views.Stale\" {Xaml}><Gone /></Window>");
+            Write("Kiosk/Properties/AssemblyInfo.cs", Attributes("Kiosk"));
+            Write("Kiosk/Properties/Settings.settings", "<?xml version='1.0' encoding='utf-8'?>\n<SettingsFile xmlns=\"uri:settings\" CurrentProfile=\"(Default)\">\n  <Settings />\n</SettingsFile>");
+            Write("Kiosk/Properties/Settings.Designer.cs", "namespace Shop.Stand.Properties\n{\n    internal sealed partial class Settings : System.Configuration.ApplicationSettingsBase { }\n}\n");
+            foreach (string picture in (string[])["Kiosk/Images/logo.png", "Kiosk/splash.png"])
+            {
+                File.WriteAllBytes(Made(picture), Convert.FromBase64String(Picture));
+            }
+        }
 
         void App(string name, string framework, int id, string space, string items, string after)
         {
@@ -533,6 +637,17 @@ public sealed class UpgradeFrameworkTests
             File.WriteAllBytes(Made($"{name}/app.ico"), IconFile());
         }
     }
+
+    private const string Xaml = "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
+
+    private const string WpfKind = "    <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>\n";
+
+    private static string WpfReferences => string.Concat(((string[])["System", "System.Configuration", "WindowsBase", "PresentationCore", "PresentationFramework"]).Select(r => Item("Reference", r)))
+        + Item("Reference", "System.Xaml", ("RequiredTargetFramework", "4.0"));
+
+    private static string Compiled(string type, string file) => Item(type, file, ("SubType", "Designer"), ("Generator", "MSBuild:Compile"));
+
+    private static string Beside(string file) => Item("Compile", file + ".cs", ("DependentUpon", file.Split('\\')[^1]), ("SubType", "Code"));
 
     private static string Guid(int id) => $"{{5F0A3C1E-7D42-4B8B-9E11-0000000000{id:00}}}";
 

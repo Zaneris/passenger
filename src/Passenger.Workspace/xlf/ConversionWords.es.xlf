@@ -57,6 +57,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Sin Visual Studio, los archivos .resx solo se compilan a partir de 4.0</target>
         <note>Why a project's .NET Framework version is raised.</note>
       </trans-unit>
+      <trans-unit id="FrameworkForWpf">
+        <source>WPF projects are converted for .NET Framework {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Los proyectos de WPF se convierten para .NET Framework {version} o posterior</target>
+        <note>Why a project's .NET Framework version is raised; {version} is a number such as 4.5.</note>
+      </trans-unit>
       <trans-unit id="FrameworkForReference">
         <source>{project}, which it references, moves to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{project}, al que hace referencia, pasa a {version}</target>
@@ -166,6 +171,11 @@
         <source>{type} doesn''t work on modern .NET; {by} takes its place</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} no funciona en .NET moderno; {by} ocupa su lugar</target>
         <note>Something to look at in code being upgraded, at the line that uses an old control.</note>
+      </trans-unit>
+      <trans-unit id="NameShared">
+        <source>On modern .NET {type} could mean {first} or {second}: write its whole name</source>
+        <target state="translated" state-qualifier="leveraged-mt">En .NET moderno, {type} podría ser {first} o {second}: escriba su nombre completo</target>
+        <note>Something to look at in code being upgraded: a class's name without its namespace, which Windows Forms and WPF both have. The two are the class's whole names.</note>
       </trans-unit>
       <trans-unit id="NamespaceGone">
         <source>{namespace} isn''t in modern .NET</source>
@@ -282,11 +292,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Es un proyecto web para IIS, para el que el SDK de .NET no tiene formato</target>
         <note>Why a project isn't converted.</note>
       </trans-unit>
-      <trans-unit id="LeftWpf">
-        <source>It''s a WPF project; for now only Windows Forms apps and class libraries are converted</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es un proyecto de WPF; por ahora solo se convierten aplicaciones de Windows Forms y bibliotecas de clases</target>
-        <note>Why a project isn't converted.</note>
-      </trans-unit>
       <trans-unit id="LeftImport">
         <source>{import} builds it, which comes only with Visual Studio</source>
         <target state="translated" state-qualifier="leveraged-mt">Lo compila {import}, que solo viene con Visual Studio</target>
@@ -348,9 +353,14 @@
         <note>Why a project isn't converted: one it uses isn't either.</note>
       </trans-unit>
       <trans-unit id="LeftFramework">
-        <source>It has to move to .NET Framework {version} for that, which you left out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Para eso tiene que pasar a .NET Framework {version}, y usted lo dejó fuera</target>
-        <note>Why a project isn't converted: the change it needs was unticked.</note>
+        <source>It needs .NET Framework {version}, which is left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Necesita .NET Framework {version}, que se ha dejado fuera</target>
+        <note>Why a project isn't converted: it is of an older .NET Framework, and the box that moves it to this one, just below, isn't ticked.</note>
+      </trans-unit>
+      <trans-unit id="LeftEither">
+        <source>It needs .NET Framework {version} or {framework}, and both are left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Necesita .NET Framework {version} o {framework}, y ambos se han dejado fuera</target>
+        <note>Why a project isn't converted: it is of an older .NET Framework, and neither of the two boxes that move it on, just below, is ticked. {framework} is such as .NET 10.</note>
       </trans-unit>
       <trans-unit id="LeftVersion">
         <source>It doesn''t say plainly which .NET Framework it targets</source>

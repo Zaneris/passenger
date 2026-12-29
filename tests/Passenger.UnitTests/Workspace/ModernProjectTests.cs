@@ -118,6 +118,36 @@ public class ModernProjectTests
     }
 
     [Fact]
+    public void A_name_of_windows_forms_that_wpf_answers_to_as_well_is_said_and_not_taken_for_wpfs()
+    {
+        static CodeRead Of(string usings, string body = "void M() { Application.Exit(); }") =>
+            new FrameworkUses().Read("F.cs", $"{usings}\nclass F {{ {body} }}\n", new CodeContext(ModernTypes.For(10), [], new HashSet<string>(), new HashSet<string>()) { Wpf = true });
+        const string both = "using System.Windows;\nusing System.Windows.Forms;";
+        Cases.All(
+            ("both usings", () =>
+            {
+                CodeRead read = Of(both);
+                Assert.Equal(ConversionWords.NameShared(type: "Application", first: "System.Windows.Forms.Application", second: "System.Windows.Application"), Assert.Single(read.Shared).What);
+                Assert.All(read.Uses, u => Assert.Equal(TypePlace.Forms, u.Place.Desktop));
+            }),
+            ("as a type", () => Assert.Single(Of(both, "Application app;").Shared)),
+            ("written whole", () => Assert.Empty(Of(both, "void M() { System.Windows.Forms.Application.Exit(); }").Shared)),
+            ("said by an alias", () => Assert.Empty(Of(both + "\nusing Application = System.Windows.Forms.Application;").Shared)),
+            ("one using", () => Assert.Empty(Of("using System.Windows.Forms;").Shared)),
+            ("a using nearer than the other", () => Assert.Empty(Of("using System.Windows;\nnamespace N { using System.Windows.Forms; class G { Application app; } }", string.Empty).Shared)));
+    }
+
+    [Fact]
+    public void What_windows_forms_and_wpf_both_bring_asks_for_no_package_in_either() => Cases.All(
+        ("settings' classes", () => Assert.Equal((true, true, false), In("System.Configuration", "ApplicationSettingsBase"))),
+        ("UI Automation, which WPF alone has", () => Assert.Equal((false, true, false), In("System.Windows.Automation", "AutomationElement"))),
+        ("a form", () => Assert.Equal((true, false, false), In("System.Windows.Forms", "Form"))));
+
+    /// <summary>Whether a type is there for a project of Windows Forms, of WPF, and of neither.</summary>
+    private static (bool Forms, bool Wpf, bool Neither) In(string space, string name) =>
+        ModernTypes.For(10).Of(space, name) is { } place ? (place.IsIn(true, false), place.IsIn(false, true), place.IsIn(false, false)) : throw new InvalidOperationException($"{name} isn't in the table");
+
+    [Fact]
     public void A_controls_property_is_marked_as_the_designer_took_it_where_windows_forms_would_not_build_it()
     {
         const string marked = "[DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]";

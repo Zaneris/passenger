@@ -12,10 +12,11 @@ public static class ModernPackages
 
     /// <summary>The packages a .NET has itself, each with the newest version it stands for, as the SDK lists them for its
     /// restore (PrunePackageData, or the reference packs); none where the SDK doesn't.</summary>
-    public static IReadOnlyDictionary<string, string> InFramework(string sdk, int major, bool forms)
+    /// <param name="desktop">Whether the project uses Windows Forms or WPF.</param>
+    public static IReadOnlyDictionary<string, string> InFramework(string sdk, int major, bool desktop)
     {
         Dictionary<string, string> has = new(StringComparer.OrdinalIgnoreCase);
-        foreach (string framework in (string[])["Microsoft.NETCore.App", .. forms ? [FrameworkNames.WindowsDesktop] : (string[])[]])
+        foreach (string framework in (string[])["Microsoft.NETCore.App", .. desktop ? [FrameworkNames.WindowsDesktop] : (string[])[]])
         {
             string listed = Path.Combine(sdk, "PrunePackageData", $"{ModernProject.Said(major)}.0", framework, "PackageOverrides.txt");
             string packs = Path.Combine(sdk, "..", "..", "packs", framework + ".Ref");

@@ -120,18 +120,18 @@ public sealed class ClassicProjects : ISolutionStep
         {
             return (ProjectPlan.LeftWhole(project, ConversionWords.LeftUnread(Words.Verbatim(unread))), null);
         }
-        (string Version, Words Why)? raised = Raised(model, framework, now.Each[0], look.Read, frameworks);
+        (string Version, Words Why, bool Proposed)? raised = Raised(model, framework, now.Each[0], ClassicConversion.UsesWpf(framework, text, now.Each[0]), look.Read, frameworks);
         List<PlannedChange> changes = [];
         bool takes = true;
         if (raised is { } to)
         {
             bool runs = now.Each[0].Properties[MSBuildNames.OutputType].EndsWith("exe", StringComparison.OrdinalIgnoreCase);
             // A later 4.x runs what an earlier one built; from 2.0 or 3.5 the program moves to another runtime.
-            takes = choices.Takes(project, FrameworkChange, framework[0] == '4' || framework.StartsWith("3.0", StringComparison.Ordinal));
+            takes = choices.Takes(project, FrameworkChange, to.Proposed && (framework[0] == '4' || framework.StartsWith("3.0", StringComparison.Ordinal)));
             changes.Add(new PlannedChange(FrameworkChange, ConversionWords.FrameworkRaised(from: framework, to: to.Version), runs ? Clauses.Then(to.Why, ConversionWords.NeededToRun(to.Version)) : to.Why, Optional: true, Chosen: takes));
         }
         string target = raised?.Version ?? framework;
-        string bareText = ClassicConversion.Bare(target, now.Each[0].Properties[MSBuildNames.OutputType], ClassicConversion.UsesForms(target, now.Each[0]));
+        string bareText = ClassicConversion.Bare(target, now.Each[0].Properties[MSBuildNames.OutputType], ClassicConversion.UsesForms(target, now.Each[0]), ClassicConversion.UsesWpf(target, text, now.Each[0]));
         MakesAnswer bare = await MakesAsync(look, project, classic.Builds, bareText, cancel).ConfigureAwait(false);
         if (bare.Problem is { } unbuilt)
         {
@@ -167,7 +167,7 @@ public sealed class ClassicProjects : ISolutionStep
         // Offered only where nothing else keeps the project as it is.
         if (!takes)
         {
-            return (ProjectPlan.LeftWhole(project, ConversionWords.LeftFramework(target), ClassicProject.LineOf(written.At)) with { Changes = changes }, null);
+            return (ProjectPlan.LeftWhole(project, ConversionWords.LeftFramework(target)) with { Changes = changes, Wants = target }, null);
         }
         List<PlannedWrite> writes = [new(project, text, converted.Text)];
         if (converted.TakesPackages && look.Read(input.PackagesFile) is { } packages)
@@ -183,9 +183,9 @@ public sealed class ClassicProjects : ISolutionStep
     }
 
     /// <summary>The .NET Framework version a project has to move to so that it builds without Visual Studio, and why: for
-    /// pictures in its resources, for a project it references that moves, or as nothing carries 3.0's reference assemblies;
-    /// null where it stays.</summary>
-    private static (string Version, Words Why)? Raised(ProjectModel model, string framework, ProjectMakes now, Func<string, string?> read, Dictionary<string, string?> frameworks)
+    /// pictures in its resources, for WPF, for a project it references that moves, or as nothing carries 3.0's reference assemblies;
+    /// null where it stays. One for WPF alone isn't proposed: who has so old an app converts it to move it to modern .NET.</summary>
+    private static (string Version, Words Why, bool Proposed)? Raised(ProjectModel model, string framework, ProjectMakes now, bool wpf, Func<string, string?> read, Dictionary<string, string?> frameworks)
     {
         (Version Version, Words Why)? to = null;
         Version own = Version.Parse(framework);
@@ -198,6 +198,11 @@ public sealed class ClassicProjects : ISolutionStep
         {
             to = (ClassicConversion.ResourcesFrom, ConversionWords.FrameworkForResources);
         }
+        bool proposed = true;
+        if (wpf && ClassicConversion.WpfNeeds(own) is { } needs && needs > (to?.Version ?? own))
+        {
+            (to, proposed) = ((needs, ConversionWords.FrameworkForWpf(ClassicConversion.WpfFrom.ToString())), false);
+        }
         foreach (string reference in model.ProjectReferences)
         {
             if (frameworks.GetValueOrDefault(reference) is { } theirs && Version.Parse(theirs) is var needed && needed > own && needed > (to?.Version ?? own))
@@ -209,7 +214,7 @@ public sealed class ClassicProjects : ISolutionStep
         {
             to = (new Version(3, 5), ConversionWords.FrameworkWithout(framework));
         }
-        return to is { } found ? (found.Version.ToString(), found.Why) : null;
+        return to is { } found ? (found.Version.ToString(), found.Why, proposed) : null;
     }
 
     /// <summary>The app.config whose startup names an earlier runtime than the project now targets, naming that one, so

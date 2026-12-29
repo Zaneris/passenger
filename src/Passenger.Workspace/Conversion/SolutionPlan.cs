@@ -79,6 +79,9 @@ public sealed record ProjectPlan(string Project)
 
     public int? LeftLine { get; init; }
 
+    /// <summary>The .NET Framework version it is left whole for want of, which a person can have it take.</summary>
+    public string? Wants { get; init; }
+
     public string Name => Path.GetFileNameWithoutExtension(Project);
 
     /// <summary>The project left whole, for this reason, said at a line of its file where one says it.</summary>

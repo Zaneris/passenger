@@ -30,6 +30,12 @@ public sealed partial class ClassicConversion
     /// <summary>The first .NET Framework whose .resx files the .NET SDK builds at all.</summary>
     public static Version ResourcesFrom { get; } = new(4, 0);
 
+    /// <summary>The first .NET Framework a WPF project is converted for: what is older nobody has tried with the SDK's own WPF compiler.</summary>
+    public static Version WpfFrom { get; } = new(4, 5);
+
+    /// <summary>The .NET Framework a WPF project has to move to; null where it stays.</summary>
+    public static Version? WpfNeeds(Version framework) => framework < WpfFrom ? CurrentPictures : null;
+
     /// <summary>The .NET Framework a project has to move to for the pictures in its .resx files; null where it builds them.</summary>
     public static Version? PicturesNeed(Version framework) => framework < new Version(4, 6, 1) ? CurrentPictures : null;
 
@@ -59,13 +65,14 @@ public sealed partial class ClassicConversion
 
     /// <summary>The project of the SDK's format that brings nothing of its own but its framework and kind: what it evaluates
     /// to is what the SDK gives a converted one by itself.</summary>
-    public static string Bare(string framework, string outputType, bool forms) =>
+    public static string Bare(string framework, string outputType, bool forms, bool wpf) =>
         $"""
         <Project Sdk="Microsoft.NET.Sdk">
           <PropertyGroup>
             <TargetFramework>{Short(framework)}</TargetFramework>
             <OutputType>{XmlEntities.Encode(outputType)}</OutputType>
             <UseWindowsForms>{(forms ? "true" : "false")}</UseWindowsForms>
+            <UseWPF>{(wpf ? "true" : "false")}</UseWPF>
             <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
           </PropertyGroup>
         </Project>
@@ -81,6 +88,10 @@ public sealed partial class ClassicConversion
     /// <summary>Whether the SDK's Windows Forms support serves a project's framework and the project uses Windows Forms.</summary>
     public static bool UsesForms(string framework, ProjectMakes now) =>
         Version.Parse(framework) >= new Version(3, 0) && now.Items.Any(i => i.Type == MSBuildNames.Reference && NameOf(i.Include).Equals("System.Windows.Forms", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The same of WPF, which a project uses that says so or has XAML, a resource or a splash screen of WPF's.</summary>
+    public static bool UsesWpf(string framework, string text, ProjectMakes now) => Version.Parse(framework) >= new Version(3, 0)
+        && (now.Items.Any(i => OfWpf.Contains(i.Type)) || ClassicProject.Read(text)?.IsWpf == true);
 
     public static Converted Of(ConversionInput input, PlanChoices choices) => ClassicProject.Read(input.Text) is { } project
         ? new ClassicConversion(input, project, choices).Convert()
@@ -171,7 +182,7 @@ public sealed partial class ClassicConversion
         foreach (XElement import in project.Imports)
         {
             string from = (string?)import.Attribute("Project") ?? string.Empty;
-            if (ClassicProject.IsTestTools(import) || ClassicProject.FileOf(import).Equals("NuGet.targets", StringComparison.OrdinalIgnoreCase) || OfPackage(from) is not null)
+            if (ClassicProject.IsTestTools(import) || ClassicProject.IsWpfs(import) || ClassicProject.FileOf(import).Equals("NuGet.targets", StringComparison.OrdinalIgnoreCase) || OfPackage(from) is not null)
             {
                 gone.Add(import);
             }

@@ -13,6 +13,9 @@ public sealed record TypePlace(string? Desktop, string? Package, bool Hollow)
     /// <summary>WPF's own references bring it.</summary>
     public const string Wpf = "wpf";
 
+    /// <summary>Whether a project that uses Windows Forms, or WPF, has it by that alone: what a package has as well, both bring.</summary>
+    public bool IsIn(bool forms, bool wpf) => Desktop switch { Forms => forms || (wpf && Package is not null), Wpf => wpf, _ => false };
+
     /// <summary>Whether code using it can't run on modern .NET, whatever the project references.</summary>
     public bool IsGone => Hollow || (Desktop is null && Package is null);
 }

@@ -32,6 +32,13 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
     /// <summary>The same of a project as MSBuild has it: a classic one, or one for a single framework it moves from, wherever that is said.</summary>
     public static bool Takes(ProjectModel project) => project.IsClassic || (WorkspaceModel.IsCSharpProject(project.Path) && project.TargetFrameworks is [{ } only] && ModernProject.Moves(only) && !IsForHost(project));
 
+    /// <summary>The assemblies .NET Framework's WPF is made of, any of which a project refers to that uses it.</summary>
+    private static readonly HashSet<string> OfWpf = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "PresentationCore", "PresentationFramework", "ReachFramework", "System.Printing", "System.Xaml", "UIAutomationClient", "UIAutomationClientsideProviders", "UIAutomationProvider", "UIAutomationTypes",
+        "WindowsBase",
+    };
+
     /// <summary>Whether another program loads what it builds and says for which .NET: Godot its game's, Azure Functions an app's that runs in its own process.</summary>
     public static bool IsForHost(ProjectModel project) => project.GodotFolder is not null
         || project.Evaluated?.Dependencies.Any(framework => framework.Packages.Any(package => package.Name.Equals("Microsoft.NET.Sdk.Functions", StringComparison.OrdinalIgnoreCase))) == true;
@@ -50,10 +57,10 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         Dictionary<string, ProjectPlan> plans = (await classic.LookAsync(look, choices, cancel).ConfigureAwait(false)).Projects.ToDictionary(p => p.Project, PathNames.Comparer);
         // One that stays only for want of a later .NET Framework, which its move to modern .NET makes no question of.
         Dictionary<string, (ProjectPlan Stays, ProjectPlan Raised)> staying = new(PathNames.Comparer);
-        List<string> waiting = [.. plans.Values.Where(p => p.Left is not null && p.Changes.Any(c => c.Id == ClassicProjects.FrameworkChange) && !choices.Changes.ContainsKey((p.Project, ClassicProjects.FrameworkChange))).Select(p => p.Project)];
+        List<string> waiting = [.. plans.Values.Where(p => p.Left is not null && p.Changes.Any(c => c.Id == ClassicProjects.FrameworkChange)).Select(p => p.Project)];
         if (waiting.Count > 0)
         {
-            PlanChoices raised = choices with { Changes = new Dictionary<(string, string), bool>([.. choices.Changes, .. waiting.Select(p => KeyValuePair.Create((p, ClassicProjects.FrameworkChange), true))]) };
+            PlanChoices raised = choices with { Changes = new Dictionary<(string, string), bool>([.. choices.Changes.Where(c => c.Key.Item2 != ClassicProjects.FrameworkChange || !waiting.Contains(c.Key.Item1)), .. waiting.Select(p => KeyValuePair.Create((p, ClassicProjects.FrameworkChange), true))]) };
             foreach (ProjectPlan plan in (await classic.LookAsync(look, raised, cancel).ConfigureAwait(false)).Projects.Where(p => p.Left is null && plans[p.Project].Left is not null))
             {
                 staying[plan.Project] = (plans[plan.Project], plan);
@@ -244,16 +251,17 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         string[] symbols = [.. now.Each.Count > 0 ? now.Each[0].Properties[MSBuildNames.DefineConstants].Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [],
             .. text.Contains("DisableImplicitFrameworkDefines", StringComparison.Ordinal) ? (string[])[] : ["NET", "NETCOREAPP", $"NET{ModernProject.Said(major)}_0", .. Enumerable.Range(5, major - 4).Select(m => $"NET{ModernProject.Said(m)}_0_OR_GREATER")]];
         ModernTypes there = solution.There;
+        bool saysWpf = text.Contains($"<{MSBuildNames.UseWPF}>true", StringComparison.OrdinalIgnoreCase);
         CodeContext context = solution with
         {
             Symbols = symbols, Usings = UsingsOf(look, model),
-            Wpf = text.Contains($"<{MSBuildNames.UseWPF}>true", StringComparison.OrdinalIgnoreCase) || items.Any(i => i.Type == MSBuildNames.Reference && i.Include.Split(',', 2)[0].Trim() is "PresentationCore" or "PresentationFramework" or "WindowsBase" or "System.Xaml"),
+            Wpf = saysWpf || items.Any(i => i.Type == MSBuildNames.Reference && OfWpf.Contains(i.Include.Split(',', 2)[0].Trim())),
         };
         List<CodeRead> code = [.. items.Where(i => i.Type == MSBuildNames.Compile && i.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).DistinctBy(i => i.Path, PathNames.Comparer)
             .AsParallel().AsOrdered().WithCancellation(cancel).Select(i => look.Read(i.Path) is { } file ? look.Code.Read(i.Path, file, context) : null).OfType<CodeRead>()];
         List<FrameworkUse> uses = [.. code.SelectMany(c => c.Uses)];
         bool forms = text.Contains($"<{MSBuildNames.UseWindowsForms}>true", StringComparison.OrdinalIgnoreCase) || uses.Any(u => u.Place is { Desktop: TypePlace.Forms, Package: null, Hollow: false });
-        bool wpf = uses.Any(u => u.Place is { Desktop: TypePlace.Wpf, Package: null });
+        bool wpf = saysWpf || uses.Any(u => u.Place is { Desktop: TypePlace.Wpf, Package: null });
         if (ModernProject.From(text) is { } from && IsOlder(from))
         {
             (code, uses) = Later(code, uses, from);
@@ -261,7 +269,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         }
         List<PlannedNote> notes = [];
         IReadOnlyList<(string Id, string Version, int Line)> packages = ModernProject.Packages(text);
-        IReadOnlyDictionary<string, string> inFramework = ModernPackages.InFramework(sdk, major, forms);
+        IReadOnlyDictionary<string, string> inFramework = ModernPackages.InFramework(sdk, major, forms || wpf);
         List<MovedPackage> moves = [];
         foreach ((string id, string version, int line) in packages)
         {
@@ -281,7 +289,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         }
         List<(string, string)> added = [];
         List<PlannedNote> notLookedUp = [];
-        foreach (string id in uses.Where(u => !(forms && u.Place.Desktop == TypePlace.Forms)).Select(u => u.Place.Package).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)
+        foreach (string id in uses.Where(u => !u.Place.IsIn(forms, wpf)).Select(u => u.Place.Package).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(p => !packages.Any(had => had.Id.Equals(p, StringComparison.OrdinalIgnoreCase))))
         {
             (string version, bool isLookedUp) = ModernPackages.Added(id, major, there, await look.Packages.VersionsAsync(id, cancel).ConfigureAwait(false));
@@ -301,7 +309,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
             {
                 notes.Add(new PlannedNote(file.Path, gone.Line, ConversionWords.NamespaceGone(gone.Namespace)) { Named = gone.Namespace, Breaks = true });
             }
-            notes.AddRange(file.Notes.DistinctBy(n => (n.Named, n.What.English)).Select(n => new PlannedNote(file.Path, n.Line, n.What) { Column = n.Column, Named = n.Named, Breaks = n.Breaks }));
+            notes.AddRange(file.Notes.Concat(wpf ? file.Shared : []).DistinctBy(n => (n.Named, n.What.English)).Select(n => new PlannedNote(file.Path, n.Line, n.What) { Column = n.Column, Named = n.Named, Breaks = n.Breaks }));
         }
         // Windows Forms alone checks what its designer saves.
         code = forms ? code : [.. code.Select(c => c with { Fixes = [.. c.Fixes.Where(f => f.Kind != CodeFixes.DesignerSaves)] })];
@@ -310,7 +318,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         bool runs = now.Each.Count > 0 && now.Each[0].Properties[MSBuildNames.OutputType] is { } output && output.EndsWith("exe", StringComparison.OrdinalIgnoreCase);
         return new Found(text, code, forms, wpf, runs, moves, added, notLookedUp, notes, items, ModernProject.NamedAgain(text));
 
-        bool Brings(string space) => there.In(space).Values.Any(p => (forms && p.Desktop == TypePlace.Forms) || (wpf && p.Desktop == TypePlace.Wpf)
+        bool Brings(string space) => there.In(space).Values.Any(p => p.IsIn(forms, wpf)
             || (p.Package is { } package && (added.Any(a => a.Item1 == package) || packages.Any(had => had.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))));
     }
 
@@ -324,7 +332,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
             Uses = version > controls ? [] : [.. c.Uses.Where(u => u.Place.IsGone)],
             Notes = version > formatter ? [] : [.. c.Notes.Where(n => n.Breaks)],
             Fixes = version >= asks ? [] : [.. c.Fixes.Where(f => f.Kind == CodeFixes.DesignerSaves)],
-            Usings = [], AsksCodePage = false,
+            Shared = [], Usings = [], AsksCodePage = false,
         })], version > controls ? [] : [.. uses.Where(u => u.Place.IsGone)]);
     }
 
@@ -359,14 +367,16 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         }
         if (!takes)
         {
-            return plan with { Changes = [.. plan.Changes, modern], Notes = [.. plan.Notes, .. of.Notes] };
+            Words? left = plan.Wants is { } wanted ? ConversionWords.LeftEither(version: wanted, framework: ModernProject.Release(major)) : plan.Left;
+            return plan with { Left = left, Changes = [.. plan.Changes, modern], Notes = [.. plan.Notes, .. of.Notes] };
         }
         string text = ModernProject.Written(of.Text, target, of.Forms && !older, of.Wpf && !older, of.Moves, of.Added);
         MakesAnswer then = await classic.MakesAsync(look, project, Builds, text, cancel).ConfigureAwait(false);
-        if (then.Problem is { } problem || !ClassicConversion.Alike(new ProjectMakes(new Dictionary<string, string>(), of.Items, []), then.Each[0], MSBuildNames.Compile)
-            || !ClassicConversion.Alike(new ProjectMakes(new Dictionary<string, string>(), of.Items, []), then.Each[0], MSBuildNames.EmbeddedResource))
+        ProjectMakes had = new(new Dictionary<string, string>(), of.Items, []);
+        string? differs = then.Problem is not null ? null : new[] { MSBuildNames.Compile, MSBuildNames.EmbeddedResource }.Concat(ClassicConversion.OfWpf).FirstOrDefault(type => !ClassicConversion.Alike(had, then.Each[0], type));
+        if (then.Problem is not null || differs is not null)
         {
-            Words unlike = then.Problem is { } said ? ConversionWords.LeftUnread(Words.Verbatim(said)) : ConversionWords.LeftDiffers(MSBuildNames.Compile);
+            Words unlike = then.Problem is { } said ? ConversionWords.LeftUnread(Words.Verbatim(said)) : ConversionWords.LeftDiffers(Words.Code(differs!));
             return plan with { Notes = [.. plan.Notes, .. of.Notes, new PlannedNote(project, 1, ConversionWords.ModernStays(from: ModernProject.Left(from), why: unlike))] };
         }
         List<PlannedChange> changes = [.. plan.Changes, modern];

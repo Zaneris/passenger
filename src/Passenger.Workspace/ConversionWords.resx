@@ -56,6 +56,10 @@
     <value>Without Visual Studio, .resx files build only for 4.0 or later</value>
     <comment>Why a project's .NET Framework version is raised.</comment>
   </data>
+  <data name="FrameworkForWpf" xml:space="preserve">
+    <value>WPF projects are converted for .NET Framework {version} or later</value>
+    <comment>Why a project's .NET Framework version is raised; {version} is a number such as 4.5.</comment>
+  </data>
   <data name="FrameworkForReference" xml:space="preserve">
     <value>{project}, which it references, moves to {version}</value>
     <comment>Why a project's .NET Framework version is raised: a project it uses is raised too.</comment>
@@ -143,6 +147,10 @@
   <data name="TypeReplaced" xml:space="preserve">
     <value>{type} doesn''t work on modern .NET; {by} takes its place</value>
     <comment>Something to look at in code being upgraded, at the line that uses an old control.</comment>
+  </data>
+  <data name="NameShared" xml:space="preserve">
+    <value>On modern .NET {type} could mean {first} or {second}: write its whole name</value>
+    <comment>Something to look at in code being upgraded: a class's name without its namespace, which Windows Forms and WPF both have. The two are the class's whole names.</comment>
   </data>
   <data name="NamespaceGone" xml:space="preserve">
     <value>{namespace} isn''t in modern .NET</value>
@@ -236,10 +244,6 @@
     <value>It''s a web project for IIS, which .NET''s SDK has no format for</value>
     <comment>Why a project isn't converted.</comment>
   </data>
-  <data name="LeftWpf" xml:space="preserve">
-    <value>It''s a WPF project; for now only Windows Forms apps and class libraries are converted</value>
-    <comment>Why a project isn't converted.</comment>
-  </data>
   <data name="LeftImport" xml:space="preserve">
     <value>{import} builds it, which comes only with Visual Studio</value>
     <comment>Why a project isn't converted: the MSBuild file it depends on.</comment>
@@ -289,8 +293,12 @@
     <comment>Why a project isn't converted: one it uses isn't either.</comment>
   </data>
   <data name="LeftFramework" xml:space="preserve">
-    <value>It has to move to .NET Framework {version} for that, which you left out</value>
-    <comment>Why a project isn't converted: the change it needs was unticked.</comment>
+    <value>It needs .NET Framework {version}, which is left out</value>
+    <comment>Why a project isn't converted: it is of an older .NET Framework, and the box that moves it to this one, just below, isn't ticked.</comment>
+  </data>
+  <data name="LeftEither" xml:space="preserve">
+    <value>It needs .NET Framework {version} or {framework}, and both are left out</value>
+    <comment>Why a project isn't converted: it is of an older .NET Framework, and neither of the two boxes that move it on, just below, is ticked. {framework} is such as .NET 10.</comment>
   </data>
   <data name="LeftVersion" xml:space="preserve">
     <value>It doesn''t say plainly which .NET Framework it targets</value>
