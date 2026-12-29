@@ -12,7 +12,9 @@ internal sealed class Texts : Form
         // Takes figures alone, as apps have it: a letter's key is suppressed before it types.
         TextBox figures = new() { Name = "figures", Bounds = new Rectangle(10, 160, 200, 23) };
         figures.KeyDown += (_, key) => key.SuppressKeyPress = key.KeyCode is >= Keys.A and <= Keys.Z;
-        Controls.AddRange([line, lines, secret, figures]);
+        TextBox word = new() { Name = "word", Bounds = new Rectangle(220, 10, 70, 23), AutoCompleteCustomSource = ["apple"], AutoCompleteSource = AutoCompleteSource.CustomSource, AutoCompleteMode = AutoCompleteMode.Append };
+        word.KeyPress += (_, key) => Program.Say($"word typed {(int)key.KeyChar}");
+        Controls.AddRange([line, lines, secret, figures, word]);
         foreach (TextBox box in Controls)
         {
             box.TextChanged += (_, _) => Say(box, "holds");

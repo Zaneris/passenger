@@ -793,6 +793,10 @@ public sealed class FormsWindowsTests
             await hands.HeldAsync("Escape", "-", "None");
             await app.SaysAsync("date is 2024-02-");
             await app.SaysAsync("date closes");
+            await hands.HeldAsync("Down", "-", "Alt");
+            await app.SaysAsync("date opens");
+            await hands.HeldAsync("Up", "-", "Alt");
+            await app.SaysAsync("date closes");
         });
         await Flow.StepAsync("a tab, a slider and a number box go by a press and a key", async () =>
         {
@@ -988,7 +992,7 @@ public sealed class FormsWindowsTests
         await app.SaysAsync("there");
         await app.AskAsync("texts");
         Dictionary<string, SKRectI> at = [];
-        foreach (string box in new[] { "line", "lines", "secret" })
+        foreach (string box in new[] { "line", "lines", "secret", "word" })
         {
             at[box] = FormsAppRun.Place(await app.SaysAsync($"{box} at "));
         }
@@ -1045,6 +1049,16 @@ public sealed class FormsWindowsTests
             await FromMenuAsync("line", "Down", "Down", "Escape");
             await app.SaysAsync("line stands [from elsewhere]");
             Assert.DoesNotContain(app.Said(), line => line.StartsWith("line holds", StringComparison.Ordinal));
+        });
+        await Flow.StepAsync("Enter takes the word a box completes, and is no sign its program hears of", async () =>
+        {
+            await OnAsync("word");
+            await TypeAsync("ap");
+            await app.SaysAsync("word stands [apple] 2+3");
+            await hands.HeldAsync("Enter", "-", "None");
+            List<string> heard = [];
+            await app.SaysAsync("word stands [apple] 0+5", heard);
+            Assert.DoesNotContain("word typed 13", heard);
         });
         await Flow.StepAsync("a password is typed and composed by nobody, and never copied", async () =>
         {

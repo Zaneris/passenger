@@ -143,6 +143,17 @@ internal sealed unsafe partial class Completing : ICompleting
             }
             return false;
         }
+        // A combo box closes its own list by the character.
+        if (key is VirtualKey.Enter or VirtualKey.Escape && (Holder is not { } combo || Desk.Send(combo, Cb.GetDroppedState) == 0))
+        {
+            // Neither is a sign typed: nobody hears of the character it would be.
+            Message sign;
+            MessageCalls.PeekMessageW(&sign, box.Handle, Wm.Char, Wm.Char, 1);
+            if (key == VirtualKey.Enter)
+            {
+                Desk.Send(box, Em.SetSel, 0, -1);
+            }
+        }
         switch (key)
         {
             case VirtualKey.Delete:

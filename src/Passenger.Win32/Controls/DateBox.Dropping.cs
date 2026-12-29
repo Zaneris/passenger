@@ -1,6 +1,6 @@
 namespace Passenger.Win32;
 
-/// <summary>A date box's calendar, open under it: what is chosen in it is the box's value at once, a day pressed or Enter closes it, and Escape puts back what
+/// <summary>A date box's calendar, open under it: what is chosen in it is the box's value at once, a day pressed, Enter or Alt with Up closes it, and Escape puts back what
 /// was there before.</summary>
 internal sealed unsafe partial class DateBox
 {
@@ -36,7 +36,10 @@ internal sealed unsafe partial class DateBox
             {
                 Take(before);
             }
-            Desk.Send(Window, Wm.Char, key);
+            // As the key itself says that Alt is held.
+            const nint WithAlt = 0x20000001;
+            bool isSign = key is VirtualKey.Enter or VirtualKey.Escape;
+            Desk.Send(Window, isSign ? Wm.Char : Wm.SystemKeyDown, key, isSign ? 0 : WithAlt);
             drop?.Close();
         };
         under.Told = (message, _, told) =>

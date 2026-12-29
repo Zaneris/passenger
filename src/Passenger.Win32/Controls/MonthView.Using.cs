@@ -20,7 +20,7 @@ internal sealed unsafe partial class MonthView
     /// <summary>The day chosen.</summary>
     public DateTime Chosen => at.Date;
 
-    /// <summary>What Enter and Escape are told to where it is open under a date's box, which has no change told of as it goes to another view.</summary>
+    /// <summary>What Enter and Escape, and Alt with Up or Down, are told to where it is open under a date's box, which has no change told of as it goes to another view.</summary>
     public Action<int>? Typed { get; set; }
 
     /// <summary>Begins with a day chosen and between which others may be.</summary>
@@ -79,6 +79,9 @@ internal sealed unsafe partial class MonthView
                 return 0;
             case Wm.Char when (int)w is VirtualKey.Enter or VirtualKey.Escape && Typed is { } typed:
                 typed((int)w);
+                return 0;
+            case Wm.SystemKeyDown when (int)w is VirtualKey.Up or VirtualKey.Down && Typed is { } closes:
+                closes((int)w);
                 return 0;
             case Wm.KeyDown when (int)w == VirtualKey.Enter:
                 Say(Settled);
