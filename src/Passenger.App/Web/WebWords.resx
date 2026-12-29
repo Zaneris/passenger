@@ -336,6 +336,10 @@
     <value>{uri} is not downloaded: {place} does not allow it</value>
     <comment>What the JSON or YAML server, or a page's stylesheet, shows where Settings keep Passenger from the web; {place} is a place in Settings.</comment>
   </data>
+  <data name="NotDownloadedUntrusted" xml:space="preserve">
+    <value>{uri} is not downloaded until you trust this folder</value>
+    <comment>What the JSON or YAML server, or a page's stylesheet, shows in a folder the person hasn't trusted, where nothing its files name is asked of the web.</comment>
+  </data>
   <data name="CouldNotBeDownloaded" xml:space="preserve">
     <value>{uri} could not be downloaded: {why}</value>
     <comment>What the JSON or YAML server, or a page's stylesheet, shows where a download failed; {why} is the system's message.</comment>

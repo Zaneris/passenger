@@ -4,7 +4,7 @@
   `WebServers.All` beside its `Language` and `WebServerKind`, never a per-kind switch (a family grows by one entry,
   RegistrationRulesTests: an agent `AgentSurface.All`, a device platform `DevicePlatforms.All`, a carried theme
   `tools/themes.py`'s `BUILT_IN`); a schema's file only through `JsonSchemas.ContentAsync`; `JsonSchemas` and
-  `PageStylesheets` reach the web only while Settings allows; servers start from `WebLanguages.Modules`, never
+  `PageStylesheets` reach the web only for what is trusted, while Settings allows; servers start from `WebLanguages.Modules`, never
   `web/node_modules`; one tsserver (`WebLanguages.OwnTypeScript`), never `useSyntaxServer`; `typescript` stays on 6.x
   (7 carries no `tsserver`; a project on 7 runs its own `tsc --lsp`, `ProjectTypeScript.Native`); Razor's HTML copies
   `RazorHtmlCopies`; .NET's configuration JSON is JSON with comments (`WebDocument.Configuration`). F#'s server is

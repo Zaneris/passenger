@@ -94,7 +94,7 @@ public sealed partial class PageStylesheets
         }
     }
 
-    /// <summary>Settings changed what may be downloaded: the classes are found again.</summary>
+    /// <summary>Settings, or the folder's trust, changed what may be downloaded: the classes are found again.</summary>
     public void DownloadsChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>The classes a markup file writes that no stylesheet its pages link defines, said quietly (information, not a
@@ -138,7 +138,7 @@ public sealed partial class PageStylesheets
             Take(new StyledBy(own, Path.GetFileName(own), ownRules, null), _ => true);
         }
         ProjectModel? project = ProjectOf(path, projects);
-        PageSheets linked = await LinkedAsync(Pages(path, razor, project, projects, root, files), projects, root, files, texts, cancel);
+        PageSheets linked = await LinkedAsync(path, Pages(path, razor, project, projects, root, files), projects, root, files, texts, cancel);
         // The components that render this one, whose scoped rules' ::deep classes reach it.
         HashSet<string>? parents = null;
         foreach (StyledBy sheet in linked.Sheets.Where(s => own is null || !PathNames.Same(s.Path, own)))
@@ -172,8 +172,9 @@ public sealed partial class PageStylesheets
     private static ProjectModel? ProjectOf(string path, IReadOnlyList<ProjectModel> projects) =>
         projects.Where(p => !p.IsProgram && PathNames.Within(path, p.Folder)).MaxBy(p => p.Folder.Length);
 
-    private async Task<PageSheets> LinkedAsync(IEnumerable<(string Page, ProjectModel? Serving)> styled, IReadOnlyList<ProjectModel> projects, string? root, IReadOnlyList<string> files,
-        OpenTexts texts, CancellationToken cancel)
+    /// <summary>The stylesheets the pages that style a markup file link, one on the web asked for only while that file is trusted.</summary>
+    private async Task<PageSheets> LinkedAsync(string path, IEnumerable<(string Page, ProjectModel? Serving)> styled, IReadOnlyList<ProjectModel> projects, string? root,
+        IReadOnlyList<string> files, OpenTexts texts, CancellationToken cancel)
     {
         List<StyledBy> found = [];
         List<string> bundles = [];
@@ -218,7 +219,7 @@ public sealed partial class PageStylesheets
             }
             if (WebAddress(href) is { } address)
             {
-                RemoteStylesheets.Fetched fetched = await Remote.FetchAsync(address, integrity, cancel);
+                RemoteStylesheets.Fetched fetched = await Remote.FetchAsync(address, integrity, WorkspaceTrust.Trusts(path), cancel);
                 count++;
                 if (fetched is not { Path: { } copy, Text: { } text })
                 {

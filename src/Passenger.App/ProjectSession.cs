@@ -706,6 +706,7 @@ public sealed class ProjectSession : IAsyncDisposable
         StartCSharp();
         Evaluate();
         Web?.Trust();
+        Stylesheets.DownloadsChanged();
         TrustChanged?.Invoke(this, EventArgs.Empty);
     }
 

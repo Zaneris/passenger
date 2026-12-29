@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.Web;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -8,8 +10,8 @@ using Passenger.Editor;
 namespace Passenger.Tests;
 
 /// <summary>The schemas Passenger carries reach the files they are for that name none themselves, through the JSON and
-/// YAML servers, and what the tools they describe take is never marked; on files of a folder of the test's own with no
-/// C# language server; a test that cannot find Node.js skips, saying so.</summary>
+/// YAML servers, and what the tools they describe take is never marked; one a file names on the web is downloaded, as a
+/// page's stylesheet is, once the folder is trusted; on files of a folder of the test's own with no C# language server; a test that cannot find Node.js skips, saying so.</summary>
 public sealed class JsonSchemaTests
 {
     /// <summary>A JSON file's schema takes what its tool takes: appsettings, tsconfig and a file-based program's
@@ -36,6 +38,78 @@ public sealed class JsonSchemaTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_schema_a_yaml_file_names_is_read_from_this_machines_disk_and_never_from_another_machines),
             A_schema_a_yaml_file_names_is_read_from_this_machines_disk_and_never_from_another_machines);
+    }
+
+    /// <summary>What a folder's files name on the web, a stand-in on this machine, is asked for only while the folder is
+    /// trusted: a JSON file's schema and a YAML file's, each marked saying why until then and asked for once by the trust
+    /// itself, and a page's stylesheet; once the trust is taken back no other is.</summary>
+    [AvaloniaFact]
+    public void What_a_folders_files_name_on_the_web_is_downloaded_only_while_the_folder_is_trusted()
+    {
+        DockerFilesTests.Shop.SkipWithoutNode(yaml: true);
+        string folder = PathNames.Canonical(TestFolders.Create("schema-web-"));
+        ConcurrentQueue<string> fetched = [];
+        using StandInHttp web = new(async exchange =>
+        {
+            fetched.Enqueue(exchange.Path);
+            await (exchange.Path.EndsWith(".css", StringComparison.Ordinal) ? exchange.ReplyAsync(200, "text/css", ".from-web{color:red}")
+                : exchange.ReplyAsync(200, "application/json", """{ "type": "object", "properties": { "name": { "type": "string" } } }"""));
+        });
+        string Address(string name) => $"http://schemas.invalid/{name}";
+        foreach (string when in (string[])["before", "after"])
+        {
+            TestFolders.Write(folder, $"{when}.json", $"{{\n  \"$schema\": \"{Address($"{when}-json")}\",\n  \"name\": 5\n}}\n");
+            TestFolders.Write(folder, $"{when}.yaml", $"# yaml-language-server: $schema={Address($"{when}-yaml")}\nname: 5\n");
+            TestFolders.Write(folder, $"{when}.html", $"<html><head><link rel=\"stylesheet\" href=\"{web.Root}/{when}.css\"></head><body class=\"from-web\"></body></html>\n");
+        }
+        string? was = Environment.GetEnvironmentVariable(JsonSchemas.Variable);
+        Environment.SetEnvironmentVariable(JsonSchemas.Variable, web.Root + "/");
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ApplySettings(window.Settings with { DownloadStylesheets = true });
+            Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            OpenDocument json = Withheld("before.json", Address("before-json")), yaml = Withheld("before.yaml", Address("before-yaml"));
+            Assert.Equal([WebWords.NotDownloadedUntrusted($"{web.Root}/before.css")], Styles("before.html").Unread);
+            Assert.True(fetched.IsEmpty, $"Before the folder was trusted, {string.Join(", ", fetched)} were asked of the web");
+
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            foreach (OpenDocument document in (OpenDocument[])[json, yaml])
+            {
+                Ui.WaitFor(() => document.Markers.Any(m => m.Message.Contains("Incorrect type", StringComparison.Ordinal)),
+                    () => $"{document.Name} checked by its schema once the folder is trusted, where it has [{string.Join("; ", document.Markers.Select(m => m.Message))}]", TimeSpan.FromMinutes(2));
+            }
+            Assert.Contains("from-web", Styles("before.html").Classes.Keys);
+            string[] once = ["/before-json", "/before-yaml", "/before.css"];
+            Assert.Equal(once, fetched.Order(StringComparer.Ordinal));
+
+            WorkspaceTrust.TakeBack(folder);
+            Ui.WaitFor(() => !window.Session.Trusted, "the folder's trust taken back");
+            Withheld("after.json", Address("after-json"));
+            Withheld("after.yaml", Address("after-yaml"));
+            Assert.Equal([WebWords.NotDownloadedUntrusted($"{web.Root}/after.css")], Styles("after.html").Unread);
+            Assert.Equal(once, fetched.Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            window.Close();
+            Environment.SetEnvironmentVariable(JsonSchemas.Variable, was);
+        }
+
+        // A file opened, once its server says that its schema waits for the folder's trust.
+        OpenDocument Withheld(string name, string address)
+        {
+            window.OpenFile(Path.Combine(folder, name));
+            Ui.Settle();
+            OpenDocument document = window.EditorArea.Active!;
+            Ui.WaitFor(() => document.Markers.Any(m => m.Message.Contains(WebWords.NotDownloadedUntrusted(address).English, StringComparison.Ordinal)),
+                () => $"the mark saying {name}'s schema waits for the folder's trust, where it has [{string.Join("; ", document.Markers.Select(m => m.Message))}]", TimeSpan.FromMinutes(2));
+            return document;
+        }
+
+        PageClasses Styles(string name) => Ui.Landed(window.Session.Stylesheets.ClassesAsync(Path.Combine(folder, name), CancellationToken.None), $"the classes {name} links");
     }
 
     /// <summary>A file-based program's app.run.json beside its app.cs, naming no schema, takes the launch settings' schema a

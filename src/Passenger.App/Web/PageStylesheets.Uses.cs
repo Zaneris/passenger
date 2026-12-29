@@ -211,7 +211,7 @@ public sealed partial class PageStylesheets
                 string first = styled.First();
                 bool razor = RazorFiles.Is(first);
                 ProjectModel? project = ProjectOf(first, projects);
-                PageSheets linked = await sheets.LinkedAsync(sheets.Pages(first, razor, project, projects, root, files), projects, root, files, texts, cancel);
+                PageSheets linked = await sheets.LinkedAsync(first, sheets.Pages(first, razor, project, projects, root, files), projects, root, files, texts, cancel);
                 HashSet<string> places = new([PlaceOf(first)], PathNames.Comparer);
                 if (razor && project is not null)
                 {
