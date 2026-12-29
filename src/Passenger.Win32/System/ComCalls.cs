@@ -158,6 +158,20 @@ internal static unsafe class ComCalls
 
     public static int WindowsDeleteString(nint text) => Results.Ok;
 
+    /// <summary>Has COM ready for a thread that never asked for it, until that is taken back: .NET's own way to Windows' classes (WinRT.Runtime) asks so once, and takes it back in a finalizer,
+    /// where a function that isn't there would end the app.</summary>
+    public static int CoIncrementMTAUsage(nint* cookie)
+    {
+        if (cookie == null)
+        {
+            return Results.InvalidArgument;
+        }
+        *cookie = 1;
+        return Results.Ok;
+    }
+
+    public static int CoDecrementMTAUsage(nint cookie) => Results.Ok;
+
     [Same]
     public static int RoActivateInstance(nint type, nint* made)
     {
