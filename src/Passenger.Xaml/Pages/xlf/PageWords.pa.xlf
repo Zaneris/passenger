@@ -8,8 +8,8 @@
         <note>A Web Forms page's problem, marked in the editor; {name} what follows &lt;%@.</note>
       </trans-unit>
       <trans-unit id="PrefixUnknown">
-        <source>No Register directive and no Web.config names the prefix ''{prefix}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ Register ਨਿਰਦੇਸ਼ ਅਤੇ ਕੋਈ Web.config ਅਗੇਤਰ “{prefix}” ਦਾ ਨਾਂ ਨਹੀਂ ਦਿੰਦਾ</target>
+        <source>Nothing in the page, or in a Web.config down to it, names the prefix ''{prefix}''. One that a parent application or the machine names isn''t seen from here</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੰਨੇ ਵਿੱਚ, ਜਾਂ ਉਸ ਤੱਕ ਦੇ ਕਿਸੇ Web.config ਵਿੱਚ, ਅਗੇਤਰ “{prefix}” ਦਾ ਨਾਂ ਨਹੀਂ ਹੈ। ਮੂਲ ਐਪਲੀਕੇਸ਼ਨ ਜਾਂ ਮਸ਼ੀਨ ਜਿਸਦਾ ਨਾਂ ਦਿੰਦੀ ਹੈ, ਉਹ ਇੱਥੋਂ ਨਹੀਂ ਦਿਸਦਾ</target>
         <note>A Web Forms page's problem, marked in the editor; {prefix} a tag's prefix (uc1 of uc1:Card).</note>
       </trans-unit>
       <trans-unit id="ControlUnknown">

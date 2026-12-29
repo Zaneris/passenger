@@ -41,10 +41,10 @@ public static class PageDiagnostics
         }
         if (!controls.Knows(prefix))
         {
-            // Other markup's prefixes (svg's, a namespace's) are the browser's: only what the server is asked to make is wrong.
+            // Other markup's prefixes (svg's, a namespace's) are the browser's: only what the server is asked to make may be wrong.
             if (tag.RunsAtServer)
             {
-                found.Add(new XamlDiagnostic(new TextRange(tag.NameStart, prefix.Length), XamlSeverity.Error, PageWords.PrefixUnknown(prefix: Words.Verbatim(prefix))));
+                found.Add(new XamlDiagnostic(new TextRange(tag.NameStart, prefix.Length), XamlSeverity.Warning, PageWords.PrefixUnknown(prefix: Words.Verbatim(prefix))));
             }
             return;
         }

@@ -17,7 +17,7 @@
     <comment>A Web Forms page's problem, marked in the editor; {name} what follows &lt;%@.</comment>
   </data>
   <data name="PrefixUnknown" xml:space="preserve">
-    <value>No Register directive and no Web.config names the prefix ''{prefix}''</value>
+    <value>Nothing in the page, or in a Web.config down to it, names the prefix ''{prefix}''. One that a parent application or the machine names isn''t seen from here</value>
     <comment>A Web Forms page's problem, marked in the editor; {prefix} a tag's prefix (uc1 of uc1:Card).</comment>
   </data>
   <data name="ControlUnknown" xml:space="preserve">
