@@ -283,6 +283,9 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
         return place is { } reached ? new Declared(Declared.Served([reached], ServerPlaces.Texts(context.Editors)), Refusals.NoDeclaration) : new Declared([], said ?? Refusals.NoDeclaration);
     }
 
+    /// <summary>Where a control's field is declared in the code written for a page of a web site of no project file.</summary>
+    public Func<string, string, SourcePlace?>? FieldOf { get; set; }
+
     /// <summary>The session's reading of the open views of .NET Framework's Razor, whose C# names the folder's as a page's does.</summary>
     public Func<ViewChecks?>? Views { get; set; }
 
@@ -299,7 +302,7 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
         {
             return [];
         }
-        return [.. (await checks.UsesAsync(symbol, id)).Concat(await UsedInViewsAsync(symbol.Name, id, null)).SelectMany(file =>
+        return [.. (await checks.UsesAsync(symbol, id, named.Path)).Concat(await UsedInViewsAsync(symbol.Name, id, null)).SelectMany(file =>
         {
             ServerLines lines = ServerLines.Of(file.Text);
             string uri = DocumentUris.FromPath(file.Path);
@@ -320,7 +323,7 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
         {
             held[document.Path] = tracker.Snapshot;
         }
-        return [.. (await checks.UsesAsync(symbol, id, held.GetValueOrDefault)).Concat(await UsedInViewsAsync(symbol.Name, id, held.GetValueOrDefault)).Select(file =>
+        return [.. (await checks.UsesAsync(symbol, id, named.Path, held.GetValueOrDefault)).Concat(await UsedInViewsAsync(symbol.Name, id, held.GetValueOrDefault)).Select(file =>
         {
             ServerLines lines = ServerLines.Of(file.Text);
             return (file.Path, (IReadOnlyList<LspTextEdit>)[.. file.Uses.Select(use => new LspTextEdit(lines.RangeOf(use), name))]);
@@ -339,13 +342,18 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
             return false;
         }
         // A page read as it stands tells at once what is HTML's own to rename; one yet to be is asked.
-        if (checks.LatestOf(shown) is { } read && !IsIn(read, caret) && PageNavigation.At(read.Page, caret, read.Controls, shown.Path, read.Root, _ => false) is null)
+        if (checks.LatestOf(shown) is { } read && !IsIn(read, caret) && ControlAt(shown, read, caret) is null && PageNavigation.At(read.Page, caret, read.Controls, shown.Path, read.Root, _ => false) is null)
         {
             return false;
         }
         IdeErrors.Observe(actions.AskNamedRenameAsync(this, shown, caret, PageWords.RenamesWhat));
         return true;
     }
+
+    /// <summary>The control whose ID a place in a page of a web site of no project file names, whose field ASP.NET writes; null for any other.</summary>
+    private (string Name, int Start, SourcePlace Declared)? ControlAt(OpenDocument document, PageRead read, int offset) =>
+        read.Page.TagAt(offset) is { RunsAtServer: true } tag && tag.Attributes.FirstOrDefault(a => a.Name.Equals("ID", StringComparison.OrdinalIgnoreCase) && a.ValueStart <= offset && offset <= a.ValueEnd) is { Value: { Length: > 0 } id } named
+            && FieldOf?.Invoke(document.Path, id) is { } field ? (id, named.ValueStart, field) : null;
 
     public (int At, string Line) ImportOf(string text, string name) => (PageFile.Read(text).Main is { } main && text.IndexOf('\n', main.End) is >= 0 and int ends ? ends + 1 : 0, $"<%@ Import Namespace=\"{name}\" %>");
 
@@ -360,6 +368,10 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
         if (IsIn(read, offset))
         {
             return await read.Code!.NamedAsync(context, offset);
+        }
+        if (ControlAt(document, read, offset) is { } control)
+        {
+            return control;
         }
         return await BackgroundWork.Run(() => PageNavigation.At(read.Page, offset, read.Controls, document.Path, read.Root, File.Exists)) is { } symbol && XamlAssist.DeclarationOf(symbol) is { } declared
             ? (symbol.Name, symbol.Range.End - symbol.Name.Length, declared) : null;

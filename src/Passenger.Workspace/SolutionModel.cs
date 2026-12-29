@@ -216,11 +216,12 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
         Dictionary<string, SolutionEntry> byId = new(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, string> parents = SlnLines.Parents(lines);
         List<string> order = [];
-        foreach (SlnProject project in SlnLines.Projects(lines))
+        SlnProject[] all = [.. SlnLines.Projects(lines)];
+        foreach (SlnProject project in all)
         {
             byId[project.Id] = project.IsFolder
                 ? new SolutionFolder(project.Name, string.Empty, [.. ItemsOf(lines, project, root)])
-                : project.Type.Equals(WebServing.SiteKind, StringComparison.OrdinalIgnoreCase) && WebSite.Of(project, lines, root) is { } site ? site
+                : project.Type.Equals(WebServing.SiteKind, StringComparison.OrdinalIgnoreCase) && WebSite.Of(project, lines, root, all) is { } site ? site
                 : ProjectModel.Unevaluated(System.IO.Path.Combine(root, project.Path.Replace('\\', '/')));
             order.Add(project.Id);
         }

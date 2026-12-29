@@ -56,6 +56,10 @@ public sealed class TypeSystem
             }
             ClrType type = all.Count == 1 ? all[0] : Merged(all);
             this.parts[type.FullName] = [.. parts.Select(p => p.Origin.Place).OfType<SourcePlace>()];
+            if (all.Count > 1)
+            {
+                parted[type.FullName] = [.. parts];
+            }
             if (byName.TryGetValue(type.FullName, out ClrType? metadata))
             {
                 Unindex(metadata);
@@ -112,6 +116,15 @@ public sealed class TypeSystem
     public IEnumerable<ClrType> All => byName.Values;
 
     public ClrType? Find(string fullName) => byName.GetValueOrDefault(fullName);
+
+    /// <summary>The types more than one part declares, each by its parts.</summary>
+    private readonly Dictionary<string, IReadOnlyList<ClrType>> parted = new(StringComparer.Ordinal);
+
+    /// <summary>A type of the project's C# as one file alone declares it, where others have a type of its name in an assembly of their own (a web
+    /// site's folders each a _Default); as it is known otherwise.</summary>
+    public ClrType? Find(string fullName, string? file) =>
+        file is not null && parted.TryGetValue(fullName, out IReadOnlyList<ClrType>? all) && all.Where(p => p.Origin.Place is { } place && PathNames.Same(place.Path, file)).ToArray() is { Length: > 0 } own
+            ? own.Length == 1 ? own[0] : Merged(own) : Find(fullName);
 
     /// <summary>Where the project's C# declares a type, each part of a partial one (a code-behind and its other files).</summary>
     public IReadOnlyList<SourcePlace> PlacesOf(string fullName) => parts.GetValueOrDefault(fullName) ?? [];

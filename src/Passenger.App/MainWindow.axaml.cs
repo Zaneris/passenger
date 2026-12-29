@@ -382,6 +382,7 @@ public partial class MainWindow : IdeWindow
         assist.ConfiguredBy = path => session.ConfiguredBy(path);
         assist.AppHostChecks = () => session.AppHostChecks;
         assist.Pages = () => session.Pages;
+        assist.Languages.Pages.FieldOf = (page, name) => session.SiteCode.FieldOf(page, name);
         assist.Views = () => session.Views;
         Editors.ActiveChanged += (_, _) =>
         {

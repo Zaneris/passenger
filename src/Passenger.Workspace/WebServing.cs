@@ -136,6 +136,14 @@ public sealed record WebServing
 /// its folder or its address, or as the open folder is one (<see cref="In"/>).</summary>
 public sealed record WebSite(string Name, string Folder, WebServing Serving) : SolutionEntry(Name)
 {
+    /// <summary>The projects of the solution it is given the assemblies of, by the paths of their files.</summary>
+    public string[] References { get; init; } = [];
+
+    /// <summary>One site is another where all it says is alike.</summary>
+    public bool Equals(WebSite? other) => other is not null && (Name, Folder, Serving) == (other.Name, other.Folder, other.Serving) && References.SequenceEqual(other.References, PathNames.Comparer);
+
+    public override int GetHashCode() => HashCode.Combine(Name, Folder, Serving);
+
     private const string ConfigurationFile = "Web.config";
 
     /// <summary>What each of a solution's lines calls the folder of a site listed by its address, the nearest first.</summary>
@@ -147,7 +155,7 @@ public sealed record WebSite(string Name, string Folder, WebServing Serving) : S
 
     /// <summary>The site a solution lists by a project line of its kind and that line's section, its folder below
     /// <paramref name="root"/>; null for one naming no folder.</summary>
-    internal static WebSite? Of(SlnProject project, IReadOnlyList<string> lines, string root)
+    internal static WebSite? Of(SlnProject project, IReadOnlyList<string> lines, string root, IReadOnlyList<SlnProject> all)
     {
         Dictionary<string, string> said = new(StringComparer.OrdinalIgnoreCase);
         for (int i = project.Start + 1; i < project.End; i++)
@@ -171,7 +179,12 @@ public sealed record WebSite(string Name, string Folder, WebServing Serving) : S
             SecurePort = secure ? port : null,
             Secure = secure,
             Path = address is null ? "/" : WebServing.Rooted(Uri.UnescapeDataString(address.AbsolutePath)),
-        });
+        })
+        {
+            // "{id}|Lib.dll;{id}|Other.dll;"
+            References = [.. (said.GetValueOrDefault("ProjectReferences") ?? string.Empty).Split(';').Select(r => r.Split('|')[0].Trim()).Where(static id => id.Length > 0)
+                .Select(id => all.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase))).OfType<SlnProject>().Select(p => PathNames.Canonical(System.IO.Path.Combine(root, p.Path.Replace('\\', '/'))))],
+        };
     }
 
     /// <summary>The site a folder of no project or solution is, by the ASP.NET settings its Web.config holds; null for none.

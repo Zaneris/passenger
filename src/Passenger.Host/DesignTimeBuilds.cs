@@ -37,13 +37,6 @@ internal static class DesignTimeBuilds
         ["SkipILPostProcessing"] = "true",
     };
 
-    /// <summary>ProjectFileInfo as the server's loader reads it: camelCase, nulls left out.</summary>
-    private static readonly JsonSerializerOptions Written = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
-
     /// <summary>One build session at a time: MSBuild's build manager is the process's.</summary>
     private static readonly SemaphoreSlim Session = new(1, 1);
     private static int waiting;
@@ -447,7 +440,7 @@ internal static class DesignTimeBuilds
             IReadOnlyList<Stamp> heads = [.. Evaluation.IncludedHeads(path, infos.SelectMany(i => i.Documents).Select(d => new EvaluatedItem(MSBuildNames.Compile, d.FilePath)))];
             IReadOnlyList<Stamp> inputs = Evaluation.Inputs(file, loaded, Evaluation.OutsideRoots(outer), [.. restored, .. looked, .. heads]);
             IReadOnlyList<Stamp> walked = Evaluation.Folders(path, folders, infos.SelectMany(i => i.Documents.Concat(i.AdditionalDocuments)).Select(d => d.FilePath));
-            return new BuiltProject(path, new RawJson(JsonSerializer.SerializeToUtf8Bytes(infos, Written)), [.. inputs, .. walked], null, said, made);
+            return new BuiltProject(path, new RawJson(JsonSerializer.SerializeToUtf8Bytes(infos, RoslynProjectInfos.Written)), [.. inputs, .. walked], null, said, made);
         }
         catch (Exception error) when (error is InvalidProjectFileException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -1020,73 +1013,3 @@ internal static class DesignTimeBuilds
         }
     }
 }
-
-// Roslyn's ProjectFileInfo and what it holds (Microsoft.CodeAnalysis.Workspaces.MSBuild's contracts), which the server's
-// loader reads.
-
-internal sealed record RoslynProjectFileInfo
-{
-    public bool IsEmpty { get; init; }
-
-    public required string Language { get; init; }
-
-    public string? FilePath { get; init; }
-
-    public string? OutputFilePath { get; init; }
-
-    public string? OutputRefFilePath { get; init; }
-
-    public string? IntermediateOutputFilePath { get; init; }
-
-    public string? GeneratedFilesOutputDirectory { get; init; }
-
-    public string? DefaultNamespace { get; init; }
-
-    public string? TargetFramework { get; init; }
-
-    public string? TargetFrameworkIdentifier { get; init; }
-
-    public required string[] CommandLineArgs { get; init; }
-
-    public required DocumentFileInfo[] Documents { get; init; }
-
-    public required DocumentFileInfo[] AdditionalDocuments { get; init; }
-
-    public required DocumentFileInfo[] AnalyzerConfigDocuments { get; init; }
-
-    public required ProjectFileReference[] ProjectReferences { get; init; }
-
-    public required string[] ProjectCapabilities { get; init; }
-
-    public required string[] ContentFilePaths { get; init; }
-
-    public string? ProjectAssetsFilePath { get; init; }
-
-    public required PackageReferenceItem[] PackageReferences { get; init; }
-
-    public MetadataReferenceItem[] MetadataReferences { get; init; } = [];
-
-    public int CodePage { get; init; }
-
-    public string? ChecksumAlgorithm { get; init; }
-
-    public string? TargetFrameworkVersion { get; init; }
-
-    public required FileGlobs[] FileGlobs { get; init; }
-
-    /// <summary>The assembly each reference assembly of a project reference stands for, as the build resolved them, which the
-    /// server's loader passes over and Passenger's extension reads to find such a library's sources.</summary>
-    public ReferenceImplementation[] Implementations { get; init; } = [];
-}
-
-internal sealed record ReferenceImplementation(string Reference, string Implementation);
-
-internal sealed record DocumentFileInfo(string FilePath, string LogicalPath, bool IsLinked, bool IsGenerated, string[] Folders);
-
-internal sealed record ProjectFileReference(string Path, string[] Aliases, bool ReferenceOutputAssembly);
-
-internal sealed record PackageReferenceItem(string Name, string VersionRange);
-
-internal sealed record MetadataReferenceItem(string Path, string[] Aliases);
-
-internal sealed record FileGlobs(string[] Includes, string[] Excludes, string[] Removes);

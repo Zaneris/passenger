@@ -97,7 +97,19 @@ public sealed record ProjectInputs(
     {
         try
         {
-            return [.. Directory.EnumerateDirectories(folder).Where(d => Path.GetFileName(d).Equals("bin", StringComparison.OrdinalIgnoreCase)).SelectMany(d => FilesIn(d, "*.dll")).Order(StringComparer.Ordinal)];
+            string[] bins = [.. Directory.EnumerateDirectories(folder).Where(d => Path.GetFileName(d).Equals("bin", StringComparison.OrdinalIgnoreCase))];
+            List<string> found = [.. bins.SelectMany(d => FilesIn(d, "*.dll")).Order(StringComparer.Ordinal)];
+            // One that isn't there yet, by where Visual Studio copies it from (Vendor.dll.refresh), which it does as the site is built.
+            foreach (string refresh in bins.SelectMany(d => FilesIn(d, "*.dll.refresh")).Order(StringComparer.Ordinal))
+            {
+                string name = Path.GetFileNameWithoutExtension(refresh);
+                if (!found.Any(f => Path.GetFileName(f).Equals(name, StringComparison.OrdinalIgnoreCase)) && File.ReadAllText(refresh).Trim('\0', '\r', '\n', ' ') is { Length: > 0 } from
+                    && Path.GetFullPath(Path.Combine(folder, from.Replace('\\', Path.DirectorySeparatorChar))) is var assembly && FoundPaths.Askable(assembly) && File.Exists(assembly))
+                {
+                    found.Add(PathNames.Canonical(assembly));
+                }
+            }
+            return found;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

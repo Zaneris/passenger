@@ -74,7 +74,7 @@ public static class PageNavigation
 
     /// <summary>The class a page's code is in, by its directive's Inherits; null for a page of none, or one not known.</summary>
     public static ClrType? ClassOf(PageFile page, PageControls controls) =>
-        page.Main?["Inherits"]?.Split(',')[0].Trim() is { Length: > 0 } name ? controls.Types.Find(name) : null;
+        page.Main?["Inherits"]?.Split(',')[0].Trim() is { Length: > 0 } name ? controls.Types.Find(name, controls.Code) : null;
 
     /// <summary>The field a page's class, or what it derives from, has a control by.</summary>
     private static ClrMember? FieldOf(PageFile page, PageControls controls, string id) => ClassOf(page, controls) is { } type

@@ -1134,11 +1134,14 @@ public sealed class LspDocument : IDisposable
     /// nothing for a symbol that code declares itself, where it declares it (<see cref="Roslyn.Extension.Handlers.LibraryDeclaredHere"/>).</summary>
     public async Task<IReadOnlyList<LspLocation>> DefinitionAsync(int offset, CancellationToken cancel = default)
     {
-        IReadOnlyList<LspLocation> found = Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel)));
+        IReadOnlyList<LspLocation> found = Shown(Server, Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))));
         return found.Count > 0 || !MetadataAsSource.ReadsDocument(Uri) || Server.ExtensionProblem is not null ? found
             : [.. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(Server, Roslyn.Extension.Handlers.LibraryDeclaredHere,
                 new Roslyn.Extension.LibraryCaret(Uri, PlaceOf(offset)), cancel).ConfigureAwait(false)).Places.Select(Located)];
     }
+
+    /// <summary>The places of an answer as the client shows them (<see cref="IProjectFeed.Shown"/>).</summary>
+    private static IReadOnlyList<LspLocation> Shown(LanguageServer server, IReadOnlyList<LspLocation> places) => server.Feed?.Shown(places) ?? places;
 
     /// <summary>A place Passenger's extension names, as the protocol's.</summary>
     public static LspLocation Located(Roslyn.Extension.UriSpan place) =>
@@ -1163,7 +1166,7 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The implementations of the symbol at an offset: an interface's in a solution may be thousands.</summary>
     public async Task<IReadOnlyList<LspLocation>> ImplementationAsync(int offset, CancellationToken cancel = default) =>
-        Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Implementation, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel)));
+        Shown(Server, Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Implementation, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))));
 
     /// <summary>Every place the symbol at an offset is used, its declaration included, each once: Roslyn names a place
     /// once for each symbol declared there (a type and its primary constructor, a record's positional property and its
@@ -1185,6 +1188,11 @@ public sealed class LspDocument : IDisposable
         {
             served = [.. served, .. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryUsages,
                 new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places.Select(Located)];
+        }
+        if (server.Feed is { } feed && served.Any(p => feed.IsWritten(DocumentUris.ToPath(p.Uri))))
+        {
+            // What such code is made of is found by who reads that.
+            served = [.. served.Where(p => !feed.IsWritten(DocumentUris.ToPath(p.Uri)))];
         }
         served = await LibraryDeclaredAsync(server, document, at, served, cancel);
         return DocumentUris.Once(served.Concat(await HalvesAsync(server, document, at, cancel)));
@@ -1252,7 +1260,7 @@ public sealed class LspDocument : IDisposable
     internal static async Task<JsonElement?> RenameAsync(LanguageServer server, TextDocumentIdentifier document, LspPosition at, string newName, CancellationToken cancel)
     {
         JsonElement result = await server.RequestAsync<JsonElement>(LspMethods.Rename, new RenameParams(document, at, newName), cancel);
-        return result.ValueKind == JsonValueKind.Object ? result : null;
+        return result.ValueKind != JsonValueKind.Object ? null : server.Feed is { } feed ? feed.Kept(result) : result;
     }
 
     /// <summary>The actions for a range, asked without the whitespace at either end of it: lines selected with Shift+Down
@@ -1801,7 +1809,9 @@ public sealed class LspDocument : IDisposable
             await Read(Server.RequestAsync<JsonElement>(LspMethods.FoldingRange, new FoldingRangeParams(new TextDocumentIdentifier(Uri)), cancel));
             all.AddRange(await Server.RazorHtmlDiagnosticsAsync(DocumentUris.ToPath(Uri), text.ToString(), cancel).ConfigureAwait(false));
         }
+        bool unread = IsCSharp && Server.Feed?.IsUnread(DocumentUris.ToPath(Uri)) == true;
         List<Diagnostic> distinct = all
+            .Where(d => !unread || !UnknownNames.Says(d))
             .DistinctBy(d => (d.Range, d.Message, d.Code))
             .ToList();
         Came(ref diagnosed, asked);

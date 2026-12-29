@@ -15,7 +15,7 @@ public sealed record PageCodePiece(int Start, int Length, string Before, string 
 public sealed partial record PageScript(string Base, IReadOnlyList<string> Usings, IReadOnlyList<PageCodePiece> Pieces, string Ends)
 {
     /// <summary>The namespaces .NET Framework's own configuration gives every page.</summary>
-    private static readonly string[] Given =
+    internal static readonly string[] Given =
     [
         "System", "System.Collections", "System.Collections.Generic", "System.Collections.Specialized", "System.ComponentModel.DataAnnotations", "System.Configuration", "System.Linq", "System.Text",
         "System.Text.RegularExpressions", "System.Web", "System.Web.Caching", "System.Web.SessionState", "System.Web.Security", "System.Web.Profile", "System.Web.UI", "System.Web.UI.WebControls",

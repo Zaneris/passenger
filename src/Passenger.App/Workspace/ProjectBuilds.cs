@@ -259,6 +259,10 @@ public sealed class ProjectBuilds
         await opensOn().Ended();
         await TakeCacheAsync();
         (IReadOnlyList<string> first, IReadOnlyList<string> all) = await projects();
+        if (Volatile.Read(ref startHeld) is { } waits && all.Any(p => PathNames.IsUnder(p, waits.Folder)))
+        {
+            await waits.Until.Ended();
+        }
         HashSet<string> priority = new(first, StringComparer.Ordinal);
         List<string> rest = [.. all.Where(p => !priority.Contains(p))];
         string? host = await HostSdkAsync();
@@ -341,6 +345,15 @@ public sealed class ProjectBuilds
             return null;
         }
     }
+
+    /// <summary>The folder whose projects' first builds a test holds (<see cref="HoldStart"/>), until a task has ended.</summary>
+    private sealed record HeldStart(string Folder, Task Until);
+
+    private static HeldStart? startHeld;
+
+    /// <summary>Holds what a server that starts is given of the projects under <paramref name="folder"/> until <paramref name="until"/> has ended, as
+    /// builds that take their time, for a test of what is read meanwhile.</summary>
+    public static void HoldStart(string folder, Task until) => Volatile.Write(ref startHeld, new HeldStart(folder, until));
 
     /// <summary>The next builds of a project the server asks for wait until <paramref name="until"/> has ended before they
     /// are looked for, as a slow host keeps the server's load of it meanwhile, for a test: done once they wait.</summary>

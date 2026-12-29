@@ -39,6 +39,15 @@ public sealed class PageControls
 
     public TypeSystem Types { get; }
 
+    /// <summary>The site's folder, for a web site of no project file, whose pages each say where their code is; null for a project.</summary>
+    public string? Site { get; init; }
+
+    /// <summary>The file of a page's code, by its own directive, in such a site.</summary>
+    public string? CodeOf(PageFile page, string path) => Site is not null && page.Main?["CodeFile"] is { Length: > 0 } code ? PageConfig.Mapped(code, Path.GetDirectoryName(path)!, Site) : null;
+
+    /// <summary>The file of the page's own code (<see cref="CodeOf"/>).</summary>
+    public string? Code { get; init; }
+
     /// <summary>The prefixes, each once as first written.</summary>
     public IEnumerable<string> Prefixes => prefixes.Select(p => p.Prefix).Distinct(StringComparer.OrdinalIgnoreCase);
 
@@ -103,7 +112,7 @@ public sealed class PageControls
     /// <summary>The class a user control's own directive names, where its type is known; what each derives from for one that names none.</summary>
     private ClrType? ClassOf(string? source) => source is null ? null
         : classes.GetOrAdd(source, path => read(path) is not { } text || PageFile.Read(text).Main is not { } said ? null
-            : Types.Find(said["Inherits"]?.Split(',')[0].Trim() is { Length: > 0 } name ? name : UserControlType));
+            : Types.Find(said["Inherits"]?.Split(',')[0].Trim() is { Length: > 0 } name ? name : UserControlType, CodeOf(PageFile.Read(text), path)));
 
     /// <summary>The class of each user control asked for, its file read once.</summary>
     private readonly ConcurrentDictionary<string, ClrType?> classes = new(PathNames.Comparer);

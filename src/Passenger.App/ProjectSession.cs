@@ -624,17 +624,17 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>Why the C# language server can't count the uses of what a file declares whole (<see cref="UnloadedUser"/>),
     /// said in the place of a count; null where it can.</summary>
     public Words? WhyUsesUncounted(string path) =>
-        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.NotLoadedIntoServer(project.Shown, failed.Said) : null;
+        UnloadedUser(path) is ({ } user, { } why) ? Refusals.NotLoadedIntoServer(user, why) : null;
 
     /// <summary>What a list of the uses or callers of what a file declares went without (<see cref="UnloadedUser"/>), said
     /// after the list; null where it went without none.</summary>
     public Words? UsesWithout(string path) =>
-        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloaded(project.Shown, failed.Said) : null;
+        UnloadedUser(path) is ({ } user, { } why) ? Refusals.WithoutUnloaded(user, why) : null;
 
     /// <summary>What a list of what implements, overrides or derives from what a file declares went without (<see
     /// cref="UnloadedUser"/>), said after the list; null where it went without none.</summary>
     public Words? DeclaredWithout(string path) =>
-        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloadedDeclared(project.Shown, failed.Said) : null;
+        UnloadedUser(path) is ({ } user, { } why) ? Refusals.WithoutUnloadedDeclared(user, why) : null;
 
     /// <summary>The projects the C# language server met an error loading, each with the first it met, by name: what it may
     /// hold none of the code of.</summary>
@@ -659,8 +659,8 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The project the C# language server sees none of the uses in of what a file declares, with its load's first
     /// error: the file's own, or one that may use it (referencing it, or one MSBuild could not read), that did not load into
-    /// it; null where each loaded, or the file is of no project of the folder's.</summary>
-    private (ProjectModel Project, ProjectLoadProblem Failed)? UnloadedUser(string path)
+    /// it, or a web site that does and couldn't be read; null where each loaded, or the file is of no project of the folder's.</summary>
+    private (string User, Words Why)? UnloadedUser(string path)
     {
         UiThread.Check();
         IReadOnlyList<ProjectModel> projects = Projects;
@@ -673,7 +673,14 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             if ((PathNames.Same(project.Path, owner.Path) || users.Contains(project.Path) || !project.IsEvaluated) && csharp.FailedLoadOf(project.Path) is { } failed)
             {
-                return (project, failed);
+                return (project.Shown, failed.Said);
+            }
+        }
+        foreach (WebSite site in Workspace?.WebSites ?? [])
+        {
+            if (site.References.Any(r => PathNames.Same(r, owner.Path) || users.Contains(r)) && SiteCode.WhyLeftOut(site.Folder) is { } why)
+            {
+                return (site.Name, why);
             }
         }
         return null;
@@ -1147,10 +1154,12 @@ public sealed class ProjectSession : IAsyncDisposable
         Unloaded.Contains(project) ? WindowWords.IsUnloaded(ProjectShown(project)) : Refusals.NotOfFolder(ProjectShown(project));
 
     /// <summary>The name of the project a file belongs to, as Find and Problems group by it, a shared project's file by the
-    /// shared project, a generator's code copied by the project it was made for; outside them all, Miscellaneous Files.</summary>
+    /// shared project, a generator's code copied by the project it was made for, a web site's by the site; outside them all, Miscellaneous
+    /// Files.</summary>
     public string ProjectNameOf(string path) => ProjectOf(path) is { } owner ? Path.GetFileNameWithoutExtension(owner.Path)
         : SharedProjectOf(path) is { } shared ? Path.GetFileNameWithoutExtension(shared)
-        : GeneratedCopies.ProjectNameOf(GeneratedCode.Folder, path) ?? "Miscellaneous Files";
+        : GeneratedCopies.ProjectNameOf(GeneratedCode.Folder, path)
+            ?? Workspace?.WebSites.Where(site => PathNames.Within(path, site.Folder)).MaxBy(site => site.Folder.Length)?.Name ?? "Miscellaneous Files";
 
     /// <summary>The solution's shared project (its .shproj) whose folder holds a path, the nearest, where no project of the
     /// folder's own holds it nearer: the home of the files it shares; null for a path in none.</summary>
@@ -2361,6 +2370,27 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The open views of .NET Framework's Razor, whose C# the language server answers (<see cref="WebForms.ViewChecks"/>).</summary>
     internal WebForms.ViewChecks Views => field ??= new WebForms.ViewChecks(() => CSharp?.Session, document => Web?.For(document), () => setup.Editors.Texts(), () => Folder, () => (Index.Root, Index.Files));
 
+    /// <summary>The code of the folder's web sites of no project file, as the C# service has it.</summary>
+    internal WebForms.SiteCode SiteCode
+    {
+        get
+        {
+            if (field is null)
+            {
+                field = new WebForms.SiteCode(() => Workspace?.WebSites ?? [], SiteReferences.WhyNot, Xaml.SiteAsync, () => setup.Editors.Texts(),
+                    path => Projects.FirstOrDefault(p => PathNames.Same(p.Path, path))?.Property(Passenger.Host.CarriedProperties.TargetPath),
+                    Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "siteCode"));
+                Pages.PageOf = field.PageOf;
+                field.Changed += (changed, gone) =>
+                {
+                    CSharp?.Reload(changed);
+                    IdeErrors.Observe(CSharp?.UnloadAsync(gone) ?? Task.CompletedTask);
+                };
+            }
+            return field;
+        }
+    }
+
     /// <summary>What the pages of a web site of no project file know .NET Framework's controls by, brought as the first lacks it.</summary>
     private WebForms.SiteReferences SiteReferences
     {
@@ -2369,7 +2399,11 @@ public sealed class ProjectSession : IAsyncDisposable
             if (field is null)
             {
                 field = new WebForms.SiteReferences(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "siteReferences"));
-                field.Ended += (_, _) => Pages.Changed();
+                field.Ended += (_, _) =>
+                {
+                    Pages.Changed();
+                    SiteCode.Read();
+                };
                 TrustChanged += (_, _) => Pages.Changed();
             }
             return field;
@@ -2714,6 +2748,10 @@ public sealed class ProjectSession : IAsyncDisposable
         bool packages = landed.Any(p => p.Second.Evaluated is not { Complete: false }
             && (p.First.Evaluated is { Complete: false } || p.First.Problem != p.Second.Problem || !FrameworkPackages(p.First).SequenceEqual(FrameworkPackages(p.Second)) || MovedCentrally(p.First, p.Second)));
         ProjectsEvaluated?.Invoke(this, new EvaluatedProjects([.. landed.Select(p => p.Second)], tests, packages));
+        if (Workspace.WebSites.Any(s => s.References.Any(r => landed.Any(p => PathNames.Same(p.Second.Path, r)))))
+        {
+            SiteCode.Read();
+        }
         StaleAnalyzers.LookAgain();
         LookAtPackagesAgain();
         PackagesFolders.LookAgain();
@@ -3208,22 +3246,23 @@ public sealed class ProjectSession : IAsyncDisposable
         CSharp = null;
         Tests.Finder.ServerLoading = false;
         Tests.Finder.Components = null;
-        if (!IsEnded && Trusted && setup.StartsLanguageServer && Workspace is { } opening && (opening.Solution is not null || opening.Projects.Count > 0))
+        if (!IsEnded && Trusted && setup.StartsLanguageServer && Workspace is { } opening && (opening.Solution is not null || opening.Projects.Count + opening.WebSites.Count > 0))
         {
             Settings.AppSettings shown = setup.Settings();
+            SiteCode.Read();
             CSharp = new CSharpService(setup.WarmServer, ahead)
             {
                 SolutionWide = setup.SolutionWide(),
                 Hints = (shown.ParameterHints, shown.TypeHints),
                 Interceptors = shown.InterceptorHints,
                 FirstProjects = ActiveProjectsAsync,
-                ProjectsNow = () => Projects,
+                ProjectsNow = () => SiteCode.With(Projects),
                 LayersNow = () => Layers,
                 AotIn = AotReadiness.InAsync,
                 JsonEndpointsIn = AotProblems.EndpointsInAsync,
                 UnloadedNow = () => [.. Workspace?.Projects.Where(p => Unloaded.Contains(p.Path)) ?? []],
                 Frameworks = Frameworks,
-                Feed = DesignTimeBuilds.Feed,
+                Feed = SiteCode.Feed(DesignTimeBuilds.Feed),
                 // Razor's HTML is the HTML server's to answer.
                 HtmlServer = Web is { } web ? web.HtmlAsync : null,
                 AspireRoleOf = AspireFiles.RoleOf,

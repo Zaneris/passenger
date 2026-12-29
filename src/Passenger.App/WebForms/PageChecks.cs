@@ -167,6 +167,9 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
     public bool IsInScript(OpenDocument document, int offset) => KeptOf(document)?.Last?.Read is { Code: not null } read
         && read.Page.Code.Any(c => c.Kind == PagePieceKind.Script && c.Start <= offset && offset <= c.End + document.Text.Snapshot.Length - read.Page.Text.Length);
 
+    /// <summary>The page a file of the code written for a web site's pages is of; null for any other file.</summary>
+    public Func<string, string?>? PageOf { get; set; }
+
     private IReadOnlyList<string>? listed;
     private IReadOnlyList<string> pages = [];
 
@@ -186,8 +189,9 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
     }
 
     /// <summary>Where the folder's pages name a symbol of their code (<see cref="PageUses"/>), each read against its project as its text
-    /// stands, or as <paramref name="held"/> has it, and its C# by the language server; only those that hold its name are.</summary>
-    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(PageSymbol symbol, string id, Func<string, TextSnapshot?>? held = null)
+    /// stands, or as <paramref name="held"/> has it, and its C# by the language server; only those that hold its name are, and none whose class
+    /// has the name of the one <paramref name="declared"/> declares and is another.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(PageSymbol symbol, string id, string? declared, Func<string, TextSnapshot?>? held = null)
     {
         IReadOnlyList<string> asked = Pages;
         if (asked.Count == 0)
@@ -204,6 +208,11 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
                 continue;
             }
             PageRead page = (await ReadAsync(path, text, project)).Read;
+            if (declared is not null && page.Controls?.Code is { } own && page.Page.Main?["Inherits"]?.Split(',')[0].Trim() == symbol.Type
+                && !PathNames.Same(own, declared) && !(PageOf?.Invoke(declared) is { } of && PathNames.Same(of, path)))
+            {
+                continue;
+            }
             List<TextRange> uses = [.. await BackgroundWork.Run(() => PageUses.Of(page.Page, page.Controls!, symbol))];
             uses.AddRange(page.Code is { } code ? await code.UsesAsync(server(), id) : []);
             if (uses.Count > 0)
@@ -232,11 +241,11 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
             string root = project?.Inputs.Folder ?? PageConfig.SiteOf(path, open) ?? Path.GetDirectoryName(path)!;
             PageFile page = PageFile.Read(text.ToString());
             PageConfig config = PageConfig.Of(path, root, read);
-            PageControls? controls = project is null ? null : new PageControls(project.Types, config.With(page, path, root), read, config.Whole, Known(project));
+            PageControls? controls = project is null ? null : ControlsOf(page, path, root, project, read, config);
             return new PageFound(new PageRead(page, controls, project, root)
             {
                 IsBasic = config.IsVisualBasic(page),
-                Code = controls is null || project!.Inputs.Site is not null || config.IsVisualBasic(page) ? null : Asked(path, page, PageScript.Of(page, controls, config.Namespaces)),
+                Code = controls is null || config.IsVisualBasic(page) ? null : Asked(path, page, PageScript.Of(page, controls, config.Namespaces)),
                 Lacking = controls is null || project!.Inputs.Site is not null ? null : PageDesigner.Lacking(page, controls, path, root, read),
             }, PageDiagnostics.Of(page, controls), PageConfig.IsBasic(config.DefaultLanguage));
         });
@@ -250,6 +259,14 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
                 Before = p.Before,
                 After = i < script.Pieces.Count - 1 ? p.After : p.After + script.Ends,
             })]) { DerivesWith = script.Usings });
+
+    /// <summary>What a page's tags name, by its project's types and its site's configuration.</summary>
+    internal static PageControls ControlsOf(PageFile page, string path, string root, XamlProject project, Func<string, string?> read, PageConfig? config = null)
+    {
+        config ??= PageConfig.Of(path, root, read);
+        PageControls controls = new(project.Types, config.With(page, path, root), read, config.Whole, Known(project)) { Site = project.Inputs.Site is null ? null : root };
+        return controls.CodeOf(page, path) is not { } code ? controls : new PageControls(project.Types, config.With(page, path, root), read, config.Whole, Known(project)) { Site = root, Code = code };
+    }
 
     /// <summary>The assemblies whose types a project's read has as they stand: those it references and those of the C# read, none that
     /// is known as of a build alone.</summary>

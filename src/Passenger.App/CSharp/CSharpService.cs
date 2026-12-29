@@ -1334,7 +1334,7 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The reports a pull changed, each URI made a path once and each file with problems looked at as the server read
     /// it (a file not open is the disk's) for breaks only the server counts, its problems placed on the editor's lines, a
     /// source generator's document's where <paramref name="made"/> shows them: off the UI thread, as they come.</summary>
-    private static List<WorkspaceReport> Placed(IReadOnlyList<WorkspaceDocumentDiagnosticReport> changed, IReadOnlyDictionary<string, MadeShown> made)
+    private static List<WorkspaceReport> Placed(IReadOnlyList<WorkspaceDocumentDiagnosticReport> changed, IReadOnlyDictionary<string, MadeShown> made, IProjectFeed? feed)
     {
         Dictionary<string, string> paths = DocumentUris.ToPaths(changed.Select(r => r.Uri));
         Dictionary<string, ServerLines?> lines = new(PathNames.Comparer);
@@ -1344,9 +1344,10 @@ public sealed partial class CSharpService : IAsyncDisposable
             MadeShown? shown = made.GetValueOrDefault(report.Uri);
             string path = shown is null ? paths[report.Uri] : PathNames.Canonical(shown.Path);
             List<SolutionProblem> problems = [];
+            bool unread = feed?.IsUnread(path) == true;
             foreach (Diagnostic diagnostic in report.Items ?? [])
             {
-                if (!Listed(diagnostic))
+                if (!Listed(diagnostic) || unread && UnknownNames.Says(diagnostic))
                 {
                     continue;
                 }
@@ -1664,7 +1665,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 return 0;
             }
             IReadOnlyDictionary<string, MadeShown> made = await MadeShownAsync(running, changed, cancel);
-            List<WorkspaceReport> placed = await BackgroundWork.Run(() => Placed(changed, made), cancel);
+            List<WorkspaceReport> placed = await BackgroundWork.Run(() => Placed(changed, made, Feed), cancel);
             cancel.ThrowIfCancellationRequested();
             HashSet<string> files = new(PathNames.Comparer);
             foreach (WorkspaceReport own in placed)

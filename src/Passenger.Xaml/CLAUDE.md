@@ -14,7 +14,10 @@
   through `PageFile` (its code found by `PageCode` alone), what a tag names only through `PageControls`, whose prefixes come
   of `PageConfig` and the page's Register directives. Nothing is marked whose type isn't known (`PageControl.Missing`,
   `IsWhole`), nor what a project of another language than C# may have since its last build (`XamlProject.Unread`). A web
-  site of no project file is read by its Web.config (`ProjectInputs.OfSite`); a designer file is written only by
+  site of no project file is read by its Web.config (`ProjectInputs.OfSite`), its code given to the C# service alone, a
+  project for each assembly ASP.NET makes (`SiteParts`, `SitePages`; the App's `SiteCode`), named by a path no file has
+  (`MadeProjects`), never among the window's projects; what ASP.NET writes of a page lies in the cache and is shown
+  nowhere (`IProjectFeed.Shown`, `Kept`); a designer file is written only by
   `PageDesigner`, in the file's own style, as Visual Studio writes it; where a page names its code `PageNavigation` and
   `PageUses`; its C# `PageScript`, answered through the extension's `XamlCodeDocument`. An MVC 5 view (`FrameworkViews.Holds`
   tells one from ASP.NET Core's, whose Razor never reads it) is found by `ViewCode` as it is typed, its class made in the

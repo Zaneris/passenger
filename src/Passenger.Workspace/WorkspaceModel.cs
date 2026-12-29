@@ -426,10 +426,11 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         Solution is not null && loaded.Count == Projects.Count && ComposeProjects.Count == 0 && WebSites.Count == 0 ? Solution.Path : null;
 
     /// <summary>Whether a language server loaded from one has the other's projects: the same solution listing the same
-    /// projects, through the same filter of them if any, or the same projects without one. A server is told its solution
+    /// projects and web sites, through the same filter of them if any, or the same without one. A server is told its solution
     /// or projects once, when it starts, so other projects need a new server.</summary>
     public bool LoadsAs(WorkspaceModel other) =>
         Solution?.Path == other.Solution?.Path && Projects.Select(p => p.Path).SequenceEqual(other.Projects.Select(p => p.Path))
+        && WebSites.Select(s => s.Folder).SequenceEqual(other.WebSites.Select(s => s.Folder), PathNames.Comparer)
         && (Filter is null ? other.Filter is null : Filter.Keeps(other.Filter));
 
     /// <summary>The programs a read of the same folder has beyond this one's, when nothing else differs: the same solution

@@ -476,6 +476,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 missing.Add(new Finding("info", null, WebWords.CompiledByNoProject(marked.Name).English, Relative(marked.Path), 1, 1));
             }
+            if (window.Assist.Languages.NamesCode(marked) is not null && Session.CSharp is not null)
+            {
+                // The C# in its markup is the C# server's to check, once that has loaded.
+                await PageAsync(path, cancel);
+            }
             TimeSpan waited = await Checked(marked, cancel);
             if (unmatched is not null)
             {
@@ -5007,6 +5012,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             // The load's end is heard on the server's thread, what it said before it on this one only in its turn: heard, then looked at again.
             await PostedHeardAsync().WaitAsync(cancel);
+            await Until(Settled, ServerLimit - System.Diagnostics.Stopwatch.GetElapsedTime(began), cancel);
+        }
+        if (settled && Session.Workspace?.WebSites.Count > 0)
+        {
+            // Only now: a site takes what a project it references makes once that is evaluated.
+            await Until(() => Session.Models.Followed && Session.Models.Idle.IsCompleted, ServerLimit - System.Diagnostics.Stopwatch.GetElapsedTime(began), cancel);
+            await Session.SiteCode.NowAsync();
+            if (Session.CSharp is { IsReady: true } taking)
+            {
+                await taking.UnplacedAsync(Patience.Limit, looking: false, (_, project) => MadeProjects.Is(project), null, cancel);
+            }
             await Until(Settled, ServerLimit - System.Diagnostics.Stopwatch.GetElapsedTime(began), cancel);
         }
         if (told is not null)

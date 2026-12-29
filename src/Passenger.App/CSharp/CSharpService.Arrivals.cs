@@ -113,7 +113,7 @@ public sealed partial class CSharpService
                 foreach (Roslyn.Extension.TextHeld text in texts)
                 {
                     // One gone, held, or left out by a load of its project since it came is waited for no more.
-                    if (arriving.TryGetValue(text.Path, out Arrival? arrival) && (text.Hash is not null || arrival.Decided || !File.Exists(text.Path)))
+                    if (arriving.TryGetValue(text.Path, out Arrival? arrival) && (text.Hash is not null || arrival.Decided || !MadeProjects.Is(text.Path) && !File.Exists(text.Path)))
                     {
                         arriving.Remove(text.Path);
                         letGo = true;

@@ -168,7 +168,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             // The next batch, which waits for this restore: its assets may come out as they were, which the server loads nothing for.
             _projectsToReload.AddWork(project, (int)ProjectReloadPriority.Medium);
         }
-        if (_workspaceFactory.HostProjectFactory.SolutionPath is not { } solution)
+        if (_workspaceFactory.HostProjectFactory.SolutionPath is not { } solution || HoldsSite(solution))
         {
             return projectsThatNeedRestore;
         }
@@ -185,6 +185,20 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         }
         ImmutableArray<string> outside = [.. projectsThatNeedRestore.Where(p => !inSolution.Contains(p))];
         return outside.Length == projectsThatNeedRestore.Length ? projectsThatNeedRestore : [solution, .. outside];
+    }
+
+    /// <summary>Whether a solution lists a web site of no project file, by which .NET's own MSBuild refuses the solution whole (MSB4249).</summary>
+    private static bool HoldsSite(string solution)
+    {
+        const string Kind = "E24C65DC-7377-472B-9ABA-BC803B73C61A";
+        try
+        {
+            return File.ReadAllText(solution).Contains(Kind, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     // Public as the publicized base declares it; the runtime takes a public override of a protected method.

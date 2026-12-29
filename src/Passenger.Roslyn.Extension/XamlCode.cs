@@ -431,9 +431,15 @@ internal sealed class XamlCodeDocument
     }
 
     /// <summary>The projects holding a XAML file: the one it is an additional file of (MAUI's), else each C# project whose
-    /// folder it is under.</summary>
+    /// folder it is under, the nearest first, and of one folder's the one its code-behind is in: a web site's parts lie in one another, and
+    /// each may have a class of the same name.</summary>
     public static IEnumerable<Project> Holding(Solution solution, string path) => MauiExpressionDocument.ProjectOf(solution, path) is { } held ? [held]
-        : solution.Projects.Where(p => p.FilePath is { } file && PathNames.IsUnder(path, Path.GetDirectoryName(file)!) && p.Language == LanguageNames.CSharp);
+        : solution.Projects.Where(p => FolderOf(p) is { } folder && PathNames.IsUnder(path, folder) && p.Language == LanguageNames.CSharp)
+            .OrderByDescending(p => FolderOf(p)!.Length).ThenByDescending(p => p.Documents.Any(d => d.FilePath is { } code && PathNames.Same(code, path + ".cs")));
+
+    /// <summary>A project's folder: its file's, or, for a part of a web site, which has no file and so none in Roslyn, that of the assembly it
+    /// would be.</summary>
+    private static string? FolderOf(Project project) => Path.GetDirectoryName(project.FilePath ?? project.OutputFilePath);
 
     /// <summary>The project whose compilation has the page's class, of those holding the XAML file (<see cref="Holding"/>).</summary>
     private static async Task<(Project, INamedTypeSymbol)?> ProjectAsync(Solution solution, string path, string page, CancellationToken cancel)
