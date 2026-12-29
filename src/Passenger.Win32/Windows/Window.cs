@@ -113,6 +113,9 @@ internal sealed class Window
 
     public int? PressedPart { get; set; }
 
+    /// <summary>What it doesn't mark of where the keys are and of its letters (<see cref="Marks"/>).</summary>
+    public int Unmarked { get; set; }
+
     /// <summary>The menu its app gave it, of Windows' own.</summary>
     public nint Menu { get; set; }
 

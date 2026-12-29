@@ -69,7 +69,8 @@ internal sealed unsafe partial class ComboBox
     }
 
     /// <summary>Opens its list under it, the row lit that is chosen or that begins with what is typed. Its holder hears of it first, and may fill it or size it.</summary>
-    private void Open()
+    /// <param name="byProgram">Whether its program opens it, by which the row is marked at once; for a person it is once the keys go from it.</param>
+    private void Open(bool byProgram = false)
     {
         MakeList();
         if (IsSimple || IsOpen || drop is not { } under)
@@ -89,6 +90,7 @@ internal sealed unsafe partial class ComboBox
         under.Fit(Window, room.Width, room.Height, 0);
         SendTo(list, Lb.SetTopIndex, Math.Max(0, current), 0);
         (agrees, kept) = (false, current);
+        MarksRow(byProgram);
         under.Show(null, Closed);
         SelectAll();
         Repaint();
@@ -276,6 +278,14 @@ internal sealed unsafe partial class ComboBox
     /// <summary>How many whole rows its list shows.</summary>
     private int Showing => Desk.Of(list) is { } held ? held.Client.Height / Math.Max(1, rowHeight) : mostShown;
 
+    private void MarksRow(bool marked)
+    {
+        if (Builtin.Of<ListBox>(Desk.Of(list)) is { } listed)
+        {
+            listed.IsMarked = marked;
+        }
+    }
+
     /// <summary>The keys go to a row: taken at once while the list is closed, and told of either way.</summary>
     private void Go(int to)
     {
@@ -285,6 +295,7 @@ internal sealed unsafe partial class ComboBox
             return;
         }
         current = to;
+        MarksRow(IsOpen);
         SendTo(list, Lb.SetCurSel, to, 0);
         if (!IsOpen)
         {

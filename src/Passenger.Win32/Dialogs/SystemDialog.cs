@@ -37,6 +37,7 @@ internal abstract unsafe class SystemDialog : SystemControl
         (Owner, this.asked, IsDark) = (owner, asked, (owner ?? Desk.Of(Desk.Active))?.Top.IsDark == true);
         font = Handles.Add(new GdiFont(FontDescribed.Of("Segoe UI", Letters, 400, italic: false)));
         window.State = this;
+        Marks.Start(window);
     }
 
     protected Window? Owner { get; }

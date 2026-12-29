@@ -1198,6 +1198,36 @@ public sealed class FormsWindowsTests
             await PressAsync(hands, address.Left + 20, address.MidY);
             await app.SaysAsync("pressed www.example.org");
         });
+        await Flow.StepAsync("where the keys are is marked from the first Tab on, and the letters from the first Alt, by the system's own controls too", async () =>
+        {
+            string folder = PathNames.Canonical(TestFolders.Create("forms-marks-"));
+            byte[] plain = await SystemsAsync("plain");
+            await hands.HeldAsync("Tab", "-", "None");
+            await app.SaysAsync("marks focus");
+            await hands.HeldAsync("Tab", "-", "None");
+            byte[] marked = await UnlikeAsync(plain, "focus", "the system's check box isn't marked though it has the keys");
+            await hands.HeldAsync("LeftAlt", "-", "Alt");
+            await app.SaysAsync("marks letters");
+            await UnlikeAsync(marked, "letters", "the system's check box doesn't mark its letter");
+
+            async Task<byte[]> SystemsAsync(string name)
+            {
+                string file = Path.Combine(folder, name + ".png");
+                await hands.OfDeskAsync($"picture Notes {file}");
+                using SKBitmap whole = SKBitmap.Decode(file);
+                using SKBitmap part = new();
+                // Its words alone: the box beside them shows the mouse too.
+                Assert.True(whole.ExtractSubset(part, new SKRectI(115, 160, 220, 185)), "the picture is smaller than the form");
+                return part.Bytes;
+            }
+
+            async Task<byte[]> UnlikeAsync(byte[] before, string name, string why)
+            {
+                byte[] now = before;
+                await UntilAsync(async () => !(now = await SystemsAsync(name)).AsSpan().SequenceEqual(before), why);
+                return now;
+            }
+        });
         await app.AskAsync("close");
         Assert.Equal(0, await app.EndsAsync());
     }

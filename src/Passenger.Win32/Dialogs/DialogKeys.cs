@@ -23,6 +23,10 @@ internal static class DialogKeys
         {
             return false;
         }
+        if (message is { Number: Wm.SystemKeyDown, W: VirtualKey.Alt })
+        {
+            Marks.Show(dialog, Marks.Letters);
+        }
         int wants = message.Number is Wm.KeyDown or Wm.Char ? (int)Desk.Send(to, Wm.GetDialogCode, message.W, (nint)(&message)) : 0;
         bool taken = message.Number switch
         {
@@ -48,12 +52,14 @@ internal static class DialogKeys
         switch (key)
         {
             case VirtualKey.Tab when (wants & DialogCode.Tabs) == 0:
+                Marks.Show(dialog, Marks.Focus);
                 if (NextTab(dialog, from, back: Desk.Mine.Input.Ask(VirtualKey.Shift) < 0) is { } next)
                 {
                     Go(dialog, next);
                 }
                 return true;
             case VirtualKey.Left or VirtualKey.Up or VirtualKey.Right or VirtualKey.Down when (wants & DialogCode.Arrows) == 0:
+                Marks.Show(dialog, Marks.Focus);
                 if (NextOfGroup(dialog, from, back: key is VirtualKey.Left or VirtualKey.Up, labels: false) is { } beside)
                 {
                     Go(dialog, beside);
@@ -123,7 +129,7 @@ internal static class DialogKeys
         for (int i = 1; i <= items.Length; i++)
         {
             Window each = items[(at + i) % items.Length];
-            if (!Marks(each.Text, letter) || (each.State is not null and not (PushButton or StaticText)))
+            if (!HasLetter(each.Text, letter) || (each.State is not null and not (PushButton or StaticText)))
             {
                 continue;
             }
@@ -147,7 +153,7 @@ internal static class DialogKeys
         return false;
     }
 
-    private static bool Marks(string text, char letter)
+    private static bool HasLetter(string text, char letter)
     {
         for (int i = 0; i < text.Length - 1; i++)
         {

@@ -15,9 +15,6 @@ internal sealed class PushButton(Window window) : SystemControl(window)
     private nint picture;
     private bool isPressed;
 
-    /// <summary>The message box it stands in; null for a program's own button.</summary>
-    private MessageBox? Box => Window.Parent?.State as MessageBox;
-
     private uint Kind => Window.Style & ButtonStyle.KindMask;
 
     private bool IsMarked => Kind is ButtonStyle.CheckBox or ButtonStyle.AutoCheckBox or ButtonStyle.ThreeState or ButtonStyle.AutoThreeState || IsRadio;
@@ -164,7 +161,7 @@ internal sealed class PushButton(Window window) : SystemControl(window)
     private uint FormatOf(uint across)
     {
         uint asked = Window.Style & ButtonStyle.Center;
-        uint format = (asked switch { ButtonStyle.Left => 0, ButtonStyle.Right => TextFormat.Right, ButtonStyle.Center => TextFormat.Center, _ => across }) | (Box?.MarksLetters == true ? 0 : TextFormat.HidePrefix);
+        uint format = (asked switch { ButtonStyle.Left => 0, ButtonStyle.Right => TextFormat.Right, ButtonStyle.Center => TextFormat.Center, _ => across }) | LettersAs;
         return Window.Has(ButtonStyle.Multiline) ? format | TextFormat.WordBreak : format | TextFormat.SingleLine;
     }
 
@@ -183,7 +180,12 @@ internal sealed class PushButton(Window window) : SystemControl(window)
         context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, state, Client, Window.HasDarkTheme));
         ink = !Window.HasDarkTheme ? ink : new SKColor(Window.IsEnabled ? DarkParts.ButtonInk : DarkParts.OffInk);
         uint format = FormatOf(TextFormat.Center);
-        Write(context, Window.Text, PlaceOf(new Rect(Edge, Edge, Client.Width - Edge, Client.Height - Edge), format), format, ink);
+        Rect within = new(Edge, Edge, Client.Width - Edge, Client.Height - Edge);
+        Write(context, Window.Text, PlaceOf(within, format), format, ink);
+        if (MarksFocus)
+        {
+            MarkFocus(context, within);
+        }
     }
 
     private void DrawMarked(DeviceContext context, SKColor ink)
@@ -196,7 +198,14 @@ internal sealed class PushButton(Window window) : SystemControl(window)
         context.Draw(canvas => PartDrawing.Draw(canvas, Theme, IsRadio ? RadioPart : CheckPart, state, new Rect(left, top, left + Glyph, top + Glyph), Window.HasDarkTheme));
         uint format = FormatOf(0);
         Rect box = right ? new Rect(0, 0, left - Gap, Client.Height) : new Rect(Glyph + Gap, 0, Client.Width, Client.Height);
-        Write(context, Window.Text, PlaceOf(box, format), format, ink);
+        Rect place = PlaceOf(box, format);
+        Write(context, Window.Text, place, format, ink);
+        if (MarksFocus && Window.Text.Length > 0)
+        {
+            int wide = Math.Min(box.Width, new Lines(Face, Window.Text, box, format | TextFormat.CalculateOnly).WordsWidth);
+            int from = (format & TextFormat.Right) != 0 ? place.Right - wide : (format & TextFormat.Center) != 0 ? place.Left + ((box.Width - wide) / 2) : place.Left;
+            MarkFocus(context, new Rect(Math.Max(0, from - 1), Math.Max(0, place.Top - 1), Math.Min(Client.Width, from + wide + 1), Math.Min(Client.Height, place.Bottom + 1)));
+        }
     }
 
     private void DrawGroup(DeviceContext context, SKColor ink)
@@ -209,7 +218,7 @@ internal sealed class PushButton(Window window) : SystemControl(window)
         if (width > 0)
         {
             context.Fill(new Rect(TextAt - Beside, 0, TextAt + width + Beside, Face.Height), ground);
-            Write(context, Window.Text, new Rect(TextAt, 0, Client.Width, Face.Height), TextFormat.SingleLine | TextFormat.HidePrefix, ink);
+            Write(context, Window.Text, new Rect(TextAt, 0, Client.Width, Face.Height), TextFormat.SingleLine | LettersAs, ink);
         }
     }
 }

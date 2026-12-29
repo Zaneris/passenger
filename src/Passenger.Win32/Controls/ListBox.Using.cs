@@ -23,6 +23,9 @@ internal sealed unsafe partial class ListBox
     /// held. None in a list that always shows.</summary>
     public Action<int>? Picked { get; set; }
 
+    /// <summary>Whether the row the keys are at is marked in the list a combo box opened.</summary>
+    public bool IsMarked { get; set; }
+
     /// <summary>Whether it is a combo box's, which has the keys itself.</summary>
     private bool IsOfCombo => Window.Class.Name == OfCombo;
 

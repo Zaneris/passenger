@@ -129,6 +129,8 @@ internal static unsafe class DefaultProcedure
             case Wm.KeyDown or Wm.SystemKeyDown or Wm.KeyUp or Wm.SystemKeyUp or Wm.SystemChar:
                 Key(window, message, (int)w, withAlt: (l & (1 << 29)) != 0);
                 return 0;
+            case Wm.ChangeMarks or Wm.UpdateMarks or Wm.QueryMarks:
+                return Marks.Answer(window, message, w);
             case Wm.KeyToItem or Wm.CharToItem:
                 return -1;
             case Wm.SetIcon:

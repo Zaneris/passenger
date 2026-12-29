@@ -6,11 +6,12 @@ namespace Passenger.Win32;
 internal static class Shapes
 {
     /// <summary>The dotted line round what the keys are at: each other pixel's color turned into its opposite, counted from its control's corner.</summary>
-    public static void Dotted(SKCanvas canvas, SKRect area)
+    /// <param name="between">What the pixels between are turned by, as a tree's are by the color of what is chosen; null for none.</param>
+    public static void Dotted(SKCanvas canvas, SKRect area, SKColor? between = null)
     {
         const float Middle = 0.5f;
         (int left, int top, int across, int down) = ((int)area.Left, (int)area.Top, (int)area.Width - 1, (int)area.Height - 1);
-        List<SKPoint> dots = [];
+        List<SKPoint> dots = [], others = [];
         for (int x = 0; x <= across; x++)
         {
             Add(x, 0);
@@ -23,14 +24,13 @@ internal static class Shapes
         }
         using SKPaint paint = new() { Color = SKColors.White, BlendMode = SKBlendMode.Difference, StrokeWidth = 1 };
         canvas.DrawPoints(SKPointMode.Points, [.. dots], paint);
-
-        void Add(int x, int y)
+        if (between is { } color)
         {
-            if (((left + x + top + y) & 1) != 0)
-            {
-                dots.Add(new SKPoint(left + x + Middle, top + y + Middle));
-            }
+            paint.Color = color;
+            canvas.DrawPoints(SKPointMode.Points, [.. others], paint);
         }
+
+        void Add(int x, int y) => (((left + x + top + y) & 1) != 0 ? dots : others).Add(new SKPoint(left + x + Middle, top + y + Middle));
     }
 
     /// <summary>A rectangle filled, then lined along its inside; either left out where its color is 0.</summary>

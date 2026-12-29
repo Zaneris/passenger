@@ -116,6 +116,11 @@ pictures | box-warning | the same buttons
 pictures | sans-serif | Windows fits these letters to whole pixels by the face's own instructions; here their edges are softer, at the same places
 pictures | weight-semibold | Segoe UI's letters are of another drawing than the face that stands in for it, which shows at this size
 pictures | dark-keys-combo-list | the dots round what has the keys are of light and the ground's color, where Windows' are of light and black
+pictures | dark-keys-button-system | the same dots
+pictures | dark-keys-check-system | the same dots
+pictures | dark-keys-radio-system | Windows writes its words black on the dark ground
+pictures | dark-keys-tabs-buttons | Windows has the ground round them light in a dark app
+pictures | dark-keys-tabs-left | the same light ground
 dark | the ground of a box's text there | Windows leaves its box white over an app that is dark by its own word; here it is dark as the app is, which we chose
 dark | the ground of its buttons there | the same
 dates | ends out: Right in the year | Windows tells also of the ten years' last day, which can't be chosen

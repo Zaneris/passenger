@@ -254,7 +254,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
             case Cb.ShowDropDown:
                 if (w != 0)
                 {
-                    Open();
+                    Open(byProgram: true);
                 }
                 else
                 {
@@ -382,15 +382,9 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
             // Its ground is drawn over the list that stands on it, so that is drawn after it.
             Painter.Invalidate(open, frame: true);
         }
-        if (chosenOnly && !IsOwnerDrawn && !IsOpen && Desk.Focus == Window.Handle)
+        if (chosenOnly && !IsOwnerDrawn && !IsOpen && MarksFocus)
         {
-            Rect line = WordsOf(field);
-            context.Draw(canvas =>
-            {
-                // Two pixels wide, one row of dots beside the other.
-                Shapes.Dotted(canvas, line);
-                Shapes.Dotted(canvas, new Rect(line.Left + 1, line.Top + 1, line.Right - 1, line.Bottom - 1));
-            });
+            MarkFocus(context, WordsOf(field));
         }
     }
 
@@ -399,7 +393,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
         if (IsOwnerDrawn)
         {
             context.State.TextColor = SystemColors.Of(SystemColor.WindowText);
-            Ask(context, OwnerDrawn.ComboBox, current, OwnerDrawn.ComboBoxEdit, at, rows[current].Data);
+            Ask(context, OwnerDrawn.ComboBox, current, OwnerDrawn.ComboBoxEdit | OwnersMarks, at, rows[current].Data);
             return;
         }
         const int Indent = 1;

@@ -37,9 +37,6 @@ internal sealed unsafe class MessageBox : SystemControl
 
     public bool IsDark { get; }
 
-    /// <summary>Whether its buttons' letters are marked: while Alt is held, as Windows shows them unless a person has it always do so.</summary>
-    public bool MarksLetters { get; private set; }
-
     protected override bool TakesKeys => false;
 
     /// <summary>The box a window is; null for any other.</summary>
@@ -126,6 +123,7 @@ internal sealed unsafe class MessageBox : SystemControl
         Window window = SystemDialog.Named("#32770", caption, asked);
         MessageBox box = new(window, owner, (kind & ButtonsMask) == 0, isDark: (owner ?? Desk.Of(before))?.Top.IsDark == true);
         window.State = box;
+        Marks.Start(window);
         int first = across - AtRight - (choices.Length * step) + BetweenButtons, chosen = (int)((kind >> 8) & 3);
         chosen = chosen < choices.Length ? chosen : 0;
         for (int i = 0; i < choices.Length; i++)
@@ -187,7 +185,7 @@ internal sealed unsafe class MessageBox : SystemControl
         }
         if (message is { Number: Wm.KeyDown or Wm.KeyUp or Wm.SystemKeyDown or Wm.SystemKeyUp, W: VirtualKey.Alt })
         {
-            Mark(message.Number is Wm.KeyDown or Wm.SystemKeyDown);
+            Marks.Show(Window, Marks.Letters);
             return true;
         }
         if (message.Number is not (Wm.KeyDown or Wm.SystemKeyDown))
@@ -220,17 +218,9 @@ internal sealed unsafe class MessageBox : SystemControl
         }
     }
 
-    private void Mark(bool letters)
-    {
-        if (MarksLetters != letters)
-        {
-            MarksLetters = letters;
-            buttons.ForEach(each => Painter.Invalidate(each));
-        }
-    }
-
     private void Go(int to)
     {
+        Marks.Show(Window, Marks.Focus);
         Window next = buttons[((to % buttons.Count) + buttons.Count) % buttons.Count];
         foreach (Window each in buttons)
         {
@@ -291,7 +281,6 @@ internal sealed unsafe class MessageBox : SystemControl
         switch (message)
         {
             case Wm.Activate when current is not null:
-                Mark(letters: false);
                 if ((w & 0xFFFF) != 0)
                 {
                     Desk.FocusOn(current.Handle);

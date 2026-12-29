@@ -27,7 +27,7 @@ internal static class Wm
         GetTextLength = 0xE, Paint = 0xF, Close = 0x10, QueryEndSession = 0x11, Quit = 0x12, EndSession = 0x16, EraseBackground = 0x14, ShowWindow = 0x18, CancelMode = 0x1F, SetCursor = 0x20, MouseActivate = 0x21, GetMinMaxInfo = 0x24,
         IconEraseBackground = 0x27, DrawItem = 0x2B, MeasureItem = 0x2C, KeyToItem = 0x2E, CharToItem = 0x2F, SetFont = 0x30, GetFont = 0x31, WindowPosChanging = 0x46, WindowPosChanged = 0x47, Notify = 0x4E, StyleChanging = 0x7C,
         StyleChanged = 0x7D, GetObject = 0x3D, GetIcon = 0x7F, SetIcon = 0x80, NcCreate = 0x81, HotKey = 0x312, NcDestroy = 0x82, NcCalcSize = 0x83, NcHitTest = 0x84, NcPaint = 0x85, NcActivate = 0x86, GetDialogCode = 0x87, NcMouseMove = 0xA0, NcLastOfMouse = 0xAD,
-        NcLeftButtonDown = 0xA1, NcLeftButtonDoubleClick = 0xA3, NcRightButtonUp = 0xA5, KeyDown = 0x100, KeyUp = 0x101, Char = 0x102, SystemKeyDown = 0x104, SystemKeyUp = 0x105, SystemChar = 0x106, LastKey = 0x109, StartComposition = 0x10D, EndComposition = 0x10E, Composition = 0x10F, ContextMenu = 0x7B, Command = 0x111, SystemCommand = 0x112, Timer = 0x113, HorizontalScroll = 0x114, VerticalScroll = 0x115, ColorEdit = 0x133, ColorListBox = 0x134, ColorButton = 0x135, ColorDialog = 0x136,
+        NcLeftButtonDown = 0xA1, NcLeftButtonDoubleClick = 0xA3, NcRightButtonUp = 0xA5, KeyDown = 0x100, KeyUp = 0x101, Char = 0x102, SystemKeyDown = 0x104, SystemKeyUp = 0x105, SystemChar = 0x106, LastKey = 0x109, StartComposition = 0x10D, EndComposition = 0x10E, Composition = 0x10F, ChangeMarks = 0x127, UpdateMarks = 0x128, QueryMarks = 0x129, ContextMenu = 0x7B, Command = 0x111, SystemCommand = 0x112, Timer = 0x113, HorizontalScroll = 0x114, VerticalScroll = 0x115, ColorEdit = 0x133, ColorListBox = 0x134, ColorButton = 0x135, ColorDialog = 0x136,
         ColorScrollBar = 0x137, ColorStatic = 0x138, MouseMove = 0x200, LastOfMouse = 0x20E, LeftButtonDown = 0x201, LeftButtonUp = 0x202, LeftButtonDoubleClick = 0x203,
         RightButtonDown = 0x204, RightButtonUp = 0x205, MiddleButtonDown = 0x207, MouseWheel = 0x20A, SideButtonDown = 0x20B, MouseWheelAcross = 0x20E, ParentNotify = 0x210, CaptureChanged = 0x215, MouseHover = 0x2A1,
         MouseLeave = 0x2A3, Cut = 0x300, Copy = 0x301, Paste = 0x302, Clear = 0x303, Undo = 0x304, Print = 0x317, PrintClient = 0x318, ThemeChanged = 0x31A, User = 0x400;
@@ -86,7 +86,7 @@ internal static class PrintPart
 /// <summary>Owner-drawn items' kinds, actions and states (ODT_, ODA_, ODS_).</summary>
 internal static class OwnerDrawn
 {
-    public const uint ListBox = 2, ComboBox = 3, DrawEntire = 1, Selected = 0x1, Disabled = 0x4, Focus = 0x10, ComboBoxEdit = 0x1000;
+    public const uint ListBox = 2, ComboBox = 3, DrawEntire = 1, Selected = 0x1, Disabled = 0x4, Focus = 0x10, NoLetters = 0x100, NoFocusMark = 0x200, ComboBoxEdit = 0x1000;
 }
 
 /// <summary>System colors (COLOR_).</summary>

@@ -64,7 +64,7 @@ internal sealed class StaticText(Window window) : SystemControl(window)
         }
         uint format = (kind switch { Center => TextFormat.Center, Right => TextFormat.Right, _ => 0u }) | (kind is Simple or LeftAsWritten ? TextFormat.SingleLine : TextFormat.WordBreak) | TextFormat.ExpandTabs;
         format |= Window.Has(BrokenAsEdited) ? TextFormat.EditControl : 0;
-        format |= Window.Has(NoPrefix) ? TextFormat.NoPrefix : TextFormat.HidePrefix;
+        format |= Window.Has(NoPrefix) ? TextFormat.NoPrefix : LettersAs;
         format |= (Window.Style & EllipsisMask) == EndEllipsis ? TextFormat.EndEllipsis : 0;
         Write(context, Window.Text, Client, format, Window.IsEnabled ? null : SystemColors.Of(SystemColor.GrayText));
     }

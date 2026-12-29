@@ -136,10 +136,9 @@ internal sealed unsafe partial class ListView
                 DrawLabel(context, index, label, told, chosen, lit);
             }
             DrawIcon(context, item, icon, label);
-            if (index == focused && Desk.Focus == Window.Handle && !shines)
+            if (index == focused && MarksFocus && !shines)
             {
-                Rect at = Kind == ListViewStyle.Details && (extended & ListViewStyle.FullRow) != 0 ? Layout.Of(index).Whole with { Left = label.Left } : label;
-                context.Draw(canvas => Shapes.Dotted(canvas, at));
+                MarkFocus(context, Kind != ListViewStyle.Details ? label : (extended & ListViewStyle.FullRow) != 0 ? Layout.Of(index).Whole with { Left = label.Left } : Layout.Shines(index));
             }
         }
         context.Restore(saved);

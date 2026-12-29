@@ -216,6 +216,9 @@ internal sealed class ThreadInput
         return isHeld;
     }
 
+    /// <summary>Whether what the person pressed last was a key, not a button of the mouse.</summary>
+    public bool IsByKeys { get; private set; }
+
     /// <summary>GetKeyState's word: whether a key was down at the message taken last, and whether it has been pressed an odd number of times.</summary>
     public short Ask(int key) => key is < 0 or >= Keys ? (short)0 : (short)((down[key] ? 0x8000 : 0) | (toggled[key] ? 1 : 0));
 
@@ -301,6 +304,7 @@ internal sealed class ThreadInput
         {
             case KeyPressed key:
                 Array.ForEach(Both(key.Key), each => Press(each, key.IsDown));
+                IsByKeys = true;
                 if (key.IsDown)
                 {
                     DefaultProcedure.KeyWent();
@@ -308,6 +312,7 @@ internal sealed class ThreadInput
                 break;
             case PointerPressed button:
                 Press(KeyOf(button.Button), button.IsDown);
+                IsByKeys = false;
                 break;
         }
 

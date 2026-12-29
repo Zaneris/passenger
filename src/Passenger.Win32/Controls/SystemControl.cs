@@ -215,6 +215,22 @@ internal abstract unsafe class SystemControl(Window window)
         context.Restore(saved);
     }
 
+    /// <summary>Whether what the keys are at in it is marked: it has them, and the person uses the keys.</summary>
+    protected bool MarksFocus => Desk.Focus == Window.Handle && (Window.Unmarked & Marks.Focus) == 0;
+
+    /// <summary>How its words are drawn as to the letter that Alt goes by: marked only for who uses the keys.</summary>
+    protected uint LettersAs => (Window.Unmarked & Marks.Letters) == 0 ? 0 : TextFormat.HidePrefix;
+
+    /// <summary>What an owner that draws a row is told of the two.</summary>
+    protected uint OwnersMarks => ((Window.Unmarked & Marks.Focus) == 0 ? 0 : OwnerDrawn.NoFocusMark) | ((Window.Unmarked & Marks.Letters) == 0 ? 0 : OwnerDrawn.NoLetters);
+
+    /// <summary>The dotted line round what the keys are at, two pixels wide as Windows has it.</summary>
+    protected static void MarkFocus(DeviceContext context, Rect at, SKColor? between = null) => context.Draw(canvas =>
+    {
+        Shapes.Dotted(canvas, at, between);
+        Shapes.Dotted(canvas, new Rect(at.Left + 1, at.Top + 1, at.Right - 1, at.Bottom - 1), between);
+    });
+
     /// <summary>Text in its font, laid out as DrawText does.</summary>
     protected void Write(DeviceContext context, string text, Rect area, uint format, SKColor? color = null)
     {

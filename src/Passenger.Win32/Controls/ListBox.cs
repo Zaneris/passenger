@@ -403,7 +403,7 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
             }
             if (IsOwnerDrawn)
             {
-                Ask(context, OwnerDrawn.ListBox, i, (rows[i].Chosen ? OwnerDrawn.Selected : 0) | (isCaret ? OwnerDrawn.Focus : 0), at, rows[i].Data);
+                Ask(context, OwnerDrawn.ListBox, i, (rows[i].Chosen ? OwnerDrawn.Selected : 0) | (isCaret ? OwnerDrawn.Focus : 0) | OwnersMarks, at, rows[i].Data);
                 continue;
             }
             if (rows[i].Chosen)
@@ -414,14 +414,9 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
             uint tabs = Window.Has(ListStyle.UsesTabs) ? TextFormat.ExpandTabs : 0;
             Rect words = new(at.Left + (IsMultiColumn ? 0 : TextLeft), at.Top, at.Right - (stands == 0 ? 0 : TextLeft), at.Bottom);
             Write(context, rows[i].Text, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | tabs | stands, color);
-            if (isCaret)
+            if (isCaret && (Picked is null ? MarksFocus : IsMarked))
             {
-                context.Draw(canvas =>
-                {
-                    Shapes.Dotted(canvas, at);
-                    // Two pixels wide, one row of dots beside the other.
-                    Shapes.Dotted(canvas, new Rect(at.Left + 1, at.Top + 1, at.Right - 1, at.Bottom - 1));
-                });
+                MarkFocus(context, at);
             }
         }
     }

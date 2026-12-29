@@ -367,16 +367,20 @@ internal static unsafe class Controls
         form.Activate();
         foreach ((string name, Func<Control> make) in Shown.All.Concat(Shown.WithKeys).Where(each => each.Name.StartsWith(only, StringComparison.Ordinal)))
         {
+            // As for who uses the keys, whatever the control asked before left (UIS_CLEAR): the first of Windows Forms' own buttons hides what marks where the keys are.
+            const uint ChangeState = 0x127;
+            const nint AllMarked = 0x30002;
             Control control = make();
             form.Controls.Add(control);
             control.Location = new Point(20, 20);
+            SendMessageW(form.Handle, ChangeState, AllMarked, 0);
             if (name.StartsWith(Shown.Keys, StringComparison.Ordinal))
             {
                 control.Focus();
             }
             // A calendar goes over to another view, and a bar fills, in its time.
             for (int i = 0; i < (name.StartsWith("month-", StringComparison.Ordinal) || name.StartsWith("progress", StringComparison.Ordinal) ? 60 : 6); i++) { Application.DoEvents(); Thread.Sleep(15); }
-            nint taken = name.StartsWith("combo-open", StringComparison.Ordinal) ? Dropped((ComboBox)control) : name == "date-open" ? Opened(control) : control.Handle;
+            nint taken = name.Contains("combo-open", StringComparison.Ordinal) ? Dropped((ComboBox)control) : name == "date-open" ? Opened(control) : control.Handle;
             RECT place;
             GetWindowRect(taken, &place);
             using Bitmap picture = new(place.Right - place.Left, place.Bottom - place.Top, PixelFormat.Format32bppArgb);
@@ -461,7 +465,11 @@ internal static class Shown
 
     /// <summary>Those a person types and chooses in, each with the keys.</summary>
     public static IEnumerable<(string Name, Func<Control> Make)> WithKeys =>
-        new[] { "text", "text-lines", "text-single", "text-read-only", "number", "combo", "combo-list", "date", "list", "track", "button", "button-system", "check-system", "radio-system" }
+        new[]
+            {
+                "text", "text-lines", "text-single", "text-read-only", "number", "combo", "combo-list", "combo-open", "date", "list", "track", "button", "button-system", "check-system", "radio-system",
+                "tabs", "tabs-buttons", "tabs-left", "tree", "view-details", "view-large", "view-tile",
+            }
             .SelectMany(name => All.Where(each => each.Name == name).Select(each => (Keys + name, each.Make)));
 
     /// <summary>A calendar gone out to a year (1), ten years (2) or a hundred (3).</summary>

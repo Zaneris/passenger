@@ -314,6 +314,10 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
             });
         }
         DrawLabel(context, tab, at, chosen);
+        if (index == KeysAt && MarksFocus)
+        {
+            MarkFocus(context, new Rect(at.Left + 1, at.Top + 1, at.Right - 1, at.Bottom - 1));
+        }
     }
 
     private void DrawButton(DeviceContext context, Rect at, bool chosen)
@@ -340,7 +344,8 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
 
     private void DrawLabel(DeviceContext context, Tab tab, Rect at, bool chosen)
     {
-        SKColor ink = Window.HasDarkTheme ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(SystemColor.ButtonText);
+        // Tabs along a side and a chosen button are light in a dark app too, as Windows has no others.
+        SKColor ink = Window.HasDarkTheme && !IsUpright && !(HasButtons && chosen) ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(SystemColor.ButtonText);
         ImageList? held = Pictures is { } list && list.Holds(tab.Picture) ? list : null;
         int width = Face.Width(tab.Text, kerned: true) + (held is null ? 0 : held.Width + PictureGap);
         (int length, int depth) = IsUpright ? (at.Height, at.Width) : (at.Width, at.Height);
