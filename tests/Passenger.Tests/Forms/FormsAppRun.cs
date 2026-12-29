@@ -198,6 +198,9 @@ internal sealed class FormsAppRun : IAsyncDisposable
         return SKRectI.Create(at[0], at[1], at[2], at[3]);
     }
 
+    /// <summary>What the program and its host wrote to standard error so far.</summary>
+    public IReadOnlyList<string> ErrorsNow => [.. errors];
+
     /// <summary>What the program and its host wrote to standard error by its end.</summary>
     public async Task<IReadOnlyList<string>> ErrorsAsync()
     {

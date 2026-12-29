@@ -526,16 +526,23 @@ public sealed class FormsWindowsTests
         await app.SaysAsync("held False");
         UnseenHands hands = (UnseenHands)app.Hands;
         await UntilAsync(async () => (await hands.OfDeskAsync("windows")).Contains($";{true};", StringComparison.Ordinal), "the form never comes to the front, so nothing is in front of it");
-        Assert.Equal("done", await hands.OfDeskAsync("away"));
-        await app.SaysAsync("form deactivated");
-        for (int i = 0; i < 2; i++)
+        // The desktop may tell of the form's own coming to the front only after another's: then it is in front once more, and is asked anew.
+        await UntilAsync(async () =>
         {
-            await app.AskAsync("held Shift");
-            await app.SaysAsync("held False");
-        }
+            await AskElsewhereAsync();
+            return app.ErrorsNow.Count > 0;
+        }, "a program that asks which keys are held behind another's window is never told what it hears of");
+        await AskElsewhereAsync();
         await app.AskAsync("close");
         string told = Assert.Single(await app.ErrorsAsync());
         Assert.True(told.Contains("GetAsyncKeyState", StringComparison.Ordinal) && told.Contains("FormsApp.ByHand.IsHeld", StringComparison.Ordinal), $"what it asked or where isn't named: {told}");
+
+        async Task AskElsewhereAsync()
+        {
+            Assert.Equal("done", await hands.OfDeskAsync("away"));
+            await app.AskAsync("held Shift");
+            await app.SaysAsync("held False");
+        }
     }
 
     /// <summary>Windows Forms' own code finds what an app names by a path written for Windows: pictures, icons, text, and My.Computer's files.</summary>
