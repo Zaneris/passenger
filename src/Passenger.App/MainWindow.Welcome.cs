@@ -557,7 +557,8 @@ public partial class MainWindow
     /// <summary>What the banner of what a start could not reopen says, null while it says nothing.</summary>
     public string? NotReopenedSaid => NotReopenedBanner.Said;
 
-    /// <summary>Clone Repository: the dialog over this window, and the clone opened once it is made.</summary>
+    /// <summary>Clone Repository: the dialog over this window, and the clone opened once it is made, as any folder is: its trust
+    /// is asked for, as to clone says where the code goes, not that it may run.</summary>
     public Vcs.CloneDialog ShowCloneRepository()
     {
         Vcs.CloneDialog dialog = new(BesideLast());
@@ -565,11 +566,6 @@ public partial class MainWindow
         {
             if (dialog.Cloned is { } cloned)
             {
-                // A clone the person made here is trusted as it opens, never asked of, but in a Git repository only the person trusts.
-                if (WorkspaceTrust.TrustsAlone(PathNames.Canonical(cloned)))
-                {
-                    TrustFolder(PathNames.Canonical(cloned));
-                }
                 Open(cloned);
             }
         };
