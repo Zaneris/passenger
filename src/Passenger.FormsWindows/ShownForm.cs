@@ -158,7 +158,7 @@ internal sealed class WindowForm : ShownForm
             {
                 system.Leaves();
             }
-            Heard.Activated(window.Handle, false);
+            Left();
         };
         shell.Opened += (_, _) => Heard.Scaled(window.Handle, Scale);
         shell.Closing += (_, closing) =>
@@ -395,6 +395,27 @@ internal sealed class WindowForm : ShownForm
             Heard.Activated(now.Handle, true);
         }
         shell.Activate();
+    }
+
+    /// <summary>How long the keys may take to come back to a dialog from the form that waits for it.</summary>
+    private static readonly TimeSpan ToDialog = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>The window lost the front. A dialog's form that is pressed takes it on a Linux desktop, and gives it back at once: the program hears nothing of that, as on Windows,
+    /// where the dialog never loses it, and one that closes itself once it is left would be gone.</summary>
+    private void Left()
+    {
+        if (owner is { now.IsEnabled: false })
+        {
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (!shell.IsActive && !system.Forms.Any(form => form is { IsActive: true, now.IsEnabled: false }))
+                {
+                    Heard.Activated(now.Handle, false);
+                }
+            }, ToDialog);
+            return;
+        }
+        Heard.Activated(now.Handle, false);
     }
 
     /// <summary>What the window owns stands over it, as on Windows and on a Linux desktop: a dialog it waits for, a tool window. A Mac brings the window that was pressed in front of

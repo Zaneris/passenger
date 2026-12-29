@@ -211,15 +211,21 @@ public sealed class FormsWindowsTests
             SKRectI yes = FormsAppRun.Place(await app.SaysAsync("dialog shown yes at "));
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Asking"), "the dialog has no window");
             await PressAsync(hands, parts["other"].Right - 4, parts["other"].Top + 3);
+            // An X server without a window manager leaves the keys where they are: a desktop gives them to the form that is pressed.
+            (hands as XHands)?.Front("Renamed");
             if (hands is UnseenHands heard)
             {
                 await UntilAsync(async () => await heard.OfDeskAsync("beeps") == "1", "the form that waits for its dialog lets a press on it go by without a sound");
             }
             // It is still over the form that was pressed: what lies under the mouse there is its button.
-            await PressOnceOverAsync(app, yes, "dialog over yes");
-            await app.SaysAsync("dialog yes");
-            await app.SaysAsync("dialog said Yes");
-            Assert.DoesNotContain("other click", app.Said());
+            List<string> said = [];
+            await hands.MoveAsync(yes.MidX, yes.MidY);
+            await app.SaysAsync("dialog over yes", said);
+            await PressAsync(hands, yes.MidX, yes.MidY);
+            await app.SaysAsync("dialog yes", said);
+            Assert.DoesNotContain("dialog left", said);
+            await app.SaysAsync("dialog said Yes", said);
+            Assert.DoesNotContain("other click", said.Concat(app.Said()));
         });
         await Flow.StepAsync("a dialog that opens as another closes has the keys, not the form both stand over", async () =>
         {
