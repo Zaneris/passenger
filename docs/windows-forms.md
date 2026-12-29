@@ -205,6 +205,9 @@ Cookies and `localStorage` work, and are still there when the app next starts: y
 It counts as a secure page on both systems, so `crypto.subtle` is there. The build says where your code shows such a page (`PWF1102`); once you have seen to it, a
 `NoWarn` for that id ends it.
 
+Texts, numbers, lists and objects that `ExecuteScriptAsync` gives your app of any page come as on Windows. One with a function in it doesn't on macOS: a list comes back as
+`{}`, and before macOS 27 an object does too. Have the script give `JSON.stringify(…)` of it, and the other values come.
+
 ## A project that names a build for Windows
 
 A project that names a system of Windows' itself (`RuntimeIdentifier` win-x64) keeps it. Passenger runs such an app built for the system it is on; with the SDK alone,
