@@ -31,8 +31,8 @@ public partial class MainWindow
 
     private void AddRunCustomTool() => actions!.Add(new IdeAction(AppActions.RunCustomTool, ActionTitles.RunCustomTool, ActionGroups.Explorer, c => IdeErrors.Observe(RunCustomToolAsync(MadeOf(c))))
     {
-        WhyNot = c => MadeOf(c) is { Count: > 0 } files && files.All(f => ToolItems(f).Any()) ? null
-            : MadeOf(c).FirstOrDefault(f => !ToolItems(f).Any()) is { } none ? Refusals.NoCustomTool(Path.GetFileName(none)) : RowOf(c) is { } row ? Refusals.NoCustomTool(row.Name) : Refusals.NoFile,
+        WhyNot = c => Untrusted() ?? (MadeOf(c) is { Count: > 0 } files && files.All(f => ToolItems(f).Any()) ? null
+            : MadeOf(c).FirstOrDefault(f => !ToolItems(f).Any()) is { } none ? Refusals.NoCustomTool(Path.GetFileName(none)) : RowOf(c) is { } row ? Refusals.NoCustomTool(row.Name) : Refusals.NoFile),
     });
 
     /// <summary>The files an action asks code of: those chosen in the Explorer with the row asked, else the one shown.</summary>

@@ -235,6 +235,50 @@ public sealed class CustomToolsTests : FileColoursFolder
             }
         }
     }
+
+    /// <summary>A folder not trusted has no code made of its files, saved or asked for, by a tool that starts a program over them (the
+    /// DataSet's) or by one that doesn't, and why is said; once it is trusted, it has.</summary>
+    [AvaloniaFact]
+    public void A_folder_not_trusted_has_no_code_made_of_its_files_until_it_is()
+    {
+        string schema = File.ReadAllText(Path.Combine(Debuggees.Root, "tests", "Passenger.UnitTests", "Workspace", "CustomTools", "Staff.xsd.txt"));
+        TestFolders.Write(folder, "Shop.csproj", Project.Replace("    <None Include=\"App.config\" />\n", "    <None Include=\"App.config\" />\n    <None Include=\"Staff.xsd\">\n      <Generator>MSDataSetGenerator</Generator>\n    </None>\n", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n    }\n}\n");
+        TestFolders.Write(folder, "App.config", "<configuration>\n</configuration>\n");
+        TestFolders.Write(folder, "Staff.xsd", schema);
+        TestFolders.Write(folder, "Properties/Settings.settings", Settings);
+        string top = PathNames.Canonical(folder), project = File.ReadAllText(Path.Combine(top, "Shop.csproj")), code = Path.Combine(top, "Properties", "Settings.Designer.cs");
+        using IDisposable hang = Limits.BeginHang();
+        using IDisposable asked = WorkspaceTrust.Ask(top);
+        MainWindow window = Ui.OpenFolder(top, languageServer: false, autosaves: false);
+        try
+        {
+            Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.Settle();
+            foreach ((string file, string end) in new[] { (Path.Combine(top, "Staff.xsd"), "</xs:schema>"), (Path.Combine(top, "Properties", "Settings.settings"), "</SettingsFile>") })
+            {
+                Assert.Null(window.OpenFile(file));
+                Ui.Settle();
+                Typing.Replace(window, end, end + " ");
+                Ui.Run(window, AppActions.Save);
+                Ui.Await(window.EditorArea.MadeOnSaveAsync(CancellationToken.None), "nothing made as the file is saved");
+                Assert.Equal(Refusals.Untrusted, window.Actions.WhyNot(AppActions.RunCustomTool, window.Actions.Context()));
+                Assert.Equal(Refusals.Untrusted, window.Actions.Run(AppActions.RunCustomTool));
+            }
+            Assert.Empty(Directory.EnumerateFiles(top, "*.Designer.cs", SearchOption.AllDirectories));
+            Assert.Equal(project, File.ReadAllText(Path.Combine(top, "Shop.csproj")));
+
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            Ui.WaitFor(() => window.Actions.WhyNot(AppActions.RunCustomTool, window.Actions.Context()) is null, "the settings' class offered once the folder is trusted", TimeSpan.FromMinutes(2));
+            Assert.Null(window.Actions.Run(AppActions.RunCustomTool)?.English);
+            Ui.WaitFor(() => File.Exists(code), "the class made once the folder is trusted");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
 
 /// <summary>An agent's edit of a file code is made of: the code is made once the edit is answered, and the answer says why where it
