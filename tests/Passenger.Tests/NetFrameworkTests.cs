@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -392,6 +393,7 @@ public sealed class NetFrameworkTests
             {
                 Flow.Step($"{app} stops as its window loads, its window read as this", () => AppStops(window, app, 64));
             }
+            WorksInEach(window, 64);
             Flow.Step("a Visual Basic program with a Windows PDB shows, evaluates and imports by its code's names, past an await too", () =>
             {
                 string till = Path.Combine(folder, "Till48", "Program.vb");
@@ -450,6 +452,7 @@ public sealed class NetFrameworkTests
             Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "Wpf48"), "the programs' configurations");
             Flow.Step("a Windows Forms app built for x86 stops as its window loads", () => AppStops(window, "Forms48", 32));
             Flow.Step("a WPF app for any processor, preferring 32 bits, stops as its window loads", () => AppStops(window, "Wpf48", 32));
+            WorksInEach(window, 32);
             Flow.Step("a 32-bit app that runs already is listed for Attach to Process, attached to and let go of", () =>
             {
                 Assert.True(window.SelectConfiguration("Forms48"));
@@ -983,6 +986,90 @@ public sealed class NetFrameworkTests
         Ui.WaitFor(() => !window.Debugger.IsDebugging, $"{app} to end at Stop");
     }
 
+    /// <summary>What the debugger does in a program, held in each kind of project alike (#3700): a console program, a Windows Forms and a WPF app,
+    /// and a test.</summary>
+    private static void WorksInEach(MainWindow window, int bits)
+    {
+        RunConfiguration asks = Assert.Single(window.Configurations, c => c.Name == "Ask48");
+        window.SetConfigurations([.. window.Configurations.Where(c => c.Name != "Works48"), new RunConfiguration { Name = "Works48", Project = asks.Project, Arguments = "works" }], "Works48");
+        foreach (string app in (string[])["Works48", "Forms48", "Wpf48", "Tests48"])
+        {
+            Flow.Step($"{app}, {bits}-bit, stops where a condition holds, its stack and values read, one set, stepped, an exception stopped at and its Debug and Trace lines read", () => Works(window, app, bits));
+        }
+    }
+
+    private static void Works(MainWindow window, string app, int bits)
+    {
+        BreakpointStore breakpoints = window.Debugger.Breakpoints;
+        breakpoints.Clear();
+        string path = Path.Combine(window.Folder!, app == "Works48" ? "Ask48" : app, "Work.cs");
+        int counted = LineOf(path, "// counted");
+        breakpoints.SetCondition(breakpoints.Set(path, counted), "given == 2 && sum > given", null);
+        DebugSession? before = window.Debugger.Session;
+        Task<Words?>? tested = null;
+        if (app == "Tests48")
+        {
+            Ui.WaitFor(() => window.Tests.Tree.Methods.Any(m => m.Name == "Adds"), () => $"the net48 test read from its code: {Ui.Said(window)}");
+            tested = window.Tests.RunAsync(window.Folder!, debug: true);
+        }
+        else
+        {
+            Assert.True(window.SelectConfiguration(app));
+            Ui.Launched(window, window.DebugAsync(), $"Debug of {app}", TimeSpan.FromMinutes(4));
+        }
+        DebugModel view = window.BottomPanel.Debug;
+        PausesWhere(() => Row(window, "given") is { Value: "2" } && window.EditorArea.CodeEditor.LineMarks.Contains(new LineMark(counted, LineMarkKind.ExecutionPoint)), "where its condition holds");
+        Assert.Equal($"{2 * bits / 8}", Row(window, "sum")?.Value);
+        Assert.Contains(view.Frames, frame => frame.Name.Contains("Go", StringComparison.Ordinal));
+        const string Asked = "Twice(given) + sum * 10";
+        Assert.Equal($"{4 + 20 * bits / 8}", Ui.Await(window.Debugger.Session!.EvaluateAsync(Asked, (LiveFrame)view.SelectedFrame!, EvaluateContexts.Watch), Asked).Result);
+        Assert.True(Ui.Await(window.Debugger.SetValue(Row(window, "sum")!, "40"), "the value to be set"), $"sum could not be set: {Ui.Said(window)}");
+        Ui.WaitFor(() => Row(window, "sum") is { Value: "40" }, "the value set, in Variables");
+        VariableNode kept = Row(window, "kept")!;
+        Ui.Await(view.Tree.Expand(kept), "kept's members");
+        DataWatchOffer watched = Ui.Await(window.Debugger.DataWatchAsync(kept.Children!.First(c => c.Name == "Last")), "what a data breakpoint is offered with");
+        Words? unwatched = RuntimeInformation.OSArchitecture == Architecture.X64 ? DebuggerWords.NetFrameworkWatchesNoData : window.Debugger.Session!.DataBreakpointsUnavailable;
+        Assert.True(unwatched is not null && watched.WhyNot?.English == unwatched.English, $"A data breakpoint is offered with {watched.WhyNot?.English ?? "no refusal"}");
+
+        Ui.Run(window, AppActions.StepInto);
+        PausesWhere(() => Row(window, "sum") is null && Row(window, "given") is { Value: "2" }, "in the method stepped into");
+        Ui.Run(window, AppActions.StepOut);
+        PausesWhere(() => Row(window, "sum") is not null, "back in the method that called it");
+        Ui.Run(window, AppActions.StepOver);
+        PausesWhere(() => Row(window, "sum") is { Value: "44" }, "with the value set added to");
+
+        breakpoints.Clear();
+        ExceptionBreakpoint thrown = breakpoints.AddException("System.InvalidOperationException");
+        Ui.Run(window, AppActions.Resume);
+        PausesWhere(() => window.Debugger.Stop?.Exception == "InvalidOperationException: turn 2", "at the exception as it is thrown");
+        string output = window.Debugger.Output().ToString();
+        Assert.True(output.Contains("traced 44", StringComparison.Ordinal) && output.Contains("debugged 44", StringComparison.Ordinal), $"Its Trace and Debug lines aren't both in its tab: {output}");
+        breakpoints.Remove(thrown);
+        Ui.Run(window, AppActions.Resume);
+        if (tested is not null)
+        {
+            Ui.Await(tested, "the debugged test's run", TimeSpan.FromMinutes(2));
+            Assert.All(window.Tests.Tree.Methods.Where(m => m.Name == "Adds"), m => Assert.Equal(TestState.Passed, m.State));
+            return;
+        }
+        Ui.WaitFor(() => window.Debugger.Session?.State != DebugState.Paused, $"{app} to go on");
+        if (app != "Works48")
+        {
+            Ui.Run(window, AppActions.Stop);
+        }
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, $"{app} to end");
+
+        void PausesWhere(Func<bool> stands, string where)
+        {
+            bool ended = false;
+            Ui.WaitFor(() => (ended = window.Debugger.Session is { State: DebugState.Ended } session && session != before) || window.Debugger.Session?.State == DebugState.Paused && stands(), Where, TimeSpan.FromMinutes(4));
+            Assert.False(ended, Where());
+
+            string Where() => $"{app} to stop {where}, where it is {window.Debugger.Session?.State} with {string.Join(", ", view.Tree.Rows.Where(r => r.Depth == 0).Select(r => $"{r.Name} = {r.Value}"))}, "
+                + $"{window.Debugger.Stop?.Exception ?? "no exception"}: {Ui.Said(window)}\n{window.Debugger.Output()}";
+        }
+    }
+
     /// <summary>Debugs the net48 test: it stops, its local holding the bits its host runs with, and passes once resumed.</summary>
     private static void TestStops(MainWindow window, int bits)
     {
@@ -1019,18 +1106,23 @@ public sealed class NetFrameworkTests
     private static List<string> Lines(TerminalRun run) => [.. run.Session.Screen.Lines.Select(l => l.Text().TrimEnd())];
 
     /// <summary>A folder of net48 programs to debug: a console one that traces, or asks its terminal, a Windows Forms and a WPF
-    /// app that stay open, a Visual Basic one, and an xUnit test; the Forms app and the test built as <paramref name="built"/> says, the WPF app as
-    /// <paramref name="wpf"/> does.</summary>
+    /// app that stay open, a Visual Basic one, and an xUnit test, the C# ones each with a method that works; the console program, the Forms app
+    /// and the test built as <paramref name="built"/> says, the WPF app as <paramref name="wpf"/> does.</summary>
     private static string Debugged(string built = "", string wpf = "")
     {
         string folder = PathNames.Canonical(TestFolders.Create("netfx-debug-"));
-        TestFolders.Write(folder, "Ask48/Ask48.csproj", Project("<OutputType>Exe</OutputType>"));
+        TestFolders.Write(folder, "Ask48/Ask48.csproj", Project("<OutputType>Exe</OutputType>", built));
         TestFolders.Write(folder, "Ask48/Program.cs", """
             #define TRACE
             internal static class Program
             {
                 private static int Main(string[] args)
                 {
+                    if (args.Length == 1 && args[0] == "works")
+                    {
+                        Work.Go();
+                        return 0;
+                    }
                     string asked = "name";
                     System.Diagnostics.Trace.WriteLine("traced " + asked);
                     int sum = Twice(Once(asked.Length));
@@ -1067,6 +1159,7 @@ public sealed class NetFrameworkTests
                     Controls.Add(new Button { Name = "Go", Text = "Press" });
                     int loaded = IntPtr.Size * 8;
                     Text = "net" + loaded;
+                    Work.Go();
                     base.OnLoad(e);
                 }
 
@@ -1100,6 +1193,7 @@ public sealed class NetFrameworkTests
                     {
                         int loaded = System.IntPtr.Size * 8;
                         Title = "net" + loaded;
+                        Work.Go();
                     }
                 }
             }
@@ -1110,7 +1204,48 @@ public sealed class NetFrameworkTests
             + $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
             + $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n"
             + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n  </ItemGroup>\n</Project>\n");
-        TestFolders.Write(folder, "Tests48/SumTests.cs", "using Xunit;\n\npublic class SumTests\n{\n    [Fact]\n    public void Adds()\n    {\n        int bits = System.IntPtr.Size * 8;\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n        Assert.True(bits > 0);\n    }\n}\n");
+        TestFolders.Write(folder, "Tests48/SumTests.cs", "using Xunit;\n\npublic class SumTests\n{\n    [Fact]\n    public void Adds()\n    {\n        int bits = System.IntPtr.Size * 8;\n        int sum = 2 + 2;\n        Work.Go();\n        Assert.Equal(4, sum);\n        Assert.True(bits > 0);\n    }\n}\n");
+        foreach (string each in (string[])["Ask48", "Forms48", "Wpf48", "Tests48"])
+        {
+            TestFolders.Write(folder, $"{each}/Work.cs", """
+                using System;
+                using System.Diagnostics;
+
+                internal static class Work
+                {
+                    internal static void Go()
+                    {
+                        for (int turn = 1; turn <= 3; turn++)
+                        {
+                            Counted(turn);
+                        }
+                    }
+
+                    private static int Counted(int given)
+                    {
+                        Kept kept = new Kept { Last = given };
+                        int sum = kept.Last * IntPtr.Size;
+                        sum += Twice(given); // counted
+                        Trace.WriteLine("traced " + sum);
+                        Debug.WriteLine("debugged " + sum);
+                        try { throw new InvalidOperationException("turn " + given); }
+                        catch (InvalidOperationException) { }
+                        return sum;
+                    }
+
+                    private static int Twice(int given)
+                    {
+                        return given * 2;
+                    }
+
+                    private sealed class Kept
+                    {
+                        public int Last;
+                    }
+                }
+
+                """);
+        }
         TestFolders.Write(folder, "Till48/Till48.vbproj", Project("<OutputType>Exe</OutputType>", "<DebugType>full</DebugType>"));
         TestFolders.Write(folder, "Till48/Program.vb", """
             Module Program
