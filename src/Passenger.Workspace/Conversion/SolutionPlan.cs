@@ -25,8 +25,11 @@ public sealed record PlannedNote(string Path, int Line, Words What)
     /// <summary>Whether the project surely doesn't build, or its program doesn't open, until it is seen to.</summary>
     public bool Breaks { get; init; }
 
-    /// <summary>Whether it is only to be known, of what works another way there, and no place that fails.</summary>
+    /// <summary>Whether it is only to be known, of what works another way there, with nothing for the person to do.</summary>
     public bool IsTold { get; init; }
+
+    /// <summary>Whether it is a place in the code that works on Windows alone.</summary>
+    public bool IsWindowsOnly { get; init; }
 
     /// <summary>The line and column, from 1, nearest a line where words stand by themselves in a text, no part of a longer name;
     /// null once they stand nowhere.</summary>
@@ -86,6 +89,9 @@ public sealed record ProjectPlan(string Project)
 /// it can move them to, the one proposed first; none for a step that moves none.</summary>
 public sealed record SolutionPlan(IReadOnlyList<ProjectPlan> Projects)
 {
+    /// <summary>Each as its writes leave it, whichever steps had a part in them.</summary>
+    public IReadOnlyList<ProjectPlan> Projects { get; init; } = [.. Projects.Select(ClassicConversion.Counted)];
+
     public IReadOnlyList<int> Offered { get; init; } = [];
 
     /// <summary>The release its plans are for.</summary>

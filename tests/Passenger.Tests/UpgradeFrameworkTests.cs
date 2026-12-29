@@ -278,6 +278,9 @@ public sealed class UpgradeFrameworkTests
             Tick(dialog, "Stats", FrameworkUpgrade.ModernChange, true);
             Ui.WaitFor(() => Plan("Report").Target == "net11.0", "Report to move with the library it uses");
             Same(before, folder, "The look alone changed");
+            // Each says its lines as they are written, whatever the move changed after the conversion.
+            Assert.All(dialog.Agreed.Select(p => (p.Changes[0], File: p.Writes[0])), each => Assert.Equal(
+                ConversionWords.ProjectRewritten(file: Path.GetFileName(each.File.Path), before: Lines(each.File.Before), after: Lines(each.File.After)), each.Item1.What));
 
             Ui.Click(dialog.Make);
             Ui.WaitFor(() => window.StepResult is not null, "the upgrade to begin");
@@ -355,6 +358,8 @@ public sealed class UpgradeFrameworkTests
         File.WriteAllText(Path.Combine(folder, "nuget.config"), TestRun.Feedless);
         return folder;
     }
+
+    private static int Lines(string? text) => text!.TrimEnd().Split('\n').Length;
 
     private static string SolutionFile(params string[] projects) => "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n"
         + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{Guid(i + 1)}\"\nEndProject\n")) + "Global\nEndGlobal\n";

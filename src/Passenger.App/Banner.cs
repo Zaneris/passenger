@@ -100,12 +100,17 @@ public sealed class Banner : Border
     }
 
     /// <summary>The warning's mark beside words that warn, at their top and a step before them.</summary>
-    public static PathIcon WarningMark()
+    public static PathIcon WarningMark() => Mark(IconKeys.Problems, TokenKeys.Warning);
+
+    /// <summary>The mark beside words that are only to be known, where <see cref="WarningMark"/> would stand beside a warning's.</summary>
+    public static PathIcon InfoMark() => Mark(IconKeys.Info, TokenKeys.Editor_Info);
+
+    private static PathIcon Mark(string icon, string brush)
     {
-        PathIcon warning = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
-        warning.Bind(PathIcon.DataProperty, warning.GetResourceObservable(IconKeys.Problems));
-        warning.Bind(PathIcon.ForegroundProperty, warning.GetResourceObservable(TokenKeys.Warning));
-        return warning;
+        PathIcon mark = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+        mark.Bind(PathIcon.DataProperty, mark.GetResourceObservable(icon));
+        mark.Bind(PathIcon.ForegroundProperty, mark.GetResourceObservable(brush));
+        return mark;
     }
 
     /// <summary>Styled as the Border it is.</summary>

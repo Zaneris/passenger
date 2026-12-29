@@ -183,20 +183,14 @@ public sealed class SolutionStepDialog : IdeWindow
         }
         foreach (PlannedChange change in plan.Changes)
         {
-            row.Children.Add(change.Optional ? In(Box(change.With ?? plan.Project, change.Id, change.What, change.Chosen)) : Said(change.What));
-            if (change.Why is { } reason)
-            {
-                TextBlock because = MutedText.CaptionWrapped(reason);
-                because.Margin = ListRow.Indent(change.Optional ? 3 : 2);
-                row.Children.Add(because);
-            }
+            row.Children.Add(In(change.Optional ? Box(change.With ?? plan.Project, change.Id, change.What, change.Chosen, change.Why) : Reasoned(new WrappingWords { [ShownWords.TextProperty] = change.What }, change.Why)));
         }
-        // What surely fails first, the rest left to Problems.
-        List<PlannedNote> notes = [.. plan.Notes.OrderByDescending(n => n.Breaks)];
+        // What surely fails first and what is only to be known last, the rest left to Problems.
+        List<PlannedNote> notes = [.. plan.Notes.OrderByDescending(n => n.Breaks).ThenBy(n => n.IsTold)];
         foreach (PlannedNote note in notes.Take(notes.Count > NotesShown ? NotesShown - 1 : NotesShown))
         {
             DockPanel noted = new() { Margin = ListRow.Indent(1) };
-            Avalonia.Controls.PathIcon mark = Banner.WarningMark();
+            Avalonia.Controls.PathIcon mark = note.IsTold ? Banner.InfoMark() : Banner.WarningMark();
             DockPanel.SetDock(mark, Dock.Left);
             noted.Children.Add(mark);
             noted.Children.Add(new WrappingWords { [ShownWords.TextProperty] = Placed(plan, note) });
@@ -230,15 +224,21 @@ public sealed class SolutionStepDialog : IdeWindow
         return said;
     }
 
+    /// <summary>What changes with why under it, where that isn't plain.</summary>
+    private static Control Reasoned(TextBlock what, Words? why) => why is null ? what : new StackPanel { Spacing = Gaps.Hair, Children = { what, MutedText.CaptionWrapped(why) } };
+
     /// <summary>A box that leaves a project or a change out once cleared, and looks again.</summary>
-    private CheckBox Box(string project, string? change, Words said, bool ticked)
+    private CheckBox Box(string project, string? change, Words said, bool ticked, Words? why = null)
     {
         TextBlock words = new WrappingWords { [ShownWords.TextProperty] = said };
         if (change is null)
         {
             words.Classes.Add(StyleClasses.PaneTitle);
         }
-        CheckBox box = new() { IsChecked = ticked, Tag = (project, change), Content = words };
+        Control content = Reasoned(words, why);
+        // The square stands in the middle of a field's height, which one line of words does by itself.
+        content.Margin = new Thickness(0, why is null ? 0 : Gaps.Small, 0, 0);
+        CheckBox box = new() { IsChecked = ticked, Tag = (project, change), Content = content };
         ShownWords.Set(box, AutomationProperties.NameProperty, said);
         box.IsCheckedChanged += (_, _) =>
         {

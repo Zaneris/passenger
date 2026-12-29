@@ -88,7 +88,7 @@ public sealed partial class ClassicConversion
 
     private Converted Convert()
     {
-        int before = xml.Text.AsSpan().TrimEnd().Count('\n') + 1;
+        string before = xml.Text;
         if (project.OnlyVisualStudios() is { } visualStudios)
         {
             return Converted.LeftWhole(visualStudios.Why, visualStudios.Line);
@@ -129,9 +129,21 @@ public sealed partial class ClassicConversion
         {
             changes.Add(new PlannedChange(PicturesChange, ConversionWords.PicturesPackage(package: PicturesPackage, version: Extensions), Clauses.Then(ConversionWords.PicturesPackageWhy(Pictures), ConversionWords.PicturesPackageFiles)));
         }
-        changes.Insert(0, new PlannedChange("project", ConversionWords.ProjectRewritten(before: before, file: Path.GetFileName(input.Project), after: text.AsSpan().TrimEnd().Count('\n') + 1)));
+        changes.Insert(0, new PlannedChange(ProjectChange, Rewritten(input.Project, before, text)));
         return new Converted(text, changes, notes, packages.Count > 0);
     }
+
+    /// <summary>The id of the change that is the project file in the SDK's format.</summary>
+    private const string ProjectChange = "project";
+
+    private static Words Rewritten(string project, string before, string after) => ConversionWords.ProjectRewritten(before: Lines(before), file: Path.GetFileName(project), after: Lines(after));
+
+    private static int Lines(string text) => text.AsSpan().TrimEnd().Count('\n') + 1;
+
+    /// <summary>A plan whose converted project file says how many lines it is written with, as what comes after the conversion takes lines from it and adds some.</summary>
+    internal static ProjectPlan Counted(ProjectPlan plan) =>
+        plan.Changes.Any(change => change.Id == ProjectChange) && plan.Writes.FirstOrDefault(write => PathNames.Same(write.Path, plan.Project)) is { Before: { } before, After: { } after }
+            ? plan with { Changes = [.. plan.Changes.Select(change => change.Id == ProjectChange ? change with { What = Rewritten(plan.Project, before, after) } : change)] } : plan;
 
     /// <summary>A program signed with a .pfx, which the .NET SDK doesn't sign with.</summary>
     private Converted? Signing() => project.Root.Descendants().Any(e => ClassicProject.Is(e, "SignAssembly") && e.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase))

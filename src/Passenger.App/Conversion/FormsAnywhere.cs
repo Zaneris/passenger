@@ -126,7 +126,7 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
         foreach (ProjectModel project in all)
         {
             bool isServed = served.Contains(project), isOther = !reached.Contains(project.Path);
-            List<PlannedNote> notes = isOther ? [] : [.. places.Places.Where(each => PathNames.Same(each.Project, project.Path)).Select(each => each.Note)];
+            List<PlannedNote> notes = isOther ? [] : [.. places.Places.Where(each => PathNames.Same(each.Project, project.Path)).Select(each => each.Note with { IsWindowsOnly = true })];
             if (isServed)
             {
                 notes.AddRange(await DatabasesAsync(project, look).ConfigureAwait(false));
@@ -187,7 +187,7 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
         Lazy<HashSet<string>> names = new(() => held.ToHashSet(StringComparer.OrdinalIgnoreCase));
         return await BackgroundWork.Run(() => LocalDatabases.In(LocalDatabases.FilesOf(project), look.Read, name => names.Value.Contains(name))).ConfigureAwait(false) is not { } databases ? []
             : [new PlannedNote(databases.First.Path, databases.First.Line, StepWords.FormsDatabases) { IsTold = true },
-                .. databases.Missing.Select(each => new PlannedNote(each.Path, each.Line, StepWords.FormsDatabaseMissing(each.File)) { IsTold = true })];
+                .. databases.Missing.Select(each => new PlannedNote(each.Path, each.Line, StepWords.FormsDatabaseMissing(each.File)))];
     }
 
     private const string PropsFile = "Directory.Build.props";
