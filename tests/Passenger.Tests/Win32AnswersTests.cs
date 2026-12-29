@@ -22,6 +22,7 @@ public sealed class Win32AnswersTests
     [InlineData("fronts")]
     [InlineData("stacked")]
     [InlineData("through")]
+    [InlineData("bare")]
     [InlineData("clicks")]
     [InlineData("registry")]
     [InlineData("counters")]

@@ -18,6 +18,7 @@ internal static class Program
         ["fronts"] = Fronts.Ask,
         ["stacked"] = Stacked.Ask,
         ["through"] = Through.Ask,
+        ["bare"] = Bare.Ask,
         ["clicks"] = Clicks.Ask,
         ["boxes"] = Boxes.Ask,
         ["controls"] = Controls.Ask,

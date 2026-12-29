@@ -28,6 +28,14 @@ internal static class ClassicEdge
 
     public static void Sunken(DeviceContext context, Rect at) => context.Draw(canvas => Ring(canvas, at, Dark, Highlight, Shadow, Light));
 
+    /// <summary>The raised edge round a window that is a dialog without a title bar (WS_EX_DLGMODALFRAME), three lines of it.</summary>
+    public static void Dialog(SKCanvas canvas, Rect at)
+    {
+        SKColor face = SystemColors.Of(SystemColor.ButtonFace);
+        Ring(canvas, at, Light, Dark, Highlight, Shadow);
+        Corner(canvas, new Rect(at.Left + 2, at.Top + 2, at.Right - 2, at.Bottom - 2), face, face);
+    }
+
     /// <summary>The sunken edge round a window (WS_EX_CLIENTEDGE).</summary>
     public static void Window(SKCanvas canvas, Rect at) => Ring(canvas, at, Shadow, Highlight, Dark, Light);
 

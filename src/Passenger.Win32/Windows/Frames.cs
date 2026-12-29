@@ -15,7 +15,7 @@ internal static class Frames
     {
         bool titled = (style & Style.Caption) == Style.Caption;
         bool dialog = (style & Style.DialogFrame) != 0 || (extended & ExtendedStyle.DialogFrame) != 0;
-        int plain = (style & Style.SizeFrame) != 0 ? SizingSide : dialog ? DialogSide : (style & Style.Border) != 0 ? 1 : 0;
+        int plain = (style & Style.SizeFrame) != 0 ? SizingSide + ((style & Style.Border) != 0 ? 1 : 0) : dialog ? DialogSide : (style & Style.Border) != 0 ? 1 : 0;
         (int side, int top) = titled ? (Side, TitleBar) : (plain, plain);
         int edge = ((extended & ExtendedStyle.ClientEdge) != 0 ? 2 : 0) + ((extended & ExtendedStyle.StaticEdge) != 0 ? 1 : 0);
         return new Rect(side + edge, top + edge, side + edge, side + edge);
@@ -121,6 +121,14 @@ internal static class Frames
         {
             ClassicEdge.Thin(canvas, whole);
         }
+        else if (window.Parent is null && window.Has(Style.SizeFrame))
+        {
+            DrawSizedEdge(canvas, window.Client, whole);
+        }
+        else if (window.Parent is null && window.HasExtended(ExtendedStyle.DialogFrame))
+        {
+            ClassicEdge.Dialog(canvas, whole);
+        }
         else if (window.Has(Style.Border))
         {
             Shapes.Box(canvas, whole, 0, (uint)SystemColors.Of(window.Class.Name == ListBox.OfCombo ? SystemColor.Highlight : SystemColor.WindowFrame));
@@ -130,6 +138,15 @@ internal static class Frames
             ChildMenuBar.Draw(canvas, window, filling);
         }
         DrawBars(canvas, window);
+    }
+
+    /// <summary>What Windows 11 shows of the border a form with no title bar is sized by: a light strip along the top and a thin line round that and the client area, which is seen through
+    /// a little there and is of one color here. The rest is seen through, though it is there to be pressed.</summary>
+    private static void DrawSizedEdge(SKCanvas canvas, Rect client, Rect whole)
+    {
+        const uint Light = 0xFFF3F3F3, Line = 0xFFACACAC;
+        Shapes.Box(canvas, new SKRect(client.Left, 1, client.Right, client.Top), Light);
+        Shapes.Box(canvas, new SKRect(client.Left - 1, 0, client.Right + 1, client.Bottom + 1), 0, Line);
     }
 
     private static void DrawTitleBar(SKCanvas canvas, Window window, SKRect whole)
