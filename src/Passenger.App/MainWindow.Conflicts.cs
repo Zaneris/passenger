@@ -23,7 +23,7 @@ public partial class MainWindow
             _ => session.Vcs.Conflicts.Count == 0 ? VcsWords.NoConflictsFound : null);
         Add(AppActions.ReopenConflict, ActionTitles.ReopenConflict, context => IdeErrors.Observe(ReopenConflictAsync(SolvedOf(context)!)), 14, WhyNotReopen);
         Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(session.Vcs.ContinueRebaseAsync()), 15,
-            _ => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null));
+            _ => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : session.Vcs.WhyNotUntrusted));
         Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(session.Vcs.SkipRebaseAsync()), 16, _ => session.Vcs.WhyNotSkip);
         Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(session.Vcs.Repository?.Root) ?? string.Empty))), 17, _ => NoRebase());
         Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 18,
@@ -100,7 +100,7 @@ public partial class MainWindow
     {
         // Closed as the last file was resolved, while that is still being read.
         await session.Vcs.Idle;
-        if (session.Vcs.Merge.Operation is MergeOperation.Rebase && session.Vcs.Conflicts.Count == 0
+        if (session.Vcs.Merge.Operation is MergeOperation.Rebase && session.Vcs.Conflicts.Count == 0 && session.Vcs.WhyNotUntrusted is null
             && await ConfirmAsync(VcsWords.ResolveConflictsTitle, VcsWords.ContinueRebaseAsked, VcsWords.ContinueRebaseAnswer, null, lasting: false))
         {
             await session.Vcs.ContinueRebaseAsync();

@@ -1178,11 +1178,21 @@ public sealed partial class Git
     }
 
     /// <summary>Abort Merge, Abort Rebase and the like: the tree back as it was before the operation began.</summary>
-    public Task<GitResult> AbortAsync(MergeOperation operation)
+    public async Task<GitResult> AbortAsync(MergeOperation operation)
     {
         string command = operation.Command() ?? throw new ArgumentException("Nothing is under way to abort", nameof(operation));
-        return WritingOutAsync(() => AbortedAsync(operation), () => RunAsync(Root, [command, "--abort"]));
+        // What was set aside is put back through a status of a commit nobody here has read.
+        if (!WorkspaceTrust.Trusts(Root) && await SetAsideAsync())
+        {
+            return GitResult.Refusal(UntrustedGit.Unanswered(Root, "what is under way set changes aside"), Withheld);
+        }
+        return await WritingOutAsync(() => AbortedAsync(operation), () => RunAsync(Root, [command, "--abort"]));
     }
+
+    /// <summary>Whether the merge or the rebase under way set changes aside, whatever they hold.</summary>
+    private async Task<bool> SetAsideAsync() =>
+        ((string[])["rebase-merge", "rebase-apply"]).Any(state => System.IO.Path.Exists(System.IO.Path.Combine(GitDir, state, "autostash")))
+        || await CommitOfAsync("MERGE_AUTOSTASH") is not null;
 
     /// <summary>The files an abort writes out: those that differ from the commit it puts the tree back to (a rebase's branch
     /// as it was, a sequence of picks' first head, else HEAD), and those its autostash puts back.</summary>
@@ -3458,8 +3468,10 @@ public sealed partial class Git
             return (null, NotInstalled);
         }
         ProcessStartInfo start = ChildProcesses.Command(git, arguments, folder);
-        bool makes = CommandAt(arguments) is >= 0 and int at && arguments[at] is "clone" or "init";
-        if (!makes && !WorkspaceTrust.Trusts(folder) && await UntrustedGit.FitAsync(start, git, folder) is { } why)
+        string[] command = CommandAt(arguments) is >= 0 and int at ? [.. arguments.Skip(at)] : [];
+        // A worktree is removed by a status git starts in it, with settings of its own.
+        bool writes = WritesWorkTree(arguments) || command is ["worktree", "remove", ..];
+        if (command is not ["clone" or "init", ..] && !WorkspaceTrust.Trusts(folder) && await UntrustedGit.FitAsync(start, git, folder, writes ? command : null) is { } why)
         {
             return (null, Directory.Exists(folder) ? GitResult.Refusal(why, Withheld) : Gone(folder));
         }

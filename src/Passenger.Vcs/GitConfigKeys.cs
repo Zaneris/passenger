@@ -44,6 +44,12 @@ public static class GitConfigKeys
     /// <summary>Whether a checkout, a switch, a reset or a restore checks each submodule out too.</summary>
     public const string SubmoduleRecurse = "submodule.recurse";
 
+    /// <summary>How a diff shows a submodule's change: short, its two commits; as a log or a diff, by a git started in it.</summary>
+    public const string DiffSubmodule = "diff.submodule";
+
+    /// <summary>Whether a status sums up what changed in each submodule, by gits started in them.</summary>
+    public const string StatusSubmoduleSummary = "status.submoduleSummary";
+
     /// <summary>Whether a commit, a merge or a fetch runs git's maintenance after it.</summary>
     public const string MaintenanceAuto = "maintenance.auto";
 

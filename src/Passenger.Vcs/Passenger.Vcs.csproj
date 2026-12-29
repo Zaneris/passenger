@@ -9,6 +9,7 @@
     <!-- The merge window reads a diff's places as the diff does (FileDiff.Place). -->
     <InternalsVisibleTo Include="Passenger" />
     <InternalsVisibleTo Include="Passenger.UnitTests" />
+    <InternalsVisibleTo Include="Passenger.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1176,7 +1176,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
         ToolButtons.Grey(amend, vcs.WhyNotAmend);
         continueRebase.IsVisible = vcs.Merge.Operation is MergeOperation.Rebase;
         // Only where it stopped for conflicts: at an edit its commit is made already.
-        skipCommit.IsVisible = vcs.WhyNotSkip is null;
+        skipCommit.IsVisible = vcs.Merge is { Operation: MergeOperation.Rebase, Stop: null };
+        ToolButtons.Grey(continueRebase, vcs.WhyNotUntrusted);
+        ToolButtons.Grey(skipCommit, vcs.WhyNotUntrusted);
         ShownWords.Set(abort, ContentControl.ContentProperty, AbortOf(vcs.Merge.Operation)?.Title);
         // A merge under way gives the commit that finishes it the message git wrote for it, until it ends.
         string? merging = vcs.Merge.CommitsWhole ? vcs.Merge.Message : null;
