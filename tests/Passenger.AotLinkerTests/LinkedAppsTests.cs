@@ -12,6 +12,9 @@ public sealed partial class LinkedAppsTests(PublishedApps apps)
     /// <summary>How Windows ends a program that finds itself attacked (__fastfail), and .NET one whose managed stack was overrun.</summary>
     private const int Stopped = unchecked((int)0xC0000409), StoppedByDotnet = unchecked((int)0xC0000602);
 
+    /// <summary>How Windows ends a program whose stack is full.</summary>
+    private const int StackFull = unchecked((int)0xC00000FD);
+
     private const string Guarded = "<ControlFlowGuard>Guard</ControlFlowGuard>";
 
     [Fact]
@@ -34,29 +37,47 @@ public sealed partial class LinkedAppsTests(PublishedApps apps)
     /// <summary>What the program that checks itself is started with, and looks for.</summary>
     private static readonly string[] Checked = ["one", "zwei ü"];
 
-    /// <summary>A container of the smallest Windows, which has no C++ runtime: the program is all that comes to it.</summary>
+    /// <summary>Containers of a Windows that has no C++ runtime, where the program is all that comes to it, with what a program that Microsoft's linker
+    /// made can't do there either: the smallest Windows makes no certificate for a TLS talk.</summary>
+    private static readonly (string Variable, string[] Fails)[] Bare = [("PASSENGER_AOT_SERVER_CORE", []), ("PASSENGER_AOT_NANO_SERVER", ["a TLS talk with itself"])];
+
     [Fact]
     public void A_program_runs_on_a_windows_that_has_no_cpp_runtime()
     {
         apps.Needed();
-        string image = Environment.GetEnvironmentVariable(BareVariable) ?? string.Empty;
-        Assert.SkipWhen(image.Length == 0, $"{BareVariable} names no image of a Windows without a C++ runtime");
-        Ran InIt(string folder, params string[] command) => PublishedApps.Run("docker", ["run", "--rm", "-v", $@"{folder}:C:\app:ro", image, .. command], null, TimeSpan.FromMinutes(10));
-        Cases.Each(PublishedApps.Frameworks, framework =>
+        Assert.SkipWhen(Bare.All(b => Image(b.Variable).Length == 0), $"{string.Join(" and ", Bare.Select(b => b.Variable))} name no image of a Windows without a C++ runtime");
+        Cases.Each(PublishedApps.Frameworks.SelectMany(f => Bare, (f, b) => (Framework: f, b.Variable, b.Fails)), row =>
         {
-            string folder = apps.Of("Checks", framework);
+            string image = Image(row.Variable), folder = apps.Of("Checks", row.Framework);
+            Assert.True(image.Length > 0, $"{row.Variable} names no image");
+            Ran InIt(params string[] command) => PublishedApps.Run("docker", ["run", "--rm", "-v", $@"{folder}:C:\app:ro", image, .. command], null, TimeSpan.FromMinutes(10));
             // The container's plain user is none this machine knows, and the folder lies among the user's own: everyone may read and run what is in it.
             Ran given = PublishedApps.Run("icacls", [folder, "/grant", "*S-1-1-0:(OI)(CI)RX", "/T", "/Q"]);
             Assert.True(given.Code == 0, $"{folder} was not given to the container's user, {given.Code}:\n{given.Said}");
-            Ran runtime = InIt(folder, "cmd", "/c", @"copy /b C:\app\Checks.exe NUL && if exist C:\Windows\System32\vcruntime140.dll (echo has one) else (echo has none)");
+            Ran runtime = InIt("cmd", "/c", @"copy /b C:\app\Checks.exe NUL && if exist C:\Windows\System32\vcruntime140.dll (echo has one) else (echo has none)");
             Assert.True(runtime.Code == 0 && runtime.Said.Contains("has none", StringComparison.Ordinal), $"The container could not read {folder}, or has a C++ runtime, {runtime.Code}:\n{runtime.Said}");
-            Ran ran = InIt(folder, [@"C:\app\Checks.exe", .. Checked]);
-            Assert.True(ran.Code == 0 && Ok().Count(ran.Said) == 10, $"exit {ran.Code}:\n{ran.Said}");
-        });
+            Ran ran = InIt([@"C:\app\Checks.exe", .. Checked]);
+            string[] failed = [.. Failed().Matches(ran.Said).Select(m => m.Groups["what"].Value)];
+            Assert.True(ran.Code == row.Fails.Length && Ok().Count(ran.Said) == 10 - row.Fails.Length && failed.SequenceEqual(row.Fails), $"exit {ran.Code}:\n{ran.Said}");
+        }, row => $"{row.Framework} {row.Variable}");
     }
 
-    /// <summary>The container image for that, of the Windows it runs on.</summary>
-    private const string BareVariable = "PASSENGER_AOT_BARE_IMAGE";
+    private static string Image(string variable) => Environment.GetEnvironmentVariable(variable) ?? string.Empty;
+
+    /// <summary>Native code's own frames larger than a page, each of which the start-up code probes: with the room for it the program does as it should,
+    /// and without it ends as any does whose stack is full. With a page left out it would end at another's memory (0xC0000005) either way.</summary>
+    [Fact]
+    public void Frames_larger_than_a_page_grow_the_stack_and_end_at_its_end()
+    {
+        apps.Needed();
+        Cases.Each(PublishedApps.Frameworks, framework =>
+        {
+            string program = Path.Combine(apps.Of("Stack", framework), "Stack.exe");
+            Ran ran = PublishedApps.Run(program, []), ended = PublishedApps.Run(program, ["ends"]);
+            Assert.True(ran.Code == 0 && ran.Said.Contains("8 right", StringComparison.Ordinal), $"exit {ran.Code}:\n{ran.Said}");
+            Assert.True(ended.Code == StackFull, $"exit {ended.Code}:\n{ended.Said}");
+        });
+    }
 
     [Fact]
     public void A_web_api_answers_with_the_server_garbage_collector_and_its_runtime_events_heard()
@@ -200,7 +221,7 @@ public sealed partial class LinkedAppsTests(PublishedApps apps)
             const DllCharacteristics Always = DllCharacteristics.HighEntropyVirtualAddressSpace | DllCharacteristics.DynamicBase | DllCharacteristics.NxCompatible;
             Assert.Equal(Always, plain.PEHeaders.PEHeader!.DllCharacteristics & Always);
             Assert.True(guarded.PEHeaders.PEHeader!.DllCharacteristics.HasFlag(DllCharacteristics.ControlFlowGuard));
-            Assert.DoesNotContain(ImportedLibraries.Of(plain), l => l.StartsWith("vcruntime", StringComparison.OrdinalIgnoreCase) || l.StartsWith("msvcp", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(ImportedLibraries.Of(plain), l => l.Library.StartsWith("vcruntime", StringComparison.OrdinalIgnoreCase) || l.Library.StartsWith("msvcp", StringComparison.OrdinalIgnoreCase));
         });
 
         static PEReader Read(string folder) => new(new MemoryStream(File.ReadAllBytes(Path.Combine(folder, "Checks.exe"))));
@@ -248,6 +269,9 @@ public sealed partial class LinkedAppsTests(PublishedApps apps)
 
     [GeneratedRegex("^ok ", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex Ok();
+
+    [GeneratedRegex("^FAIL (?<what>[^:\r\n]+)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex Failed();
 
     [GeneratedRegex(@"at Program\..*Deep", RegexOptions.CultureInvariant)]
     private static partial Regex Deep();

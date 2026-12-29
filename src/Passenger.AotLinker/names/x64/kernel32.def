@@ -1604,15 +1604,11 @@ WriteProfileStringW
 WriteTapemark
 ZombifyActCtx
 ZombifyActCtxWorker
-__C_specific_handler
-__chkstk
-__misaligned_access
 _hread
 _hwrite
 _lclose
 _lcreat
 _llseek
-_local_unwind
 _lopen
 _lread
 _lwrite

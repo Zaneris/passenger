@@ -9,11 +9,15 @@ namespace Passenger.AotLinker.Build;
 internal sealed partial class LinkFile(string parts, bool isArm)
 {
     /// <summary>The start-up code, before the libraries that Windows' own functions come from.</summary>
-    private static readonly string[] Always = ["start.obj", "ucrtbase.lib", "ntdll.lib"];
+    private static readonly string[] Always = ["start.obj", "ucrt.lib", "ucrtbase.lib", "ntdll.lib"];
 
-    /// <summary>What an object asks for by another name than Windows has it: the C library's old names, setjmp, and the start of what the app isn't, a
-    /// library's or a program's.</summary>
-    internal static readonly string[] OtherNames = ["open=_open", "close=_close", "read=_read", "write=_write", "wmain=passenger_aot_absent", "DllMain=passenger_aot_absent"];
+    /// <summary>What an object asks for by another name than Windows or the start-up code has it: the C library's old names, setjmp, the start of what
+    /// the app isn't, a library's or a program's, and what the app's own code may have itself.</summary>
+    internal static readonly string[] OtherNames =
+    [
+        "open=_open", "close=_close", "read=_read", "write=_write", "wmain=passenger_aot_absent", "DllMain=passenger_aot_absent",
+        "_fltused=passenger_aot_fltused", "_purecall=passenger_aot_purecall", "__chkstk=passenger_aot_chkstk",
+    ];
 
     /// <summary>The list for LLVM's linker. <paramref name="listed"/> gives a file of the app's own native code, by its path, in the form LLVM's linker
     /// needs it, or the same path.</summary>

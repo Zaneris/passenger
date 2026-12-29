@@ -3,7 +3,7 @@
 //!
 //! `new` and `delete`, the stack checks and the load configuration are ported from AotAnywhere's aotanywhere-msvc-glue.c, MIT:
 //! Copyright (c) Michal Strehovsky (original PublishAotCross), Copyright (c) 2025-2026 Stuart Lang (AotAnywhere).
-//! The start, thread-local storage and the stack check while an exception passes are written from what .NET's own MIT libraries hold
+//! The start, thread-local storage, the stack's probe and the stack check while an exception passes are written from what .NET's own MIT libraries hold
 //! (their unwind data and code) and what Microsoft documents, never from Microsoft's runtime.
 #![no_std]
 #![allow(non_snake_case, non_upper_case_globals, non_camel_case_types)]
@@ -19,6 +19,7 @@ type InitE = Option<unsafe extern "C" fn() -> i32>;
 type TlsInit = Option<unsafe extern "C" fn(*mut c_void, u32, *mut c_void)>;
 #[repr(C)] struct Onexit([*mut c_void; 3]);
 unsafe extern "C" {
+    fn abort() -> !;
     fn exit(code: i32) -> !;
     fn malloc(size: usize) -> *mut c_void;
     fn free(at: *mut c_void);
@@ -163,7 +164,11 @@ unsafe fn frame_checked(establisher: u64, _: &Dispatcher, data: *const i32) {
 /// The start of what a program or library doesn't have (`wmain`, `DllMain`), by the linker's /alternatename.
 #[unsafe(no_mangle)] pub extern "C" fn passenger_aot_absent() -> ! { fail_fast(7) }
 
-#[unsafe(no_mangle)] pub static _fltused: i32 = 0x9875;
+// Three that an app's own code may bring itself, as C compiled with /Zl does the first: the linker takes these for `_fltused`, `_purecall`
+// and `__chkstk` by its /alternatename, and only where nobody else has them.
+#[unsafe(no_mangle)] pub static passenger_aot_fltused: i32 = 0x9875;
+/// What a call of a function with no body comes to.
+#[unsafe(no_mangle)] pub extern "C" fn passenger_aot_purecall() -> ! { unsafe { abort() } }
 #[unsafe(no_mangle)] pub extern "C" fn __report_rangecheckfailure() -> ! { fail_fast(8) }
 
 // ---- thread-local storage: each thread's own is made as it starts, or at its first use where it began before the library came
@@ -203,6 +208,24 @@ __security_check_cookie:
     ret
 1:  mov ecx, 2
     int 0x29
+    // Before a frame of a page or more: rax holds its size, and nothing but r10, r11 and the flags may change. Windows grows a stack by a touch
+    // of the page below its lowest, so each down to the frame's end is touched in turn; a frame larger than what is left meets the stack's end.
+    .globl passenger_aot_chkstk
+    .p2align 4
+passenger_aot_chkstk:
+    lea r11, [rsp + 8]
+    sub r11, rax
+    jae 1f
+    xor r11d, r11d
+1:  mov r10, qword ptr gs:[0x10]
+    cmp r11, r10
+    jae 3f
+    and r11, -4096
+2:  sub r10, 4096
+    test byte ptr [r10], r10b
+    cmp r10, r11
+    ja 2b
+3:  ret
     .p2align 4
 passenger_aot_check_passes:
     ret
@@ -246,6 +269,21 @@ __security_pop_cookie:
     ret
 1:  mov w0, #2
     brk #0xF003
+    // As on x64: x15 holds the frame's size in sixteens, and nothing but x16, x17 and the flags may change.
+    .globl passenger_aot_chkstk
+    .p2align 2
+passenger_aot_chkstk:
+    subs x16, sp, x15, uxtx #4
+    csel x16, xzr, x16, lo
+    ldr x17, [x18, #0x10]
+    cmp x16, x17
+    b.hs 3f
+    and x16, x16, #0xFFFFFFFFFFFFF000
+2:  sub x17, x17, #4096
+    ldrb wzr, [x17]
+    cmp x17, x16
+    b.hi 2b
+3:  ret
     .p2align 2
 passenger_aot_check_passes:
     ret

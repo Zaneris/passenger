@@ -74,5 +74,13 @@
       <Names Include="names/arm64/*.def" For="arm64" />
     </ItemGroup>
     <Exec Command="&quot;$(LldLink)&quot; /lib /nologo &quot;/def:%(Names.FullPath)&quot; /machine:%(Names.For) &quot;/out:$(Gathered)%(Names.For)/%(Names.Filename).lib&quot;" StandardOutputImportance="low" />
+    <!-- The C runtime's own sets, one library of them as Microsoft's is. -->
+    <ItemGroup>
+      <Runtime Include="$(Gathered)x64/api-ms-win-crt-*.lib" For="x64" />
+      <Runtime Include="$(Gathered)arm64/api-ms-win-crt-*.lib" For="arm64" />
+    </ItemGroup>
+    <Error Condition="'@(Runtime)' == ''" Text="No import library of the C runtime was made" />
+    <Exec Command="&quot;$(LldLink)&quot; /lib /nologo /machine:%(Runtime.For) &quot;/out:$(Gathered)%(Runtime.For)/ucrt.lib&quot; @(Runtime->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="low" />
+    <Delete Files="@(Runtime)" />
   </Target>
 </Project>

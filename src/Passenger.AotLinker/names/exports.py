@@ -25,6 +25,28 @@ xinput1_4""".split()
 SETS = {"Synchronization": ("api-ms-win-core-synch-l1-2-0.dll", ["WaitOnAddress", "WakeByAddressAll", "WakeByAddressSingle"])}
 
 
+# The C runtime is asked for by the sets of DLLs that Microsoft's own library names it by, which any Windows that runs a program of Microsoft's
+# linker has. The set called private is no promise to anybody.
+RUNTIME = "api-ms-win-crt-"
+
+# In the start-up code (src/lib.rs), as in Microsoft's C++ runtime: no Windows promises them, and Nano Server's kernel32 has no __chkstk.
+OURS = {"__chkstk", "_fltused", "_purecall"}
+
+# The handlers of exceptions that Windows' own code has, which kernel32 and the C runtime only hand on, and not on every Windows.
+HANDLERS = {"__C_specific_handler", "__misaligned_access", "_local_unwind"}
+
+# The handler of C++'s exceptions that Windows 1809 lacks: named, a program would link and not start there.
+TOO_NEW = {"__CxxFrameHandler4"}
+
+
+def settled(lists):
+    """Each library's names, those that several of them have left to the one that promises them."""
+    sets = {name for library, names in lists.items() if library.startswith(RUNTIME) for name in names}
+    runtime = sets | lists.get("ucrtbase", set())
+    without = {"ntdll": runtime - HANDLERS, "kernel32": runtime | HANDLERS, "ucrtbase": sets | HANDLERS | TOO_NEW}
+    return {library: set(names) - OURS - without.get(library, set()) for library, names in lists.items()}
+
+
 def exported(path):
     with open(path, "rb") as read:
         held = read.read()
@@ -67,10 +89,14 @@ def main():
             of[library.split(".")[0]] = (dll, exported(os.path.join(system, dll)))
         else:
             print(f"{dll} is not in this Windows")
-    for name, (dll, names) in {**of, **SETS}.items():
-        file = name + ".def"
+    for file in sorted(os.listdir(os.path.join(system, "downlevel"))):
+        if file.startswith(RUNTIME) and "-private-" not in file:
+            of[file.removesuffix(".dll")] = (file, exported(os.path.join(system, "downlevel", file)))
+    of.update(SETS)
+    for name, names in settled({name: set(names) for name, (_, names) in of.items()}).items():
+        file, dll = name + ".def", of[name][0]
         # C++'s own names, which no import library of Microsoft's has, go with what an older Windows lacks.
-        kept = sorted(n for n in set(names) - (newer.get(file, set()) - older.get(file, set())) if not n.startswith("?") and " " not in n)
+        kept = sorted(n for n in names - (newer.get(file, set()) - older.get(file, set())) if not n.startswith("?") and " " not in n)
         if kept:
             with open(os.path.join(asked.out, file), "w", encoding="ascii", newline="\n") as write:
                 write.write(f"LIBRARY {dll}\nEXPORTS\n" + "".join(n + "\n" for n in kept))

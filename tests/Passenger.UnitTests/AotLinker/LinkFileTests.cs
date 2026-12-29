@@ -34,7 +34,7 @@ public sealed class LinkFileTests : IDisposable
     {
         string[] none = For([]);
         Cases.Each(Lines, row => Assert.Equal(row.Becomes is { } line ? [line] : [], For([row.Given]).Except(none)));
-        Assert.All((string[])["\"PARTS/start.obj\"", "\"PARTS/ucrtbase.lib\"", "\"PARTS/ntdll.lib\"", "/NODEFAULTLIB"], line => Assert.Contains(line, none));
+        Assert.All((string[])["\"PARTS/start.obj\"", "\"PARTS/ucrt.lib\"", "\"PARTS/ucrtbase.lib\"", "\"PARTS/ntdll.lib\"", "/NODEFAULTLIB"], line => Assert.Contains(line, none));
     }
 
     /// <summary>LLVM's linker takes the last /guard: for the whole answer.</summary>

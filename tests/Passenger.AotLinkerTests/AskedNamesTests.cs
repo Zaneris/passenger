@@ -1,3 +1,4 @@
+using System.Reflection.PortableExecutable;
 using Passenger.AotLinker.Build;
 using Passenger.TestTables;
 
@@ -26,6 +27,37 @@ public sealed class AskedNamesTests(PublishedApps apps)
             string[] nobodys = [.. libraries.SelectMany(l => l.Asked).Distinct().Where(n => !given.Contains(n) && !(n.StartsWith("__imp_", StringComparison.Ordinal) && given.Contains(n["__imp_".Length..]))).Order(StringComparer.Ordinal)];
             Assert.True(nobodys.Length == 0, $"{framework} asks for what nobody gives: {string.Join(", ", nobodys)}");
         });
+    }
+
+    /// <summary>What .NET's libraries have our programs ask Windows for and not those of Microsoft's linker, whose own library has it in the program, each with why any
+    /// Windows has it. A name taken from wherever this Windows happens to have it links as well, and then doesn't start on another: kernel32's __chkstk, which
+    /// Nano Server lacks, was one.</summary>
+    private static readonly Dictionary<string, string> OnlyOurs = new(StringComparer.Ordinal)
+    {
+        ["advapi32.dll!SystemFunction036"] = "RtlGenRandom, which Microsoft documents by this name in this DLL",
+        ["ntdll.dll!__C_specific_handler"] = "the handler of Windows' own code, kernel32's and ntdll's __try, for as long as there is Windows for 64 bits",
+        ["ucrtbase.dll!memcpy"] = "the C runtime that is part of Windows since 10, whose sets of DLLs leave out only what a compiler calls by itself",
+        ["ucrtbase.dll!memmove"] = "as memcpy",
+        ["ucrtbase.dll!memcmp"] = "as memcpy",
+        ["ucrtbase.dll!memchr"] = "as memcpy",
+        ["ucrtbase.dll!strstr"] = "as memcpy",
+        ["ucrtbase.dll!wcsrchr"] = "as memcpy",
+    };
+
+    [Fact]
+    public void A_program_asks_windows_for_nothing_that_only_this_package_would_but_what_is_named()
+    {
+        apps.Needed();
+        HashSet<string> starts = [.. Objects(Path.Combine(apps.Tools, PublishedApps.Processor, "start.obj")).SelectMany(o => o.Asked)];
+        Cases.Each(PublishedApps.Frameworks.SelectMany(f => (string[])["Checks.exe", "Library.dll", "Web.exe", "Window.exe"], (f, a) => (Framework: f, App: a)), row =>
+        {
+            using PEReader program = new(new MemoryStream(File.ReadAllBytes(Path.Combine(apps.Of(Path.GetFileNameWithoutExtension(row.App), row.Framework), row.App))));
+            string[] asked = [.. ImportedLibraries.Of(program).Select(l => (Library: l.Library.ToLowerInvariant(), l.Names)).Where(l => !l.Library.StartsWith("api-ms-win-", StringComparison.Ordinal))
+                .SelectMany(l => l.Names.Where(n => l.Library is "ntdll.dll" or "ucrtbase.dll" || n.StartsWith('_') || starts.Contains(n)).Select(n => $"{l.Library}!{n}")).Order(StringComparer.Ordinal)];
+            Assert.Contains("ntdll.dll!__C_specific_handler", asked);
+            string[] unknown = [.. asked.Where(a => !OnlyOurs.ContainsKey(a))];
+            Assert.True(unknown.Length == 0, $"{row.App} asks for {string.Join(", ", unknown)}: find who promises it (names/exports.py settles where a name comes from), or have it in src/lib.rs, and only then name it here with why");
+        }, row => $"{row.Framework} {row.App}");
     }
 
     private static IEnumerable<NativeObject> Objects(string file)
