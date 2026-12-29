@@ -15,6 +15,10 @@ internal sealed class Signs
 
     private static readonly Lazy<HashSet<string>> Families = new(() => new HashSet<string>(Told.Value.Keys.Select(key => key.Family), StringComparer.OrdinalIgnoreCase));
 
+    /// <summary>Windows' Western letters from its code 0x80 on, where they are none of Unicode's own.</summary>
+    private const string From80 = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ";
+    private const int FirstPast = 0x80;
+
     private readonly ConcurrentDictionary<char, (SKTypeface Typeface, ushort Glyph)> found = new();
     private readonly string family;
     private readonly SKTypeface own;
@@ -53,12 +57,14 @@ internal sealed class Signs
         return (own, Lenders.GlyphOf(own, character));
     }
 
+    /// <summary>The letter a sign's own character (U+F000 on) stands for; any other is itself.</summary>
+    public static char LetterOf(char character) => character is < (char)Kept or > (char)(Kept + byte.MaxValue) ? character
+        : character - Kept - FirstPast is >= 0 and int at && at < From80.Length ? From80[at] : (char)(character - Kept);
+
     /// <summary>A character's place among a face's signs: that of Windows' Western letters, or the one the face keeps it at.</summary>
     private static int CodeOf(char character)
     {
-        const string From80 = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ";
-        const int First = 0x80;
-        return character is >= (char)Kept and <= (char)(Kept + byte.MaxValue) ? character - Kept : From80.IndexOf(character, StringComparison.Ordinal) is >= 0 and int at ? First + at : character;
+        return character is >= (char)Kept and <= (char)(Kept + byte.MaxValue) ? character - Kept : From80.IndexOf(character, StringComparison.Ordinal) is >= 0 and int at ? FirstPast + at : character;
     }
 
     /// <summary>Each line a family, a code, and the characters of Unicode's that are its sign, the nearest first.</summary>

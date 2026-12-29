@@ -119,7 +119,7 @@ internal sealed class Face
             const float DotRoom = 0.604f;
             return (int)MathF.Round(Pixels * DotRoom);
         }
-        if (metrics?.Advance(character, Pixels) is int advance)
+        if (metrics?.Advance(signs is null ? character : Signs.LetterOf(character), Pixels) is int advance)
         {
             return advance;
         }
