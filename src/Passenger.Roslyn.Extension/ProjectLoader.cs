@@ -235,7 +235,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     {
         Dictionary<string, bool> deep = new(StringComparer.Ordinal);
         AnalyzerCopies.Building(projectPath, infos.SelectMany(i => (string?[])[i.OutputFilePath, i.IntermediateOutputFilePath]));
-        string[][] arguments = AnalyzerCopies.Given(projectPath, [.. infos.Select(i => (Path.GetDirectoryName(i.FilePath) ?? ".", WithUnitysAnalyzers(i)))]);
+        string[][] arguments = AnalyzerCopies.Given(projectPath, [.. infos.Select(i => (Path.GetDirectoryName(i.FilePath) ?? ".", WithAnalyzersOfCalled(i)))]);
         // Depth is read by C#'s parser alone, so only a C# project's files are left out for it.
         ProjectFileInfo[] read = [.. infos.Select((info, at) => info.Language == LanguageNames.CSharp
             ? info with { Documents = [.. info.Documents.Where(d => !TooDeep(d.FilePath, info, deep))], CommandLineArgs = arguments[at] }
@@ -297,15 +297,20 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             CodeBrackets.DeepAt(Microsoft.CodeAnalysis.Text.SourceText.From(text), Parsing(info)) is not null);
     }
 
-    /// <summary>The analyzers Passenger gives a Unity project, carried beside the extension (Passenger.Unity.Analyzers).</summary>
-    private static readonly string UnitysAnalyzers = Path.Combine(Path.GetDirectoryName(typeof(PassengerProjectLoader).Assembly.Location) ?? ".", "Passenger.Unity.Analyzers.dll");
+    /// <summary>The analyzers Passenger gives a project whose methods are called by their names alone, carried beside the extension
+    /// (Passenger.Unity.Analyzers, ASP.NET's among them).</summary>
+    private static readonly string AnalyzersOfCalled = Path.Combine(Path.GetDirectoryName(typeof(PassengerProjectLoader).Assembly.Location) ?? ".", "Passenger.Unity.Analyzers.dll");
 
-    /// <summary>A build's compiler arguments, those of a project Unity generated (its capability Unity) with Passenger's
-    /// analyzers for Unity's ways after them, where they are carried.</summary>
-    private static string[] WithUnitysAnalyzers(ProjectFileInfo info) =>
-        info.ProjectCapabilities.Contains("Unity", StringComparer.OrdinalIgnoreCase) && File.Exists(UnitysAnalyzers)
-            ? [.. info.CommandLineArgs, $"-analyzer:{UnitysAnalyzers}"]
+    /// <summary>A build's compiler arguments, those of a project Unity generated (its capability Unity) or of .NET Framework's ASP.NET with
+    /// Passenger's analyzers for their ways after them, where they are carried.</summary>
+    private static string[] WithAnalyzersOfCalled(ProjectFileInfo info) =>
+        (info.ProjectCapabilities.Contains("Unity", StringComparer.OrdinalIgnoreCase) || IsAspNet(info)) && File.Exists(AnalyzersOfCalled)
+            ? [.. info.CommandLineArgs, $"-analyzer:{AnalyzersOfCalled}"]
             : info.CommandLineArgs;
+
+    /// <summary>Whether a build is compiled with .NET Framework's System.Web; .NET's own assembly of that name holds nothing of it.</summary>
+    private static bool IsAspNet(ProjectFileInfo info) => info.Language == LanguageNames.CSharp && info.TargetFrameworkIdentifier == ".NETFramework"
+        && info.CommandLineArgs.Any(a => a.TrimEnd('"').EndsWith("System.Web.dll", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>What a framework's build parses its files with: its preprocessor symbols and C# version.</summary>
     private static Microsoft.CodeAnalysis.CSharp.CSharpParseOptions Parsing(ProjectFileInfo info) =>

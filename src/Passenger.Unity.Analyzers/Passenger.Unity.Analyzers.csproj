@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- What Passenger's extension to Roslyn's language server gives a Unity project as an analyzer of its own: suppressors
-       of the server's findings that Unity's ways make wrong. Carried beside the extension (Passenger.Lsp), never linked. -->
+  <!-- What Passenger's extension to Roslyn's language server gives a Unity project, and one of .NET Framework's ASP.NET, as
+       an analyzer of its own: suppressors of the server's findings that calling methods by their names alone makes wrong.
+       Carried beside the extension (Passenger.Lsp), never linked. -->
   <PropertyGroup>
     <!-- What the compiler loads an analyzer as, whichever host runs it. -->
     <TargetFramework>netstandard2.0</TargetFramework>

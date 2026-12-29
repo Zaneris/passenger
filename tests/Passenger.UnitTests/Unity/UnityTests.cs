@@ -942,7 +942,7 @@ public sealed class UnityTests : IDisposable
         """;
 
     /// <summary>The stand-in, compiled against the Roslyn this run loads and loaded once.</summary>
-    private static readonly Lazy<DiagnosticAnalyzer> Unused = new(() =>
+    internal static readonly Lazy<DiagnosticAnalyzer> Unused = new(() =>
     {
         ImmutableArray<MetadataReference> references = PlatformReferences.System
             .Add(PlatformReferences.FromAssembly(typeof(DiagnosticAnalyzer).Assembly))
