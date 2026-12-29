@@ -17,7 +17,8 @@ internal abstract class ShownPage
     public abstract void Show(string html);
 
     /// <summary>Gives every page that comes a script to begin with, before any of its own; null for none.</summary>
-    public abstract void Begin(string? script);
+    /// <param name="own">The program's, which come after it, each by itself: one that can't be read keeps none of the others away.</param>
+    public abstract void Begin(string? script, IReadOnlyList<string>? own = null);
 
     public abstract void Again();
 
@@ -32,6 +33,9 @@ internal abstract class ShownPage
 
     /// <summary>What a script gives, as JSON; null where it fails or the page is gone.</summary>
     public abstract Task<string?> AskAsync(string script);
+
+    /// <summary>Runs a script of the program's, once and by no rule of the page's: {"gave":value} as JSON, or {"failed":name,"message":text}; null where the page is gone.</summary>
+    public abstract Task<string?> RunAsync(string script);
 
     public abstract void End();
 }

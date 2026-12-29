@@ -36,6 +36,7 @@ internal sealed class WebView : IWebPage, IPageHeard
     /// <summary>By which a page's own word is known from a dialog of its scripts': nobody can guess it.</summary>
     private readonly string word = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
     private string? begins;
+    private IReadOnlyList<string> own = [];
 
     public WebView(nint parent, IWebPageHeard heard)
     {
@@ -70,16 +71,16 @@ internal sealed class WebView : IWebPage, IPageHeard
 
     public string Written(Uri address) => Addresses.Whole(address);
 
-    public void Begin(string? script)
+    public void Begin(string? script, IReadOnlyList<string> own)
     {
-        begins = script;
+        (begins, this.own) = (script, own);
         Begin();
     }
 
     private void Begin() => shows.Page?.Begin(begins is null ? null : string.Join('\n', offered.Select(each => OfferedAs(each.Key, each.Value)).Prepend($$"""
         (function(){var prompt=window.prompt.bind(window),write=JSON.stringify;function {{TellsBy}}(kind,value){return prompt('{{word}}'+write([kind,String(value)]));}
         {{begins}}})();
-        """)));
+        """)), own);
 
     /// <summary>An object by both its ways: at once (hostObjects.sync), and by a promise for all it gives.</summary>
     private static string OfferedAs(string name, External held) => $$$"""
@@ -166,9 +167,9 @@ internal sealed class WebView : IWebPage, IPageHeard
 
     public void Focus() => InputCalls.SetFocus(shows.Handle);
 
-    public Task<string?> AskAsync(string script) => shows.Page?.AskAsync(script) ?? Task.FromResult<string?>(null);
+    public Task<string?> RunAsync(string script) => shows.Page?.RunAsync(script) ?? Task.FromResult<string?>(null);
 
-    public void Run(string script) => Unawaited.Observe(AskAsync(script));
+    public void Run(string script) => Unawaited.Observe(shows.Page?.AskAsync(script) ?? Task.CompletedTask);
 
     public void Later(Action does) => shows.Later(does);
 

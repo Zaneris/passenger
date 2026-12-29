@@ -102,7 +102,7 @@ public partial class CoreWebView2 : IWebPageHeard
     }
 
     /// <summary>Gives the pages from the next on what they begin with, as the program has it now.</summary>
-    internal void Begins() => page?.Begin(begins.Text(Settings, [.. hosts.Names.Concat(filters.Hosts)]));
+    internal void Begins() => page?.Begin(begins.Text(Settings, [.. hosts.Names.Concat(filters.Hosts)]), begins.Own);
 
     internal void Close() => page = null;
 
@@ -338,29 +338,18 @@ public partial class CoreWebView2 : IWebPageHeard
 
     public Task<CoreWebView2ExecuteScriptResult> ExecuteScriptWithResultAsync(string javaScript) => RunAsync(javaScript);
 
-    private async Task<CoreWebView2ExecuteScriptResult> RunAsync(string script)
-    {
-        CoreWebView2ExecuteScriptResult? gave = GiftOf(await There.AskAsync(PageScript.Running(script)));
-        foreach (string stands in gave?.Exception?.Name == PageScript.Forbidden ? PageScript.RunningAsItStands(script) : [])
-        {
-            if (page is { } there && GiftOf(await there.AskAsync(stands)) is { } last)
-            {
-                return last;
-            }
-        }
-        return gave ?? new CoreWebView2ExecuteScriptResult(None, null);
-    }
+    private async Task<CoreWebView2ExecuteScriptResult> RunAsync(string script) => GiftOf(await There.RunAsync(script)) ?? new CoreWebView2ExecuteScriptResult(None, null);
 
     private const string None = "null";
 
     private static CoreWebView2ExecuteScriptResult? GiftOf(string? told)
     {
         const string Failed = "failed", Message = "message", Gave = "gave";
-        if (told is null)
+        using JsonDocument? read = told is null ? null : Json.Read(told);
+        if (read is null)
         {
             return null;
         }
-        using JsonDocument read = JsonDocument.Parse(told);
         JsonElement gave = read.RootElement;
         return gave.ValueKind != JsonValueKind.Object ? null
             : gave.TryGetProperty(Failed, out JsonElement name) ? new CoreWebView2ExecuteScriptResult(None, new CoreWebView2ScriptException(name.ToString(), gave.GetProperty(Message).ToString()))

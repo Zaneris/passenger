@@ -33,8 +33,8 @@ public interface IWebPage
     /// <summary>An address as the program has it.</summary>
     string Written(Uri address);
 
-    /// <summary>What every page from the next on begins with; null for nothing.</summary>
-    void Begin(string? script);
+    /// <summary>What every page from the next on begins with, and the program's own scripts after it, each by itself; null for nothing.</summary>
+    void Begin(string? script, IReadOnlyList<string> own);
 
     void Go(Uri address);
 
@@ -52,10 +52,10 @@ public interface IWebPage
 
     void Focus();
 
-    /// <summary>What a script gives, as JSON; null for nothing, one that fails or a page that is gone.</summary>
-    Task<string?> AskAsync(string script);
+    /// <summary>Runs a script of the program's, once and by no rule of the page's: {"gave":value} as JSON, or {"failed":name,"message":text}; null for a page that is gone.</summary>
+    Task<string?> RunAsync(string script);
 
-    /// <summary>The same with nobody to wait for it.</summary>
+    /// <summary>Runs one of our own, with nobody to wait for it.</summary>
     void Run(string script);
 
     /// <summary>Has scripts call an object of the program's by a name, as chrome.webview.hostObjects gives it; null takes it back.</summary>

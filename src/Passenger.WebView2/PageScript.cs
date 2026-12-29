@@ -182,21 +182,10 @@ internal sealed class PageScript
         window.chrome=window.chrome||{};
         Object.defineProperty(window.chrome,'webview',{value:view,configurable:true});
         })();
-        [{{{string.Join(',', own.Values.Select(Json.Of))}}}].forEach(function(text){try{(0,eval)(text);}catch(e){setTimeout(function(){throw e;});}});
         """;
 
-    /// <summary>What a page that forbids scripts made of texts (Content-Security-Policy) fails one by.</summary>
-    public const string Forbidden = "EvalError";
-
-    /// <summary>Runs a program's script in the page as one of the page's own, and gives what it came to, or what it failed by.</summary>
-    public static string Running(string script) =>
-        $$$"""
-        (function(text){try{var gave=(0,eval)(text);return {gave:typeof gave==='function'?{}:gave};}
-        catch(e){return {failed:e&&e.name||'Error',message:String(e)};}})({{{Json.Of(script)}}})
-        """;
-
-    /// <summary>The same where no text may be a script: as a part of one, with a value where it is one and else for what it does.</summary>
-    public static IEnumerable<string> RunningAsItStands(string script) => [$"(function(){{return {{gave:({script}\n)}};}})()", $"(function(){{{script}\n;return {{}};}})()"];
+    /// <summary>The program's scripts, which come after that, each by itself.</summary>
+    public IReadOnlyList<string> Own => [.. own.Values];
 
     /// <summary>Hands the page a message of the program's, which its own scripts listen for.</summary>
     public static string Posting(string json) => $"(function(){{var view=window.chrome&&window.chrome.webview;if(view)view.dispatchEvent(new MessageEvent('message',{{data:JSON.parse({Json.Of(json)})}}));}})()";

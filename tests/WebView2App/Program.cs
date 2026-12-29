@@ -139,6 +139,7 @@ internal static class Program
         await SaysAsync(core);
         await ObjectsAsync(core);
         await Requests.AskAsync(core, AnswersAsync, GivesAsync);
+        await Ruled.AskAsync(core, AnswersAsync, Tell);
         await Origins.AskAsync(core, pages, AnswersAsync, GivesAsync);
         core.Settings.IsWebMessageEnabled = false;
         await StepAsync("messages off, the next page", () => core.Navigate($"{Site}one.html"));

@@ -32,9 +32,9 @@ internal static unsafe partial class WebBridge
         }
     }
 
-    /// <summary>Gives every page from the next on a script that runs before any of its own, in the page itself and none of its frames; none takes back the one before. It is
-    /// the only one a view has.</summary>
-    public static void Begin(IPlatformHandle? handle, string? script)
+    /// <summary>Gives every page from the next on scripts that run in turn before any of its own, in the page itself and none of its frames, in place of those before. They are
+    /// the only ones a view has.</summary>
+    public static void Begin(IPlatformHandle? handle, IReadOnlyList<string> scripts)
     {
         switch (handle)
         {
@@ -43,12 +43,12 @@ internal static unsafe partial class WebBridge
                 OnGtk(() =>
                 {
                     const int PageAlone = 1, AtStart = 0;
-                    nint scripts = webkit_web_view_get_user_content_manager(view);
-                    webkit_user_content_manager_remove_all_scripts(scripts);
-                    if (script is not null)
+                    nint manager = webkit_web_view_get_user_content_manager(view);
+                    webkit_user_content_manager_remove_all_scripts(manager);
+                    foreach (string script in scripts)
                     {
                         nint given = webkit_user_script_new(script, PageAlone, AtStart, 0, 0);
-                        webkit_user_content_manager_add_script(scripts, given);
+                        webkit_user_content_manager_add_script(manager, given);
                         webkit_user_script_unref(given);
                     }
                 });
@@ -56,7 +56,7 @@ internal static unsafe partial class WebBridge
             case IAppleWKWebViewPlatformHandle apple:
                 nint controller = Send(Send(apple.WKWebView, "configuration"), "userContentController");
                 Send(controller, "removeAllUserScripts");
-                if (script is not null)
+                foreach (string script in scripts)
                 {
                     nint text = objc_msgSend(Send(objc_getClass("NSString"), "alloc"), sel_registerName("initWithUTF8String:"), script);
                     nint given = objc_msgSend(Send(objc_getClass("WKUserScript"), "alloc"), sel_registerName("initWithSource:injectionTime:forMainFrameOnly:"), text, 0, 1);

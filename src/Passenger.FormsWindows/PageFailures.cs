@@ -33,7 +33,7 @@ internal static unsafe partial class PageFailures
 
     /// <summary>GLib's GError.</summary>
     [StructLayout(LayoutKind.Sequential)]
-    private struct Failure
+    internal struct Failure
     {
         public uint Of;
         public int Code;

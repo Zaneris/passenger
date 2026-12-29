@@ -127,7 +127,7 @@ internal sealed partial class UnseenPage : PageView
     /// <summary>What the pages begin with, which the pipe calls the program by as a page's script would.</summary>
     private string? begins;
 
-    public override void Begin(string? script) => begins = script;
+    public override void Begin(string? script, IReadOnlyList<string>? own = null) => begins = script;
 
     /// <summary>Calls the program as window.external does, by what the script the pages begin with knows: what is asked, and each script the program runs meanwhile is
     /// answered with the page's title, or yes where it asks for none. What came of it at last; "nothing" where no page may call.</summary>
@@ -186,6 +186,9 @@ internal sealed partial class UnseenPage : PageView
         }
         return script.Contains("outerHTML", StringComparison.Ordinal) ? JsonSerializer.Serialize(Text.Length > 0 ? Text : "<html><head></head><body></body></html>") : null;
     }
+
+    /// <summary>It has no scripts to run one among.</summary>
+    public override Task<string?> RunAsync(string script) => Task.FromResult<string?>(null);
 
     [GeneratedRegex("<title>(.*?)</title>", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Titled();

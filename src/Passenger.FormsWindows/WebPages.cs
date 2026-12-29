@@ -43,7 +43,7 @@ internal abstract class PageView
 
     public abstract void Show(string html);
 
-    public abstract void Begin(string? script);
+    public abstract void Begin(string? script, IReadOnlyList<string>? own = null);
 
     public abstract void Again();
 
@@ -56,6 +56,8 @@ internal abstract class PageView
     public abstract void Zoom(double factor);
 
     public abstract Task<string?> AskAsync(string script);
+
+    public abstract Task<string?> RunAsync(string script);
 }
 
 /// <summary>A page as the program's thread asks for it: each call left for the windows' thread, in turn.</summary>
@@ -129,7 +131,7 @@ internal sealed class WebPage : ShownPage
 
     public override void Show(string html) => With(there => there.Show(html));
 
-    public override void Begin(string? script) => With(there => there.Begin(script));
+    public override void Begin(string? script, IReadOnlyList<string>? own = null) => With(there => there.Begin(script, own));
 
     public override void Again() => With(there => there.Again());
 
@@ -142,9 +144,13 @@ internal sealed class WebPage : ShownPage
     public override void Zoom(double factor) => With(there => there.Zoom(factor));
 
     /// <summary>What a script gives; null too where the page goes before it answers.</summary>
-    public override async Task<string?> AskAsync(string script)
+    public override Task<string?> AskAsync(string script) => OfAsync(there => there.AskAsync(script));
+
+    public override Task<string?> RunAsync(string script) => OfAsync(there => there.RunAsync(script));
+
+    private async Task<string?> OfAsync(Func<PageView, Task<string?>> asks)
     {
-        Task<string?> asked = Dispatcher.UIThread.InvokeAsync(async () => view is { } there ? await there.AskAsync(script) : null);
+        Task<string?> asked = Dispatcher.UIThread.InvokeAsync(async () => view is { } there ? await asks(there) : null);
         return await Task.WhenAny(asked, gone.Task).ConfigureAwait(false) == asked ? await asked.ConfigureAwait(false) : null;
     }
 
@@ -189,7 +195,7 @@ internal sealed class SystemPage : PageView
         view.AdapterCreated += (_, _) => WebBridge.TakeOut(view.TryGetPlatformHandle());
         view.AdapterCreated += (_, _) => letsGo = WebCalls.Hear(view.TryGetPlatformHandle(), heard);
         view.AdapterDestroyed += (_, _) => letsGo?.Invoke();
-        view.AdapterCreated += (_, _) => Begin(begins);
+        view.AdapterCreated += (_, _) => Begin(begins, own);
         view.AdapterCreated += (_, _) => Zoom(zoom);
         view.AdapterCreated += (_, _) => Cut();
         view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed.Request, completed.IsSuccess));
@@ -313,14 +319,15 @@ internal sealed class SystemPage : PageView
     }
 
     private string? begins;
+    private IReadOnlyList<string>? own;
 
     /// <summary>Handed to WebKit itself, as Avalonia has no way to; the web view is the system's only once it is on screen, so it is handed over then.</summary>
-    public override void Begin(string? script)
+    public override void Begin(string? script, IReadOnlyList<string>? own = null)
     {
-        begins = script;
+        (begins, this.own) = (script, own);
         if (view.TryGetPlatformHandle() is { } handle)
         {
-            WebBridge.Begin(handle, script);
+            WebBridge.Begin(handle, script is null ? [] : own is null ? [script] : [WebRuns.Quiet, script, .. own]);
         }
     }
 
@@ -351,6 +358,8 @@ internal sealed class SystemPage : PageView
             WebBridge.Zoom(handle, factor);
         }
     }
+
+    public override Task<string?> RunAsync(string script) => WebRuns.RunAsync(view.TryGetPlatformHandle(), script);
 
     /// <summary>A text, a number and yes or no are told by what no script of the page's can change, the language's own signs, each with a letter for its kind before it; only a
     /// list or an object goes by JSON.stringify, in whose place a page may have put a function of its own.</summary>

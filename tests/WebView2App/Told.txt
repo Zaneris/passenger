@@ -133,6 +133,98 @@ own: by the filter https://own.example/pag?.html = starting https://own.example/
 own: by the filter *page* = starting https://own.example/page.html NewDocument by the user | loading | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
 own: by the filter http*://own.example/* = starting https://own.example/page.html NewDocument by the user | loading | read | completed True Unknown 200 ; https://own.example/page.html 'Own' back - ; no filter https://own.example/page.html | Document Document GET https://own.example/page.html cookie 'led=1; mine=1; plain; quoted="a b"; seen=c; sid=5; too=1; wide=1' had False
 own: a filter that was none taken away = threw ArgumentException 80070057 ; https://own.example/page.html 'Own' back - ; 
+free: the page short = starting https://ruled.example/short.html NewDocument by the user | source new | loading | title 'Ruled' | read | completed True Unknown 200 ; https://ruled.example/short.html 'Ruled' back - ; 
+free: [window.first,window.third] = ["undefined","number"]
+free: heard.length = 1
+free: up();0 = 0
+free: n = 1
+free: var a=1;a = 1
+free: a = 1
+free: let b=2;b = 2
+free: b = 2
+free: up();up() = 3
+free: up(); = 4
+free: n = 4
+free: up();bad();up() = null failed TypeError
+free: n = 6
+free: bad() = null failed TypeError
+free: n = 7
+free: up(; = null failed SyntaxError
+free: up();( = null failed SyntaxError
+free: n = 7
+free: nothing.there = null failed ReferenceError
+free: up();nothing.there = null failed ReferenceError
+free: n = 8
+free: Promise.resolve(1) = {}
+free: up();Promise.resolve(1) = {}
+free: 'a;b' = "a;b"
+free: up();'a;b' = "a;b"
+free: up(); // done; really = 11
+free: n = 11
+free: function g(){return 5} = null
+free: up();function h(){return 6} = 12
+free: g()+h() = 11
+free: if(n){up();7} = 7
+free: for(var i=0;i<3;i++)up() = 16
+free: n = 16
+free: document.title='Set';document.title = "Set"
+free: var o={a:1};o = {"a":1}
+free: window = null
+free: new Date(0) = {}
+free: ({f(){},a:1,u:undefined,d:new Date(0),n:NaN}) = {"a":1,"d":{},"f":{},"n":null}
+free: [function(){},1] = [{},1]
+free: throw 5 = null failed 
+free: up();throw {name:'Own',message:'m'} = null failed Object
+free: n = 17
+free: heard.length = 1
+free: the page long = starting https://ruled.example/long.html NewDocument by the user | source new | loading | title 'Ruled' | read | completed True Unknown 200 ; https://ruled.example/long.html 'Ruled' back - ; 
+free: told of its own script = 1
+ruled: the page short = starting https://ruled.example/short.html NewDocument by the user | source new | loading | read | completed True Unknown 200 ; https://ruled.example/short.html 'Ruled' back - ; 
+ruled: [window.first,window.third] = ["undefined","number"]
+ruled: heard.length = 1
+ruled: up();0 = 0
+ruled: n = 1
+ruled: var a=1;a = 1
+ruled: a = 1
+ruled: let b=2;b = 2
+ruled: b = 2
+ruled: up();up() = 3
+ruled: up(); = 4
+ruled: n = 4
+ruled: up();bad();up() = null failed TypeError
+ruled: n = 6
+ruled: bad() = null failed TypeError
+ruled: n = 7
+ruled: up(; = null failed SyntaxError
+ruled: up();( = null failed SyntaxError
+ruled: n = 7
+ruled: nothing.there = null failed ReferenceError
+ruled: up();nothing.there = null failed ReferenceError
+ruled: n = 8
+ruled: Promise.resolve(1) = {}
+ruled: up();Promise.resolve(1) = {}
+ruled: 'a;b' = "a;b"
+ruled: up();'a;b' = "a;b"
+ruled: up(); // done; really = 11
+ruled: n = 11
+ruled: function g(){return 5} = null
+ruled: up();function h(){return 6} = 12
+ruled: g()+h() = 11
+ruled: if(n){up();7} = 7
+ruled: for(var i=0;i<3;i++)up() = 16
+ruled: n = 16
+ruled: document.title='Set';document.title = "Set"
+ruled: var o={a:1};o = {"a":1}
+ruled: window = null
+ruled: new Date(0) = {}
+ruled: ({f(){},a:1,u:undefined,d:new Date(0),n:NaN}) = {"a":1,"d":{},"f":{},"n":null}
+ruled: [function(){},1] = [{},1]
+ruled: throw 5 = null failed 
+ruled: up();throw {name:'Own',message:'m'} = null failed Object
+ruled: n = 17
+ruled: heard.length = 1
+ruled: the page long = starting https://ruled.example/long.html NewDocument by the user | source new | loading | title 'Ruled' | read | completed True Unknown 200 ; https://ruled.example/long.html 'Ruled' back - ; 
+ruled: told of its own script = 1
 origins: a page of the program's = starting A/page.html NewDocument by the user | source new | loading | title 'Program' | read | completed True Unknown 200 ; A/page.html 'Program' back - ; program GET A/page.html
 origins: the program's page asks A+'/left' =  ; A/page.html 'Program' back - ; program GET A/left | server GET A/left
 script r = "[200,\"A/left\",\"server\"]"
