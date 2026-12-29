@@ -251,7 +251,7 @@ internal sealed partial record ProgramPlan(string Program, string[] First, bool 
         {
             (true, false, _) => ["-t", path],
             (true, true, true) => ["-R", path],
-            (false, true, true) => [Path.GetDirectoryName(path) ?? path],
+            (false, true, true) => [path.LastIndexOf('/') is > 0 and var ends ? path[..ends] : path],
             _ => [path],
         }, false, false);
     }
