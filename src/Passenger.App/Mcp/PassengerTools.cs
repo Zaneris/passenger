@@ -748,7 +748,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.Definition, Title = "Go to definition", ReadOnly = true), Description(
         "Where the symbol at a position is declared: a library's C# symbol in the read-only code the " +
-        "language server writes (its sources, else decompiled), where usages work too. Beyond the language servers': from XAML, " +
+        "language server writes (its sources, else decompiled), where usages work too. Beyond the language servers': from XAML and Web Forms pages, " +
         "the C# or XAML declaring a type, property, event, resource or element, a theme's XAML by Source Link; package.json's dependencies and npm " +
         "run scripts; a compose file's build (Dockerfile, project), names, variables (.env) and env_files; Aspire's AddProject, " +
         "AddCSharpApp and AddDotnetProject and the resource names a service reads; an MSBuild file's properties (where set, the one in force first), item types, " +
@@ -756,6 +756,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     public Task<IReadOnlyList<Place>> Definition(string? path = null, int? line = null, int? column = null, string? symbol = null, string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         CodePlace at = await AskedAt(path, line, column, symbol, cancel, Within(within));
+        // What a page names is told by Passenger's reading of it, HTML's server running or not.
+        if (await PageAsync(at.Path, cancel) is { } webPage && await window.Assist.Languages.DeclaredAsync(webPage, Offset(webPage, at.Line, at.Column)) is { } ofPage)
+        {
+            return ofPage.Places.Count > 0 ? await Places(ofPage.Places, cancel) : ofPage.None == Refusals.NoDeclaration ? [] : throw new InvalidOperationException(ofPage.None.English);
+        }
         bool fromGenerated = GeneratedCode.IsCopy(Resolve(at.Path));
         Served served = fromGenerated ? await CodeOrCopy(at.Path, cancel) : await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
@@ -787,7 +792,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Usages, Title = "Find usages", ReadOnly = true), Description(
-        "Every place the symbol at a position is used, a C# symbol's uses in XAML too, by file, each as line:column and " +
+        "Every place the symbol at a position is used, a C# symbol's uses in XAML and Web Forms pages too, by file, each as line:column and " +
         "its line's text, after the C# symbol the place took; declarations and generated code's uses are not in count; in XAML, an " +
         "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
         "member as from its declaration; a CSS class or id, in pages and scripts; a Reqnroll step's or its definition's, every step bound. JSON " +
@@ -818,6 +823,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             && await window.Assist.Languages.Classes.UsesAsync(styled, style, said => AgentCall.Say(said.English), cancel) is ({ } styleUses, var mayUse))
         {
             return ByFile(inside, from, style.Shown.English, await Places(styleUses, cancel, kinds: true)) with { Note = mayUse?.English };
+        }
+        if (await PageAsync(at.Path, cancel) is { } page && await window.Assist.Languages.Xaml.NamedUsesAsync(window.Assist.Languages.NamesCode(page)!, page, Offset(page, at.Line, at.Column)) is ({ } ofPage, { } pageUses))
+        {
+            return ByFile(inside, from, ofPage, await Places(pageUses, cancel, kinds: true));
         }
         Served served = await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
@@ -1231,6 +1240,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             return await ChangeAnswerAsync(Forcible(await window.Assist.Languages.Classes.RenameAsync(styled, Offset(styled, at.Line, at.Column), style.Name, newName, force, patience.Say, cancel)),
                 cancel);
         }
+        if (await PageAsync(at.Path, cancel) is { ReadOnlyWhy: null } page)
+        {
+            naming.Names(Renaming(page, Offset(page, at.Line, at.Column), newName));
+            if (await window.Assist.RenameNamedAsync(window.Assist.Languages.NamesCode(page)!, page, Offset(page, at.Line, at.Column), newName, renameFiles, patience) is { } pageRenamed)
+            {
+                return await SymbolRenamed(pageRenamed, cancel);
+            }
+        }
         Served served = await Serve(at.Path, cancel);
         if (served.Document.ReadOnlyWhy is { } readOnly)
         {
@@ -1398,10 +1415,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         IReadOnlyList<(string Title, string Shown)> listed;
-        // A GDScript's fixes are Passenger's own, listed as Show Fixes and Refactorings lists them, Godot's server running or not.
-        if (Godot.GodotScriptTypes.IsScript(Resolve(path)))
+        if (await FixedAloneAsync(path, cancel) is { } script)
         {
-            OpenDocument script = await DocumentAsync(path, cancel);
             listed = [.. (await window.Assist.OwnFixesAsync(script, Offset(script, line, column))).Select(f => (f.Title.English, $"{f.Title.English} [quickfix]"))];
             return title is null ? (IReadOnlyList<string>)[.. listed.Select(a => a.Shown)]
                 : listed.Where(a => a.Title == title).Select(a => a.Shown).ToList() is { Count: > 0 } fixes ? fixes
@@ -1465,9 +1480,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             RefuseReadOnly(await DocumentAsync(path, cancel), what);
         }
-        if (Godot.GodotScriptTypes.IsScript(Resolve(path)))
+        if (await FixedAloneAsync(path, cancel) is { } script)
         {
-            OpenDocument script = await DocumentAsync(path, cancel);
             IReadOnlyList<EditorFix> fixes = await window.Assist.OwnFixesAsync(script, Offset(script, line, column));
             return await ApplyOwnFix(script, fixes.FirstOrDefault(f => f.Title.English == title)
                 ?? throw new InvalidOperationException(fixes.Count == 0 ? $"No fixes here in {Relative(script.Path)}" : $"No action '{title}' here; there are: {string.Join("; ", fixes.Select(f => f.Title.English))}"),

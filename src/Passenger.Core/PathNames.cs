@@ -103,6 +103,17 @@ public static partial class PathNames
     /// <inheritdoc cref="IsUnder(string, string)"/>
     public static bool IsUnder(ReadOnlySpan<char> path, string folder) => IsUnder(path, folder, Volumes);
 
+    /// <summary>The folders from <paramref name="root"/> down to the one a file is in; none for a file not under it.</summary>
+    public static IReadOnlyList<string> FoldersFrom(string root, string file)
+    {
+        List<string> folders = [];
+        for (string? folder = Path.GetDirectoryName(file); folder is not null && (Same(folder, root) || IsUnder(folder, root)); folder = Path.GetDirectoryName(folder))
+        {
+            folders.Insert(0, folder);
+        }
+        return folders;
+    }
+
     /// <summary>Whether a path lies inside a folder, its folders asked of <paramref name="volumes"/> whether they tell case
     /// apart, and with none telling it apart everywhere.</summary>
     internal static bool IsUnder(ReadOnlySpan<char> path, ReadOnlySpan<char> folder, PathComparer? volumes)

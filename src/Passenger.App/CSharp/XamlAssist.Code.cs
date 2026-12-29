@@ -166,20 +166,26 @@ internal sealed partial class XamlAssist : IServedSignatures
     /// and its uses in the folder's C#, as one command of Undo; refused where the name is no C# name, or with no server.</summary>
     internal async Task<RefactorOutcome> CodeRenameAsync(XamlDocument xaml, int offset, string old, string name)
     {
-        if (!Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name.StartsWith('@') ? name[1..] : name))
-        {
-            return RefactorOutcome.Refused(AssistWords.NotFieldName(Words.Verbatim(name)));
-        }
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         if (context.CSharp?.Session is not { IsLoaded: true } session || await xaml.FileAsync() is not { } file || Asked(file) is not { } code)
         {
             return RefactorOutcome.Refused(context.CSharp?.NotRunning ?? context.WhyNoCSharp);
         }
+        return await CodeRenameAsync(new ServedCode(file.Path, file.Text, code), session, asked, offset, old, name);
+    }
+
+    /// <summary>A symbol that C# in a file's markup declares renamed, as its server renames it there and in the folder's own files.</summary>
+    internal async Task<RefactorOutcome> CodeRenameAsync(ServedCode file, RoslynSession session, Asked asked, int offset, string old, string name)
+    {
+        if (!Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name.StartsWith('@') ? name[1..] : name))
+        {
+            return RefactorOutcome.Refused(AssistWords.NotFieldName(Words.Verbatim(name)));
+        }
         // The blocks' places are in the text the file was read from, which the rename's edits name.
         TextSnapshot read = WorkspaceEdits.Answered(context.Editors, asked)(file.Path) ?? TextSnapshot.Empty;
         if (read.ToString() != file.Text)
         {
-            return RefactorOutcome.Refused(Refusals.EditedMeanwhile(AssistWords.Renamed, [xaml.Document.Name]));
+            return RefactorOutcome.Refused(Refusals.EditedMeanwhile(AssistWords.Renamed, [Path.GetFileName(file.Path)]));
         }
         Dictionary<string, int?> versions = new(StringComparer.Ordinal);
         Roslyn.Extension.XamlCodeRenamed? renamed;
@@ -189,7 +195,7 @@ internal sealed partial class XamlAssist : IServedSignatures
             {
                 versions[DocumentUris.FromPath(open.Path)] = open.Text.Version;
             }
-            renamed = await session.XamlCodeRenameAsync(file.Path, file.Text, code, offset, name);
+            renamed = await session.XamlCodeRenameAsync(file.Path, file.Text, file.Code, offset, name);
         }
         catch (LanguageServerFailed failed)
         {

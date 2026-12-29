@@ -292,6 +292,7 @@ public partial class MainWindow
         session.Xaml.CameOrWent(changes.ComeOrGone, every: changes.Lost);
         session.Xaml.FilesChanged(changes.Paths.Concat(changes.Restored));
         session.Pages.FilesChanged(changes.Paths);
+        session.Views.FilesChanged(changes.Paths);
         FormFilesChanged(changes.Paths, every: changes.Lost);
         IdeErrors.Observe(XamlWrittenAsync(changes.Paths));
         session.GodotScenes.CameOrWent(changes.ComeOrGone, every: changes.Lost);

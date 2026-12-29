@@ -117,7 +117,12 @@ public sealed class XamlCodeUses : IExtensionWorkspaceMessageHandler<XamlCodeUse
         {
             return new XamlCodeUsesFound([]);
         }
-        IReadOnlyList<XamlCodeEdit> uses = await made.NamingAsync(message.Id, cancellationToken).ConfigureAwait(false);
+        if (message.At is { } at)
+        {
+            return new XamlCodeUsesFound(made.DocumentAt(at) is int position && await SymbolNames.AtOrBeforeAsync(made.Document, position, cancellationToken).ConfigureAwait(false) is { } own
+                ? await made.NamingAsync(s => SymbolEqualityComparer.Default.Equals(SymbolNames.TypeNamed(s) ?? s, SymbolNames.TypeNamed(own) ?? own), cancellationToken).ConfigureAwait(false) : []);
+        }
+        IReadOnlyList<XamlCodeEdit> uses = await made.NamingAsync(s => MauiExpressionUses.Named(s, message.Id), cancellationToken).ConfigureAwait(false);
         if (!message.Elsewhere || await made.Document.Project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation
             || DocumentationCommentId.GetFirstSymbolForDeclarationId(message.Id, compilation) is not { } symbol)
         {
@@ -290,9 +295,8 @@ internal sealed class XamlCodeDocument
     /// <summary>Where the blocks' code is in the document: each block's, and each block's usings at the file's top.</summary>
     public IEnumerable<TextSpan> Spans => [.. placed.Select(p => new TextSpan(p.Start, p.Block.Code.Length)), .. hoisted.Select(h => new TextSpan(h.Start, h.Length))];
 
-    /// <summary>Where the blocks name a symbol, by its documentation id (<see cref="MauiExpressionUses.Named"/>), as offsets of
-    /// the XAML: each name bound to it and each declaring it, in order.</summary>
-    public async Task<IReadOnlyList<XamlCodeEdit>> NamingAsync(string id, CancellationToken cancel)
+    /// <summary>Where the blocks name a symbol, as offsets of the XAML: each name bound to it and each declaring it, in order.</summary>
+    public async Task<IReadOnlyList<XamlCodeEdit>> NamingAsync(Func<ISymbol, bool> isIt, CancellationToken cancel)
     {
         SyntaxNode root = (await Document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
         List<XamlCodeEdit> found = [];
@@ -301,7 +305,7 @@ internal sealed class XamlCodeDocument
             foreach (SyntaxToken token in root.DescendantTokens(span).Where(t => t.IsKind(SyntaxKind.IdentifierToken) && span.Contains(t.Span)))
             {
                 if (await SymbolFinder.FindSymbolAtPositionAsync(Document, token.SpanStart, cancel).ConfigureAwait(false) is { } symbol
-                    && MauiExpressionUses.Named(symbol, id) && WrittenAt(token.SpanStart) is int start && WrittenAt(token.Span.End) is int end)
+                    && isIt(symbol) && WrittenAt(token.SpanStart) is int start && WrittenAt(token.Span.End) is int end)
                 {
                     found.Add(new XamlCodeEdit(start, end, string.Empty));
                 }
@@ -361,9 +365,9 @@ internal sealed class XamlCodeDocument
         {
             return null;
         }
-        if (code.DerivesWith is { } namespaces)
+        if (code.IsWhole || code.DerivesWith is not null)
         {
-            return Derived(project, page, code.Blocks, namespaces);
+            return Apart(project, page, code);
         }
         Solution given = solution;
         solution = await WithoutCopiesAsync(project, path, cancel).ConfigureAwait(false);
@@ -401,23 +405,28 @@ internal sealed class XamlCodeDocument
         return new XamlCodeDocument(document, [.. blocks.Select(b => (b.Item1 + head.Length, b.Item2))], [.. hoisted], copied);
     }
 
-    /// <summary>A Web Forms page's code in a class deriving from the page's, as ASP.NET compiles it, in no namespace of the project's.</summary>
-    private static XamlCodeDocument Derived(Project project, INamedTypeSymbol page, IReadOnlyList<XamlCodeBlock> code, IReadOnlyList<string> namespaces)
+    /// <summary>Code in a file of its own: a Web Forms page's in a class deriving from the page's, as ASP.NET compiles it, or a view's, whose
+    /// blocks are the whole file.</summary>
+    private static XamlCodeDocument Apart(Project project, INamedTypeSymbol page, XamlCode code)
     {
         StringBuilder text = new();
-        foreach (string space in namespaces)
+        if (!code.IsWhole)
         {
-            text.Append("using ").Append(space).Append(";\n");
+            foreach (string space in code.DerivesWith!)
+            {
+                text.Append("using ").Append(space).Append(";\n");
+            }
+            text.Append("internal abstract class __PassengerPage : ").Append(page.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append("\n{\n");
         }
-        text.Append("internal abstract class __PassengerPage : ").Append(page.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append("\n{\n");
         List<(int, XamlCodeBlock)> blocks = [];
-        foreach (XamlCodeBlock block in code)
+        foreach (XamlCodeBlock block in code.Blocks)
         {
             text.Append(block.Before);
             blocks.Add((text.Length, block));
             text.Append(block.Code).Append(block.After);
         }
-        Document document = project.AddDocument("__PassengerPageCode.cs", SourceText.From(text.Append("}\n").ToString(), Encoding.UTF8));
+        text.Append(code.IsWhole ? string.Empty : "}\n");
+        Document document = project.AddDocument("__PassengerPageCode.cs", SourceText.From(text.ToString(), Encoding.UTF8));
         return new XamlCodeDocument(document, [.. blocks], [], new HashSet<string>());
     }
 

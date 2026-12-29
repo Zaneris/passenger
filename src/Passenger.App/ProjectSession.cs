@@ -2341,6 +2341,9 @@ public sealed class ProjectSession : IAsyncDisposable
     internal WebForms.PageChecks Pages => field ??= new WebForms.PageChecks(Xaml, document => Web?.For(document), () => setup.Editors.Texts(), () => Folder, () => (Index.Root, Index.Files),
         SiteReferences.WhyNot, () => CSharp?.Session);
 
+    /// <summary>The open views of .NET Framework's Razor, whose C# the language server answers (<see cref="WebForms.ViewChecks"/>).</summary>
+    internal WebForms.ViewChecks Views => field ??= new WebForms.ViewChecks(() => CSharp?.Session, document => Web?.For(document), () => setup.Editors.Texts(), () => Folder, () => (Index.Root, Index.Files));
+
     /// <summary>What the pages of a web site of no project file know .NET Framework's controls by, brought as the first lacks it.</summary>
     private WebForms.SiteReferences SiteReferences
     {
@@ -2865,7 +2868,7 @@ public sealed class ProjectSession : IAsyncDisposable
             checks.Add(Passenger.App.MSBuild.MSBuildDocument.Checker);
         }
         foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document), ShaderLab.CheckOf(document), UnityChecks.CheckOf(document),
-            AppHostChecks.CheckOf(document), Pages.CheckOf(document)])
+            AppHostChecks.CheckOf(document), Pages.CheckOf(document), Views.CheckOf(document)])
         {
             if (check is not null)
             {
@@ -2951,6 +2954,7 @@ public sealed class ProjectSession : IAsyncDisposable
         yield return (UnityChecks.Attach, UnityChecks.Detach);
         yield return (AppHostChecks.Attach, AppHostChecks.Detach);
         yield return (Pages.Attach, Pages.Detach);
+        yield return (Views.Attach, Views.Detach);
     }
 
     /// <summary>What the folder's watcher heard may change the folder's read: a solution, an import or a program written, or
@@ -3246,6 +3250,7 @@ public sealed class ProjectSession : IAsyncDisposable
                     FileChecks.Changed();
                     Xaml.ServerLoaded();
                     Pages.Changed();
+                    Views.Changed();
                 }
             };
             // A project the server loaded again (a script moved or added) is code the open scenes were read against as it was.
@@ -3259,6 +3264,7 @@ public sealed class ProjectSession : IAsyncDisposable
                     {
                         Xaml.ServerLoaded();
                         Pages.Changed();
+                        Views.Changed();
                         IdeErrors.Observe(ReadSettingsLoadedAsync());
                     }
                     // The test projects' files are read at full pace once the server says the whole solution loaded.
@@ -3432,6 +3438,7 @@ public sealed class ProjectSession : IAsyncDisposable
         UnityChecks.Dispose();
         AppHostChecks.Dispose();
         Pages.Dispose();
+        Views.Dispose();
         return parts;
     }
 

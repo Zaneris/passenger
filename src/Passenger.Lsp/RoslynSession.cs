@@ -650,6 +650,16 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             ? (await ExtensionAsync<Roslyn.Extension.MauiChecksFound>(Roslyn.Extension.Handlers.MauiXamlChecks, new Roslyn.Extension.MauiChecksAsked(path, text, expressions), cancel).ConfigureAwait(false)).Checks
             : null;
 
+    /// <summary>The C# of a .NET Framework view as its text stands (Passenger's extension's <see cref="Roslyn.Extension.RazorViewCode"/>), which the
+    /// questions of a XAML page's x:Code then take; null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.XamlCode?> RazorViewAsync(Roslyn.Extension.RazorViewAsked asked, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null ? await ExtensionAsync<Roslyn.Extension.XamlCode>(Roslyn.Extension.Handlers.RazorViewCode, asked, cancel).ConfigureAwait(false) : null;
+
+    /// <summary>The actions, controllers and views a .NET Framework view names (Passenger's extension's
+    /// <see cref="Roslyn.Extension.RazorViewNames"/>); null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.RazorViewNamesFound?> RazorViewNamesAsync(Roslyn.Extension.RazorViewNamesAsked asked, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null ? await ExtensionAsync<Roslyn.Extension.RazorViewNamesFound>(Roslyn.Extension.Handlers.RazorViewNames, asked, cancel).ConfigureAwait(false) : null;
+
     /// <summary>What completion offers at a place (an offset of the file) in a XAML page's x:Code (Passenger's extension's
     /// <see cref="Roslyn.Extension.XamlCodeCompletion"/>); null when the server has no extension to ask.</summary>
     public async Task<Roslyn.Extension.MauiCompletions?> XamlCodeCompletionAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
@@ -680,12 +690,12 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             : null;
 
     /// <summary>Where a XAML page's x:Code names a C# symbol, by its documentation id, as offsets of the file, and with
-    /// <paramref name="elsewhere"/> where the solution's own files name it (Passenger's extension's
-    /// <see cref="Roslyn.Extension.XamlCodeUses"/>); null when the server has no extension to ask.</summary>
+    /// <paramref name="elsewhere"/> where the solution's own files name it, or what a place <paramref name="at"/> in it names (Passenger's
+    /// extension's <see cref="Roslyn.Extension.XamlCodeUses"/>); null when the server has no extension to ask.</summary>
     public async Task<Roslyn.Extension.XamlCodeUsesFound?> XamlCodeUsesAsync(string path, Roslyn.Extension.XamlCode code, string id, bool elsewhere = false,
-        CancellationToken cancel = default) =>
+        int? at = null, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
-            ? await ExtensionAsync<Roslyn.Extension.XamlCodeUsesFound>(Roslyn.Extension.Handlers.XamlCodeUses, new Roslyn.Extension.XamlCodeUsesAsked(path, code, id, elsewhere), cancel).ConfigureAwait(false)
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeUsesFound>(Roslyn.Extension.Handlers.XamlCodeUses, new Roslyn.Extension.XamlCodeUsesAsked(path, code, id, elsewhere, at), cancel).ConfigureAwait(false)
             : null;
 
     /// <summary>The symbol at a place in a XAML page's x:Code renamed to <paramref name="name"/>: its edits in the x:Code and in
@@ -1507,7 +1517,7 @@ public sealed class LspDocument : IDisposable
         IReadOnlyList<DocumentSymbol> outline = [.. found.EnumerateArray().Select(symbol => JsonMembers.Value(symbol, "location") is not null
             ? symbol.Deserialize<SymbolInformation>(Json.Options) is { } flat ? new DocumentSymbol(flat.Name, null, flat.Kind, flat.Location.Range, flat.Location.Range) : null
             : symbol.Deserialize<DocumentSymbol>(Json.Options)).OfType<DocumentSymbol>().Where(symbol => !IsRazor || !IsMarkups(symbol))];
-        return IsVisualBasic ? VisualBasicOutline.Whole(outline, ServerLines.Of(asked)) : outline;
+        return IsVisualBasic ? VisualBasicOutline.Whole(outline, ServerLines.Of(asked)) : told is not null ? DocumentSymbol.AsWritten(outline, asked.ToString()) : outline;
     }
 
     /// <summary>Whether a symbol is the method Razor writes for a file's markup, which its server gives for a file with no member

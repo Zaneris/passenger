@@ -750,6 +750,19 @@ internal sealed partial class CodeCompletion
         }, cancel);
     }
 
+    /// <summary>A list opened, or for none the one open closed.</summary>
+    public void OpenOrClose(Completion? found)
+    {
+        if (found is null)
+        {
+            Close();
+        }
+        else
+        {
+            Open(found);
+        }
+    }
+
     /// <summary>The list opened of the server's items asked at <paramref name="caret"/>, its parts in order, a language's
     /// own first and the templates last, but for a list of what fits a type (<paramref name="fitting"/>); one grown by items
     /// as they came starts where the one it grew from (<paramref name="before"/>) did.</summary>

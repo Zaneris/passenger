@@ -143,9 +143,13 @@ internal sealed partial class CssClassAssist
     }
 
     /// <summary>Whether a file may name a class or an id at an offset, read from the text near it: a Razor file's C# is its
-    /// server's to rename.</summary>
+    /// server's to rename, as is that in a Web Forms page's or an MVC 5 view's attribute.</summary>
     private static bool MayName(OpenDocument document, int offset)
     {
+        if (document.Language.IsCodeInMarkup(document.Text.Snapshot, offset))
+        {
+            return false;
+        }
         if (!PageStylesheets.Names(document.Path) || !RazorFiles.Is(document.Path))
         {
             return PageStylesheets.Names(document.Path);

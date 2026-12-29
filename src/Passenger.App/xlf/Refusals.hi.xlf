@@ -968,9 +968,9 @@ Godot का हेडलेस एडिटर
         <note>Go to Declaration found nothing to go to where it was asked.</note>
       </trans-unit>
       <trans-unit id="PageNotLaidOut">
-        <source>Passenger doesn't lay out Web Forms pages, whose code stands within their markup</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger Web Forms पेजों को फ़ॉर्मैट नहीं करता, क्योंकि उनका कोड उनके मार्कअप के भीतर होता है</target>
-        <note>Why Reformat Code and Code Cleanup are greyed on an .aspx, .ascx, .master or .asax file.</note>
+        <source>Passenger doesn't lay out a page whose code stands within its markup</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ऐसे पेज को फ़ॉर्मैट नहीं करता जिसका कोड उसके मार्कअप के बीच में हो</target>
+        <note>Why Reformat Code and Code Cleanup are greyed on a Web Forms page and on a view of ASP.NET MVC 5.</note>
       </trans-unit>
       <trans-unit id="NoReqnrollProject">
         <source>No Reqnroll or SpecFlow project's step definitions are read: open its .feature files, or wait for C# to load</source>

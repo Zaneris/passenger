@@ -4,6 +4,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -559,7 +560,7 @@ public static class WorkspaceSymbols
 
 /// <summary>A symbol in a document's outline, its members as children. Range is the whole
 /// declaration; SelectionRange is its name.</summary>
-public sealed record DocumentSymbol(string Name, string? Detail, SymbolKind Kind, LspRange Range, LspRange SelectionRange, IReadOnlyList<DocumentSymbol>? Children = null)
+public sealed partial record DocumentSymbol(string Name, string? Detail, SymbolKind Kind, LspRange Range, LspRange SelectionRange, IReadOnlyList<DocumentSymbol>? Children = null)
 {
     /// <summary>An outline's symbols from the top to the deepest holding a place, outermost first: of siblings that both
     /// hold it (one ends where the next begins), the later.</summary>
@@ -574,6 +575,17 @@ public sealed record DocumentSymbol(string Name, string? Detail, SymbolKind Kind
         }
         return path;
     }
+
+    /// <summary>An outline of a text told otherwise than it stands, its elements' names (<c>tr.wide#first</c>) without the classes and ids
+    /// that the text doesn't have so: what stands in for its code.</summary>
+    public static IReadOnlyList<DocumentSymbol> AsWritten(IReadOnlyList<DocumentSymbol> outline, string text) => [.. outline.Select(symbol => symbol with
+    {
+        Name = ElementNamePart.Replace(symbol.Name, part => text.Contains(part.Value[1..], StringComparison.Ordinal) ? part.Value : string.Empty),
+        Children = symbol.Children is { } children ? AsWritten(children, text) : null,
+    })];
+
+    [GeneratedRegex("[.#][^.#]*", RegexOptions.CultureInvariant)]
+    private static partial Regex ElementNamePart { get; }
 }
 
 /// <summary>Each of LSP's symbol kinds by its name as an agent reads it.</summary>

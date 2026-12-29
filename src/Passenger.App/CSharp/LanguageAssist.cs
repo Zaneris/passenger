@@ -5,6 +5,7 @@ using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Lsp;
 using Passenger.Text;
+using Passenger.Xaml.Metadata;
 
 namespace Passenger.App.CSharp;
 
@@ -157,16 +158,26 @@ internal abstract class LanguageAssist
         Task.FromResult<CodeActions.Reformatted?>(null);
 }
 
+/// <summary>A language whose files name the folder's C# in their markup (a Web Forms page's, an MVC view's).</summary>
+internal interface INamesCode
+{
+    /// <summary>What a file names at a place, where its name starts there and where the folder's C# declares it, or the file's own; null for what neither does.</summary>
+    Task<(string Name, int Start, SourcePlace Declared)?> NamedAtAsync(OpenDocument document, int offset);
+
+    /// <summary>A file's C# as its text stands; null before the server has loaded.</summary>
+    Task<ServedCode?> CodeAsync(OpenDocument document);
+}
+
 /// <summary>The languages' own answers, asked in one order by every command: an address written in a comment or a string, an .http file's routes, an
 /// .editorconfig's keys, a .gitattributes' attributes, a .gitignore's paths, an MSBuild file's,
 /// XAML's, a compose file's, a settings file's configuration, a page's stylesheets' classes, a Web Forms page's directives and controls, a GDScript's own reading
 /// while Godot's server has not started, an AppHost of another language's resource names, a web language's, a Godot shader's, a Unity shader's, a Godot scene's, a .feature file's (and a C# step
 /// definition's steps), a Unity asset's, a SQL file's, a migration's tables, then C#'s, Razor's and any file left; the first that answers is the command's.</summary>
 internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, HttpAssist http, EditorConfigAssist editorConfig, GitAttributesAssist gitAttributes, GitIgnoreAssist gitIgnore, MSBuildAssist msbuild, XamlAssist xaml, ComposeAssist compose, SettingsAssist settings,
-    CssClassAssist classes, PageAssist pages, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, ShaderLabAssist shaderLab, GodotAssist godot, GherkinAssist gherkin, UnityAssetAssist unity, SqlAssist sql,
+    CssClassAssist classes, PageAssist pages, ViewAssist views, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, ShaderLabAssist shaderLab, GodotAssist godot, GherkinAssist gherkin, UnityAssetAssist unity, SqlAssist sql,
     MigrationAssist migrations, CSharpAssist csharp)
 {
-    private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, pages, gdscript, appHosts, web, shaders,
+    private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, pages, views, gdscript, appHosts, web, shaders,
         shaderLab, godot, gherkin, unity, sql, migrations, csharp];
 
     public AppHostAssist AppHosts => appHosts;
@@ -178,6 +189,11 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
     public CssClassAssist Classes => classes;
 
     public PageAssist Pages => pages;
+
+    public ViewAssist Views => views;
+
+    /// <summary>The language that names the folder's C# in a file's markup; null for any other file's.</summary>
+    public INamesCode? NamesCode(OpenDocument document) => WebForms.PageChecks.IsPage(document) ? pages : WebForms.ViewChecks.IsView(document) ? views : null;
 
     public GodotShaderAssist Shaders => shaders;
 

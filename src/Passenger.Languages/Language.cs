@@ -259,7 +259,19 @@ public sealed class Language
     public static readonly Language WebForms = new("webforms", "Web Forms",
         [.. ((string[])["*.aspx", "*.ascx", "*.master", "*.asax"]).Select(glob => new FilePattern(glob, Html.Id))], block: ("<%--", "--%>"),
         grammar: new("text.html.webforms", "webforms.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html, markup: MarkupKind.WebForms,
-        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements, basic: new("text.html.webforms.vb", "webforms-vb.tmLanguage.json", Tags.Html));
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements, basic: new("text.html.webforms.vb", "webforms-vb.tmLanguage.json", Tags.Html), stops: true) { Told = PageCode.Blanked };
+
+    /// <summary>A view of ASP.NET MVC 5 or a page of ASP.NET Web Pages, .NET Framework's Razor, which has the name of ASP.NET Core's
+    /// (<see cref="FrameworkViews"/>) and nothing of its server's: HTML by its own, and its C# as <c>RazorView</c> in Passenger's
+    /// extension reads it.</summary>
+    public static readonly Language RazorView = new("razorview", "Razor (ASP.NET MVC 5)", [new FilePattern("*" + RazorFiles.Page, Html.Id)], block: ("@*", "*@"),
+        grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html,
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements, stops: true) { Told = ViewCode.Blanked };
+
+    /// <summary>The same in Visual Basic, whose code is neither coloured nor answered.</summary>
+    public static readonly Language RazorViewBasic = new("razorview-vb", "Razor (Visual Basic)", [new FilePattern("*.vbhtml", Html.Id)], block: ("@*", "*@"),
+        grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html,
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements) { Told = ViewCode.Blanked };
 
     /// <summary>A handler or a service of .NET Framework's: a directive that names its class, and the class where it is written there.</summary>
     public static readonly Language WebHandler = new("webhandler", "ASP.NET Handler", ["*.ashx", "*.asmx", "*.svc"], line: "//", block: ("/*", "*/"),
@@ -423,6 +435,21 @@ public sealed class Language
     /// <summary>Whether a file of it may hold Visual Basic without saying so (<see cref="Highlighters.For"/>).</summary>
     public bool MayHoldBasic => BasicGrammar is not null;
 
+    /// <summary>What HTML's server is told a file of it holds, for one whose code stands within its markup: the file with its code blanked out.
+    /// Null for one told as it is.</summary>
+    public Func<TextSnapshot, string>? Told { get; private init; }
+
+    /// <summary>Whether a place in a file of it touches code that stands within its markup, by what is blanked out there.</summary>
+    public bool IsCodeInMarkup(TextSnapshot text, int offset)
+    {
+        if (Told is null || offset < 0 || offset > text.Length)
+        {
+            return false;
+        }
+        string markup = Told(text);
+        return offset > 0 && markup[offset - 1] != text[offset - 1] || offset < text.Length && markup[offset] != text[offset];
+    }
+
     /// <summary>What colours a file of the language a line at a time in place of a grammar; null for one coloured otherwise.</summary>
     internal Func<TextDocument, IHighlighter>? Colours { get; }
 
@@ -456,7 +483,8 @@ public sealed class Language
         {
             if (language.PatternOf(path) is not null)
             {
-                return language;
+                // Two Razors have the one extension.
+                return language == Razor && FrameworkViews.Holds(path) ? RazorView : language;
             }
         }
         return PlainText;

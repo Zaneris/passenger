@@ -16,4 +16,7 @@
   `IsWhole`), nor what a project of another language than C# may have since its last build (`XamlProject.Unread`). A web
   site of no project file is read by its Web.config (`ProjectInputs.OfSite`); a designer file is written only by
   `PageDesigner`, in the file's own style, as Visual Studio writes it; where a page names its code `PageNavigation` and
-  `PageUses`; its C# `PageScript`, answered through the extension's `XamlCodeDocument`.
+  `PageUses`; its C# `PageScript`, answered through the extension's `XamlCodeDocument`. An MVC 5 view (`FrameworkViews.Holds`
+  tells one from ASP.NET Core's, whose Razor never reads it) is found by `ViewCode` as it is typed, its class made in the
+  server by `RazorView` with what `ViewConfig` says, its folders `ViewPlace`; actions and controllers are marked only
+  where all are known (`RazorViewNames`). The App asks for either's C# only through `ServedCode`.

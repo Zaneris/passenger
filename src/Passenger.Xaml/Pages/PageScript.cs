@@ -94,14 +94,15 @@ public sealed partial record PageScript(string Base, IReadOnlyList<string> Using
         return $"void __Template{number.ToString(CultureInfo.InvariantCulture)}({container} Container, {(item is { Length: > 0 } && controls.Types.Find(item) is { } known ? "global::" + known.FullName.Replace('+', '.') : "dynamic")} Item)\n{{\n";
     }
 
+    /// <summary>Whether a tag begun before a place ended before it too: the last begun, and those it stands in, hold the place otherwise.</summary>
+    internal static bool IsEnded(PageTag tag, int offset) => tag.Closed && tag.End <= offset || tag.EndName is { } ends && ends < offset;
+
     /// <summary>The nearest template a place stands in; null for one in the page's own content.</summary>
     private static PageTag? TemplateAt(PageFile page, PageControls controls, int offset)
     {
         for (PageTag? at = page.Tags.LastOrDefault(t => t.Start < offset); at is not null; at = at.Parent)
         {
-            // The last tag before a place, and those it stands in, hold it unless they ended before.
-            bool ended = at.Closed && at.End <= offset || at.EndName is { } ends && ends < offset;
-            if (!ended && PageItems.PropertyOf(controls, at) is { } property && controls.IsTemplate(property))
+            if (!IsEnded(at, offset) && PageItems.PropertyOf(controls, at) is { } property && controls.IsTemplate(property))
             {
                 return at;
             }

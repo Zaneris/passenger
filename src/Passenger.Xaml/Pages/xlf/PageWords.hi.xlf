@@ -12,6 +12,16 @@
         <target state="translated" state-qualifier="leveraged-mt">पेज में, या उस तक के किसी Web.config में, उपसर्ग “{prefix}” का नाम नहीं है। मूल ऐप्लिकेशन या मशीन जिसका नाम देती है, वह यहाँ से दिखाई नहीं देता</target>
         <note>A Web Forms page's problem, marked in the editor; {prefix} a tag's prefix (uc1 of uc1:Card).</note>
       </trans-unit>
+      <trans-unit id="ActionUnknown">
+        <source>The controller {controller} has no action ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">कंट्रोलर {controller} में ‘{name}’ नाम का कोई ऐक्शन नहीं है</target>
+        <note>A view's problem in ASP.NET MVC, marked in the editor: a link names an action there is none of. {controller} the controller's name without "Controller" (Home), {name} the action.</note>
+      </trans-unit>
+      <trans-unit id="ControllerUnknown">
+        <source>There is no controller ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">‘{name}’ नाम का कोई कंट्रोलर नहीं है</target>
+        <note>A view's problem in ASP.NET MVC, marked in the editor: a link names a controller there is none of. {name} its name without "Controller" (Home).</note>
+      </trans-unit>
       <trans-unit id="ControlUnknown">
         <source>Nothing the prefix ''{prefix}'' stands for has a control ''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">उपसर्ग “{prefix}” जिनके लिए है, उनमें से किसी में “{name}” नियंत्रण नहीं है</target>

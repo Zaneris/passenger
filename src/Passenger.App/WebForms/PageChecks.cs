@@ -26,7 +26,7 @@ internal sealed record PageRead(PageFile Page, PageControls? Controls, XamlProje
 
     /// <summary>Its C# as the language server is asked of it (<see cref="PageScript"/>); null for a page that holds none, or of a site no
     /// project of the server's holds.</summary>
-    public Roslyn.Extension.XamlCode? Code { get; init; }
+    public ServedCode? Code { get; init; }
 }
 
 /// <summary>Each open Web Forms page, control, master page or handler read by Passenger (<see cref="PageFile"/>), its server controls by
@@ -95,35 +95,17 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
         }
         kept.Last = (reading.Version, found.Read, found.Problems);
         // Those of its C# stay as they are until the server has answered for this text, so none goes and comes again at each pause.
-        Task<Roslyn.Extension.XamlCodeChecksFound?> asked = CodeChecksAsync(document.Path, found.Read.Code);
+        Task<Roslyn.Extension.XamlCodeChecksFound?> asked = found.Read.Code?.ChecksAsync(server()) ?? Task.FromResult<Roslyn.Extension.XamlCodeChecksFound?>(null);
         if (!kept.MarksCode && !asked.IsCompleted)
         {
             Mark(document, reading, found);
         }
         Roslyn.Extension.XamlCodeChecksFound? coded = await asked;
-        IReadOnlyList<Marker> marks = [.. (coded?.Checks ?? []).Where(c => c.Start >= 0 && c.End <= text.Length).Select(c =>
-            Marker.Coded(TextRange.FromBounds(c.Start, Math.Max(c.End, Math.Min(c.Start + 1, text.Length))), c.Error ? MarkerKind.Error : MarkerKind.Warning, c.Code, c.Message))];
+        IReadOnlyList<Marker> marks = ServedCode.Marks(coded, text.Length);
         if (Mark(document, reading, found, marks))
         {
             kept.MarksCode = marks.Count > 0;
             kept.Colours.Show(coded?.Colours ?? [], reading.Version);
-        }
-    }
-
-    /// <summary>What C# finds in a page's code; null for a page of none, and before the server has loaded, which has each checked again.</summary>
-    private async Task<Roslyn.Extension.XamlCodeChecksFound?> CodeChecksAsync(string path, Roslyn.Extension.XamlCode? code)
-    {
-        if (code is null || server() is not { IsLoaded: true } csharp)
-        {
-            return null;
-        }
-        try
-        {
-            return await csharp.XamlCodeChecksAsync(path, code);
-        }
-        catch (LanguageServerFailed)
-        {
-            return null;
         }
     }
 
@@ -213,9 +195,7 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
             return [];
         }
         Func<string, string?> read = texts().Text;
-        IReadOnlyList<(string Path, TextSnapshot Text)> naming = await BackgroundWork.Run(() => (IReadOnlyList<(string, TextSnapshot)>)[.. asked
-            .Select(p => (Path: p, Text: held?.Invoke(p) ?? (read(p) is { } text ? TextSnapshot.From(text) : null)))
-            .Where(p => p.Text?.ToString().Contains(symbol.Name, StringComparison.Ordinal) == true).Select(p => (p.Path, p.Text!))]);
+        IReadOnlyList<(string Path, TextSnapshot Text)> naming = await BackgroundWork.Run(() => Naming(asked, symbol.Name, read, held));
         List<(string, TextSnapshot, IReadOnlyList<TextRange>)> found = [];
         foreach ((string path, TextSnapshot text) in naming)
         {
@@ -225,17 +205,7 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
             }
             PageRead page = (await ReadAsync(path, text, project)).Read;
             List<TextRange> uses = [.. await BackgroundWork.Run(() => PageUses.Of(page.Page, page.Controls!, symbol))];
-            if (page.Code is { } code && server() is { IsLoaded: true } csharp)
-            {
-                try
-                {
-                    uses.AddRange((await csharp.XamlCodeUsesAsync(path, code, id))?.Uses.Select(u => TextRange.FromBounds(u.Start, u.End)) ?? []);
-                }
-                catch (LanguageServerFailed)
-                {
-                    // Its markup's names are found all the same.
-                }
-            }
+            uses.AddRange(page.Code is { } code ? await code.UsesAsync(server(), id) : []);
             if (uses.Count > 0)
             {
                 found.Add((path, text, [.. uses.Distinct().OrderBy(u => u.Start)]));
@@ -243,6 +213,11 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
         }
         return found;
     }
+
+    /// <summary>Those of some files that hold a name, each with its text as an editor or the disk has it, or as it is held.</summary>
+    internal static IReadOnlyList<(string Path, TextSnapshot Text)> Naming(IReadOnlyList<string> files, string name, Func<string, string?> read, Func<string, TextSnapshot?>? held) => [.. files
+        .Select(p => (Path: p, Text: held?.Invoke(p) ?? (read(p) is { } text ? TextSnapshot.From(text) : null)))
+        .Where(p => p.Text?.ToString().Contains(name, StringComparison.Ordinal) == true).Select(p => (p.Path, p.Text!))];
 
     /// <summary>What a read of a page found: the page, what is wrong in it, and whether its code is Visual Basic's where it doesn't say.</summary>
     private sealed record PageFound(PageRead Read, IReadOnlyList<XamlDiagnostic> Problems, bool Basic);
@@ -261,20 +236,20 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
             return new PageFound(new PageRead(page, controls, project, root)
             {
                 IsBasic = config.IsVisualBasic(page),
-                Code = controls is null || project!.Inputs.Site is not null || config.IsVisualBasic(page) ? null : Asked(page, PageScript.Of(page, controls, config.Namespaces)),
+                Code = controls is null || project!.Inputs.Site is not null || config.IsVisualBasic(page) ? null : Asked(path, page, PageScript.Of(page, controls, config.Namespaces)),
                 Lacking = controls is null || project!.Inputs.Site is not null ? null : PageDesigner.Lacking(page, controls, path, root, read),
             }, PageDiagnostics.Of(page, controls), PageConfig.IsBasic(config.DefaultLanguage));
         });
     }
 
     /// <summary>A page's C# as Passenger's extension takes it, each piece at its place in the page.</summary>
-    private static Roslyn.Extension.XamlCode? Asked(PageFile page, PageScript? script) => script is null ? null
-        : new Roslyn.Extension.XamlCode(script.Base, [.. script.Pieces.Select((p, i) =>
+    private static ServedCode? Asked(string path, PageFile page, PageScript? script) => script is null ? null
+        : new ServedCode(path, page.Text, new Roslyn.Extension.XamlCode(script.Base, [.. script.Pieces.Select((p, i) =>
             new Roslyn.Extension.XamlCodeBlock(page.Text.Substring(p.Start, p.Length), [.. Enumerable.Range(p.Start, p.Length + 1)])
             {
                 Before = p.Before,
                 After = i < script.Pieces.Count - 1 ? p.After : p.After + script.Ends,
-            })]) { DerivesWith = script.Usings };
+            })]) { DerivesWith = script.Usings });
 
     /// <summary>The assemblies whose types a project's read has as they stand: those it references and those of the C# read, none that
     /// is known as of a build alone.</summary>

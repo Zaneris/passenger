@@ -12,6 +12,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Nada en la página, ni en ningún Web.config hasta ella, nombra el prefijo «{prefix}». Desde aquí no se ve uno que nombre una aplicación superior o el equipo</target>
         <note>A Web Forms page's problem, marked in the editor; {prefix} a tag's prefix (uc1 of uc1:Card).</note>
       </trans-unit>
+      <trans-unit id="ActionUnknown">
+        <source>The controller {controller} has no action ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">El controlador {controller} no tiene ninguna acción «{name}»</target>
+        <note>A view's problem in ASP.NET MVC, marked in the editor: a link names an action there is none of. {controller} the controller's name without "Controller" (Home), {name} the action.</note>
+      </trans-unit>
+      <trans-unit id="ControllerUnknown">
+        <source>There is no controller ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún controlador «{name}»</target>
+        <note>A view's problem in ASP.NET MVC, marked in the editor: a link names a controller there is none of. {name} its name without "Controller" (Home).</note>
+      </trans-unit>
       <trans-unit id="ControlUnknown">
         <source>Nothing the prefix ''{prefix}'' stands for has a control ''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">Nada de lo que representa el prefijo «{prefix}» tiene un control «{name}»</target>

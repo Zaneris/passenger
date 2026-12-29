@@ -292,6 +292,24 @@ public sealed partial class PassengerTools
         return $"Applied '{fix.Title.English}' to {Relative(web.Document.Path)}";
     }
 
+    /// <summary>A file opened whose fixes are Passenger's own alone, listed as Show Fixes and Refactorings lists them, its server running or
+    /// not: a GDScript, a Web Forms page, an MVC view; null for any other.</summary>
+    private async Task<OpenDocument?> FixedAloneAsync(string path, CancellationToken cancel) =>
+        Godot.GodotScriptTypes.IsScript(Resolve(path)) ? await DocumentAsync(path, cancel) : await PageAsync(path, cancel);
+
+    /// <summary>A Web Forms page or an MVC view opened, once the C# it is read with stands as it does on the disk; null for any other file.</summary>
+    private async Task<OpenDocument?> PageAsync(string path, CancellationToken cancel)
+    {
+        if (Languages.Language.ForPath(Resolve(path)) is var language && language != Languages.Language.WebForms && language != Languages.Language.WebHandler && language != Languages.Language.RazorView)
+        {
+            return null;
+        }
+        OpenDocument page = await DocumentAsync(path, cancel);
+        await CSharpLoaded(cancel);
+        await ServerSettledAsync(page.Path, _ => true, cancel);
+        return page;
+    }
+
     /// <summary>A XAML name at an offset, with the places it leads; null where there is none.</summary>
     private static async Task<XamlSymbol?> XamlSymbolAt(XamlServed xaml, int offset) =>
         await BackgroundWork.Run(() => XamlNavigation.At(xaml.File, offset)) is { Targets.Count: > 0 } symbol ? symbol : null;

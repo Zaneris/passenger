@@ -438,9 +438,9 @@ public partial class MainWindow
         Add(A.GoToSymbol, ActionTitles.GoToSymbol, ActionGroups.Navigate, _ => navigator.ShowGoToSymbol(), NeedsFolder, ("Navigate", 1, 2));
         Add(A.GoToLine, ActionTitles.GoToLine, ActionGroups.Navigate, _ => navigator.ShowGoToLine(), Refusals.NeedsLines, ("Navigate", 1, 3));
         Add(A.FileStructure, ActionTitles.FileStructure, ActionGroups.Navigate, _ => navigator.ShowFileStructure(), Refusals.NeedsFile, ("Navigate", 1, 4));
-        Add(A.GoToRelated, ActionTitles.GoToRelated, ActionGroups.Navigate, c => OpenFile(Navigation.CodeBehind.PartnerOf(c.File!.Path)!),
-            c => c.File is not { } file ? Refusals.NoFile : Navigation.CodeBehind.PartnerOf(file.Path) is null ? WindowWords.NoCodeBehind(file.Name) : null,
-            ("Navigate", 1, 5), words: ["Code-Behind", "View Code", "View Markup"]);
+        Add(A.GoToRelated, ActionTitles.GoToRelated, ActionGroups.Navigate, c => GoToRelated(c.File!),
+            c => c.File is not { } file ? Refusals.NoFile : RelatedOf(file) is null ? WindowWords.NoCodeBehind(file.Name) : null,
+            ("Navigate", 1, 5), words: ["Code-Behind", "View Code", "View Markup", "Go to View", "Go to Controller"]);
 
         AddBuilding();
         AddPublishing();

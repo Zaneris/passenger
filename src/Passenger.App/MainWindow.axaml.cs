@@ -382,6 +382,14 @@ public partial class MainWindow : IdeWindow
         assist.ConfiguredBy = path => session.ConfiguredBy(path);
         assist.AppHostChecks = () => session.AppHostChecks;
         assist.Pages = () => session.Pages;
+        assist.Views = () => session.Views;
+        Editors.ActiveChanged += (_, _) =>
+        {
+            if (Editors.Active is { } shown)
+            {
+                session.Views.Shown(shown);
+            }
+        };
         assist.IndexedFiles = () => session.Folder is { } folder ? (folder, session.Index.Files) : null;
         assist.Repository = () => session.Vcs.Repository;
         FollowSqlConsoles();

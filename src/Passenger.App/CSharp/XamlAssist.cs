@@ -789,6 +789,24 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
     }
 
+    /// <summary>What a page or a view names of the folder's C# at a place, and where that is used; null for a place that names nothing of it.</summary>
+    internal async Task<(string Name, IReadOnlyList<LspLocation> Uses)?> NamedUsesAsync(INamesCode names, OpenDocument document, int offset) =>
+        await names.NamedAtAsync(document, offset) is not (string name, _, { } declared) ? null
+            : !PathNames.Same(declared.Path, document.Path) ? (name, await DeclaredUsesAsync(declared))
+            : await names.CodeAsync(document) is { } code ? (name, [.. (await code.UsesAtAsync(context, offset)).Select(u => Location(document.Path, u.Start, u.End))]) : null;
+
+    /// <summary>Those uses shown for the file shown; false for a place that names nothing of the folder's C#.</summary>
+    internal async Task<bool> ShowNamedUsesAsync(INamesCode names, OpenDocument shown, int offset, bool inPopup)
+    {
+        using ChangeTracker asked = new(shown.Text);
+        if (await NamedUsesAsync(names, shown, offset) is not (string name, { } uses))
+        {
+            return false;
+        }
+        context.ShowFound(name, uses, asked.MapOffset(offset), inPopup);
+        return true;
+    }
+
     /// <summary>Whether XAML may use what a C# file declares: a project holding or referencing the file's may hold XAML
     /// Passenger reads, as far as the projects' folders are known to.</summary>
     internal bool MayUseCodeOf(OpenDocument document) => document.Language == Languages.Language.CSharp && context.Xaml?.Invoke() is { } xaml

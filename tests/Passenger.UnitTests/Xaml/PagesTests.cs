@@ -12,7 +12,7 @@ public sealed class PagesTests
 {
     private const string SystemWeb = """
         namespace System { public class Object { } public struct Boolean { } public struct Int32 { } public class String { } public class Enum { } public delegate void EventHandler(object sender, object e); }
-        namespace System.Collections { public interface ICollection { } }
+        namespace System.Collections { public interface ICollection { } public interface IEnumerable<T> { } }
         namespace System.Web.UI
         {
             public interface ITemplate { }
@@ -54,7 +54,7 @@ public sealed class PagesTests
         """;
 
     private const string Site = """
-        namespace Shop { public class Card : System.Web.UI.UserControl { public int Days { get; set; } } public partial class Bill : System.Web.UI.Page { } public class Whole : System.Web.UI.Page { } }
+        namespace Shop { public class Card : System.Web.UI.UserControl { public int Days { get; set; } } public partial class Bill : System.Web.UI.Page { } public class Whole : System.Web.UI.Page { } public class Buyer { public string Name { get; set; } } public class Order { public Buyer Buyer { get; set; } public int Days { get; set; } } }
         namespace Shop.Controls { public class Star : System.Web.UI.Control { public int Points { get; set; } } public class Half : Vendor.Missing { } }
         """;
 
@@ -68,6 +68,8 @@ public sealed class PagesTests
                 }
 
                 protected void Reset(int day) { }
+
+                public System.Collections.IEnumerable<Order> Late() { return null; }
             }
         }
 
@@ -244,7 +246,7 @@ public sealed class PagesTests
         Assert.Equal("Orders.aspx.cs", offered.Creates!.Path);
         string made = TextEdit.Applied(Code, offered.Creates.Edits(Code));
         Assert.Contains("""
-                    protected void Reset(int day) { }
+                    public System.Collections.IEnumerable<Order> Late() { return null; }
 
                     protected void Send_Click(object sender, object e)
                     {
@@ -376,4 +378,20 @@ public sealed class PagesTests
         Assert.Null(PageScript.Of(PageFile.Read("<%@ Page Inherits=\"Shop.Orders\" %><p></p>"), controls, []));
         Assert.Null(PageScript.Of(PageFile.Read("<%@ Page Inherits=\"Shop.Gone\" %><%= 1 %>"), controls, []));
     }
+
+    /// <summary>A data binding's names are the properties of what it is bound to, through its dots, where that is known.</summary>
+    [Fact]
+    public void A_bindings_names_are_its_items_properties() => Assert.All((IEnumerable<(string Text, string[]? Names)>)
+    [
+        ("<asp:Panel ItemType=\"Shop.Order\" runat=\"server\"><Each><%# Bind(\"|\") %></Each></asp:Panel>", ["Buyer", "Days"]),
+        ("<asp:Panel ItemType=\"Shop.Order\" runat=\"server\"><Each><asp:Label Text='<%# Eval(\"Buyer.Na|\") %>' runat=\"server\" /></Each></asp:Panel>", ["Name"]),
+        ("<asp:Panel SelectMethod=\"Late\" runat=\"server\"><Each><%# Eval(\"D|\") %></Each></asp:Panel>", ["Buyer", "Days"]),
+        ("<asp:Panel runat=\"server\"><Each><%# Eval(\"|\") %></Each></asp:Panel>", null),
+        ("<asp:Panel ItemType=\"Shop.Order\" runat=\"server\"></asp:Panel><%# Eval(\"|\") %>", null),
+        ("<asp:Panel ItemType=\"Shop.Order\" runat=\"server\"><Each><%# Eval(\"Days\") + \"|\" %></Each></asp:Panel>", null),
+    ], each =>
+    {
+        (PageFile page, int caret, PageControls controls) = Read(OrdersPage + each.Text);
+        Assert.Equal(each.Names, PageBinding.At(page, caret, controls)?.Items.Select(i => i.Label));
+    });
 }

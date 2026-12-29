@@ -20,6 +20,14 @@
     <value>Nothing in the page, or in a Web.config down to it, names the prefix ''{prefix}''. One that a parent application or the machine names isn''t seen from here</value>
     <comment>A Web Forms page's problem, marked in the editor; {prefix} a tag's prefix (uc1 of uc1:Card).</comment>
   </data>
+  <data name="ActionUnknown" xml:space="preserve">
+    <value>The controller {controller} has no action ''{name}''</value>
+    <comment>A view's problem in ASP.NET MVC, marked in the editor: a link names an action there is none of. {controller} the controller's name without "Controller" (Home), {name} the action.</comment>
+  </data>
+  <data name="ControllerUnknown" xml:space="preserve">
+    <value>There is no controller ''{name}''</value>
+    <comment>A view's problem in ASP.NET MVC, marked in the editor: a link names a controller there is none of. {name} its name without "Controller" (Home).</comment>
+  </data>
   <data name="ControlUnknown" xml:space="preserve">
     <value>Nothing the prefix ''{prefix}'' stands for has a control ''{name}''</value>
     <comment>A Web Forms page's problem, marked in the editor; {name} the tag's name after its prefix.</comment>

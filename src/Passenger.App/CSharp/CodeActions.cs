@@ -656,6 +656,38 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// <summary>Rename as a refusal names it, its action's title without the "…".</summary>
     private static Words Renaming => ActionTitles.Rename.TrimmedEnd('…');
 
+    /// <summary>What a page's or a view's markup names of the folder's C# or its own at a place, renamed; null for a place that names nothing of
+    /// either.</summary>
+    internal async Task<RefactorOutcome?> RenameNamedAsync(INamesCode names, OpenDocument document, int offset, string name, bool renameFiles, Patience? patience)
+    {
+        if (await names.NamedAtAsync(document, offset) is not (string old, _, { } declared))
+        {
+            return null;
+        }
+        if (old == name)
+        {
+            return new RefactorOutcome(AssistWords.NameAlready(Words.Verbatim(name)), null, [], []);
+        }
+        if (!PathNames.Same(declared.Path, document.Path))
+        {
+            return await RenameDeclaredAsync(declared, old, name, renameFiles, patience);
+        }
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        return context.CSharp?.Session is { IsLoaded: true } session && await names.CodeAsync(document) is { } code ? await context.Languages.Xaml.CodeRenameAsync(code, session, asked, offset, old, name)
+            : RefactorOutcome.Refused(context.CSharp?.NotRunning ?? context.WhyNoCSharp);
+    }
+
+    /// <summary>Rename's box for such a name in the file shown; <paramref name="none"/> said where the place names nothing of the folder's C#.</summary>
+    internal async Task AskNamedRenameAsync(INamesCode names, OpenDocument shown, int caret, Words none)
+    {
+        if (await names.NamedAtAsync(shown, caret) is not (string old, int start, _))
+        {
+            context.Say(none);
+            return;
+        }
+        AskRename(shown, start, old, async (held, name, patience) => await RenameNamedAsync(names, shown, held.Offset, name, RenameSettings.RenameFiles, patience) ?? RefactorOutcome.Refused(none));
+    }
+
     /// <summary>What the folder's C# declares at <paramref name="declared"/> (Roslyn's line and column), read as
     /// <paramref name="written"/>, its own name or the property or a command the MVVM Toolkit makes of it, renamed from its
     /// declaration (<see cref="RenameSymbolAsync(OpenDocument, int, string, bool, Patience?)"/>) so it is read as
@@ -1130,7 +1162,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return done;
         }
-        if (document.Language == Languages.Language.WebForms)
+        if (document.Language.Told is not null)
         {
             // Its server holds it with its code blanked out, and would write it so.
             return Reformatted.Refused(what, Refusals.PageNotLaidOut);
@@ -1149,7 +1181,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// why it was left as it was, in the status bar's words, the save going on regardless.</summary>
     internal async Task<Words?> ReformatOnSaveAsync(OpenDocument document)
     {
-        if (document.Language == Languages.Language.WebForms)
+        if (document.Language.Told is not null)
         {
             return null;
         }

@@ -110,11 +110,12 @@ public sealed class CodeAssist
         GDScriptAssist gdscript = new(context, completion, parameterInfo, navigation, actions);
         parameterInfo.Own = gdscript;
         PageAssist pages = new(context, completion, navigation, actions, xaml);
-        parameterInfo.Served = [xaml, pages];
+        ViewAssist views = new(context, completion, navigation, actions, xaml);
+        parameterInfo.Served = [xaml, pages, views];
         context.Languages = new LanguageAssists(editors, new LinkAssist(context), new HttpAssist(context, navigation, completion), new EditorConfigAssist(context, completion, navigation),
             new GitAttributesAssist(context, completion), new GitIgnoreAssist(context, completion), new MSBuildAssist(context, popups, completion), xaml,
             new ComposeAssist(context, popups, completion, navigation, actions), new SettingsAssist(context, completion, navigation),
-            new CssClassAssist(context, popups, completion, navigation, actions), pages, gdscript, new AppHostAssist(context, popups, completion, navigation, actions), new WebAssist(context, popups, completion, parameterInfo, actions),
+            new CssClassAssist(context, popups, completion, navigation, actions), pages, views, gdscript, new AppHostAssist(context, popups, completion, navigation, actions), new WebAssist(context, popups, completion, parameterInfo, actions),
             new GodotShaderAssist(context, completion, navigation, csharp), new ShaderLabAssist(context, completion, navigation), new GodotAssist(context, popups, completion, navigation, actions, csharp),
             new GherkinAssist(context, popups, completion, navigation, actions), new UnityAssetAssist(context, navigation), new SqlAssist(context, completion),
             new MigrationAssist(context, navigation), csharp);
@@ -854,6 +855,16 @@ public sealed class CodeAssist
     }
 
     /// <summary>The session's reading of each open Web Forms page, which its code help answers from.</summary>
+    internal Func<WebForms.ViewChecks?>? Views
+    {
+        get => context.Languages.Views.Checks;
+        set
+        {
+            context.Languages.Views.Checks = value;
+            context.Languages.Pages.Views = value;
+        }
+    }
+
     internal Func<WebForms.PageChecks?>? Pages
     {
         get => context.Languages.Pages.Checks;
@@ -1116,7 +1127,7 @@ public sealed class CodeAssist
             new("Code", 0, 2), writes: true);
         Code(AppActions.SurroundWith, ActionTitles.SurroundWith, _ => completion.ShowSurround(), new("Code", 0, 3), server: false, syntax: true, markup: true, writes: true);
         // A file the folder's formatter lays out (Prettier, Oxfmt, Biome), a GDScript, a .feature, a SQL and an XML file need no language server.
-        Words? WhyNotLaidOut(ActionContext context) => context.File?.Language == Passenger.Languages.Language.WebForms ? Refusals.PageNotLaidOut
+        Words? WhyNotLaidOut(ActionContext context) => context.File?.Language.Told is not null ? Refusals.PageNotLaidOut
             : (context.File is { } file && (web.FolderReformats(file) || Godot.GodotScriptTypes.IsScript(file.Path) || Passenger.App.Bdd.FeatureChecks.IsFeature(file.Path)
             || file.Language == Passenger.Languages.Language.Sql || XamlAssist.LaysOut(file.Path))
             ? null : WhyNot(context, server: true, markup: true)) ?? context.ReadOnlyWhy;
@@ -1369,6 +1380,9 @@ public sealed class CodeAssist
     /// <summary>A fix's changes to files made as one command, once the files not open it wrote have landed
     /// (<see cref="CodeActions.ApplyFileChangesAsync"/>): null once made, else why not.</summary>
     internal Task<Words?> ApplyFileChangesAsync(Words name, IReadOnlyList<XamlFileChange> changes) => actions.ApplyFileChangesAsync(name, changes);
+
+    /// <summary>What a page's or a view's markup names of the folder's C# renamed (<see cref="CodeActions.RenameNamedAsync"/>).</summary>
+    internal Task<RefactorOutcome?> RenameNamedAsync(INamesCode names, OpenDocument document, int offset, string name, bool renameFiles, Patience? patience) => actions.RenameNamedAsync(names, document, offset, name, renameFiles, patience);
 
     /// <summary>A code-behind's members moved into its component's <c>@code</c> (<see cref="CodeActions.MoveIntoCodeAsync"/>).</summary>
     internal Task<RefactorOutcome> MoveIntoCodeAsync(OpenDocument behind) => actions.MoveIntoCodeAsync(behind);

@@ -91,6 +91,15 @@ public sealed class WebApplicationTests
                 Assert.Equal("no project", Ui.Await(asked, "the site's answer once resumed"));
                 Stop(window, site);
             });
+            Flow.Step("the C# that stands in a page stops where it stands", () =>
+            {
+                TestFolders.Write(folder, "Site/Inline.aspx", "<%@ Page Language=\"C#\" %>\n<p>\n<% string kept = \"in the page\"; %>\n<%= kept.Length %>\n</p>\n");
+                Task<string> asked = Stops(window, "Site", "Site/Inline.aspx", "kept.Length", site, "Inline.aspx");
+                Assert.Equal("\"in the page\"", Local(window, "kept"));
+                Ui.Run(window, AppActions.Resume);
+                Assert.Contains("11", Ui.Await(asked, "the page's answer once resumed"), StringComparison.Ordinal);
+                Stop(window, site);
+            });
             Flow.Step("an app that asks for 32 bits runs and is debugged in them", () =>
             {
                 InBits32(folder);

@@ -315,6 +315,17 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null, ToolWindows.ListedSymbol? of = null, bool declares = false) =>
         UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt) { Of = of, Declares = declares });
 
+    /// <summary>The usages found of a name at an offset of the file shown, for the Find window or the popup there; said where there are none.</summary>
+    public void ShowFound(string name, IReadOnlyList<LspLocation> usages, int offset, bool inPopup)
+    {
+        if (usages.Count == 0)
+        {
+            Say(AssistWords.NoUsagesFound);
+            return;
+        }
+        ShowUsages(AssistWords.UsagesOf(Words.Verbatim(name)), usages, inPopup ? offset : null, of: Listed(offset));
+    }
+
     /// <summary>The symbol named at an offset of the file shown, as a list asked for there keeps it, titled by its name as
     /// <paramref name="titled"/> says (<see cref="AssistWords.UsagesOf"/> where it doesn't); null with no name there.</summary>
     public ToolWindows.ListedSymbol? Listed(int offset, Func<string, Words>? titled = null)

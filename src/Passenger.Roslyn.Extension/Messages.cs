@@ -86,6 +86,8 @@ public static class Handlers
     public const string XamlCodeSymbol = "Passenger.Roslyn.Extension.XamlCodeSymbol";
     public const string XamlCodeChecks = "Passenger.Roslyn.Extension.XamlCodeChecks";
     public const string XamlCodeHover = "Passenger.Roslyn.Extension.XamlCodeHover";
+    public const string RazorViewCode = "Passenger.Roslyn.Extension.RazorViewCode";
+    public const string RazorViewNames = "Passenger.Roslyn.Extension.RazorViewNames";
     public const string XamlCodeUses = "Passenger.Roslyn.Extension.XamlCodeUses";
     public const string XamlCodeRename = "Passenger.Roslyn.Extension.XamlCodeRename";
     public const string XamlCodeSignatures = "Passenger.Roslyn.Extension.XamlCodeSignatures";
@@ -127,7 +129,7 @@ public static class Handlers
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, JsonEndpoints, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
         ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, BlazorComponent, ComponentTakes, ComponentsMoved, CodeToBehind, BehindToCode, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         RazorOutlines, RazorSignposts,
-        MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
+        RazorViewCode, RazorViewNames, MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, Interceptions, UnityNames,
@@ -699,7 +701,57 @@ public sealed record XamlCode(
     /// blocks are a part of theirs.</summary>
     [JsonPropertyName("derivesWith")]
     public IReadOnlyList<string>? DerivesWith { get; init; }
+
+    /// <summary>Whether the blocks, with what is written around them, are a file of their own, as a .NET Framework view's are
+    /// (<see cref="RazorViewAsked"/>); <see cref="Class"/> is then what its class derives from, by which its project is found.</summary>
+    [JsonPropertyName("isWhole")]
+    public bool IsWhole { get; init; }
 }
+
+/// <summary>A .NET Framework view's text, whose C# is asked for: what its class derives from (<paramref name="Base"/>, a full name), of the
+/// model where that <paramref name="TakesModel"/>, the namespaces its configuration gives it, and where the caret is, for completion.</summary>
+public sealed record RazorViewAsked(
+    [property: JsonPropertyName("text")] string Text,
+    [property: JsonPropertyName("base")] string Base,
+    [property: JsonPropertyName("takesModel")] bool TakesModel,
+    [property: JsonPropertyName("usings")] IReadOnlyList<string> Usings,
+    [property: JsonPropertyName("caret")] int? Caret);
+
+/// <summary>A view's C# (<see cref="RazorViewAsked"/>), whose names of actions, controllers and views are asked for: the area it is in and the
+/// controller its folder names, null for none, and a place in a name, for what may stand there.</summary>
+public sealed record RazorViewNamesAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("code")] XamlCode Code,
+    [property: JsonPropertyName("area")] string? Area,
+    [property: JsonPropertyName("controller")] string? Controller,
+    [property: JsonPropertyName("at")] int? At = null);
+
+/// <summary>The names found, and what may stand at the place asked of.</summary>
+public sealed record RazorViewNamesFound(
+    [property: JsonPropertyName("names")] IReadOnlyList<RazorViewName> Names,
+    [property: JsonPropertyName("offered")] IReadOnlyList<string> Offered);
+
+/// <summary>What a string in a view names.</summary>
+public enum RazorNameKind
+{
+    Action,
+    Controller,
+    View,
+
+    /// <summary>A view given as another's layout, by its address.</summary>
+    Layout,
+}
+
+/// <summary>A name between its quotes, by offsets of the view: for an action the controller it is of where that is known, where an action or
+/// a controller is declared, and whether there surely is none of the name.</summary>
+public sealed record RazorViewName(
+    [property: JsonPropertyName("start")] int Start,
+    [property: JsonPropertyName("end")] int End,
+    [property: JsonPropertyName("kind")] RazorNameKind Kind,
+    [property: JsonPropertyName("value")] string Value,
+    [property: JsonPropertyName("controller")] string? Controller,
+    [property: JsonPropertyName("declared")] NamedSymbol? Declared,
+    [property: JsonPropertyName("missing")] bool Missing);
 
 /// <summary>An x:Code block's code, and for each of its characters and its end the offset in the XAML file it is written at.</summary>
 public sealed record XamlCodeBlock(
@@ -724,12 +776,14 @@ public sealed record XamlCodeAsked(
     [property: JsonPropertyName("at")] int At);
 
 /// <summary>A XAML file's x:Code, in which the uses of a C# symbol, by its documentation id, are asked for, and with
-/// <paramref name="Elsewhere"/> those in the solution's own files too.</summary>
+/// <paramref name="Elsewhere"/> those in the solution's own files too; or those of what is named at a place in it, one of its own variables
+/// among them, <paramref name="At"/>.</summary>
 public sealed record XamlCodeUsesAsked(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("code")] XamlCode Code,
     [property: JsonPropertyName("id")] string Id,
-    [property: JsonPropertyName("elsewhere")] bool Elsewhere = false);
+    [property: JsonPropertyName("elsewhere")] bool Elsewhere = false,
+    [property: JsonPropertyName("at")] int? At = null);
 
 /// <summary>Where a XAML file's x:Code names the symbol asked of, its declarations there among them: each name's span,
 /// offsets of the file; and, where asked, where the solution's own files name it (<paramref name="Elsewhere"/>).</summary>

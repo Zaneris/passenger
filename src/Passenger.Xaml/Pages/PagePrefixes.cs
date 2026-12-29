@@ -80,12 +80,7 @@ public sealed record PageConfig(string? DefaultLanguage, IReadOnlyList<PagePrefi
         List<string> namespaces = [];
         string? language = null;
         bool whole = true;
-        List<string> folders = [];
-        for (string? folder = Path.GetDirectoryName(page); folder is not null && (PathNames.Same(folder, root) || PathNames.IsUnder(folder, root)); folder = Path.GetDirectoryName(folder))
-        {
-            folders.Insert(0, folder);
-        }
-        foreach (string folder in folders)
+        foreach (string folder in PathNames.FoldersFrom(root, page))
         {
             if (ConfigIn(folder) is not { } path)
             {
