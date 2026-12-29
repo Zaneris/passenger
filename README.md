@@ -345,6 +345,8 @@ is happening for German now; [docs/translating](docs/translating/README.md) says
   `passenger-ide` command on your Path; uninstalling takes it off. A terminal opened after the install finds it; one
   already open keeps the Path it started with, so open a new one. Or install it with WinGet,
   `winget install PassengerIDE.Passenger`, which runs the same installer.
+  If an install was broken off, run the installer again and choose Repair, though it says Passenger is already
+  installed.
 - **Linux:** an archive for x64 or Arm64. Unpack it and run its `install.sh`, for you alone or with `--system` for
   everyone, which links `passenger-ide` in `~/.local/bin` (`/usr/local/bin` for everyone). Its
   [Linux page](https://passenger-ide.net/linux) names the libraries it needs; `install.sh` names your distribution's
