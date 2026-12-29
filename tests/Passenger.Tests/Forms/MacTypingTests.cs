@@ -76,6 +76,8 @@ public sealed class MacTypingTests
             await Flow.StepAsync("a grid's cell", async () =>
             {
                 await app.AskAsync("tables");
+                // Its grid says which cell it is at first, and where it stands after its list.
+                await app.SaysAsync("list at ");
                 SKRectI grid = FormsAppRun.Place(await app.SaysAsync("grid at "));
                 await app.SaysAsync("tables there");
                 await PressAsync(grid.Left + IntoCell, grid.Top + IntoCell);

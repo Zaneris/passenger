@@ -276,10 +276,14 @@ internal sealed class Face : Control
     protected override void OnTextInput(TextInputEventArgs e)
     {
         e.Handled = true;
-        if (e.Text is not { Length: > 0 } text)
+        if (e.Text is { Length: > 0 } text && !composing.Keeps(text, Take))
         {
-            return;
+            Take(text);
         }
+    }
+
+    private void Take(string text)
+    {
         if (composing.Composition.Length > 0)
         {
             Heard.Composed(window, string.Empty, 0);

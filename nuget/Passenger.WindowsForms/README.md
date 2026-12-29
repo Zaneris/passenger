@@ -29,7 +29,7 @@ Publish for each system on that system where you can: only a Mac can seal an app
 - It is for .NET 10 and .NET 11. An app for .NET 9 or older builds for Windows as before; for macOS and Linux its build says that it has to move to .NET 10 first.
 - Not every control and not every function of Windows is there. The build warns where your code calls one it knows to be missing.
 - A `WebBrowser` or a `WebView2` shows its pages in the system's own web view: WebKit on a Mac, and on Linux WebKitGTK 4.1, which has to be installed there. Going to pages, scripts, messages both ways, the program's objects, dialogs and pages your app answers for itself (`WebResourceRequested`, `SetVirtualHostNameToFolderMapping`) work with a `WebView2`; `CookieManager`, downloads and printing to PDF don't yet, and the build names each such call. [The guide](https://github.com/Zaneris/passenger/blob/main/docs/windows-forms.md#pages-your-app-answers-for-itself) says what is different about a page your app answers for.
-- Chinese, Japanese and Korean are typed in place through the system's input method on Linux; in a grid's cell the first letters still go in raw. On a Mac it hasn't been tried yet.
+- Chinese, Japanese and Korean are typed in place through the system's input method on macOS and Linux, in a grid's cell too.
 - GNOME gives the title bar of every dialog a minimize button, a message box's too: it draws those itself and asks no app.
 - A form mirrored whole for a language read from the right (`RightToLeftLayout`) is drawn unmirrored ([#3759](https://github.com/Zaneris/passenger/issues/3759)). Controls with `RightToLeft` alone are read from the right.
 

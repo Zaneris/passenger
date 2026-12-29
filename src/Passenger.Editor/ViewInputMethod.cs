@@ -6,8 +6,19 @@ namespace Passenger.Editor;
 /// <summary>The platform's input method (accents, Chinese, Japanese and Korean composition) as a view drawing its own text
 /// takes it: the text being composed, which the view draws at its caret until the input method commits it as text input,
 /// and the caret's place, the surrounding text and the selection, each told once as it changes.</summary>
-public abstract class ViewInputMethod(Visual view) : TextInputMethodClient
+public abstract class ViewInputMethod : TextInputMethodClient
 {
+    private readonly Visual view;
+
+    /// <summary>Whether a composition ended and its text is still to come.</summary>
+    private bool hasEnded;
+
+    protected ViewInputMethod(Visual view)
+    {
+        this.view = view;
+        MacFirstLetter.Follow();
+    }
+
     /// <summary>What the input method was last told, so it hears of each change once.</summary>
     private (string Text, TextSelection Selection, Rect Cursor)? told;
 
@@ -24,8 +35,14 @@ public abstract class ViewInputMethod(Visual view) : TextInputMethodClient
 
     public sealed override void SetPreeditText(string? preeditText, int? cursorPos)
     {
+        string before = Composition;
         Composition = preeditText ?? string.Empty;
         CompositionCursor = cursorPos;
+        hasEnded = Composition.Length == 0 && (hasEnded || before.Length > 0);
+        if (Composition.Length > 0)
+        {
+            MacFirstLetter.Composes();
+        }
         Composed();
     }
 
@@ -37,6 +54,16 @@ public abstract class ViewInputMethod(Visual view) : TextInputMethodClient
     {
         Composition = string.Empty;
         CompositionCursor = null;
+    }
+
+    /// <summary>Whether a typed text isn't the view's yet, as macOS composes it at the second asking (<see cref="MacFirstLetter"/>): asked by a view that tells of no text of its own,
+    /// before it takes one.</summary>
+    /// <param name="types">Takes it after all, where nothing comes of that.</param>
+    public bool Keeps(string text, Action<string> types)
+    {
+        bool ends = hasEnded;
+        hasEnded = false;
+        return MacFirstLetter.Keeps(text, ends, types);
     }
 
     /// <summary>Drops a composition under way, the platform's input method's too, so it is never finished where it was
