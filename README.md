@@ -347,6 +347,10 @@ is happening for German now; [docs/translating](docs/translating/README.md) says
   settings, layout, trusted folders and history there, never in your own folders, and says when a release is out
   without replacing itself.
 
+From 1.0.0 on, `gh attestation verify FILE --repo Zaneris/passenger` (GitHub's command line) shows that a download is the
+file Passenger's release workflow published, and from which commit; `SHA256SUMS` beside each release shows that it came
+whole.
+
 In a terminal, `passenger-ide [folder, solution or file]` opens it in Passenger, handing it to the Passenger already
 running if one is, and `passenger-ide . --file Program.cs --caret 12:5` opens a file of the folder at a line.
 `passenger-ide --worktree NAME`, run inside a Git repository, opens its worktree on the branch, or in the folder, named

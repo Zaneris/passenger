@@ -7,8 +7,8 @@
 # site's download links, an installed Passenger and a package manager's manifest take them by name. Signed only when the
 # repository's secrets hold the credentials (the signing steps name them), else unsigned. A dry run, the default and from
 # a branch the only kind, builds and checks everything and keeps what the release would carry as the run's artifact. Only
-# the job that publishes writes to this repository, and only the last, with secrets of its own, reaches the package
-# managers. Actions are pinned to a release's commit.
+# the job that publishes writes to this repository, but for the attestations of its files, which the one before it adds,
+# and only the last, with secrets of its own, reaches the package managers. Actions are pinned to a release's commit.
 name: Release
 
 on:
@@ -535,6 +535,11 @@ jobs:
     if: ${{ !cancelled() && needs.version.result == 'success' && needs.package.result == 'success' && needs.container-tools.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    # The right to attest goes to this job alone, which runs no build.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
       TAG: ${{ needs.version.outputs.tag }}
@@ -633,6 +638,14 @@ jobs:
         run: |
           tools/release-notes.sh ${TAG:+"$TAG"} > release/notes.md
           cat release/notes.md
+
+      # GitHub's signed record of the commit and the run each file comes from (`gh attestation verify FILE --repo
+      # Zaneris/passenger`), made of a release that is published alone, once nothing here refuses it (#3840).
+      - name: Attest the release's files
+        if: ${{ needs.version.outputs.publish == 'true' }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/assets/*
 
       # Hidden files too, so a dry run keeps the AUR's .SRCINFO.
       - name: Keep the release's files
