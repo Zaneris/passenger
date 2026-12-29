@@ -21,6 +21,8 @@
     <InternalsVisibleTo Include="Passenger.Packages" />
     <!-- How a program's includes match its files, unit tested in folders that tell letter case apart and that ignore it. -->
     <InternalsVisibleTo Include="Passenger.UnitTests" />
+    <!-- The most time and memory a T4 template may take, which a test gives less of. -->
+    <InternalsVisibleTo Include="Passenger.Tests" />
   </ItemGroup>
 
   <ItemGroup>

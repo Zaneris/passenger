@@ -19,6 +19,8 @@ public abstract class CustomTool(string name)
         new ResourcesTool("VbMyResourcesResXFileCodeGenerator", isPublic: false, isModule: true),
         new ResourcesTool("PublicVbMyResourcesResXFileCodeGenerator", isPublic: true, isModule: true),
         new DataSetTool(),
+        new TemplateTool("TextTemplatingFileGenerator", isClass: false),
+        new TemplateTool("TextTemplatingFilePreprocessor", isClass: true),
     ];
 
     private static readonly ProjectFact<IReadOnlyDictionary<string, EvaluatedItem>> Items = new(project => (project.Evaluated?.Items ?? [])
@@ -28,6 +30,9 @@ public abstract class CustomTool(string name)
 
     /// <summary>The tool an item names; null for none Passenger has.</summary>
     public static CustomTool? Of(EvaluatedItem item) => item.Tool is { } named ? All.FirstOrDefault(t => t.Name.Equals(named.Name, StringComparison.OrdinalIgnoreCase)) : null;
+
+    /// <summary>A project's templates, which a file they include has run again.</summary>
+    public static IEnumerable<EvaluatedItem> TemplatesOf(ProjectModel project) => Items.Of(project).Values.Where(i => Of(i) is TemplateTool);
 
     /// <summary>A project's item of a file one of the tools makes code of; null for any other file.</summary>
     public static EvaluatedItem? ItemOf(ProjectModel project, string file) => Items.Of(project).GetValueOrDefault(file);
@@ -41,15 +46,29 @@ public abstract class CustomTool(string name)
 }
 
 /// <summary>What a custom tool made of a file, and what a person is told besides.</summary>
-public sealed record ToolMade(IReadOnlyList<ToolFile> Files, Words? Note = null);
+public sealed record ToolMade(IReadOnlyList<ToolFile> Files, Words? Note = null)
+{
+    /// <summary>The warnings said on the way, each at its place.</summary>
+    public IReadOnlyList<ToolSaid> Said { get; init; } = [];
+
+    /// <summary>For a tool whose files come and go with what it reads, those it made before and makes no more; null for any other.</summary>
+    public IReadOnlyList<string>? Gone { get; init; }
+}
 
 /// <summary>A file a custom tool makes or changes, whole.</summary>
-public sealed record ToolFile(string Path, string Text);
+public sealed record ToolFile(string Path, string Text)
+{
+    /// <summary>The encoding asked for it by name; null for the file's own, or for one made anew that of the file it is made of.</summary>
+    public string? Encoding { get; init; }
+}
 
 /// <summary>What a custom tool is asked: the item, its project and its text as it is stored, and how any other file's text is read
 /// (null for one not there).</summary>
 public sealed record ToolAsk(ProjectModel Project, EvaluatedItem Item, string Text, Func<string, string?> Read)
 {
+    /// <summary>The solution open, which a template may name files by; null for none.</summary>
+    public string? Solution { get; init; }
+
     public bool IsVisualBasic => System.IO.Path.GetExtension(Project.Path).Equals(".vbproj", StringComparison.OrdinalIgnoreCase);
 
     public string RootNamespace => Project.Property(CarriedProperties.RootNamespace) ?? string.Empty;

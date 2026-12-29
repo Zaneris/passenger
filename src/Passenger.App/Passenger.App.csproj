@@ -269,6 +269,10 @@
          assemblies it takes from the app are. -->
     <ProjectReference Include="../Passenger.AotReader/Passenger.AotReader.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
+    <!-- Built first and carried under texttemplates/, never linked: a T4 template runs in a process of its own (Passenger.Workspace's
+         TemplateTool), built for the publish's system or this machine's. -->
+    <ProjectReference Include="../Passenger.TextTemplates/Passenger.TextTemplates.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
     <!-- Built first and carried under sampler/ on Windows, never linked: the debugger's hosts for other processors run it too, so
          it is built for none of the systems the app is published for. -->
     <ProjectReference Include="../Passenger.Sampler/Passenger.Sampler.csproj" ReferenceOutputAssembly="false" Private="false"
@@ -734,6 +738,23 @@
     </ItemGroup>
   </Target>
 
+  <!-- And what runs a T4 template, under texttemplates/. -->
+  <Target Name="IncludeTextTemplates" BeforeTargets="AssignTargetPaths">
+    <MSBuild Projects="../Passenger.TextTemplates/Passenger.TextTemplates.csproj" Targets="GetTargetPath"
+             RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="TextTemplatesAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <TextTemplatesFolder>@(TextTemplatesAssembly->'%(RootDir)%(Directory)')</TextTemplatesFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <TextTemplatesFile Include="$(TextTemplatesFolder)**/*" Exclude="$(TextTemplatesFolder)*.runtimeconfig.dev.json" />
+      <None Include="@(TextTemplatesFile)" Link="texttemplates/%(TextTemplatesFile.RecursiveDir)%(TextTemplatesFile.Filename)%(TextTemplatesFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="true"
+            AppPath="%(TextTemplatesFile.RecursiveDir)%(TextTemplatesFile.Filename)%(TextTemplatesFile.Extension)" />
+    </ItemGroup>
+  </Target>
+
   <!-- The project host's output becomes this project's output items under host/: the host and MSBuildLocator, the one
        package it carries. -->
   <Target Name="IncludeProjectHost" BeforeTargets="AssignTargetPaths">
@@ -878,7 +899,7 @@
        folder: the helper host gives the helper the app's (AppCopies), as do the previewers' own natives (OwnNatives). The
        paths are matched first and only those files hashed. Not in a design-time build, which copies nothing. -->
   <Target Name="TakeAppCopies" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'"
-          DependsOnTargets="ResolveReferences;IncludeMauiPreview;IncludeDebugAdapter;IncludeAotReader">
+          DependsOnTargets="ResolveReferences;IncludeMauiPreview;IncludeDebugAdapter;IncludeAotReader;IncludeTextTemplates">
     <ItemGroup>
       <_HelperCopy Include="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" Condition="'%(None.TakesAppCopies)' == 'true'"
                    Key="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" File="%(None.FullPath)" Link="%(None.Link)" />

@@ -487,6 +487,14 @@ public static class ProjectEdits
         return null;
     });
 
+    /// <summary>The Updates that name one of these files alone taken out of a project (<see cref="SharedProjects.WithoutUpdates"/>), once
+    /// the files are to go. Null once done, else why not.</summary>
+    public static Words? RemoveUpdates(string project, IReadOnlyCollection<string> files) => Change(project, xml =>
+    {
+        SharedProjects.RemoveUpdates(xml, project, files);
+        return null;
+    });
+
     /// <summary>Files a project links from outside its folder taken out of it and left on disk, as Exclude from Project takes
     /// a shared project's (<see cref="SharedProjects.WithExcluded"/>): each name of one in its items taken out, one its own
     /// wildcard still takes left out by a Remove. Null once done, else why not: a file the project's own text takes nowhere

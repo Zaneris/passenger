@@ -10,6 +10,7 @@ using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -19,8 +20,6 @@ namespace Passenger.Tests;
 /// it, which still builds.</summary>
 public sealed class SolutionFoldersTests : IDisposable
 {
-    private const string FolderType = "{2150E333-8FDC-42A3-9474-1A3956D46DE8}";
-
     private static readonly string Library = TestProjects.Library();
 
     private static readonly string Executable = TestProjects.Console();
@@ -172,7 +171,7 @@ public sealed class SolutionFoldersTests : IDisposable
         }
         else
         {
-            Assert.Matches(new Regex($"^Project\\(\"{Regex.Escape(FolderType)}\"\\) = \"Tools\", \"Tools\", \"\\{{[0-9A-F-]{{36}}\\}}\"\r$", RegexOptions.Multiline), text);
+            Assert.Matches(new Regex($"^Project\\(\"{Regex.Escape(SlnLines.FolderType)}\"\\) = \"Tools\", \"Tools\", \"\\{{[0-9A-F-]{{36}}\\}}\"\r$", RegexOptions.Multiline), text);
         }
 
         Ui.ClickRow(window, Row(window, NodeKind.SolutionFolder, "Tools"));
@@ -348,7 +347,7 @@ public sealed class SolutionFoldersTests : IDisposable
 
         string written = Encoding.Latin1.GetString(File.ReadAllBytes(solution));
         Assert.True(written.Contains(comment, StringComparison.Ordinal), $"Adding a solution folder rewrote the .sln's Windows-1252 comment:\n{written}");
-        string without = Regex.Replace(written, $"Project\\(\"{Regex.Escape(FolderType)}\"\\) = \"Tools\", \"Tools\", \"\\{{[0-9A-F-]{{36}}\\}}\"\r\nEndProject\r\n", string.Empty);
+        string without = Regex.Replace(written, $"Project\\(\"{Regex.Escape(SlnLines.FolderType)}\"\\) = \"Tools\", \"Tools\", \"\\{{[0-9A-F-]{{36}}\\}}\"\r\nEndProject\r\n", string.Empty);
         Assert.Equal(Encoding.Latin1.GetString(original), without);
 
         string path = PathNames.Canonical(solution);

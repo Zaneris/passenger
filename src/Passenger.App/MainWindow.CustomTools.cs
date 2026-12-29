@@ -1,3 +1,4 @@
+using System.Text;
 using Passenger.App.Editors;
 using Passenger.App.Explorer;
 using Passenger.App.Workspace;
@@ -17,6 +18,9 @@ public partial class MainWindow
 {
     /// <summary>The making under way, each after the one before, so the last text written is what stands.</summary>
     private Task making = Task.CompletedTask;
+
+    /// <summary>What ends the run a save began of a file, by the file's path, while it runs.</summary>
+    private readonly Dictionary<string, CancellationTokenSource> savedRuns = new(PathNames.Comparer);
 
     /// <summary>Why the code of a file wasn't made as it was last written, by the file's path.</summary>
     private readonly Dictionary<string, Words> notMade = new(PathNames.Comparer);
@@ -57,7 +61,23 @@ public partial class MainWindow
     {
         foreach ((ProjectModel project, EvaluatedItem item) in written.SelectMany(ToolItems).ToList())
         {
-            Editors.MakesOnSave(SayAsync(NextCodeAsync(project, item, CancellationToken.None)));
+            Editors.MakesOnSave(SayAsync(SavedCodeAsync(project, item)));
+        }
+        string[] included = [.. written.Where(TemplateTool.MayBeIncluded)];
+        if (included.Length > 0 && (session.Workspace?.Projects ?? []).SelectMany(p => CustomTool.TemplatesOf(p).Select(i => (p, i))).ToList() is { Count: > 0 } templates)
+        {
+            Editors.MakesOnSave(IncludingAsync(included, templates));
+        }
+
+        async Task IncludingAsync(string[] files, IReadOnlyList<(ProjectModel Project, EvaluatedItem Item)> among)
+        {
+            OpenTexts texts = Editors.Texts();
+            (ProjectModel, EvaluatedItem)[] including = await BackgroundWork.Run(() => among.Where(t => texts.Text(t.Item.Path) is { } text
+                && files.Any(f => !PathNames.Same(f, t.Item.Path) && TemplateTool.Includes(new ToolAsk(t.Project, t.Item, text, texts.Text) { Solution = Solution?.Path }, f))).ToArray());
+            foreach ((ProjectModel project, EvaluatedItem item) in including)
+            {
+                await SayAsync(SavedCodeAsync(project, item));
+            }
         }
 
         async Task SayAsync(Task<CodeMade> asked)
@@ -65,6 +85,41 @@ public partial class MainWindow
             if (await asked is { Said: { } said })
             {
                 status.Text = said;
+            }
+        }
+    }
+
+    /// <summary>The code of a file made again as it is saved: one whose tool runs the folder's code is work the person sees and can stop,
+    /// and ends as the file is saved once more, as that text's code is what stands.</summary>
+    private async Task<CodeMade> SavedCodeAsync(ProjectModel project, EvaluatedItem item)
+    {
+        if (CustomTool.Of(item) is not { RunsCode: true })
+        {
+            return await NextCodeAsync(project, item, CancellationToken.None);
+        }
+        savedRuns.GetValueOrDefault(item.Path)?.Cancel();
+        using CancellationTokenSource saved = CancellationTokenSource.CreateLinkedTokenSource(session.Aspire.ClosingToken);
+        savedRuns[item.Path] = saved;
+        try
+        {
+            // Each is work of its own, which Stop ends, so one waits for the one before.
+            while (actions!.Work.Of(AppActions.RunCustomTool) is { } before)
+            {
+                await before.Ended;
+            }
+            if (saved.IsCancellationRequested)
+            {
+                return new CodeMade([], null);
+            }
+            using Working work = actions.Work.Begin(AppActions.RunCustomTool, WindowWords.MakingCode(Plural.Listed(Words.Names([Path.GetFileName(item.Path)]))))!;
+            using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(work.Stopping, saved.Token);
+            return await NextCodeAsync(project, item, ending.Token);
+        }
+        finally
+        {
+            if (savedRuns.GetValueOrDefault(item.Path) == saved)
+            {
+                savedRuns.Remove(item.Path);
             }
         }
     }
@@ -86,6 +141,8 @@ public partial class MainWindow
                 work.Tell(false, EditorWords.CouldNotBeSaved(document.Name, unsaved));
                 return;
             }
+            // The run this save would begin is the one asked for here.
+            savedRuns.GetValueOrDefault(document.Path)?.Cancel();
         }
         List<CodeMade> each = [];
         foreach ((ProjectModel project, EvaluatedItem item) in files.SelectMany(ToolItems).ToList())
@@ -119,6 +176,7 @@ public partial class MainWindow
             return NotMade(WindowWords.CodeNotMade(file: Path.GetFileName(source), why: Refusals.Untrusted));
         }
         OpenTexts texts = Editors.Texts();
+        string? solution = Solution?.Path;
         FileText from;
         ToolMade answer;
         IReadOnlyList<(ToolFile File, FileText? Had)> changed;
@@ -127,12 +185,13 @@ public partial class MainWindow
             (from, answer, changed) = await BackgroundWork.Run(async () =>
             {
                 FileText read = FileText.Load(source) ?? throw new NotTextFileException(source);
-                ToolMade made = await tool.MakeAsync(new ToolAsk(project, item, read.Text, texts.Text), stopping);
+                ToolMade made = await tool.MakeAsync(new ToolAsk(project, item, read.Text, texts.Text) { Solution = solution }, stopping);
                 return (read, made, made.Files.Select(f => (File: f, Had: File.Exists(f.Path) ? FileText.Load(f.Path) : null)).Where(f => f.Had is null || !Alike(f.Had.Text, f.File.Text)).ToList());
             });
         }
         catch (CustomToolFailure failed)
         {
+            asked.ToolSaid(source, failed.Said);
             return NotMade(failed.Line > 0 ? WindowWords.CodeNotMadeAt(file: Path.GetFileName(source), line: Numbers.Words(failed.Line), why: failed.Why) : WindowWords.CodeNotMade(file: Path.GetFileName(source), why: failed.Why));
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or TimeoutException or System.ComponentModel.Win32Exception)
@@ -144,15 +203,19 @@ public partial class MainWindow
             return NotMade(WindowWords.CodeNotMade(file: Path.GetFileName(source), why: WindowWords.CodeStopped));
         }
         notMade.Remove(source);
-        if (changed.Count == 0 || session != asked)
+        asked.ToolSaid(source, answer.Said);
+        string[] gone = [.. answer.Gone ?? []];
+        if (changed.Count == 0 && gone.Length == 0 || session != asked)
         {
             return new CodeMade([], answer.Note);
         }
         string[] fresh = [.. changed.Where(c => c.Had is null).Select(c => c.File.Path)];
-        IReadOnlyList<AddedItem> items = fresh.Length == 0 || EditorArea.ReadText(project.Path) is not { } text ? []
-            : ExistingItems.Needed(project, text, fresh, fresh.ToDictionary(f => f, _ => source, PathNames.Comparer));
-        string[] paths = [.. changed.Select(c => c.File.Path), .. items.Count > 0 ? (string[])[project.Path] : []];
-        Words? refused = fresh.Length == 0 ? await ChangeFileAsync(paths, Write, null) : await ChangeFileAsync(WindowWords.MakeCodeCommand(Path.GetFileName(source)), paths, Write);
+        string? text = fresh.Length + gone.Length == 0 ? null : EditorArea.ReadText(project.Path);
+        IReadOnlyList<AddedItem> items = text is null ? [] : [.. ExistingItems.Needed(project, text, fresh, fresh.ToDictionary(f => f, _ => source, PathNames.Comparer)),
+            .. answer.Gone is not null ? ExistingItems.Under(project, text, fresh, source) : []];
+        bool updated = text is not null && gone.Length > 0 && SharedProjects.WithoutUpdates(text, project.Path, gone) != text;
+        string[] paths = [.. changed.Select(c => c.File.Path), .. items.Count > 0 || updated ? (string[])[project.Path] : []];
+        Words? refused = fresh.Length + gone.Length == 0 ? await ChangeFileAsync(paths, Write, null) : await AsCommandAsync();
         return refused is null ? new CodeMade([.. changed.Select(c => c.File.Path)], answer.Note) : NotMade(WindowWords.CodeNotMade(file: Path.GetFileName(source), why: refused));
 
         CodeMade NotMade(Words why)
@@ -161,15 +224,29 @@ public partial class MainWindow
             return new CodeMade([], why, Failed: true);
         }
 
+        // Files that come and go are one command with their items, and those that go are in the Trash, so its Undo brings them back.
+        async Task<Words?> AsCommandAsync()
+        {
+            using CommandHistory.Recording made = Editors.Commands.RecordWrites(WindowWords.MakeCodeCommand(Path.GetFileName(source)));
+            Words? failed = await ChangeFileAsync(paths, Write, made);
+            if (failed is null && gone.Length > 0)
+            {
+                IReadOnlyList<(string Path, Words Why)>? stayed = await TrashAsync(gone, made);
+                failed = stayed is null ? status.Text : stayed is [(_, { } why), ..] ? why : null;
+            }
+            return failed is null ? null : await made.TakenBackAsync(failed);
+        }
+
         Words? Write()
         {
             foreach ((ToolFile file, FileText? had) in changed)
             {
                 // A new file is stored as the one it is made of: its encoding and its line breaks.
                 FileText stored = had ?? from;
-                _ = FileText.SaveOver(file.Path, stored, LineEndings.In(file.Text, stored.Text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n"));
+                string text = LineEndings.In(file.Text, stored.Text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n");
+                _ = file.Encoding is { } named && Encoding.GetEncoding(named) is { } encoding ? FileText.Save(file.Path, text, encoding, encoding.GetPreamble().Length > 0, crBreaks: false) : FileText.SaveOver(file.Path, stored, text);
             }
-            return items.Count > 0 ? ProjectEdits.AddItems(project.Path, items) : null;
+            return (updated ? ProjectEdits.RemoveUpdates(project.Path, gone) : null) ?? (items.Count > 0 ? ProjectEdits.AddItems(project.Path, items) : null);
         }
 
         static bool Alike(string text, string other) => LineEndings.In(text, "\n") == LineEndings.In(other, "\n");

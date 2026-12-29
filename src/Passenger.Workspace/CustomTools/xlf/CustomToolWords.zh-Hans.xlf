@@ -57,6 +57,26 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET Framework 不认识数据提供程序 {provider}：请先生成项目，以便从其库中获取</target>
         <note>Why no code was made of a typed DataSet (.xsd): it reads its data through an ADO.NET provider ({provider}, as MySql.Data.MySqlClient) that comes with a package, which the project's last build has not laid beside its program.</note>
       </trans-unit>
+      <trans-unit id="TemplateTookLong">
+        <source>it ran for {time} and was ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">它运行了 {time}，已被结束</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {time} as 5 minutes.</note>
+      </trans-unit>
+      <trans-unit id="TemplateHeldMuch">
+        <source>it took {memory} of memory and was ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">它占用了 {memory} 内存，已被结束</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {memory} as 28 GB.</note>
+      </trans-unit>
+      <trans-unit id="TemplateEnded">
+        <source>its run ended with no answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">它的运行结束了，没有给出结果</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": the process that ran it ended, as a template that ends its own process has it.</note>
+      </trans-unit>
+      <trans-unit id="NoLibrary">
+        <source>the library {library} is neither among those of the project's last build nor .NET's, so build the project first if it is the project's</source>
+        <target state="translated" state-qualifier="leveraged-mt">库 {library} 既不在项目上次生成的库中，也不在 .NET 的库中；如果它属于该项目，请先生成项目</target>
+        <note>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:", and in Problems at the template: {library} is the library's name, as EntityFramework, which the template asks for.</note>
+      </trans-unit>
       <trans-unit id="NoConfiguration">
         <source>{project} has no App.config, so {setting} can't be changed there once the program is built</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} 没有 App.config，因此程序生成后无法在那里更改 {setting}</target>

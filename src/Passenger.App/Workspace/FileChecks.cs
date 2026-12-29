@@ -8,6 +8,7 @@ using Passenger.Roslyn.Extension;
 using Passenger.Text;
 using Passenger.Vcs;
 using Passenger.Workspace;
+using Passenger.Workspace.CustomTools;
 
 namespace Passenger.App.Workspace;
 
@@ -16,9 +17,9 @@ namespace Passenger.App.Workspace;
 /// reverse order), and its keys nothing reads or values their keys do not take (<see cref="EditorConfigKnown"/>, checked
 /// again as the server's projects change); a .gitattributes' values git reads by nothing; a .gitignore's lines that ignore
 /// nothing in the working tree, match only tracked files or are taken back by a later line, as git answers for the file
-/// saved (checked again as the working tree changes); a .slnx that is not well-formed XML where its reader stopped. A
+/// saved (checked again as the working tree changes); a text template where its last run says something of it; a .slnx that is not well-formed XML where its reader stopped. A
 /// UI-thread object.</summary>
-internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> repository) : OpenFileChecks<FileChecks.Check>(Settle)
+internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> repository, Func<string, IReadOnlyList<ToolSaid>> templates) : OpenFileChecks<FileChecks.Check>(Settle)
 {
     /// <summary>How long typing pauses before the file is checked again.</summary>
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
@@ -33,6 +34,7 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
             async (_, text) => GitAttributesMarks(text.ToString(), repository() is { } git ? await git.DriversAsync() : null)),
         new(GitIgnoreAssist.IsGitIgnore, GitIgnoreChecker, async (path, text) => await GitIgnoreMarksAsync(repository(), path, text)),
         new(path => Path.GetExtension(path).Equals(".slnx", StringComparison.OrdinalIgnoreCase), "Passenger's reading of the solution", (path, text) => Task.FromResult(SolutionMarks(path, text))),
+        new(TemplateTool.MayBeIncluded, "the template's last run", (path, text) => Task.FromResult(TemplateMarks(templates(path), text))),
         new(HttpFile.Is, "Passenger's reading of its requests", (path, text) => Task.FromResult(RequestMarks(path, text))),
     ];
 
@@ -163,6 +165,15 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
 
     /// <summary>A mark whose words are said in each reader's language, its message their English.</summary>
     private static Marker Worded(TextRange range, MarkerKind kind, Words why) => new(range, kind, why.English) { Worded = why };
+
+    /// <summary>What a template's last run said, each on its line's words.</summary>
+    private static IReadOnlyList<Marker> TemplateMarks(IReadOnlyList<ToolSaid> said, TextSnapshot text) => [.. said.Where(s => s.Line > 0 && s.Line <= text.LineCount).Select(s =>
+    {
+        LineSpan line = text.GetLine(s.Line - 1);
+        string words = text.GetText(line.Start, line.Length);
+        int from = Math.Max(Math.Clamp(s.Column - 1, 0, line.Length), words.Length - words.TrimStart().Length);
+        return Worded(TextRange.FromBounds(line.Start + Math.Min(from, line.Length), line.Start + line.Length), s.IsError ? MarkerKind.Error : MarkerKind.Warning, ToolSaid.Shown(s));
+    })];
 
     /// <summary>A kind of file checked.</summary>
     internal sealed record Check(Func<string, bool> Takes, string Checker, Func<string, TextSnapshot, Task<IReadOnlyList<Marker>>> Marks);

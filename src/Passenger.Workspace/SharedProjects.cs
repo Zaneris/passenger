@@ -153,7 +153,7 @@ public static class SharedProjects
         string folder = Path.GetDirectoryName(file)!;
         bool imported = IsItemsFile(file);
         bool forward = Forward(xml);
-        foreach ((string type, string path, string? link, bool wildcarded, string? dependentUpon) in items)
+        foreach ((string type, string path, string? link, bool wildcarded, string? dependentUpon, bool updates) in items)
         {
             bool unremoved = false;
             while (ItemsIn(xml.Root).FirstOrDefault(e => Is(e, type) && ProjectItems.Unconditioned(e) && e.Attribute("Include") is null
@@ -163,13 +163,13 @@ public static class SharedProjects
                 RemoveItem(xml, removing);
                 unremoved = true;
             }
-            if (unremoved && wildcarded || Takes(xml.Text, file, path, type))
+            if (!updates && (unremoved && wildcarded || Takes(xml.Text, file, path, type)))
             {
                 continue;
             }
             string linked = link is null ? string.Empty : $" {MSBuildNames.Link}=\"{XmlEntities.Encode(ItemPaths.Named(Separated(link, forward)), '"')}\"";
             string depending = dependentUpon is null ? string.Empty : $" {MSBuildNames.DependentUpon}=\"{XmlEntities.Encode(ItemPaths.Named(dependentUpon), '"')}\"";
-            string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked}{depending} />";
+            string element = $"<{type} {(updates ? "Update" : "Include")}=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked}{depending} />";
             List<XElement> seen = [.. ItemsIn(xml.Root).Where(e => (e.Attribute("Include") ?? e.Attribute("Remove")) is not null && ProjectItems.Unconditioned(e))];
             if (EntryOf(xml, file, type, path, seen) is { } entry)
             {
@@ -280,6 +280,28 @@ public static class SharedProjects
         }
         return xml.Text;
     }
+
+    /// <summary>Whether a project's text says more of a file by an Update naming it alone.</summary>
+    internal static bool Updates(string text, string project, string file) => UpdatesOf(new XmlText(text), project, [file]).Any();
+
+    /// <summary>A project's text without the Updates that name one of these files alone.</summary>
+    public static string WithoutUpdates(string text, string project, IReadOnlyCollection<string> files)
+    {
+        XmlText xml = new(text);
+        RemoveUpdates(xml, project, files);
+        return xml.Text;
+    }
+
+    internal static void RemoveUpdates(XmlText xml, string project, IReadOnlyCollection<string> files)
+    {
+        while (UpdatesOf(xml, project, files).FirstOrDefault() is { } item)
+        {
+            RemoveItem(xml, item);
+        }
+    }
+
+    private static IEnumerable<XElement> UpdatesOf(XmlText xml, string project, IReadOnlyCollection<string> files) => ItemsIn(xml.Root).Where(e => ProjectItems.Value(e, "Update") is { } updated
+        && ItemPaths.Parts(updated) is [{ } one] && ProjectItems.PathOf(Path.GetDirectoryName(project)!, one) is { Glob: false } named && files.Any(f => PathNames.Same(f, named.Whole)));
 
     /// <summary>Whether an items file's text takes a file: an item of its type naming it or a wildcard of one finding it,
     /// or an item of any type naming it.</summary>

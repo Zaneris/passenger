@@ -18,6 +18,7 @@ using Passenger.Core;
 using Passenger.Inspector;
 using Passenger.Profiler;
 using Passenger.Workspace;
+using Passenger.Workspace.CustomTools;
 using Passenger.Xaml.Projects;
 
 namespace Passenger.App;
@@ -2329,7 +2330,23 @@ public sealed class ProjectSession : IAsyncDisposable
     public MSBuild.MSBuildService MSBuild { get; }
 
     /// <summary>The open files Passenger reads for itself (an .editorconfig, a .slnx) marked where it cannot use what they say.</summary>
-    internal FileChecks FileChecks => field ??= new FileChecks(() => CSharp, () => Vcs.Repository);
+    internal FileChecks FileChecks => field ??= new FileChecks(() => CSharp, () => Vcs.Repository, ToolSaidOf);
+
+    /// <summary>What was said of each file, and of those it includes, as its code was last made (<see cref="CustomTool"/>), by its path.</summary>
+    private readonly Dictionary<string, IReadOnlyList<ToolSaid>> toolSaid = new(PathNames.Comparer);
+
+    /// <summary>What was said as a file's code was made, shown at its lines in the open files until it is made again.</summary>
+    internal void ToolSaid(string source, IReadOnlyList<ToolSaid> said)
+    {
+        if (toolSaid.GetValueOrDefault(source, []).Count == 0 && said.Count == 0)
+        {
+            return;
+        }
+        toolSaid[source] = said;
+        FileChecks.Changed();
+    }
+
+    private IReadOnlyList<ToolSaid> ToolSaidOf(string path) => [.. toolSaid.Values.SelectMany(s => s).Where(s => PathNames.Same(s.Path, path)).Distinct()];
 
     /// <summary>The open .feature files read and their steps matched to their project's bindings.</summary>
     internal Bdd.FeatureChecks Features => field ??= new Bdd.FeatureChecks(this);

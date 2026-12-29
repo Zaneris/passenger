@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using ModelContextProtocol.Client;
@@ -7,7 +8,9 @@ using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Host;
 using Passenger.Tests.Debugging.Helpers;
+using Passenger.Text;
 using Passenger.Workspace;
 using Passenger.Workspace.CustomTools;
 
@@ -237,12 +240,13 @@ public sealed class CustomToolsTests : FileColoursFolder
     }
 
     /// <summary>A folder not trusted has no code made of its files, saved or asked for, by a tool that starts a program over them (the
-    /// DataSet's) or by one that doesn't, and why is said; once it is trusted, it has.</summary>
+    /// DataSet's, a template) or by one that doesn't, and why is said; once it is trusted, it has.</summary>
     [AvaloniaFact]
     public void A_folder_not_trusted_has_no_code_made_of_its_files_until_it_is()
     {
         string schema = File.ReadAllText(Path.Combine(Debuggees.Root, "tests", "Passenger.UnitTests", "Workspace", "CustomTools", "Staff.xsd.txt"));
-        TestFolders.Write(folder, "Shop.csproj", Project.Replace("    <None Include=\"App.config\" />\n", "    <None Include=\"App.config\" />\n    <None Include=\"Staff.xsd\">\n      <Generator>MSDataSetGenerator</Generator>\n    </None>\n", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Shop.csproj", Project.Replace("    <None Include=\"App.config\" />\n", "    <None Include=\"App.config\" />\n    <None Include=\"Staff.xsd\">\n      <Generator>MSDataSetGenerator</Generator>\n    </None>\n    <None Include=\"Rows.tt\">\n      <Generator>TextTemplatingFileGenerator</Generator>\n    </None>\n", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Rows.tt", "<#@ template language=\"C#\" #>\n<#@ output extension=\".Designer.cs\" #>\n// made\n");
         TestFolders.Write(folder, "Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n    }\n}\n");
         TestFolders.Write(folder, "App.config", "<configuration>\n</configuration>\n");
         TestFolders.Write(folder, "Staff.xsd", schema);
@@ -256,7 +260,7 @@ public sealed class CustomToolsTests : FileColoursFolder
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
             Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
             Ui.Settle();
-            foreach ((string file, string end) in new[] { (Path.Combine(top, "Staff.xsd"), "</xs:schema>"), (Path.Combine(top, "Properties", "Settings.settings"), "</SettingsFile>") })
+            foreach ((string file, string end) in new[] { (Path.Combine(top, "Staff.xsd"), "</xs:schema>"), (Path.Combine(top, "Rows.tt"), "// made"), (Path.Combine(top, "Properties", "Settings.settings"), "</SettingsFile>") })
             {
                 Assert.Null(window.OpenFile(file));
                 Ui.Settle();
@@ -277,6 +281,200 @@ public sealed class CustomToolsTests : FileColoursFolder
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>A template that includes another and reads a library runs again as either is saved; its mistakes are marked at their
+    /// lines, and a run-time one's class is written.</summary>
+    [AvaloniaFact]
+    public void A_template_runs_again_as_it_or_what_it_includes_is_saved()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        TestFolders.Write(folder, "Shop.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n"
+            + "    <None Update=\"Rows.tt\">\n      <Generator>TextTemplatingFileGenerator</Generator>\n      <LastGenOutput>Rows.cs</LastGenOutput>\n    </None>\n"
+            + "    <None Update=\"Letter.tt\">\n      <Generator>TextTemplatingFilePreprocessor</Generator>\n    </None>\n"
+            + "    <None Update=\"Basic.tt\">\n      <Generator>TextTemplatingFileGenerator</Generator>\n    </None>\n"
+            + "    <None Update=\"Endless.tt\">\n      <Generator>TextTemplatingFileGenerator</Generator>\n    </None>\n  </ItemGroup>\n</Project>\n");
+        TestFolders.Write(folder, "Endless.tt", "<#@ template language=\"C#\" hostspecific=\"true\" #>\n<# System.IO.File.Create(Host.ResolvePath(\"\") + \"/none.ran\").Dispose(); System.Threading.Thread.Sleep(-1); #>\n");
+        TestFolders.Write(folder, "Rows.tt", "<#@ template language=\"C#\" hostspecific=\"true\" #>\n<#@ assembly name=\"System.Xml.Linq\" #>\n<#@ import namespace=\"System.Xml.Linq\" #>\n<#@ include file=\"Names.ttinclude\" #>\n<#@ output extension=\".cs\" #>\n"
+            + "public enum Rows\n{\n<#\n    foreach (string name in Names(XDocument.Load(Host.ResolvePath(\"rows.xml\"))))\n    {\n#>\n    <#= name #>,\n<#\n    }\n#>\n}\n");
+        TestFolders.Write(folder, "Names.ttinclude", "<#+\n    private static System.Collections.Generic.IEnumerable<string> Names(XDocument rows)\n    {\n        foreach (XElement row in rows.Root.Elements())\n        {\n            yield return row.Name.LocalName;\n        }\n    }\n#>\n");
+        TestFolders.Write(folder, "rows.xml", "<rows><Bread /><Milk /></rows>\n");
+        TestFolders.Write(folder, "Letter.tt", "<#@ template language=\"C#\" #>\nDear <#= Name #>,\n<#+ public string Name { get; set; } #>\n");
+        TestFolders.Write(folder, "Basic.tt", "<#@ template language=\"VB\" #>\n<#@ output extension=\".txt\" #>\n<# For row As Integer = 1 To 2 #>\nrow <#= row #>\n<# Next #>\n");
+        string top = PathNames.Canonical(folder), template = Path.Combine(top, "Rows.tt"), made = Path.Combine(top, "Rows.cs"), included = Path.Combine(top, "Names.ttinclude");
+        MainWindow window = Ui.OpenFolder(Path.Combine(top, "Shop.csproj"), languageServer: false, autosaves: false);
+        try
+        {
+            Ui.WaitFor(() => window.Session.Workspace?.Projects is [{ Evaluated: not null }], "the project read");
+            window.OpenFile(template);
+            Ui.Settle();
+            OpenDocument document = window.EditorArea.Active!;
+            Flow.Step("a template saved writes its output beside it, its include and its library read", () =>
+            {
+                Saved("public enum Rows", "internal enum Rows");
+                Assert.True(window.WhyNotMade(template) is null, window.WhyNotMade(template)?.English);
+                Assert.Equal("internal enum Rows\n{\n    Bread,\n    Milk,\n}\n", File.ReadAllText(made));
+            });
+            Flow.Step("a mistake is marked at its line, the output left as it was", () =>
+            {
+                Saved("<#= name #>", "<#= nome #>");
+                Ui.WaitFor(() => document.Markers.Count == 1, () => $"the mistake marked: {window.WhyNotMade(template)?.English}");
+                Assert.Equal(11, document.Text.Snapshot.GetLineFromOffset(document.Markers[0].Range.Start));
+                Assert.Contains("Milk", File.ReadAllText(made), StringComparison.Ordinal);
+                Saved("<#= nome #>", "<#= name #>");
+                Ui.WaitFor(() => document.Markers.Count == 0, "the mark gone once the mistake is");
+            });
+            Flow.Step("what it throws is said at the line that threw", () =>
+            {
+                Saved("rows.xml", "none.xml");
+                Ui.WaitFor(() => document.Markers.Count == 1, () => $"the exception marked: {window.WhyNotMade(template)?.English}");
+                Assert.Equal(8, document.Text.Snapshot.GetLineFromOffset(document.Markers[0].Range.Start));
+                Saved("none.xml", "rows.xml");
+            });
+            Flow.Step("a file it includes has it run as that is saved", () =>
+            {
+                window.OpenFile(included);
+                Ui.Settle();
+                Saved("row.Name.LocalName;", "\"My\" + row.Name.LocalName;");
+                Assert.Contains("    MyMilk,\n", File.ReadAllText(made), StringComparison.Ordinal);
+            });
+            Flow.Step("a run-time template is written as a class of its name", () =>
+            {
+                window.OpenFile(Path.Combine(top, "Letter.tt"));
+                Ui.Settle();
+                Saved("Dear", "Hello");
+                string written = File.ReadAllText(Path.Combine(top, "Letter.cs"));
+                Assert.True(written.Contains("namespace Shop", StringComparison.Ordinal) && written.Contains("partial class Letter", StringComparison.Ordinal) && written.Contains("Hello", StringComparison.Ordinal), written);
+            });
+            Flow.Step("one in Visual Basic runs as well, its output of the ending it asks for", () =>
+            {
+                window.OpenFile(Path.Combine(top, "Basic.tt"));
+                Ui.Settle();
+                Saved("row <#=", "line <#=");
+                Assert.Equal("line 1\nline 2\n", File.ReadAllText(Path.Combine(top, "Basic.txt")).ReplaceLineEndings("\n"));
+            });
+            Flow.Step("one that never ends gives way to a later save of it, and is stopped as any work in the background", () =>
+            {
+                string endless = Path.Combine(top, "Endless.tt");
+                window.OpenFile(endless);
+                Ui.Settle();
+                Typing.Replace(window, "none.ran", "one.ran");
+                Assert.Null(window.Actions.Run(AppActions.Save)?.English);
+                Ui.PumpUntil(() => Ran("one"), "the template to run", TimeSpan.FromMinutes(2));
+                window.EditorArea.CodeEditor.Select(new TextRange(window.EditorArea.CodeEditor.Document.Snapshot.ToString().IndexOf("one.ran", StringComparison.Ordinal), 3));
+                window.KeyTextInput("two");
+                Assert.Null(window.Actions.Run(AppActions.Save)?.English);
+                Ui.PumpUntil(() => Ran("two"), "the template as saved again to run, the run before it ended", TimeSpan.FromMinutes(2));
+                Assert.Null(window.Actions.Run(AppActions.StopWork)?.English);
+                Ui.WaitFor(() => window.Actions.Work.Of(AppActions.RunCustomTool) is null, "the template to end once stopped");
+                Assert.Equal(WindowWords.CodeNotMade(file: "Endless.tt", why: WindowWords.CodeStopped), window.WhyNotMade(endless));
+
+                bool Ran(string which) => File.Exists(Path.Combine(top, which + ".ran"));
+            });
+
+            void Saved(string from, string to)
+            {
+                Typing.Replace(window, from, to);
+                Ui.Run(window, AppActions.Save);
+                Ui.Await(window.EditorArea.MadeOnSaveAsync(CancellationToken.None), "the template's run", TimeSpan.FromMinutes(2));
+                Ui.Settle();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A model of Entity Framework 6 has its classes made as it is saved, by the templates Entity Framework's tools put under it,
+    /// each in the project under its template, in a project of either format; one whose entity goes is gone with its item, and Undo
+    /// brings both back.</summary>
+    [AvaloniaFact]
+    public void A_model_of_Entity_Framework_6_makes_a_class_for_each_entity_as_it_is_saved()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        const string Generator = "<Generator>TextTemplatingFileGenerator</Generator>";
+        foreach (bool isSdk in (bool[])[false, true])
+        {
+            string top = PathNames.Canonical(Path.Combine(folder, isSdk ? "sdk" : "own")), project = Path.Combine(top, "Shop.csproj"), model = Path.Combine(top, "Shop.edmx"), types = Path.Combine(top, "Shop.tt");
+            string reference = $"<Reference Include=\"EntityFramework\"><HintPath>{EntityModel.Library}</HintPath></Reference>";
+            string[] templates = [$"<None {(isSdk ? "Update" : "Include")}=\"Shop.tt\">{Generator}</None>", $"<None {(isSdk ? "Update" : "Include")}=\"Shop.Context.tt\">{Generator}</None>"];
+            TestFolders.Write(top, "Shop.csproj", isSdk ? $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    {string.Join("\n    ", templates)}\n  </ItemGroup>\n</Project>\n"
+                : OldFrameworkProjectsTests.Project("Shop", "Library", ["System", "System.Core", "System.Data"], ["<Compile Include=\"Uses.cs\" />", reference, "<None Include=\"Shop.edmx\" />", .. templates]));
+            TestFolders.Write(top, "Uses.cs", "public static class Uses\n{\n}\n");
+            TestFolders.Write(top, "Shop.edmx", EntityModel.Text);
+            TestFolders.Write(top, "Shop.tt", EntityModel.Template("CSharpDbContext.Types.tt"));
+            TestFolders.Write(top, "Shop.Context.tt", EntityModel.Template("CSharpDbContext.Context.tt"));
+            MainWindow window = Ui.OpenFolder(project, languageServer: false, autosaves: false);
+            try
+            {
+                Ui.WaitFor(() => window.Session.Workspace?.Projects is [{ Evaluated: not null }], "the project read");
+                window.OpenFile(model);
+                Ui.Settle();
+                Flow.Step("a project never built says which library its templates want", () =>
+                {
+                    Saved("Name=\"Title\"", "Name=\"Heading\"");
+                    Assert.Equal(WindowWords.CodeNotMade(file: "Shop.tt", why: CustomToolWords.NoLibrary(Words.Code("EntityFramework"))), window.WhyNotMade(types));
+                });
+                Flow.Step("once it is built, a class for each entity and the context's are made, in the project under their templates", () =>
+                {
+                    if (isSdk)
+                    {
+                        EntityModel.CopyLibrary(Path.GetDirectoryName(window.Session.Workspace!.Projects[0].Property(CarriedProperties.TargetPath))!);
+                    }
+                    else
+                    {
+                        Builds();
+                    }
+                    Saved("Name=\"Heading\"", "Name=\"Words\"");
+                    Assert.True(window.WhyNotMade(types) is null, window.WhyNotMade(types)?.English);
+                    Assert.Contains("        public string Words { get; set; }\n", File.ReadAllText(Path.Combine(top, "Order.cs")).ReplaceLineEndings("\n"), StringComparison.Ordinal);
+                    Assert.Contains("        protected override void OnModelCreating(", File.ReadAllText(Path.Combine(top, "Shop.Context.cs")), StringComparison.Ordinal);
+                    string written = File.ReadAllText(project);
+                    Assert.All((string[])["Order.cs", "Line.cs", "Note.cs"], made => Assert.Contains($"<Compile {(isSdk ? "Update" : "Include")}=\"{made}\" DependentUpon=\"Shop.tt\" />", written, StringComparison.Ordinal));
+                    if (!isSdk)
+                    {
+                        File.WriteAllText(Path.Combine(top, "Uses.cs"), "public static class Uses\n{\n    public static string Of(Shop.ShopEntities shop) => shop.Orders.Create().Words;\n}\n");
+                        Builds();
+                    }
+                });
+                Flow.Step("a class whose entity goes is gone with its item, and Undo brings both back", () =>
+                {
+                    Ui.WaitFor(() => window.Session.Workspace!.Projects[0].Evaluated!.Items.Any(i => i.DependentUpon == "Shop.tt" && Path.GetFileName(i.Path) == "Note.cs"), "the classes read as the template's");
+                    string before = File.ReadAllText(project), note = Path.Combine(top, "Note.cs");
+                    Typing.Replace(window, "          <EntitySet Name=\"Notes\" EntityType=\"Self.Note\" />", "<!-- no notes -->");
+                    Saved("        <EntityType Name=\"Note\">\n          <Key><PropertyRef Name=\"Id\" /></Key>\n          <Property Name=\"Id\" Type=\"Int32\" Nullable=\"false\" />\n        </EntityType>", "<!-- none here -->");
+                    Assert.True(window.WhyNotMade(types) is null, window.WhyNotMade(types)?.English);
+                    Assert.False(File.Exists(note), "The class of an entity no longer in the model stayed");
+                    Assert.DoesNotContain("Note.cs", File.ReadAllText(project), StringComparison.Ordinal);
+                    Assert.True(File.Exists(Path.Combine(top, "Order.cs")) && File.Exists(Path.Combine(top, "Uses.cs")));
+                    window.Confirm = (_, _, _) => Task.FromResult(true);
+                    Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First());
+                    Ui.Run(window, EditorActions.Undo);
+                    Ui.WaitFor(() => File.Exists(note), "the class back");
+                    Ui.Settle();
+                    Assert.Equal(before, File.ReadAllText(project));
+                });
+
+                void Saved(string from, string to)
+                {
+                    Typing.Replace(window, from, to);
+                    Ui.Run(window, AppActions.Save);
+                    Ui.Await(window.EditorArea.MadeOnSaveAsync(CancellationToken.None), "the model's classes", TimeSpan.FromMinutes(3));
+                    Ui.Settle();
+                }
+
+                void Builds()
+                {
+                    BuildOutcome built = Ui.Await(window.BuildAsync(), "the project's build", TimeSpan.FromMinutes(5));
+                    Assert.True(built.Succeeded, $"{built.Message.English}\n{string.Join("\n", built.Output)}");
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
         }
     }
 }

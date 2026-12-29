@@ -17,6 +17,9 @@
     <!-- Fantomas, the F# formatter a folder's tool manifest names, which F#'s server lays out F# with: downloaded for the
          tests' package cache (tests/FSharpGraphs), never carried. -->
     <FantomasVersion>8.1.4</FantomasVersion>
+    <!-- Entity Framework 6, which the test of a model's templates builds a project on: downloaded for the tests' package cache
+         (tests/EfGraphs), never carried. -->
+    <EntityFrameworkVersion>6.5.1</EntityFrameworkVersion>
     <!-- Avalonia's dotnet new templates at the Avalonia version below, downloaded for the tests' local feed so no test
          reaches nuget.org for them. -->
     <AvaloniaTemplatesVersion>12.2.2</AvaloniaTemplatesVersion>
@@ -254,6 +257,9 @@
     <!-- .NET Framework's own writers of C# and Visual Basic, by which a custom tool's code comes out as Visual Studio's does
          (Passenger.Workspace's CustomTools): the version the Snowflake and Google Cloud providers bring already. -->
     <PackageVersion Include="System.CodeDom" Version="7.0.0" />
+    <!-- The T4 text templates' language, its parser and the writer of a template's class (Passenger.TextTemplates, in a process of
+         its own): its newest release, of October 2024. -->
+    <PackageVersion Include="Mono.TextTemplating" Version="3.0.0" />
     <!-- Reqnroll's own runtime, which the unit tests run in-process as the reference StepConversions is held to, at the
          version its port follows; Passenger never carries it. -->
     <PackageVersion Include="Reqnroll" Version="$(ReqnrollVersion)" />

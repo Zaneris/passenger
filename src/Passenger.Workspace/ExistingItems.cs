@@ -8,9 +8,10 @@ namespace Passenger.Workspace;
 /// <summary>An item written into a project's or a shared project's items file: its type, its file, where it shows in the
 /// project (its Link) for a file from outside the project's folder, whether the project's wildcards take it once nothing
 /// removes it, so a lone Remove naming it going is all it needs, and the name of the file beside it that it goes with, where
-/// it has one (a designer's code under its form).</summary>
+/// it has one (a designer's code under its form); and whether the project's wildcards take the file as it is, so the item only
+/// says more of it, by an Update.</summary>
 public sealed record AddedItem([IdentifierOf(typeof(MSBuildNames))] [property: IdentifierOf(typeof(MSBuildNames))] string Type, string Path, string? Link = null,
-    bool Wildcarded = false, string? DependentUpon = null);
+    bool Wildcarded = false, string? DependentUpon = null, bool Updates = false);
 
 /// <summary>What a file put in a project asks of it, one made there or Add Existing Item's: the item type the project gives
 /// a file of a kind in its own folder, whether it takes files of a type there only by items naming them one by one, and
@@ -74,6 +75,12 @@ public static class ExistingItems
         }
         return needed;
     }
+
+    /// <summary>The items that put files a template makes under it (<paramref name="parent"/>) in a project whose wildcards take them:
+    /// an Update each, unless the project's text has one.</summary>
+    public static IReadOnlyList<AddedItem> Under(ProjectModel project, string text, IEnumerable<string> files, string parent) =>
+        [.. files.Select(f => (File: f, Type: TypeOf(project, f))).Where(f => !ListsOneByOne(project, text, f.Type) && !SharedProjects.Updates(text, project.Path, f.File))
+            .Select(f => new AddedItem(f.Type, f.File, DependentUpon: System.IO.Path.GetFileName(parent), Updates: true))];
 
     /// <summary>Whether a project holds a file already: an item its evaluation has, else, unevaluated, one its own text names
     /// or, where its text uses an SDK, any file in its folder.</summary>

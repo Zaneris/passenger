@@ -56,6 +56,22 @@
     <value>.NET Framework doesn't know the data provider {provider}: build the project first, so it is taken from its libraries</value>
     <comment>Why no code was made of a typed DataSet (.xsd): it reads its data through an ADO.NET provider ({provider}, as MySql.Data.MySqlClient) that comes with a package, which the project's last build has not laid beside its program.</comment>
   </data>
+  <data name="TemplateTookLong" xml:space="preserve">
+    <value>it ran for {time} and was ended</value>
+    <comment>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {time} as 5 minutes.</comment>
+  </data>
+  <data name="TemplateHeldMuch" xml:space="preserve">
+    <value>it took {memory} of memory and was ended</value>
+    <comment>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:"; {memory} as 28 GB.</comment>
+  </data>
+  <data name="TemplateEnded" xml:space="preserve">
+    <value>its run ended with no answer</value>
+    <comment>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:": the process that ran it ended, as a template that ends its own process has it.</comment>
+  </data>
+  <data name="NoLibrary" xml:space="preserve">
+    <value>the library {library} is neither among those of the project's last build nor .NET's, so build the project first if it is the project's</value>
+    <comment>Why no text was made of a T4 template (.tt), after "The code of Model.tt wasn't made:", and in Problems at the template: {library} is the library's name, as EntityFramework, which the template asks for.</comment>
+  </data>
   <data name="NoConfiguration" xml:space="preserve">
     <value>{project} has no App.config, so {setting} can't be changed there once the program is built</value>
     <comment>The status bar, once the code of a .settings file was made with a new setting ({setting}) of the application's: such a setting is changed after a build in the program's App.config alone, a file the project hasn't. App.config is the file's name.</comment>

@@ -140,6 +140,8 @@
     <ProjectReference Include="../EfGraphs/SqliteOlder/EfGraphs.SqliteOlder.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../EfGraphs/Npgsql/EfGraphs.Npgsql.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../EfGraphs/Sqlite11/EfGraphs.Sqlite11.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../EfGraphs/Framework/EfGraphs.Framework.csproj" ReferenceOutputAssembly="false" />
+    <AssemblyMetadata Include="EntityFrameworkVersion" Value="$(EntityFrameworkVersion)" />
     <PackageDownload Include="dotnet-ef" Version="[$(EfCoreVersion)];[$(EfCoreOlderVersion)];[$(EfCore11Version)]" />
     <AssemblyMetadata Include="EfCoreVersion" Value="$(EfCoreVersion)" />
     <AssemblyMetadata Include="EfCoreOlderVersion" Value="$(EfCoreOlderVersion)" />

@@ -29,3 +29,5 @@ Passenger.Workspace and Passenger.Packages are here too.
 - The code a project has made of a file (its item's `<Generator>`, as `Settings.settings` and `Resources.resx`) is made only by an
   entry of `CustomTool.All`, held to files Visual Studio wrote (CustomToolTests), and run only by `MainWindow.CustomTools.cs`, as the
   window writes the file and by Run Custom Tool: it follows its file, so no step of Undo, and what another program wrote makes none.
+  A T4 template runs in `Passenger.TextTemplates` alone, never in the IDE, and only in a trusted folder (`CustomTool.RunsCode`); the
+  files Entity Framework's make beside their own come back to the window to write (`EntityFiles`), its include files carried unchanged.

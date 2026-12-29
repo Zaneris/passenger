@@ -91,6 +91,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `GregsEx` | Tint's managed Oniguruma-compatible regular expressions | MIT | Copyright (c) 2026 Sébastien Ros |
 | `Gherkin` | a .feature file read in every language Gherkin's keywords are written in | MIT | Copyright © Cucumber Ltd, Gaspar Nagy |
 | `Cucumber.Messages` | the Gherkin reader's message types | MIT | Copyright © Cucumber Ltd, TechTalk |
+| `Mono.TextTemplating` | T4 text templates (.tt) read and written as code, in a process of their own; also the EF Core Design package's, in the tests' local feed | MIT (the package's LICENSE) | Copyright (c) 2009-2011 Novell, Inc.; (c) 2011-2016 Xamarin Inc.; (c) Microsoft Corp.; (c) The contributors |
 | `Cucumber.CucumberExpressions` | a step definition's Cucumber Expression matched to a step's text | MIT | Copyright © Cucumber Ltd, Gaspar Nagy |
 | `roslyn-language-server.osx-arm64`, `roslyn-language-server.osx-x64`, `roslyn-language-server.win-x64`, `roslyn-language-server.win-arm64`, `roslyn-language-server.linux-x64`, `roslyn-language-server.linux-arm64` | Roslyn's language server, one per system, copied under `roslyn/` with the package's own `ThirdPartyNotices.rtf`, less four assemblies under Visual Studio's terms; what it carries is listed below | MIT | © Microsoft Corporation. All rights reserved. |
 | `fsautocomplete` | F#'s language server, the Ionide project's, copied under `fsautocomplete/` from its package's folder for the .NET it is built for, less its symbols; what it carries is listed below | Apache-2.0 | no copyright line; its authors: FsAutoComplete contributors |
@@ -346,6 +347,7 @@ Packages the build or the tests use that no app carries.
 | `Reqnroll` | Reqnroll's own argument converter, run in-process by the unit tests as the reference a step's argument conversion is held to; Passenger never carries it | BSD-3-Clause | Copyright © Reqnroll |
 | `Cucumber.HtmlFormatter` | Reqnroll's dependency in the unit tests; Passenger never carries it | MIT | Copyright © Cucumber Ltd |
 | `fantomas` | the F# formatter, a dotnet tool, which the F# tests' folder names in its tool manifest for F#'s language server to lay its code out with: downloaded for the tests' package cache (tests/FSharpGraphs); Passenger never carries it | Apache-2.0 | Copyright © 2026, Florian Verdonck, Jindřich Ivánek, David Schaefer |
+| `EntityFramework` | Entity Framework 6, on which the test of a model's templates builds a project, downloaded for the tests' package cache (tests/EfGraphs); Passenger never carries it | MIT | © Microsoft Corporation. All rights reserved. |
 | `Avalonia.Fonts.Inter` | Inter 3.019, which `Avalonia.Headless` names and the tests' Avalonia apps take; the app leaves its files out and carries its own Inter (below) | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
 | `Avalonia.Templates` | Avalonia's dotnet new templates, downloaded for the tests' local feed, from which they install them as New Solution does (`AvaloniaApp.Feed`); Passenger never carries them, and installs them only when asked. The package names no licence; its repository's (AvaloniaUI/Avalonia.Templates) is MIT | MIT | Copyright (c) 2023 .NET Foundation and Contributors All Rights Reserved |
 | `Avalonia.Themes.Fluent2` | the Fluent 2 theme Avalonia's templates give an app they make, restored for the tests' package cache (tests/AvaloniaGraphs); Passenger never carries it | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
@@ -373,7 +375,6 @@ Packages the build or the tests use that no app carries.
 | `Polly.Core` | starters' resilience dependency, restored for the tests' local feed | BSD-3-Clause | Copyright (c) 2015-2026, App vNext |
 | `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Abstractions`, `Microsoft.EntityFrameworkCore.Analyzers`, `Microsoft.EntityFrameworkCore.Relational`, `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Sqlite.Core`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.Extensions.Caching.Memory`, `Microsoft.Extensions.DependencyModel`, `Microsoft.CodeAnalysis.CSharp.Workspaces`, `Microsoft.CodeAnalysis.Workspaces.Common`, `Microsoft.CodeAnalysis.Workspaces.MSBuild`, `System.Composition` | EF Core with SQLite and the Design package dotnet ef loads, and what they depend on: the graph of the projects the Migrations window's tests write, restored for the tests' local feed (tests/EfGraphs), `Microsoft.Extensions.DependencyModel` also NUnit's adapter's dependency, downloaded for the tests' package cache (tests/UnitTestGraphs); the two Workspaces packages and System.Composition also the unit tests' Roslyn workspaces; Passenger never carries them | MIT | © Microsoft Corporation. All rights reserved. |
 | `dotnet-ef` | EF Core's command-line tool at the tests' EF Core version, the one before and EF Core 11's, downloaded for the tests' local feed, from which the Migrations window's tests install it as a local tool; Passenger never carries it, and installs it only when asked | MIT | © Microsoft Corporation. All rights reserved. |
-| `Mono.TextTemplating` | the EF Core Design package's template engine, restored for the tests' local feed | MIT | no copyright line; its author: Mikayla Hutchinson |
 | `SQLitePCLRaw.config.e_sqlite3` | SQLite's configuration for EF Core 11's SQLite provider, restored for the tests' local feed (tests/EfGraphs) | Apache-2.0 | Copyright 2014-2026 SourceGear, LLC |
 | `Microsoft.Maui.Controls`, `Microsoft.Maui.Controls.Build.Tasks`, `Microsoft.Maui.Resizetizer` | .NET MAUI's controls and their XAML source generator, which the MAUI XAML tests' app builds against without MAUI's workload: restored for the tests' package cache (tests/MauiGraphs); Passenger carries only the controls' own assemblies, in its MAUI previewer (above) | MIT | © Microsoft Corporation. All rights reserved. |
 | `gdUnit4.api`, `gdUnit4.test.adapter` | GdUnit4's API and its VSTest adapter, which the Godot tests write into a game: downloaded for the tests' package cache (tests/GodotGraphs); Passenger never carries them | MIT | © 2026 Mike Schulze |
@@ -1994,3 +1995,23 @@ The tests make the code of a project's settings, resources and typed DataSets ag
   pictures' bytes are left out.
 - `AppDesigner` from https://github.com/dotnet/project-system (`src/Microsoft.VisualStudio.AppDesigner/Resources` at commit
   1379b2dce76234664ad1b970e0bd72dc95c75e68): Copyright (c) .NET Foundation and Contributors, MIT licence.
+
+## Entity Framework 6's templates
+
+A model of Entity Framework 6 (`.edmx`) has its classes made by T4 templates that a project holds, and those include a file
+Visual Studio has. Passenger carries that file, for C# and Visual Basic, from Entity Framework's own tools, at
+https://github.com/dotnet/ef6tools, commit bc631b9c83943956ebe3f469d657528f447261b1, unchanged
+(src/Passenger.TextTemplates/EntityFramework, carried under `texttemplates/includes/`). MIT licence,
+Copyright (c) .NET Foundation and Contributors:
+
+- `EF6.Utility.CS.ttinclude` from `src/EFTools/EntityDesign/TextTemplates/Includes`, SHA-256
+  ffbc7f27b820527b1c09fbe959eaa1c64adf3afa7d29b4a1fbab4f0a228ad431.
+- `EF6.Utility.VB.ttinclude` from the same folder, SHA-256
+  e2a0522e920b77f7f003f58c109bbfc52c54ffed5399b955246b2303ed658e07.
+- The seven texts of `src/EFTools/EntityDesign/TemplateResources.resx`, which those files and the templates ask for by name
+  (`EntityFramework/EntityFiles.cs`).
+
+The tests run the four templates such a project holds, from the same commit, unchanged
+(tests/Passenger.Tests/EntityFramework): `CSharpDbContext.Types.tt`, `CSharpDbContext.Context.tt`, `VBDbContext.Types.tt` and
+`VBDbContext.Context.tt` from `src/EFTools/EntityDesign/VisualStudio/InTheBoxItemTemplates/DBContext/EF6`. Passenger never
+carries these.

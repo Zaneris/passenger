@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs a T4 text template (.tt) as its file is saved, in a process of its own that ends with the answer: a template is
+       code of the folder's, so none of it runs in the IDE, and a Passenger that opens no template starts none. Run on
+       Passenger's own runtime (passenger-helper), carried under texttemplates/ with nothing the app carries too. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Passenger.TextTemplates</RootNamespace>
+    <RollForward>Major</RollForward>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+  <!-- The compiler the language server carries, C#'s and Visual Basic's, taken from its folder as a template needs it. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <Target Name="ReferenceRoslynVisualBasic" AfterTargets="ReferenceRoslynServer">
+    <ItemGroup>
+      <Reference Include="@(RoslynVisualBasicAssembly)" Condition="'%(Filename)' == 'Microsoft.CodeAnalysis.VisualBasic'" Private="false" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <!-- The template language's parser and the writer of a template's class. -->
+    <PackageReference Include="Mono.TextTemplating" />
+    <ProjectReference Include="../Passenger.Core/Passenger.Core.csproj" />
+    <!-- What is asked and answered, one definition for both ends. -->
+    <Compile Include="../Passenger.Workspace/CustomTools/TemplateProtocol.cs" Link="TemplateProtocol.cs" />
+    <!-- What the templates of an Entity Framework 6 model (.edmx) include, byte for byte from Entity Framework's own tools. -->
+    <None Include="EntityFramework/*.ttinclude" Link="includes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- SQL Server's older client, which .NET Framework's EntityFramework.dll and a template that reads a database name. -->
+  <PropertyGroup>
+    <CarriesOlderClient>true</CarriesOlderClient>
+  </PropertyGroup>
+  <Import Project="../Passenger.WindowsForms.SqlServer/OlderClient.targets" />
+</Project>
