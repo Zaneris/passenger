@@ -52,6 +52,9 @@ internal sealed class ThreadInput
     private (nint Window, PointerButton Button, uint Time, Point At)? pressed;
     private (Message Of, string Text)? typed;
 
+    /// <summary>The key a person pressed that was taken last: what it types comes with it or apart from it, and is no program's to make up.</summary>
+    private (uint Number, nint Key, uint Time) pressedLast;
+
     /// <summary>What an input method composes for the window with the keys now, and where its cursor is in it; nothing for most.</summary>
     public (string Text, int At) Composed { get; private set; } = (string.Empty, 0);
 
@@ -485,6 +488,7 @@ internal sealed class ThreadInput
         if (input is KeyPressed key)
         {
             typed = key.IsDown ? (meaning.Message, TextOf(key)) : null;
+            pressedLast = (number, meaning.Message.W, input.Time);
             return true;
         }
         if (input is not PointerInput pointer)
@@ -556,15 +560,24 @@ internal sealed class ThreadInput
             return false;
         }
         // A program may have turned the key to another window meanwhile, as Windows Forms does to a menu that is open: what it types goes there too.
-        if (typed is var (of, text) && of.Number == message.Number && of.W == message.W && Desk.Of(message.Window) is { } window)
+        bool isPressed = typed is { } last && last.Of.Number == message.Number && last.Of.W == message.W;
+        string? text = isPressed ? typed!.Value.Text : (message.Number, message.W, message.Time) == pressedLast ? null : TextOf(message);
+        if (text is not null && Desk.Of(message.Window) is { } window)
         {
-            typed = null;
+            typed = isPressed ? null : typed;
             foreach (char each in text)
             {
                 Desk.Queue(window.Thread).Post(new Message { Window = message.Window, Number = message.Number + ToCharacter, W = each, L = message.L, Time = message.Time, At = message.At });
             }
         }
         return true;
+    }
+
+    /// <summary>What a key types that a program posted itself, by the keyboard every program is told it has; null where it only lets one go.</summary>
+    private string? TextOf(in Message posted)
+    {
+        HeldKeys held = (down[VirtualKey.Shift] ? HeldKeys.Shift : 0) | (down[VirtualKey.Control] ? HeldKeys.Control : 0) | (down[VirtualKey.Alt] ? HeldKeys.Alt : 0);
+        return posted.Number is Wm.KeyDown or Wm.SystemKeyDown ? TextOf(new KeyPressed((int)posted.W, true, SentCalls.TextOf((int)posted.W, down[VirtualKey.Shift])) { Held = held }) : null;
     }
 
     /// <summary>What a key types: a control character with the control key, else what the person's layout gives.</summary>

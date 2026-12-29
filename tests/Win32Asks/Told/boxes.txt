@@ -183,6 +183,7 @@ Escape with OK alone = 1
 Escape on Yes No = stays
 Escape on Abort Retry Ignore = stays
 the letter N = 7
+a letter that none of them marks = stays
 Tab, then Enter = 7
 right, then Enter = 7
 left, then Enter = 2

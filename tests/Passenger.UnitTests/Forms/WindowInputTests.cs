@@ -39,6 +39,7 @@ public sealed unsafe class WindowInputTests
         ("A key goes to the window with the keys and what it types comes right behind it", () => Alone(A_key_goes_to_the_window_with_the_keys_and_what_it_types_comes_right_behind_it)),
         ("Alt let go opens the menu only where no key went down since, in a text box too", () => Alone(Alt_let_go_opens_the_menu_only_where_no_key_went_down_since_in_a_text_box_too)),
         ("What a key types goes to the window a program turned the key to", () => Alone(What_a_key_types_goes_to_the_window_a_program_turned_the_key_to)),
+        ("A key a program posts types as one that is pressed, and one that is pressed types once", () => Alone(A_key_a_program_posts_types_as_one_that_is_pressed_and_one_that_is_pressed_types_once)),
         ("A key is down to a program from its own message on and to one that asks of this moment at once", () => Alone(A_key_is_down_to_a_program_from_its_own_message_on_and_to_one_that_asks_of_this_moment_at_once)),
         ("What is posted comes before what a person did and that before painting", () => Alone(What_is_posted_comes_before_what_a_person_did_and_that_before_painting)),
         ("A window a modal one stands over takes nothing and a press on it brings that forward", () => Alone(A_window_a_modal_one_stands_over_takes_nothing_and_a_press_on_it_brings_that_forward)),
@@ -759,6 +760,27 @@ public sealed unsafe class WindowInputTests
         MessageCalls.TranslateMessage(&message);
         MessageCalls.DispatchMessageW(&message);
         Assert.Equal("two key 52 | two char 72", Told());
+    }
+
+    private void A_key_a_program_posts_types_as_one_that_is_pressed_and_one_that_is_pressed_types_once()
+    {
+        const int Shift = 0x10, Packet = 0xE7;
+        (nint top, nint one, _) = Shown();
+        InputCalls.SetFocus(one);
+        Told();
+        MessageCalls.PostMessageW(one, Wm.KeyDown, 'N', 1);
+        Assert.Equal("one key 4E | one char 6E", Told());
+        // What it types may come apart from the key: nothing is made up for it meanwhile.
+        Heard.Key(top, 'N', HeldKeys.None, true, string.Empty);
+        Assert.Equal("one key 4E", Told());
+        Heard.Key(top, Packet, HeldKeys.None, true, "n");
+        Assert.Equal("one key E7 | one char 6E", Told());
+        Heard.Key(top, Shift, HeldKeys.Shift, true, string.Empty);
+        Told();
+        MessageCalls.PostMessageW(one, Wm.KeyDown, 'N', 1);
+        Assert.Equal("one key 4E | one char 4E", Told());
+        Heard.Key(top, Shift, HeldKeys.None, false, string.Empty);
+        Told();
     }
 
     private void A_key_is_down_to_a_program_from_its_own_message_on_and_to_one_that_asks_of_this_moment_at_once()

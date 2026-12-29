@@ -8,6 +8,7 @@ namespace Win32Asks;
 internal static unsafe class Boxes
 {
     private const uint Visible = 0x10000000, Overlapped = 0x00CF0000, KeyDown = 0x100, KeyUp = 0x101, Close = 0x10, Command = 0x111, Click = 0xF5, DefaultOf = 0x400, GetFont = 0x31, SystemCommand = 0x112;
+    private const uint Character = 0x102;
     private const int Enter = 0xD, Escape = 0x1B, Space = 0x20, Tab = 0x9, Left = 0x25, Right = 0x27;
 
     private static readonly List<nint> Found = [];
@@ -292,6 +293,8 @@ internal static unsafe class Boxes
         Answers("Escape on Yes No", 4, _ => Key(Escape));
         Answers("Escape on Abort Retry Ignore", 2, _ => Key(Escape));
         Answers("the letter N", 3, _ => Key('N'));
+        // What a Russian keyboard's N key types, in a box of English words.
+        Answers("a letter that none of them marks", 3, _ => PostMessageW(GetFocus(), Character, 'т', 1));
         Answers("Tab, then Enter", 3, _ => { Key(Tab); Key(Enter); });
         Answers("right, then Enter", 3, _ => { Key(Right); Key(Enter); });
         Answers("left, then Enter", 3, _ => { Key(Left); Key(Enter); });
