@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Préversions de Passenger : essayez en avance la prochaine version d’un IDE C# gratuit</title>
+    <meta name="description" content="Ce qu’est une préversion de Passenger, un IDE gratuit pour C# et .NET, la plus récente pour Windows, macOS et Linux, ce qui n’y est pas terminé et comment revenir en arrière."/>
+    <link rel="canonical" href="https://passenger-ide.net/fr/previews"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/fr/previews"/>
+    <meta property="og:title" content="Préversions de Passenger : essayez en avance la prochaine version d’un IDE C# gratuit"/>
+    <meta property="og:description" content="Ce qu’est une préversion de Passenger, un IDE gratuit pour C# et .NET, la plus récente pour Windows, macOS et Linux, ce qui n’y est pas terminé et comment revenir en arrière."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/fr/social-532e1077.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage à rebours. L’IDE gratuit pour C# et .NET. »"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Préversions de Passenger : essayez en avance la prochaine version d’un IDE C# gratuit"/>
+    <meta name="twitter:description" content="Ce qu’est une préversion de Passenger, un IDE gratuit pour C# et .NET, la plus récente pour Windows, macOS et Linux, ce qui n’y est pas terminé et comment revenir en arrière."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/fr/social-532e1077.png"/>
+    <meta name="twitter:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage à rebours. L’IDE gratuit pour C# et .NET. »"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Il n’y a pas encore de version&nbsp;: Passenger est en début de développement. D’ici la première, il peut être généré depuis les sources.</span>
+        <span data-word="howToBuild">Comment le générer</span>
+        <span data-word="linuxNoRelease">Il n’y a pas encore de version&nbsp;: ces étapes valent pour la sortie de la première version Linux.</span>
+        <span data-word="notReleased">Pas encore publié</span>
+        <span data-word="primaryNoRelease">Pas encore de version. Passenger peut déjà être généré depuis les sources.</span>
+        <span data-word="released">Passenger {tag}, publié le {date}.</span>
+        <span data-word="releaseNotes">Notes de version</span>
+        <span data-word="previewReleased">Passenger {tag}, une préversion, publiée le {date}.</span>
+        <span data-word="noPreview">Aucune préversion n’est plus récente que la version stable, {tag}.</span>
+        <span data-word="downloadStable">Télécharger Passenger</span>
+        <span data-word="notIn">Absent de {tag}</span>
+        <span data-word="linuxNotIn">{tag} n’a pas de version Linux&nbsp;: ces étapes valent pour la sortie d’une prochaine.</span>
+        <span data-word="downloadFor">Télécharger <small>pour {label}</small></span>
+        <span data-word="linuxNext">Voyez ensuite <a href="/fr/linux">comment installer sous Linux</a>. <a href="#download">Autres systèmes</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Autres systèmes et architectures</a></span>
+        <span data-word="armOrX64">Arm64 pour un PC à processeur Arm, comme un Snapdragon&nbsp;; x64 pour un PC Intel ou AMD. Paramètres | Système | Informations système vous l’indique. <a href="#download">Autres systèmes</a></span>
+        <span data-word="copy">Copier</span>
+        <span data-word="copied">Copié</span>
+        <span data-word="selectAndCopy">Sélectionner et copier</span>
+        <span data-word="copyCommand">Copier la commande</span>
+        <span data-word="copyPath">Copier le chemin {label}</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<script src="/_astro/site.D_SGWYPC.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/fr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Pages">
+            <div class="sections">
+                <a href="/fr/">Accueil</a>
+                <a href="#what">Ce qu’est une préversion</a>
+                <a href="#back">Revenir en arrière</a>
+            </div>
+            <a href="/fr/agents">Agents IA</a>
+            <a href="/fr/#download">Télécharger</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Langue&nbsp;: </span><span class="name">Français</span></summary>
+            <ul>
+                <li><a href="/previews" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/previews" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/previews" hreflang="fr" lang="fr" aria-current="true">Français</a></li>
+                <li><a href="/es/previews" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/previews" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/previews" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/previews" hreflang="tr" lang="tr">Türkçe</a></li>
+                <li><a href="/zh-Hans/previews" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/previews" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/previews" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/previews" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Préversions</p>
+            <h1>Essayez le prochain Passenger avant qu’il soit terminé</h1>
+            <p class="lede">Une préversion contient ce que la prochaine version apporte, pendant que nous y travaillons encore. Installez-en une pour voir ce qui arrive et nous dire ce qui ne va pas. Si des choses inachevées vous gêneraient, restez sur la <a href="/fr/#download">version stable</a>, qui ne vous proposera pas de préversions.</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="newest">
+            <h2>La préversion la plus récente</h2>
+            <p class="status" id="preview-status">Chaque téléchargement mène ici aux versions de Passenger sur GitHub, où une préversion porte la mention « Pre-release ».</p>
+            <div class="downloads" data-with-preview="">
+                <div class="platform">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases">Apple Silicon <span class="kind">.dmg</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">Faites glisser Passenger sur Applications, à la place de celui qui s’y trouve.</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">installateur</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">installateur</span></a></li>
+                    </ul>
+                    <p class="note">Exécutez-le par-dessus le Passenger que vous avez. Si l’installation s’interrompt, exécutez-le de nouveau et choisissez « Repair ».</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-preview-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">Décompressez-le et exécutez son <code>install.sh</code>.</p>
+                    <a class="more" href="/fr/linux">Comment installer sous Linux</a>
+                </div>
+                <div class="platform portable">
+                    <h3>Portable</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Apple Silicon <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">Pour garder votre Passenger et essayer la préversion à côté, décompressez celle-ci n’importe où et créez un dossier nommé <code>data</code> dans le dossier Passenger obtenu, qui contient alors ses paramètres et son historique. L’archive Linux est portable de la même façon.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="what">
+            <h2>Ce qu’est une préversion</h2>
+            <p class="intro">Une version de Passenger publiée avant d’être terminée, pour les personnes qui veulent essayer ce qui arrive.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Elle prend la place de votre Passenger</dt>
+                    <dd>Une fois installée, elle remplace le Passenger que vous avez et garde vos paramètres, votre disposition et les dossiers que vous approuvez. La liste des applications de Windows affiche une préversion comme 1.0.0.</dd>
+                </div>
+                <div>
+                    <dt>Elle se met à jour elle-même</dt>
+                    <dd>D’abord vers chaque préversion plus récente, puis vers la version terminée. Ensuite, vous recevez de nouveau les versions stables, sauf si vous activez Paramètres | Général | Recevoir les préversions. Homebrew, WinGet et l’AUR ne proposent pas les préversions.</dd>
+                </div>
+                <div>
+                    <dt>Dites-nous ce qui ne va pas</dt>
+                    <dd>Aide | Signaler un problème… ouvre un ticket où votre version est déjà indiquée et que vous lisez avant de l’envoyer. Un petit projet qui montre le problème est ce qui aide le plus.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="unfinished" data-with-preview="">
+            <h2>Ce qui n’est pas encore terminé dans la 1.0.0</h2>
+            <div class="needs">
+                <ul>
+                    <li><strong>Les applications Windows Forms avec un lecteur d’écran :</strong> VoiceOver et Orca lisent les fenêtres, les boîtes de message et les contrôles d’une application. Sur Mac, un message de l’icône d’une application dans la barre des menus n’est lu que lorsque l’application est au premier plan.</li>
+                    <li><strong>Faire glisser depuis une application Windows Forms sous GNOME, sur Linux,</strong> vers un autre programme ne fonctionne pas encore.</li>
+                    <li><strong>.NET Framework :</strong> chaque type de projet a été essayé sur un Windows qui n’a jamais eu Visual Studio. Pas essayé : installer ce que ClickOnce publie, et IIS Express avec HTTPS ou une connexion Windows. Le retour en arrière dans le débogueur nécessite .NET.</li>
+                    <li><strong>Unity 7</strong> n’a été essayé que sur Mac.</li>
+                    <li><strong>Les agents de codage et les pages WPF ou MAUI :</strong> en voir une sans exécuter l’application est possible, mais pas encore essayé.</li>
+                    <li><strong>Les lecteurs d’écran sous Linux</strong> lisent le code quand vous vous y déplacez, mais pas encore les menus ni la complétion.</li>
+                </ul>
+                <p>Les notes de version de la préversion disent, en anglais, ce qu’elle apporte et ce qui change d’aspect. Le <a href="https://github.com/Zaneris/passenger/milestone/18">jalon 1.0.0</a> contient tout ce qui est encore ouvert.</p>
+            </div>
+        </section>
+
+        <section id="back">
+            <h2>Revenir à la version stable</h2>
+            <div class="needs">
+                <p>Installez la <a href="/fr/#download">version stable</a> par-dessus la préversion, comme vous avez installé celle-ci. Le programme d’installation de Windows avertit qu’une version plus récente est présente : choisissez « Downgrade ». Vos paramètres, votre disposition et vos dossiers approuvés restent. En revenant d’une préversion de la 1.0.0, deux choses à savoir :</p>
+                <ul>
+                    <li><strong>Les configurations d’exécution et les connexions de DB Deck</strong> sont telles qu’elles étaient quand la préversion a ouvert le dossier pour la première fois. Ce que vous avez changé dans la préversion y reste.</li>
+                    <li><strong>« Appliquer les modifications à l’enregistrement d’un fichier », pour le Rechargement à chaud,</strong> est activé dès que vous avez changé un paramètre dans la préversion. Désactivez-le dans Paramètres | Générer, exécuter, déboguer s’il était désactivé chez vous.</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger est gratuit et open source sous licence MIT.</p>
+        <p class="machine-made">Cette page a été traduite par machine. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Aidez-nous à l’améliorer</a>.</p>
+        <nav aria-label="Plus">
+            <a href="/fr/">Accueil</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/fr/debugging">Débogage</a>
+            <a href="/fr/databases">Pont BDD</a>
+            <a href="/fr/designers">Concepteurs</a>
+            <a href="/fr/languages">Langues</a>
+            <a href="/fr/godot">Godot</a>
+            <a href="/fr/containers">Conteneurs et Aspire</a>
+            <a href="/fr/agents">Agents IA</a>
+            <a href="/fr/linux">Linux</a>
+            <a href="/fr/accessibility">Accessibilité</a>
+            <a href="/fr/previews">Préversions</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licence</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Mentions tierces</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

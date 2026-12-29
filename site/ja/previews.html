@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger のプレビュー リリース: 無料の C# IDE の次のリリースをいち早く試す</title>
+    <meta name="description" content="無料の C# と .NET の IDE、Passenger のプレビュー リリースとは何か、Windows、macOS、Linux 向けの最新のもの、まだ完成していない点、元に戻す方法を説明します。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/previews"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/previews"/>
+    <meta property="og:title" content="Passenger のプレビュー リリース: 無料の C# IDE の次のリリースをいち早く試す"/>
+    <meta property="og:description" content="無料の C# と .NET の IDE、Passenger のプレビュー リリースとは何か、Windows、macOS、Linux 向けの最新のもの、まだ完成していない点、元に戻す方法を説明します。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-8a85bb19.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger のプレビュー リリース: 無料の C# IDE の次のリリースをいち早く試す"/>
+    <meta name="twitter:description" content="無料の C# と .NET の IDE、Passenger のプレビュー リリースとは何か、Windows、macOS、Linux 向けの最新のもの、まだ完成していない点、元に戻す方法を説明します。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-8a85bb19.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="previewReleased">Passenger {tag} (プレビュー リリース)、{date} 公開。</span>
+        <span data-word="noPreview">安定版 {tag} より新しいプレビュー リリースはありません。</span>
+        <span data-word="downloadStable">Passenger をダウンロード</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.D_SGWYPC.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <div class="sections">
+                <a href="/ja/">ホーム</a>
+                <a href="#what">プレビュー リリースとは</a>
+                <a href="#back">元に戻す</a>
+            </div>
+            <a href="/ja/agents">AI エージェント</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/previews" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/previews" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/previews" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/previews" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/previews" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/previews" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/previews" hreflang="tr" lang="tr">Türkçe</a></li>
+                <li><a href="/zh-Hans/previews" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/previews" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/previews" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/previews" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">プレビュー リリース</p>
+            <h1>次の Passenger を完成前に試す</h1>
+            <p class="lede">プレビュー リリースには、まだ開発中の次のリリースの内容が入っています。インストールして、これから来るものを確かめ、問題があればお知らせください。未完成の部分があると困る場合は、<a href="/ja/#download">安定版</a>をお使いください。安定版がプレビュー リリースを提示することはありません。</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="newest">
+            <h2>最新のプレビュー リリース</h2>
+            <p class="status" id="preview-status">ここのダウンロードはいずれも GitHub の Passenger のリリース ページに移動します。プレビュー リリースにはそこで「Pre-release」と表示されます。</p>
+            <div class="downloads" data-with-preview="">
+                <div class="platform">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases">Apple シリコン <span class="kind">.dmg</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">Passenger を [アプリケーション] にドラッグし、既にあるものと置き換えてください。</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">インストーラー</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">インストーラー</span></a></li>
+                    </ul>
+                    <p class="note">お使いの Passenger の上から実行してください。インストールが途中で止まった場合は、もう一度実行して [Repair] を選んでください。</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-preview-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">展開して、その <code>install.sh</code> を実行してください。</p>
+                    <a class="more" href="/ja/linux">Linux へのインストール方法</a>
+                </div>
+                <div class="platform portable">
+                    <h3>ポータブル</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases">macOS、Apple シリコン <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases">macOS、Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">今の Passenger を残したままプレビュー リリースを試すには、こちらを任意の場所に展開し、作成される Passenger フォルダーに <code>data</code> という名前のフォルダーを作ってください。設定と履歴はそこに保持されます。Linux のアーカイブも同様にポータブルです。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="what">
+            <h2>プレビュー リリースとは</h2>
+            <p class="intro">次に来るものを試したい人のために、完成前に公開される Passenger のバージョンです。</p>
+            <dl class="facts">
+                <div>
+                    <dt>今の Passenger と置き換わります</dt>
+                    <dd>インストールすると今の Passenger と置き換わり、設定、レイアウト、信頼したフォルダーはそのまま残ります。Windows のアプリの一覧では、プレビュー リリースは 1.0.0 と表示されます。</dd>
+                </div>
+                <div>
+                    <dt>自身で更新されます</dt>
+                    <dd>まず新しいプレビュー リリースへ、次に完成したリリースへ更新されます。その後は、[設定] の [全般] の [プレビュー リリースを受け取る] をオンにしない限り、再び安定版を受け取ります。Homebrew、WinGet、AUR ではプレビュー リリースを提供していません。</dd>
+                </div>
+                <div>
+                    <dt>問題があればお知らせください</dt>
+                    <dd>[ヘルプ] の [問題の報告…] を選ぶと、バージョンが記入済みの Issue が開き、送信前に内容を確認できます。問題を再現する小さなプロジェクトがあると、とても助かります。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="unfinished" data-with-preview="">
+            <h2>1.0.0 でまだ完成していないもの</h2>
+            <div class="needs">
+                <ul>
+                    <li><strong>スクリーン リーダーで使う Windows Forms アプリ:</strong> VoiceOver と Orca は、アプリのウィンドウ、メッセージ ボックス、コントロールを読み上げます。Mac では、メニュー バーにあるアプリのアイコンからのメッセージは、そのアプリが前面にあるときだけ読み上げられます。</li>
+                    <li><strong>Linux の GNOME で Windows Forms アプリから</strong>別のプログラムへドラッグすることは、まだできません。</li>
+                    <li><strong>.NET Framework:</strong> Visual Studio を一度も入れたことのない Windows で、すべての種類のプロジェクトを試しました。まだ試していないのは、ClickOnce で発行したもののインストールと、HTTPS または Windows サインインを使う IIS Express です。ステップ バックには .NET が必要です。</li>
+                    <li><strong>Unity 7</strong> は Mac でしか試していません。</li>
+                    <li><strong>コーディング エージェントと WPF や MAUI のページ:</strong> アプリを実行せずにページを見る機能はありますが、まだ試していません。</li>
+                    <li><strong>Linux のスクリーン リーダー</strong>は、コード内を移動するとコードを読み上げますが、メニューや入力候補はまだ読み上げません。</li>
+                </ul>
+                <p>プレビュー リリースのリリース ノートには、新しい内容と見た目の変わる点が英語で書かれています。未解決のものはすべて <a href="https://github.com/Zaneris/passenger/milestone/18">1.0.0 のマイルストーン</a>にあります。</p>
+            </div>
+        </section>
+
+        <section id="back">
+            <h2>安定版に戻す</h2>
+            <div class="needs">
+                <p>プレビュー リリースをインストールしたときと同じ方法で、その上から<a href="/ja/#download">安定版</a>をインストールしてください。Windows のインストーラーは、より新しいバージョンがあると警告します。[Downgrade] を選んでください。設定、レイアウト、信頼済みフォルダーは残ります。1.0.0 のプレビュー リリースから戻すときは、次の 2 点にご注意ください。</p>
+                <ul>
+                    <li><strong>実行構成と DB Deck の接続</strong>は、プレビュー リリースがそのフォルダーを初めて開いたときの状態になります。プレビュー リリースで変更した内容は、プレビュー リリースの側に残ります。</li>
+                    <li><strong>ホット リロードの [ファイルの保存時に変更を適用]</strong> は、プレビュー リリースで何か設定を変更していると、オンになっています。オフにしていた場合は、[設定] の [ビルド、実行、デバッグ] でオフにしてください。</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">AI エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="/ja/previews">プレビュー リリース</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

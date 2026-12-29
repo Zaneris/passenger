@@ -15,7 +15,7 @@
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”</target>
-        <note>index: meta og:image:alt 1 (and 9 more pages)</note>
+        <note>index: meta og:image:alt 1 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
         <source>Debugger with Hot Reload, step back debugging and snapshot points</source>
@@ -110,7 +110,7 @@
       <trans-unit id="786999ccfc3e">
         <source>Skip to the content</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटेंट पर जाएँ</target>
-        <note>index: a 1 (and 9 more pages)</note>
+        <note>index: a 1 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="9bae918add9a">
         <source>Sections</source>
@@ -130,12 +130,12 @@
       <trans-unit id="f43f31969cd9">
         <source>DB Deck</source>
         <target state="translated" state-qualifier="leveraged-mt">DB डेक</target>
-        <note>index: a 4 (and 9 more pages)</note>
+        <note>index: a 4 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="98dd4483a254">
         <source>Designers</source>
         <target state="translated" state-qualifier="leveraged-mt">डिज़ाइनर</target>
-        <note>index: a 5 (and 9 more pages)</note>
+        <note>index: a 5 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="cbaad3cf4a65">
         <source>Mobile</source>
@@ -150,22 +150,22 @@
       <trans-unit id="318655cea4bd">
         <source>Languages</source>
         <target state="translated" state-qualifier="leveraged-mt">भाषाएँ</target>
-        <note>index: a 8 (and 9 more pages)</note>
+        <note>index: a 8 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="d3368cbffe23">
         <source>Accessibility</source>
         <target state="translated" state-qualifier="leveraged-mt">सुलभता</target>
-        <note>index: a 9 (and 9 more pages)</note>
+        <note>index: a 9 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="3d9e43485a12">
         <source>AI agents</source>
         <target state="translated" state-qualifier="leveraged-mt">AI एजेंट</target>
-        <note>index: a 10 (and 9 more pages)</note>
+        <note>index: a 10 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="d6eafe823591">
         <source>Download</source>
         <target state="translated" state-qualifier="leveraged-mt">डाउनलोड</target>
-        <note>index: a 11 (and 9 more pages)</note>
+        <note>index: a 11 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="d7bc76bde78a">
         <source>New in 0.5.13</source>
@@ -1015,7 +1015,7 @@
       <trans-unit id="15088712b71e">
         <source>Containers and Aspire</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटेनर और Aspire</target>
-        <note>index: p 72 (and 9 more pages)</note>
+        <note>index: p 72 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="1a1188589201">
         <source>Debug Docker Compose and Aspire services</source>
@@ -1660,12 +1660,12 @@
       <trans-unit id="8a107f139f4d">
         <source>Apple Silicon &lt;span class="kind"&gt;.dmg&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Apple Silicon &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
-        <note>index: a 23</note>
+        <note>index: a 23 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="803409b2a567">
         <source>Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
-        <note>index: a 24</note>
+        <note>index: a 24 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="191925a09b83">
         <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools | Add the passenger-ide Command… for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
@@ -1675,12 +1675,12 @@
       <trans-unit id="2cce2203dc5a">
         <source>x64 &lt;span class="kind"&gt;installer&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 &lt;span class="kind"&gt;इंस्टॉलर&lt;/span&gt;</target>
-        <note>index: a 25</note>
+        <note>index: a 25 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="2dcb9e721853">
         <source>Arm64 &lt;span class="kind"&gt;installer&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;इंस्टॉलर&lt;/span&gt;</target>
-        <note>index: a 26</note>
+        <note>index: a 26 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="9f9ed61ac3c1">
         <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
@@ -1690,12 +1690,12 @@
       <trans-unit id="43c5f3a4f4e0">
         <source>x64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</target>
-        <note>index: a 27</note>
+        <note>index: a 27 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="d51d95384617">
         <source>Arm64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</target>
-        <note>index: a 28</note>
+        <note>index: a 28 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="eba0e1c29b7c">
         <source>Unpack it and run its &lt;code&gt;install.sh&lt;/code&gt;, for you alone or for everyone, which links the &lt;code&gt;passenger-ide&lt;/code&gt; command. Installed so, it updates itself as on macOS and Windows.</source>
@@ -1705,42 +1705,47 @@
       <trans-unit id="f67fc811d799">
         <source>How to install on Linux</source>
         <target state="translated" state-qualifier="leveraged-mt">Linux पर कैसे इंस्टॉल करें</target>
-        <note>index: a 29</note>
+        <note>index: a 29 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="db6fbf13e454">
         <source>Portable</source>
         <target state="translated" state-qualifier="leveraged-mt">पोर्टेबल</target>
-        <note>index: h3 73</note>
+        <note>index: h3 73 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="0f86cc019f70">
         <source>Windows x64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows x64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 30</note>
+        <note>index: a 30 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="1c2c313c12da">
         <source>Windows Arm64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Arm64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 31</note>
+        <note>index: a 31 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="7a676e67c065">
         <source>macOS, Apple Silicon &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">macOS, Apple Silicon &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 32</note>
+        <note>index: a 32 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="f19bdf5e8ed1">
         <source>macOS, Intel &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">macOS, Intel &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 33</note>
+        <note>index: a 33 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="8c794761f925">
         <source>Unpack it anywhere, a USB stick included, and make a folder named &lt;code&gt;data&lt;/code&gt; in the Passenger folder it gives. That copy keeps its settings, layout, trusted folders and history there, never in your own folders, and says when a release is out without replacing itself. Linux's archive is portable the same way.</source>
         <target state="translated" state-qualifier="leveraged-mt">इसे कहीं भी अनपैक करें, USB स्टिक पर भी, और मिलने वाले Passenger फ़ोल्डर में &lt;code&gt;data&lt;/code&gt; नाम का फ़ोल्डर बनाएँ। वह कॉपी अपनी सेटिंग्स, लेआउट, भरोसेमंद फ़ोल्डर और इतिहास वहीं रखती है, आपके अपने फ़ोल्डर में कभी नहीं, और नया रिलीज़ आने पर बताती है, ख़ुद को बदले बिना। Linux का आर्काइव भी इसी तरह पोर्टेबल है।</target>
         <note>index: p 131</note>
       </trans-unit>
+      <trans-unit id="6e1f7e75d830">
+        <source>Want what comes next before it's finished? &lt;a href="/previews"&gt;Try a preview&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">आगे जो आ रहा है, उसे पूरा होने से पहले आज़माना चाहते हैं? &lt;a href="/previews"&gt;प्रीव्यू रिलीज़ आज़माएँ&lt;/a&gt;।</target>
+        <note>index: p 132</note>
+      </trans-unit>
       <trans-unit id="9cb5098bbe34">
         <source>Passenger needs:</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger को चाहिए:</target>
-        <note>index: p 132</note>
+        <note>index: p 133</note>
       </trans-unit>
       <trans-unit id="d8236c13551d">
         <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
@@ -1780,32 +1785,37 @@
       <trans-unit id="9d648af66fd6">
         <source>Every release, with its notes and its &lt;code&gt;SHA256SUMS&lt;/code&gt;, is on &lt;a href="https://github.com/Zaneris/passenger/releases"&gt;GitHub&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">हर रिलीज़, उसके नोट्स और उसके &lt;code&gt;SHA256SUMS&lt;/code&gt; के साथ, &lt;a href="https://github.com/Zaneris/passenger/releases"&gt;GitHub&lt;/a&gt; पर है।</target>
-        <note>index: p 133</note>
+        <note>index: p 134</note>
       </trans-unit>
       <trans-unit id="1612fcae733f">
         <source>Passenger is free and open source under the MIT license. It is not affiliated with JetBrains, Microsoft or the Godot Foundation.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है। यह JetBrains, Microsoft या Godot Foundation से संबद्ध नहीं है।</target>
-        <note>index: p 134</note>
+        <note>index: p 135</note>
       </trans-unit>
       <trans-unit id="d47d7cb0e4f8">
         <source>More</source>
         <target state="translated" state-qualifier="leveraged-mt">और</target>
-        <note>index: nav aria-label 2 (and 9 more pages)</note>
+        <note>index: nav aria-label 2 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="47fc5bfb5680">
         <source>Debugging</source>
         <target state="translated" state-qualifier="leveraged-mt">डीबगिंग</target>
-        <note>index: a 34 (and 9 more pages)</note>
+        <note>index: a 34 (and 10 more pages)</note>
+      </trans-unit>
+      <trans-unit id="4b7d8ee8341c">
+        <source>Previews</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू रिलीज़</target>
+        <note>index: a 41 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="c011d6097bfb">
         <source>License</source>
         <target state="translated" state-qualifier="leveraged-mt">लाइसेंस</target>
-        <note>index: a 41 (and 9 more pages)</note>
+        <note>index: a 42 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="8fadbc8de273">
         <source>Third-party notices</source>
         <target state="translated" state-qualifier="leveraged-mt">थर्ड-पार्टी नोटिस</target>
-        <note>index: a 42 (and 9 more pages)</note>
+        <note>index: a 43 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="f9a5578366eb">
         <source>Passenger with a screen reader: accessibility in a free C# IDE</source>
@@ -1820,12 +1830,12 @@
       <trans-unit id="9046da16aea9">
         <source>Pages</source>
         <target state="translated" state-qualifier="leveraged-mt">पेज</target>
-        <note>accessibility: nav aria-label 1 (and 8 more pages)</note>
+        <note>accessibility: nav aria-label 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="3a78695388b3">
         <source>Home</source>
         <target state="translated" state-qualifier="leveraged-mt">होम</target>
-        <note>accessibility: a 2 (and 8 more pages)</note>
+        <note>accessibility: a 2 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="6afaae5d24b6">
         <source>Screen readers</source>
@@ -2160,7 +2170,7 @@
       <trans-unit id="03966e94f03d">
         <source>Passenger is free and open source under the MIT license.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है।</target>
-        <note>accessibility: p 14 (and 5 more pages)</note>
+        <note>accessibility: p 14 (and 6 more pages)</note>
       </trans-unit>
       <trans-unit id="fdff5aa58714">
         <source>Passenger: a whole C# IDE for your AI coding agent</source>
@@ -4432,6 +4442,161 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;कोई समस्या रिपोर्ट करने के लिए,&lt;/strong&gt; सहायता | फ़ाइल मैनेजर में लॉग दिखाएँ Passenger के लॉग खोलता है, &lt;code&gt;~/.local/share/Passenger/logs&lt;/code&gt; में; वहाँ की &lt;code&gt;passenger.log&lt;/code&gt; बताती है कि क्या गड़बड़ हुई।</target>
         <note>linux: li 13</note>
       </trans-unit>
+      <trans-unit id="dbce385c4d7f">
+        <source>Passenger previews: try the next release of a free C# IDE early</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger के प्रीव्यू रिलीज़: मुफ़्त C# IDE का अगला रिलीज़ पहले आज़माएँ</target>
+        <note>previews: title 1</note>
+      </trans-unit>
+      <trans-unit id="851462243a49">
+        <source>What a preview of Passenger, a free C# and .NET IDE, is, the newest one for Windows, macOS and Linux, what isn't finished in it, and how to go back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# और .NET के मुफ़्त IDE Passenger का प्रीव्यू रिलीज़ क्या है, Windows, macOS और Linux के लिए सबसे नया प्रीव्यू, उसमें क्या पूरा नहीं है और वापस कैसे जाएँ।</target>
+        <note>previews: meta description 1</note>
+      </trans-unit>
+      <trans-unit id="c41cdb2f9eda">
+        <source>What a preview is</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू रिलीज़ क्या है</target>
+        <note>previews: a 3</note>
+      </trans-unit>
+      <trans-unit id="ed1a42a11adc">
+        <source>Going back</source>
+        <target state="translated" state-qualifier="leveraged-mt">वापस जाना</target>
+        <note>previews: a 4</note>
+      </trans-unit>
+      <trans-unit id="399a60050f70">
+        <source>Try the next Passenger before it's finished</source>
+        <target state="translated" state-qualifier="leveraged-mt">अगले Passenger को पूरा होने से पहले आज़माएँ</target>
+        <note>previews: h1 1</note>
+      </trans-unit>
+      <trans-unit id="99a4a99d937a">
+        <source>A preview has what the next release brings, while we are still working on it. Install one to see what comes and to tell us what is wrong with it. If unfinished things would get in your way, stay on the &lt;a href="/#download"&gt;stable release&lt;/a&gt;, which won't offer you previews.</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू रिलीज़ में वह होता है जो अगला रिलीज़ लाएगा, जबकि हम अभी उस पर काम कर रहे होते हैं। क्या आ रहा है यह देखने के लिए और उसमें क्या ग़लत है यह हमें बताने के लिए इसे इंस्टॉल करें। अगर अधूरी चीज़ें आपके काम में रुकावट डालेंगी, तो &lt;a href="/#download"&gt;स्थिर रिलीज़&lt;/a&gt; पर रहें, जो आपको प्रीव्यू रिलीज़ नहीं दिखाएगा।</target>
+        <note>previews: p 2</note>
+      </trans-unit>
+      <trans-unit id="7cce04830be3">
+        <source>The newest preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">सबसे नया प्रीव्यू रिलीज़</target>
+        <note>previews: h2 1</note>
+      </trans-unit>
+      <trans-unit id="305b3d69de7f">
+        <source>Each download here leads to Passenger's releases on GitHub, where a preview is marked Pre-release.</source>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ का हर डाउनलोड GitHub पर Passenger के रिलीज़ तक ले जाता है, जहाँ प्रीव्यू रिलीज़ पर “Pre-release” लिखा होता है।</target>
+        <note>previews: p 3</note>
+      </trans-unit>
+      <trans-unit id="e1491a01fc71">
+        <source>Drag Passenger onto Applications, in place of the one there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger को Applications पर खींचें, वहाँ मौजूद Passenger की जगह।</target>
+        <note>previews: p 4</note>
+      </trans-unit>
+      <trans-unit id="2c65afe23caa">
+        <source>Run it over the Passenger you have. If the install breaks off, run it again and choose Repair.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसे अपने मौजूदा Passenger के ऊपर चलाएँ। अगर इंस्टॉल बीच में रुक जाए, तो इसे फिर चलाएँ और “Repair” चुनें।</target>
+        <note>previews: p 5</note>
+      </trans-unit>
+      <trans-unit id="2c9fcb3a9ea1">
+        <source>Unpack it and run its &lt;code&gt;install.sh&lt;/code&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसे अनपैक करें और इसकी &lt;code&gt;install.sh&lt;/code&gt; चलाएँ।</target>
+        <note>previews: p 6</note>
+      </trans-unit>
+      <trans-unit id="ec0c8d9b31e8">
+        <source>To keep the Passenger you have and try the preview beside it, unpack this one anywhere and make a folder named &lt;code&gt;data&lt;/code&gt; in the Passenger folder it gives, which then holds its settings and history. Linux's archive is portable the same way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपना मौजूदा Passenger रखते हुए प्रीव्यू रिलीज़ को साथ में आज़माने के लिए, इसे कहीं भी अनपैक करें और मिलने वाले Passenger फ़ोल्डर में &lt;code&gt;data&lt;/code&gt; नाम का फ़ोल्डर बनाएँ, जो फिर इसकी सेटिंग्स और इतिहास रखता है। Linux का आर्काइव भी इसी तरह पोर्टेबल है।</target>
+        <note>previews: p 7</note>
+      </trans-unit>
+      <trans-unit id="03a8a52c03e7">
+        <source>A version of Passenger published before it's finished, for people who want to try what comes next.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का वह वर्शन जो पूरा होने से पहले प्रकाशित होता है, उनके लिए जो आगे आने वाली चीज़ें आज़माना चाहते हैं।</target>
+        <note>previews: p 8</note>
+      </trans-unit>
+      <trans-unit id="ddb6cf632e3d">
+        <source>It takes your Passenger's place</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह आपके Passenger की जगह लेता है</target>
+        <note>previews: dt 1</note>
+      </trans-unit>
+      <trans-unit id="82a8d78fcb70">
+        <source>Installed, it replaces the Passenger you have and keeps your settings, your layout and the folders you trust. Windows' own list of apps shows a preview as 1.0.0.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंस्टॉल होने पर यह आपके मौजूदा Passenger की जगह ले लेता है और आपकी सेटिंग्स, आपका लेआउट और आपके भरोसेमंद फ़ोल्डर बनाए रखता है। Windows की ऐप सूची प्रीव्यू रिलीज़ को 1.0.0 के रूप में दिखाती है।</target>
+        <note>previews: dd 1</note>
+      </trans-unit>
+      <trans-unit id="5de80e9df0ab">
+        <source>It updates itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह ख़ुद अपडेट होता है</target>
+        <note>previews: dt 2</note>
+      </trans-unit>
+      <trans-unit id="cc6772bfc97b">
+        <source>First to each newer preview, then to the finished release. After that you get stable releases again, unless you turn on Settings | General | Get preview releases. Homebrew, WinGet and the AUR don't carry previews.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहले हर नए प्रीव्यू रिलीज़ पर, फिर पूरे हो चुके रिलीज़ पर। उसके बाद आपको फिर से स्थिर रिलीज़ मिलते हैं, जब तक आप सेटिंग्स | सामान्य | प्रीव्यू रिलीज़ पाएँ चालू न करें। Homebrew, WinGet और AUR पर प्रीव्यू रिलीज़ नहीं मिलते।</target>
+        <note>previews: dd 2</note>
+      </trans-unit>
+      <trans-unit id="94bba7d9d8f0">
+        <source>Tell us what goes wrong</source>
+        <target state="translated" state-qualifier="leveraged-mt">हमें बताएँ कि क्या ग़लत हुआ</target>
+        <note>previews: dt 3</note>
+      </trans-unit>
+      <trans-unit id="3b98f12f097f">
+        <source>Help | Report a Problem… opens an issue with your version filled in, which you read before you send it. A small project that shows the problem helps most.</source>
+        <target state="translated" state-qualifier="leveraged-mt">सहायता | समस्या रिपोर्ट करें… एक issue खोलता है जिसमें आपका वर्शन पहले से भरा होता है और जिसे आप भेजने से पहले पढ़ते हैं। समस्या दिखाने वाला छोटा प्रोजेक्ट सबसे ज़्यादा मदद करता है।</target>
+        <note>previews: dd 3</note>
+      </trans-unit>
+      <trans-unit id="1557e5e6c12c">
+        <source>What isn't finished in 1.0.0 yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">1.0.0 में अभी क्या पूरा नहीं है</target>
+        <note>previews: h2 3</note>
+      </trans-unit>
+      <trans-unit id="d6a4ae18b863">
+        <source>&lt;strong&gt;Windows Forms apps with a screen reader:&lt;/strong&gt; VoiceOver and Orca read an app's windows, message boxes and controls. On a Mac, a message from an app's icon in the menu bar is read only while the app is in front.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;स्क्रीन रीडर के साथ Windows Forms ऐप:&lt;/strong&gt; VoiceOver और Orca ऐप की विंडो, संदेश बॉक्स और कंट्रोल पढ़ते हैं। Mac पर मेन्यू बार में ऐप के आइकन का संदेश सिर्फ़ तब पढ़ा जाता है जब ऐप सबसे आगे हो।</target>
+        <note>previews: li 1</note>
+      </trans-unit>
+      <trans-unit id="3112550d6a96">
+        <source>&lt;strong&gt;Dragging out of a Windows Forms app on Linux's GNOME&lt;/strong&gt; into another program doesn't work yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux के GNOME पर Windows Forms ऐप से&lt;/strong&gt; किसी दूसरे प्रोग्राम में खींचना अभी काम नहीं करता।</target>
+        <note>previews: li 2</note>
+      </trans-unit>
+      <trans-unit id="3aeb654645ee">
+        <source>&lt;strong&gt;.NET Framework:&lt;/strong&gt; each kind of project was tried on a Windows that never had Visual Studio. Not tried: installing what ClickOnce publishes, and IIS Express with HTTPS or a Windows sign-in. Stepping back needs .NET.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;.NET Framework:&lt;/strong&gt; हर तरह का प्रोजेक्ट ऐसे Windows पर आज़माया गया जिस पर Visual Studio कभी नहीं रहा। नहीं आज़माया गया: ClickOnce जो प्रकाशित करता है उसे इंस्टॉल करना, और HTTPS या Windows साइन-इन के साथ IIS Express। डीबग करते हुए पीछे जाने के लिए .NET चाहिए।</target>
+        <note>previews: li 3</note>
+      </trans-unit>
+      <trans-unit id="759c64948374">
+        <source>&lt;strong&gt;Unity 7&lt;/strong&gt; has been tried on a Mac only.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Unity 7&lt;/strong&gt; सिर्फ़ Mac पर आज़माया गया है।</target>
+        <note>previews: li 4</note>
+      </trans-unit>
+      <trans-unit id="44781a1c4804">
+        <source>&lt;strong&gt;Coding agents and WPF or MAUI pages:&lt;/strong&gt; seeing one without running the app is there, but not tried yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;कोडिंग एजेंट और WPF या MAUI पेज:&lt;/strong&gt; ऐप चलाए बिना पेज देखना संभव है, लेकिन इसे अभी आज़माया नहीं गया है।</target>
+        <note>previews: li 5</note>
+      </trans-unit>
+      <trans-unit id="67e28698b989">
+        <source>&lt;strong&gt;Screen readers on Linux&lt;/strong&gt; read the code as you move through it, but not yet menus and completion.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux पर स्क्रीन रीडर&lt;/strong&gt; कोड में आगे-पीछे जाने पर कोड पढ़ते हैं, लेकिन मेन्यू और कंप्लीशन अभी नहीं पढ़ते।</target>
+        <note>previews: li 6</note>
+      </trans-unit>
+      <trans-unit id="b99bfb9e588e">
+        <source>The preview's release notes say what it brings and what looks different, in English. The &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 milestone&lt;/a&gt; has everything still open.</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू रिलीज़ के रिलीज़ नोट्स अंग्रेज़ी में बताते हैं कि वह क्या लाता है और क्या अलग दिखता है। &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 माइलस्टोन&lt;/a&gt; में वह सब है जो अभी खुला है।</target>
+        <note>previews: p 9</note>
+      </trans-unit>
+      <trans-unit id="936bd13323eb">
+        <source>Going back to the stable release</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थिर रिलीज़ पर वापस जाना</target>
+        <note>previews: h2 4</note>
+      </trans-unit>
+      <trans-unit id="346205f55bd7">
+        <source>Install the &lt;a href="/#download"&gt;stable release&lt;/a&gt; over the preview, as you installed the preview. Windows' installer warns that a newer version is there: choose Downgrade. Your settings, layout and trusted folders stay. Going back from a preview of 1.0.0, two things to know:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;a href="/#download"&gt;स्थिर रिलीज़&lt;/a&gt; को प्रीव्यू रिलीज़ के ऊपर वैसे ही इंस्टॉल करें जैसे आपने प्रीव्यू इंस्टॉल किया था। Windows का इंस्टॉलर चेतावनी देता है कि नया वर्शन मौजूद है: “Downgrade” चुनें। आपकी सेटिंग्स, लेआउट और भरोसेमंद फ़ोल्डर बने रहते हैं। 1.0.0 के प्रीव्यू रिलीज़ से वापस जाते समय दो बातें जानने लायक हैं:</target>
+        <note>previews: p 10</note>
+      </trans-unit>
+      <trans-unit id="1b604030f5b6">
+        <source>&lt;strong&gt;Run configurations and DB Deck's connections&lt;/strong&gt; are as they were when the preview first opened the folder. What you changed in the preview stays with it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;रन कॉन्फ़िगरेशन और DB Deck के कनेक्शन&lt;/strong&gt; वैसे ही होते हैं जैसे प्रीव्यू रिलीज़ के फ़ोल्डर को पहली बार खोलते समय थे। प्रीव्यू रिलीज़ में किए आपके बदलाव उसी में रहते हैं।</target>
+        <note>previews: li 7</note>
+      </trans-unit>
+      <trans-unit id="0cb299695c15">
+        <source>&lt;strong&gt;Hot Reload's Apply changes when a file is saved&lt;/strong&gt; is on once you changed any setting in the preview. Turn it off in Settings | Build, Run and Debug if you had it off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Hot Reload का “फ़ाइल सहेजने पर बदलाव लागू करें”&lt;/strong&gt; चालू रहता है अगर आपने प्रीव्यू रिलीज़ में कोई भी सेटिंग बदली थी। अगर आपने इसे बंद रखा था, तो सेटिंग्स | बिल्ड, रन और डीबग में इसे बंद कर दें।</target>
+        <note>previews: li 8</note>
+      </trans-unit>
       <trans-unit id="319b01cad1d6">
         <source>Not found · Passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">नहीं मिला · Passenger</target>
@@ -4511,6 +4676,21 @@
         <source>Release notes</source>
         <target state="translated" state-qualifier="leveraged-mt">रिलीज़ नोट्स</target>
         <note>words.json: site.js: the link after released</note>
+      </trans-unit>
+      <trans-unit id="script.previewReleased">
+        <source>Passenger {tag}, a preview, released {date}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {tag}, एक प्रीव्यू रिलीज़, {date} को जारी।</target>
+        <note>words.json: site.js: the previews page's status, releaseNotes after it: {tag} the newest preview's tag (v1.0.0-preview.1), {date} its date written in the page's language</note>
+      </trans-unit>
+      <trans-unit id="script.noPreview">
+        <source>There is no preview newer than the stable release, {tag}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थिर रिलीज़ {tag} से नया कोई प्रीव्यू रिलीज़ नहीं है।</target>
+        <note>words.json: site.js: the previews page's status while no preview is newer than the stable release; {tag} the stable release's tag (v0.5.0)</note>
+      </trans-unit>
+      <trans-unit id="script.downloadStable">
+        <source>Download Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger डाउनलोड करें</target>
+        <note>words.json: site.js: the link after noPreview, to the stable release's downloads</note>
       </trans-unit>
       <trans-unit id="script.notIn">
         <source>Not in {tag}</source>
