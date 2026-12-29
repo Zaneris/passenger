@@ -8,7 +8,7 @@ its forms, its code and its Windows build stay as they are. The .NET SDK builds,
   <EnableWindowsTargeting>true</EnableWindowsTargeting>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.3" />
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.4" />
 </ItemGroup>
 ```
 
@@ -34,6 +34,15 @@ On Linux, `./install.sh` puts the app in the person's own menu from wherever its
 nothing is copied: a folder that moved is told of by running it again.
 
 `-p:PassengerWindowsFormsBundle=false` leaves the files as the SDK lays them, for a package of your own.
+
+## Quitting
+
+On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's windows to close one after another, as their own close buttons do
+(`CloseReason.UserClosing`), and the first that stays keeps the app. Where the app has a Ctrl+Q of its own, Command with Q is that. When the person signs out, or the
+app is told to end by `SIGTERM`, on macOS and Linux, all its windows are asked as at the end of a Windows session (`CloseReason.WindowsShutDown`), and one that refuses
+keeps the app.
+
+An app started by `dotnet` stands in a Mac's Dock as "dotnet"; a published one is an app of its own.
 
 ## Tests
 
