@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis;
+using Passenger.Core;
 
 namespace Passenger.UnitTests;
 
@@ -18,6 +20,17 @@ internal static class PlatformReferences
     /// <summary>Only <c>System.Runtime.dll</c> and <c>System.Private.CoreLib.dll</c>, for minimal library emits.</summary>
     public static ImmutableArray<MetadataReference> Core { get; } = Load(name =>
         name is "System.Runtime.dll" or "System.Private.CoreLib.dll");
+
+    /// <summary>What an app is compiled against on every system: the reference assemblies the SDK brings beside the .NET these tests run on.</summary>
+    public static ImmutableArray<MetadataReference> Packed => PackedOnce.Value;
+
+    private static readonly Lazy<ImmutableArray<MetadataReference>> PackedOnce = new(() =>
+    {
+        string packs = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", "packs", "Microsoft.NETCore.App.Ref")), line = $"{Environment.Version.Major}.0";
+        string version = VersionOrder.Newest(Directory.Exists(packs) ? Directory.GetDirectories(packs, $"{line}.*").Select(folder => Path.GetFileName(folder)) : [])
+            ?? throw new InvalidOperationException($"the SDK has no reference assemblies of .NET {line} at {packs}");
+        return [.. Directory.GetFiles(Path.Combine(packs, version, "ref", $"net{line}"), "*.dll").Select(FromPath)];
+    });
 
     /// <summary>The core runtime assembly declaring <see cref="object"/>.</summary>
     public static MetadataReference ObjectAssembly { get; } = FromAssembly(typeof(object).Assembly);
