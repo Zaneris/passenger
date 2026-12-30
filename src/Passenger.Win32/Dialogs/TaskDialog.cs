@@ -381,7 +381,8 @@ internal sealed unsafe partial class TaskDialog : SystemControl
                 return 0;
             case Wm.Help:
                 page.Tell(Window.Handle, HelpAsked);
-                return 1;
+                // The window it belongs to hears of it too.
+                return owner is { Destroyed: false } ? Desk.Send(owner, message, w, l) : 1;
             case Wm.Command:
                 Heard((int)(w & 0xFFFF));
                 return 0;
