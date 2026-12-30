@@ -45,7 +45,8 @@ internal static class Program
         if (arguments.Length != 1)
         {
             Console.Error.WriteLine("Passenger.NetFramework LIST: the file of lines a build writes; serve FOLDER PATH PORT: an ASP.NET app; or dataset cs|vb NAMESPACE en|own BUILT WRITTEN: the code of the .xsd on its input");
-            return 2;
+            // Started bare, as WinGet's validation starts each program an install leaves, five times where one fails.
+            return arguments.Length == 0 ? 0 : 2;
         }
         string[][] lines = [.. File.ReadAllLines(arguments[0]).Select(l => l.Split('|'))];
         Libraries libraries = new(lines.Where(l => l.Length == 2 && l[0] == Reference).Select(l => l[1]));

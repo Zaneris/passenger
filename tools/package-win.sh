@@ -88,8 +88,8 @@ for part in passenger-ide.dll passenger-ide.deps.json passenger-ide.runtimeconfi
 done
 # The programs an install leaves are those Passenger starts: WinGet's validation starts each bare, five times one that fails.
 case $rid in
-    win-x64) programs="Passenger.exe arm64/OpenConsole.exe bin/passenger-ide.exe createdump.exe install/passenger-ide.exe passenger-helper.exe x64/OpenConsole.exe " ;;
-    win-arm64) programs="Passenger.exe arm64/OpenConsole.exe bin/passenger-ide.exe createdump.exe install/passenger-ide.exe passenger-helper.exe " ;;
+    win-x64) programs="Passenger.exe arm64/OpenConsole.exe bin/passenger-ide.exe createdump.exe install/passenger-ide.exe netframework/Passenger.NetFramework.exe netframework/x86/Passenger.NetFramework.X86.exe passenger-helper.exe wpfpreview/netframework/Passenger.WpfPreview.NetFramework.exe x64/OpenConsole.exe " ;;
+    win-arm64) programs="Passenger.exe arm64/OpenConsole.exe bin/passenger-ide.exe createdump.exe install/passenger-ide.exe netframework/Passenger.NetFramework.exe netframework/x86/Passenger.NetFramework.X86.exe passenger-helper.exe wpfpreview/netframework/Passenger.WpfPreview.NetFramework.exe " ;;
 esac
 carried=$(cd "$publish" && find . -type f -iname '*.exe' | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' ')
 [ "$carried" = "$programs" ] || fail "the publish carries the programs $carried where an install carries $programs"

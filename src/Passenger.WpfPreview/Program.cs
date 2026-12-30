@@ -27,7 +27,8 @@ public static class Program
         if (args is not ["--assembly", { } path])
         {
             StandardOutput.Log.WriteLine("Usage: Passenger.WpfPreview --assembly PROJECT.dll");
-            return 2;
+            // Started bare, as WinGet's validation starts each program an install leaves, five times where one fails.
+            return args.Length == 0 ? 0 : 2;
         }
         if (PreviewWire.Project(path, PreviewWire.ByName) is not { } project)
         {
