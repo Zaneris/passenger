@@ -121,7 +121,33 @@ internal static class Drawing
         Try("region moved", () => { using Region r = new(new Rectangle(10, 10, 30, 20)); r.Translate(5, -3); return Told(r, g); });
         Try("region turned", () => { using Region r = new(new Rectangle(10, 10, 30, 20)); using Matrix m = new(2, 0, 0, 2, 1, 1); r.Transform(m); return Told(r, g); });
         Try("region's points", () => { using Region r = new(new Rectangle(10, 10, 30, 20)); return $"{r.IsVisible(10, 10)} {r.IsVisible(40, 30)} {r.IsVisible(39, 29)} {r.IsVisible(new Rectangle(0, 0, 11, 11))} {r.IsVisible(new Rectangle(0, 0, 10, 10))}"; });
+        foreach ((string name, int mode, Rectangle other) in new[]
+        {
+            ("a corner more", 2, new Rectangle(40, 30, 50, 60)), ("a hole", 4, new Rectangle(20, 20, 10, 10)), ("another beside it", 2, new Rectangle(70, 10, 10, 40)),
+            ("the same below", 2, new Rectangle(10, 50, 50, 20)), ("nothing", 1, new Rectangle(100, 100, 5, 5)),
+        })
+        {
+            Try($"region's numbers with {name}", () => Numbers(mode, other));
+        }
         Try("equal regions", () => { using Region a = new(new Rectangle(1, 2, 3, 4)); using Region b = new(new Rectangle(1, 2, 3, 4)); return a.Equals(b, g); });
+    }
+
+    /// <summary>A region as its parts, with what stands before them, and what is answered for a byte too little.</summary>
+    private static unsafe string Numbers(int mode, Rectangle other)
+    {
+        nint region = Native.CreateRectRgn(10, 10, 60, 50), second = Native.CreateRectRgn(other.Left, other.Top, other.Right, other.Bottom);
+        Native.CombineRgn(region, region, second, mode);
+        uint room = Native.GetRegionData(region, 0, null);
+        byte[] into = new byte[room];
+        uint less, given;
+        fixed (byte* first = into)
+        {
+            less = Native.GetRegionData(region, room - 1, first);
+            given = Native.GetRegionData(region, room, first);
+        }
+        Native.DeleteObject(second);
+        Native.DeleteObject(region);
+        return $"{room} {given} {less}: {string.Join(' ', System.Runtime.InteropServices.MemoryMarshal.Cast<byte, int>(into).ToArray())}";
     }
 
     private static void PensAndBrushes()

@@ -54,6 +54,39 @@ internal static unsafe class Regions
         return GdiRegion.KindOf(region);
     }
 
+    /// <summary>What a region's own numbers begin with (RGNDATAHEADER); its parts follow, from the top down and each row from the left.</summary>
+    private struct Header
+    {
+        public uint Size, Kind, Count, Bytes;
+        public Rect Bounds;
+    }
+
+    /// <summary>A region as its parts, by which a data grid moves its cells sideways; how much room they take where none is given, and 0 for too little.</summary>
+    public static uint GetRegionData(nint handle, uint room, void* into)
+    {
+        const uint Rectangles = 1;
+        if (Of(handle) is not { Region: var region })
+        {
+            return 0;
+        }
+        List<Rect> parts = [];
+        using (SKRegion.RectIterator each = region.CreateRectIterator())
+        {
+            while (each.Next(out SKRectI part))
+            {
+                parts.Add(part);
+            }
+        }
+        uint bytes = (uint)(parts.Count * sizeof(Rect)), needed = (uint)sizeof(Header) + bytes;
+        if (into == null || room < needed)
+        {
+            return into == null ? needed : 0;
+        }
+        *(Header*)into = new Header { Size = (uint)sizeof(Header), Kind = Rectangles, Count = (uint)parts.Count, Bytes = bytes, Bounds = region.Bounds };
+        parts.CopyTo(new Span<Rect>((byte*)into + sizeof(Header), parts.Count));
+        return room;
+    }
+
     /// <summary>A copy of the clip a device context was given, in its device units; 0 where it was given none.</summary>
     public static int GetClipRgn(nint context, nint into)
     {

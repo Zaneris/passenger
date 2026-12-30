@@ -148,4 +148,6 @@ internal static unsafe partial class Native
 
     [LibraryImport("gdi32")] public static partial nint CreateRectRgn(int l, int t, int r, int b);
     [LibraryImport("gdi32")] public static partial int GetClipBox(nint hdc, RECT* box);
+    [LibraryImport("gdi32")] public static partial int CombineRgn(nint into, nint one, nint other, int mode);
+    [LibraryImport("gdi32")] public static partial uint GetRegionData(nint region, uint room, void* into);
 }

@@ -64,6 +64,59 @@ internal static class Grids
         Mice(grid);
         Whole(rows);
         Properties(properties, settings);
+        properties.Visible = false;
+        Sideways(form, properties.Bounds);
+    }
+
+    /// <summary>A grid wider than its window, and whether each way sideways is seen: its cells are moved by a region's own parts.</summary>
+    private static void Sideways(Form form, Rectangle at)
+    {
+        const int Columns = 8, Rows = 4, Wide = 70, Notch = -120, Far = 60;
+        const ushort Rightwards = 0x27;
+        DataGridView wide = new() { Name = "wide", Bounds = at, RowHeadersWidth = 30, ReadOnly = true, AllowUserToAddRows = false };
+        for (int i = 0; i < Columns; i++)
+        {
+            wide.Columns.Add($"Column{i}", $"Column {i}");
+            wide.Columns[i].Width = Wide;
+        }
+        for (int i = 0; i < Rows; i++)
+        {
+            wide.Rows.Add([.. Enumerable.Range(0, Columns).Select(column => $"{i}.{column}")]);
+        }
+        bool isPainted = false;
+        form.Controls.Add(wide);
+        wide.Paint += (_, _) => isPainted = true;
+        wide.Scroll += (_, told) => Log.Add($"scroll:{told.ScrollOrientation}");
+        On(wide, () => $"at {Cell(wide)} from {wide.HorizontalScrollingOffset}, the first {wide.FirstDisplayedScrollingColumnIndex}, {(isPainted ? "painted" : "not painted")}");
+        HScrollBar bar = wide.Controls.OfType<HScrollBar>().First();
+        Moved("End", () => Typing.Key(End));
+        Moved("Home", () => Typing.Key(Home));
+        Moved("Right to a column half in sight", () => Array.ForEach(new[] { Rightwards, Rightwards }, key => Typing.Key(key)));
+        Moved("the wheel with Shift", () =>
+        {
+            Typing.MoveOver(wide.Handle, Far, Far);
+            Held(Shift, () => Typing.Turn(Notch));
+        });
+        // A bar holds its thread from the press on until it is let go of, so the hand is another's.
+        (nint handle, int right, int middle) = (bar.Handle, bar.Width - 5, bar.Height / 2);
+        Moved("a press on the bar's arrow", () => Clicks.Hand(() =>
+        {
+            Typing.MoveOver(handle, right, middle);
+            Press();
+        }));
+        Moved("the bar's thumb", () => Clicks.Hand(() =>
+        {
+            Typing.MoveOver(handle, right / 2, middle);
+            Typing.Button(LeftDown);
+            Clicks.Step(() => Typing.MoveOver(handle, (right / 2) - Far, middle), () => Log.Count);
+            Typing.Button(LeftUp);
+        }));
+
+        void Moved(string asked, Action does) => Alone(asked, () =>
+        {
+            isPainted = false;
+            does();
+        });
     }
 
     internal enum Kind
