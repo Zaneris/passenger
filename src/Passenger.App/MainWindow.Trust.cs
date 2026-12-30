@@ -29,7 +29,7 @@ public partial class MainWindow
         });
         TrustBanner.Link(actions[AppActions.TrustFolder]!.Title, () =>
         {
-            if (session.Trusted && ProgramHeld() is { } held)
+            if (session.Trusted && ProjectHeld() is { } held)
             {
                 AskOfTrust(held);
                 return;
@@ -109,6 +109,8 @@ public partial class MainWindow
             databaseExplorer?.FollowTrust();
             UpdateStatus();
         }
+        // An open project file from outside the folder waits for its own folder's trust.
+        session.MSBuild.ProjectsEvaluated();
         ShowTrust();
     }
 
@@ -124,16 +126,18 @@ public partial class MainWindow
 
     private void SayTrust() =>
         TrustBanner.Say(session.Folder is not { } folder ? null
-            : session.Trusted ? ProgramHeld() is { } held ? Clauses.Below(Words.Verbatim(PathNames.Shown(held, null)), Refusals.Untrusted) : null
+            : session.Trusted ? ProjectHeld() is { } held ? Clauses.Below(Words.Verbatim(PathNames.Shown(held, null)), Refusals.Untrusted) : null
             : session.StillRunning() is { Count: > 0 } running ? Refusals.UntrustedRunsOn(running)
             : WorkspaceTrust.FolderToTrust(folder) is { } trusting && !PathNames.Same(trusting, folder) ? Refusals.UntrustedInRepository(trusting)
             : Refusals.Untrusted);
 
-    /// <summary>The folder to trust of the file shown, where that is a file-based program from outside the open, trusted folder
-    /// whose own folder isn't trusted: the C# server reads it as any loose file then, without its directives (<see
-    /// cref="CSharp.CSharpService"/>), which the banner says, its Trust Folder asking of that folder. Null for any other.</summary>
-    private string? ProgramHeld() => Editors.Active is { OfNoFile: false, Path: { } path } shown && Passenger.Host.ProgramFiles.IsProgram(path) && !WorkspaceTrust.Trusts(path)
-        && Passenger.Host.ProgramFiles.Head(Enumerable.Range(0, shown.Text.Snapshot.LineCount).Select(line => shown.Text.Snapshot.GetLineText(line))).Count > 0
+    /// <summary>The folder to trust of the file shown, where that is a project or a file-based program from outside the open,
+    /// trusted folder whose own folder isn't trusted: the project isn't evaluated then (<see cref="MSBuild.MSBuildService"/>)
+    /// and the program read as any loose file, without its directives (<see cref="CSharp.CSharpService"/>), which the banner
+    /// says, its Trust Folder asking of that folder. Null for any other.</summary>
+    private string? ProjectHeld() => Editors.Active is { OfNoFile: false, Path: { } path } shown && !WorkspaceTrust.Trusts(path)
+        && (Passenger.Workspace.WorkspaceModel.IsProjectFile(path) || Passenger.Host.ProgramFiles.IsProgram(path)
+            && Passenger.Host.ProgramFiles.Head(Enumerable.Range(0, shown.Text.Snapshot.LineCount).Select(line => shown.Text.Snapshot.GetLineText(line))).Count > 0)
             ? WorkspaceTrust.FolderToTrust(Path.GetDirectoryName(path)!)
             : null;
 
