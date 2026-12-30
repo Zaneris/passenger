@@ -51,7 +51,8 @@ internal static unsafe partial class MacQuit
     private static void Ask(string what) => Send(Program, sel_registerName(what), 0);
 
     /// <summary>Has the window with the keys hear Command with Q and H before the menu does, as the app may have a shortcut of its own there. Where it takes neither, they do what
-    /// they do in every app (<see cref="WindowSystem.LeftOver"/>).</summary>
+    /// they do in every app (<see cref="WindowSystem.LeftOver"/>). Control with Tab or a function key, by which tab pages and the windows within one are gone through, macOS would keep
+    /// for going through its own parts of a window, of which there are none.</summary>
     public static void KeysFirst()
     {
         if (!OperatingSystem.IsMacOS())
@@ -68,9 +69,10 @@ internal static unsafe partial class MacQuit
     [UnmanagedCallersOnly]
     private static byte OnKey(nint view, nint asks, nint pressed)
     {
-        const nint KeyDown = 10, Command = 0x100000, Others = 0x0E0000;
-        if (Send(pressed, "type") == KeyDown && (Send(pressed, "modifierFlags") & (Command | Others)) == Command
-            && Marshal.PtrToStringUTF8(Send(Send(pressed, "charactersIgnoringModifiers"), "UTF8String")) is "q" or "h")
+        const nint KeyDown = 10, Shift = 0x020000, Control = 0x040000, Command = 0x100000, All = 0x1E0000, Tab = 48, F6 = 97;
+        nint held = Send(pressed, "modifierFlags") & All;
+        if (Send(pressed, "type") == KeyDown && ((held == Command && Marshal.PtrToStringUTF8(Send(Send(pressed, "charactersIgnoringModifiers"), "UTF8String")) is "q" or "h")
+            || ((held & ~Shift) == Control && Send(pressed, "keyCode") is Tab or F6)))
         {
             Send(view, sel_registerName("keyDown:"), pressed);
             return 1;
