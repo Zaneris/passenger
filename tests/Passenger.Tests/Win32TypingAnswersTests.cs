@@ -9,6 +9,7 @@ public sealed class Win32TypingAnswersTests
     [InlineData("typing")]
     [InlineData("steps")]
     [InlineData("rich")]
+    [InlineData("rich-drags")]
     [InlineData("sendkeys")]
     public Task The_answers_windows_forms_runs_on_are_windows_own(string area) => Win32Asked.HoldAsync(area);
 }

@@ -237,7 +237,12 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 const int AsRich = 2;
                 (int from, int to) = (w & 0x8000) != 0 ? (start, end) : (0, Text.Length);
                 return RichStream.Write(l, (int)w, (w & AsRich) != 0 ? RichText.Write(Text[from..to], [.. looks.Between(from, to)], [.. stances.Between(from, to + 1)], from, isWhole: (w & 0x8000) == 0, Unsaid) : Text[from..to].Replace("\n", "\r\n", StringComparison.Ordinal));
-            case Wm.Create when Text.Length > 0:
+            case Wm.Create:
+                TakeDrops();
+                if (Text.Length == 0)
+                {
+                    return base.Answer(message, w, l);
+                }
                 // The name it is made with is its first text, whose looks nobody has told it yet.
                 string named = Text;
                 Window.Text = string.Empty;
@@ -363,7 +368,13 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 return Clip.Text is { Length: > 0 } || Clip.Rich is not null ? 1 : 0;
             case Em.SelectionType:
                 return end > start ? 1 : 0;
-            case Em.SetLangOptions or Em.SetOleCallback or Em.SetTargetDevice or Em.SetZoom:
+            case Em.SetOleCallback:
+                AskOf(l);
+                return 1;
+            case Wm.Destroy:
+                LeaveDrops();
+                return base.Answer(message, w, l);
+            case Em.SetLangOptions or Em.SetTargetDevice or Em.SetZoom:
                 return 1;
             case Em.GetLangOptions or Em.GetZoom or Em.GetOleInterface:
                 return 0;
@@ -386,10 +397,25 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 return 0;
             case Wm.LeftButtonDown when IsThird(new Point((short)l, (short)(l >> 16))):
                 return 0;
+            case Wm.LeftButtonDown when InputCalls.GetKeyState(VirtualKey.Shift) >= 0 && IsOnChosen(new Point((short)l, (short)(l >> 16))):
+                Hold(new Point((short)l, (short)(l >> 16)));
+                return 0;
+            case Wm.MouseMove when held is not null:
+                Pull(new Point((short)l, (short)(l >> 16)));
+                return 0;
+            case Wm.LeftButtonUp when held is { } pressed:
+                Release(pressed);
+                return 0;
+            case Wm.CaptureChanged:
+                held = null;
+                return base.Answer(message, w, l);
             case Wm.LeftButtonDoubleClick:
                 doubled = Ticks.Now;
                 return base.Answer(message, w, l);
             case Wm.SetCursor when (short)l == Hit.Client && Uses(message, w, l, new Point(KeysNow.At.X - Window.ClientCorner.X, KeysNow.At.Y - Window.ClientCorner.Y)):
+                return 1;
+            case Wm.SetCursor when (short)l == Hit.Client && IsOnChosen(new Point(KeysNow.At.X - Window.ClientCorner.X, KeysNow.At.Y - Window.ClientCorner.Y)):
+                InputCalls.SetCursor(InputCalls.LoadCursorW(0, InputCalls.Arrow));
                 return 1;
             default:
                 return base.Answer(message, w, l);

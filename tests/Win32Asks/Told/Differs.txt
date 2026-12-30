@@ -266,3 +266,6 @@ tasks | much text and three buttons, more behind and a box to tick | with three 
 tasks | all of it | the same
 tasks | keys: Tab through all | once Space has opened the details, Windows' own dialog hears no key until it is pressed; here the keys go on
 helps | F1 in a form with nothing on | the form hears of it here
+rich-drags | to a panel | what is dragged has text and rich text, without the formats only Windows' own programs know
+rich-drags | pressed beside it and dragged over it | Windows' box chooses by whole words once the mouse has passed one
+rich-drags | another control's file | a rich text holds no files as objects here, so one that is dropped is left where it was

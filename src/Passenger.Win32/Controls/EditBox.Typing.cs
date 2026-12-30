@@ -30,7 +30,7 @@ internal unsafe partial class EditBox
     private bool isDragged;
 
     /// <summary>Whether the caret stands at the end of its line where the next begins at the same character, as End leaves it.</summary>
-    private bool atEnd;
+    protected bool atEnd;
 
     private bool IsSecret => password != 0;
 

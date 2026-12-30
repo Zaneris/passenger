@@ -37,6 +37,7 @@ internal static class Program
         ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
         ["drags"] = Drags.Ask,
+        ["rich-drags"] = RichDrags.Ask,
         ["helps"] = Helps.Ask,
         ["help-windows"] = Helps.AskWindows,
         ["registry"] = Keys.Ask,

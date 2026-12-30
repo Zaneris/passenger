@@ -75,8 +75,17 @@ internal sealed unsafe partial class RichBox
     {
         if (start < end)
         {
+            Clip.Put(Chosen);
+        }
+    }
+
+    /// <summary>What is chosen, as another program may take it.</summary>
+    private Clipped Chosen
+    {
+        get
+        {
             byte[] rich = System.Text.Encoding.ASCII.GetBytes(RichText.Write(Text[start..end], [.. looks.Between(start, end)], [.. stances.Between(start, end + 1)], start, isWhole: false) + '\0');
-            Clip.Put(new Clipped(Text[start..end].Replace("\n", "\r\n", StringComparison.Ordinal), Formats: [new ClippedFormat(ClippedFormat.Rich, rich)]));
+            return new Clipped(Text[start..end].Replace("\n", "\r\n", StringComparison.Ordinal), Formats: [new ClippedFormat(ClippedFormat.Rich, rich)]);
         }
     }
 

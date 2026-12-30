@@ -11,7 +11,9 @@ internal readonly record struct TakesDrops(nint Window, nint Target);
 /// that takes drops, is told and says what it would do (IDropTarget), and the one it comes from hears of that.</summary>
 internal static unsafe class Dragging
 {
-    private const int Drops = 0x00040100, Cancels = 0x00040101, LooksAsAlways = 0x00040102;
+    /// <summary>What the one it comes from answers: that it is dropped, taken back, or looks as always.</summary>
+    public const int Drops = 0x00040100, Cancels = 0x00040101, LooksAsAlways = 0x00040102;
+
     private const int NotRegistered = unchecked((int)0x80040100), RegisteredAlready = unchecked((int)0x80040101), NoWindow = unchecked((int)0x80040102);
 
     /// <summary>Where in each interface's table its calls are.</summary>

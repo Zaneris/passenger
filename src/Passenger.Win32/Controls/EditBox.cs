@@ -392,7 +392,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     }
 
     /// <summary>Where a character is drawn, from the client area's corner; none past the text.</summary>
-    private Point? PlaceOf(int character)
+    protected Point? PlaceOf(int character)
     {
         if (character < 0 || character >= Text.Length)
         {
