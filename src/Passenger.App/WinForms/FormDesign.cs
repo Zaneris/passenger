@@ -198,6 +198,19 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     private double scaling = 1;
 
+    /// <summary>Whether each component's look is asked for with its box (<see cref="DesignedBox.Look"/>), for whoever reads the
+    /// design in place of seeing it.</summary>
+    public bool Looks { get; init; }
+
+    /// <summary>Whether what stands here is the designer's answer to the last it was asked; not while one is on its way.</summary>
+    public bool Answers { get; private set; }
+
+    /// <summary>The designer code what stands here was drawn from, as it was sent; null before any.</summary>
+    public TextSnapshot? Drawn { get; private set; }
+
+    /// <summary>That code as it was read.</summary>
+    public DesignerSource? Source { get; private set; }
+
     /// <summary>Each component of the last frame, parents before what they hold, those in the tray last.</summary>
     public IReadOnlyList<DesignedBox> Components { get; private set; } = [];
 
@@ -393,6 +406,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (host is not null && request.Sequence > lastSent)
         {
             lastSent = request.Sequence;
+            Answers = false;
             drawing.Hold();
             host.Send(request);
         }
@@ -425,6 +439,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         bool written = asksWritten && trial is null;
         IReadOnlyList<string> inspect = trial is null ? InspectedTogether : describing ?? [];
         IReadOnlyList<string> brought = [.. pages];
+        bool looks = Looks && trial is null;
         FormProject now = project();
         FormDesignRequest? request = await BackgroundWork.Run(() =>
         {
@@ -473,6 +488,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Localizing = localizing,
                 MakingItem = itemMaking,
                 ReadingResources = readingResources,
+                Looks = looks,
             };
         });
         if (request is null)
@@ -1793,6 +1809,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         if (answer.Sequence >= lastSent)
         {
+            Answers = true;
             drawing.Let();
         }
         if (answer.Written is { } lines)
@@ -1819,6 +1836,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 sent.Remove(answered);
             }
         }
+        (Drawn, Source) = read is { } of ? (of.Text, of.Source) : (Drawn, Source);
         switch (answer.Kind)
         {
             case PreviewKinds.Frame when answer.Png is { } png:

@@ -12,7 +12,7 @@ public sealed partial class PassengerTools
 {
     // A container's log is this tool's with container: a tool of its own cost every session's list more.
     [McpServerTool(Name = McpTools.Containers, Title = "The container engine", ReadOnly = true), Description(
-        "The container engine (Docker, Podman or WSL Containers) of the person's current context: its name, its status (with what to do when it cannot serve), its Compose " +
+        "The container engine (Docker, Podman or WSL Containers) in use: its status (with what to do when it cannot serve), its Compose " +
         "projects with their services, and every container with its state, health, ports and image. With container (its name " +
         "or id, a Compose project or project/service with every service's lines), its log instead: the last tail lines, or " +
         "those since a time (2026-10-21T10:00:00, or 10m); followSeconds keeps reading new lines up to that long.")]

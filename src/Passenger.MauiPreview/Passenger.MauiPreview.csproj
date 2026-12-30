@@ -53,6 +53,10 @@
     <Compile Include="../Passenger.Core/PreviewWire.cs" Link="PreviewWire.cs" />
     <!-- A page's tabs and expanders as a preview chooses them, which the wire carries. -->
     <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
+    <Compile Include="../Passenger.Core/ElementLook.cs" Link="ElementLook.cs" />
+    <Compile Include="../Passenger.Core/PreviewLanguage.cs" Link="PreviewLanguage.cs" />
+    <!-- How Avalonia draws each of a page's elements, told as the inspector tells it of an Avalonia page. -->
+    <Compile Include="../Passenger.Inspector/Looks.cs" Link="Looks.cs" />
     <Compile Include="../Passenger.Core/PreviewRequests.cs" Link="PreviewRequests.cs" />
     <!-- Standard output kept for the protocol alone, the console's writers and the programs started heard in its place. -->
     <Compile Include="../Passenger.Core/StandardOutput.cs" Link="StandardOutput.cs" />

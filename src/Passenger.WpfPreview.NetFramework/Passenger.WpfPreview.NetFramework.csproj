@@ -19,6 +19,7 @@
     <Compile Include="../Passenger.WpfPreview/*.cs" Exclude="../Passenger.WpfPreview/ProjectAssemblies.cs" LinkBase="Preview" />
     <Compile Include="../Passenger.Core/RuntimeVariables.cs" Link="RuntimeVariables.cs" />
     <Compile Include="../Passenger.Core/PreviewWire.cs" Link="PreviewWire.cs" />
+    <Compile Include="../Passenger.Core/PreviewLanguage.cs" Link="PreviewLanguage.cs" />
     <Compile Include="../Passenger.Core/PreviewRequests.cs" Link="PreviewRequests.cs" />
   </ItemGroup>
 </Project>

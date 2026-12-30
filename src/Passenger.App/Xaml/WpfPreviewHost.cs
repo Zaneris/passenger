@@ -97,6 +97,8 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             Asked = asked,
             Choices = choices.Count > 0 ? choices : null,
             Pressed = pressed,
+            Looks = Preview.Looks,
+            Language = Preview.Language,
             ApplicationTheme = Theme(project.Application, ofApplication: true),
             PageTheme = Theme(page, ofApplication: false),
         }, PeerJson.Options);

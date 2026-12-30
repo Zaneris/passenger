@@ -61,20 +61,20 @@ public static partial class McpHost
     /// tools by name alone, and Claude Code cuts the instructions at 4,096 characters, so both modes' whole texts fit there.
     /// A tool is named from <see cref="McpTools"/>.</summary>
     private const string ByTask = $"""
-        Passenger is an IDE for C# and .NET, and these tools act on the workspace it has open. For C# it answers from the compiler: ask it who calls, uses, overrides or declares something, and have it change code across the solution, rather than searching and editing text. It also knows VB, F#, XAML, project files, GDScript and the web languages.
+        Passenger is an IDE for C# and .NET, and these tools act on the workspace it has open. For C# it answers from the compiler: ask it who calls, uses, overrides or declares something, and have it change code across the solution, rather than search and edit text. It also knows VB, F#, XAML, project files, GDScript and the web languages.
 
-        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file. In another Git worktree of its repository, give full paths (path, or within with symbol) to be answered about it. A call that names none, {McpTools.Build} and {McpTools.TestsRun} too, is about the open folder.
+        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file. In another Git worktree of its repository, give full paths (path, or within with symbol); a call that names none, {McpTools.Build} and {McpTools.TestsRun} too, is about the open folder.
 
         Find code
         - {McpTools.Hierarchy}: who calls a method, what it calls, and what implements, overrides or derives from a symbol.
-        - {McpTools.Usages}: every place a symbol is used. {McpTools.Definition}: where it is declared. {McpTools.SymbolInfo}: its signature and documentation.
+        - {McpTools.Usages}: every use of a symbol. {McpTools.Definition}: where it is declared. {McpTools.SymbolInfo}: its signature and documentation.
         - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicated code. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
 
         Change code
         - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. Files you write on disk are taken in too.
         - {McpTools.Rename}: a symbol, everywhere.
         - {McpTools.Refactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code and more. With describe true it answers the options to send.
-        - {McpTools.CodeActions}: the fixes and refactorings offered at a place. {McpTools.ApplyCodeAction} applies one.
+        - {McpTools.CodeActions}: the fixes and refactorings at a place. {McpTools.ApplyCodeAction} applies one.
 
         Check, build and test
         - {McpTools.Diagnostics}: a file's errors and warnings, or with no path the Problems list. {McpTools.Build} builds or publishes.
@@ -82,11 +82,11 @@ public static partial class McpHost
 
         Run and debug
         - {McpTools.Run} starts a run configuration, {McpTools.Output} reads what it wrote, {McpTools.Stop} ends it. {McpTools.HotReload} applies edits as it runs. {McpTools.Profile}: where its time goes.
-        - To see why code throws or goes wrong: {McpTools.BreakpointSet} on a line, method or exception, then {McpTools.DebugStart}, {McpTools.DebugAttach}, or {McpTools.TestsRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate}, {McpTools.DebugStep} (back too) and {McpTools.DebugContinue}.
+        - Why code goes wrong: {McpTools.BreakpointSet} on a line, method or exception, then {McpTools.DebugStart}, {McpTools.DebugAttach}, or {McpTools.TestsRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate}, {McpTools.DebugStep} (back too) and {McpTools.DebugContinue}.
 
-        Use an app's UI
-        - Start it with {McpTools.Run} or {McpTools.DebugStart}. {McpTools.AppTree} lists its elements, {McpTools.AppScreenshot} shows it, and {McpTools.AppClick}, {McpTools.AppType}, {McpTools.AppKey} and {McpTools.AppScroll} use it as a person would. {McpTools.AppDetails}: why an element looks as it does.
-        - The app: Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
+        See and use a UI
+        - {McpTools.UiShow}: how a XAML page or form looks, from its file, and what is cut off or hard to read.
+        - An app that runs ({McpTools.Run}, {McpTools.DebugStart}): {McpTools.AppTree} lists its elements, {McpTools.AppScreenshot} shows it, and {McpTools.AppClick}, {McpTools.AppType}, {McpTools.AppKey} and {McpTools.AppScroll} use it. {McpTools.AppDetails}: why an element looks as it does. Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
 
         Also: git (vcs_), packages (nuget_), earlier versions of files ({McpTools.LocalHistory}), {McpTools.Containers}, logs, traces and metrics ({McpTools.Telemetry}), databases, read only ({McpTools.Database}), a shell ({McpTools.TerminalRun}), {McpTools.Settings}, and other IDE commands ({McpTools.IdeAction}, listed by {McpTools.IdeActions}).
         """;

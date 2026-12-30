@@ -14,6 +14,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/FrameworkTypes.cs" Link="FrameworkTypes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/Protocol.cs" Link="Protocol.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/ElementLook.cs" Link="ElementLook.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/InspectorSays.cs" Link="InspectorSays.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Inspector/Connection.cs" Link="Connection.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Passenger.Core/ApartThreads.cs" Link="ApartThreads.cs" />

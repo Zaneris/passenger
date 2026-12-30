@@ -26,9 +26,9 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.VcsStatus, Title = "Changed files", ReadOnly = true), Description(
         "The branch (its upstream, and the commits it is ahead and behind as last fetched) and the files changed since the last commit (modified, added, deleted, renamed, unversioned, conflicted), " +
         "a folder of untracked files as one entry with how many it holds (files); at most 200, more saying the rest. " +
-        "While a merge, rebase, unstash or cherry-pick is stopped for conflicts, conflicts says what is under way, which " +
-        "branches yours and theirs are (in a rebase yours is the branch being rebased) and whether each side modified or " +
-        "deleted each file in conflict. underWay names a merge, rebase, cherry-pick or revert still " +
+        "Where Git is stopped for conflicts, conflicts says what is under way, which branches yours and theirs are (in a rebase yours is " +
+        "the branch being rebased) and whether each side modified or deleted each file. underWay names a merge, rebase, cherry-pick or " +
+        "revert still " +
         "in progress, its conflicts resolved or not, or a rebase stopped at an edit, break or exec, where vcs_commit commits " +
         "and amends. staged and held say how much of a change git's index holds (what vcs_commit takes of it) and the Commit window holds back (left out): part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff (its own repository's, named where another): the editor's " +
         "text when it is open (unsaved changes included), else the file on disk, then what the index holds apart.")]
@@ -785,8 +785,7 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.NugetInstall, Title = "Install or remove a package", Destructive = true), Description(
         "Adds a package to project at a version (else the newest the feeds' minimum publish age lets be chosen, a prerelease only " +
         "where project has one), or moves it to that version, from the folder's enabled nuget.config feeds, and restores; with remove, takes " +
-        "it out. Answers the version installed, the files it changed (each packages.lock.json and Directory.Packages.props among them), " +
-        "and as nuget_search says them whether that version is vulnerable, with the version that fixes it, or deprecated. " +
+        "it out. Answers the version installed, the files it changed, and whether that version is vulnerable, with the one that fixes it, or deprecated. " +
         "Moving one of EF Core's packages moves the project's others with it (with); another maker's provider it leaves behind " +
         "stays as it is, said with the version that fits. With framework, its own central version, else a reference there alone, as fixes a " +
         "vulnerable version it gets through other packages; the others stay. In a Unity project, the " +
@@ -987,10 +986,9 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.Profile, Title = "Profile a configuration", Destructive = true), Description(
         "Profiles a configuration from its start until it ends or for seconds (then the snapshot; it runs on " +
-        "until stop). Returns its length, hot spots by own time, the folder's lines (path:line) by time, the busiest " +
-        "thread's hot path, the async operations and what each awaited, and for an Avalonia app its frames: the UI thread's " +
-        "median and longest, measure, arrange, render and compositor totals, the layout table by control type with the " +
-        "heaviest controls and their XAML lines, and the longest frame's breakdown (or 0 and why). With attach, records from now instead, left running: " +
+        "until stop). Returns hot spots by own time, the folder's lines by time, the busiest thread's hot path, the async operations and " +
+        "what each awaited, and for an Avalonia app its frames and the controls heaviest to lay out, with their XAML lines. With attach, " +
+        "records from now instead, left running: " +
         "the debugged program, else Run's, or container's .NET program.")]
     public Task<ProfileInfo> Profile(
         string? configuration = null,

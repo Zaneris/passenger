@@ -144,6 +144,9 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
     /// <summary>With Tree: each element's place in its window, its text, and whether it is disabled, focused or out of view.</summary>
     public bool? Layout { get; init; }
 
+    /// <summary>With Placed: how each element is drawn too.</summary>
+    public bool? Looks { get; init; }
+
     /// <summary>With Tree or Input: each text as long as <see cref="Element.LongestText"/>, for Passenger to look through before it cuts it.</summary>
     public bool? Whole { get; init; }
 
@@ -180,6 +183,9 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
 
     /// <summary>With Theme: whether the system is dark, which an app that asks for no theme of its own follows.</summary>
     public bool? SystemDark { get; init; }
+
+    /// <summary>With Theme: the language the previewed app draws in from now, by its culture's name; null for its own.</summary>
+    public string? Language { get; init; }
 
     /// <summary>With Designed: a Windows Forms form's designer code to run in the forms of its class the app has open.</summary>
     public DesignedChange? Designed { get; init; }
@@ -554,7 +560,11 @@ public sealed record Element(long Id, string Type, string? Name, IReadOnlyList<s
 
 /// <summary>An element shown that was made from a XAML file: where its name starts in the file, as the app's XAML compiler
 /// counted (from one), and its box in its window's units.</summary>
-public sealed record PlacedBox(int Line, int Column, Box Box);
+public sealed record PlacedBox(int Line, int Column, Box Box)
+{
+    /// <summary>How it is drawn, where the request asks (<see cref="Request.Looks"/>).</summary>
+    public Passenger.Core.ElementLook? Look { get; init; }
+}
 
 /// <summary>A place in a XAML file, as Avalonia records it under a Debug build: the file's full path, the line and column of
 /// the element's start, both from one.</summary>

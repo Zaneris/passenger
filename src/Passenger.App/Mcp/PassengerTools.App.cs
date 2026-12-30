@@ -52,8 +52,7 @@ public sealed partial class PassengerTools
     private static readonly TimeSpan AppUiLimit = TimeSpan.FromSeconds(60);
 
     [McpServerTool(Name = McpTools.AppScreenshot, Title = "A picture of the app", ReadOnly = true), Description(
-        "A PNG of an app window (its popups drawn over it) as the app draws it, hidden, off-screen or headless alike (a Godot game's " +
-        "whole window, unless headless, which draws nothing); or of " +
+        "A PNG of an app window (its popups drawn over it) as the app draws it, off-screen too (a Godot game's whole window, none of a headless one); or of " +
         "control's part of it, or an area (x, y, width, height in its units). At the window's scaling up to 1600 pixels a side, " +
         "or scale pixels a unit (8 at most). Its text maps its pixels to the window's units, which app_click takes.")]
     public Task<CallToolResult> AppScreenshot(
@@ -241,8 +240,8 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.AppDetails, Title = "An element's properties and styles", ReadOnly = true), Description(
         "One element (control): its type, classes and " +
-        "pseudo-classes, XAML place (or why none), templated parent and layout (bounds, desired size, margin, border, padding, " +
-        "alignment); each property not at its default (every one with defaults) whose name contains properties, with its " +
+        "pseudo-classes, XAML place (or why none), templated parent and layout; each property not at its default (every one with defaults) " +
+        "whose name contains properties, with its " +
         "value, type, source (Local, Style, Theme, Template, Inherited...) and what that is with its place; and every style that " +
         "could apply, whether it does and why not, and whether each setter wins, is overridden (by what) or is inactive. " +
         "In a Godot game, members instead reads the members its " +

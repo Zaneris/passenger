@@ -206,7 +206,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Kind = PreviewKinds.Frame,
             Sequence = request.Sequence,
             Png = png,
-            Components = boxes,
+            Components = request.Looks ? Looks.Told(boxes, host, root, origin) : boxes,
             Scale = ScaleOf(root, request),
             Notes = notes,
             Passed = passed,

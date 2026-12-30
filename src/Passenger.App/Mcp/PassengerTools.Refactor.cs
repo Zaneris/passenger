@@ -40,8 +40,8 @@ public sealed partial class PassengerTools
         "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats any file.\n" +
         "upgrade_dotnet (.NET Framework too; {release: 10}), forms_anywhere (Windows Forms on macOS and Linux too): path's project, or all; {leaveOut: [project or project:change], take}.\nWithout " +
         "options, change_signature, move, extract_interface, pull_members_up and push_members_down " +
-        "answer as describe true does for any. Applied, it answers each file changed, the lines its edits start on, and what it " +
-        "left alone.\nIn a GDScript: extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
+        "answer as describe true does for any. Applied, it answers each file changed and what it left alone.\nIn a GDScript: " +
+        "extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
         "safe_delete, change_signature of a function or signal ({name, parameters: [{from, name?, type?, defaultValue?} | " +
         "{name, type?, defaultValue?, callValue}]}) and move ({script}), scenes' connections and C# followed, refused naming any " +
         "use it can't see.")]

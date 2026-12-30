@@ -2069,8 +2069,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "with preset, exports the Godot project's game through that export_presets.cfg preset, or the Unity project's CoreCLR player for that " +
         "platform (macOS, Windows, Linux…) of its build's scenes (with debug, a debug or development build; to exportPath, from the project's " +
         "folder, in place of the preset's export_path or Builds/<platform>), Godot's output in run's, Unity's in build's. " +
-        "Returns whether it succeeded, how it ended, its errors and warnings, the folder or image published to, and MSBuild's last " +
-        "lines when it failed (output of build has them all).")]
+        "Returns how it ended, its errors and warnings, the folder or image published to, and MSBuild's last lines when it failed (output of build has all).")]
     public Task<BuildResult> Build(string? publish = null, string? profile = null, string? preset = null, bool debug = false, string? exportPath = null,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -2549,8 +2548,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.TestsRun, Title = "Run unit tests", Destructive = true), Description(
         "Builds and runs the unit tests, or those whose full name contains filter (an explicit test only where filter reaches " +
         "its own name, past its class's, or as its project's xUnit explicit option says), each project " +
-        "by the runner its build asks for (Microsoft Testing Platform for xUnit v3, MSTest's and NUnit's runners and TUnit; a Godot game's GUT " +
-        "and GoDotTest in Godot; VSTest for the rest). With debug, under the debugger: a stop in a test comes back, and debug_continue goes on. Returns the tally and " +
+        "by the runner its build asks for (Microsoft Testing Platform for xUnit v3, MSTest, NUnit and TUnit; GUT and GoDotTest in Godot; " +
+        "else VSTest). With debug, under the debugger: a stop in a test comes back, and debug_continue goes on. Returns the tally and " +
         "every failure with its message and stack trace; a failed Reqnroll or SpecFlow scenario's steps each with how it went, one that did not pass with the " +
         "definition its text binds, its arguments, what was said and the stack's frames in the folder. With coverage, measures which lines and branches the tests ran " +
         "(Coverlet, never added to a project): their share, and each file's, least covered first, with its lines never run and those with a branch never taken.")]
@@ -3662,8 +3661,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "or locals behind it. of breakpoints: every breakpoint, each with whether the debugger took it (none stops while " +
         "ide_action app.debug.muteBreakpoints is on). of modules: each one's version, symbols and Just My " +
         "Code's verdict (userCode). of processes: the .NET programs here and in running containers the " +
-        "debugger can attach to, program the .dll dotnet runs (a container's id 0 until debug_attach puts " +
-        "Passenger's tools in). of snapshots: the snapshot points' captures, newest first: frames, the top one's " +
+        "debugger can attach to, program the .dll dotnet runs (a container's id 0 until attached). of snapshots: the snapshot points' " +
+        "captures, newest first: frames, the top one's " +
         "locals, how long it held the program. of timeline: what the stopped run recorded (debug_start's), oldest first: " +
         "calls with their arguments, returns with their values, exceptions thrown and caught, breakpoints gone on. " +
         "of calls: the recorded calls of the stop's method, or of the one at a line (calls Helper.cs:3), oldest first: " +

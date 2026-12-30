@@ -69,6 +69,9 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>The text whose elements the inspector was last asked to place, which the frame shows.</summary>
     private TextSnapshot? placedText;
 
+    /// <summary>The text last sent whose frame stands with its elements placed; null while one is on its way.</summary>
+    private TextSnapshot? settled;
+
     /// <summary>The last placing begun (<see cref="Place"/>).</summary>
     private Task placing = Task.CompletedTask;
 
@@ -181,6 +184,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
         // The load's first frame lets the hold go, at whatever scale its window takes.
         preview.Hold();
+        preview.Answered = settled = null;
         TextSnapshot text = preview.Document.Document.Text.Snapshot;
         string written = text.ToString();
         (TextRange Range, string Type)? data = preview.DataOf(written, Build);
@@ -212,7 +216,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         {
             try
             {
-                await live.DressAsync(preview.Dark, preview.SystemDark);
+                await live.DressAsync(preview.Dark, preview.SystemDark, preview.Language);
             }
             catch (LiveTree.LiveAppException error)
             {
@@ -348,6 +352,10 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 {
                     preview.Status = XamlWords.NotLoaded;
                 }
+                if (preview.Error is not null || empty)
+                {
+                    preview.Answered = unanswered.Count == 0 ? answered : null;
+                }
                 if (preview.Error is null && empty)
                 {
                     preview.Frame = null;
@@ -386,6 +394,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 {
                     break;
                 }
+                Settle();
                 preview.Status = XamlWords.Live;
                 preview.Tell();
                 // The hold waits for a load's own frame over one of the window that load replaces.
@@ -394,6 +403,17 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                     preview.Let();
                 }
                 break;
+        }
+    }
+
+    /// <summary>What stands is the answer to the last text sent once its frame is drawn at the scale asked and its elements are
+    /// placed; no placing is waited for where no inspector answers.</summary>
+    private void Settle()
+    {
+        TextSnapshot? stands = inspector is null or { State: LiveTree.LiveAppState.Refused or LiveTree.LiveAppState.Ended } ? preview.Document.Document.Text.Snapshot : settled;
+        if (stands is not null && unanswered.Count == 0 && keptBack is null && preview.Error is null && Math.Abs(drawnAt - (96 * preview.Scaling)) <= 0.5)
+        {
+            preview.Answered = stands;
         }
     }
 
@@ -459,24 +479,28 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
         try
         {
-            boxes = await live.PlacedAsync(preview.Document.Document.Path);
+            boxes = await live.PlacedAsync(preview.Document.Document.Path, preview.Looks);
         }
         catch (LiveTree.LiveAppException)
         {
+            // The frame stands, its elements unplaced.
+            settled = disposed ? null : drawn;
+            Settle();
             return;
         }
         if (disposed || live != inspector || drawn != preview.Document.Document.Text.Snapshot)
         {
             return;
         }
-        List<PreviewElement> placed = XamlPreview.PlacedIn(drawn, [.. boxes.Select(b => (b.Line, b.Column, new Rect(b.Box.X, b.Box.Y, b.Box.Width, b.Box.Height)))]);
+        List<PreviewElement> placed = XamlPreview.PlacedIn(drawn, [.. boxes.Select(b => (b.Line, b.Column, new Rect(b.Box.X, b.Box.Y, b.Box.Width, b.Box.Height), b.Look))]);
         Passenger.Xaml.Syntax.XmlTree tree = Passenger.Xaml.Syntax.XmlTree.Parse(drawn.ToString());
         if (tree.Root is { } root && !placed.Any(p => p.Whole.Start == root.Start))
         {
             placed.Insert(0, new PreviewElement(TextRange.FromBounds(root.Start, root.StartTagEnd), TextRange.FromBounds(root.Start, root.End), new Rect(preview.FrameSize)));
         }
-        placedText = drawn;
+        placedText = settled = drawn;
         preview.Elements = placed;
+        Settle();
         if (shown is not null)
         {
             preview.Take(drawn, XamlPreview.PartsIn(drawn, shown));

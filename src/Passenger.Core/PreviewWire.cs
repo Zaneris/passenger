@@ -38,6 +38,12 @@ public abstract record PreviewRequest
 
     /// <summary>Where the frame was pressed, which shows the part pressed on; null for no press.</summary>
     public PreviewPoint? Pressed { get; init; }
+
+    /// <summary>Whether each element's look is asked for with its box (<see cref="PreviewBox.Look"/>).</summary>
+    public bool Looks { get; init; }
+
+    /// <summary>The language the page is drawn in, by its culture's name; null for the system's.</summary>
+    public string? Language { get; init; }
 }
 
 /// <summary>Another XAML file the drawing reads (App.xaml): its path, its text, open or on disk, and the URI it has in its
@@ -90,7 +96,11 @@ public sealed record PreviewNote(string Message, int? Line = null);
 
 /// <summary>An element of the file the frame draws: where its start tag is (line and column from 1, as XML readers count,
 /// at its name) and its box in the frame, in the design's units (the frame's pixels over its scale).</summary>
-public sealed record PreviewBox(int Line, int Column, double X, double Y, double Width, double Height);
+public sealed record PreviewBox(int Line, int Column, double X, double Y, double Width, double Height)
+{
+    /// <summary>How it is drawn, where the request asks (<see cref="PreviewRequest.Looks"/>).</summary>
+    public ElementLook? Look { get; init; }
+}
 
 /// <summary>Whether a page is drawn in the theme chosen for it, or what keeps it in one.</summary>
 public static class PreviewThemes

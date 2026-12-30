@@ -13,9 +13,8 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.HotReload, Title = "Apply Hot Reload changes", Destructive = true), Description(
         "Applies the editors' edits (saved or not) since the launch or last apply to the running " +
         "program: a debug_start launch or a run with Hot Reload (saved for " +
-        "dotnet watch); an Avalonia, WPF or MAUI app's XAML edits and a form designer's too, run or debugged. Returns the result " +
-        "(applied, appliedOnServer, nothingToApply, restartNeeded, errors, failed), what it said and updated, " +
-        "each edit it could not apply (file, line, ENC id), and whether it restarted. " +
+        "dotnet watch); an Avalonia, WPF or MAUI app's XAML edits and a form designer's too, run or debugged. Returns the result, what it " +
+        "said and updated, each edit it could not apply, and whether it restarted. " +
         "debug_continue and debug_step apply edits made while paused too. XAML you save goes in by itself.")]
     public Task<HotReloadInfo> HotReload(
         [Description("Restart when an edit needs it (true) or keep the code running (false); Settings' choice by default")] bool? restart = null,

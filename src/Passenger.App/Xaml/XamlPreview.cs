@@ -126,6 +126,17 @@ public sealed partial class XamlPreview : Editors.IRestingView, IDisposable
 
     internal XamlDocument Document => document;
 
+    /// <summary>Whether each element's look is asked for with its box (<see cref="PreviewElement.Look"/>), for whoever reads the
+    /// preview in place of seeing it.</summary>
+    public bool Looks { get; init; }
+
+    /// <summary>The language the page is drawn in, by its culture's name; null for the system's.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>The text what stands here is of, frame, elements and error alike, once the previewer has answered all it was
+    /// asked, at the scale it was asked at; null while an answer is on its way.</summary>
+    public TextSnapshot? Answered { get; internal set; }
+
     /// <summary>Why the page's bound texts are blank, and the design-time data that would fill them; null where they lack none.</summary>
     public Passenger.Xaml.Features.DesignData? Missing { get; private set; }
 
@@ -669,16 +680,16 @@ public sealed partial class XamlPreview : Editors.IRestingView, IDisposable
 
     /// <summary>A previewer's boxes on the elements of the text it drew: a box's line and column (from one) are its element's
     /// name, or its '&lt;', as an XML reader places it, a lone '\r' ending a line (<see cref="Lsp.ServerLines.OfXml"/>).</summary>
-    internal static List<PreviewElement> PlacedIn(TextSnapshot text, IReadOnlyList<(int Line, int Column, Rect Box)> boxes)
+    internal static List<PreviewElement> PlacedIn(TextSnapshot text, IReadOnlyList<(int Line, int Column, Rect Box, ElementLook? Look)> boxes)
     {
         XmlTree tree = XmlTree.Parse(text.ToString());
         List<PreviewElement> placed = [];
-        foreach ((int line, int column, Rect box) in boxes)
+        foreach ((int line, int column, Rect box, ElementLook? look) in boxes)
         {
             if (ElementAt(text, tree, line, column) is { } element)
             {
                 placed.Add(new PreviewElement(TextRange.FromBounds(element.Start, element.StartTagEnd), TextRange.FromBounds(element.Start, element.End),
-                    new Rect(box.X, box.Y, Math.Max(0, box.Width), Math.Max(0, box.Height))));
+                    new Rect(box.X, box.Y, Math.Max(0, box.Width), Math.Max(0, box.Height))) { Look = look });
             }
         }
         return placed;
@@ -855,4 +866,8 @@ internal sealed record PreviewFault(Words Message, int? At);
 
 /// <summary>An element of the file as the frame draws it: its start tag and its whole markup in the file's text, and its
 /// box in the frame, in the frame's units.</summary>
-public sealed record PreviewElement(TextRange Tag, TextRange Whole, Rect Box);
+public sealed record PreviewElement(TextRange Tag, TextRange Whole, Rect Box)
+{
+    /// <summary>How it is drawn, where the preview asks (<see cref="XamlPreview.Looks"/>).</summary>
+    public ElementLook? Look { get; init; }
+}

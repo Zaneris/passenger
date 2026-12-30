@@ -23,6 +23,7 @@
     <Compile Include="../Passenger.Inspector.NetFramework/*.cs" LinkBase="NetFramework" />
     <Compile Include="../Passenger.Inspector/Protocol.cs" Link="Protocol.cs" />
     <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
+    <Compile Include="../Passenger.Core/ElementLook.cs" Link="ElementLook.cs" />
     <Compile Include="../Passenger.Inspector/InspectorSays.cs" Link="InspectorSays.cs" />
     <Compile Include="../Passenger.Inspector/Connection.cs" Link="Connection.cs" />
     <Compile Include="../Passenger.Core/ApartThreads.cs" Link="ApartThreads.cs" />

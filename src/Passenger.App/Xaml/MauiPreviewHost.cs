@@ -173,6 +173,8 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
                 Asked = asked,
                 Choices = choices.Count > 0 ? choices : null,
                 Pressed = pressed,
+                Looks = Preview.Looks,
+                Language = Preview.Language,
                 Width = screen.Width,
                 Height = screen.Height,
                 Platform = platform,

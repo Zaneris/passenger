@@ -75,6 +75,7 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     private PreviewReply Drawn(MauiPreviewRequest request)
     {
         PreviewDevice.Use(request.Platform, request.Idiom);
+        PreviewLanguage.Speak(request.Language);
         MauiApplication application = Application(request);
         bool dark = request.Dark ?? (ownTheme == AppTheme.Unspecified ? request.SystemDark : ownTheme == AppTheme.Dark);
         Avalonia.Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -125,9 +126,15 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
                 return Error(request.Sequence, failure);
             }
             List<PreviewBox> boxes = [];
+            List<Avalonia.Visual> drawn = [];
             if (root is IVisualTreeElement tree)
             {
-                Walk(tree, window, boxes, file);
+                Walk(tree, window, boxes, drawn, file);
+            }
+            if (request.Looks)
+            {
+                HashSet<Avalonia.Visual> ours = [.. drawn];
+                boxes = [.. boxes.Select((box, i) => box with { Look = Inspector.Looks.Of(drawn[i], window, ours.Contains) })];
             }
             PixelSize pixels = new(Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
             using RenderTargetBitmap bitmap = new(pixels, new Vector(96 * scale, 96 * scale));
@@ -547,8 +554,8 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     }
 
     /// <summary>Each element MAUI made from the file's text (<paramref name="file"/>, not a view's it includes), with its line
-    /// and column there and its box in the window.</summary>
-    private static void Walk(IVisualTreeElement element, AvaloniaWindow window, List<PreviewBox> boxes, Uri? file)
+    /// and column there and its box in the window, and the control that draws it.</summary>
+    private static void Walk(IVisualTreeElement element, AvaloniaWindow window, List<PreviewBox> boxes, List<Avalonia.Visual> drawn, Uri? file)
     {
         if (VisualDiagnostics.GetSourceInfo(element) is { } source && source.SourceUri == file && element is IView { Handler: { } handler })
         {
@@ -556,11 +563,12 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
             if (control is not null && control.TranslatePoint(new Point(0, 0), window) is { } at)
             {
                 boxes.Add(new PreviewBox(source.LineNumber, source.LinePosition, at.X, at.Y, control.Bounds.Width, control.Bounds.Height));
+                drawn.Add(control);
             }
         }
         foreach (IVisualTreeElement child in element.GetVisualChildren())
         {
-            Walk(child, window, boxes, file);
+            Walk(child, window, boxes, drawn, file);
         }
     }
 

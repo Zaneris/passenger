@@ -124,8 +124,9 @@ internal sealed class Inspector : Inspecting<Visual>
     private (Application App, ThemeVariant? Asked)? own;
 
     /// <summary>Avalonia's designer tells its app no system's theme, so that one is given as if the app had asked for it.</summary>
-    protected override void Dress(bool? dark, bool systemDark)
+    protected override void Dress(bool? dark, bool systemDark, string? language)
     {
+        Passenger.Core.PreviewLanguage.Speak(language);
         Application app = Application.Current ?? throw new Refusal("The app has not started");
         if (own?.App != app)
         {
@@ -140,7 +141,7 @@ internal sealed class Inspector : Inspecting<Visual>
 
     /// <summary>Each shown element Avalonia recorded a place of in this XAML file (<see cref="XamlPlaces.FileOf"/>), with its box
     /// in its window (transforms aside): in a designer's design view, else in the newest window of the app's that shows any.</summary>
-    protected override List<PlacedBox> PlacedIn(string file)
+    protected override List<PlacedBox> PlacedIn(string file, bool looks)
     {
         // A designer's last load is what its frame shows, whatever earlier ones it keeps.
         IEnumerable<TopLevel> tops = DesignLoads.Last is Visual designed && (designed as TopLevel ?? TopLevel.GetTopLevel(designed)) is { } shown
@@ -157,11 +158,15 @@ internal sealed class Inspector : Inspecting<Visual>
             }
             string? inFile = XamlPlaces.FileOf(recorded.Select(r => r.Place.File), file);
             List<PlacedBox> placed = [];
+            HashSet<Visual> ours = [.. recorded.Where(r => r.Place.File == inFile).Select(r => r.Visual)];
             foreach ((Visual visual, SourcePlace place) in recorded.Where(r => r.Place.File == inFile))
             {
                 if (visual.TranslatePoint(default, top) is { } at)
                 {
-                    placed.Add(new PlacedBox(place.Line, place.Column, new Box(at.X, at.Y, visual.Bounds.Width, visual.Bounds.Height)));
+                    placed.Add(new PlacedBox(place.Line, place.Column, new Box(at.X, at.Y, visual.Bounds.Width, visual.Bounds.Height))
+                    {
+                        Look = looks ? Looks.Of(visual, top, ours.Contains) : null,
+                    });
                 }
             }
             if (placed.Count > 0)

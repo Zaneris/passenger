@@ -241,9 +241,9 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
                 Wire.Watch => Done(request, () => Watch(request)),
                 Wire.Values => new Reply { Id = request.Id, Values = ValuesOf(request) },
                 Wire.Made => new Reply { Id = request.Id, Values = MadeAt(request.Xaml ?? throw new Refusal("No XAML file was named")) },
-                Wire.Placed => new Reply { Id = request.Id, Placed = PlacedIn(request.Xaml?.File ?? throw new Refusal("No XAML file was named")) },
+                Wire.Placed => new Reply { Id = request.Id, Placed = PlacedIn(request.Xaml?.File ?? throw new Refusal("No XAML file was named"), request.Looks == true) },
                 Wire.Says => new Reply { Id = request.Id, Says = Said(request.Elements ?? []) },
-                Wire.Theme => Done(request, () => Dress(request.On, request.SystemDark == true)),
+                Wire.Theme => Done(request, () => Dress(request.On, request.SystemDark == true, request.Language)),
                 Wire.Show => new Reply { Id = request.Id, Shown = Show(request.Xaml?.File ?? throw new Refusal("No XAML file was named"), request.Choices ?? [], request.Pressed) },
                 Wire.Overlays => new Reply { Id = request.Id, Windows = SetOverlays(request) },
                 Wire.Reload => new Reply { Id = request.Id, Reloaded = Reload(request.Change ?? throw new Refusal("No XAML file was given")) },
@@ -333,12 +333,13 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
     protected abstract XamlValues MadeAt(XamlRead read);
 
     /// <summary>Where each shown element made from a XAML file of this name is, in the newest window that shows any;
-    /// refused by a framework whose previewer says it itself.</summary>
-    protected virtual List<PlacedBox> PlacedIn(string file) => throw new Refusal("This app's inspector does not place its XAML's elements");
+    /// refused by a framework whose previewer says it itself. With <paramref name="looks"/>, how each is drawn too.</summary>
+    protected virtual List<PlacedBox> PlacedIn(string file, bool looks) => throw new Refusal("This app's inspector does not place its XAML's elements");
 
     /// <summary>The previewed app drawn dark or light from now, or for null in the theme it asks for itself, the system's
-    /// where it asks for none; refused by a framework whose previewer is told it itself.</summary>
-    protected virtual void Dress(bool? dark, bool systemDark) => throw new Refusal("This app's inspector sets no theme");
+    /// where it asks for none, and in <paramref name="language"/>, or null for its own; refused by a framework whose previewer is
+    /// told it itself.</summary>
+    protected virtual void Dress(bool? dark, bool systemDark, string? language) => throw new Refusal("This app's inspector sets no theme");
 
     /// <summary>The parts of the previewed page chosen, and pressed on, shown from now (<see cref="PreviewSwitches"/>); refused by a
     /// framework whose previewer is told it itself.</summary>

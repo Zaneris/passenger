@@ -223,6 +223,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
             return;
         }
         sequence++;
+        Preview.Answered = null;
         TextSnapshot text = Preview.Document.Document.Text.Snapshot;
         unanswered[sequence] = text;
         string? application = Builder.Current.Application?.Path;
@@ -304,7 +305,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             using MemoryStream bytes = new(png);
             frame = new Bitmap(bytes);
-            elements = sent is null ? [] : XamlPreview.PlacedIn(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height)))]);
+            elements = sent is null ? [] : XamlPreview.PlacedIn(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height), b.Look))]);
         }
         UiThread.Post(() => Received(answer, frame, sent, elements, parts));
     }
@@ -370,6 +371,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         }
         if (answer.Sequence >= sequence)
         {
+            Preview.Answered = sent;
             Preview.Let();
         }
         Preview.Tell();

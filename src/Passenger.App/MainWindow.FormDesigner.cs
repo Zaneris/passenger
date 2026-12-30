@@ -217,6 +217,27 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>A form's design over its files as the window has them and its project as it stands, not started; with
+    /// <paramref name="looks"/>, telling how each component is drawn.</summary>
+    private FormDesign DesignOver(FormFiles files, bool looks = false)
+    {
+        return new FormDesign(files, path => Editors.TextOf(path), () =>
+        {
+            IReadOnlyList<ProjectModel> projects = session.Projects;
+            Func<string, ProjectEvaluation?>? evaluations = session.Xaml.Evaluations;
+            return new FormProject(form => BuiltFor(projects, form), form => FormsOfAsync(projects, evaluations, form), form => GlobalUsingsOf(projects, form),
+                form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations")
+            {
+                Root = form => form.Language == DesignerLanguage.VisualBasic ? ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.RootNamespace) : null,
+                Licences = form => ProjectModel.Owning(projects, form.Designer) is { } licensed ? LicencesOf(licensed, form.Language) : null,
+                Declares = form => ProjectModel.Owning(projects, form.Designer) is { } own ? (own.Evaluated?.AssemblyName ?? own.Name, SourceComponents.Of(own, form.Language)) : null,
+            };
+        })
+        {
+            Looks = looks,
+        };
+    }
+
     /// <summary>A form's file's design, made as it is first asked for; null for any other file.</summary>
     private FormDesignPane? DesignOf(OpenDocument document)
     {
@@ -228,18 +249,7 @@ public partial class MainWindow
         {
             return null;
         }
-        FormDesign design = new(files, path => Editors.TextOf(path), () =>
-        {
-            IReadOnlyList<ProjectModel> projects = session.Projects;
-            Func<string, ProjectEvaluation?>? evaluations = session.Xaml.Evaluations;
-            return new FormProject(form => BuiltFor(projects, form), form => FormsOfAsync(projects, evaluations, form), form => GlobalUsingsOf(projects, form),
-                form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations")
-            {
-                Root = form => form.Language == DesignerLanguage.VisualBasic ? ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.RootNamespace) : null,
-                Licences = form => ProjectModel.Owning(projects, form.Designer) is { } licensed ? LicencesOf(licensed, form.Language) : null,
-                Declares = form => ProjectModel.Owning(projects, form.Designer) is { } own ? (own.Evaluated?.AssemblyName ?? own.Name, SourceComponents.Of(own, form.Language)) : null,
-            };
-        });
+        FormDesign design = DesignOver(files);
         FormDesignPane pane = new(design, id => Request(id));
         Debounce typing = new(DesignSettle, design.UpdateAsync);
         EventHandler<DocumentChangedEventArgs> changed = (_, _) => typing.Restart();

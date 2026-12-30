@@ -67,6 +67,7 @@ public static class McpTools
     public const string TerminalRun = "terminal_run";
     public const string TestsList = "tests_list";
     public const string TestsRun = "tests_run";
+    public const string UiShow = "ui_show";
     public const string Usages = "usages";
     public const string VcsCheckout = "vcs_checkout";
     public const string VcsCommit = "vcs_commit";

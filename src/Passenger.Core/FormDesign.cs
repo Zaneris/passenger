@@ -199,6 +199,9 @@ public sealed record FormDesignRequest
     /// Windows, at one by Windows itself.</summary>
     public float PixelsPerUnit { get; init; } = 1;
 
+    /// <summary>Whether each component's look is asked for with its box (<see cref="DesignedBox.Look"/>).</summary>
+    public bool Looks { get; init; }
+
     /// <summary>The form laid out as its app lays it out at 96 DPI rather than on a design surface, for its controls' bounds
     /// alone (<see cref="FormDesignReply.Components"/>): the judge of the design's layout, which Windows Forms alone answers.</summary>
     public bool Running { get; init; }
@@ -645,6 +648,9 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
     /// <summary>A tab page's tab in the frame, shown or not, where a click brings the page; none for what is no page, and for one
     /// whose tab control isn't drawn.</summary>
     public DesignBounds? Tab { get; init; }
+
+    /// <summary>How it is drawn, where the request asks (<see cref="FormDesignRequest.Looks"/>) and it is drawn at all.</summary>
+    public ElementLook? Look { get; init; }
 
     /// <summary>Why it is not drawn, which the window says in its place; none for one that is.</summary>
     public DesignerSaid? Stopped { get; init; }

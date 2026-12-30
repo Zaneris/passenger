@@ -152,6 +152,7 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
         LetGo();
         try
         {
+            PreviewLanguage.Speak(request.Language);
             TakeApplication(request);
             LooseXaml loose = LooseXaml.Read(request.Xaml, schema, localAssembly);
             if (loose.RootNamespace == LooseXaml.Presentation && loose.RootName == "Application")
@@ -199,7 +200,7 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
                 Sequence = request.Sequence,
                 Png = surface.Render(scale),
                 Scale = scale,
-                Elements = Boxes(surface, baseUri),
+                Elements = Boxes(surface, baseUri, request.Looks),
                 Asked = request.Asked,
                 Shown = parts,
                 Theme = ThemeModes.Choice(root, askedTheme, request.PageTheme),
@@ -396,32 +397,40 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
 
     /// <summary>The boxes of the file's own elements as drawn: a window's (the whole frame, its title bar included), then
     /// every element of the visual tree the file made, parents before children, below the title bar. What a template or
-    /// another file's XAML made inside them is theirs.</summary>
-    private static List<PreviewBox> Boxes(Surface surface, Uri baseUri)
+    /// another file's XAML made inside them is theirs. With <paramref name="looks"/>, how each is drawn too.</summary>
+    private static List<PreviewBox> Boxes(Surface surface, Uri baseUri, bool looks)
     {
         List<PreviewBox> boxes = [];
+        List<UIElement> drawn = [];
         if (surface.Loaded is Window && VisualDiagnostics.GetXamlSourceInfo(surface.Loaded) is { } top && Ours(top, baseUri))
         {
             boxes.Add(new PreviewBox(top.LineNumber, top.LinePosition, 0, 0, surface.Size.Width, surface.Size.Height));
         }
-        Walk(surface.Drawn, surface.Drawn, surface.Top, baseUri, boxes);
-        return boxes;
+        int first = boxes.Count;
+        Walk(surface.Drawn, surface.Drawn, surface.Top, baseUri, boxes, drawn);
+        if (!looks)
+        {
+            return boxes;
+        }
+        HashSet<Visual> ours = [.. drawn];
+        return [.. boxes.Take(first), .. boxes.Skip(first).Select((box, i) => box with { Look = Looks.Of(drawn[i], surface.Drawn, surface.Top, ours.Contains) })];
     }
 
-    private static void Walk(Visual node, FrameworkElement root, double top, Uri baseUri, List<PreviewBox> boxes)
+    private static void Walk(Visual node, FrameworkElement root, double top, Uri baseUri, List<PreviewBox> boxes, List<UIElement> drawn)
     {
         if (node != root && node is UIElement { IsVisible: true } element && VisualDiagnostics.GetXamlSourceInfo(node) is { } place
             && Ours(place, baseUri) && node is not FrameworkElement { TemplatedParent: not null })
         {
             Rect box = element.TransformToAncestor(root).TransformBounds(new Rect(element.RenderSize));
             boxes.Add(new PreviewBox(place.LineNumber, place.LinePosition, box.X, top + box.Y, box.Width, box.Height));
+            drawn.Add(element);
         }
         int count = VisualTreeHelper.GetChildrenCount(node);
         for (int i = 0; i < count; i++)
         {
             if (VisualTreeHelper.GetChild(node, i) is Visual child)
             {
-                Walk(child, root, top, baseUri, boxes);
+                Walk(child, root, top, baseUri, boxes, drawn);
             }
         }
     }

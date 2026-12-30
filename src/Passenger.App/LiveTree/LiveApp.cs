@@ -673,17 +673,18 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     public async Task<XamlValues> MadeAsync(XamlRead read) =>
         (await AskAsync(new Request(0, Wire.Made) { Xaml = read })).Values ?? throw new LiveAppException(LiveTreeWords.SaidNotMade(Name));
 
-    /// <summary>Where the app shows each element it made from a XAML file of this name, in the newest window showing any.</summary>
-    public async Task<IReadOnlyList<PlacedBox>> PlacedAsync(string file) =>
-        (await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null) })).Placed ?? [];
+    /// <summary>Where the app shows each element it made from a XAML file of this name, in the newest window showing any; with
+    /// <paramref name="looks"/>, how each is drawn too.</summary>
+    public async Task<IReadOnlyList<PlacedBox>> PlacedAsync(string file, bool looks = false) =>
+        (await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null), Looks = looks })).Placed ?? [];
 
     /// <summary>The parts of the previewed page chosen, and the one a press on its frame is on, shown from now: what it then shows.</summary>
     public async Task<PreviewShown> ShowAsync(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) =>
         (await AskAsync(new Request(0, Wire.Show) { Xaml = new XamlRead(file, [], null), Choices = choices, Pressed = pressed })).Shown ?? new PreviewShown([], []);
 
     /// <summary>A previewed app drawn dark or light from now, or for null in the theme it asks for itself, the system's
-    /// (<paramref name="systemDark"/>) where it asks for none.</summary>
-    public Task DressAsync(bool? dark, bool systemDark) => AskAsync(new Request(0, Wire.Theme, On: dark) { SystemDark = systemDark });
+    /// (<paramref name="systemDark"/>) where it asks for none; and in a language by its culture's name, or null for its own.</summary>
+    public Task DressAsync(bool? dark, bool systemDark, string? language) => AskAsync(new Request(0, Wire.Theme, On: dark) { SystemDark = systemDark, Language = language });
 
     /// <summary>A XAML file's text applied to what the app made from it (XAML Hot Reload), answered with what it came to.</summary>
     public async Task<XamlReloaded> ReloadAsync(XamlChange change) =>

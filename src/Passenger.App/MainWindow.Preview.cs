@@ -72,6 +72,7 @@ public partial class MainWindow
         Editors.ForEachEditor(editor => editor.SelectionChanged += (_, _) => OutlineAtCaret(editor));
         Closed += (_, _) =>
         {
+            apart.Dispose();
             foreach (OpenDocument document in previews.Keys.ToList())
             {
                 EndPreview(document);
@@ -118,7 +119,13 @@ public partial class MainWindow
             }
         });
         buildRun.BuildFinished += (_, outcome) => WhileBound(next, () => PreviewsBuilt(outcome));
-        buildRun.LettingGo = () => Task.WhenAll(previews.Values.Select(shown => shown.Preview.LetGoForBuildAsync()));
+        apart.LetGo();
+        next.TrustChanged += (_, _) => WhileBound(next, apart.LetGo);
+        buildRun.LettingGo = () =>
+        {
+            apart.LetGo();
+            return Task.WhenAll(previews.Values.Select(shown => shown.Preview.LetGoForBuildAsync()));
+        };
         FollowPreviews();
     }
 
