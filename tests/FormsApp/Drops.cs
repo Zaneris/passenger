@@ -3,12 +3,26 @@ namespace FormsApp;
 /// <summary>A form with words to drag and a panel that takes words and files, which says what becomes of each.</summary>
 internal sealed class Drops : Form
 {
-    public Drops()
+    public Drops(string? file)
     {
         (Text, StartPosition, Location, ClientSize) = ("Drops", FormStartPosition.Manual, new Point(600, 200), new Size(300, 200));
         Label gives = new() { Name = "gives", Text = "Words", BackColor = Color.LightBlue, Bounds = new Rectangle(10, 10, 100, 60) };
         Panel takes = new() { Name = "takes", AllowDrop = true, BackColor = Color.LightGreen, Bounds = new Rectangle(140, 10, 150, 170) };
         Controls.AddRange([gives, takes]);
+        if (file is not null)
+        {
+            Label files = new() { Name = "file", Text = "A file", BackColor = Color.LightYellow, Bounds = new Rectangle(10, 100, 100, 60) };
+            files.MouseMove += (_, e) =>
+            {
+                if (e.Button == MouseButtons.Left)
+                {
+                    Program.Say($"dragged the file {files.DoDragDrop(new DataObject(DataFormats.FileDrop, new[] { file }), DragDropEffects.Copy)}");
+                }
+            };
+            Controls.Add(files);
+            // In the order they are told of below.
+            Controls.SetChildIndex(files, 1);
+        }
         gives.MouseMove += (_, e) =>
         {
             if (e.Button == MouseButtons.Left)

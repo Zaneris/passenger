@@ -303,11 +303,12 @@ internal sealed partial class MacHands : IHands
         return CFStringCreateWithCString(0, text, Utf8);
     }
 
+    /// <summary>A word an element says of itself; none for a number or anything else, for which macOS would end the program that asks for it as one.</summary>
     private static string Text(nint text)
     {
         const uint Utf8 = 0x08000100;
         byte[] into = new byte[512];
-        return text != 0 && CFStringGetCString(text, into, into.Length, Utf8) != 0 ? System.Text.Encoding.UTF8.GetString(into, 0, Array.IndexOf(into, (byte)0)) : string.Empty;
+        return text != 0 && CFGetTypeID(text) == CFStringGetTypeID() && CFStringGetCString(text, into, into.Length, Utf8) != 0 ? System.Text.Encoding.UTF8.GetString(into, 0, Array.IndexOf(into, (byte)0)) : string.Empty;
     }
 
     public void Dispose()
@@ -372,6 +373,12 @@ internal sealed partial class MacHands : IHands
 
     [LibraryImport(Foundation, StringMarshalling = StringMarshalling.Utf8)]
     private static partial nint CFStringCreateWithCString(nint allocator, string text, uint encoding);
+
+    [LibraryImport(Foundation)]
+    private static partial nuint CFGetTypeID(nint value);
+
+    [LibraryImport(Foundation)]
+    private static partial nuint CFStringGetTypeID();
 
     [LibraryImport(Foundation)]
     private static partial byte CFStringGetCString(nint text, byte[] into, nint room, uint encoding);

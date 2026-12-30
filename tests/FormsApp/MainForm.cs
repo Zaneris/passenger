@@ -286,7 +286,8 @@ internal sealed class MainForm : Form
                 notes.Show(this);
                 break;
             case "drops":
-                Drops drops = new();
+                // drops [FILE]: with a file to drag besides its words.
+                Drops drops = new(asked.ElementAtOrDefault(1));
                 drops.Show(this);
                 break;
             case "web":
