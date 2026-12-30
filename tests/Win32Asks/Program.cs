@@ -32,6 +32,8 @@ internal static class Program
         ["dates"] = Dates.Ask,
         ["datewords"] = Dates.Words,
         ["paging"] = Dates.AskPaging,
+        ["from-right"] = FromRight.Ask,
+        ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
         ["drags"] = Drags.Ask,
         ["registry"] = Keys.Ask,

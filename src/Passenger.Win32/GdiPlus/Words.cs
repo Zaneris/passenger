@@ -96,7 +96,26 @@ internal sealed class Words
     /// <summary>Whether a text is shaped: its letters join, or another face has to draw one of them.</summary>
     private bool IsShaped(string text) => shaped.Shapes(text) || shaped.Lacks(text);
 
-    private float Plain(string text) => (IsShaped(text) ? Shaped.Of(text, shaped, hinted: false).Width : IsPlain(text) ? font.MeasureText(text) : text.Sum(Advance)) * apart;
+    /// <summary>Whether its lines are read from the right: they begin there, and near is that side.</summary>
+    private bool FromRight => format.Has(GpFormat.RightToLeft);
+
+    private int Align => FromRight && format.Align != GpFormat.Center ? GpFormat.Far - format.Align : format.Align;
+
+    /// <summary>A text as it is seen from the left, where that is another order than it is read in; its signs with a side turned over where they read from the right.
+    /// One whose letters are shaped is put in order as they are.</summary>
+    private string Seen(string text)
+    {
+        if (IsShaped(text) || !ReadingOrder.Turns(text, FromRight, pairs: false))
+        {
+            return text;
+        }
+        byte[] levels = ReadingOrder.Levels(text, FromRight, pairs: false);
+        return string.Concat(ReadingOrder.FromLeft(levels).Select(at => (levels[at] & 1) == 0 ? text[at] : ReadingOrder.TurnedOver(text[at])));
+    }
+
+    private Shaped ShapedOf(string text) => Shaped.Of(text, shaped, hinted: false, FromRight);
+
+    private float Plain(string text) => (IsShaped(text) ? ShapedOf(text).Width : IsPlain(text) ? font.MeasureText(text) : text.Sum(Advance)) * apart;
 
     /// <summary>A character's width in pixels, as Windows has it where it was asked of the face.</summary>
     private float Advance(char character) => metrics?.WidthOf(character) is int width ? width * font.Size / metrics.Design.Em : HasNoGlyph(character) ? Spaces.Ems(character, each => Advance(each) / font.Size) * font.Size : font.MeasureText(character.ToString());
@@ -190,7 +209,7 @@ internal sealed class Words
 
     private float Top => Placed(format.LineAlign, area.Y, area.Height, Height);
 
-    private float LeftOf(float width) => Placed(format.Align, area.X, area.Width, width + (2 * margin)) + margin;
+    private float LeftOf(float width) => Placed(Align, area.X, area.Width, width + (2 * margin)) + margin;
 
     /// <summary>Where a length begins in a room: at its near side, its middle or its far one; at a point where there is no room.</summary>
     private static float Placed(int align, float from, float room, float length) => align switch
@@ -206,7 +225,7 @@ internal sealed class Words
         {
             float width = lines.Count == 0 ? 0 : lines.Max(line => line.Width) + (2 * margin);
             width = area.Width > 0 ? Math.Min(width, area.Width) : width;
-            return new RectF(Placed(format.Align, area.X, area.Width, width), Top, width, area.Height > 0 ? Math.Min(Height, area.Height) : Height);
+            return new RectF(Placed(Align, area.X, area.Width, width), Top, width, area.Height > 0 ? Math.Min(Height, area.Height) : Height);
         }
     }
 
@@ -221,7 +240,21 @@ internal sealed class Words
             if (to > from)
             {
                 float left = LeftOf(line.Width);
-                yield return new SKRect(left + Width(line.Text[..from]), y, left + Width(line.Text[..to]), y + spacing);
+                if (Seen(line.Text) is var seen && seen != line.Text)
+                {
+                    int[] order = ReadingOrder.FromLeft(ReadingOrder.Levels(line.Text, FromRight, pairs: false));
+                    int[] places = [.. Enumerable.Range(from, to - from).Select(at => Array.IndexOf(order, at))];
+                    yield return new SKRect(left + Plain(seen[..places.Min()]), y, left + Plain(seen[..(places.Max() + 1)]), y + spacing);
+                }
+                else if (IsShaped(line.Text) && !line.Text.Contains('\t', StringComparison.Ordinal))
+                {
+                    Shaped.Reach[] within = ShapedOf(line.Text).Reaches[from..to];
+                    yield return new SKRect(left + (within.Min(each => each.Left) * apart), y, left + (within.Max(each => each.Right) * apart), y + spacing);
+                }
+                else
+                {
+                    yield return new SKRect(left + Width(line.Text[..from]), y, left + Width(line.Text[..to]), y + spacing);
+                }
             }
             y += spacing;
         }
@@ -243,15 +276,17 @@ internal sealed class Words
             {
                 float left = LeftOf(line.Width);
                 float baseline = turned || graphics.Printing is not null ? y : MathF.Round(y);
-                foreach ((string piece, float at) in Pieces(line.Text))
+                foreach ((string written, float at) in Pieces(line.Text))
                 {
+                    string piece = Seen(written);
+                    float stands = left + (FromRight ? line.Width - at - Plain(piece) : at);
                     if (IsShaped(piece))
                     {
-                        Shaped.Of(piece, shaped, hinted: false).Draw(canvas, left + at, baseline, paint, edging);
+                        ShapedOf(piece).Draw(canvas, stands, baseline, paint, edging);
                     }
                     else
                     {
-                        Glyphs.Draw(canvas, font, font.GetGlyphs(string.Concat(piece.Select(each => HasNoGlyph(each) ? ' ' : each))), Places(piece, new SKPoint(left + at, baseline)), paint, edging);
+                        Glyphs.Draw(canvas, font, font.GetGlyphs(string.Concat(piece.Select(each => HasNoGlyph(each) ? ' ' : each))), Places(piece, new SKPoint(stands, baseline)), paint, edging);
                     }
                 }
                 Rule(GpFont.UnderlineStyle, baseline + 1);

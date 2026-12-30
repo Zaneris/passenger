@@ -180,7 +180,7 @@ internal sealed unsafe partial class ListView
             }
             uint stands = StandsAs(cell == 0 ? 0 : Columns[cell].Format);
             Rect words = new(cell == 0 ? label.Left + FirstText : whole.Left + CellText, whole.Top, Math.Max(whole.Left, x + Columns[cell].Width - (stands == 0 ? FirstText : CellText)), whole.Bottom);
-            new Lines(context.Font.Face, At(index).Text(cell), words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis | stands).Draw(InInk(context, each.Color, lit));
+            new Lines(context.Font.Face, At(index).Text(cell), words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis | stands | ReadsAs).Draw(InInk(context, each.Color, lit));
             context.Restore(saved);
         }
     }
@@ -211,21 +211,21 @@ internal sealed unsafe partial class ListView
         switch (Kind)
         {
             case ListViewStyle.LargeIcons:
-                new Lines(face, item.Cells[0], new Rect(at.Left, at.Top, at.Right, at.Top + (2 * face.Height)), TextFormat.WordBreak | TextFormat.Center | TextFormat.NoPrefix | TextFormat.EndEllipsis | TextFormat.EditControl).Draw(context);
+                new Lines(face, item.Cells[0], new Rect(at.Left, at.Top, at.Right, at.Top + (2 * face.Height)), TextFormat.WordBreak | TextFormat.Center | TextFormat.NoPrefix | TextFormat.EndEllipsis | TextFormat.EditControl | ReadsAs).Draw(context);
                 break;
             case ListViewStyle.Tiles:
                 (int down, int name, int under) = Layout.LinesOf(index);
                 Rect line = new(at.Left, at.Top + down, at.Right - ListViewLayout.TileEnd, at.Top + down + (name * face.Height));
-                new Lines(face, item.Cells[0], line, (name > 1 ? TextFormat.WordBreak | TextFormat.EditControl : TextFormat.SingleLine) | TextFormat.NoPrefix | TextFormat.EndEllipsis).Draw(context);
+                new Lines(face, item.Cells[0], line, (name > 1 ? TextFormat.WordBreak | TextFormat.EditControl : TextFormat.SingleLine) | TextFormat.NoPrefix | TextFormat.EndEllipsis | ReadsAs).Draw(context);
                 context.State.TextColor = shines is null && !Window.HasDarkTheme ? SecondLine : context.State.TextColor;
                 for (int cell = 1; cell <= under; cell++)
                 {
                     line = line with { Top = line.Bottom, Bottom = line.Bottom + face.Height };
-                    new Lines(face, item.Cells[cell], line, TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.EndEllipsis).Draw(context);
+                    new Lines(face, item.Cells[cell], line, TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.EndEllipsis | ReadsAs).Draw(context);
                 }
                 break;
             default:
-                new Lines(face, item.Cells[0], words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis).Draw(context);
+                new Lines(face, item.Cells[0], words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis | ReadsAs).Draw(context);
                 break;
         }
     }

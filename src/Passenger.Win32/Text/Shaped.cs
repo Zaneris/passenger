@@ -7,8 +7,8 @@ using Buffer = HarfBuzzSharp.Buffer;
 namespace Passenger.Win32;
 
 /// <summary>Text whose letters join, stack or read right to left (Arabic, Hebrew, Thai, Devanagari), or whose characters take two
-/// units or a face's own lack: cut into runs of one script and one typeface, each shaped by HarfBuzz and laid in the order read
-/// from the left, a run of a right-to-left script among left-to-right text turned whole, its numbers kept.</summary>
+/// units or a face's own lack: cut into runs of one direction and one typeface, each shaped by HarfBuzz and laid from the left in the order
+/// the line is read in (<see cref="ReadingOrder"/>).</summary>
 internal sealed class Shaped
 {
     /// <summary>HarfBuzz's units to a pixel.</summary>
@@ -18,9 +18,18 @@ internal sealed class Shaped
 
     private sealed record Run(SKFont Font, ushort[] Glyphs, SKPoint[] Places, float Width);
 
-    /// <summary>A stretch of the text one typeface draws, and how deep in changes of direction it lies: 0 left to right, 1 right to
-    /// left, 2 a number among what reads right to left; and whether it is of emoji, each in the room Windows gives it.</summary>
-    private readonly record struct Stretch(int Start, int Length, SKTypeface Typeface, int Level, bool IsPicture);
+    /// <summary>From where to where a character reaches from the text's left, and whether it reads from the right.</summary>
+    internal readonly record struct Reach(float Left, float Right, bool IsTurned);
+
+    /// <summary>Each character's reach: those of one sign share it, as the caret goes through it.</summary>
+    internal Reach[] Reaches { get; private init; } = [];
+
+    /// <summary>A stretch of the text one typeface draws, and how deep in changes of direction it lies, odd where it reads from the right; and whether it is
+    /// of emoji, each in the room Windows gives it.</summary>
+    private readonly record struct Stretch(int Start, int Length, SKTypeface Typeface, byte Level, bool IsPicture)
+    {
+        public bool IsTurned => (Level & 1) != 0;
+    }
 
     public float Width { get; private set; }
 
@@ -32,22 +41,26 @@ internal sealed class Shaped
         || text.ContainsAnyInRange('\uD800', '\uDFFF') || text.ContainsAnyInRange('יִ', 'ﻼ') || text.ContainsAnyInRange('̀', 'ͯ') || text.ContainsAny(Pictures.Key, Pictures.Joiner);
 
     /// <summary>A text in a face, as heavy as GDI draws it, or as GDI+ does, whose letters are not hinted.</summary>
-    public static Shaped Of(ReadOnlySpan<char> text, Face face, bool hinted = true) => Of(text, face, hinted, LanguageOf(text));
+    public static Shaped Of(ReadOnlySpan<char> text, Face face, bool hinted = true, bool fromRight = false) => Of(text, face, hinted, LanguageOf(text), fromRight);
 
     /// <summary>One whose shared letters are of a language, as those of the text it is a part of are.</summary>
-    public static Shaped Of(ReadOnlySpan<char> text, Face face, bool hinted, string? language)
+    public static Shaped Of(ReadOnlySpan<char> text, Face face, bool hinted, string? language, bool fromRight = false)
     {
-        Shaped shaped = new();
+        Shaped shaped = new() { Reaches = new Reach[text.Length] };
         string whole = text.ToString();
         if (face.Shapes([]))
         {
-            foreach (char character in whole)
+            for (int i = 0; i < whole.Length; i++)
             {
-                shaped.AddSign(character, face, hinted);
+                float from = shaped.Width;
+                shaped.AddSign(whole[i], face, hinted);
+                shaped.Reaches[i] = new Reach(from, shaped.Width, IsTurned: false);
             }
             return shaped;
         }
-        foreach (Stretch stretch in InOrder(Cut(whole, face, language, hinted)))
+        byte[] levels = ReadingOrder.Matters(text, fromRight) ? ReadingOrder.Levels(text, fromRight, pairs: hinted) : new byte[text.Length];
+        List<Stretch> cut = Cut(whole, face, language, hinted, levels);
+        foreach (Stretch stretch in ReadingOrder.FromLeft([.. cut.Select(each => each.Level)]).Select(at => cut[at]))
         {
             shaped.Add(whole, stretch, face, hinted);
         }
@@ -64,31 +77,28 @@ internal sealed class Shaped
         }
     }
 
-    /// <summary>The text cut where its direction or the typeface drawing it changes: a space or a sign goes with what is before it,
-    /// right to left only between two that are.</summary>
-    private static List<Stretch> Cut(string text, Face face, string? language, bool hinted)
+    /// <summary>The text cut where its direction or the typeface drawing it changes: a space or a sign is drawn by the face of what is before it, a digit by the
+    /// text's own where that has it.</summary>
+    private static List<Stretch> Cut(string text, Face face, string? language, bool hinted, byte[] levels)
     {
         List<Stretch> cut = [];
         for (int i = 0; i < text.Length;)
         {
             int point = PointAt(text, i, out int length);
-            int before = cut.Count > 0 ? cut[^1].Level : 0;
-            bool? turned = IsRightToLeft(point);
-            int level = char.IsAsciiDigit(text[i]) ? (before > 0 ? 2 : 0) : turned ?? (before > 0 && NextIsRightToLeft(text, i + length)) ? 1 : 0;
             // GDI alone takes emoji from a face of its own; GDI+ has none for them.
             int sign = hinted ? Pictures.LengthAt(text, i) : 0;
             bool isKey = sign > 0 && Pictures.IsKey(text, i), isPicture = isKey || (sign > 0 && !Has(face.Font.Typeface, point));
             length = isPicture ? sign : length;
             // A space after an emoji is the text's own.
-            bool goesOn = !isPicture && turned is null && cut.Count > 0 && !cut[^1].IsPicture && Has(cut[^1].Typeface, point);
+            bool goesOn = !isPicture && HasNoScript(point) && !char.IsAsciiDigit(text[i]) && cut.Count > 0 && !cut[^1].IsPicture && Has(cut[^1].Typeface, point);
             SKTypeface typeface = goesOn ? cut[^1].Typeface : !isKey && Has(face.Font.Typeface, point) ? face.Font.Typeface : Lender(isKey ? Pictures.Key : point, face.IsBold, language) ?? face.Font.Typeface;
-            if (cut.Count > 0 && before == level && cut[^1].IsPicture == isPicture && cut[^1].Typeface.Handle == typeface.Handle)
+            if (cut.Count > 0 && cut[^1].Level == levels[i] && cut[^1].IsPicture == isPicture && cut[^1].Typeface.Handle == typeface.Handle)
             {
                 cut[^1] = cut[^1] with { Length = cut[^1].Length + length };
             }
             else
             {
-                cut.Add(new Stretch(i, length, typeface, level, isPicture));
+                cut.Add(new Stretch(i, length, typeface, levels[i], isPicture));
             }
             i += length;
         }
@@ -141,43 +151,8 @@ internal sealed class Shaped
         return length == 2 ? char.ConvertToUtf32(text[at], text[at + 1]) : text[at];
     }
 
-    /// <summary>Whether a character's script reads right to left; null for one of no script of its own (a space, a sign, a mark).</summary>
-    private static bool? IsRightToLeft(int point)
-    {
-        Script script = UnicodeFunctions.Default.GetScript(point);
-        return script == Script.Common || script == Script.Inherited || script == Script.Unknown ? null : script.HorizontalDirection == Direction.RightToLeft;
-    }
-
-    private static bool NextIsRightToLeft(string text, int at)
-    {
-        while (at < text.Length)
-        {
-            if (IsRightToLeft(PointAt(text, at, out int length)) is bool turned)
-            {
-                return turned;
-            }
-            at += length;
-        }
-        return false;
-    }
-
-    /// <summary>The stretches from the left: each run of those read right to left, with the numbers among them, from its last.</summary>
-    private static IEnumerable<Stretch> InOrder(List<Stretch> cut)
-    {
-        for (int i = 0; i < cut.Count;)
-        {
-            int end = i;
-            while (cut[i].Level > 0 && end + 1 < cut.Count && cut[end + 1].Level > 0)
-            {
-                end++;
-            }
-            for (int j = end; j >= i; j--)
-            {
-                yield return cut[j];
-            }
-            i = end + 1;
-        }
-    }
+    /// <summary>Whether a character is of no script of its own: a space, a sign, a mark.</summary>
+    private static bool HasNoScript(int point) => UnicodeFunctions.Default.GetScript(point) is var script && (script == Script.Common || script == Script.Inherited || script == Script.Unknown);
 
     /// <summary>A sign, in the room the face of signs has for it: one of another face stands in its middle, no wider than that.</summary>
     private void AddSign(char character, Face face, bool hinted)
@@ -197,11 +172,22 @@ internal sealed class Shaped
     private void Add(string text, Stretch stretch, Face face, bool hinted)
     {
         ReadOnlySpan<char> words = text.AsSpan(stretch.Start, stretch.Length);
-        if (!stretch.IsPicture && hinted && stretch.Level != 1 && stretch.Typeface.Handle == face.Font.Typeface.Handle && !Needs(words) && !face.Lacks(words))
+        if (!stretch.IsPicture && hinted && stretch.Typeface.Handle == face.Font.Typeface.Handle && !Needs(words) && !face.Lacks(words))
         {
             // Letters of the face itself stand as they do in a text of them alone; one no font has is the face's empty box, whose room it would ask of a lender for ever.
-            (ushort[] own, SKPoint[] at) = face.Laid(words);
-            float width = face.Width(words, kerned: true);
+            char[] seen = words.ToArray();
+            if (stretch.IsTurned)
+            {
+                // From its last, each sign that has a side turned over.
+                Array.Reverse(seen);
+                seen = [.. seen.Select(ReadingOrder.TurnedOver)];
+            }
+            (ushort[] own, SKPoint[] at) = face.Laid(seen);
+            float width = face.Width(seen, kerned: true);
+            for (int i = 0; i < at.Length; i++)
+            {
+                Reaches[stretch.Start + (stretch.IsTurned ? at.Length - 1 - i : i)] = new Reach(Width + at[i].X, Width + (i + 1 < at.Length ? at[i + 1].X : width), stretch.IsTurned);
+            }
             runs.Add(new Run(face.Font, own, at, width));
             Width += width;
             return;
@@ -210,7 +196,7 @@ internal sealed class Shaped
         buffer.AddUtf16(text.AsSpan(), stretch.Start, stretch.Length);
         buffer.GuessSegmentProperties();
         // An emoji has no direction: AddPictures lays those among right-to-left words from the right.
-        buffer.Direction = stretch.Level == 1 && !stretch.IsPicture ? Direction.RightToLeft : Direction.LeftToRight;
+        buffer.Direction = stretch.IsTurned && !stretch.IsPicture ? Direction.RightToLeft : Direction.LeftToRight;
         using Font shaper = ShaperOf(stretch.Typeface, face.Pixels);
         shaper.Shape(buffer);
         ReadOnlySpan<GlyphInfo> infos = buffer.GetGlyphInfoSpan();
@@ -223,6 +209,7 @@ internal sealed class Shaped
         ushort[] glyphs = new ushort[infos.Length];
         SKPoint[] places = new SKPoint[infos.Length];
         float x = 0;
+        Stand(text, stretch, infos, positions);
         for (int i = 0; i < infos.Length; i++)
         {
             glyphs[i] = (ushort)infos[i].Codepoint;
@@ -233,14 +220,50 @@ internal sealed class Shaped
         Width += x;
     }
 
+    /// <summary>Where the characters of a stretch stand: letters drawn as one sign (a ligature) have each their part of it, a mark that of the letter it is on.</summary>
+    private void Stand(string text, Stretch stretch, ReadOnlySpan<GlyphInfo> infos, ReadOnlySpan<GlyphPosition> positions)
+    {
+        float x = Width;
+        for (int i = 0; i < infos.Length;)
+        {
+            uint cluster = infos[i].Cluster;
+            float from = x;
+            for (; i < infos.Length && infos[i].Cluster == cluster; i++)
+            {
+                x += positions[i].XAdvance / (float)Units;
+            }
+            int first = (int)cluster, end = stretch.Start + stretch.Length;
+            foreach (GlyphInfo other in infos)
+            {
+                end = other.Cluster > cluster ? Math.Min(end, (int)other.Cluster) : end;
+            }
+            int letters = 0;
+            for (int at = first; at < end; at++)
+            {
+                letters += IsPart(text, at) ? 0 : 1;
+            }
+            float wide = (x - from) / Math.Max(1, letters);
+            for (int at = first, letter = -1; at < end; at++)
+            {
+                letter = IsPart(text, at) ? Math.Max(0, letter) : letter + 1;
+                Reaches[at] = stretch.IsTurned ? new Reach(x - ((letter + 1) * wide), x - (letter * wide), IsTurned: true) : new Reach(from + (letter * wide), from + ((letter + 1) * wide), IsTurned: false);
+            }
+        }
+    }
+
+    /// <summary>Whether a character has no place of its own: a mark on a letter, or the second half of one of two units.</summary>
+    internal static bool IsPart(string text, int at) => char.IsLowSurrogate(text[at])
+        || char.GetUnicodeCategory(text[at]) is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.EnclosingMark;
+
     /// <summary>Emoji, each in the middle of the room Windows gives it: of one the typeface has in parts alone (a person and a tone of skin, two empty boxes) only the first, as
     /// what is one sign there is one here.</summary>
     private void AddPictures(string text, Stretch stretch, Face face, ReadOnlySpan<GlyphInfo> infos, ReadOnlySpan<GlyphPosition> positions)
     {
-        List<(int First, int End, float Advance, int Room)> signs = [];
+        List<(int First, int End, float Advance, int Room, int From, int To)> signs = [];
         for (int at = stretch.Start, glyph = 0; at < stretch.Start + stretch.Length;)
         {
             int room = Pictures.IsKey(text, at) ? Pictures.KeyWidthAt(face.Pixels, face.IsBold) : Pictures.WidthAt(face.Pixels, face.IsBold);
+            int from = at;
             at += Pictures.LengthAt(text, at);
             (int first, int end, float advance) = (glyph, glyph, 0);
             for (bool isWhole = false; glyph < infos.Length && infos[glyph].Cluster < at; glyph++)
@@ -248,17 +271,18 @@ internal sealed class Shaped
                 isWhole |= advance > 0 && positions[glyph].XAdvance > 0;
                 (end, advance) = isWhole ? (end, advance) : (glyph + 1, advance + (positions[glyph].XAdvance / (float)Units));
             }
-            signs.Add((first, end, advance, room));
+            signs.Add((first, end, advance, room, from, at));
         }
-        if (stretch.Level == 1)
+        if (stretch.IsTurned)
         {
             signs.Reverse();
         }
         float scale = signs.Min(sign => sign.Advance > sign.Room ? sign.Room / sign.Advance : 1), x = 0;
         List<ushort> glyphs = [];
         List<SKPoint> places = [];
-        foreach ((int first, int end, float advance, int room) in signs)
+        foreach ((int first, int end, float advance, int room, int from, int to) in signs)
         {
+            Array.Fill(Reaches, new Reach(Width + x, Width + x + room, stretch.IsTurned), from, to - from);
             float pen = x + ((room - (advance * scale)) / 2);
             for (int i = first; i < end; i++)
             {

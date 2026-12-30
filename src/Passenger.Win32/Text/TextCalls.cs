@@ -82,7 +82,7 @@ internal static unsafe class TextCalls
     /// context or the options ask, cut to a rectangle where they do.</summary>
     public static int ExtTextOutW(nint context, int x, int y, uint options, Rect* area, char* text, uint count, int* advances)
     {
-        const uint Opaque = 2, Clipped = 4, Right = 2, Center = 6, Bottom = 8, Baseline = 24;
+        const uint Opaque = 2, Clipped = 4, OptionFromRight = 0x80, Right = 2, Center = 6, Bottom = 8, Baseline = 24, AlignFromRight = 0x100;
         if (DeviceContext.Of(context) is not { State: { } state, Font.Face: { } face } held)
         {
             return 0;
@@ -107,7 +107,7 @@ internal static unsafe class TextCalls
             {
                 canvas.ClipRect(within);
             }
-            face.Draw(canvas, run, left, top + face.Ascent, paint, kerned: false, Edging(held));
+            face.Draw(canvas, run, left, top + face.Ascent, paint, kerned: false, Edging(held), (options & OptionFromRight) != 0 || (state.Align & AlignFromRight) != 0);
             held.Font.Rule(canvas, left, width, top + face.Ascent, paint);
         });
         return 1;

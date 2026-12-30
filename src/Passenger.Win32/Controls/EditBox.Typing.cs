@@ -158,6 +158,8 @@ internal unsafe partial class EditBox
     private void Key(int key)
     {
         bool shift = IsHeld(VirtualKey.Shift), control = IsHeld(VirtualKey.Control), option = IsMacs(HeldKeys.Option), command = IsMacs(HeldKeys.Command);
+        // In lines read from the right the text goes on to the left.
+        key = !FromRight ? key : key == VirtualKey.Left ? VirtualKey.Right : key == VirtualKey.Right ? VirtualKey.Left : key;
         switch (key)
         {
             case VirtualKey.Left when command:
@@ -664,7 +666,7 @@ internal unsafe partial class EditBox
     {
         int line = CaretLine;
         (int Start, int Length) held = Lines[line];
-        return new Point(LeftOf(held) + Along(held, composed.Text.Length > 0 ? GivesWay(held).From : caret - held.Start), TopOf(line));
+        return new Point(LeftOf(held) + CaretIn(held, composed.Text.Length > 0 ? GivesWay(held).From : caret - held.Start), TopOf(line));
     }
 
     /// <summary>From where to where on the caret's line what is composed stands in place of the text: what is chosen there goes once it is done, and is

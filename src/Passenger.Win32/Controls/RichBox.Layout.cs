@@ -114,9 +114,13 @@ internal sealed unsafe partial class RichBox
     protected override int LeftOf((int Start, int Length) line)
     {
         Stance stance = StanceAt(line.Start);
-        int indent = IndentOf(line), spare = Client.Width - (2 * Origin.X) - indent - (stance.End / Pixel) - Along(line, Text.AsSpan(line.Start, line.Length).TrimEnd(' ').Length);
+        int indent = IndentOf(line), spare = Client.Width - (2 * Origin.X) - indent - (stance.End / Pixel) - WideWith(line);
         return Origin.X - across + indent + (stance.Side switch { Stance.Center => Math.Max(0, spare / 2), Stance.Right => Math.Max(0, spare), _ => 0 });
     }
+
+    /// <summary>How wide a line is less the spaces it ends with; one with something read from the right whole.</summary>
+    private int WideWith((int Start, int Length) line) =>
+        ReadingOrder.Turns(Text.AsSpan(line.Start, line.Length), FromRight) ? WideOf(line) : Along(line, Text.AsSpan(line.Start, line.Length).TrimEnd(' ').Length);
 
     /// <summary>How high a line is, how far down in it its letters stand, as its largest need, or where it is empty as one typed there would, and how far across
     /// it reaches.</summary>
@@ -129,7 +133,7 @@ internal sealed unsafe partial class RichBox
             Face face = FaceOf(look);
             (ascent, descent) = (Math.Max(ascent, face.Ascent), Math.Max(descent, face.Height - face.Ascent));
         }
-        int text = Along(line, Text.AsSpan(start, length).TrimEnd(' ').Length);
+        int text = WideWith(line);
         return (ascent + descent, ascent, StanceAt(start).Side is Stance.Left or Stance.Both ? IndentOf(line) + text : LeftOf(line) + across + text);
     }
 
@@ -212,7 +216,12 @@ internal sealed unsafe partial class RichBox
                 Look look = looks.At(line.Start);
                 Put(context, Bullet.ToString(), look, left - BulletRoom, y + ascent, ColorOf(look));
             }
-            foreach ((int from, int to, Look look, int begins, int ends) in Pieces(line, line.Length))
+            List<Segment>? segments = Composing is { Length: > 0 } && i == CaretLine ? null : SegmentsOf(line);
+            if (segments is not null)
+            {
+                Turned(context, line, segments, left, y, high, ascent, shows ? (start, end) : (0, 0), at => near.Any(link => at >= link.From && at < link.To));
+            }
+            foreach ((int from, int to, Look look, int begins, int ends) in segments is null ? Pieces(line, line.Length) : [])
             {
                 for (int at = from; at < to;)
                 {
@@ -247,13 +256,13 @@ internal sealed unsafe partial class RichBox
     private SKColor ColorOf(Look look) => !Window.IsEnabled ? SystemColors.Of(SystemColor.GrayText) : look.Color is { } color ? Contexts.ColorOf(color) : SystemColors.Of(SystemColor.WindowText);
 
     /// <summary>Words of one look on their line, with what is drawn under or through them.</summary>
-    private static void Put(DeviceContext context, string words, Look look, int x, int foot, SKColor color)
+    private static void Put(DeviceContext context, string words, Look look, int x, int foot, SKColor color, bool isTurned = false)
     {
         Face face = FaceOf(look);
         int top = foot - face.Ascent - (look.Raised / Pixel), wide = face.Width(words, kerned: true);
         SKColor before = context.State.TextColor;
         context.State.TextColor = color;
-        new Lines(face, words, new Rect(x, top, x + 1, top + face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.NoClip).Draw(context);
+        new Lines(face, words, new Rect(x, top, x + 1, top + face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.NoClip | (isTurned ? TextFormat.FromRight : 0)).Draw(context);
         context.State.TextColor = before;
         if (look.IsUnderlined)
         {

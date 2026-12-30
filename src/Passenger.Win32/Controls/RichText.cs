@@ -20,13 +20,13 @@ internal static class RichText
     };
 
     /// <summary>Reads rich text; what says nothing of its look has the one given.</summary>
-    public static Of Read(string rich, Look plain)
+    public static Of Read(string rich, Look plain, Stance? unsaid = null)
     {
-        Reader reader = new(rich, plain);
+        Reader reader = new(rich, plain, unsaid ?? new Stance());
         return reader.All();
     }
 
-    private sealed class Reader(string rich, Look plain)
+    private sealed class Reader(string rich, Look plain, Stance unsaid)
     {
         private readonly StringBuilder text = new();
         private readonly List<(int Length, Look Has)> looks = [];
@@ -35,7 +35,7 @@ internal static class RichText
         private readonly Dictionary<int, (string Name, int CharSet)> fonts = [];
         private readonly List<uint?> colors = [];
         private readonly List<byte> bytes = [];
-        private State now = new(plain, new Stance(), 0, false, 1);
+        private State now = new(plain, unsaid, 0, false, 1);
         private int page = LetterCalls.Western;
         private int passing;
         private int paragraph;
@@ -298,7 +298,7 @@ internal static class RichText
                     now = now with { Font = number ?? 0, Look = fonts.TryGetValue(number ?? 0, out (string Name, int CharSet) font) ? look with { Font = font.Name } : look };
                     return;
                 case "pard":
-                    now = now with { Stance = new Stance() };
+                    now = now with { Stance = unsaid };
                     return;
                 case "plain":
                     now = now with { Look = plain with { Font = look.Font } };
@@ -380,7 +380,7 @@ internal static class RichText
     }
 
     /// <summary>Writes a text as rich text. The runs tell their places in the text it is a part of, which begins at <paramref name="from"/>.</summary>
-    public static string Write(string text, IReadOnlyList<(int From, int To, Look Has)> looks, IReadOnlyList<(int From, int To, Stance Has)> stances, int from, bool isWhole)
+    public static string Write(string text, IReadOnlyList<(int From, int To, Look Has)> looks, IReadOnlyList<(int From, int To, Stance Has)> stances, int from, bool isWhole, Stance? unsaid = null)
     {
         List<string> fonts = [.. looks.Select(run => run.Has.Font).Distinct(StringComparer.Ordinal).DefaultIfEmpty("Segoe UI")];
         List<uint> colors = [.. looks.SelectMany(run => new[] { run.Has.Color, run.Has.Back }).OfType<uint>().Distinct()];
@@ -406,8 +406,8 @@ internal static class RichText
         int at = 0;
         while (true)
         {
-            Stance stance = stances.Where(run => run.From - from <= at && at < run.To - from).Select(run => run.Has).FirstOrDefault() ?? new Stance();
-            Stand(rich, stance);
+            Stance stance = stances.Where(run => run.From - from <= at && at < run.To - from).Select(run => run.Has).FirstOrDefault() ?? unsaid ?? new Stance();
+            Stand(rich, stance, unsaid?.Side ?? Stance.Left);
             int ends = text.IndexOf('\n', at), to = ends < 0 ? text.Length : ends;
             foreach ((int begins, int stops, Look look) in looks)
             {
@@ -428,7 +428,7 @@ internal static class RichText
         }
     }
 
-    private static void Stand(StringBuilder rich, Stance stance)
+    private static void Stand(StringBuilder rich, Stance stance, int unsaid)
     {
         rich.Append("\\pard");
         if (stance.HasBullet)
@@ -439,7 +439,7 @@ internal static class RichText
         {
             rich.Append(number == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"\\{mark}{number}"));
         }
-        rich.Append(stance.Side switch { Stance.Center => "\\qc", Stance.Right => "\\qr", Stance.Both => "\\qj", _ => string.Empty });
+        rich.Append(stance.Side == unsaid ? string.Empty : stance.Side switch { Stance.Center => "\\qc", Stance.Right => "\\qr", Stance.Both => "\\qj", _ => "\\ql" });
         foreach (int tab in stance.Tabs)
         {
             rich.Append(CultureInfo.InvariantCulture, $"\\tx{tab}");

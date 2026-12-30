@@ -6,7 +6,7 @@ namespace Passenger.Win32;
 /// <summary>DrawText's format flags (DT_).</summary>
 internal static class TextFormat
 {
-    public const uint Center = 0x1, Right = 0x2, VerticalCenter = 0x4, Bottom = 0x8, WordBreak = 0x10, SingleLine = 0x20, ExpandTabs = 0x40, TabStop = 0x80, NoClip = 0x100, ExternalLeading = 0x200,
+    public const uint Center = 0x1, Right = 0x2, VerticalCenter = 0x4, Bottom = 0x8, WordBreak = 0x10, SingleLine = 0x20, ExpandTabs = 0x40, TabStop = 0x80, NoClip = 0x100, ExternalLeading = 0x200, FromRight = 0x20000,
         CalculateOnly = 0x400, NoPrefix = 0x800, EditControl = 0x2000, PathEllipsis = 0x4000, EndEllipsis = 0x8000, WordEllipsis = 0x40000, HidePrefix = 0x100000, PrefixOnly = 0x200000;
 }
 
@@ -125,7 +125,7 @@ internal sealed class Lines
                 }
                 if (!Asks(TextFormat.PrefixOnly))
                 {
-                    face.Draw(canvas, line.Text, x, y + face.Ascent, paint, kerned: true, TextCalls.Edging(context));
+                    face.Draw(canvas, line.Text, x, y + face.Ascent, paint, kerned: true, TextCalls.Edging(context), Asks(TextFormat.FromRight));
                     context.Font.Rule(canvas, x, face.Width(line.Text, kerned: true), y + face.Ascent, paint);
                 }
                 if (line.Mnemonic >= 0 && !Asks(TextFormat.HidePrefix))

@@ -218,6 +218,9 @@ internal abstract unsafe class SystemControl(Window window)
     /// <summary>Whether what the keys are at in it is marked: it has them, and the person uses the keys.</summary>
     protected bool MarksFocus => Desk.Focus == Window.Handle && (Window.Unmarked & Marks.Focus) == 0;
 
+    /// <summary>Whether what it writes is read from the right, as the program says.</summary>
+    protected uint ReadsAs => Window.HasExtended(ExtendedStyle.RightToLeft) ? TextFormat.FromRight : 0;
+
     /// <summary>How its words are drawn as to the letter that Alt goes by: marked only for who uses the keys.</summary>
     protected uint LettersAs => (Window.Unmarked & Marks.Letters) == 0 ? 0 : TextFormat.HidePrefix;
 
@@ -236,7 +239,7 @@ internal abstract unsafe class SystemControl(Window window)
     {
         SKColor before = context.State.TextColor;
         context.State.TextColor = color ?? before;
-        new Lines(Face, text, area, format).Draw(context);
+        new Lines(Face, text, area, format | ReadsAs).Draw(context);
         context.State.TextColor = before;
     }
 

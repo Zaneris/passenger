@@ -176,7 +176,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     protected virtual int LeftOf((int Start, int Length) line)
     {
         int room = Client.Width - Origin.X - (IsMultiline ? Origin.X : Before) - left - right;
-        int width = Along(line, line.Length);
+        int width = WideOf(line);
         return Origin.X + left - across + ((Window.Style & EditStyle.AlignMask) switch { EditStyle.Center => Math.Max(0, (room - width) / 2), EditStyle.Right => Math.Max(0, room - width), _ => 0 });
     }
 
@@ -216,6 +216,11 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     {
         (int Start, int Length) held = Lines[line];
         int from = LeftOf(held), at = held.Start, ends = held.Start + held.Length;
+        if (ReachesOf(held) is { } reaches)
+        {
+            at = NearestTo(held, reaches, x - from);
+            return (at, at == ends && line + 1 < Lines.Count && Lines[line + 1].Start == ends);
+        }
         while (at < ends)
         {
             int next = Math.Min(ends, Following(at));
@@ -344,7 +349,12 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
             case Em.PosFromChar:
                 return PlaceOf((int)w) is { } place ? WindowKeeper.Pair(place.X, place.Y) : -1;
             case Em.CharFromPos:
-                (int character, int line) = CharacterAt(new Point((short)l, (short)(l >> 16)));
+                Point asks = new((short)l, (short)(l >> 16));
+                if (!Client.Holds(asks))
+                {
+                    return -1;
+                }
+                (int character, int line) = CharacterAt(asks);
                 return WindowKeeper.Pair(character, line);
             case Em.LimitText:
                 most = w == 0 ? int.MaxValue : (int)w;
@@ -390,7 +400,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         }
         int line = LineOf(character);
         (int Start, int Length) held = Lines[line];
-        return new Point(LeftOf(held) + Along(held, character - held.Start), TopOf(line) - Lowered);
+        return new Point(LeftOf(held) + CaretIn(held, character - held.Start), TopOf(line) - Lowered);
     }
 
     /// <summary>The character nearest to a point and its line, whole: what a program is told of a plain box is cut to 16 bits each.</summary>
@@ -420,6 +430,11 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 break;
             }
             bool composes = !isCue && composed.Text.Length > 0 && i == CaretLine;
+            if (!isCue && !composes && ReachesOf(line) is { } reaches)
+            {
+                Turned(context, line, reaches, x, y, chosen ? (start - line.Start, end - line.Start) : (0, 0), color);
+                continue;
+            }
             (int typesAt, int goesOnAt) = composes ? GivesWay(line) : (line.Length, line.Length);
             Row(line, 0, typesAt, x, y);
             if (composes)
@@ -456,6 +471,6 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         }
 
         void Put(ReadOnlySpan<char> text, int x, int y, SKColor color) => Write(context, text.ToString(),
-            new Rect(x, y, x + 1, y + Face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.NoClip | TextFormat.ExpandTabs, color);
+            new Rect(x, y, x + 1, y + Face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.NoClip | TextFormat.ExpandTabs | (FromRight ? TextFormat.FromRight : 0), color);
     }
 }

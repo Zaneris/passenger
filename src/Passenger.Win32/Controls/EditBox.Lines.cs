@@ -43,7 +43,7 @@ internal unsafe partial class EditBox
         return sizes[line];
     }
 
-    protected virtual (int High, int Ascent, int Wide) Measured((int Start, int Length) line) => (Face.Height, Face.Ascent, Along(line, line.Length));
+    protected virtual (int High, int Ascent, int Wide) Measured((int Start, int Length) line) => (Face.Height, Face.Ascent, WideOf(line));
 
     /// <summary>The line a character is in, the later of two where one wraps.</summary>
     protected int LineOf(int character)

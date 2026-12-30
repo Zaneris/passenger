@@ -620,7 +620,7 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
             context.Fill(at, shown);
         }
         context.State.TextColor = Window.IsEnabled ? color : SystemColors.Of(SystemColor.GrayText);
-        new Lines(context.Font.Face, node.Text, new Rect(at.Left + 2, at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.NoClip).Draw(context);
+        new Lines(context.Font.Face, node.Text, new Rect(at.Left + 2, at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.NoClip | ReadsAs).Draw(context);
         if (node.Handle == chosen && MarksFocus && !Window.HasDarkTheme)
         {
             MarkFocus(context, at, ground);

@@ -190,7 +190,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         brought = (all.Looks, all.Stances);
         Edited(0, before, all.Text.Length);
         // The text's end is what an empty paragraph there, or all of an empty text, goes by.
-        (Look look, Stance stance) = (all.Looks is [.., var run] ? run.Has : own, ParagraphOf(Text.Length) < Text.Length ? stances.At(Text.Length - 1) : all.Stances is [.., var stand] ? stand.Has : new Stance());
+        (Look look, Stance stance) = (all.Looks is [.., var run] ? run.Has : own, ParagraphOf(Text.Length) < Text.Length ? stances.At(Text.Length - 1) : all.Stances is [.., var stand] ? stand.Has : Unsaid);
         looks.Change(Text.Length, Text.Length + 1, _ => look);
         stances.Change(Text.Length, Text.Length + 1, _ => stance);
         modified = false;
@@ -208,7 +208,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
     private Piece PlainOf(string text)
     {
         text = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd('\0');
-        return new Piece(text, [(text.Length, own)], [(text.Length, new Stance())]);
+        return new Piece(text, [(text.Length, own)], [(text.Length, Unsaid)]);
     }
 
     /// <summary>Its words as those of any window, each line ended as in a text box.</summary>
@@ -221,7 +221,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.StreamIn:
                 const int Chosen = 0x8000;
                 (string given, bool isRich) = RichStream.Read(l, (int)w);
-                Piece read = isRich ? OfRich(RichText.Read(given, own)) : PlainOf(given);
+                Piece read = isRich ? OfRich(RichText.Read(given, own, Unsaid)) : PlainOf(given);
                 if ((w & Chosen) != 0)
                 {
                     brought = isRich ? (read.Looks, Standing(read)) : null;
@@ -236,7 +236,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.StreamOut:
                 const int AsRich = 2;
                 (int from, int to) = (w & 0x8000) != 0 ? (start, end) : (0, Text.Length);
-                return RichStream.Write(l, (int)w, (w & AsRich) != 0 ? RichText.Write(Text[from..to], [.. looks.Between(from, to)], [.. stances.Between(from, to + 1)], from, isWhole: (w & 0x8000) == 0) : Text[from..to].Replace("\n", "\r\n", StringComparison.Ordinal));
+                return RichStream.Write(l, (int)w, (w & AsRich) != 0 ? RichText.Write(Text[from..to], [.. looks.Between(from, to)], [.. stances.Between(from, to + 1)], from, isWhole: (w & 0x8000) == 0, Unsaid) : Text[from..to].Replace("\n", "\r\n", StringComparison.Ordinal));
             case Wm.Create when Text.Length > 0:
                 // The name it is made with is its first text, whose looks nobody has told it yet.
                 string named = Text;
@@ -298,10 +298,10 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.PosFromChar:
                 // The place asked for first, the character after it, as a rich edit box takes it; the end of the text has one too.
                 int asked = (int)Math.Clamp(l, 0, Text.Length), line = LineOf(asked);
-                *(Point*)w = new Point(LeftOf(Lines[line]) + Along(Lines[line], asked - Lines[line].Start), TopOf(line));
+                *(Point*)w = new Point(LeftOf(Lines[line]) + LeftIn(Lines[line], asked - Lines[line].Start), TopOf(line));
                 return 0;
             case Em.CharFromPos:
-                return CharacterAt(*(Point*)l).Character;
+                return CharacterAt(Beside(*(Point*)l)).Character;
             case Em.SetBackColor:
                 uint before = Contexts.ReferenceOf(ground ?? SystemColors.Of(SystemColor.Window));
                 ground = w != 0 ? null : Contexts.ColorOf((uint)l);

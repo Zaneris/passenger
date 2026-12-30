@@ -373,7 +373,7 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
                 x += held.Width + PictureGap;
             }
             using SKPaint paint = new() { IsAntialias = true, Color = ink };
-            Face.Draw(canvas, tab.Text, x, down + Face.Ascent, paint, kerned: true, IsUpright ? SKFontEdging.Antialias : TextCalls.Edging(context));
+            Face.Draw(canvas, tab.Text, x, down + Face.Ascent, paint, kerned: true, IsUpright ? SKFontEdging.Antialias : TextCalls.Edging(context), ReadsAs != 0);
             canvas.Restore();
         });
     }

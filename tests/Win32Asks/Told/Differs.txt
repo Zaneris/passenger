@@ -256,3 +256,11 @@ through | the first again | the same
 through | from  | the same
 through | larger than it is | the same
 through | of  | the same
+sentences | rich, from the right, english: a press beside the line | the last bracket is a dot narrower here, so the press is past its middle
+pictures | turned-latin-combo | its letters stand a dot aside
+pictures | turned-latin-icons | the same
+pictures | turned-latin-label-gdiplus | GDI+'s letters stand up to two dots aside
+pictures | turned-latin-link | the same
+pictures | turned-latin-rich | its lines end a dot further left
+pictures | turned-latin-rich-chosen | the same, and Windows has what is chosen paler where the keys are elsewhere
+pictures | turned-latin-wrapped | Windows gives up a narrow box's margin: its lines end three dots further right

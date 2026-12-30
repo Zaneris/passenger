@@ -196,11 +196,11 @@ internal sealed class Face
     }
 
     /// <summary>A run drawn from its baseline's start, each glyph at its advance.</summary>
-    public void Draw(SKCanvas canvas, ReadOnlySpan<char> text, float x, float baseline, SKPaint paint, bool kerned, SKFontEdging edging)
+    public void Draw(SKCanvas canvas, ReadOnlySpan<char> text, float x, float baseline, SKPaint paint, bool kerned, SKFontEdging edging, bool fromRight = false)
     {
-        if (Shapes(text))
+        if (Shapes(text) || ReadingOrder.Turns(text, fromRight))
         {
-            Shaped.Of(text, this).Draw(canvas, x, baseline, paint, edging);
+            Shaped.Of(text, this, fromRight: fromRight).Draw(canvas, x, baseline, paint, edging);
             return;
         }
         SKPoint[] places = new SKPoint[text.Length];

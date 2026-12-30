@@ -397,7 +397,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
             return;
         }
         const int Indent = 1;
-        Rect words = IsTurned ? at with { Right = at.Right - Indent } : at with { Left = at.Left + Indent };
+        Rect words = IsTurned ? at : at with { Left = at.Left + Indent };
         Write(context, rows[current].Text, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | (IsTurned ? TextFormat.Right : 0), Window.HasDarkTheme ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(Window.IsEnabled ? SystemColor.WindowText : SystemColor.GrayText));
     }
 }

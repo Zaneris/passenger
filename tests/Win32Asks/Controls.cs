@@ -365,7 +365,7 @@ internal static unsafe class Controls
         using Form form = new() { ClientSize = new Size(900, 700), Font = Body, StartPosition = FormStartPosition.Manual, Location = new Point(10, 10), ShowInTaskbar = false };
         form.Show();
         form.Activate();
-        foreach ((string name, Func<Control> make) in Shown.All.Concat(Shown.WithKeys).Where(each => each.Name.StartsWith(only, StringComparison.Ordinal)))
+        foreach ((string name, Func<Control> make) in Shown.All.Concat(Shown.WithKeys).Concat(Sentences.Pictured).Concat(only.Length > 0 ? Sentences.ForTheEye : []).Where(each => each.Name.StartsWith(only, StringComparison.Ordinal)))
         {
             // As for who uses the keys, whatever the control asked before left (UIS_CLEAR): the first of Windows Forms' own buttons hides what marks where the keys are.
             const uint ChangeState = 0x127;

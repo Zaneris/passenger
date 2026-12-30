@@ -18,7 +18,7 @@ internal sealed unsafe partial class RichBox
 
     /// <summary>What each character has, and each paragraph by its characters, the end of the text among them.</summary>
     private readonly Runs<Look> looks = new(new Look("Segoe UI", 180));
-    private readonly Runs<Stance> stances = new(new Stance());
+    private readonly Runs<Stance> stances = new(new Stance { Side = window.HasExtended(ExtendedStyle.RightToLeft) ? Stance.Right : Stance.Left });
 
     /// <summary>The look the box gives what has none of its own, and one asked for where nothing is chosen, for what is typed there next.</summary>
     private Look own = new("Segoe UI", 180);
@@ -83,7 +83,7 @@ internal sealed unsafe partial class RichBox
     /// <summary>Rich text comes with its looks where all of it has room, any other as text.</summary>
     protected override void Paste()
     {
-        if (ReadOnly || Clip.Rich is not { } rich || OfRich(RichText.Read(rich, own)) is not { Text.Length: > 0 } read || read.Text.Length > Room)
+        if (ReadOnly || Clip.Rich is not { } rich || OfRich(RichText.Read(rich, own, Unsaid)) is not { Text.Length: > 0 } read || read.Text.Length > Room)
         {
             base.Paste();
             return;
