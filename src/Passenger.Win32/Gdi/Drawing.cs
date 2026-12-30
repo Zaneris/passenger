@@ -41,6 +41,14 @@ internal static unsafe class Drawing
             using SKPaint paint = pen.Paint();
             Mix(paint, state);
             paint.StrokeCap = SKStrokeCap.Square;
+            if (IsThin(held, paint) && ThinLines.Of([(new SKPoint(from.X, from.Y), new SKPoint(x, y))], hasLast: false) is { } pixels)
+            {
+                using (pixels)
+                {
+                    held.Draw(canvas => ThinLines.Fill(canvas, pixels, paint));
+                }
+                return 1;
+            }
             held.Draw(paint, (canvas, line) =>
             {
                 (SKPoint start, SKPoint end) = (new SKPoint(from.X + Within, from.Y + Within), new SKPoint(x + Within, y + Within));
@@ -54,6 +62,9 @@ internal static unsafe class Drawing
         }
         return 1;
     }
+
+    /// <summary>Whether a line is to take the program's whole pixels, where those are no whole ones of the screen's.</summary>
+    private static bool IsThin(DeviceContext held, SKPaint line) => ThinLines.IsBetween(held.Surface) && line is { StrokeWidth: <= 1, PathEffect: null };
 
     private static GdiPen? PenOf(DeviceContext context) => Handles.Of<GdiPen>(context.State.Pen);
 
@@ -89,7 +100,7 @@ internal static unsafe class Drawing
         }
     }
 
-    private static int Shape(nint context, Rect bounds, Action<SKCanvas, SKRect, SKPaint> draw)
+    private static int Shape(nint context, Rect bounds, Action<SKCanvas, SKRect, SKPaint> draw, bool isSquare = false)
     {
         if (DeviceContext.Of(context) is not { State: { } state } held)
         {
@@ -104,12 +115,21 @@ internal static unsafe class Drawing
         {
             using SKPaint stroke = pen.Paint();
             Mix(stroke, state);
+            (SKPoint first, SKPoint last) = (new(bounds.Left, bounds.Top), new(bounds.Right - 1, bounds.Bottom - 1));
+            if (isSquare && IsThin(held, stroke) && ThinLines.Of([(first, new(last.X, first.Y)), (new(last.X, first.Y), last), (last, new(first.X, last.Y)), (new(first.X, last.Y), first)], hasLast: true) is { } edges)
+            {
+                using (edges)
+                {
+                    held.Draw(canvas => ThinLines.Fill(canvas, edges, stroke));
+                }
+                return 1;
+            }
             held.Draw(stroke, (canvas, line) => draw(canvas, new SKRect(bounds.Left + Within, bounds.Top + Within, bounds.Right - 1 + Within, bounds.Bottom - 1 + Within), line));
         }
         return 1;
     }
 
-    public static int Rectangle(nint context, int left, int top, int right, int bottom) => Shape(context, new Rect(left, top, right, bottom), (canvas, at, paint) => canvas.DrawRect(at, paint));
+    public static int Rectangle(nint context, int left, int top, int right, int bottom) => Shape(context, new Rect(left, top, right, bottom), (canvas, at, paint) => canvas.DrawRect(at, paint), isSquare: true);
 
     public static int Ellipse(nint context, int left, int top, int right, int bottom) => Shape(context, new Rect(left, top, right, bottom), (canvas, at, paint) => canvas.DrawOval(at, paint));
 

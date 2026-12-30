@@ -94,7 +94,7 @@ internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visibl
         if (Surface.Recording is { } recording)
         {
             (PenLine kept, float nudge) = (line.Kept(), Nudge);
-            DrawAt(nudged: false, canvas => recording.Late(canvas, (late, scale, fine) =>
+            DrawAt(0, canvas => recording.Late(canvas, (late, scale, fine) =>
             {
                 Move(late, kept.IsNudged(scale) ? nudge * fine : 0);
                 kept.Draw(late, scale);
@@ -103,29 +103,42 @@ internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visibl
         }
         SKMatrix matrix = Matrix;
         float scale = MathF.Sqrt(MathF.Abs((matrix.ScaleX * matrix.ScaleY) - (matrix.SkewX * matrix.SkewY)));
-        DrawAt(line.IsNudged(scale), canvas => line.Draw(canvas, scale));
+        if (ThinLines.IsBetween(Surface) && line.Pixels(matrix, Nudge, scale) is { } pixels)
+        {
+            using SKRegion? drawn = Drawn;
+            using SKRegion? clip = drawn is null ? null : Painter.Moved(drawn, X, Y);
+            using SKPaint paint = line.Paint;
+            using (pixels)
+            {
+                Surface.Draw(clip, X, Y, canvas => ThinLines.Fill(canvas, pixels, paint));
+            }
+            return;
+        }
+        DrawAt(line.IsNudged(scale) ? Nudge : 0, canvas => line.Draw(canvas, scale));
     }
 
     /// <summary>Moves what is drawn from here on right and down by so much of a pixel, however it is turned or sized.</summary>
     private static void Move(SKCanvas canvas, float by) => canvas.SetMatrix(canvas.TotalMatrix.PostConcat(SKMatrix.CreateTranslation(by, by)));
 
-    /// <summary>Draws in its world's units, the paint's edges as they are.</summary>
+    /// <summary>Draws in its world's units, the paint's edges as they are. On a finer screen what is filled begins at the screen's own pixel: moved by a part of the program's it would begin
+    /// late, with the desktop seen before it.</summary>
     public void DrawAs(SKPaint paint, Action<SKCanvas> draw, bool nudged)
     {
         paint.BlendMode = Blend;
-        DrawAt(nudged, draw);
+        DrawAt(!nudged ? 0 : Surface.Scale == 1 ? Nudge : IsSmooth ? Nudge / Surface.Scale : 0, draw);
     }
 
     /// <summary>How what is drawn meets what is there (CompositingMode): laid over it, or in its place.</summary>
     public SKBlendMode Blend => State.Compositing == GpState.SourceCopy ? SKBlendMode.Src : SKBlendMode.SrcOver;
 
-    private void DrawAt(bool nudged, Action<SKCanvas> draw)
+    /// <param name="nudge">How far right and down it is moved, in its pixels.</param>
+    private void DrawAt(float nudge, Action<SKCanvas> draw)
     {
-        if (nudged && Surface.Recording is { } recording)
+        if (nudge != 0 && Surface.Recording is { } recording)
         {
             // A part of a pixel of whatever it is drawn on again, not of the recording's.
-            (SKPicture steps, float nudge) = (Recording.Of(draw), Nudge);
-            DrawAt(nudged: false, canvas => recording.Late(canvas, (late, _, fine) =>
+            SKPicture steps = Recording.Of(draw);
+            DrawAt(0, canvas => recording.Late(canvas, (late, _, fine) =>
             {
                 Move(late, nudge * fine);
                 late.DrawPicture(steps);
@@ -136,10 +149,7 @@ internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visibl
         using SKRegion? clip = drawn is null ? null : Painter.Moved(drawn, X, Y);
         Surface.Draw(clip, X, Y, canvas =>
         {
-            if (nudged)
-            {
-                canvas.Translate(Nudge, Nudge);
-            }
+            canvas.Translate(nudge, nudge);
             SKMatrix matrix = Matrix;
             canvas.Concat(in matrix);
             draw(canvas);

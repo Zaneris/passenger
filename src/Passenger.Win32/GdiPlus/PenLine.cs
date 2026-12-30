@@ -16,6 +16,45 @@ internal sealed class PenLine(GpPen pen, GpPath path, bool isSmooth, SKBlendMode
     /// <summary>The same with a pen and a path of its own, as the program changes or frees those it gave.</summary>
     public PenLine Kept() => new(pen.Clone(), path.Clone(), isSmooth, blend);
 
+    /// <summary>What it is drawn with, at a unit to a pixel.</summary>
+    public SKPaint Paint
+    {
+        get
+        {
+            SKPaint paint = pen.Paint(1);
+            paint.BlendMode = blend;
+            return paint;
+        }
+    }
+
+    /// <summary>The pixels it takes where it is a pixel wide, of one color, and goes across and down alone; null for any other.</summary>
+    public SKPath? Pixels(SKMatrix matrix, float nudge, float scale)
+    {
+        using SKPaint paint = pen.Paint(scale);
+        if (isSmooth || pen.Width * scale > 1 || pen.DashStyle != 0 || paint.Shader is not null || IsInside(scale) || !Ends.AreSimple(pen) || path.Types.Any(type => (type & GpPath.KindMask) > GpPath.LineKind))
+        {
+            return null;
+        }
+        List<(SKPoint, SKPoint)> lines = [];
+        SKPoint first = default, before = default;
+        for (int i = 0; i < path.Types.Count; i++)
+        {
+            SKPoint at = matrix.MapPoint(path.Points[i]) + new SKPoint(nudge, nudge);
+            if ((path.Types[i] & GpPath.KindMask) == GpPath.StartKind)
+            {
+                (first, before) = (at, at);
+                continue;
+            }
+            lines.Add((before, at));
+            before = at;
+            if ((path.Types[i] & GpPath.Closes) != 0)
+            {
+                lines.Add((at, first));
+            }
+        }
+        return ThinLines.Of([.. lines], hasLast: true);
+    }
+
     public void Draw(SKCanvas canvas, float scale)
     {
         const float Thin = 1.5f;
