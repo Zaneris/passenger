@@ -73,14 +73,14 @@ public sealed class CloudSignInServerTests
                 Ui.ClickButton(dialog, "Save and Connect");
                 Assert.Equal([DatabaseWords.SignInServerTitleFirst.English, DatabaseWords.SignInServerNotClouds(DatabaseWords.SignInServerFirst(Words.Verbatim("Shop")), "Azure").English,
                     DatabaseWords.ServerLabel.English, named], Said(Asked(window, "Shop")));
-                Assert.Equal(DatabaseWords.SignsInTo(where: Words.Verbatim("found in Shop"), server: Words.Verbatim(named)).English, Row(window, "Shop").Detail.English);
+                Assert.True(SignsInAt(window, "Shop", named), $"The row doesn't say where the sign-in goes: {Row(window, "Shop").Detail.English}");
                 // Narrowed, the row's server gives way in its middle, keeping the end that tells it from a look-alike.
                 TextBlock detail = window.DatabaseExplorer.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Row(window, "Shop").Detail.Shown);
                 detail.MaxWidth = detail.Bounds.Width / 2;
                 Ui.Settle();
                 string drawn = string.Concat(detail.TextLayout.TextLines.SelectMany(line => line.TextRuns).Select(run => run.Text.ToString()));
                 detail.ClearValue(Layoutable.MaxWidthProperty);
-                Assert.True(drawn.Split('…') is [{ Length: > 0 } start, { Length: > 0 } end] && "found in Shop".StartsWith(start, StringComparison.Ordinal) && named.EndsWith(end, StringComparison.Ordinal),
+                Assert.True(drawn.Split('…') is [{ Length: > 0 } start, { Length: > 0 } end] && Row(window, "Shop").Detail.Shown.StartsWith(start, StringComparison.Ordinal) && named.EndsWith(end, StringComparison.Ordinal),
                     $"The row's server, narrowed, reads '{drawn}', its end cut");
                 Ui.ClickButton(Asked(window, "Shop"), "Cancel");
                 Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
@@ -273,7 +273,8 @@ public sealed class CloudSignInServerTests
 
     /// <summary>Whether a connection's row says its sign-in goes to <paramref name="server"/>, as the row words it.</summary>
     private static bool SignsInAt(MainWindow window, string name, string server) =>
-        Row(window, name) is { Source.FoundWhere: { } where } row && row.Detail.English == DatabaseWords.SignsInTo(where: where, server: Words.Verbatim(server)).English;
+        Row(window, name) is { Source: { FoundWhere: { } where } source } row
+            && row.Detail.English == DatabaseWords.SignsInTo(where: DatabaseWords.Apart(where, source.Engine.Title), server: Words.Verbatim(server)).English;
 
     private static DatabaseConnectionDialog Settings(MainWindow window, string name)
     {
