@@ -75,7 +75,10 @@ internal sealed unsafe partial class ListView
 
     private bool Touches(ListViewLayout at, int index, Rect area)
     {
-        (_, Rect icon, Rect label) = at.Of(index);
+        const int Part = 4;
+        (Rect whole, Rect icon, Rect label) = at.Of(index);
+        // One in a cell comes into it only once a quarter of it is covered.
+        int deep = Kind == ListViewStyle.Details ? 0 : (whole.Height + Part - 1) / Part;
         if (Kind == ListViewStyle.Details)
         {
             bool isWhole = (extended & ListViewStyle.FullRow) != 0;
@@ -87,7 +90,7 @@ internal sealed unsafe partial class ListView
         }
         return Meets(icon) || Meets(label);
 
-        bool Meets(Rect part) => part.Left < area.Right && part.Right > area.Left && part.Top < area.Bottom && part.Bottom > area.Top && part.Width > 0;
+        bool Meets(Rect part) => part.Left < area.Right && part.Right > area.Left && whole.Top + deep < area.Bottom && whole.Bottom - deep > area.Top && part.Top < area.Bottom && part.Bottom > area.Top && part.Width > 0;
     }
 
     /// <summary>The mouse rests past an edge: the list goes on a row that way, the frame with it.</summary>

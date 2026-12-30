@@ -98,7 +98,7 @@ internal static class Lvm
 internal static class ListViewStyle
 {
     public const uint KindMask = 0x3, AlignLeft = 0x800, NoHeader = 0x4000, GridLines = 0x1, CheckBoxes = 0x4, FullRow = 0x20, OneOnly = 0x4, KeepsChosen = 0x8, SortedUp = 0x10, SortedDown = 0x20, EditsLabels = 0x200, AsksForItems = 0x1000, HeadsAreNoButtons = 0x8000,
-        DragsHeads = 0x10, OpensByOne = 0x40, TellsOfItems = 0x400;
+        DragsHeads = 0x10, OpensByOne = 0x40, TellsOfItems = 0x400, ChoosesByRest = 0x8;
     public const int LargeIcons = 0, Details = 1, SmallIcons = 2, List = 3, Tiles = 4;
 }
 

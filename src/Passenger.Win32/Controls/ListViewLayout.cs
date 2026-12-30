@@ -10,7 +10,7 @@ internal sealed class ListViewLayout
         GroupGap = 3, GroupsBelow = 24;
 
     /// <summary>The room of a check box before an item's picture.</summary>
-    public const int CheckRoom = 16;
+    public const int CheckRoom = 16, CheckSize = 13;
 
     /// <summary>What a tile leaves free after its words.</summary>
     public const int TileEnd = 2;
@@ -41,7 +41,7 @@ internal sealed class ListViewLayout
         Size tile = new(picture.Width + TileEdge + TileWords(line) + TileBeside, Math.Max((2 * line) + LabelEdges, picture.Height + LabelEdges) + TileGap);
         Cell = list.Kind switch
         {
-            ListViewStyle.LargeIcons => list.IconCell ?? OwnIconCell,
+            ListViewStyle.LargeIcons => (list.IconCell ?? OwnIconCell) is var own ? new Size(own.Width + Box, own.Height) : default,
             ListViewStyle.SmallIcons => new Size(list.HasColumnsMeasure ? list.Columns[^1].Width : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
             ListViewStyle.List => new Size(list.HasColumnsMeasure ? list.Columns[0].Width : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
             ListViewStyle.Tiles => new Size(list.TileCell.Width > 0 ? list.TileCell.Width : tile.Width, list.TileCell.Height > 0 ? list.TileCell.Height : tile.Height),
@@ -58,6 +58,9 @@ internal sealed class ListViewLayout
             _ => (list.Count > 0 && Cell.Width > Room.Width ? Cell.Width : 0, Room.Width),
         };
     }
+
+    /// <summary>The room before an item's picture, or beside it, for its box to tick, where it stands in a cell.</summary>
+    public int Box => list.HasChecks && list.Kind is ListViewStyle.List or ListViewStyle.SmallIcons or ListViewStyle.LargeIcons ? CheckRoom : 0;
 
     /// <summary>The cell of an icon where the program gave none.</summary>
     public Size OwnIconCell => new(picture.Width + IconRoom, picture.Height + IconRoom);
@@ -268,7 +271,7 @@ internal sealed class ListViewLayout
             {
                 ListViewStyle.LargeIcons => LargeAt(index, x, y),
                 ListViewStyle.Tiles => TileAt(x + (grouped || list.IsTurned ? TileGap : 0), y + (list.IsTurned ? 1 : TileGap)),
-                _ => list.IsTurned ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
+                _ => list.IsTurned ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width + Box == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
             };
             column += taken;
         }
@@ -344,22 +347,26 @@ internal sealed class ListViewLayout
         return least;
     }
 
-    private int SmallWidth(int index) => picture.Width + LabelWidth(index);
+    private int SmallWidth(int index) => Box + picture.Width + LabelWidth(index);
 
     private (Rect, Rect, Rect) SmallAt(int x, int y, int width)
     {
         Rect whole = new(x, y, x + width, y + Cell.Height);
-        return (whole, new Rect(x, y, x + picture.Width, whole.Bottom), new Rect(x + picture.Width, y, whole.Right, whole.Bottom));
+        int icon = x + Box, label = icon + picture.Width;
+        return (whole, new Rect(icon, y, label, whole.Bottom), new Rect(label, y, whole.Right, whole.Bottom));
     }
 
     /// <summary>An icon over its label, two lines of it at most.</summary>
     private (Rect, Rect, Rect) LargeAt(int index, int x, int y)
     {
-        (int room, int top) = (Cell.Width - 1, y + picture.Height + IconEdge + 1);
-        Rect words = LabelLines(list.At(index), room - IconEdge);
-        (int width, int height) = (Math.Min(room - IconEdge, words.Width + IconEdge), words.Height + LabelEdges);
+        int high = Math.Max(picture.Height, Box > 0 ? CheckSize : 0) + IconEdge;
+        (int room, int top) = (Cell.Width - 1, y + high + 1);
+        // The box makes a cell wider, and not the name in it.
+        int widest = room - Box - IconEdge;
+        Rect words = LabelLines(list.At(index), widest);
+        (int width, int height) = (Math.Min(widest, words.Width + IconEdge), words.Height + LabelEdges);
         Rect label = new(x + ((room - width) / 2), top, x + ((room - width) / 2) + width, top + height);
-        return (new Rect(x, y, x + room, label.Bottom), new Rect(x, y, x + room, y + picture.Height + IconEdge), label);
+        return (new Rect(x, y, x + room, label.Bottom), new Rect(x, y, x + room, y + high), label);
     }
 
     /// <summary>The size a label's words take, broken into two lines at most.</summary>
@@ -380,6 +387,26 @@ internal sealed class ListViewLayout
         int icon = picture.Width + TileEdge;
         Rect whole = new(x, y, x + Cell.Width - TileBeside, y + Cell.Height - TileGap);
         return (whole, new Rect(x, y, x + icon, whole.Bottom), new Rect(x + icon, y, whole.Right, whole.Bottom));
+    }
+
+    /// <summary>What of an item in a cell can be pressed: its box, its picture with a little beside it, and its name as far as its words go.</summary>
+    public (Rect Box, Rect Icon, Rect Label) Pressed(int index)
+    {
+        const int Shifted = 3, BesidePicture = 8;
+        (_, Rect icon, Rect label) = Of(index);
+        switch (list.Kind)
+        {
+            case ListViewStyle.LargeIcons:
+                int from = icon.Left + ((icon.Width - picture.Width - Box) / 2), down = icon.Top + ((icon.Height - CheckSize) / 2);
+                Rect box = Box == 0 ? default : new Rect(from, down, from + CheckSize, down + CheckSize);
+                return (box, new Rect(Math.Max(icon.Left, from + Box - BesidePicture), icon.Top, Math.Min(icon.Right, from + Box + picture.Width + BesidePicture), label.Top), label);
+            case ListViewStyle.List:
+                // With a box all that comes after it is pressed a little before where it shows.
+                int begins = icon.Left - (Box > 0 ? Shifted : 0), name = begins + picture.Width;
+                return (icon with { Left = icon.Left - Box, Right = begins }, icon with { Left = begins, Right = name }, label with { Left = name, Right = Math.Min(label.Right, name + LabelWidth(index)) });
+            default:
+                return (icon with { Left = icon.Left - Box, Right = icon.Left }, icon, label);
+        }
     }
 
     /// <summary>What the ground of one chosen fills: its label, or where that has room for more than its words those and a little beside them.</summary>

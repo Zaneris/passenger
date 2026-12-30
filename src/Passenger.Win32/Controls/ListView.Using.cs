@@ -365,6 +365,12 @@ internal sealed unsafe partial class ListView
             case Wm.Char:
                 Type((char)w);
                 return 0;
+            case Wm.MouseMove when (extended & ListViewStyle.ChoosesByRest) != 0:
+                Follow(Hits(point).Item);
+                return null;
+            case Wm.MouseHover when (extended & ListViewStyle.ChoosesByRest) != 0:
+                RestsOn(Hits(point).Item);
+                return 0;
             case Wm.LeftButtonDown or Wm.RightButtonDown:
                 Press(point, right: message == Wm.RightButtonDown);
                 return 0;
@@ -560,16 +566,17 @@ internal sealed unsafe partial class ListView
             return (-1, Nowhere, 0);
         }
         (_, Rect icon, Rect label) = layout.Of(item);
-        if (HasChecks && at.X >= icon.Left - ListViewLayout.CheckRoom && at.X < icon.Left)
+        if (Kind is ListViewStyle.List or ListViewStyle.SmallIcons or ListViewStyle.LargeIcons)
+        {
+            (Rect box, icon, label) = layout.Pressed(item);
+            if (box.Holds(at))
+            {
+                return (item, OnCheck, 0);
+            }
+        }
+        else if (HasChecks && at.X >= icon.Left - ListViewLayout.CheckRoom && at.X < icon.Left - ListViewLayout.CheckRoom + ListViewLayout.CheckSize)
         {
             return (item, OnCheck, 0);
-        }
-        if (Kind == ListViewStyle.LargeIcons)
-        {
-            // Its cell is wider than what is pressed: its picture with a little to each side, and its words.
-            const int BesidePicture = 8;
-            int free = Math.Max(0, ((icon.Width - (Pictures?.Width ?? 0)) / 2) - BesidePicture);
-            (icon.Left, icon.Right, icon.Bottom) = (icon.Left + free, icon.Right - free, label.Top);
         }
         if (at.X >= icon.Left && at.X < icon.Right && at.Y < icon.Bottom)
         {
@@ -579,17 +586,19 @@ internal sealed unsafe partial class ListView
         {
             // A tile is pressed on its words, as wide as it is.
             label.Right = Kind == ListViewStyle.Tiles ? layout.Shines(item).Right : label.Right;
-            return label.Holds(at) ? (item, OnLabel, 0) : (-1, Nowhere, 0);
+            return label.Holds(at) ? (item, OnLabel, 0) : (cells && Kind == ListViewStyle.List ? item : -1, Nowhere, 0);
         }
         int cell = Enumerable.Range(0, Columns.Count).FirstOrDefault(each => at.X >= LeftOf(each) && at.X < LeftOf(each) + Columns[each].Width, -1);
-        bool isWords = cell == 0 && at.X < Math.Min(label.Right, label.Left + Face.Width(At(item).Cells[0], kerned: true) + (2 * FirstText));
-        return cell < 0 || (!isWords && !cells && (extended & ListViewStyle.FullRow) == 0) ? (-1, Nowhere, 0) : (item, OnLabel, cell);
+        const int BesideName = 8;
+        bool isWords = cell == 0 && at.X < Math.Min(label.Right, label.Left + Face.Width(At(item).Cells[0], kerned: true) + BesideName), isFull = (extended & ListViewStyle.FullRow) != 0;
+        return cell < 0 || (!isWords && !cells && !isFull) ? (-1, Nowhere, 0) : (item, cell == 0 && !isWords && !isFull ? Nowhere : OnLabel, cell);
     }
 
     /// <summary>LVHITTESTINFO: the point, what is there, the item, and its cell where that is asked for.</summary>
     private nint Under(int* given, bool cells)
     {
-        (int item, int part, int cell) = Hits(new Point(given[0], given[1]), cells);
+        // Beside a name in a column of names Windows tells the item too, on no part of it.
+        (int item, int part, int cell) = Hits(new Point(given[0], given[1]), cells || Kind == ListViewStyle.List);
         (given[2], given[3]) = (part, item);
         if (cells)
         {
@@ -667,6 +676,28 @@ internal sealed unsafe partial class ListView
         else if (isAgain && part == OnLabel && cell == 0 && Window.Has(ListViewStyle.EditsLabels))
         {
             Desk.Mine.Start(Window.Handle, WritesTimer, ThreadInput.DoubleClickTime, 0);
+        }
+    }
+
+    /// <summary>The item the mouse is on, in a list that chooses what it rests on.</summary>
+    private int followed = -1;
+
+    private void Follow(int item)
+    {
+        if (item != followed)
+        {
+            followed = item;
+            Desk.Mine.Input.Track(Window, leaving: false, resting: true, ThreadInput.HoverTime);
+        }
+    }
+
+    /// <summary>Chooses what the mouse rested on as a press would, the keys coming to the list with it.</summary>
+    private void RestsOn(int item)
+    {
+        if (item >= 0 && !IsChosen(item))
+        {
+            InputCalls.SetFocus(Window.Handle);
+            Choose(item, IsHeldDown(VirtualKey.Shift) && !ChoosesOne, IsHeldDown(VirtualKey.Control) && !ChoosesOne, waits: false);
         }
     }
 

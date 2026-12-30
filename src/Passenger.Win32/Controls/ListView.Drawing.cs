@@ -5,7 +5,7 @@ namespace Passenger.Win32;
 internal sealed unsafe partial class ListView
 {
     /// <summary>The room before a cell's words from its side, a check box's size, and the colors of its lines and a tile's second.</summary>
-    private const int CellText = 6, FirstText = 2, CheckSize = 13;
+    private const int CellText = 6, FirstText = 2, CheckSize = ListViewLayout.CheckSize;
 
     private const uint GridColor = 0xFFF0F0F0;
 
@@ -236,11 +236,12 @@ internal sealed unsafe partial class ListView
         const int TileInset = 2;
         if (HasChecks)
         {
-            DrawCheck(context, item, Kind == ListViewStyle.Details ? icon.Left - CheckSize - 3 : label.Left - CheckSize - 3, icon.Top + ((Layout.Cell.Height - CheckSize) / 2));
+            bool isOver = Kind == ListViewStyle.LargeIcons;
+            DrawCheck(context, item, isOver ? icon.Left + ((icon.Width - (Pictures?.Width ?? 0) - Layout.Box) / 2) : icon.Left - ListViewLayout.CheckRoom, icon.Top + (isOver ? (icon.Height - CheckSize) / 2 : ((Layout.Cell.Height - CheckSize) / 2) - 1));
         }
         if (Pictures is { } pictures && pictures.Holds(item.Picture))
         {
-            int x = icon.Left + (Kind switch { ListViewStyle.LargeIcons => (icon.Width - pictures.Width) / 2, ListViewStyle.Tiles => TileInset, _ => 0 });
+            int x = icon.Left + (Kind switch { ListViewStyle.LargeIcons => (icon.Width - pictures.Width + Layout.Box) / 2, ListViewStyle.Tiles => TileInset, _ => 0 });
             int y = Kind == ListViewStyle.LargeIcons ? icon.Top + 2 : icon.Top + ((icon.Height - pictures.Height) / 2);
             context.Draw(canvas =>
             {

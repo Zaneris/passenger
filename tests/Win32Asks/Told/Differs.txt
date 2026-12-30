@@ -269,3 +269,15 @@ helps | F1 in a form with nothing on | the form hears of it here
 rich-drags | to a panel | what is dragged has text and rich text, without the formats only Windows' own programs know
 rich-drags | pressed beside it and dragged over it | Windows' box chooses by whole words once the mouse has passed one
 rich-drags | another control's file | a rich text holds no files as objects here, so one that is dropped is left where it was
+view-boxes | LargeIcon with boxes | Windows takes a press on a name eight dots right of where it shows it; here a name is pressed where it is seen
+view-boxes | LargeIcon: | without pictures Windows begins three dots in
+view-boxes | List: Space | Windows lets go of the item and chooses it again as its box changes
+view-boxes | SmallIcon: Space | the same
+view-boxes | LargeIcon: Space | the same
+view-boxes | Details: Space | the same
+view-boxes | Details with boxes with pictures: down 0 | the last row of dots of the headings is the first item's on Windows
+view-boxes | Details with boxes: down 0 | the same
+view-boxes | Details with pictures: down 0 | the same
+view-boxes | Details: down 0 | the same
+view-boxes | and a press on it | the item opens at once, where Windows waits whether a second press comes
+view-boxes | a second on 3 of one that doesn't | the same

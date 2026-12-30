@@ -39,6 +39,7 @@ internal static class Program
         ["drags"] = Drags.Ask,
         ["rich-drags"] = RichDrags.Ask,
         ["helps"] = Helps.Ask,
+        ["view-boxes"] = ViewBoxes.Ask,
         ["help-windows"] = Helps.AskWindows,
         ["registry"] = Keys.Ask,
         ["counters"] = Counted.Ask,
@@ -138,6 +139,10 @@ internal static class Program
                     Application.SetColorMode(SystemColorMode.Dark);
                 }
                 Boxes.Pictures(args[1], dark: only == "dark");
+            }
+            if (only is "" or "boxes-in-views")
+            {
+                ViewBoxes.Pictures(args[1]);
             }
             if (only is "help")
             {

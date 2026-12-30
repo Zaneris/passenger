@@ -342,7 +342,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.GetItemCount => Count,
         Lvm.SetItemCount when IsAsked => Recount((int)w),
         Lvm.GetNextItem => Next((int)w, (uint)l),
-        Lvm.GetItemRect when Holds(w) => Place(Layout.Of((int)w), (Rect*)l, ((Rect*)l)->Left),
+        Lvm.GetItemRect when Holds(w) => Place(Layout.Of((int)w), (Rect*)l, ((Rect*)l)->Left, Kind == ListViewStyle.SmallIcons ? Layout.Box : 0),
         Lvm.GetSubItemRect when Holds(w) => Place(Layout.CellOf((int)w, ((Rect*)l)->Top), (Rect*)l, ((Rect*)l)->Left),
         Lvm.GetItemPosition when Holds(w) => Positioned((int)w, (Point*)l),
         Lvm.GetTopIndex => Kind == ListViewStyle.Details && !Layout.IsGrouped ? shownDown : Kind == ListViewStyle.List ? shownAcross * Layout.PerColumn : 0,
@@ -468,10 +468,11 @@ internal sealed unsafe partial class ListView : SystemControl
     }
 
     /// <summary>A part of an item's place: its whole, its icon or its label (LVIR_).</summary>
-    private static nint Place((Rect Whole, Rect Icon, Rect Label) at, Rect* into, int part)
+    /// <param name="box">The room of a box that is told as one with the picture.</param>
+    private static nint Place((Rect Whole, Rect Icon, Rect Label) at, Rect* into, int part, int box = 0)
     {
         const int Icon = 1, Label = 2, Chosen = 3;
-        *into = part switch { Icon => at.Icon, Label => at.Label, Chosen => new Rect(at.Icon.Left, at.Whole.Top, at.Label.Right, at.Whole.Bottom), _ => at.Whole };
+        *into = part switch { Icon => at.Icon with { Left = at.Icon.Left - box }, Label => at.Label, Chosen => new Rect(at.Icon.Left, at.Whole.Top, at.Label.Right, at.Whole.Bottom), _ => at.Whole };
         return 1;
     }
 

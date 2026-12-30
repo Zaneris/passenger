@@ -7,6 +7,7 @@ public sealed class Win32ListAnswersTests
     [Theory]
     [InlineData("lists")]
     [InlineData("views")]
+    [InlineData("view-boxes")]
     [InlineData("framed")]
     [InlineData("scrolled")]
     [InlineData("drags")]
