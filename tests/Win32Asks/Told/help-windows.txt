@@ -1,0 +1,9 @@
+lines: after a key = 0 there, typed ''
+lines: after a press = 0 there
+lines: shown = True, the form in front False
+long: after a key = 0 there, typed ''
+long: after a press = 0 there
+long: shown = True, the form in front False
+short: after a key = 0 there, typed ''
+short: after a press = 0 there
+short: shown = True, the form in front False

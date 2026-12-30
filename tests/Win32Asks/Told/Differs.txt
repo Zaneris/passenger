@@ -262,3 +262,4 @@ pictures | turned-latin-link | the same
 pictures | turned-latin-rich | its lines end a dot further left
 pictures | turned-latin-rich-chosen | the same, and Windows has what is chosen paler where the keys are elsewhere
 pictures | turned-latin-wrapped | Windows gives up a narrow box's margin: its lines end three dots further right
+helps | F1 in a form with nothing on | the form hears of it here

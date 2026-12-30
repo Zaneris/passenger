@@ -124,7 +124,7 @@ internal static unsafe class DefaultProcedure
             case Wm.NcRightButtonUp:
                 Desk.Send(window, Wm.ContextMenu, window.Handle, l);
                 return 0;
-            case Wm.ContextMenu:
+            case Wm.ContextMenu or Wm.Help:
                 return window.Parent is { } around ? Desk.Send(around, message, w, l) : 0;
             case Wm.KeyDown or Wm.SystemKeyDown or Wm.KeyUp or Wm.SystemKeyUp or Wm.SystemChar:
                 Key(window, message, (int)w, withAlt: (l & (1 << 29)) != 0);
@@ -230,6 +230,10 @@ internal static unsafe class DefaultProcedure
                 else if (key == VirtualKey.F10 && InputCalls.GetKeyState(VirtualKey.Shift) < 0)
                 {
                     Desk.Send(window, Wm.ContextMenu, window.Handle, -1);
+                }
+                else if (key == VirtualKey.F1)
+                {
+                    HelpFor.Ask(window, window, (int)window.Id);
                 }
                 break;
             case Wm.KeyUp when key == VirtualKey.Menu:

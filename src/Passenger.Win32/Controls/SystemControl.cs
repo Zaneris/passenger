@@ -151,6 +151,9 @@ internal abstract unsafe class SystemControl(Window window)
                 return 0;
             case Common.SetVersion or Common.GetVersion:
                 return Version;
+            case Wm.KeyDown when w == VirtualKey.F1:
+                // No control has a use of its own for it.
+                return DefaultProcedure.Answer(Window, message, w, l);
             case Wm.MouseMove when HasTips:
                 Tips(new Point((short)l, (short)(l >> 16)));
                 break;

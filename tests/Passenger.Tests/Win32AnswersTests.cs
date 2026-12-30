@@ -35,6 +35,8 @@ public sealed class Win32AnswersTests
     [InlineData(Managed)]
     [InlineData("clips")]
     [InlineData("dialogs")]
+    [InlineData("helps")]
+    [InlineData("help-windows")]
     [InlineData("colors")]
     [InlineData("fonts")]
     [InlineData("prints")]

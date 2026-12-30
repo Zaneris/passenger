@@ -36,6 +36,8 @@ internal static class Program
         ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
         ["drags"] = Drags.Ask,
+        ["helps"] = Helps.Ask,
+        ["help-windows"] = Helps.AskWindows,
         ["registry"] = Keys.Ask,
         ["counters"] = Counted.Ask,
         ["inis"] = Inis.Ask,
@@ -132,6 +134,10 @@ internal static class Program
                     Application.SetColorMode(SystemColorMode.Dark);
                 }
                 Boxes.Pictures(args[1], dark: only == "dark");
+            }
+            if (only is "help")
+            {
+                Helps.Pictures(args[1]);
             }
             if (only == "dark-theme")
             {

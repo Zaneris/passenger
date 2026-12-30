@@ -256,22 +256,10 @@ internal sealed unsafe class MessageBox : SystemControl
             End(id);
             return;
         }
-        const uint HelpMessage = 0x53;
-        HelpFor asked = new() { Size = (uint)sizeof(HelpFor), OfWindow = 1, Id = HelpAsked, Window = Window.Handle, Mouse = KeysNow.At };
         if (owner is { Destroyed: false })
         {
-            Desk.Send(owner, HelpMessage, 0, (nint)(&asked));
+            HelpFor.Ask(owner, Window, HelpAsked);
         }
-    }
-
-    /// <summary>HELPINFO.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct HelpFor
-    {
-        public uint Size;
-        public int OfWindow, Id;
-        public nint Window, Context;
-        public Point Mouse;
     }
 
     protected override nint? Answer(uint message, nint w, nint l)
@@ -292,6 +280,9 @@ internal sealed unsafe class MessageBox : SystemControl
             case Wm.Close:
                 Leave();
                 return 0;
+            case Wm.Help when buttons.Exists(each => each.Id == HelpAsked):
+                Choose(HelpAsked);
+                return 1;
             case Wm.ColorStatic when IsDark && DeviceContext.Of(w) is { } drawn:
                 drawn.State.TextColor = SKColors.White;
                 return DarkGround;
