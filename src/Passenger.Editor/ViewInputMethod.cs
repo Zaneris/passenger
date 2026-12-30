@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Input.TextInput;
 
@@ -8,6 +9,9 @@ namespace Passenger.Editor;
 /// and the caret's place, the surrounding text and the selection, each told once as it changes.</summary>
 public abstract class ViewInputMethod : TextInputMethodClient
 {
+    /// <summary>Each view's own, for as long as the view is.</summary>
+    private static readonly ConditionalWeakTable<Visual, ViewInputMethod> Views = [];
+
     private readonly Visual view;
 
     /// <summary>Whether a composition ended and its text is still to come.</summary>
@@ -16,8 +20,13 @@ public abstract class ViewInputMethod : TextInputMethodClient
     protected ViewInputMethod(Visual view)
     {
         this.view = view;
+        Views.AddOrUpdate(view, this);
         MacFirstLetter.Follow();
+        HalfWords.Follow();
     }
+
+    /// <summary>The input method of a view that draws its own text; null for any other, and until it has composed once.</summary>
+    internal static ViewInputMethod? Of(Visual view) => Views.TryGetValue(view, out ViewInputMethod? own) ? own : null;
 
     /// <summary>What the input method was last told, so it hears of each change once.</summary>
     private (string Text, TextSelection Selection, Rect Cursor)? told;
@@ -54,6 +63,17 @@ public abstract class ViewInputMethod : TextInputMethodClient
     {
         Composition = string.Empty;
         CompositionCursor = null;
+    }
+
+    /// <summary>The composition as it stands, over for the view, to be typed as the input method would have it (<see cref="HalfWords"/>).</summary>
+    internal string Take()
+    {
+        string word = Composition;
+        if (word.Length > 0)
+        {
+            SetPreeditText(null);
+        }
+        return word;
     }
 
     /// <summary>Whether a typed text isn't the view's yet, as macOS composes it at the second asking (<see cref="MacFirstLetter"/>): asked by a view that tells of no text of its own,

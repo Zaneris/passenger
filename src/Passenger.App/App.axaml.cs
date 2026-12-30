@@ -12,6 +12,7 @@ using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Passenger.App.AtSpi;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -57,6 +58,7 @@ public partial class App : Application
         MenuKeys.Install();
         ListKeys.Install();
         InputContexts.Install();
+        HalfWords.Follow();
         AgentAsks.Install();
         PressedKeys.Install();
         DropDownSearch.Install();

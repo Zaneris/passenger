@@ -654,10 +654,10 @@ public sealed class TerminalTests
             Assert.True(view.IsFocused && Ui.Pixel(window, view.TranslatePoint(view.PointOf(line, column) + new Point(0, (underline / 2) - 1.5), window)!.Value) != foreground,
                 "A composition left as the keys went elsewhere is still drawn once they came back");
             window.KeyTextInput("q");
-            WaitForLine(shell, "U+65E5 U+672C", "the committed text alone as the program read it");
-            TerminalLine read = screen.LineAt(WaitForLine(shell, "日本|", "the committed text as the program wrote it back"));
-            Assert.True(read.Cells[0].Width == 2 && read.Cells[2].Rune == '本' && read.Cells[4].Rune == '|',
-                $"日本| took other columns than the composition did: [{string.Join("|", Enumerable.Range(0, 6).Select(read.TextOf))}]");
+            WaitForLine(shell, "U+65E5 U+672C U+3054", "the committed text and what was half composed as the keys left, as the program read them");
+            TerminalLine read = screen.LineAt(WaitForLine(shell, "日本ご|", "the text as the program wrote it back"));
+            Assert.True(read.Cells[0].Width == 2 && read.Cells[2].Rune == '本' && read.Cells[6].Rune == '|',
+                $"日本ご| took other columns than the composition did: [{string.Join("|", Enumerable.Range(0, 6).Select(read.TextOf))}]");
             WaitForScreen(window, shell, s => s.KeyboardFlags == 0, "the program's flags to go as it pops them");
             window.Close();
         });

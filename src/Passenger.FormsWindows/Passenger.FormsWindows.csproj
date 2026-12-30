@@ -38,6 +38,7 @@
     <Compile Include="../Passenger.Text/WordCharacters.cs" Link="AtSpi/WordCharacters.cs" />
     <Compile Include="../Passenger.Editor/ViewInputMethod.cs" Link="ViewInputMethod.cs" />
     <Compile Include="../Passenger.Editor/MacFirstLetter.cs" Link="MacFirstLetter.cs" />
+    <Compile Include="../Passenger.Editor/HalfWords.cs" Link="HalfWords.cs" />
     <Compile Include="../Passenger.Editor/ComposedKeys.cs" Link="ComposedKeys.cs" />
     <Compile Include="../Passenger.Editor/PlatformServices.cs" Link="PlatformServices.cs" />
   </ItemGroup>

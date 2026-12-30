@@ -34,7 +34,6 @@ public sealed partial class FormDesignPane
                 e.Client = inputMethod ??= new DesignInputMethod(this);
             }
         });
-        LostFocus += (_, _) => inputMethod?.Discard();
     }
 
     protected override void OnTextInput(TextInputEventArgs e)
