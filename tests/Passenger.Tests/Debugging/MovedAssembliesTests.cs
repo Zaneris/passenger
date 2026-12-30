@@ -84,7 +84,7 @@ public sealed class MovedAssembliesTests(ITestOutputHelper output)
     /// fraction, and what is handed over in no way.</summary>
     private sealed class Kinds : ISignatureTypeProvider<char, object?>
     {
-        private const char Nothing = '0', Whole = '1', Reference = '2', Struct = '3', Other = '4';
+        private const char Nothing = '0', Whole = '1', Reference = '2', Struct = '3', Other = '4', Near = '5', Far = '6';
 
         public char GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode switch
         {
@@ -100,7 +100,7 @@ public sealed class MovedAssembliesTests(ITestOutputHelper output)
         public char GetTypeFromSpecification(MetadataReader reader, object? genericContext, TypeSpecificationHandle handle, byte rawTypeKind) => Named(rawTypeKind);
         public char GetSZArrayType(char elementType) => Reference;
         public char GetArrayType(char elementType, ArrayShape shape) => Reference;
-        public char GetByReferenceType(char elementType) => Other;
+        public char GetByReferenceType(char elementType) => elementType is Whole or Reference ? Near : Far;
         public char GetPointerType(char elementType) => Other;
         public char GetFunctionPointerType(MethodSignature<char> signature) => Other;
         public char GetGenericInstantiation(char genericType, ImmutableArray<char> typeArguments) => genericType;

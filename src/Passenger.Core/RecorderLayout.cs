@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 9;
+    public const uint Version = 10;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -85,6 +85,9 @@ public static class RecorderLayout
         public const int ReadsSize = 216;
         /// <summary>u64: the position its next chunk begins at, counted from the first.</summary>
         public const int ReadsHead = 224;
+        /// <summary>u64: where the plan of the method a step over goes through lies, 0 for none: the references its calls return are read
+        /// alone, as only the step lists what they point to.</summary>
+        public const int Stepped = 232;
     }
 
     /// <summary>The header's <see cref="Header.State"/> flags.</summary>
@@ -197,7 +200,8 @@ public static class RecorderLayout
         Whole = 0,
         /// <summary>An object's first bytes, its type's pointer first; no words for null.</summary>
         Reference = 1,
-        /// <summary>The bytes of a struct or a fraction, and what lies past them.</summary>
+        /// <summary>The bytes of a struct or a fraction, or of what a call returned a reference to, and what lies past them; no words for
+        /// a reference to nothing.</summary>
         Bytes = 2,
         /// <summary>The code back in the copy of a loop that hands its reads over, at the loop's head: how many of its locals follow,
         /// each a record whose place is the local's number.</summary>

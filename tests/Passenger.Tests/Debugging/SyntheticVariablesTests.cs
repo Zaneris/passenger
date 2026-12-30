@@ -66,7 +66,7 @@ public class SyntheticVariablesTests(ITestOutputHelper testOutputHelper)
     }
 
     /// <summary>Lines whose calls return by reference (PassengerCases' RefReturns), stepped over one after another: each step goes to the
-    /// next line, listing what the call returned as the local that then holds it reads, its members too, for a number, a class,
+    /// next line, listing what the call had returned, which reads as the local that then holds it, its members too, for a number, a class,
     /// a struct, an enum, a decimal, a Guid, a nullable, a generic method's, a property's, an indexer's and a span's (#3817).</summary>
     [Fact]
     public Task A_step_over_a_call_returning_any_type_by_reference_goes_to_the_next_line_listing_what_it_refers_to() => Flow.ApartAllAsync(3, () => new SyntheticVariablesTests(testOutputHelper),
@@ -82,7 +82,7 @@ public class SyntheticVariablesTests(ITestOutputHelper testOutputHelper)
         [
             ("number", "Number()"), ("fraction", "Fraction()"), ("word", "Word()"), ("theObject", "Object()"), ("one", "OfOne()"), ("two", "OfTwo()"), ("readOnly", "Readonly()"),
             ("price", "Price()"), ("id", "Id()"), ("perhaps", "Maybe()"), ("day", "Day()"), ("copied", "OfOne()"), ("byValue", "ByValue()"), ("uncalled", null),
-            ("generic", "Of()"), ("genericNumber", "Of()"), ("property", "First"), ("indexer", "Item"), ("span", null), ("ofSpan", "Item"), ("ints", null), ("ofInts", "Item"), ("none", "None()"),
+            ("generic", "Of()"), ("genericNumber", "Of()"), ("property", "First"), ("indexer", "Item"), ("span", null), ("ofSpan", "Item"), ("ints", null), ("ofInts", "Item"), ("before", "Number()"), ("tagged", "Tag()"), ("none", "None()"),
         ];
         int line = Debuggees.Line(Program, File, "ref int number = ref Number();");
         string source = Debuggees.Source(Program, File);
@@ -109,6 +109,11 @@ public class SyntheticVariablesTests(ITestOutputHelper testOutputHelper)
                 Assert.True(listed.Length == 0, $"The line that sets {local} calls nothing of its own, and lists {string.Join(", ", listed.Select(row => $"{row.Name} {row.Value}"))}");
                 continue;
             }
+            if (local == "tagged" && !recorded)
+            {
+                // A struct of two registers handed on at once, which the runtime gives a debugger nowhere: only a recording has it.
+                continue;
+            }
             DapVariable gave = Assert.Single(listed, row => row.Name == $"{called} returned");
             if (local == "none")
             {
@@ -123,7 +128,7 @@ public class SyntheticVariablesTests(ITestOutputHelper testOutputHelper)
         {
             TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(thread));
             string[] said = [.. timeline.Moments.Select(moment => moment.Said.Format).Where(each => each.Contains(" returned ", StringComparison.Ordinal))];
-            string[] own = [.. lines.Where(each => each.Called is not null && each.Local is not ("ofSpan" or "ofInts")).Select(each => each.Called!)];
+            string[] own = [.. lines.Where(each => each.Called is not null && each.Local is not ("ofSpan" or "ofInts")).SelectMany(each => each.Local == "tagged" ? [each.Called!, "Same()"] : new[] { each.Called! })];
             Assert.True(said.Select(each => each[..each.IndexOf(" returned ", StringComparison.Ordinal)]).SequenceEqual(own) && said[0] == "Number() returned 5",
                 $"The recording holds the returns {string.Join(" | ", said)}, where the program's own calls were {string.Join(" | ", own)}, Number's of 5");
         }

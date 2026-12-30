@@ -41,7 +41,11 @@ fn within(bytes: &[u8], deeper: usize) -> Option<Type> {
         0x0C | 0x0D => plain(1, Gives::Struct),
         0x0E | 0x1C => plain(1, Gives::Reference),
         // A pointer, a reference to a variable, and a typed one (TypedReference).
-        0x0F | 0x10 => plain(1 + within(bytes.get(1..)?, deeper)?.size, Gives::Other),
+        0x0F => plain(1 + within(bytes.get(1..)?, deeper)?.size, Gives::Other),
+        0x10 => {
+            let of = within(bytes.get(1..)?, deeper)?;
+            Some(Type { size: 1 + of.size, gives: referring(of.gives), named: None, parameter: of.parameter })
+        }
         0x16 => plain(1, Gives::Other),
         kind @ (0x11 | 0x12) => {
             let (token, size) = number(bytes.get(1..)?)?;
@@ -102,6 +106,11 @@ fn within(bytes: &[u8], deeper: usize) -> Option<Type> {
         }
         _ => None,
     }
+}
+
+/// What a reference to a variable of the kind is.
+fn referring(to: Gives) -> Gives {
+    if matches!(to, Gives::Whole | Gives::Reference) { Gives::Near } else { Gives::Far }
 }
 
 /// What a method takes and returns.
@@ -182,10 +191,11 @@ impl Type {
     pub fn given(&self, class: Option<&[Type]>, method: Option<&[Type]>) -> Option<Gives> {
         let Some((of_method, which)) = self.parameter else { return Some(self.gives) };
         // A parameter given another of the code around it isn't known.
-        match if of_method { method } else { class } {
-            Some(given) => given.get(which as usize).map(|given| given.gives),
-            None => Some(Gives::Other),
-        }
+        let given = match if of_method { method } else { class } {
+            Some(given) => given.get(which as usize)?.gives,
+            None => Gives::Other,
+        };
+        Some(if matches!(self.gives, Gives::Near | Gives::Far) { referring(given) } else { given })
     }
 }
 
@@ -230,9 +240,9 @@ mod tests {
     fn each_shape_of_a_type_takes_its_own_bytes() {
         let shapes: &[(&[u8], Gives)] = &[
             (&[0x02], Gives::Whole), (&[0x0B], Gives::Whole), (&[0x18], Gives::Whole), (&[0x0C], Gives::Struct), (&[0x0D], Gives::Struct), (&[TEXT], Gives::Reference),
-            (&[0x1C], Gives::Reference), (&[0x16], Gives::Other), (&[0x0F, 0x01], Gives::Other), (&[0x0F, 0x0F, NUMBER], Gives::Other), (&[0x10, TEXT], Gives::Other),
+            (&[0x1C], Gives::Reference), (&[0x16], Gives::Other), (&[0x0F, 0x01], Gives::Other), (&[0x0F, 0x0F, NUMBER], Gives::Other), (&[0x10, TEXT], Gives::Near), (&[0x10, 0x0D], Gives::Far), (&[0x10, 0x13, 0x00], Gives::Far),
             (&[0x11, 0x81, 0x02], Gives::Struct), (&[0x12, 0xC0, 0x01, 0x02, 0x03], Gives::Reference), (&[0x13, 0x00], Gives::Other), (&[0x1E, 0x01], Gives::Other),
-            (&[0x1D, 0x1D, TEXT], Gives::Reference), (&[0x45, 0x10, 0x05], Gives::Other), (&[0x45, TEXT], Gives::Reference), (&[0x1F, 0x05, 0x10, NUMBER], Gives::Other),
+            (&[0x1D, 0x1D, TEXT], Gives::Reference), (&[0x45, 0x10, 0x05], Gives::Near), (&[0x45, TEXT], Gives::Reference), (&[0x1F, 0x05, 0x10, NUMBER], Gives::Near),
             // string[,] as C# writes it, and int[1..5, 3..] as others may.
             (&[0x14, TEXT, 2, 0, 2, 0, 0], Gives::Reference), (&[0x14, NUMBER, 2, 1, 5, 2, 2, 6], Gives::Reference), (&[0x14, 0x14, NUMBER, 2, 0, 0, 3, 0, 0], Gives::Reference),
             // Dictionary<int, string[,]> and a struct of a type parameter.
@@ -274,5 +284,8 @@ mod tests {
         assert!(second.given(Some(&given), None) == Some(Gives::Whole) && type_of(&[0x1E, 0]).unwrap().given(None, Some(&given)) == Some(Gives::Reference));
         assert!(second.given(None, Some(&given)) == Some(Gives::Other) && type_of(&[0x13, 2]).unwrap().given(Some(&given), None).is_none());
         assert_eq!(second.given(Some(&arguments(&[2, NUMBER, 0x1E, 0]).unwrap()), None), Some(Gives::Other));
+        // A reference to one, as a span's indexer returns.
+        let referring = type_of(&[0x10, 0x13, 1]).unwrap();
+        assert_eq!([Some(&given[..]), None].map(|of| referring.given(of, None)), [Some(Gives::Near), Some(Gives::Far)]);
     }
 }

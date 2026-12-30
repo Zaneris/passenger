@@ -280,11 +280,18 @@ impl Walk<'_> {
     /// What a call gave is handed over off the stack, but for one the next instruction stores, which is handed over from there,
     /// nothing then lying on the stack; any other value just read once something comes of it.
     fn read(&mut self, n: usize, gives: Gives) {
+        // What a reference a call returned points to, as it is then: the code may write there next.
+        if let Some(kind) = match gives { Gives::Near => Some(Kind::Near), Gives::Far => Some(Kind::Far), _ => None } {
+            if matches!(self.all[n].op, 0x28 | 0x6F) {
+                self.after(n, kind, From::Stack, self.all[n].offset as u32);
+            }
+            return self.push(false);
+        }
         let kind = match gives {
             Gives::Nothing => return,
             Gives::Whole => Kind::Whole,
             Gives::Reference => Kind::Reference,
-            Gives::Struct | Gives::Other => return self.push(false),
+            _ => return self.push(false),
         };
         let stored = self.all.get(n + 1).is_some_and(|next| next.stores(self.code).is_some() && !self.reached[next.offset]);
         if stored || !matches!(self.all[n].op, 0x28 | 0x6F) {
@@ -386,7 +393,7 @@ impl Walk<'_> {
                 }
                 for (place, &at) in given.iter().rev().enumerate() {
                     // What it gives may hold the address on.
-                    if matches!(called.gives, Gives::Struct | Gives::Other) {
+                    if matches!(called.gives, Gives::Struct | Gives::Other | Gives::Near | Gives::Far) {
                         self.gone(at);
                     }
                     if called.writes && !(place == 0 && called.keeps) {

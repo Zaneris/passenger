@@ -8,13 +8,26 @@
 
 use crate::finds::{self, Called, Field, Found, From};
 
-/// How a value is handed over; a mark says where the code went over between a loop's copies.
+/// How a value is handed over, by its function's place (`Into::functions`); a mark says where the code went over between a loop's
+/// copies, near and far what a call returned a reference to, in one word or in as many as a struct's.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
-    Whole,
-    Reference,
-    Address,
-    Mark,
+    Whole = 0,
+    Reference = 1,
+    Address = 2,
+    Mark = 3,
+    Near = 5,
+    Far = 6,
+}
+
+impl Kind {
+    /// What its record says of it (`RecorderLayout.ReadKind`).
+    pub fn said(self) -> u32 {
+        match self {
+            Kind::Near | Kind::Far => Kind::Address as u32,
+            _ => self as u32,
+        }
+    }
 }
 
 /// What an instruction leaves on the stack, as its token's signature says.
@@ -25,6 +38,9 @@ pub enum Gives {
     Reference,
     Struct,
     Other,
+    /// A reference to a variable of one word at most, and to any other.
+    Near,
+    Far,
 }
 
 /// What the rewriting asks of the module's metadata, None of anything not understood, which leaves the method as it is.
@@ -62,7 +78,7 @@ impl Gives {
             Gives::Whole => Some(Kind::Whole),
             Gives::Reference => Some(Kind::Reference),
             Gives::Struct => Some(Kind::Address),
-            Gives::Nothing | Gives::Other => None,
+            Gives::Nothing | Gives::Other | Gives::Near | Gives::Far => None,
         }
     }
 }
@@ -71,7 +87,7 @@ impl Gives {
 #[derive(Clone, Copy)]
 pub struct Into {
     pub signature: Signature,
-    pub functions: [u64; 5],
+    pub functions: [u64; 7],
     /// What takes a site before its value, where the signature is a this alone.
     pub site: u64,
     /// The two bytes that say whether the method's loops hand their reads over, the plain copy of each running while they are
@@ -647,6 +663,8 @@ mod tests {
                 1 => Gives::Whole,
                 2 => Gives::Reference,
                 3 => Gives::Struct,
+                4 => Gives::Near,
+                5 => Gives::Far,
                 _ => Gives::Nothing,
             };
             Some(Called { pops: (token >> 4 & 0xF) as usize, gives, writes: true, keeps: false, unseen: false, ends: false })
@@ -683,7 +701,7 @@ mod tests {
     const TWO: Signature = Signature { token: 0x0600_0007, two: true, returns: false };
 
     fn into(signature: Signature) -> Into {
-        Into { signature, functions: [1, 2, 3, 5, 6], site: 4, state: 0x1000, unnamed: false, thrown: 0x2000 }
+        Into { signature, functions: [1, 2, 3, 5, 6, 7, 8], site: 4, state: 0x1000, unnamed: false, thrown: 0x2000 }
     }
 
     /// A method's body with locals.
@@ -723,6 +741,21 @@ mod tests {
         let made = moved_of(&body(&stored), &Given, &into(TWO), 0).unwrap();
         assert_eq!(made.sites, [Site { offset: 5, kind: Kind::Address }]);
         assert!(made.map[1].1 == 5 && made.map[2].1 > 7, "the struct is read before it is stored");
+    }
+
+    /// What a call returned a reference to is handed over as it returns, whatever then comes of the reference, which is the code's as before.
+    #[test]
+    fn what_a_call_returned_a_reference_to_is_handed_over_off_the_stack() {
+        for (token, kind) in [(4, Kind::Near), (5, Kind::Far)] {
+            // stloc.0; ret / ldc; stind.i4; ret, which writes over it
+            for after in [&[0x0A, 0x2A][..], &[0x17, 0x54, 0x2A]] {
+                let made = moved_of(&body(&[&call(token)[..], after].concat()), &Given, &into(TWO), 0).unwrap();
+                assert_eq!(made.sites[0], Site { offset: 0, kind });
+                assert_eq!(made.body[12 + 5], 0x25, "the reference isn't kept for the code that follows");
+                assert!(made.map[1].1 > 5 + 10, "it is handed over past what the code does with it");
+            }
+        }
+        assert_eq!((Kind::Near.said(), Kind::Far.said(), Kind::Mark.said()), (2, 2, 3));
     }
 
     fn sites(code: &[u8]) -> Vec<(u32, Kind)> {

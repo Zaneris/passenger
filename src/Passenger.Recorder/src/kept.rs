@@ -135,6 +135,13 @@ impl Kept {
         unsafe { self.write(slot, call, place.what, count, from) };
     }
 
+    /// Whether a step over goes through the method `site` is of.
+    #[inline]
+    pub fn steps(&self, site: u32) -> bool {
+        let stepped = self.region.u64(header::STEPPED);
+        stepped != 0 && self.place(site).is_some_and(|place| stepped == self.region.u64(header::PLANS_OFFSET) + place.method.plan as u64)
+    }
+
     fn place(&self, site: u32) -> Option<&Place> {
         let places = self.blocks.get(site as usize / BLOCK)?.load(Ordering::Acquire);
         (!places.is_null()).then(|| unsafe { &*places.add(site as usize % BLOCK) })
@@ -397,6 +404,22 @@ mod tests {
             unsafe { rig.kept.keep(rig.slot, 0, 1, &value) };
         }
         assert_eq!(rig.region.u8(planned + plan::WANTED), 0, "a method over its reads a second still has its loops hand them over");
+    }
+
+    /// A method is the one stepped through only while the debugger names its plan, whatever its sites.
+    #[test]
+    fn only_the_method_the_debugger_names_is_stepped_through() {
+        let rig = rig();
+        let plans = rig.region.u64(header::PLANS_OFFSET) as usize;
+        rig.kept.sites(plans + 64, 0, [40, 44].into_iter());
+        rig.kept.sites(plans + 128, 2, [40].into_iter());
+        let stepped = |plan: u64| {
+            rig.region.set_u64(header::STEPPED, plan);
+            [0, 1, 2].map(|site| rig.kept.steps(site))
+        };
+        assert_eq!(stepped(0), [false; 3]);
+        assert_eq!(stepped(plans as u64 + 64), [true, true, false]);
+        assert_eq!(stepped(plans as u64 + 128), [false, false, true]);
     }
 
     /// Two threads count one method's reads: one that began before the count was begun anew puts back what it had, and the method is

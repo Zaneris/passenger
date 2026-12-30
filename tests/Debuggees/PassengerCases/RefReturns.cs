@@ -6,6 +6,7 @@ static class RefReturns
 {
 	private struct One { public int Value; }
 	private struct Two { public string Name; public long Count; }
+	private struct Tagged { public string Tag; public int Count; }
 	private sealed class Held { public int Value = 3; }
 
 	private static readonly int[] numbers = [4, 5];
@@ -32,6 +33,8 @@ static class RefReturns
 	private static ref DayOfWeek Day() => ref days[0];
 	private static ref T Of<T>(T[] all) => ref all[^1];
 	private static ref One None() => ref Unsafe.NullRef<One>();
+	private static Tagged Tag() => new() { Tag = "t", Count = 2 };
+	private static T Same<T>(T value) => value;
 	private static One ByValue() => ones[1];
 
 	private sealed class Shelf
@@ -65,8 +68,10 @@ static class RefReturns
 		ref One ofSpan = ref span[1];
 		Span<int> ints = numbers;
 		ref int ofInts = ref ints[1];
+		int before = Number()++;
+		Tagged tagged = Same(Tag());
 		bool none = Unsafe.IsNullRef(ref None());
 		Console.WriteLine(number + one.Value + two.Count + readOnly.Value + copied.Value + byValue.Value + uncalled.Value + generic.Value + genericNumber);
-		Console.WriteLine($"{fraction} {word} {theObject.Value} {price} {id} {perhaps} {day} {property.Value} {indexer.Value} {ofSpan.Value} {ofInts} {none}");
+		Console.WriteLine($"{fraction} {word} {theObject.Value} {price} {id} {perhaps} {day} {property.Value} {indexer.Value} {ofSpan.Value} {ofInts} {before} {tagged.Tag} {none}");
 	}
 }

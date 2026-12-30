@@ -53,6 +53,7 @@ public partial class ManagedDebugger
             } : null;
             watched.Add(new ReadCall(offset, local, next < code.Count ? code[next].Offset : -1, called, method, RecordedTypes.Returned(module.MetadataReader, called)));
         }
+        region.Write64(RecorderLayout.Header.Stepped, (ulong)(Planned(module, frame.Function.Token) ?? 0));
         _readWatch = new ReadWatch(thread.Id, KeptReads.MarkOf(region, (uint)thread.Id), region.Read64(RecorderLayout.Header.Head), open.Position, watched)
         {
             Returned = _returnListed is var (token, head) && head == region.Read64(RecorderLayout.Header.Head) ? token : null,
@@ -100,11 +101,22 @@ public partial class ManagedDebugger
             KeptRead? read = reads.LastOrDefault(each => !ReferenceEquals(each, listed) && Gave(call, each));
             if (read is not null && call.Local is int local && watch.Calls.Count(each => each.Local == local) == 1 && TryLocalOf(frame, local) is { } held)
             {
-                await Take(thread, held, call.Method);
+                await Take(thread, Referred(held), call.Method);
+            }
+            else if (read is { Kind: RecorderLayout.ReadKind.Bytes } referred && call.Returned.Pointee is { } to)
+            {
+                if (referred.Words.Length == 0 || IsReference(to.Element))
+                {
+                    TakeObject(thread, module, call.Method, to, referred.Words is [var address, ..] ? address : 0, referred.Collections);
+                }
+                else
+                {
+                    await TakeBytes(thread, module, call.Method, to, [.. referred.Words.SelectMany(BitConverter.GetBytes)], referred.Collections);
+                }
             }
             else if (read is { Kind: RecorderLayout.ReadKind.Whole } whole)
             {
-                await TakeBytes(thread, module, call.Method, call.Returned, BitConverter.GetBytes(whole.Words[0]));
+                await TakeBytes(thread, module, call.Method, call.Returned, BitConverter.GetBytes(whole.Words[0]), whole.Collections);
             }
             else if (read is { Kind: RecorderLayout.ReadKind.Reference } reference)
             {
@@ -157,12 +169,13 @@ public partial class ManagedDebugger
         }
         else if (value.Kind == RecorderLayout.ValueKind.Bytes && !value.Cut)
         {
-            await TakeBytes(thread, method.Module, label, method.Returned, value.Bytes);
+            await TakeBytes(thread, method.Module, label, method.Returned, value.Bytes, record.Collections);
         }
     }
 
-    /// <summary>Lists a value of bytes, by the type the runtime made of the one declared; none where it made none.</summary>
-    private async Task TakeBytes(ICorDebugThread thread, ModuleInfo module, string label, RecordedType returned, byte[] bytes)
+    /// <summary>Lists a value of bytes, by the type the runtime made of the one declared; none where it made none, nor of a struct holding
+    /// an object a collection may have moved since.</summary>
+    private async Task TakeBytes(ICorDebugThread thread, ModuleInfo module, string label, RecordedType returned, byte[] bytes, uint collections)
     {
         if (PrimitiveSize(returned.Element) is int width && width <= bytes.Length)
         {
@@ -175,13 +188,20 @@ public partial class ManagedDebugger
             return;
         }
         // Read as wide as a register, or as the struct with what lies past it.
-        if (RuntimeTypeOf(module, returned) is not { } type || DeclaredLayout(module, returned) is not { } layout || SizeOf(layout) is not (> 0 and int size) || size > bytes.Length)
+        if (RuntimeTypeOf(module, returned) is not { } type || DeclaredLayout(module, returned) is not { } layout || SizeOf(layout) is not (> 0 and int size) || size > bytes.Length
+            || collections != CollectionsNow && HoldsReferences(layout))
         {
             return;
         }
+        // As long as its box may ask, whose end is padded.
+        byte[] whole = new byte[(size + 15) & ~15];
+        bytes.AsSpan(0, size).CopyTo(whole);
         TakeOn(thread);
-        _returned.Add(await Box(new Unboxed(label, type, bytes[..size], GetCorDebugTypeFriendlyName(type), AliasTypeName(type)), thread));
+        _returned.Add(await Box(new Unboxed(label, type, whole, GetCorDebugTypeFriendlyName(type), AliasTypeName(type)), thread));
     }
+
+    private bool HoldsReferences(ObjectLayout layout) =>
+        layout.Fields.Any(field => IsReference(field.Kind) || field.Kind == CorElementType.VALUETYPE && (LayoutOf(field.Type.token1) is not { } inner || HoldsReferences(inner)));
 
     /// <summary>Lists an object where it lies, or null; none where a collection may have moved it since.</summary>
     private void TakeObject(ICorDebugThread thread, ModuleInfo module, string label, RecordedType returned, ulong address, uint collections)

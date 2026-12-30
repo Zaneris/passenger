@@ -30,6 +30,8 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
   the person changes at a stop is told first (`SettleLines`), and code an update gave or that wasn't moved is
   `PlanFlags.Untold`: the runtime places a method's new code by the old one's map, which the recorder then tells anew.
 - **The runtime finds a call's returned value by the IL it has now**, so in moved code `WatchReads` lists it instead.
+- **The recorder never ends the program it is in**: what no object, local or stack surely holds, a returned reference above all,
+  is read through `platform::copy_readable` each time, no page remembered, and only in the method `Header.Stepped` names.
 - **.NET 11's `libmscordbi` crashes its debugger as the program ends**, on macOS and Linux (#3824, dotnet/runtime#139290):
   `KeepFromRuntimeExit` holds its pipe open and never returns from its exit callback, so ICorDebug is not shut down there;
   drop it once no .NET 11 is supported.

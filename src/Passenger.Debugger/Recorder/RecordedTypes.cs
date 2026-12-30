@@ -122,6 +122,11 @@ internal static class RecordedTypes
         {
             return from[number];
         }
+        if (type.Pointee is { } to)
+        {
+            to = Given(to, types, method);
+            return type with { Name = to.Name, Pointee = to };
+        }
         return type.Arguments is { } arguments ? type with { Arguments = [.. arguments.Select(argument => Given(argument, types, method))] } : type;
     }
 

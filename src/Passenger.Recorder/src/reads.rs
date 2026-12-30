@@ -173,6 +173,14 @@ unsafe extern "C" fn struct_after(value: *const u64) {
     unsafe { hand_struct(value, SITE.with(Cell::get)) }
 }
 
+unsafe extern "C" fn near_after(place: *const u8) {
+    unsafe { hand_near(place, SITE.with(Cell::get)) }
+}
+
+unsafe extern "C" fn far_after(place: *const u8) {
+    unsafe { hand_far(place, SITE.with(Cell::get)) }
+}
+
 unsafe extern "C" fn mark_after(value: u64) {
     unsafe { hand_mark(value, SITE.with(Cell::get)) }
 }
@@ -253,6 +261,43 @@ unsafe fn over_a_page(value: *const u64) -> ([u64; STRUCT / 8], usize) {
     let words = (PAGE - (value as usize & (PAGE - 1))) / 8;
     unsafe { core::ptr::copy_nonoverlapping(value as *const u8, copied.as_mut_ptr() as *mut u8, 8 * words) };
     (copied, words)
+}
+
+unsafe extern "C" fn hand_near(place: *const u8, site: u32) {
+    unsafe { hand_place::<8>(place, site) }
+}
+
+unsafe extern "C" fn hand_far(place: *const u8, site: u32) {
+    unsafe { hand_place::<STRUCT>(place, site) }
+}
+
+/// What a call returned a reference to, in the method a step over goes through alone, as asking the system of each costs too much for
+/// any other: nothing for one to nothing, and not said where it can't be read.
+unsafe fn hand_place<const MOST: usize>(place: *const u8, site: u32) {
+    if !kept::KEPT.get().is_some_and(|kept| kept.steps(site)) {
+        return;
+    }
+    let mut copied = [0u64; STRUCT / 8];
+    let words = if place.is_null() { 0 } else { place_words::<MOST>(place, &mut copied) };
+    if place.is_null() || words > 0 {
+        unsafe { keep(site, words, copied.as_ptr()) }
+    }
+}
+
+/// Copies up to `MOST` bytes at `place`, those of its page alone where the next can't be read: how many words, none where nothing can.
+/// Through the system each time, never remembering what it could read: a reference may point past the end of what it is of, where
+/// nothing keeps the memory, and the next moment there may be none.
+fn place_words<const MOST: usize>(place: *const u8, into: &mut [u64; STRUCT / 8]) -> usize {
+    let here = PAGE - place as usize % PAGE;
+    let to = into.as_mut_ptr() as *mut u8;
+    let length = if platform::copy_readable(place, to, MOST) {
+        MOST
+    } else if here < MOST && platform::copy_readable(place, to, here) {
+        here
+    } else {
+        return 0;
+    };
+    length.div_ceil(8)
 }
 
 /// Whether a method's signature can hand a read over, and how well: a this and an int best, no value of a struct's or a
@@ -762,9 +807,9 @@ unsafe fn compiles(function_id: usize, update: bool) -> Hresult {
             let into = il::Into {
                 signature,
                 functions: if signature.two {
-                    [hand_whole as *const () as u64, hand_reference as *const () as u64, hand_struct as *const () as u64, hand_mark as *const () as u64, hand_machine as *const () as u64]
+                    [hand_whole as *const () as u64, hand_reference as *const () as u64, hand_struct as *const () as u64, hand_mark as *const () as u64, hand_machine as *const () as u64, hand_near as *const () as u64, hand_far as *const () as u64]
                 } else {
-                    [whole_after as *const () as u64, reference_after as *const () as u64, struct_after as *const () as u64, mark_after as *const () as u64, machine_after as *const () as u64]
+                    [whole_after as *const () as u64, reference_after as *const () as u64, struct_after as *const () as u64, mark_after as *const () as u64, machine_after as *const () as u64, near_after as *const () as u64, far_after as *const () as u64]
                 },
                 site: hand_site as *const () as u64,
                 state: calls.region.at(planned.plan + crate::layout::plan::WANTED) as u64,
@@ -800,7 +845,7 @@ unsafe fn compiles(function_id: usize, update: bool) -> Hresult {
                 return S_OK;
             }
             if let Some(kept) = kept::KEPT.get() {
-                kept.sites(planned.plan, *sites, made.sites.iter().map(|site| site.offset << 2 | site.kind as u32));
+                kept.sites(planned.plan, *sites, made.sites.iter().map(|site| site.offset << 2 | site.kind.said()));
             }
             *sites += made.sites.len();
             let twice = if made.twice { crate::layout::plan_flags::LOOPS_TWICE } else { 0 };
@@ -844,6 +889,43 @@ mod tests {
             across.add(7).write(9);
             let (copied, words) = over_a_page(across);
             assert_eq!((copied[7], words), (9, 8));
+        }
+    }
+
+    /// What a reference points to is copied as far as it can be read, and one no memory lies at is not read, nor is one into a page read
+    /// before and given back since, or past the end of one.
+    #[cfg(unix)]
+    #[test]
+    fn a_reference_is_read_only_where_something_lies() {
+        unsafe extern "C" {
+            fn mmap(at: *mut c_void, length: usize, protection: i32, flags: i32, file: i32, offset: i64) -> *mut c_void;
+            fn mprotect(at: *mut c_void, length: usize, protection: i32) -> i32;
+        }
+        const MOST: usize = 1 << 16;
+        let private = if cfg!(target_os = "macos") { 0x1002 } else { 0x22 };
+        let mut into = [0u64; STRUCT / 8];
+        unsafe {
+            let at = mmap(core::ptr::null_mut(), 2 * MOST, 3, private, -1, 0) as *mut u8;
+            assert!(!at.is_null() && at as isize != -1 && mprotect(at.byte_add(MOST) as *mut c_void, MOST, 0) == 0);
+            for (from, bytes) in [(0, 16), (MOST - STRUCT, 16), (MOST - 24, 24), (MOST - 1, 1)] {
+                at.byte_add(from).write(7);
+                at.byte_add(from + bytes - 1).write(7);
+                for _ in 0..2 {
+                    into = [0; STRUCT / 8];
+                    let words = place_words::<STRUCT>(at.byte_add(from), &mut into);
+                    assert_eq!((words, into[0] as u8), ((MOST - from).min(STRUCT).div_ceil(8), 7), "what lies {from} bytes in is read as another");
+                }
+            }
+            assert_eq!(place_words::<8>(at.byte_add(MOST - 1), &mut into), 1, "a byte a page ends with isn't read");
+            for nowhere in [at.byte_add(MOST), at.byte_add(MOST + 40), core::ptr::without_provenance_mut(1), core::ptr::without_provenance_mut(0xFFF)] {
+                assert_eq!((place_words::<8>(nowhere, &mut into), place_words::<STRUCT>(nowhere, &mut into)), (0, 0), "{nowhere:?}, where nothing lies, is read");
+            }
+            // Given back, but for its address, which another of the tests' threads might take.
+            assert!(mprotect(at as *mut c_void, MOST, 0) == 0);
+            for from in [0, 8, MOST - STRUCT, MOST - 1] {
+                let gone = at.byte_add(from);
+                assert_eq!((place_words::<8>(gone, &mut into), place_words::<STRUCT>(gone, &mut into)), (0, 0), "what lay {from} bytes in is read once it is given back");
+            }
         }
     }
 

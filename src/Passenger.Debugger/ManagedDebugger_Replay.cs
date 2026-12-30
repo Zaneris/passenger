@@ -1507,6 +1507,12 @@ public partial class ManagedDebugger
             {
                 stack.Add(Held.Unknown);
             }
+            else if (returned.Element == CorElementType.BYREF)
+            {
+                // What it refers to, read for a step to list: the reference itself isn't followed.
+                Take(instruction.Offset);
+                stack.Add(Held.Unknown);
+            }
             else if (shape.ReturnsValue)
             {
                 PushRead(instruction.Offset, returned);

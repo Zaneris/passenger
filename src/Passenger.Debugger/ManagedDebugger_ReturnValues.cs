@@ -312,9 +312,13 @@ public partial class ManagedDebugger
         {
             return null;
         }
-        return value is ICorDebugReferenceValue { Type: CorElementType.BYREF, IsNull: false } byReference && byReference.TryDereference(out ICorDebugValue? referred) is Cor.S_OK
-            ? referred : value;
+        return Referred(value);
     }
+
+    /// <summary>What a reference to a variable refers to; the value itself for any other, or for one that refers to nothing.</summary>
+    private static ICorDebugValue Referred(ICorDebugValue value) =>
+        value is ICorDebugReferenceValue { Type: CorElementType.BYREF, IsNull: false } byReference && byReference.TryDereference(out ICorDebugValue? referred) is Cor.S_OK
+            ? referred : value;
 
     private async Task Take(ICorDebugThread thread, ICorDebugValue value, string method)
     {
@@ -579,6 +583,7 @@ public partial class ManagedDebugger
 
     private void EndReturnWatch()
     {
+        _recorder?.Write64(RecorderLayout.Header.Stepped, 0);
         if (_returnWatch is not { } watch)
         {
             return;
