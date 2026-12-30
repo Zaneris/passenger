@@ -248,6 +248,20 @@ internal static unsafe class Tasks
                 return at.Bottom <= over.Bottom && at.Top >= over.Top;
             }
         }, isTold: false);
+        Shown("an endless bar", new TaskDialogPage { ProgressBar = new TaskDialogProgressBar(TaskDialogProgressBarState.Marquee) }, page =>
+        {
+            int before = Filled();
+            Typing.Pump(20);
+            Program.Tell("an endless bar runs by itself", $"{before > 0} {Filled() != before}");
+
+            // How many dots of its row are green, and where.
+            int Filled()
+            {
+                const int Middle = 37, Greener = 40;
+                using Bitmap inside = Boxes.Inside(page.BoundDialog!.Handle);
+                return Enumerable.Range(0, inside.Width).Where(x => inside.GetPixel(x, Middle) is var dot && dot.G > dot.R + Greener).Sum();
+            }
+        }, isTold: false);
         Shown("a bar alone", new TaskDialogPage { ProgressBar = new TaskDialogProgressBar() }, _ => { });
         Shown("a bar and a choice", new TaskDialogPage { ProgressBar = new TaskDialogProgressBar(), RadioButtons = { new TaskDialogRadioButton("One") } }, _ => { });
         Shown("a bar, a box to tick and more behind", new TaskDialogPage { ProgressBar = new TaskDialogProgressBar(), Verification = "Tick", Expander = new TaskDialogExpander("More") }, _ => { });

@@ -2,7 +2,7 @@ using SkiaSharp;
 
 namespace Passenger.Win32;
 
-/// <summary>A progress bar: how far it is, filled.</summary>
+/// <summary>A progress bar: how far it is, filled; one without end has a block run along it.</summary>
 internal sealed unsafe class ProgressBar(Window window) : SystemControl(window)
 {
     protected override bool TakesKeys => false;
@@ -26,6 +26,12 @@ internal sealed unsafe class ProgressBar(Window window) : SystemControl(window)
     private int at;
     private int step = 10;
     private int state = Normal;
+
+    /// <summary>One without end: since when it runs, and how long each step takes, in milliseconds; none while it stands.</summary>
+    private (long Since, int Each)? runs;
+
+    /// <summary>The timer that has its block go on.</summary>
+    private const int Runner = 0x5052;
 
     public int Percent => SystemSays.Percent(least, most, at);
 
@@ -77,10 +83,47 @@ internal sealed unsafe class ProgressBar(Window window) : SystemControl(window)
             case Common.ProgressGetStep:
                 return step;
             case Common.ProgressSetMarquee:
+                Run(w != 0, (int)l);
+                return 0;
+            case Wm.Timer when w == Runner:
+                if (Window.IsShown)
+                {
+                    Repaint();
+                }
                 return 0;
             default:
                 return null;
         }
+    }
+
+    /// <summary>Has the block of one without end run, faster the less it is given, or stand.</summary>
+    private void Run(bool isRunning, int speed)
+    {
+        const int Least = 16, Usual = 30, Part = 4;
+        int each = Math.Max(Least, (speed <= 0 ? Usual : speed) / Part);
+        runs = !isRunning ? null : runs is { } before ? before with { Each = each } : (Ticks.Now, each);
+        if (isRunning)
+        {
+            MessageCalls.SetTimer(Window.Handle, Runner, (uint)each, 0);
+        }
+        else
+        {
+            MessageCalls.KillTimer(Window.Handle, Runner);
+        }
+        Repaint();
+    }
+
+    /// <summary>Where the block of one without end is now, along a bar so long: it comes in at one end by steps, goes out at the other and begins anew.</summary>
+    private (float From, float To) BlockIn(float along)
+    {
+        const int Long = 126, Step = 6;
+        if (runs is not { } running)
+        {
+            return (0, 0);
+        }
+        long steps = (Ticks.Now - running.Since) / running.Each, round = (long)MathF.Ceiling((along + Long) / Step) + 1;
+        float ends = (steps % round) * Step;
+        return (Math.Clamp(ends - Long, 1, along - 1), Math.Clamp(ends, 1, along - 1));
     }
 
     /// <summary>How far it was before it went to a place, held within its range.</summary>
@@ -107,6 +150,10 @@ internal sealed unsafe class ProgressBar(Window window) : SystemControl(window)
         const uint DarkTrough = 0xFF3A3A3A, DarkEdging = 0xFF5A5A5A, DarkBar = 0xFF6CCB5F;
         bool isDark = Window.Parent?.State is TaskDialog { IsDark: true };
         Shapes.Box(canvas, whole, isDark ? DarkTrough : Trough, isDark ? DarkEdging : Edging);
+        if (Window.Has(Endless) && BlockIn(Window.Has(Upright) ? whole.Height : whole.Width) is var (from, to) && to > from)
+        {
+            Shapes.Box(canvas, Window.Has(Upright) ? new SKRect(1, whole.Bottom - to, whole.Right - 1, whole.Bottom - from) : new SKRect(from, 1, to, whole.Bottom - 1), isDark ? DarkBar : Bar);
+        }
         if (part > 0)
         {
             // A full one reaches its border, any other what it is of four pixels less.

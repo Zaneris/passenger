@@ -130,6 +130,7 @@ text of about 3000 beside an icon = 610x566 'OK' 532,534,68,23 keys kind 1
 higher than the screen: as high as it = True
 higher than the screen: its buttons in sight = True
 higher than the screen: its buttons in sight once the wheel turned = True
+an endless bar runs by itself = True True
 a bar alone = 350x96 '' 10,30,330,15 kind 0; 'OK' 272,64,68,23 keys kind 1
 a bar and a choice = 350x128 '' 10,30,330,15 kind 0; 'One' 20,55,310,17 kind 9; 'OK' 272,96,68,23 keys kind 1
 a bar, a box to tick and more behind = 350x124 '' 10,40,330,15 kind 0; 'OK' 272,74,68,23 keys kind 1
