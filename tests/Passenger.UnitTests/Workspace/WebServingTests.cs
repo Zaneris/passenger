@@ -27,26 +27,30 @@ public sealed class WebServingTests : IDisposable
         </Project>
         """);
 
-    public static TheoryData<string, string, string, WebServing> Served => new()
+    private static readonly Dictionary<string, (string Properties, string Settings, WebServing Expected)> Served = new()
     {
-        { "an address with a port", "", "<UseIIS>True</UseIIS><DevelopmentServerPort>0</DevelopmentServerPort><IISUrl>http://localhost:50110/</IISUrl>", new WebServing { Port = 50110 } },
-        { "a path below it", "", "<IISUrl>http://localhost:50110/Shop%20One/</IISUrl>", new WebServing { Port = 50110, Path = "/Shop One" } },
-        { "Windows' own IIS, with the development server's port", "", "<DevelopmentServerPort>50111</DevelopmentServerPort><IISUrl>http://localhost/Shop</IISUrl>", new WebServing { Port = 50111, Path = "/Shop" } },
-        { "Windows' own IIS, with no other port", "", "<IISUrl>http://localhost/Shop</IISUrl>", new WebServing { Path = "/Shop" } },
-        { "HTTPS beside HTTP", "<IISExpressSSLPort>44301</IISExpressSSLPort>", "<IISUrl>http://localhost:50110/</IISUrl>", new WebServing { Port = 50110, SecurePort = 44301 } },
-        { "HTTPS as its address", "<IISExpressSSLPort>44301</IISExpressSSLPort>", "<DevelopmentServerPort>50112</DevelopmentServerPort><IISUrl>https://localhost:44301/</IISUrl>",
-            new WebServing { Port = 50112, SecurePort = 44301, Secure = true } },
-        { "32 bits, classic, Windows accounts alone", "<Use64BitIISExpress>false</Use64BitIISExpress><IISExpressUseClassicPipelineMode>true</IISExpressUseClassicPipelineMode>"
+        { "an address with a port", ("", "<UseIIS>True</UseIIS><DevelopmentServerPort>0</DevelopmentServerPort><IISUrl>http://localhost:50110/</IISUrl>", new WebServing { Port = 50110 }) },
+        { "a path below it", ("", "<IISUrl>http://localhost:50110/Shop%20One/</IISUrl>", new WebServing { Port = 50110, Path = "/Shop One" }) },
+        { "Windows' own IIS, with the development server's port", ("", "<DevelopmentServerPort>50111</DevelopmentServerPort><IISUrl>http://localhost/Shop</IISUrl>", new WebServing { Port = 50111, Path = "/Shop" }) },
+        { "Windows' own IIS, with no other port", ("", "<IISUrl>http://localhost/Shop</IISUrl>", new WebServing { Path = "/Shop" }) },
+        { "HTTPS beside HTTP", ("<IISExpressSSLPort>44301</IISExpressSSLPort>", "<IISUrl>http://localhost:50110/</IISUrl>", new WebServing { Port = 50110, SecurePort = 44301 }) },
+        { "HTTPS as its address", ("<IISExpressSSLPort>44301</IISExpressSSLPort>", "<DevelopmentServerPort>50112</DevelopmentServerPort><IISUrl>https://localhost:44301/</IISUrl>",
+            new WebServing { Port = 50112, SecurePort = 44301, Secure = true }) },
+        { "32 bits, classic, Windows accounts alone", ("<Use64BitIISExpress>false</Use64BitIISExpress><IISExpressUseClassicPipelineMode>true</IISExpressUseClassicPipelineMode>"
             + "<IISExpressAnonymousAuthentication>disabled</IISExpressAnonymousAuthentication><IISExpressWindowsAuthentication>enabled</IISExpressWindowsAuthentication>",
-            "<IISUrl>http://localhost:50110/</IISUrl>", new WebServing { Port = 50110, Bits = 32, Classic = true, Anonymous = false, WindowsAccounts = true } },
-        { "empty properties, as Visual Studio leaves them", "<Use64BitIISExpress /><IISExpressSSLPort /><IISExpressWindowsAuthentication />", "<IISUrl>http://localhost:50110/</IISUrl>", new WebServing { Port = 50110 } },
-        { "no settings", "", "", new WebServing() },
+            "<IISUrl>http://localhost:50110/</IISUrl>", new WebServing { Port = 50110, Bits = 32, Classic = true, Anonymous = false, WindowsAccounts = true }) },
+        { "empty properties, as Visual Studio leaves them", ("<Use64BitIISExpress /><IISExpressSSLPort /><IISExpressWindowsAuthentication />", "<IISUrl>http://localhost:50110/</IISUrl>", new WebServing { Port = 50110 }) },
+        { "no settings", ("", "", new WebServing()) },
     };
 
+    // By name, which a run can list each row by before it runs.
+    public static TheoryData<string> Rows => [.. Served.Keys];
+
     [Theory]
-    [MemberData(nameof(Served))]
-    public void A_projects_web_settings_say_how_it_is_served(string because, string properties, string settings, WebServing expected)
+    [MemberData(nameof(Rows))]
+    public void A_projects_web_settings_say_how_it_is_served(string because)
     {
+        (string properties, string settings, WebServing expected) = Served[because];
         WebServing said = WebServing.Of(Project(properties, settings), null);
 
         Assert.True(expected == said, $"{because}: {said}");
