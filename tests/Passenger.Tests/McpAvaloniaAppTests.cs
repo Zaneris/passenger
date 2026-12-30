@@ -138,6 +138,7 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#NameBox", ["text"] = "Ada" })), StringComparison.Ordinal);
         await Call(client, McpTools.AppKey, new() { ["keys"] = "Enter" });
         Assert.Contains("\"Hello, Ada\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
+        await A_connection_string_the_app_shows_is_masked_in_its_words_and_painted_over_in_its_picture(client);
         Assert.Contains("it shows \"Grace\"", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#NameBox", ["text"] = "Grace", ["replace"] = true })), StringComparison.Ordinal);
         // A password box's text, as the box shows it, wherever an agent reads it.
         Assert.DoesNotContain("hunter2", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#Pin", ["text"] = "hunter2" })), StringComparison.Ordinal);
@@ -201,6 +202,32 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         JsonElement longest = frames.GetProperty("longest");
         Assert.True(longest.GetProperty("durationMs").GetDouble() == frames.GetProperty("longestMs").GetDouble(),
             $"The longest frame is not the one the frames say: {frames}");
+    }
+
+    /// <summary>A secret in a field of the app reaches the agent by none of its tools: not where it is typed, in the tree, in
+    /// the field's properties, nor in a picture, where its place is one plain colour; and the picture is whole again without it.</summary>
+    private async Task A_connection_string_the_app_shows_is_masked_in_its_words_and_painted_over_in_its_picture(McpClient client)
+    {
+        const string Kept = "hunter2secret";
+        Assert.True(await Colours() > 1, "The name box is drawn as one plain colour before it shows a secret, so its picture can't show it painted over");
+        string typed = Text(await Call(client, McpTools.AppType, new() { ["control"] = "#NameBox", ["text"] = $"Server=db;Password={Kept}", ["replace"] = true }));
+        string tree = Text(await Call(client, McpTools.AppTree, new() { ["templates"] = true, ["properties"] = new[] { "Text" } }));
+        string details = Text(await Call(client, McpTools.AppDetails, new() { ["control"] = "#NameBox" }));
+        Assert.All([typed, tree, details], said =>
+        {
+            Assert.Contains("Server=db", said, StringComparison.Ordinal);
+            Assert.DoesNotContain(Kept, said, StringComparison.Ordinal);
+        });
+        Assert.Equal(1, await Colours());
+        await Call(client, McpTools.AppType, new() { ["control"] = "#NameBox", ["text"] = "Ada", ["replace"] = true });
+        Assert.True(await Colours() > 1, "The name box is still painted over once it shows no secret");
+
+        async Task<int> Colours()
+        {
+            CallToolResult picture = await Result(client, McpTools.AppScreenshot, new() { ["control"] = "#NameBox" });
+            using SkiaSharp.SKBitmap drawn = SkiaSharp.SKBitmap.Decode(Assert.Single(picture.Content.OfType<ImageContentBlock>()).DecodedData.ToArray());
+            return drawn.Pixels.Distinct().Count();
+        }
     }
 
     /// <summary>An agent presses each key a US keyboard types other than a letter or digit by the character it types, as the

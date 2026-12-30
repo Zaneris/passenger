@@ -24,7 +24,7 @@ namespace Passenger.App.Tables;
 /// right-click opens on the cell under it (the chosen ones, when it falls among them). A table whose cells may be written
 /// (<see cref="Table.IsEditable"/>) is written in place: a cell opens for writing on Enter, F2, a double-click or a
 /// character typed, and Enter, Tab or a click away writes it.</summary>
-public sealed partial class CellGrid : Control, IOwnKeys, ITakesEdits
+public sealed partial class CellGrid : Control, IDrawsText, IOwnKeys, ITakesEdits
 {
     private const double RowHeight = ListRow.Height;
     private const double Pad = Gaps.Normal;

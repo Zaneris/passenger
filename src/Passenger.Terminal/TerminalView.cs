@@ -19,7 +19,7 @@ namespace Passenger.Terminal;
 /// the mouse). The size follows the control's, in whole cells. Web addresses and stack frames are drawn as links, opened
 /// by a click (one that drags selects instead); file paths are drawn as text, underlined faintly under the pointer and as
 /// links while Cmd (Ctrl elsewhere) is held. Cmd+click (Ctrl+click) opens either.</summary>
-public sealed partial class TerminalView : Control
+public sealed partial class TerminalView : Control, IDrawsText
 {
     public static readonly StyledProperty<double> FontSizeProperty =
         AvaloniaProperty.Register<TerminalView, double>(nameof(FontSize), 13);

@@ -134,6 +134,19 @@ public abstract class AccessibleText
     /// folded away between.</summary>
     public abstract TextRange Shown { get; }
 
+    /// <summary>The lines in the control's view, each whole as its program or file has it and with the range it stands in,
+    /// whatever of it is drawn; a line past <see cref="MostRead"/> cut there.</summary>
+    public virtual IEnumerable<(string Text, TextRange Range)> LinesInView()
+    {
+        TextRange shown = Shown;
+        for (int line = LineOf(shown.Start), last = LineOf(Math.Max(shown.Start, shown.End - 1)); line <= last; line++)
+        {
+            LineSpan span = Line(line);
+            TextRange range = new(span.Start, span.Length);
+            yield return (ReadCut(range), range);
+        }
+    }
+
     /// <summary>Chooses a range as a reader moving the caret does: an empty range takes the caret there where the control
     /// has a caret of its own to move (the editor's), a longer one is selected, and either is scrolled into view.</summary>
     public abstract void Select(TextRange range);

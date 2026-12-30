@@ -642,9 +642,10 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     /// <summary>The app's windows and their popups, for an agent.</summary>
     public async Task<IReadOnlyList<AppWindow>> WindowsAsync() => (await AskAsync(new Request(0, Wire.Windows))).Windows ?? [];
 
-    /// <summary>The windows' trees as an agent reads them: each element's place, text and state, and the properties named.</summary>
+    /// <summary>The windows' trees as an agent's tools read them: each element's place, text (whole) and state, and the
+    /// properties named.</summary>
     public async Task<AppTree> AgentTreeAsync(IReadOnlyList<string> properties) =>
-        (await AskAsync(new Request(0, Wire.Tree) { Layout = true, Properties = properties })).Tree ?? new AppTree([]);
+        (await AskAsync(new Request(0, Wire.Tree) { Layout = true, Whole = true, Properties = properties })).Tree ?? new AppTree([]);
 
     /// <summary>A picture the app draws of a window, or of an element's part of it, or of an area of the window.</summary>
     public async Task<Picture> CaptureAsync(long element, double? scale, Box? area) =>
@@ -742,7 +743,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
 
     /// <summary>Input to the app, as a person gives it, answered once it has been handled and laid out.</summary>
     public async Task<InputDone> InputAsync(InputAction input, CancellationToken giveUp = default) =>
-        (await AskAsync(new Request(0, Wire.Input) { Input = input }, giveUp)).Done ?? throw new LiveAppException(LiveTreeWords.SaidNotInput(Name));
+        (await AskAsync(new Request(0, Wire.Input) { Input = input, Whole = true }, giveUp)).Done ?? throw new LiveAppException(LiveTreeWords.SaidNotInput(Name));
 
     /// <summary>A request's answer within <see cref="AnswerLimit"/>, or within <paramref name="running"/> of the time the program
     /// runs (<see cref="Held"/>); <paramref name="giveUp"/> stops the wait for it (the app paused under the debugger before

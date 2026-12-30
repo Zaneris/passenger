@@ -25,6 +25,9 @@
   asks first and is the person's alone (#2858). `engine_editor` acts in the person's Godot or Unity editor
   (`MainWindow.EditsGodot`, one `EngineEditorAnswer`), each change one Undo there; `McpHost.Lean` drops false defaults
   from the tool list.
+- **What an app shows** (Passenger's own windows too) reaches an agent only through `AppSecrets`: a tree by `Told`, a
+  value by `Value`, a picture painted over by `Cover`, never as the inspector gave it. A control that draws its own text
+  is an `IDrawsText`; code of a file the agent reads is left as it is.
 - **MCP's tool list** is paid for by every agent session (held under 60.5 KB by McpDebuggingTests): say each thing
   once (`McpHost.Instructions`, whole within 4,096 characters in either mode, where Claude Code cuts it,
   `McpRig.Told`), add no tool another covers (`McpTools.Covered`, `AttachedOnly`); a refusal reaches the agent in

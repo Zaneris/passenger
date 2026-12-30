@@ -16,7 +16,7 @@ namespace Passenger.Editor;
 /// selections, and turns keys, typing and the mouse into edits. Lines are formatted only when they
 /// are on screen and kept while their text and colours stay the same, so a keystroke costs the one
 /// line it changed.</summary>
-public sealed partial class CodeEditor : Control
+public sealed partial class CodeEditor : Control, IDrawsText
 {
     /// <summary>The code font Passenger carries, JetBrains Mono: the editor's, the terminal's and code's wherever the
     /// window shows it, unless Settings puts another in force (<see cref="CodeFonts"/>); named through

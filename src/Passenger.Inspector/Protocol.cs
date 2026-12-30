@@ -144,6 +144,9 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
     /// <summary>With Tree: each element's place in its window, its text, and whether it is disabled, focused or out of view.</summary>
     public bool? Layout { get; init; }
 
+    /// <summary>With Tree or Input: each text as long as <see cref="Element.LongestText"/>, for Passenger to look through before it cuts it.</summary>
+    public bool? Whole { get; init; }
+
     /// <summary>With Tree: the values of these properties (Avalonia's, an attached one as Owner.Name, else the CLR's) on each
     /// element that has them.</summary>
     public IReadOnlyList<string>? Properties { get; init; }
@@ -523,6 +526,9 @@ public sealed record Element(long Id, string Type, string? Name, IReadOnlyList<s
     /// <summary>How deep an app's tree is read, its windows the first level: past any app's own layout, a TreeView nested
     /// fifty deep among it, and short of a tree whose every line an agent's answer could indent.</summary>
     public const int DeepestNesting = 256;
+
+    /// <summary>The longest text a tree asked whole carries, a longer one cut there.</summary>
+    public const int LongestText = 16_384;
 
     /// <summary>True where it holds elements the tree does not carry, being <see cref="DeepestNesting"/> levels down.</summary>
     public bool? Deeper { get; init; }

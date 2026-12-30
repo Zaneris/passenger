@@ -68,7 +68,7 @@ public sealed partial class PassengerTools
         {
             Content = [ImageContentBlock.FromBytes(picture.Png, "image/png"), new TextContentBlock
             {
-                Text = string.Create(CultureInfo.InvariantCulture, $"{play.Name}'s Game view as its cameras draw it: {picture.Width}x{picture.Height} pixels, {mapped}"),
+                Text = string.Create(CultureInfo.InvariantCulture, $"{play.Name}'s Game view as its cameras draw it: {picture.Width}x{picture.Height} pixels, {mapped}. Nothing was looked through for secrets, as Unity doesn't tell what a scene shows as text"),
             }],
         };
     }

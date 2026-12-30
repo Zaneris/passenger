@@ -2,9 +2,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Passenger.App.Debugging;
+using Passenger.App.Editors;
 using Passenger.App.Godot;
 using Passenger.App.LiveTree;
 using Passenger.App.Run;
@@ -23,8 +25,25 @@ public sealed partial class PassengerTools
     // McpHost's instructions say once what every app_ tool's app and window take; app_tree's description, the query's syntax.
 
     /// <summary>An app_ tool's work, on the UI thread as every tool's is, with no wait for the folder's projects: looking at
-    /// an app that runs, or using it, asks nothing of them.</summary>
-    private Task<T> OnApp<T>(CancellationToken cancel, Func<Task<T>> work) => OnUi(cancel, work, projects: false);
+    /// an app that runs, or using it, asks nothing of them. What the app refuses names its elements by their words, masked.</summary>
+    private Task<T> OnApp<T>(CancellationToken cancel, Func<Task<T>> work) => OnUi(cancel, async () =>
+    {
+        try
+        {
+            return await work();
+        }
+        catch (LiveAppException refused) when (!string.Equals(Masked(refused.Message), refused.Message, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(Masked(refused.Message), refused);
+        }
+    }, projects: false);
+
+    /// <summary>How an app's words are masked in this call, the secrets known read once for all of them.</summary>
+    private Func<string, string> Masking() => global::Passenger.App.Containers.ContainerSecrets.Masking(Session.Folder);
+
+    /// <summary>An app's tree as an agent is told it (<see cref="AppSecrets.Told"/>): what every app_ tool reads.</summary>
+    private async Task<ToldTree> ToldAsync(LiveApp live, IReadOnlyList<string> properties, Func<string, string> masking) =>
+        AppSecrets.Told(await live.AgentTreeAsync(properties), masking);
 
     /// <summary>An app_ tool's app naming Passenger's own windows, every one of this process's.</summary>
     internal const string OwnWindows = "ide";
@@ -51,20 +70,104 @@ public sealed partial class PassengerTools
             return played;
         }
         LiveApp live = await InspectedAsync(app, cancel);
-        (List<AppNode> nodes, AppNode chosenWindow) = await TreeOf(live, window, cancel);
+        Func<string, string> masking = Masking();
+        ToldTree before = await ToldAsync(live, [], masking);
+        (List<AppNode> nodes, AppNode chosenWindow) = TreeOf(live, before, window);
         AppNode shown = control is { Length: > 0 } query ? AppQuery.One(Within(nodes, window is null ? null : chosenWindow), query) : chosenWindow;
         Box? area = x is null && y is null && width is null && height is null ? null : new Box(x ?? 0, y ?? 0, width ?? 400, height ?? 300);
         if (scale is <= 0 or > 8)
         {
             throw new ArgumentException("scale is pixels a unit, more than 0 and at most 8");
         }
+        // Looked for before the picture and after it, as what the app shows may change between.
+        List<Box> secrets = await SecretsAsync(live, before, shown.Window, masking);
         Picture picture = await live.CaptureAsync(shown.Element.Id, scale, area);
+        secrets.AddRange(await SecretsAsync(live, await ToldAsync(live, [], masking), shown.Window, masking));
+        secrets.RemoveAll(place => place.X + place.Width <= picture.Area.X || place.Y + place.Height <= picture.Area.Y
+            || place.X >= picture.Area.X + picture.Area.Width || place.Y >= picture.Area.Y + picture.Area.Height);
+        byte[] png = await CoveredAsync(picture.Png, picture.Area.X, picture.Area.Y, picture.Scale, secrets);
         string what = shown.Parent is null ? Titled(shown.Window) : $"{AppQuery.Short(shown.Element)} in {Titled(shown.Window)}";
         string text = string.Create(CultureInfo.InvariantCulture,
             $"{what}: {picture.Width}x{picture.Height} pixels of the window's area {picture.Area.X:0.#},{picture.Area.Y:0.#} {picture.Area.Width:0.#}x{picture.Area.Height:0.#}, " +
-            $"{picture.Scale:0.##} pixels a unit, so the pixel px,py is the window's point {picture.Area.X:0.#}+px/{picture.Scale:0.##}, {picture.Area.Y:0.#}+py/{picture.Scale:0.##}");
-        return new CallToolResult { Content = [ImageContentBlock.FromBytes(picture.Png, "image/png"), new TextContentBlock { Text = text }] };
+            $"{picture.Scale:0.##} pixels a unit, so the pixel px,py is the window's point {picture.Area.X:0.#}+px/{picture.Scale:0.##}, {picture.Area.Y:0.#}+py/{picture.Scale:0.##}") + (secrets.Count > 0 ? PaintedOver : string.Empty);
+        return new CallToolResult { Content = [ImageContentBlock.FromBytes(png, "image/png"), new TextContentBlock { Text = text }] };
     });
+
+    /// <summary>What a picture's words add where a part of it is painted over.</summary>
+    private const string PaintedOver = ". What is painted over in gray shows a secret";
+
+    /// <summary>A picture with the places of its window that show a secret painted over, off the window's thread; as it is where
+    /// there are none.</summary>
+    private static Task<byte[]> CoveredAsync(byte[] png, double x, double y, double scale, IReadOnlyList<Box> places) =>
+        places.Count == 0 ? Task.FromResult(png) : BackgroundWork.Run(() => AppSecrets.Cover(png, x, y, scale, places));
+
+    /// <summary>Where a window shows a secret, in its units: its elements whose words are masked and, in Passenger's own, what
+    /// its views draw themselves. Refused where a popup over it shows one, or a view of it can't say where, as nothing could
+    /// be painted over.</summary>
+    private async Task<List<Box>> SecretsAsync(LiveApp live, ToldTree told, Element pictured, Func<string, string> masking)
+    {
+        List<Box> places = [];
+        HashSet<long>? over = null;
+        foreach (AppNode node in AppSecrets.Shown(told))
+        {
+            if (node.Window.Id != pictured.Id)
+            {
+                over ??= PopupsOver(await live.WindowsAsync(), pictured.Id);
+                if (!over.Contains(node.Window.Id))
+                {
+                    continue;
+                }
+            }
+            places.Add(node.Window.Id == pictured.Id && node.Element.Bounds is { } box ? box : throw NoPlace(AppQuery.Short(node.Element)));
+        }
+        if (live.Plan is null)
+        {
+            places.AddRange(DrawnSecrets(told, pictured, masking));
+        }
+        return places;
+    }
+
+    /// <summary>The popups open over a window, and those over them, which its picture has drawn over it.</summary>
+    private static HashSet<long> PopupsOver(IReadOnlyList<AppWindow> windows, long window)
+    {
+        HashSet<long> over = [window];
+        while (windows.FirstOrDefault(w => w.Owner is { } owner && over.Contains(owner) && !over.Contains(w.Id)) is { } next)
+        {
+            over.Add(next.Id);
+        }
+        return over;
+    }
+
+    /// <summary>What the views of a window of Passenger's draw themselves of a secret (<see cref="AppSecrets.DrawnIn"/>); a
+    /// window not found again among those open is refused where it holds such a view.</summary>
+    private List<Box> DrawnSecrets(ToldTree told, Element pictured, Func<string, string> masking)
+    {
+        List<Avalonia.Controls.Window> open = [.. PassengerApp.Windows];
+        for (int i = 0; i < open.Count; i++)
+        {
+            open.AddRange(open[i].OwnedWindows.Where(owned => !open.Contains(owned)));
+        }
+        List<Avalonia.Controls.Window> found = [.. open.Where(w => w.GetType().Name == pictured.Type && pictured.Bounds is { } box
+            && Math.Abs(w.ClientSize.Width - box.Width) < 1 && Math.Abs(w.ClientSize.Height - box.Height) < 1)];
+        if (found.Count > 0)
+        {
+            return [.. found.SelectMany(w => AppSecrets.DrawnIn(w, masking, ReadsIn))];
+        }
+        return AppQuery.Flatten(told.Tree).FirstOrDefault(node => node.Shows && node.Window.Id == pictured.Id && DrawsText.Contains(node.Element.Type)) is { } view
+            ? throw NoPlace(AppQuery.Short(view.Element))
+            : [];
+    }
+
+    /// <summary>The views of Passenger's that draw their text themselves, by the names the tree gives them.</summary>
+    private static readonly IReadOnlySet<string> DrawsText =
+        new HashSet<string>([nameof(CodeEditor), nameof(global::Passenger.Terminal.TerminalView), nameof(global::Passenger.App.Tables.CellGrid), nameof(LongMarkdownText)], StringComparer.Ordinal);
+
+    /// <summary>Whether an editor shows a file the agent may read, whose text its other tools give as it is.</summary>
+    private bool ReadsIn(CodeEditor editor) =>
+        editor.FindAncestorOfType<EditorGroup>()?.Active?.FilePath is { } file && Reaches(PathNames.Canonical(file), changes: false);
+
+    private static InvalidOperationException NoPlace(string view) =>
+        new($"{view} shows a secret, or may, and where it is drawn in the picture isn't known, so there is no picture: {McpTools.AppTree} tells what is there, masked");
 
     [McpServerTool(Name = McpTools.AppTree, Title = "The app's visual tree", ReadOnly = true), Description(
         "The app (app: run, debug, profile, a debugged program's or AppHost service's name, or ide; by default the one running, waited " +
@@ -107,6 +210,7 @@ public sealed partial class PassengerTools
             tree = await live!.AgentTreeAsync(properties ?? []);
             windows = await live.WindowsAsync();
         }
+        tree = AppSecrets.Told(tree, Masking()).Tree;
         string name = game?.Name ?? play?.Name ?? live!.Name;
         string framework = game?.Framework ?? play?.Framework ?? live!.Framework;
         int? process = game?.ProcessId ?? play?.ProcessId ?? live!.ProcessId;
@@ -172,6 +276,7 @@ public sealed partial class PassengerTools
         BreakpointStore breakpoints = Session.Debug.Breakpoints;
         DebugSession? debugged = Session.Debug.SessionOf(live);
         LayoutInfo layout = details.Layout;
+        Func<string, string> masking = Masking();
         return new AppElementDetails(
             AppQuery.Short(element.Element),
             details.Type,
@@ -188,10 +293,10 @@ public sealed partial class PassengerTools
                 $"{layout.HorizontalAlignment}, {layout.VerticalAlignment}"),
             [.. details.Properties
                 .Where(p => (defaults || p.Source.Key != ValueSources.Default) && (typed.Length == 0 || p.Name.Contains(typed, StringComparison.OrdinalIgnoreCase)))
-                .Select(p => new AppProperty(p.Name, p.Value, p.Type, p.Source.English, p.Detail?.English, p.Place is { } at ? Placed(at) : null,
+                .Select(p => new AppProperty(p.Name, AppSecrets.Value(p.Name, p.Value, masking), p.Type, p.Source.English, p.Detail?.English, p.Place is { } at ? Placed(at) : null,
                     debugged is not null && breakpoints.FindProperty(debugged, details.Id, p.Name) is not null ? true : null))],
             [.. details.Styles.Select(s => new AppStyle(s.Selector, s.Kind.English, s.Origin.English, s.Place is { } at ? Placed(at) : null, s.Applies, s.WhyNot?.English,
-                [.. s.Setters.Select(setter => new AppSetter(setter.Property, setter.Value, setter.State, AppPlaces.OverriddenBy(setter)?.English,
+                [.. s.Setters.Select(setter => new AppSetter(setter.Property, AppSecrets.Value(setter.Property, setter.Value, masking), setter.State, AppPlaces.OverriddenBy(setter)?.English,
                     setter.Place is { } placed ? Placed(placed) : null))]))]);
 
         static string Boxed(Box box) => string.Create(CultureInfo.InvariantCulture, $"{box.X:0.##},{box.Y:0.##} {box.Width:0.##}x{box.Height:0.##}");
@@ -242,7 +347,8 @@ public sealed partial class PassengerTools
     private async Task<string> RestAsync(string? app, string? control, string? window, (double? X, double? Y) at, IReadOnlyList<string>? modifiers, CancellationToken cancel)
     {
         LiveApp live = await InspectedAsync(app, cancel);
-        HashSet<long> before = [.. AppQuery.Flatten(await live.AgentTreeAsync([])).Select(node => node.Element.Id)];
+        Func<string, string> masking = Masking();
+        HashSet<long> before = [.. AppQuery.Flatten((await ToldAsync(live, [], masking)).Tree).Select(node => node.Element.Id)];
         (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Click) { Count = 0 }, cancel, at, modifiers);
         if (sent is not { } done)
         {
@@ -253,7 +359,7 @@ public sealed partial class PassengerTools
         while (opened.Length == 0 && Stopwatch.GetElapsedTime(began) < RestLimit)
         {
             await Task.Delay(100, cancel);
-            opened = Opened(AppQuery.Flatten(await live.AgentTreeAsync([])), before);
+            opened = Opened(AppQuery.Flatten((await ToldAsync(live, [], masking)).Tree), before);
         }
         return $"The pointer rests on {Aimed(element, done)}{Took(element, done, "pointer")}"
             + (opened.Length > 0 ? $"; what opened says \"{opened}\"" : string.Create(CultureInfo.InvariantCulture, $"; nothing opened within {RestLimit.TotalSeconds:0} s"));
@@ -430,7 +536,7 @@ public sealed partial class PassengerTools
             foreach (BindingFailure failure in live.Bindings)
             {
                 Passenger.App.Run.Problem problem = (await Builds.PlacedAsync(live, failure, files)).Problem;
-                errors.Add(new AppBindingError(which, failure.Level, failure.Control, failure.Property, failure.Path, BindingErrors.Message(failure).English,
+                errors.Add(new AppBindingError(which, failure.Level, failure.Control, failure.Property, failure.Path, Masked(BindingErrors.Message(failure).English),
                     problem.Path is { } file ? string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{problem.Position.Line + 1}:{problem.Position.Column + 1}") : null, failure.Count, failure.Nearest));
             }
             errors.AddRange(live.Untold.Bindings == 0 ? [] : BindingErrors.Untold(live).Take(1).Select(untold =>
@@ -598,7 +704,12 @@ public sealed partial class PassengerTools
     private async Task<(List<AppNode> Nodes, AppNode Window)> TreeOf(LiveApp live, string? window, CancellationToken cancel)
     {
         cancel.ThrowIfCancellationRequested();
-        List<AppNode> nodes = AppQuery.Flatten(await live.AgentTreeAsync([]));
+        return TreeOf(live, await ToldAsync(live, [], Masking()), window);
+    }
+
+    private (List<AppNode> Nodes, AppNode Window) TreeOf(LiveApp live, ToldTree told, string? window)
+    {
+        List<AppNode> nodes = AppQuery.Flatten(told.Tree);
         if (nodes.Count == 0)
         {
             throw new InvalidOperationException($"{live.Name} has no window open");
@@ -727,11 +838,23 @@ public sealed partial class PassengerTools
     {
         if (Session.Debug.SessionOf(live) is not { } debugged)
         {
-            return (await live.InputAsync(input), null);
+            return (Told(await live.InputAsync(input)), null);
         }
         using CancellationTokenSource giveUp = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         Task<InputDone> sent = live.InputAsync(input, giveUp.Token);
-        return await PausedByAsync(debugged, sent, giveUp, LiveApp.AnswerLimit, cancel) is { } paused ? (null, paused) : (await sent, null);
+        return await PausedByAsync(debugged, sent, giveUp, LiveApp.AnswerLimit, cancel) is { } paused ? (null, paused) : (Told(await sent), null);
+    }
+
+    /// <summary>What an input did as an agent is told it, the words of what it names and shows masked.</summary>
+    private InputDone Told(InputDone done)
+    {
+        Func<string, string> masking = Masking();
+        return done with
+        {
+            TargetName = done.TargetName is { } target ? masking(target) : null,
+            Shows = done.Shows is { } shows ? TextCuts.To(masking(shows), AppSecrets.LongestShown, "...") : null,
+            Focused = done.Focused is { } focused ? masking(focused) : null,
+        };
     }
 
     /// <summary>Where input <paramref name="sent"/> to a debugged program ran it into a breakpoint before its answer, that

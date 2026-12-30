@@ -127,7 +127,7 @@ public sealed partial class PassengerTools
     /// <summary>The game's tree, flattened, and its window named (else its root).</summary>
     private async Task<(List<AppNode> Nodes, AppNode Window)> GameTreeOf(GodotGame game, string? window)
     {
-        List<AppNode> nodes = AppQuery.Flatten((await GameTreeAsync(game, [])).Tree);
+        List<AppNode> nodes = AppQuery.Flatten(AppSecrets.Told((await GameTreeAsync(game, [])).Tree, Masking()).Tree);
         return (nodes, await GameWindowAsync(game, nodes, window));
     }
 
@@ -160,11 +160,42 @@ public sealed partial class PassengerTools
         {
             throw new ArgumentException($"{game.Name} is a Godot game, whose picture Godot takes of its whole window: name no control or area");
         }
+        (List<Box> secrets, string? unread) = await GameSecretsAsync(game);
         (byte[] png, int width, int height) = await game.PictureAsync();
-        return new CallToolResult
+        (List<Box> after, string? stillUnread) = await GameSecretsAsync(game);
+        secrets.AddRange(after);
+        AppWindow? root = secrets.Count == 0 ? null : (await GameWindowsAsync(game)).FirstOrDefault(w => w.Owner is null);
+        double scale = root is { Width: > 0 } ? width / root.Width : 1;
+        string said = string.Create(CultureInfo.InvariantCulture, $"{game.Name}'s window as Godot draws it: {width}x{height} pixels")
+            + (secrets.Count > 0 ? PaintedOver : string.Empty)
+            + ((unread ?? stillUnread) is { } why ? $". Nothing was looked through for secrets, as what its nodes say is unknown: {why}" : string.Empty);
+        return new CallToolResult { Content = [ImageContentBlock.FromBytes(await CoveredAsync(png, 0, 0, scale, secrets), "image/png"), new TextContentBlock { Text = said }] };
+    }
+
+    /// <summary>Where a game's nodes show a secret in its root window, and why that is unknown, if it is. Refused where one
+    /// below another window shows one, or its place is unknown.</summary>
+    private async Task<(List<Box> Places, string? Unread)> GameSecretsAsync(GodotGame game)
+    {
+        (AppTree tree, string? unplaced, GodotNode root) = await GameTreeAsync(game, []);
+        List<AppNode> secret = [.. AppSecrets.Shown(AppSecrets.Told(tree, Masking()))];
+        if (secret.Count == 0)
         {
-            Content = [ImageContentBlock.FromBytes(png, "image/png"), new TextContentBlock { Text = string.Create(CultureInfo.InvariantCulture, $"{game.Name}'s window as Godot draws it: {width}x{height} pixels") }],
-        };
+            return ([], unplaced);
+        }
+        HashSet<long> windows = [.. (await GameWindowsAsync(game)).Select(w => w.Id).Where(id => id != (long)root.Id)];
+        return ([.. secret.Select(node => node.Element.Bounds is { } box && !Below(node) ? box : throw NoPlace(AppQuery.Short(node.Element)))], unplaced);
+
+        bool Below(AppNode node)
+        {
+            for (AppNode? at = node; at is not null; at = at.Parent)
+            {
+                if (windows.Contains(at.Element.Id))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /// <summary>The members the code of the script each node <paramref name="control"/> finds runs declares, each with its
@@ -173,7 +204,8 @@ public sealed partial class PassengerTools
     {
         using IDisposable asking = GodotGame.Within(GameLimit);
         (AppTree tree, _, GodotNode root) = await GameTreeAsync(game, []);
-        List<AppNode> nodes = AppQuery.Flatten(tree);
+        Func<string, string> masking = Masking();
+        List<AppNode> nodes = AppQuery.Flatten(AppSecrets.Told(tree, masking).Tree);
         AppNode chosen = await GameWindowAsync(game, nodes, window);
         List<AppNode> found = AppQuery.Find(Within(nodes, window is null ? null : chosen), control);
         if (found.Count == 0)
@@ -200,7 +232,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<GodotScriptRead> answers = await game.ScriptValuesAsync(
             [.. read.Select(r => new GodotScriptAsk(r.Script, (ulong)r.Node.Element.Id, [.. r.Members.Members.Select(m => m.Name)]))]);
         return new AppScriptMembers(game.Name, [.. read.Select((r, i) => new AppNodeMembers(AppQuery.Short(r.Node.Element), Relative(ScriptFile(game, r.Script) ?? r.Script), r.Members.Class,
-            [.. r.Members.Members.Where(m => answers[i].Values.ContainsKey(m.Name)).Select(m => new AppMemberValue(m.Name, m.Line + 1, GodotLiveWords.Of(answers[i].Values[m.Name], UiLanguage.English)))]))]);
+            [.. r.Members.Members.Where(m => answers[i].Values.ContainsKey(m.Name)).Select(m => new AppMemberValue(m.Name, m.Line + 1, AppSecrets.Value(m.Name, GodotLiveWords.Of(answers[i].Values[m.Name], UiLanguage.English), masking)))]))]);
     }
 
     /// <summary>The members a script's code declares, from its file as the editor has it (open, its parse; else as on disk,
@@ -253,10 +285,11 @@ public sealed partial class PassengerTools
     private AppElementDetails NodeDetails(AppNode element, ElementDetails details, string? properties)
     {
         string typed = properties?.Trim() ?? string.Empty;
+        Func<string, string> masking = Masking();
         return new AppElementDetails(AppQuery.Short(element.Element), details.Type, details.FullType, details.Name, [], [],
             details.Source is { } source ? Placed(source) : null, details.Source is null ? details.NoSource?.English : null, null, null,
             [.. details.Properties.Where(p => typed.Length == 0 || p.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))
-                .Select(p => new AppProperty(p.Name, p.Value, p.Type, p.Source.English, null, null, null))], []);
+                .Select(p => new AppProperty(p.Name, AppSecrets.Value(p.Name, p.Value, masking), p.Type, p.Source.English, null, null, null))], []);
     }
 
     /// <summary>Sets a node's property to the value a text gives, as the Live Visual Tree's are typed, and says what the game
@@ -274,7 +307,7 @@ public sealed partial class PassengerTools
 
     /// <summary>A scene's node's property (a Godot game's, a Unity Editor's Play mode's) set to the value a text gives, as the
     /// Live Visual Tree's are typed: what the node holds once it has taken it.</summary>
-    private static async Task<string> NodeSetAsync<T>(T scene, AppNode element, string property, string text) where T : ILiveScene, ILiveTreeValues
+    private async Task<string> NodeSetAsync<T>(T scene, AppNode element, string property, string text) where T : ILiveScene, ILiveTreeValues
     {
         string named = AppQuery.Short(element.Element);
         IReadOnlyList<PropertyValue> shown = (await scene.DetailsAsync(element.Element.Id)).Properties;
@@ -282,7 +315,7 @@ public sealed partial class PassengerTools
             ?? throw new ArgumentException($"{named} has no property {property}: app_details lists its properties");
         await scene.SetAsync(element.Element.Id, value, text);
         string now = (await scene.DetailsAsync(element.Element.Id)).Properties.FirstOrDefault(p => p.Name == value.Name && p.Owner == value.Owner)?.Value ?? "nothing";
-        return $"Set {named}'s {value.Name} to {text}: it holds {now} now";
+        return $"Set {named}'s {value.Name} to {text}: it holds {AppSecrets.Value(value.Name, now, Masking())} now";
     }
 
     /// <summary>What a game's input acts on: the tree it was aimed in, the node named (null for a point, or whatever has the
@@ -303,12 +336,12 @@ public sealed partial class PassengerTools
 
     /// <summary>What the helper said its input came to (the point, what was under it, what has the focus, what that shows and
     /// the window it went to), as the app_ tools' answers read it, nodes named as the tree read before names them.</summary>
-    private static InputDone GameDone(List<AppNode> nodes, AppNode window, List<object?> said)
+    private InputDone GameDone(List<AppNode> nodes, AppNode window, List<object?> said)
     {
         long under = said.Count > 2 ? Whole(said[2]) : 0;
         long focus = said.Count > 3 ? Whole(said[3]) : 0;
-        return new InputDone(said.Count > 5 ? Whole(said[5]) : window.Element.Id, said.Count > 0 ? GodotVariant.Number(said[0]) ?? 0 : null, said.Count > 1 ? GodotVariant.Number(said[1]) ?? 0 : null, under is 0 ? null : under,
-            under is 0 ? null : NameOf(under), said.Count > 4 ? said[4] as string : null, focus is 0 ? null : NameOf(focus));
+        return Told(new InputDone(said.Count > 5 ? Whole(said[5]) : window.Element.Id, said.Count > 0 ? GodotVariant.Number(said[0]) ?? 0 : null, said.Count > 1 ? GodotVariant.Number(said[1]) ?? 0 : null, under is 0 ? null : under,
+            under is 0 ? null : NameOf(under), said.Count > 4 ? said[4] as string : null, focus is 0 ? null : NameOf(focus)));
 
         string NameOf(long id) => nodes.FirstOrDefault(n => n.Element.Id == id) is { } node ? AppQuery.Short(node.Element) : Id(id);
     }

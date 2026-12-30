@@ -237,7 +237,7 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
                 Wire.Capture => Find(request.Element) is { } shown
                     ? new Reply { Id = request.Id, Picture = Capture(shown, request) }
                     : Gone(request),
-                Wire.Input => new Reply { Id = request.Id, Done = Do(request.Input ?? throw new Refusal("No input was given")) },
+                Wire.Input => new Reply { Id = request.Id, Done = Words.Whole(request.Whole == true, () => Do(request.Input ?? throw new Refusal("No input was given"))) },
                 Wire.Watch => Done(request, () => Watch(request)),
                 Wire.Values => new Reply { Id = request.Id, Values = ValuesOf(request) },
                 Wire.Made => new Reply { Id = request.Id, Values = MadeAt(request.Xaml ?? throw new Refusal("No XAML file was named")) },
@@ -385,7 +385,7 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
     {
         watched = true;
         told = false;
-        AppTree tree = Tree(request);
+        AppTree tree = Words.Whole(request.Whole == true, () => Tree(request));
         return request.Layout == true
             ? tree with { Bases = Words.BasesOf(AppTree.Walk(tree.Roots).Select(walked => Find(walked.Element.Id)?.GetType()).OfType<Type>()) }
             : tree;
@@ -730,9 +730,28 @@ internal static class Words
     /// <summary>An element as an agent's answer names it: as a sentence calls it, then the control whose template made it.</summary>
     public static string Named(string called, string? templatedParent) => templatedParent is null ? called : $"{called} in {templatedParent}'s template";
 
+    /// <summary>Whether this thread reads texts whole (<see cref="Whole"/>).</summary>
+    [ThreadStatic]
+    private static bool whole;
+
+    /// <summary>What <paramref name="read"/> reads, each text an element shows as long as <see cref="Element.LongestText"/>
+    /// where <paramref name="asked"/>.</summary>
+    public static T Whole<T>(bool asked, Func<T> read)
+    {
+        whole = asked;
+        try
+        {
+            return read();
+        }
+        finally
+        {
+            whole = false;
+        }
+    }
+
     /// <summary>The text an element shows as its line carries it.</summary>
     [return: NotNullIfNotNull(nameof(text))]
-    public static string? Shows(string? text) => text is null ? null : Cut(text, LongestShown);
+    public static string? Shows(string? text) => text is null ? null : Cut(text, whole ? Element.LongestText : LongestShown);
 
     /// <summary>Text as one line of words, its breaks and runs of spaces a space each; null where it says nothing.</summary>
     public static string? Line(string? text) => text is null || string.IsNullOrWhiteSpace(text) ? null : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

@@ -408,6 +408,10 @@ public sealed class TablesTests : IDisposable
         string Row(int row) => string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(c => table.Cell(row, c)));
         Assert.Equal(string.Join('\n', [string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(table.Header)), Row(0), Row(1)]), read.Text.Read(read.Text.Shown));
         Assert.True(read.Value == Row(0), $"A screen reader reads \"{read.Value}\" at the first cell, not its row's cells");
+        // An agent's picture paints over the row whose words are masked, and no other.
+        Passenger.Inspector.Box painted = Assert.Single(Passenger.App.Mcp.AppSecrets.DrawnIn(window, line => line == Row(1) ? string.Empty : line, _ => true));
+        Point second = grid.TranslatePoint(read.Text.BoundsOf(read.Text.LineAt(read.Text.Line(2).Start))[0].TopLeft, window)!.Value;
+        Assert.True(Math.Abs(painted.X - second.X) < 1 && Math.Abs(painted.Y - second.Y) < 1, $"The table's second row, drawn at {second}, is painted over at {painted}");
 
         Ui.Press(window, "shift DOWN");
         Ui.Press(window, "shift RIGHT");

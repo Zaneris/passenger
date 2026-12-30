@@ -17,7 +17,7 @@ namespace Passenger.App.Editors;
 /// again from its own words alone; words changed keep every part the change did not reach. A selection across parts (a
 /// drag's, a Shift click's, a triple click's or Select All's) is the block's, each part showing its share, and Copy takes
 /// it whole; a screen reader reads the block as one text (LongMarkdownText.Accessibility.cs).</summary>
-public sealed partial class LongMarkdownText : Panel
+public sealed partial class LongMarkdownText : Panel, IDrawsText
 {
     /// <summary>Words longer than this are drawn in parts: a block of them laid out whole costs a frame a person feels.</summary>
     internal const int Longest = 3_000;
