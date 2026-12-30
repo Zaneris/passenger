@@ -61,6 +61,9 @@ public sealed class Announcer
     /// over words told 2.4 s after the window came in front and said those told after 5.3 s.</summary>
     private static readonly TimeSpan TakenIn = TimeSpan.FromSeconds(5);
 
+    /// <summary>How long VoiceOver takes to say where the person is as a window opens, over which words told meanwhile are lost.</summary>
+    private static readonly TimeSpan Opening = TimeSpan.FromSeconds(1);
+
     private static readonly ConditionalWeakTable<TopLevel, Announcer> windows = [];
 
     private readonly LiveText region = new()
@@ -243,6 +246,14 @@ public sealed class Announcer
         string? words = AutomationProperties.GetHelpText(opened);
         Of(opened.Owner as TopLevel)?.Tell(string.IsNullOrWhiteSpace(words) ? opened.Title : Words.Joined(". ", opened.Title ?? string.Empty, words), Urgency.Polite);
     }
+
+    /// <summary>What a question asks, told once VoiceOver has said its title and the button with the keys, which is all it says of one by itself.</summary>
+    public static void TellAsked(Window asked) =>
+        new Debounce(Opening, () =>
+        {
+            Of(asked)?.Tell(Words.Verbatim(AutomationProperties.GetHelpText(asked) ?? string.Empty), Urgency.Polite);
+            return Task.CompletedTask;
+        }, unheld: "what a screen reader is told draws nothing").Restart();
 
     /// <summary>Words heard, or told and still gathered, in the language before, which none reads any more.</summary>
     private void Forget()

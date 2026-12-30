@@ -181,6 +181,9 @@ internal sealed record ShownWindow(nint Handle, bool IsShown, Rect Place, string
     /// itself, so a press elsewhere is heard of and closes it.</summary>
     public bool IsAlone { get; init; }
 
+    /// <summary>Whether it is a message box or a task dialog: who reads the screen is told what it says as it comes.</summary>
+    public bool IsMessage { get; init; }
+
     /// <summary>Whether its title bar is a tool window's, low and with nothing but a way to close it.</summary>
     public bool IsTool { get; init; }
 

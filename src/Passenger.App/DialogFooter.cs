@@ -160,6 +160,15 @@ public static class DialogFooter
         }
         // On a screen too short for its words, they scroll above the answers, which stay in reach.
         dialog.Content = Page(new ScrollViewer { Content = page }, Bar(answers, left, holdsLeft: true));
+        if (OperatingSystem.IsMacOS())
+        {
+            // VoiceOver passes over a window's help: it hears the words as the question opens, and at each answer for whoever wants them once more.
+            foreach (Button answer in answers.Children.OfType<Button>())
+            {
+                answer[!AutomationProperties.HelpTextProperty] = dialog[!AutomationProperties.HelpTextProperty];
+            }
+            dialog.Opened += (_, _) => Announcer.TellAsked(dialog);
+        }
     }
 
     /// <summary>A question's Don't ask again, which goes beside its answers (<see cref="Question"/>'s left): ticked as the

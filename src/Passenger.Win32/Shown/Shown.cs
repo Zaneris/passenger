@@ -82,6 +82,7 @@ internal static class Shown
         return new ShownWindow(window.Handle, (window.IsVisible && (before is { IsShown: true } || !Desk.IsEnding)) || isKept, PlaceOf(window), window.Text)
         {
             IsAlone = before is { IsShown: true } ? before.IsAlone : window.IsQuiet && Desk.Of(Desk.Active) is { IsVisible: false },
+            IsMessage = window.State is MessageBox or TaskDialog,
             Owner = Told.TryGetValue(window.Owner, out ShownWindow? owner) && owner.IsShown ? window.Owner : 0,
             Frame = !window.Has(Style.Caption) ? ShownFrame.None : window.Has(Style.SizeFrame) ? ShownFrame.Sizable : ShownFrame.Fixed,
             State = isKept || window.Has(Style.Minimize) ? ShownState.Minimized : window.Has(Style.Maximize) ? ShownState.Maximized : ShownState.Normal,

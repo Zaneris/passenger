@@ -98,6 +98,7 @@ public partial class App : Application
         {
             IdeErrors.Write($"VoiceOver reads the editor and the terminal by their caret's line alone: {unread}");
         }
+        MacParts.Follow();
         AccessibilityBus.TextOf = BusTexts.Of;
         if (OperatingSystem.IsLinux() && AccessibilityBus.Install() is { } theirs)
         {

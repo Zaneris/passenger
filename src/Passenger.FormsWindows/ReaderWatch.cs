@@ -42,6 +42,8 @@ internal sealed class MacReaders : ReaderWatch
     private DispatcherTimer? looks;
     private bool wasOn;
 
+    public override void Begin() => MacParts.Follow();
+
     public override void Asked()
     {
         // Asked again once it is off, by who takes note that the windows hold nothing any more, it is on no more either.

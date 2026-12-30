@@ -189,6 +189,10 @@ internal sealed class WindowForm : ShownForm
             Left();
         };
         shell.Opened += (_, _) => Heard.Scaled(window.Handle, Scale);
+        if (window.IsMessage && OperatingSystem.IsMacOS())
+        {
+            shell.Opened += (_, _) => DispatcherTimer.RunOnce(TellMessage, ToMessage);
+        }
         shell.Closing += (_, closing) =>
         {
             closing.Cancel = !ends;
@@ -510,6 +514,18 @@ internal sealed class WindowForm : ShownForm
 
     /// <summary>How long the keys may take to come back to a dialog from the form that waits for it.</summary>
     private static readonly TimeSpan ToDialog = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>How long VoiceOver takes to say a box's title and the button with the keys, which is all it says of one by itself: words told meanwhile are lost.</summary>
+    private static readonly TimeSpan ToMessage = TimeSpan.FromSeconds(1);
+
+    private void TellMessage()
+    {
+        // Its buttons have what it says as their help, for whoever wants it once more.
+        if (!ends && Face.LastSaid?.All().FirstOrDefault(each => each is { Kind: SaidKinds.Button, Help.Length: > 0 }) is { } button)
+        {
+            Face.Peer.Announce(button.Help, isUrgent: false);
+        }
+    }
 
     /// <summary>The window lost the front. A dialog's form that is pressed takes it on a Linux desktop, and gives it back at once: the program hears nothing of that, as on Windows,
     /// where the dialog never loses it, and one that closes itself once it is left would be gone.</summary>

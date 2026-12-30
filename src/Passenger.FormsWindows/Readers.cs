@@ -200,7 +200,7 @@ internal sealed class ThingPeer(FacePeer face, Said said) : AutomationPeer, IInv
     private static Ways WaysOf(Said said) =>
         (said.Kind is SaidKinds.CheckBox or SaidKinds.Radio || (said.Kind == SaidKinds.MenuItem && said.Is(SaidStates.Checked)) || said.Ticks ? Ways.Marked : 0)
         | (said.Kind is SaidKinds.ListItem or SaidKinds.TabItem or SaidKinds.TreeItem or SaidKinds.Radio ? Ways.Row : 0)
-        | (said.Kind is SaidKinds.Edit or SaidKinds.Document or SaidKinds.ComboBox or SaidKinds.Spinner || said is { Kind: not (SaidKinds.CheckBox or SaidKinds.Button or SaidKinds.Text), Value.Length: > 0 } ? Ways.Written : 0)
+        | (said.Kind is SaidKinds.Edit or SaidKinds.Document or SaidKinds.ComboBox or SaidKinds.Spinner || said is { Kind: not (SaidKinds.CheckBox or SaidKinds.Button or SaidKinds.Text or SaidKinds.DataItem), Value.Length: > 0 } ? Ways.Written : 0)
         | (said.Is(SaidStates.Expanded | SaidStates.Collapsed) ? Ways.Opens : 0) | (said.Kind is SaidKinds.List or SaidKinds.Table or SaidKinds.Tab or SaidKinds.Tree or SaidKinds.ComboBox ? Ways.HasRows : 0)
         | (said.Kind is SaidKinds.Button or SaidKinds.Link or SaidKinds.MenuItem or SaidKinds.SplitButton ? Ways.Pressed : 0);
 
@@ -268,7 +268,7 @@ internal sealed class ThingPeer(FacePeer face, Said said) : AutomationPeer, IInv
         {
             RaiseChildrenChangedEvent();
         }
-        Tell(AutomationElementIdentifiers.NameProperty, before.Name, now.Name);
+        Tell(AutomationElementIdentifiers.NameProperty, NameOf(before), NameOf(now));
         Tell(AutomationElementIdentifiers.HelpTextProperty, before.Help, now.Help);
         typed?.Follow(before, now);
         if (Has(Ways.Written))
@@ -328,7 +328,10 @@ internal sealed class ThingPeer(FacePeer face, Said said) : AutomationPeer, IInv
         (providerType == typeof(IInvokeProvider) && Has(Ways.Pressed)) || (providerType == typeof(IToggleProvider) && Has(Ways.Marked)) || (providerType == typeof(IValueProvider) && Has(Ways.Written))
         || (providerType == typeof(IExpandCollapseProvider) && Has(Ways.Opens)) || (providerType == typeof(ISelectionItemProvider) && Has(Ways.Row)) || (providerType == typeof(ISelectionProvider) && Has(Ways.HasRows)) ? this : null;
 
-    protected override string? GetNameCore() => said.Name;
+    /// <summary>Of a grid's cell VoiceOver speaks the name alone, and Orca of one with a value that alone: so what stands in it begins its name, and is told as no value.</summary>
+    protected override string? GetNameCore() => NameOf(said);
+
+    private static string NameOf(Said said) => said is { Kind: SaidKinds.DataItem, Value.Length: > 0 } ? $"{said.Value}, {said.Name}" : said.Name;
 
     /// <summary>With its keys on a Mac, which Avalonia has no other way to tell of there.</summary>
     protected override string? GetHelpTextCore() => !OperatingSystem.IsMacOS() || said.Keys.Length == 0 ? said.Help : said.Help.Length == 0 ? said.Keys : $"{said.Help}, {said.Keys}";

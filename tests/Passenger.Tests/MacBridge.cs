@@ -110,6 +110,7 @@ internal static partial class MacBridge
             NativeLibrary.Load(Path.Combine(AppContext.BaseDirectory, "runtimes", "osx", "native", "libAvaloniaNative.dylib"));
             loaded = true;
         }
+        MacParts.Follow();
         Assert.True(MacTextElements.Install() is null, $"The text areas could not be put in Avalonia's bridge: {MacTextElements.Install()}");
         Type property = Assembly.Load("Avalonia.Native").GetType("Avalonia.Native.Interop.AvnAutomationProperty", throwOnError: true)!;
         Assert.True(Convert.ToInt32(Enum.Parse(property, "ValueProvider_Value"), System.Globalization.CultureInfo.InvariantCulture) == MacTextElements.AvaloniaValueProperty,

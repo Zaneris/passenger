@@ -135,6 +135,10 @@ internal static partial class MacObjC
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool IsTrue(nint receiver, nint selector);
 
+    [LibraryImport(Runtime, EntryPoint = "objc_msgSend")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool IsTrue(nint receiver, nint selector, nint argument);
+
     /// <summary>A message answering a double, given one object.</summary>
     [LibraryImport(Runtime, EntryPoint = "objc_msgSend")]
     public static partial double Number(nint receiver, nint selector, nint argument);

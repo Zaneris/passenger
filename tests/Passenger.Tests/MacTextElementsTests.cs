@@ -25,6 +25,7 @@ public sealed partial class MacTextElementsTests
         Flow.StepApart<MacTextElementsTests>("the editor's element is a text area reading its text by line range and character and moving its caret", t => t.The_editors_element_is_a_text_area_reading_its_text_by_line_range_and_character_and_moving_its_caret());
         Flow.StepApart<MacTextElementsTests>("typing deleting and moving the caret tell VoiceOver what changed and where the caret went", t => t.Typing_deleting_and_moving_the_caret_tell_VoiceOver_what_changed_and_where_the_caret_went());
         Flow.StepApart<MacTextElementsTests>("the terminal's element reads its lines back refuses changes and tells new output alone", t => t.The_terminals_element_reads_its_lines_back_refuses_changes_and_tells_new_output_alone());
+        Flow.StepApart<MacTextElementsTests>("a list's rows are its own children, in their order, and whatever is an element stays one", t => t.A_lists_rows_are_its_own_children_and_whatever_is_an_element_stays_one());
         Flow.StepApart<MacTextElementsTests>("a key costs no more with VoiceOver's element on a long file than on a short one", t => t.A_key_costs_no_more_with_VoiceOvers_element_on_a_long_file_than_on_a_short_one());
     }
 
@@ -84,6 +85,37 @@ public sealed partial class MacTextElementsTests
         rig.Editor.IsReadOnly = true;
         Assert.True(!MacBridge.Allows(element, "setAccessibilityValue:") && !MacBridge.Allows(element, "setAccessibilitySelectedText:"),
             "VoiceOver may change a read-only editor's text");
+    }
+
+    private void A_lists_rows_are_its_own_children_and_whatever_is_an_element_stays_one()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
+        ListBox inner = new() { ItemsSource = new[] { "one", "two" } };
+        // A part is an element where the code says so.
+        Border named = new() { Child = new Button { Content = "Inside" }, [AutomationProperties.NameProperty] = "Named", [AutomationProperties.IsControlElementOverrideProperty] = true };
+        ListBox outer = new() { Items = { "first", new ListBoxItem { Content = inner }, new ListBoxItem { Content = named } } };
+        Window window = new() { Content = outer, Width = 400, Height = 300 };
+        window.Show();
+        Ui.Settle();
+        using MacBridge.Pool pool = new();
+        nint list = MacBridge.ElementOf(outer), innerList = MacBridge.ElementOf(inner), group = MacBridge.ElementOf(named);
+
+        nint[] rows = Children(list);
+        Assert.Equal((string[])["first", "AXRow", "AXRow"], (string[])[Says(rows[0], "accessibilityTitle"), .. rows[1..].Select(row => Says(row, "accessibilityRole"))]);
+        Assert.All(rows, row => Assert.Equal(list, MacBridge.Send(row, "accessibilityParent")));
+        Assert.Equal((nint[])[innerList], Children(rows[1]));
+        Assert.Equal((string[])["one", "two"], Children(innerList).Select(row => Says(row, "accessibilityTitle")));
+        Assert.Equal((nint[])[group], Children(rows[2]));
+        Assert.Equal((string[])["Inside"], Children(group).Select(each => Says(each, "accessibilityTitle")));
+        window.Close();
+
+        static string Says(nint element, string asked) => MacBridge.String(MacBridge.Send(element, asked)) ?? string.Empty;
+
+        static nint[] Children(nint element)
+        {
+            nint among = MacBridge.Send(element, "accessibilityChildren");
+            return [.. Enumerable.Range(0, among == 0 ? 0 : (int)MacBridge.Send(among, "count")).Select(i => MacBridge.Send(among, "objectAtIndex:", i))];
+        }
     }
 
     private void Typing_deleting_and_moving_the_caret_tell_VoiceOver_what_changed_and_where_the_caret_went()

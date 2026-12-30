@@ -206,9 +206,9 @@ public sealed class FormsReadersTests
         {
             Assert.Equal("done", await hands.OfDeskAsync("reader choose Grid"));
             await app.SaysAsync("tab Grid");
-            string heard = await HearsAsync(hands, "keys at DataItem 'Name Row 1");
+            string heard = await HearsAsync(hands, "keys at DataItem 'Item 1, Name Row 1");
             Assert.Contains("Grid chosen", heard, StringComparison.Ordinal);
-            string there = await ListensUntilAsync(hands, "holds 'Item 1'");
+            string there = await ListensUntilAsync(hands, "DataItem 'Item 1, ");
             Assert.DoesNotContain(Unread, there, StringComparison.Ordinal);
         });
         await Flow.StepAsync("a grid's cells are heard as the keys go through them, and one that is ticked", async () =>
