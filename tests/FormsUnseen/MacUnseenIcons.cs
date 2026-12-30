@@ -1,6 +1,10 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Passenger.App;
 using Passenger.FormsWindows;
+using Passenger.Win32;
 
 namespace FormsUnseen;
 
@@ -62,6 +66,46 @@ internal sealed partial class MacUnseenIcons() : MacIcons(() => ScreenHeight)
         {
             MacObjC.PoolPop(pool);
         }
+    }
+
+    /// <summary>Whether macOS has given the icons their place in the bar; until then it says they are at the screen's foot.</summary>
+    public bool AreInBar { get; set; } = true;
+
+    /// <summary>How far to the right of their place they are.</summary>
+    public int Moved { get; set; }
+
+    protected override MacObjC.CGRect FrameOf(IconKey icon)
+    {
+        const int Left = 1500, Width = 30, Height = 24;
+        return AreInBar ? new MacObjC.CGRect(Left + Moved, ScreenHeight - Height, Width, Height) : new MacObjC.CGRect(0, 0, Width, Height);
+    }
+
+    /// <summary>What a person does with the note that is shown, and what it is: "said", "press", "over" as the mouse comes on it, "away" as it goes, "picture" into a file.</summary>
+    public string OfNote(string does, string? file)
+    {
+        if (Told is not { IsVisible: true } note)
+        {
+            return "no note";
+        }
+        Avalonia.Point middle = new(note.Width / 2, note.Height / 2);
+        switch (does)
+        {
+            case "press":
+                note.MouseMove(middle);
+                note.MouseDown(middle, MouseButton.Left);
+                note.MouseUp(middle, MouseButton.Left);
+                break;
+            case "picture":
+                note.CaptureRenderedFrame()?.Save(file!, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                break;
+            case "over":
+                note.MouseMove(middle);
+                break;
+            case "away":
+                note.MouseMove(new Avalonia.Point(-1, -1));
+                break;
+        }
+        return does != "said" ? "done" : string.Create(CultureInfo.InvariantCulture, $"{note.Title} at {note.Position.X},{note.Position.Y},{(int)note.Width},{(int)note.Height}{(note.IsActive ? " with the keys" : "")}");
     }
 
     /// <summary>What the icon shown last says under the mouse, and whether it has a picture macOS can draw.</summary>

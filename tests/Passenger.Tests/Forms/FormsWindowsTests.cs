@@ -1353,8 +1353,45 @@ public sealed class FormsWindowsTests
             await app.SaysAsync(says);
             await hands.OfIconsAsync("away");
         }
+        await hands.OfIconsAsync("mac-notes on");
+        // Told as the icon is shown, before macOS has given it its place: the note waits for that.
+        await hands.OfIconsAsync("mac-bar not-yet");
+        await app.AskAsync("tray-note Warning Low Little is left");
+        await Waiting.ForAsync(TimeSpan.FromMilliseconds(500), "a note without a place would be shown by now", TestContext.Current.CancellationToken);
+        Assert.Equal("no note", await hands.OfIconsAsync("mac-note said"));
+        await hands.OfIconsAsync("mac-bar there");
+        await app.SaysAsync("tray note shown");
+        SKRectI low = FormsAppRun.Place(await hands.OfIconsAsync("mac-note said"));
+        Assert.True(Math.Abs(low.MidX - 1515) <= 1 && low.Top is > 0 and < 30, $"the note is at {low}, not below its icon");
+        // macOS moves an icon it has just put into the bar, and the others as one comes or goes.
+        await hands.OfIconsAsync("mac-bar there -300");
+        await UntilAsync(async () => Math.Abs(FormsAppRun.Place(await hands.OfIconsAsync("mac-note said")).MidX - 1215) <= 1, "the note stays where its icon was");
+        await hands.OfIconsAsync("mac-note press");
+        await app.SaysAsync("tray note clicked");
+        Assert.Equal("no note", await hands.OfIconsAsync("mac-note said"));
+        // The next takes its place, and one that nobody presses goes by itself, but not from below the mouse.
+        await NoteAsync("None First Of two");
+        await app.AskAsync("tray-note Error Second Of two");
+        await app.SaysAsync("tray note closed");
+        await app.SaysAsync("tray note shown");
+        await hands.OfIconsAsync("mac-note over");
+        await Waiting.ForAsync(TimeSpan.FromSeconds(6), "a note goes by itself after five", TestContext.Current.CancellationToken);
+        Assert.StartsWith("Second at ", await hands.OfIconsAsync("mac-note said"), StringComparison.Ordinal);
+        await hands.OfIconsAsync("mac-note away");
+        await app.SaysAsync("tray note closed");
+        Assert.Equal("no note", await hands.OfIconsAsync("mac-note said"));
+        await NoteAsync("Info Last Gone with its icon");
+        await app.AskAsync("tray-gone");
+        await app.SaysAsync("tray gone");
+        await UntilAsync(async () => await hands.OfIconsAsync("mac-note said") == "no note", "a note stays without its icon");
         await app.AskAsync("close");
         Assert.Equal(0, await app.EndsAsync());
+
+        async Task NoteAsync(string note)
+        {
+            await app.AskAsync($"tray-note {note}");
+            await app.SaysAsync("tray note shown");
+        }
     }
 
     /// <summary>The icon in a real menu bar, a web page with what lies over it and macOS's own panels for files, looked at on a runner alone, as they would come up on a
@@ -1370,7 +1407,17 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("there");
             await app.AskAsync("tray");
             await app.SaysAsync("tray asked");
-            await LookAsync("menu bar");
+            // At once, as a program does it that shows its icon to tell something.
+            await app.AskAsync("tray-note Info Done All is written, and lies where it was asked for");
+            await app.SaysAsync("tray note shown");
+            MacHands hands = (MacHands)app.Hands;
+            SKRectI note = (await hands.WindowsAsync()).Single(window => window.Title == "Done").Place;
+            // Left of its sign, past the shadow's room; what is pressed before it is drawn lies below it.
+            await MacHands.SeesAsync(new SKPointI(note.Left + 21, note.MidY), new SKColor(0xF6, 0xF6, 0xF6));
+            await LookAsync("menu bar and the note below its icon");
+            Assert.NotEqual("Done", hands.KeysAt());
+            await PressAsync(hands, note.MidX, note.MidY);
+            await app.SaysAsync("tray note clicked");
             await app.AskAsync("close");
             Assert.Equal(0, await app.EndsAsync());
         }

@@ -31,8 +31,16 @@ internal sealed class Icons : TrayIcons
         Mac?.End(icon);
     }
 
+    /// <summary>Whether what an icon tells is shown as on a Mac, where nobody sees it, or as pressed at once.</summary>
+    public bool TellsAsAMac { get; set; }
+
     public override void Note(ShownNote note)
     {
+        if (TellsAsAMac && Mac is { } mac)
+        {
+            mac.Note(note);
+            return;
+        }
         notes.Add(note);
         Heard.OfNote(note.From, NoteEvent.Shown);
         Heard.OfNote(note.From, NoteEvent.Clicked);

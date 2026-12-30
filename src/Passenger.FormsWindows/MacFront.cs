@@ -28,6 +28,19 @@ internal static unsafe partial class MacFront
         }
     }
 
+    /// <summary>Has a window over all others in every space of the person's, one in full screen too, that a press gives no keys.</summary>
+    public static void Overlie(IPlatformHandle? window)
+    {
+        // Where the menu bar's own things stand; and in all spaces, still as they change, beside a window in full screen.
+        const nint OfTheBar = 25, Everywhere = (1 << 0) | (1 << 4) | (1 << 8);
+        if (OperatingSystem.IsMacOS() && window is { HandleDescriptor: "NSWindow" })
+        {
+            Give(window, may: false);
+            Send(window.Handle, sel_registerName("setLevel:"), OfTheBar);
+            Send(window.Handle, sel_registerName("setCollectionBehavior:"), Everywhere);
+        }
+    }
+
     /// <summary>Takes a window from the screen, which stays the program's as it is until it is put back (<see cref="PutOver"/>).</summary>
     public static void TakeAway(IPlatformHandle? window)
     {

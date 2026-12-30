@@ -391,6 +391,16 @@ internal static class Hands
             case "mac-icon":
                 // mac-icon Left|Right|Middle|Control once|twice: the last icon shown, by an event of macOS's own.
                 return Icons.Held.Mac?.Press(asked[1], asked[2] == "twice") ?? "this is no Mac";
+            case "mac-notes":
+                Icons.Held.TellsAsAMac = asked[1] == "on";
+                return "done";
+            case "mac-bar":
+                // mac-bar there [RIGHT]|not-yet: whether the icons have their place in it, and how far to its right they are moved.
+                Icons.Held.Mac?.AreInBar = asked[1] == "there";
+                Icons.Held.Mac?.Moved = asked.Length > 2 ? int.Parse(asked[2], CultureInfo.InvariantCulture) : 0;
+                return "done";
+            case "mac-note":
+                return Icons.Held.Mac?.OfNote(asked[1], asked.ElementAtOrDefault(2)) ?? "this is no Mac";
             case "panel":
                 // panel there|gone: whether the desktop shows icons.
                 Icons.Held.Come(asked[1] == "there");

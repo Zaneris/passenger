@@ -13,6 +13,7 @@ internal sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 20 };
     private readonly AutoResetEvent free = new(false);
     private int ticks;
+    private NotifyIcon? tray;
 
     public MainForm()
     {
@@ -262,15 +263,25 @@ internal sealed class MainForm : Form
                 menu.Opening += (_, _) => late.Text = "As it opens";
                 menu.Opened += (_, _) => Program.Say($"tray menu at {Told(menu.Bounds)}");
                 menu.Closed += (_, closed) => Program.Say($"tray menu closed, {closed.CloseReason}");
-                NotifyIcon icon = new() { Icon = SystemIcons.Information, Text = "Watching", ContextMenuStrip = menu, Visible = true };
+                NotifyIcon icon = tray = new() { Icon = SystemIcons.Information, Text = "Watching", ContextMenuStrip = menu, Visible = true };
                 icon.MouseClick += (_, at) => Program.Say($"tray {at.Button} click");
                 icon.DoubleClick += (_, _) =>
                 {
                     Program.Say("tray double click");
                     Show();
                 };
+                icon.BalloonTipShown += (_, _) => Program.Say("tray note shown");
                 icon.BalloonTipClicked += (_, _) => Program.Say("tray note clicked");
+                icon.BalloonTipClosed += (_, _) => Program.Say("tray note closed");
                 Program.Say("tray asked");
+                break;
+            case "tray-note":
+                // tray-note KIND TITLE WORDS...: told by that icon.
+                tray!.ShowBalloonTip(1000, asked[2], string.Join(' ', asked[3..]), Enum.Parse<ToolTipIcon>(asked[1]));
+                break;
+            case "tray-gone":
+                tray!.Visible = false;
+                Program.Say("tray gone");
                 break;
             case "note":
                 using (NotifyIcon says = new() { Icon = SystemIcons.Warning, Text = "Says", Visible = true })
