@@ -510,8 +510,8 @@ named here.
 | `esrap` | Svelte's code writer | MIT | Copyright (c) 2023-2025 esrap's contributors |
 | `zimmerframe` | Svelte's tree walker | MIT | Copyright (c) 2023 zimmerframe's contributors |
 | `devalue` | Svelte's and Astro's values | MIT | Copyright (c) 2018-19 devalue's contributors |
-| `magic-string` (1.4.5, and 0.30.21 under svelte), `is-reference`, `locate-character` | Svelte's and Astro's code edits | MIT | Copyright 2018 Rich Harris (is-reference and locate-character: no licence file; their author: Rich Harris) |
-| `aria-query` (5.3.2, and 5.3.1 under svelte), `axobject-query` | the accessibility checks of Svelte's and Astro's compilers | Apache-2.0 | no copyright line; their author: Jesse Beach |
+| `magic-string` (1.5.4, and 0.30.21 under svelte), `is-reference`, `locate-character` | Svelte's and Astro's code edits | MIT | Copyright 2018 Rich Harris (is-reference and locate-character: no licence file; their author: Rich Harris) |
+| `aria-query`, `axobject-query` | Astro's accessibility checks | Apache-2.0 | no copyright line; their author: Jesse Beach |
 | `clsx`, `dequal`, `dset`, `flattie`, `mri`, `mrmime` | Svelte's and Astro's | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | `esm-env` | Svelte's | MIT | Copyright 2022 Benjamin McCann |
 | `dedent-js` | svelte2tsx's | MIT | Copyright (c) 2015 Martin Kolárik |
