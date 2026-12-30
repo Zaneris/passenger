@@ -19,7 +19,9 @@ Passenger.Roslyn.Extension is here too.
   the solution, never changes it; a root and its semantic model `SyntaxReads.BoundAsync`, a document by path
   `SyntaxReads.DocumentIdsOf`.
 - **Roslyn's server is carried patched** (`tools/Passenger.RoslynPatch`): until a carried build holds
-  dotnet/roslyn#86130 it starts Visual Studio Telemetry's session even with telemetry off (#234); drop the patch then.
+  dotnet/roslyn#86130 it starts Visual Studio Telemetry's session even with telemetry off (#234); drop that part of the
+  patch then. The other part stays: the server builds a loose C# file by itself only where Passenger named it (`LooseFiles`, its own
+  folder trusted), as it would run that folder's MSBuild files.
   Until one holds dotnet/roslyn#86640, a rename and back has its Razor call every component with a scoped stylesheet
   wrong (RZ10007): `ScopeAttributes` drops those as a report is read; drop it then.
   After moving its version, delete `artifacts/bin/*/debug/roslyn*`, or a mixed server won't start. It writes MEF
