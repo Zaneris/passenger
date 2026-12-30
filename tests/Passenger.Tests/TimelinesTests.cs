@@ -11,7 +11,8 @@ using Passenger.Dap;
 namespace Passenger.Tests;
 
 /// <summary>The timelines on the one time axis (#3363), apart from the windows that read what they show: the Debug window's
-/// overview names the lane at the pointer, and draws a run's stop after stop, as a recording grows, making nothing new.</summary>
+/// overview names the lane at the pointer, and draws a run's stop after stop, as a recording grows, making nothing new; and a
+/// Debug window first shown after a stop was read lists what was read.</summary>
 public sealed class TimelinesTests
 {
     [AvaloniaFact]
@@ -19,6 +20,31 @@ public sealed class TimelinesTests
     {
         Flow.StepApart<TimelinesTests>("the overview's tip names the lane at the pointer", t => t.The_overviews_tip_names_the_lane_at_the_pointer());
         Flow.StepApart<TimelinesTests>("the overview drawn as a run records allocates nothing new per frame", t => t.The_overview_drawn_as_a_run_records_allocates_nothing_new_per_frame());
+    }
+
+    /// <summary>The Debug window is made as it is first shown, which for a service of an AppHost is once its program has stopped: what the
+    /// stop's Timeline read before that stands in it, its method's one call and every moment, with no word of a filter.</summary>
+    [AvaloniaFact]
+    public void A_Debug_window_first_shown_after_a_stop_was_read_lists_its_calls_and_moments()
+    {
+        DapStackFrame place = new() { Id = 1, Name = "Api.dll!lambda() in top-level statements", Line = 21, Column = 5 };
+        DapMoment called = new(7, DapMomentKinds.Call, 1, 12, place, 1, new DapMessage(0, "lambda()"));
+        DebugModel model = new();
+        model.ShowRecorded(true);
+        model.ShowTimeline(new TimelineResponse(true, [called], 0, 1, 1000, 1 << 20) { Total = 1 });
+        model.ShowSubject(new CallsSubject(new CallsOf(Moment: called.Index), RecordedCalls.Lambda));
+        model.ShowCalls(new CallsResponse(new DapCalledMethod(RecordedCalls.Lambda, place), [], false,
+            [new DapCall(called, 0, null, [], DapCallEnds.Running, null, null, null, null)]) { Total = 1, Moments = 1 });
+
+        DebugView view = new(model);
+
+        Assert.Equal(called, Assert.Single(view.CallsList.Items.OfType<CallRow>()).Call?.Moment);
+        Assert.Equal(ToolWindowWords.CallsSaid(1, RecordedCalls.Said(RecordedCalls.Lambda)).Shown, view.TimelineWords);
+        EmptyState nothing = Assert.Single(((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>());
+        Assert.False(nothing.IsVisible, $"Over the call listed it says {nothing.Text}");
+        model.ShowTimelineOf(TimelineShows.Moments);
+        Assert.Contains(called, view.MomentsList.Items.OfType<TimelineRow>().Select(row => row.Moment));
+        Assert.False(nothing.IsVisible, $"Over the moments listed it says {nothing.Text}");
     }
 
     /// <summary>The overview at the window's smallest width, its lanes named as the Debug window names them: the pointer on

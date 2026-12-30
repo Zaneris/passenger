@@ -529,6 +529,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         ShowTools();
         ShowChosen();
         ShowTab();
+        // What the stop's Timeline read before this was made.
+        FollowTimeline();
+        ShowCalls();
         if (model.EvaluateText is { } text)
         {
             evaluate.Text = text;
