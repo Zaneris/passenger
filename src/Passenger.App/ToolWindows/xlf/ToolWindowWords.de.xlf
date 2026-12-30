@@ -1991,607 +1991,607 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
       </trans-unit>
       <trans-unit id="SearchPackages">
         <source>Search packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete suchen</target>
+        <target state="translated">Pakete suchen</target>
         <note>The accessible name of the NuGet window's search.</note>
       </trans-unit>
       <trans-unit id="FeedsSearched">
         <source>Feeds searched</source>
-        <target state="translated" state-qualifier="leveraged-mt">Durchsuchte Feeds</target>
+        <target state="translated">Durchsuchte Feeds</target>
         <note>The accessible name of the NuGet window's choice of the feeds searched.</note>
       </trans-unit>
       <trans-unit id="FeedsSearchedTip">
         <source>The feeds searched</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die durchsuchten Feeds</target>
+        <target state="translated">Die durchsuchten Feeds</target>
         <note>The tip of the NuGet window's choice of the feeds searched.</note>
       </trans-unit>
       <trans-unit id="Prerelease">
         <source>Prerelease</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorabversionen</target>
+        <target state="translated">Vorabversionen</target>
         <note>A check box of the NuGet window: prerelease versions searched and listed too.</note>
       </trans-unit>
       <trans-unit id="UpdateAll">
         <source>Update All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle aktualisieren</target>
+        <target state="translated">Alle aktualisieren</target>
         <note>The NuGet window's Updates tab's button updating every package the filters leave.</note>
       </trans-unit>
       <trans-unit id="UpdateSelectedPackages">
         <source>Update Selected</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auswahl aktualisieren</target>
+        <target state="translated">Auswahl aktualisieren</target>
         <note>The NuGet window's Updates tab's button, and a row's menu item, updating the packages chosen.</note>
       </trans-unit>
       <trans-unit id="SortFilterPackages">
         <source>Sort and Filter Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete sortieren und filtern</target>
+        <target state="translated">Pakete sortieren und filtern</target>
         <note>The tip and accessible name of the NuGet window's menu sorting and filtering its packages.</note>
       </trans-unit>
       <trans-unit id="PackageOutput">
         <source>Package changes' output</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausgabe der Paketänderungen</target>
+        <target state="translated">Ausgabe der Paketänderungen</target>
         <note>The accessible name of the NuGet window's box of what a package change printed.</note>
       </trans-unit>
       <trans-unit id="PackageWorking">
         <source>Working…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Läuft…</target>
+        <target state="translated">Läuft…</target>
         <note>The NuGet window's status while a package change runs.</note>
       </trans-unit>
       <trans-unit id="PackageDone">
         <source>Done</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fertig</target>
+        <target state="translated">Fertig</target>
         <note>The NuGet window's status once a package change ended well.</note>
       </trans-unit>
       <trans-unit id="PackageChangeFailed">
         <source>The change failed; the log says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderung fehlgeschlagen; Grund im Protokoll</target>
+        <target state="translated">Änderung fehlgeschlagen; das Protokoll nennt den Grund</target>
         <note>The NuGet window's status once a package change failed.</note>
       </trans-unit>
       <trans-unit id="PackageChangeFailedLeft">
         <source>The change failed, {left}; the log says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderung fehlgeschlagen, {left}; Grund im Protokoll</target>
+        <target state="translated">Änderung fehlgeschlagen, {left}; das Protokoll nennt den Grund</target>
         <note>The NuGet window's status once a package change failed, with what it left as it was.</note>
       </trans-unit>
       <trans-unit id="UpdateAllTip">
         <source>Update the {count, plural, one {# package} other {# packages}} the filters leave across their projects, including results hidden by search</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Paket, das nach den Filtern bleibt,} other {# Pakete, die nach den Filtern bleiben,}} in ihren Projekten aktualisieren, auch von der Suche ausgeblendete Ergebnisse</target>
+        <target state="translated">{count, plural, one {# Paket, das den Filtern entspricht, in seinen Projekten aktualisieren} other {# Pakete, die den Filtern entsprechen, in ihren Projekten aktualisieren}}, auch von der Suche ausgeblendete Ergebnisse</target>
         <note>The tip of the NuGet window's Update All.</note>
       </trans-unit>
       <trans-unit id="UpdateInAllProjects">
         <source>Update in All Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">In allen Projekten aktualisieren</target>
+        <target state="translated">In allen Projekten aktualisieren</target>
         <note>The NuGet window's button, and a row's menu item, moving the chosen package to the chosen version in every project that references it.</note>
       </trans-unit>
       <trans-unit id="PackagesTab">
         <source>Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete</target>
+        <target state="translated">Pakete</target>
         <note>The NuGet window's tab of the packages installed or found.</note>
       </trans-unit>
       <trans-unit id="UpdatesTab">
         <source>Updates</source>
-        <target state="translated" state-qualifier="leveraged-mt">Updates</target>
+        <target state="translated">Updates</target>
         <note>The NuGet window's tab of the packages with an update.</note>
       </trans-unit>
       <trans-unit id="SourcesTab">
         <source>Sources</source>
-        <target state="translated" state-qualifier="leveraged-mt">Quellen</target>
+        <target state="translated">Quellen</target>
         <note>The NuGet window's tab of the nuget.config files and their feeds.</note>
       </trans-unit>
       <trans-unit id="SearchingFeed">
         <source>Searching {feed}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wird durchsucht: {feed}…</target>
+        <target state="translated">Wird durchsucht: {feed}…</target>
         <note>The NuGet window's status while it searches a feed, or All Feeds.</note>
       </trans-unit>
       <trans-unit id="FeedNotAnswered">
         <source>{feed} did not answer: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{feed} hat nicht geantwortet: {why}</target>
+        <target state="translated">{feed} hat nicht geantwortet: {why}</target>
         <note>The NuGet window's status where a feed did not answer a search.</note>
       </trans-unit>
       <trans-unit id="NoPackagesMatchFilters">
         <source>No packages match the filters</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Pakete entsprechen den Filtern</target>
+        <target state="translated">Kein Paket entspricht den Filtern</target>
         <note>The NuGet window's words while its filters leave none of the packages listed.</note>
       </trans-unit>
       <trans-unit id="CheckingForUpdates">
         <source>Checking for updates…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Suche nach Updates…</target>
+        <target state="translated">Suche nach Updates…</target>
         <note>The NuGet window's Updates tab's words while it checks the feeds.</note>
       </trans-unit>
       <trans-unit id="NoUpdateMatches">
         <source>No update matches the search</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Update entspricht der Suche</target>
+        <target state="translated">Kein Update entspricht der Suche</target>
         <note>The NuGet window's Updates tab's words while the search leaves no update.</note>
       </trans-unit>
       <trans-unit id="EveryPackageUpToDate">
         <source>Every package is up to date</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Pakete sind auf dem neuesten Stand</target>
+        <target state="translated">Alle Pakete sind auf dem neuesten Stand</target>
         <note>The NuGet window's Updates tab's words while no package has an update.</note>
       </trans-unit>
       <trans-unit id="NoPackageMatches">
         <source>No package on the feeds matches the search</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Paket in den Feeds entspricht der Suche</target>
+        <target state="translated">Kein Paket in den Feeds entspricht der Suche</target>
         <note>The NuGet window's words while a search found nothing.</note>
       </trans-unit>
       <trans-unit id="NoFeedAnswered">
         <source>No feed answered the search</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Feed hat auf die Suche geantwortet</target>
+        <target state="translated">Kein Feed hat auf die Suche geantwortet</target>
         <note>The NuGet window's words while every feed a search asked failed to answer it.</note>
       </trans-unit>
       <trans-unit id="NoPackagesInstalled">
         <source>No packages installed: search the feeds to add one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Pakete installiert: Durchsuche die Feeds, um eines hinzuzufügen</target>
+        <target state="translated">Keine Pakete installiert: Durchsuche die Feeds, um eines hinzuzufügen</target>
         <note>The NuGet window's words while no project references a package.</note>
       </trans-unit>
       <trans-unit id="InstalledCount">
         <source>{count, plural, one {# package} other {# packages}} installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Paket} other {# Pakete}} installiert</target>
+        <target state="translated">{count, plural, one {# Paket} other {# Pakete}} installiert</target>
         <note>The NuGet window's status over the installed packages: how many.</note>
       </trans-unit>
       <trans-unit id="TransitiveCount">
         <source>{count, number, integer} transitive</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} transitiv</target>
+        <target state="translated">{count, number, integer} transitiv</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many are transitive.</note>
       </trans-unit>
       <trans-unit id="NotReferencedCount">
         <source>{count, number, integer} not referenced</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} ohne Verweis</target>
+        <target state="translated">{count, number, integer} ohne Verweis</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a central version no project references.</note>
       </trans-unit>
       <trans-unit id="VulnerableCount">
         <source>{count, number, integer} vulnerable</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} anfällig</target>
+        <target state="translated">{count, number, integer} anfällig</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a known vulnerability.</note>
       </trans-unit>
       <trans-unit id="DeprecatedCount">
         <source>{count, number, integer} deprecated</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} veraltet</target>
+        <target state="translated">{count, number, integer} veraltet</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a deprecated version.</note>
       </trans-unit>
       <trans-unit id="VulnerabilitiesUnknown">
         <source>vulnerabilities unknown: {feeds} did not answer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sicherheitsrisiken unbekannt: keine Antwort von {feeds}</target>
+        <target state="translated">Sicherheitsrisiken unbekannt: keine Antwort von {feeds}</target>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are vulnerable.</note>
       </trans-unit>
       <trans-unit id="DeprecationsUnknown">
         <source>deprecations unknown: {feeds} did not answer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Veraltungsstatus unbekannt: keine Antwort von {feeds}</target>
+        <target state="translated">Veraltungsstatus unbekannt: keine Antwort von {feeds}</target>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</note>
       </trans-unit>
       <trans-unit id="UnableToFetch">
         <source>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete können nicht abgerufen werden: {feeds} {count, plural, one {hat nicht geantwortet} other {haben nicht geantwortet}}</target>
+        <target state="translated">Pakete können nicht abgerufen werden: {feeds} {count, plural, one {hat nicht geantwortet} other {haben nicht geantwortet}}</target>
         <note>The NuGet window's status where feeds did not answer a search.</note>
       </trans-unit>
       <trans-unit id="NothingFound">
         <source>Nothing found</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts gefunden</target>
+        <target state="translated">Nichts gefunden</target>
         <note>The NuGet window's status where a search of every feed found nothing.</note>
       </trans-unit>
       <trans-unit id="NothingFoundIn">
         <source>Nothing found in {feed}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts gefunden in {feed}</target>
+        <target state="translated">In {feed} nichts gefunden</target>
         <note>The NuGet window's status where a search of a feed found nothing.</note>
       </trans-unit>
       <trans-unit id="LeftOutByMapping">
         <source>{count, plural, one {# package} other {# packages}} left out by package source mapping</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Paket} other {# Pakete}} durch die Paketquellenzuordnung ausgelassen</target>
+        <target state="translated">{count, plural, one {# Paket} other {# Pakete}} durch die Paketquellenzuordnung ausgeschlossen</target>
         <note>Part of the NuGet window's status after a search: how many packages found nuget.config's package source mapping leaves out.</note>
       </trans-unit>
       <trans-unit id="FeedProblem">
         <source>{feed}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{feed}: {why}</target>
+        <target state="translated">{feed}: {why}</target>
         <note>A line of the NuGet window's status's tip: a feed that did not answer, and why.</note>
       </trans-unit>
       <trans-unit id="VersionOf">
         <source>Version of {package}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Version von {package}</target>
+        <target state="translated">Version von {package}</target>
         <note>The accessible name of the chosen package's version picker.</note>
       </trans-unit>
       <trans-unit id="AuthorsDownloads">
         <source>{authors}, {count, number, integer} downloads</source>
-        <target state="translated" state-qualifier="leveraged-mt">{authors}, {count, number, integer} Downloads</target>
+        <target state="translated">{authors}, {count, number, integer} Downloads</target>
         <note>Under a package's description: its authors and how many times it was downloaded.</note>
       </trans-unit>
       <trans-unit id="InFeeds">
         <source>In {feeds}</source>
-        <target state="translated" state-qualifier="leveraged-mt">In {feeds}</target>
+        <target state="translated">In {feeds}</target>
         <note>Under a package's description: the feeds it was found in.</note>
       </trans-unit>
       <trans-unit id="AskingFeeds">
         <source>Asking {feeds} which versions have known vulnerabilities…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abfrage bei {feeds}, welche Versionen bekannte Sicherheitsrisiken haben…</target>
+        <target state="translated">Bei {feeds} wird abgefragt, welche Versionen bekannte Sicherheitsrisiken haben…</target>
         <note>The NuGet window's words while the feeds that audit are asked which versions are vulnerable.</note>
       </trans-unit>
       <trans-unit id="AskingTheFeeds">
         <source>Asking the feeds which versions have known vulnerabilities…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abfrage bei den Feeds, welche Versionen bekannte Sicherheitsrisiken haben…</target>
+        <target state="translated">Bei den Feeds wird abgefragt, welche Versionen bekannte Sicherheitsrisiken haben…</target>
         <note>The NuGet window's words while the feeds are asked which versions are vulnerable, none named.</note>
       </trans-unit>
       <trans-unit id="KnownVulnerabilityIn">
         <source>Known security vulnerability in {versions}. It could be exploited in certain scenarios. See the advisories below for details.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {versions}. Es könnte in bestimmten Szenarien ausgenutzt werden. Details findest du in den Sicherheitshinweisen unten.</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {versions}. Es könnte in bestimmten Szenarien ausgenutzt werden. Details findest du in den Sicherheitshinweisen unten.</target>
         <note>The word on a package's vulnerable versions.</note>
       </trans-unit>
       <trans-unit id="Advisory">
         <source>Advisory:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sicherheitshinweis:</target>
+        <target state="translated">Sicherheitshinweis:</target>
         <note>Before an advisory's address in the word on a package's vulnerable versions.</note>
       </trans-unit>
       <trans-unit id="AdvisorySeverity">
         <source>(Severity: {severity})</source>
-        <target state="translated" state-qualifier="leveraged-mt">(Schweregrad: {severity})</target>
+        <target state="translated">(Schweregrad: {severity})</target>
         <note>After an advisory's address: how grave the feed says it is (High, Moderate).</note>
       </trans-unit>
       <trans-unit id="NoFixOffered">
         <source>No version without a known vulnerability is offered</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es wird keine Version ohne bekanntes Sicherheitsrisiko angeboten</target>
+        <target state="translated">Es wird keine Version ohne bekanntes Sicherheitsrisiko angeboten</target>
         <note>The end of the word on vulnerable versions where no version fixes them.</note>
       </trans-unit>
       <trans-unit id="FixedIn">
         <source>Fixed in {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Behoben in {version}</target>
+        <target state="translated">Behoben in {version}</target>
         <note>The end of the word on vulnerable versions: the least version that fixes them.</note>
       </trans-unit>
       <trans-unit id="VersionsDeprecated">
         <source>{count, plural, one {{versions} is deprecated: {why}.} other {{versions} are deprecated: {why}.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{versions} ist veraltet: {why}.} other {{versions} sind veraltet: {why}.}}</target>
+        <target state="translated">{count, plural, one {{versions} ist veraltet: {why}.} other {{versions} sind veraltet: {why}.}}</target>
         <note>The word on a package's deprecated versions: which, and why their owner deprecated them.</note>
       </trans-unit>
       <trans-unit id="SearchFor">
         <source>Search for {package}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach {package} suchen</target>
+        <target state="translated">Nach {package} suchen</target>
         <note>The tip of the package a deprecated one names to use instead: a click searches the feeds for it.</note>
       </trans-unit>
       <trans-unit id="UseInstead">
         <source>Use instead:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stattdessen verwenden:</target>
+        <target state="translated">Stattdessen verwenden:</target>
         <note>Before the package a deprecated one names to use instead.</note>
       </trans-unit>
       <trans-unit id="ProjectsShown">
         <source>{shown, number, integer} of {all, number, integer}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shown, number, integer} von {all, number, integer}</target>
+        <target state="translated">{shown, number, integer} von {all, number, integer}</target>
         <note>Beside the chosen package's Projects: how many the filters leave of all.</note>
       </trans-unit>
       <trans-unit id="InstallReferencesDirectly">
         <source>Install references {version} directly</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Installieren“ verweist direkt auf {version}</target>
+        <target state="translated">„Installieren“ verweist direkt auf {version}</target>
         <note>The tip of a project's versions where it gets the package only through others: what Install does.</note>
       </trans-unit>
       <trans-unit id="MovesCentral">
         <source>Moves {package} to {version} in {file}, for every project that gets it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Setzt {package} in {file} auf {version}, für jedes Projekt, das es erhält</target>
+        <target state="translated">Setzt {package} in {file} auf {version}, für jedes Projekt, das es erhält</target>
         <note>The tip of a project's Update or Downgrade where it gets the package only through others, at the central version {file} (Directory.Packages.props) gives: what the button does.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityAt">
         <source>Known security vulnerability in {version}: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {version}: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {version}: Schweregrad {severity} ({address})</target>
         <note>The tip of a project's warning: the vulnerable version it references, the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityAtFor">
         <source>Known security vulnerability in {version} for {framework}: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {version} für {framework}: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {version} für {framework}: Schweregrad {severity} ({address})</target>
         <note>The tip of a project's warning: the vulnerable version it references for a framework, the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityBrought">
         <source>Known security vulnerability in {version}, brought in by {by}: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {version}, eingebracht durch {by}: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {version}, eingebracht durch {by}: Schweregrad {severity} ({address})</target>
         <note>The tip of a project's warning: the vulnerable version others bring in, what brings it, the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityBroughtFor">
         <source>Known security vulnerability in {version} for {framework}, brought in by {by}: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {version} für {framework}, eingebracht durch {by}: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {version} für {framework}, eingebracht durch {by}: Schweregrad {severity} ({address})</target>
         <note>The tip of a project's warning: the vulnerable version others bring in for a framework, what brings it, the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="FixPackage">
         <source>Fix</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beheben</target>
+        <target state="translated">Beheben</target>
         <note>A project's button referencing a version of the package that fixes the vulnerable one others bring in.</note>
       </trans-unit>
       <trans-unit id="FixDependency">
         <source>Fix {dependency}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{dependency} beheben</target>
+        <target state="translated">Beheben: {dependency}</target>
         <note>A project's Fix when the package brings in more than one vulnerable dependency: which one this button references.</note>
       </trans-unit>
       <trans-unit id="InstallPackage">
         <source>Install</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installieren</target>
+        <target state="translated">Installieren</target>
         <note>A project's button referencing the chosen version of the package.</note>
       </trans-unit>
       <trans-unit id="RemovePackage">
         <source>Remove</source>
-        <target state="translated" state-qualifier="leveraged-mt">Entfernen</target>
+        <target state="translated">Entfernen</target>
         <note>A project's button removing its reference to the package.</note>
       </trans-unit>
       <trans-unit id="UpdatePackage">
         <source>Update</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktualisieren</target>
+        <target state="translated">Aktualisieren</target>
         <note>A project's button moving its reference up to the chosen version.</note>
       </trans-unit>
       <trans-unit id="DowngradePackage">
         <source>Downgrade</source>
-        <target state="translated" state-qualifier="leveraged-mt">Herabstufen</target>
+        <target state="translated">Herabstufen</target>
         <note>A project's button moving its reference down to the chosen version.</note>
       </trans-unit>
       <trans-unit id="DowngradeFrameworks">
         <source>Downgrade {frameworks}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{frameworks} herabstufen</target>
+        <target state="translated">{frameworks} herabstufen</target>
         <note>A project's button moving its references for some frameworks down to the chosen version, those named.</note>
       </trans-unit>
       <trans-unit id="DowngradeIt">
         <source>it</source>
-        <target state="translated" state-qualifier="leveraged-mt">es</target>
+        <target state="translated">das Paket</target>
         <note>In a project's Downgrade, in the place of a framework, where its reference is the project's for every framework.</note>
       </trans-unit>
       <trans-unit id="OutsideGiven">
         <source>{version} is outside {given}, as {project} gives it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{version} liegt außerhalb des von {project} angegebenen Bereichs {given}</target>
+        <target state="translated">{version} liegt außerhalb des von {project} angegebenen Bereichs {given}</target>
         <note>The tip of a project's Update or Downgrade where the version chosen is outside the range the project gives.</note>
       </trans-unit>
       <trans-unit id="MovesEveryFramework">
         <source>Moves every framework to {version}: {moves}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Setzt jedes Framework auf {version}: {moves}</target>
+        <target state="translated">Setzt jedes Framework auf {version}: {moves}</target>
         <note>The tip of a project's button moving some frameworks up and some down: each framework and the version it moves from.</note>
       </trans-unit>
       <trans-unit id="FrameworkFrom">
         <source>{framework} from {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{framework} von {version}</target>
+        <target state="translated">{framework} von {version}</target>
         <note>One framework of a project's move, in the tip of its button.</note>
       </trans-unit>
       <trans-unit id="TransitiveTag">
         <source>transitive</source>
-        <target state="translated" state-qualifier="leveraged-mt">transitiv</target>
+        <target state="translated">transitiv</target>
         <note>A tag after a package or project: it gets the package only through others.</note>
       </trans-unit>
       <trans-unit id="NotReferencedTag">
         <source>not referenced</source>
-        <target state="translated" state-qualifier="leveraged-mt">ohne Verweis</target>
+        <target state="translated">ohne Verweis</target>
         <note>A tag after a package: Directory.Packages.props gives it a version, but no project references it.</note>
       </trans-unit>
       <trans-unit id="NotReferencedTip">
         <source>No project references it; its version stands in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Projekt verweist darauf; die Version steht in {file}</target>
+        <target state="translated">Kein Projekt verweist darauf; die Version steht in {file}</target>
         <note>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</note>
       </trans-unit>
       <trans-unit id="DeprecatedTag">
         <source>deprecated</source>
-        <target state="translated" state-qualifier="leveraged-mt">veraltet</target>
+        <target state="translated">veraltet</target>
         <note>A tag after a package or project: a version it has is deprecated.</note>
       </trans-unit>
       <trans-unit id="HeldBackTag">
         <source>held back</source>
-        <target state="translated" state-qualifier="leveraged-mt">zurückgehalten</target>
+        <target state="translated">zurückgehalten</target>
         <note>A tag after a package: a range a project gives keeps its newer version out.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityFixTag">
         <source>vulnerability fix</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sicherheitskorrektur</target>
+        <target state="translated">Sicherheitskorrektur</target>
         <note>A tag after a package in the Updates tab: a reference of its fixes a vulnerable version others bring in.</note>
       </trans-unit>
       <trans-unit id="BroughtInBy">
         <source>Brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eingebracht durch {by}</target>
+        <target state="translated">Eingebracht durch {by}</target>
         <note>The tip of a package only others bring in: what brings it.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityTip">
         <source>Known security vulnerability: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko: Schweregrad {severity} ({address})</target>
         <note>The tip of a package's warning: the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerableFixed">
         <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko, behoben in {fix})</target>
+        <target state="translated">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko, behoben in {fix})</target>
         <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerable">
         <source>Brings in {dependency} {version}, which has a known vulnerability</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko)</target>
+        <target state="translated">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko)</target>
         <note>The tip and the warning of a referenced package where no version that fixes the package it brings in is named: its versions unread, or none offered.</note>
       </trans-unit>
       <trans-unit id="FixReferences">
         <source>References {version}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix: the version it references, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixReferencesFor">
         <source>References {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist für {frameworks} auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist für {frameworks} auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix: the version it references for some frameworks, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixReferencesCentral">
         <source>References its central version, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist auf seine zentrale Version oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist auf die zentrale Version des Pakets oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix under central package management: the version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixReferencesCentralFor">
         <source>References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist für {frameworks} auf seine zentrale Version oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist für {frameworks} auf die zentrale Version des Pakets oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix under central package management, for some frameworks: the version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBrought">
         <source>References {dependency} {version}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist auf {dependency} {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist auf {dependency} {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in: the dependency and version it references, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtFor">
         <source>References {dependency} {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist für {frameworks} auf {dependency} {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist für {frameworks} auf {dependency} {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, for some frameworks: the dependency and version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtCentral">
         <source>References the central version of {dependency}, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist auf die zentrale Version von {dependency} oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist auf die zentrale Version von {dependency} oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management: the dependency and version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtCentralFor">
         <source>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist für {frameworks} auf die zentrale Version von {dependency} oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist für {frameworks} auf die zentrale Version von {dependency} oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</note>
       </trans-unit>
       <trans-unit id="FixMovesCentral">
         <source>Moves {dependency} to {version} in {file}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Setzt {dependency} in {file} auf {version} statt {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Setzt {dependency} in {file} auf {version} statt {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, where that one's central version in {file} (Directory.Packages.props) moves it.</note>
       </trans-unit>
       <trans-unit id="FixLine">
         <source>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project}: verweist auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">{project}: verweist auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>A line of a package's vulnerability fix tag's tip: a project, the version it will reference, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixLineFor">
         <source>{project}: references {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project}: verweist für {frameworks} auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">{project}: verweist für {frameworks} auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>A line of a package's vulnerability fix tag's tip: a project, the version it will reference for some frameworks, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="DeprecationTip">
         <source>{version} is deprecated: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{version} ist veraltet: {why}</target>
+        <target state="translated">{version} ist veraltet: {why}</target>
         <note>The tip of a deprecated tag: the version and why its owner deprecated it.</note>
       </trans-unit>
       <trans-unit id="UseInsteadTip">
         <source>Use {instead} instead</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stattdessen {instead} verwenden</target>
+        <target state="translated">Stattdessen {instead} verwenden</target>
         <note>A line of a deprecated tag's tip: what its owner names to use in its place.</note>
       </trans-unit>
       <trans-unit id="SeverityLow">
         <source>Low</source>
-        <target state="translated" state-qualifier="leveraged-mt">Niedrig</target>
+        <target state="translated">Niedrig</target>
         <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
       </trans-unit>
       <trans-unit id="SeverityModerate">
         <source>Moderate</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mittel</target>
+        <target state="translated">Mittel</target>
         <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
       </trans-unit>
       <trans-unit id="SeverityHigh">
         <source>High</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hoch</target>
+        <target state="translated">Hoch</target>
         <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
       </trans-unit>
       <trans-unit id="SeverityCritical">
         <source>Critical</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kritisch</target>
+        <target state="translated">Kritisch</target>
         <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
       </trans-unit>
       <trans-unit id="UsedByProject">
         <source>used by {project}</source>
-        <target state="translated" state-qualifier="leveraged-mt">verwendet von {project}</target>
+        <target state="translated">verwendet von {project}</target>
         <note>What narrows the NuGet window's list, after its count: the packages one project uses.</note>
       </trans-unit>
       <trans-unit id="VulnerableNarrowed">
         <source>vulnerable</source>
-        <target state="translated" state-qualifier="leveraged-mt">anfällig</target>
+        <target state="translated">anfällig</target>
         <note>What narrows the NuGet window's list, after its count: the vulnerable packages alone.</note>
       </trans-unit>
       <trans-unit id="DeprecatedNarrowed">
         <source>deprecated</source>
-        <target state="translated" state-qualifier="leveraged-mt">veraltet</target>
+        <target state="translated">veraltet</target>
         <note>What narrows the NuGet window's list, after its count: the deprecated packages alone.</note>
       </trans-unit>
       <trans-unit id="TransitiveNarrowed">
         <source>transitive</source>
-        <target state="translated" state-qualifier="leveraged-mt">transitiv</target>
+        <target state="translated">transitiv</target>
         <note>What narrows the NuGet window's list, after its count: the transitive packages alone.</note>
       </trans-unit>
       <trans-unit id="ReferencedNarrowed">
         <source>referenced</source>
-        <target state="translated" state-qualifier="leveraged-mt">referenziert</target>
+        <target state="translated">referenziert</target>
         <note>What narrows the NuGet window's Updates list, after its count: the referenced packages alone.</note>
       </trans-unit>
       <trans-unit id="RowsShown">
         <source>{shown, number, integer} of {all, number, integer} shown</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shown, number, integer} von {all, number, integer} angezeigt</target>
+        <target state="translated">{shown, number, integer} von {all, number, integer} angezeigt</target>
         <note>Part of the NuGet window's status: how many packages the filters leave of all.</note>
       </trans-unit>
       <trans-unit id="RowsShownBy">
         <source>{shown, number, integer} of {all, number, integer} shown: {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shown, number, integer} von {all, number, integer} angezeigt: {by}</target>
+        <target state="translated">{shown, number, integer} von {all, number, integer} angezeigt: {by}</target>
         <note>Part of the NuGet window's status: how many packages the filters leave of all, and what narrows them.</note>
       </trans-unit>
       <trans-unit id="SortBestMatch">
         <source>Sort by Best Match</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Relevanz sortieren</target>
+        <target state="translated">Nach Relevanz sortieren</target>
         <note>An item of the NuGet window's Sort and Filter menu.</note>
       </trans-unit>
       <trans-unit id="SortNameAscending">
         <source>Sort by Name, A to Z</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Name sortieren, A bis Z</target>
+        <target state="translated">Nach Namen sortieren, A bis Z</target>
         <note>An item of the NuGet window's Sort and Filter menus (the packages', the projects').</note>
       </trans-unit>
       <trans-unit id="SortNameDescending">
         <source>Sort by Name, Z to A</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Name sortieren, Z bis A</target>
+        <target state="translated">Nach Namen sortieren, Z bis A</target>
         <note>An item of the NuGet window's Sort and Filter menus (the packages', the projects').</note>
       </trans-unit>
       <trans-unit id="ReferencedPackages">
         <source>Referenced Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Referenzierte Pakete</target>
+        <target state="translated">Referenzierte Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the packages projects reference.</note>
       </trans-unit>
       <trans-unit id="WithTransitivePackages">
         <source>Referenced and Transitive Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Referenzierte und transitive Pakete</target>
+        <target state="translated">Referenzierte und transitive Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the packages projects reference and those they bring in.</note>
       </trans-unit>
       <trans-unit id="TransitivePackagesOnly">
         <source>Transitive Packages Only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur transitive Pakete</target>
+        <target state="translated">Nur transitive Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the packages only others bring in.</note>
       </trans-unit>
       <trans-unit id="VulnerableOnly">
         <source>Vulnerable Only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur anfällige</target>
+        <target state="translated">Nur anfällige Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the vulnerable packages alone.</note>
       </trans-unit>
       <trans-unit id="DeprecatedOnly">
         <source>Deprecated Only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur veraltete</target>
+        <target state="translated">Nur veraltete Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the deprecated packages alone.</note>
       </trans-unit>
       <trans-unit id="AllProjects">
         <source>All Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Projekte</target>
+        <target state="translated">Alle Projekte</target>
         <note>An item of the NuGet window's Sort and Filter menus: every project's packages, or every project listed.</note>
       </trans-unit>
       <trans-unit id="UsedBy">
         <source>Used By</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwendet von</target>
+        <target state="translated">Verwendet von</target>
         <note>A submenu of the NuGet window's Sort and Filter menu: the packages one project uses.</note>
       </trans-unit>
       <trans-unit id="ClearFilters">
         <source>Clear Filters</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filter zurücksetzen</target>
+        <target state="translated">Filter zurücksetzen</target>
         <note>An item of the NuGet window's Sort and Filter menu: the order and the filters as they were at first.</note>
       </trans-unit>
       <trans-unit id="FilterProjects">
         <source>Filter projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekte filtern</target>
+        <target state="translated">Projekte filtern</target>
         <note>The accessible name of the search over the chosen package's projects.</note>
       </trans-unit>
       <trans-unit id="SortFilterProjects">
         <source>Sort and Filter Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekte sortieren und filtern</target>
+        <target state="translated">Projekte sortieren und filtern</target>
         <note>The tip and accessible name of the menu sorting and filtering the chosen package's projects.</note>
       </trans-unit>
       <trans-unit id="ProjectsTitle">
         <source>Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekte</target>
+        <target state="translated">Projekte</target>
         <note>The title over the chosen package's projects.</note>
       </trans-unit>
       <trans-unit id="SortInstalledFirst">
         <source>Sort Installed First</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installierte zuerst</target>
+        <target state="translated">Installierte zuerst</target>
         <note>An item of the projects' Sort and Filter menu.</note>
       </trans-unit>
       <trans-unit id="SortNotInstalledFirst">
         <source>Sort Not Installed First</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht installierte zuerst</target>
+        <target state="translated">Nicht installierte zuerst</target>
         <note>An item of the projects' Sort and Filter menu.</note>
       </trans-unit>
       <trans-unit id="SortNewestFirst">
         <source>Sort by Version, Newest First</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Version sortieren, neueste zuerst</target>
+        <target state="translated">Nach Version sortieren, neueste zuerst</target>
         <note>An item of the projects' Sort and Filter menu.</note>
       </trans-unit>
       <trans-unit id="InstalledProjects">
         <source>Installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installiert</target>
+        <target state="translated">Installiert</target>
         <note>An item of the projects' Sort and Filter menu: the projects that reference the package.</note>
       </trans-unit>
       <trans-unit id="NotInstalledProjects">
