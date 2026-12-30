@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Passenger.Win32;
+using Passenger.WindowsForms;
 
 namespace Passenger.FormsWindows;
 
@@ -69,10 +70,10 @@ internal static unsafe partial class MacQuit
     [UnmanagedCallersOnly]
     private static byte OnKey(nint view, nint asks, nint pressed)
     {
-        const nint KeyDown = 10, Shift = 0x020000, Control = 0x040000, Command = 0x100000, All = 0x1E0000, Tab = 48, F6 = 97;
+        const nint KeyDown = 10, Shift = 0x020000, Control = 0x040000, Command = 0x100000, All = 0x1E0000;
         nint held = Send(pressed, "modifierFlags") & All;
         if (Send(pressed, "type") == KeyDown && ((held == Command && Marshal.PtrToStringUTF8(Send(Send(pressed, "charactersIgnoringModifiers"), "UTF8String")) is "q" or "h")
-            || ((held & ~Shift) == Control && Send(pressed, "keyCode") is Tab or F6)))
+            || ((held & ~Shift) == Control && KeySigns.StaysControl(KeyPlaces.KeyAtMacs((uint)Send(pressed, "keyCode"))))))
         {
             Send(view, sel_registerName("keyDown:"), pressed);
             return 1;

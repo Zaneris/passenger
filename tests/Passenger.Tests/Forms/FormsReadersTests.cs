@@ -4,6 +4,7 @@ namespace Passenger.Tests.Forms;
 
 /// <summary>What who reads the screen is told of a Windows Forms app off Windows (tests/FormsApp's Spoken): by the peers VoiceOver's and Orca's bridges ask, which a
 /// stand-in asks here as they do, so no reader is started. What Windows itself says of the same controls, tests/Win32Asks' readers holds.</summary>
+[AboutMacOS]
 [Collection(Beside.Name)]
 public sealed class FormsReadersTests
 {
@@ -134,6 +135,35 @@ public sealed class FormsReadersTests
         Task<string> ListensUntilAsync(string part) => FormsReadersTests.ListensUntilAsync(hands, part);
 
         Task HearsAsync(string part) => FormsReadersTests.HearsAsync(hands, part);
+    }
+
+    /// <summary>A Mac writes them with its own signs, by the keys that do it there: Command for Control, but where the layer lets Control itself through.</summary>
+    [Fact]
+    public async Task A_menus_keys_are_drawn_whole_and_told_as_the_system_writes_them()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows Forms draws and tells them itself there");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("menu-keys");
+        List<string> drawn = [];
+        string last = await app.SaysAsync("keys drawn", drawn);
+        // Keys' own converter is the program's to ask, which may read its text again.
+        Assert.EndsWith("Keys says Ctrl+N", last, StringComparison.Ordinal);
+        (string Item, string Mac, string Else)[] keys =
+        [
+            ("New", "⌘N", "Ctrl+N"), ("Save all", "⇧⌘S", "Ctrl+Shift+S"), ("Settings", "⌥⌘,", "Ctrl+Alt+Oemcomma"), ("Refresh", "F5", "F5"), ("Next page", "⌃⇥", "Ctrl+Tab"), ("Clear", "⌘⌦", "Ctrl+Del"),
+            ("Own", "Ctrl+Own", "Ctrl+Own"),
+        ];
+        bool isMac = OperatingSystem.IsMacOS();
+        Assert.Equal(keys.Select(each => $"keys of {each.Item}: {(isMac ? each.Mac : each.Else)} whole"), drawn.Where(line => line.StartsWith("keys of ", StringComparison.Ordinal)));
+        foreach ((string item, string mac, string other) in keys)
+        {
+            // Avalonia tells a Mac of no keys, so they are in the help there.
+            await ListensUntilAsync(hands, isMac ? $"MenuItem '{item}' help '{mac}'" : $"MenuItem '{item}' by {other}");
+        }
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
     }
 
     /// <summary>Of thousands of rows those that show are read, and no more: to read a grid's hidden ones held an app for half a minute.</summary>

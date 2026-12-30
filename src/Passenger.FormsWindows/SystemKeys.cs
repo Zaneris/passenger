@@ -292,6 +292,9 @@ internal static class KeyPlaces
 
     public static uint? OnMac(int key) => Mac.TryGetValue(key, out uint place) ? place : null;
 
+    /// <summary>The key at one of a Mac's places; 0 for none.</summary>
+    public static int KeyAtMacs(uint place) => Mac.FirstOrDefault(each => each.Value == place).Key;
+
     public static uint? OnX(int key)
     {
         const uint FirstF = 0xFFBE;

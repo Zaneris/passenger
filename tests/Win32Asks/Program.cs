@@ -99,6 +99,8 @@ internal static class Program
     private static int Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        // A Mac's menus write their keys in its own way; what is asked here is held to Windows' (KeySigns.AsOnWindows).
+        AppContext.SetSwitch("Passenger.WindowsForms.KeysAsOnWindows", true);
         ApplicationConfiguration.Initialize();
         // A window that waits for a hand that never comes would hold the desktop for good.
         using System.Threading.Timer most = new(_ => Ended(), null, args[0] == "address" ? TimeSpan.FromSeconds(25) : TimeSpan.FromMinutes(8), Timeout.InfiniteTimeSpan);

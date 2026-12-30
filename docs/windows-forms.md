@@ -99,6 +99,14 @@ marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all 
 An app built for x86 alone (`PlatformTarget`) needs no change, unless it is so for a DLL of its vendor's. On Linux, both web controls need WebKitGTK 4.1 on the person's machine
 (`libwebkit2gtk-4.1-0` on Ubuntu and Debian); where it is missing, the control says so in its place.
 
+## Shortcuts
+
+On a Mac, a Ctrl shortcut of the app's is pressed with Command, and its menus show it so: `Ctrl+Shift+S` stands there as ⇧⌘S. Ctrl+Tab and Ctrl+F6 stay with Control. Text
+you give yourself (`ShortcutKeyDisplayString`) stands as you wrote it, and `KeysConverter` answers your code as on Windows. On Linux nothing changes.
+
+macOS keeps some keys for itself, ⇧⌘3 for one, so a Ctrl+Shift+3 never reaches the app there. An Alt shortcut goes by Option, but where a person writes in a text box, Option
+with a letter types a sign, as in every Mac app.
+
 ## Quitting
 
 On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's windows to close one after another, as their own close buttons do

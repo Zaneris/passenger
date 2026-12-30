@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Passenger.WindowsForms;
 
 namespace Passenger.Win32;
 
@@ -9,8 +10,15 @@ internal sealed class SystemMenu
     /// <summary>What an item is and how it stands (MF_).</summary>
     public const uint Gray = 1, Off = 2, Checked = 8, ByItself = 0x1000, Within = 0x10, ByPlace = 0x400, Line = 0x800, OfSystem = 0x20000000;
 
-    public sealed class Item(uint how, nint id, string text)
+    /// <param name="how">What it is and how it stands.</param>
+    /// <param name="id">What it asks of its window.</param>
+    /// <param name="text">Its words, and after a tab its keys, as a program may read them.</param>
+    /// <param name="keys">Those keys as Windows Forms numbers them, for one the system made; 0 for a program's.</param>
+    public sealed class Item(uint how, nint id, string text, int keys = 0)
     {
+        /// <summary>Its words, and its keys as they are shown, where it has any: a Mac's own signs for the system's, a program's as it wrote them.</summary>
+        public string[] Shown => keys != 0 && KeySigns.AreShown ? [Text.Split('\t')[0], KeySigns.Of(keys, key => $"F{key - KeySigns.F4 + 4}")] : Text.Split('\t');
+
         public uint How { get; set; } = how;
         public nint Id { get; } = id;
         public string Text { get; } = text;
@@ -25,10 +33,10 @@ internal sealed class SystemMenu
     {
         SystemMenu made = new();
         made.Items.AddRange([new(OfSystem | (isBack ? 0 : Gray), SystemCommand.Restore, BoxWords.Of(BoxWords.MenuRestore)), new(0, SystemCommand.Move, BoxWords.Of(BoxWords.MenuMove)), new(0, SystemCommand.Size, BoxWords.Of(BoxWords.MenuSize)), new(OfSystem, SystemCommand.Minimize, BoxWords.Of(BoxWords.MenuMinimize)),
-            new(OfSystem, SystemCommand.Maximize, BoxWords.Of(BoxWords.MenuMaximize)), new(Line | Gray | Off, 0, string.Empty), new(OfSystem, SystemCommand.Close, BoxWords.Of(BoxWords.MenuClose) + (isChild ? "\tCtrl+F4" : "\tAlt+F4"))]);
+            new(OfSystem, SystemCommand.Maximize, BoxWords.Of(BoxWords.MenuMaximize)), new(Line | Gray | Off, 0, string.Empty), new(OfSystem, SystemCommand.Close, BoxWords.Of(BoxWords.MenuClose) + (isChild ? "\tCtrl+F4" : "\tAlt+F4"), (isChild ? KeySigns.Control : KeySigns.Alt) | KeySigns.F4)]);
         if (isChild)
         {
-            made.Items.AddRange([new(Line | Gray | Off, 0, string.Empty), new(0, SystemCommand.NextWindow, BoxWords.Of(BoxWords.MenuNext) + "\tCtrl+F6")]);
+            made.Items.AddRange([new(Line | Gray | Off, 0, string.Empty), new(0, SystemCommand.NextWindow, BoxWords.Of(BoxWords.MenuNext) + "\tCtrl+F6", KeySigns.Control | KeySigns.F6)]);
         }
         return made;
     }

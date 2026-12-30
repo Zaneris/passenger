@@ -21,7 +21,7 @@ internal sealed record Said(SaidKey Key, int Kind, string Name)
 
     public string Help { get; init; } = string.Empty;
 
-    /// <summary>The keys that lead to it, as "Alt+O".</summary>
+    /// <summary>The keys that do it or lead to it, as "Ctrl+N" or "Alt+O".</summary>
     public string Keys { get; init; } = string.Empty;
 
     /// <summary>What is done as it is pressed, in words; empty where nothing is.</summary>

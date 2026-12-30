@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Passenger.WindowsForms;
 
 namespace Passenger.Win32;
 
@@ -15,7 +16,7 @@ internal sealed unsafe class Speaker(nint accessible, nint fragment, nint simple
     /// <summary>Where each call stands in its interface's table.</summary>
     private const int ChildCount = 8, Child = 9, NameOf = 10, Value = 11, Description = 12, Role = 13, State = 14, Shortcut = 17, DefaultAction = 20, SelectIt = 21, HitTest = 24, DoIt = 25, Row = 3, Pattern = 4, Toggles = 3, ToggleState = 4, PutValue = 27, Property = 5, Goes = 3, Bounds = 5, TakesKeys = 7;
 
-    private const int KindAsked = 30003, HandleAsked = 30020, HasKeysAsked = 30008, ToggleWay = 10015, LiveAsked = 30135, NextSibling = 1, FirstChild = 3;
+    private const int KindAsked = 30003, KeysAsked = 30006, HandleAsked = 30020, HasKeysAsked = 30008, ToggleWay = 10015, LiveAsked = 30135, NextSibling = 1, FirstChild = 3;
     private const ushort Number = 3, Text = 8, Object = 9, Truth = 11;
 
     private static IWindowAccessible.Which Itself => new() { Kind = Number };
@@ -59,9 +60,23 @@ internal sealed unsafe class Speaker(nint accessible, nint fragment, nint simple
         // A password is told as one, and neither what it is nor how long.
         return new Said(key, kind != 0 ? kind : SaidKinds.Of(role), TextOf(NameOf) ?? string.Empty)
         {
-            Value = (states & SaidStates.Protected) != 0 ? null : TextOf(Value), States = states, Place = Place().Offset(-screen.Left, -screen.Top), Help = TextOf(Description) ?? string.Empty, Keys = TextOf(Shortcut) ?? string.Empty,
+            Value = (states & SaidStates.Protected) != 0 ? null : TextOf(Value), States = states, Place = Place().Offset(-screen.Left, -screen.Top), Help = TextOf(Description) ?? string.Empty, Keys = KeysOf(),
             Does = TextOf(DefaultAction) ?? string.Empty, Ticks = ticks,
         };
+    }
+
+    /// <summary>The keys that do it wherever a person is in the program, as a menu's item shows them; else those that lead to it by its underlined letter, which a Mac has none for, as Option
+    /// with a letter types a sign there.</summary>
+    private string KeysOf()
+    {
+        IWindowAccessible.Which answer = default;
+        string? keys = null;
+        if (simple != 0 && ((delegate* unmanaged<nint, int, IWindowAccessible.Which*, int>)Call(simple, Property))(simple, KeysAsked, &answer) == Results.Ok)
+        {
+            keys = answer.Kind == Text && answer.Value != 0 ? Marshal.PtrToStringBSTR((nint)answer.Value) : null;
+            Taken(&answer);
+        }
+        return keys is { Length: > 0 } ? keys : KeySigns.AreShown ? string.Empty : TextOf(Shortcut) ?? string.Empty;
     }
 
     /// <summary>Whether it has the keys, as UI Automation has it; null where it doesn't say.</summary>

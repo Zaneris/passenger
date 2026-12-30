@@ -42,7 +42,7 @@ internal sealed class MenuRows(Window window) : SystemControl(window)
     public Size Begin(SystemMenu menu, bool byKeys)
     {
         this.byKeys = byKeys;
-        (Face Face, string[] Words)[] items = [.. menu.Items.Select(item => (FaceOf(menu, item), item.Text.Split('\t')))];
+        (Face Face, string[] Words)[] items = [.. menu.Items.Select(item => (FaceOf(menu, item), item.Shown))];
         int keys = items.Max(each => each.Words.Length > 1 ? each.Face.Width(each.Words[1], kerned: true) + KeysAfter : 0);
         int width = WordsAt + items.Max(each => new Lines(each.Face, each.Words[0], default, TextFormat.SingleLine).WordsWidth) + keys + AtRight, top = 0;
         foreach (SystemMenu.Item item in menu.Items)
@@ -159,7 +159,7 @@ internal sealed class MenuRows(Window window) : SystemControl(window)
             uint color = IsOff(item) ? off : ink;
             context.Draw(canvas => Sign(canvas, (int)item.Id, place.Top, color == ink ? color | SignInk : color));
             context.State.TextColor = new SKColor(color);
-            string[] words = item.Text.Split('\t');
+            string[] words = item.Shown;
             const uint Row = TextFormat.SingleLine | TextFormat.VerticalCenter;
             new Lines(face, words[0], new Rect(WordsAt, place.Top, place.Right, place.Bottom), Row | (byKeys ? 0 : TextFormat.HidePrefix)).Draw(context);
             if (words.Length > 1)

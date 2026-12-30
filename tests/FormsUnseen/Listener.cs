@@ -78,6 +78,7 @@ internal static class Listener
         parts.AddRange(peer.IsPassword() ? ["secret"] : []);
         parts.AddRange(peer.GetHelpText() is { Length: > 0 } help ? [$"help '{help}'"] : []);
         parts.AddRange(peer.HasKeyboardFocus() ? ["with the keys"] : []);
+        parts.AddRange(peer.GetAcceleratorKey() is { Length: > 0 } keys ? [$"by {keys}"] : []);
         return string.Join(' ', parts);
     }
 

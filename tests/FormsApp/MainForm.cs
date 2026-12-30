@@ -301,6 +301,9 @@ internal sealed class MainForm : Form
                 Drops drops = new(asked.ElementAtOrDefault(1));
                 drops.Show(this);
                 break;
+            case "menu-keys":
+                new MenuKeys().Show(this);
+                break;
             case "web":
                 WebShown.Made("stays", string.Join(' ', asked[1..])).Show(this);
                 break;

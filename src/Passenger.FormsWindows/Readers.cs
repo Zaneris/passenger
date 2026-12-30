@@ -330,7 +330,8 @@ internal sealed class ThingPeer(FacePeer face, Said said) : AutomationPeer, IInv
 
     protected override string? GetNameCore() => said.Name;
 
-    protected override string? GetHelpTextCore() => said.Help;
+    /// <summary>With its keys on a Mac, which Avalonia has no other way to tell of there.</summary>
+    protected override string? GetHelpTextCore() => !OperatingSystem.IsMacOS() || said.Keys.Length == 0 ? said.Help : said.Help.Length == 0 ? said.Keys : $"{said.Help}, {said.Keys}";
 
     protected override string? GetAcceleratorKeyCore() => said.Keys;
 

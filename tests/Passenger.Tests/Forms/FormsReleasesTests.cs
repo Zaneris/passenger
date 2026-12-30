@@ -38,6 +38,7 @@ public sealed class FormsReleasesTests
             ("printing", new FormsPrintingTests().A_document_becomes_a_pdf_goes_to_a_queue_and_is_seen_before),
             ("screen readers", new FormsReadersTests().Who_reads_the_screen_hears_what_an_apps_controls_are_and_what_happens_in_them),
             ("screen readers in long lists", new FormsReadersTests().Who_reads_the_screen_hears_the_rows_that_show_of_a_long_list_a_grid_and_a_tree_and_where_the_keys_are),
+            ("a menu's keys", new FormsReadersTests().A_menus_keys_are_drawn_whole_and_told_as_the_system_writes_them),
         ];
         await Cases.EachAsync(held, each => each.Holds(), each => each.What);
     }

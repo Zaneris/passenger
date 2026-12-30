@@ -5,10 +5,10 @@ using Passenger.WindowsForms.Build;
 namespace Passenger.WinFormsPatch;
 
 /// <summary>Writes Microsoft's Windows Forms assemblies (MIT), and the two of .NET's own that its Windows build alone has, again as
-/// IL alone for any processor, changed in four places: GDI+'s calls, which refuse to be made off Windows, take the check for
+/// IL alone for any processor, changed in five places: GDI+'s calls, which refuse to be made off Windows, take the check for
 /// Windows as passed; a call marked to keep the garbage collector from running meanwhile is no longer, as it reaches managed
 /// code here; and a double buffer asks for no pointer to its pixels, which nothing reads, so it may be drawn at the screen's
-/// own scale; and the calls an app's own build has go through Passenger.WindowsForms (<see cref="AppEdit"/>) do so here, so a
+/// own scale; a menu's keys are written by Passenger.WindowsForms' Shortcuts, as a Mac writes them there; and the calls an app's own build has go through Passenger.WindowsForms (<see cref="AppEdit"/>) do so here, so a
 /// path written for Windows is found by a picture, a dialog or My.Computer too. A change that finds nothing to change fails the build, as the assembly is then no longer what it was made for.</summary>
 public static class Assemblies
 {
@@ -37,6 +37,9 @@ public static class Assemblies
                     break;
                 case Drawing:
                     AskNoPixels(module, file);
+                    break;
+                case Forms:
+                    ShowKeys(module, helpers, file);
                     break;
             }
             released += Release(module);
@@ -76,6 +79,25 @@ public static class Assemblies
             throw new PatchException($"{file}'s PInvokeGdiPlus asks whether this is Windows {checks.Length} times as it starts, not once");
         }
         (checks[0].OpCode, checks[0].Operand) = (OpCodes.Ldc_I4_1, null);
+    }
+
+    /// <summary>ToolStripMenuItem.ShortcutToText, by which a menu's keys are measured, drawn and told a reader, asks the converter of Keys for them in two places: both ask Shortcuts.Shown instead,
+    /// which takes the converter with what that was given.</summary>
+    private static void ShowKeys(ModuleDefinition module, string helpers, string file)
+    {
+        const string Method = "ShortcutToText", Call = "ConvertToString";
+        using ModuleDefinition others = ModuleDefinition.ReadModule(helpers);
+        MethodReference shown = module.ImportReference(others.GetType("Passenger.WindowsForms.Shortcuts")?.Methods.FirstOrDefault(method => method.Name == "Shown") ?? throw new PatchException($"{helpers} has no Shortcuts.Shown"));
+        Instruction[] calls = [.. module.GetTypes().Where(type => type.Name == "ToolStripMenuItem").SelectMany(type => type.Methods).Where(method => method.Name == Method).SelectMany(method => method.Body.Instructions)
+            .Where(instruction => instruction.Operand is MethodReference { Name: Call, Parameters.Count: 3 })];
+        if (calls.Length != 2)
+        {
+            throw new PatchException($"{file}'s ToolStripMenuItem.{Method} calls {Call} {calls.Length} times, not twice");
+        }
+        foreach (Instruction call in calls)
+        {
+            (call.OpCode, call.Operand) = (OpCodes.Call, shown);
+        }
     }
 
     /// <summary>The calls marked to keep the garbage collector's hold, let go of; how many there were.</summary>
