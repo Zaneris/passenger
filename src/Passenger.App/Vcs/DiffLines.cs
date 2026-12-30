@@ -40,14 +40,15 @@ public static class DiffLines
     }
 
     /// <summary>Where a line (fractional, from zero) stands on the other side, through the changes above it, given in
-    /// order as <paramref name="count"/> spans.</summary>
-    public static double Map(double line, int count, Func<int, LinesAcross> span)
+    /// order as <paramref name="count"/> spans. Where lines only the other side has come in right at it, it stands after
+    /// them, or <paramref name="before"/> them.</summary>
+    public static double Map(double line, int count, Func<int, LinesAcross> span, bool before = false)
     {
         double delta = 0;
         for (int i = 0; i < count; i++)
         {
             LinesAcross s = span(i);
-            if (line < s.FromStart)
+            if (line < s.FromStart || (before && line == s.FromStart))
             {
                 break;
             }
@@ -61,7 +62,27 @@ public static class DiffLines
     }
 
     /// <summary>The line at the top of a pane, fractional, from zero.</summary>
-    public static double Top(CodeEditor pane) => pane.LineAtHeight(pane.ScrollOffset.Y);
+    public static double Top(CodeEditor pane) => Whole(pane.LineAtHeight(pane.ScrollOffset.Y));
+
+    /// <summary>A line a height came to, at the line itself where only the division left it a hair short.</summary>
+    private static double Whole(double line) => Math.Round(line, 6);
+
+    /// <summary>How far down a pane scrolls beside <paramref name="others"/>, each with where a line of it stands here
+    /// (before what only this one has): to where every one has shown its last line, so a short pane takes a long one to
+    /// its end and none past it.</summary>
+    public static double Lowest(CodeEditor pane, params ReadOnlySpan<(CodeEditor Pane, Func<double, double> Here)> others)
+    {
+        double lowest = pane.LastAtFoot;
+        foreach ((CodeEditor other, Func<double, double> here) in others)
+        {
+            if (other.LastAtFoot is > 0 and double foot)
+            {
+                // At least a row, as at its top each pane stands at its own.
+                lowest = Math.Max(lowest, Math.Max(pane.LineHeight, pane.HeightOf(here(Whole(other.LineAtHeight(foot))))));
+            }
+        }
+        return lowest;
+    }
 
     /// <summary>Scrolls a pane so that a line (fractional) stands at its top, across as far as another pane is.</summary>
     public static void ScrollTo(CodeEditor pane, double line, CodeEditor across) =>

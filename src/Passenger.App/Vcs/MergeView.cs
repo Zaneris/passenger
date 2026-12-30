@@ -125,6 +125,9 @@ public sealed class MergeView : DockPanel
         Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()], settings));
         Children.Add(sides);
 
+        Left.LowestScroll = () => DiffLines.Lowest(Left, (Result, line => Before(line, MergeSide.Left, false)), (Right, line => Before(Before(line, MergeSide.Right, true), MergeSide.Left, false)));
+        Result.LowestScroll = () => DiffLines.Lowest(Result, (Left, line => Before(line, MergeSide.Left, true)), (Right, line => Before(line, MergeSide.Right, true)));
+        Right.LowestScroll = () => DiffLines.Lowest(Right, (Result, line => Before(line, MergeSide.Right, false)), (Left, line => Before(Before(line, MergeSide.Left, true), MergeSide.Right, false)));
         Left.ScrollChanged += (_, _) => Follow(Left);
         Result.ScrollChanged += (_, _) => Follow(Result);
         Right.ScrollChanged += (_, _) => Follow(Right);
@@ -687,30 +690,35 @@ public sealed class MergeView : DockPanel
         following = true;
         from = DiffLines.Leads(ref leader, from);
         double top = DiffLines.Top(from);
-        double middle = from == Result ? top : Map(top, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
+        double middle = from == Result ? top : Across(top, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
         if (from != Result)
         {
             DiffLines.ScrollTo(Result, middle, from);
         }
         if (from != Left)
         {
-            DiffLines.ScrollTo(Left, Map(middle, MergeSide.Left, toResult: false), from);
+            DiffLines.ScrollTo(Left, Across(middle, MergeSide.Left, toResult: false), from);
         }
         if (from != Right)
         {
-            DiffLines.ScrollTo(Right, Map(middle, MergeSide.Right, toResult: false), from);
+            DiffLines.ScrollTo(Right, Across(middle, MergeSide.Right, toResult: false), from);
         }
         following = false;
+
+        // At its top each pane stands at its own, or lines come in above another's first would never be reached.
+        double Across(double line, MergeSide side, bool toResult) => top == 0 ? 0 : Map(line, side, toResult);
     }
 
+    private double Before(double line, MergeSide side, bool toResult) => Map(line, side, toResult, before: true);
+
     /// <summary>Where a line of a side (fractional, from zero) stands in the result, or a line of the result on a side.</summary>
-    private double Map(double line, MergeSide side, bool toResult) => DiffLines.Map(line, chunks.Count, i =>
+    private double Map(double line, MergeSide side, bool toResult, bool before = false) => DiffLines.Map(line, chunks.Count, i =>
     {
         (int sideStart, int sideEnd) = (chunks[i].Start(side), chunks[i].End(side));
         return toResult
             ? new LinesAcross(sideStart, sideEnd - sideStart, state[i].Start, state[i].End - state[i].Start)
             : new LinesAcross(state[i].Start, state[i].End - state[i].Start, sideStart, sideEnd - sideStart);
-    });
+    }, before);
 
     /// <summary>Whether a key is the merge's own, which the IDE's keymap leaves to it: Next and Previous Difference, and
     /// Accept Left Side and Accept Right Side (<see cref="AcceptKeys"/>).</summary>

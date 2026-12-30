@@ -3586,6 +3586,36 @@ public static class OpenDiffs
     public static TopLevel KeysOf(Passenger.App.Vcs.IDiffHost diff) => TopLevel.GetTopLevel(ViewOf(diff))
         ?? throw new Xunit.Sdk.XunitException($"The diff \"{diff.Shown.Title}\" is in no window, so no key can reach it");
 
+    /// <summary>Turns the wheel over each pane of a diff or a merge as far down as it goes, then back: at the end the
+    /// <paramref name="longest"/>'s last line is to stand at its foot, and once back each pane at its top.</summary>
+    public static void TurnedToTheEnds(string name, IReadOnlyList<Passenger.Editor.CodeEditor> panes, Passenger.Editor.CodeEditor longest)
+    {
+        foreach (Passenger.Editor.CodeEditor over in panes)
+        {
+            TopLevel window = TopLevel.GetTopLevel(over)!;
+            Point middle = over.TranslatePoint(new Point(over.Bounds.Width / 2, over.Bounds.Height / 2), window)!.Value;
+            // A few rows a turn, as a person comes to lines only one pane has.
+            Turn(-1);
+            double above = longest.Bounds.Height - (longest.HeightOf(longest.Document.Snapshot.LineCount) - longest.ScrollOffset.Y);
+            Assert.True(Math.Abs(above) <= longest.LineHeight,
+                $"In {name} the wheel turned to the end over pane {Place()} left the longest's last line {above:0} above the foot of its {longest.Bounds.Height:0}");
+            Turn(1);
+            Assert.True(panes.All(p => p.ScrollOffset.Y == 0),
+                $"In {name} the wheel turned back over pane {Place()} left the panes scrolled {string.Join(", ", panes.Select(p => $"{p.ScrollOffset.Y:0}"))}");
+
+            void Turn(int way)
+            {
+                for (int turn = 0; turn < 90; turn++)
+                {
+                    window.MouseWheel(middle, new Vector(0, way));
+                }
+                Ui.Settle();
+            }
+
+            string Place() => $"{panes.ToList().IndexOf(over) + 1} of {panes.Count}";
+        }
+    }
+
     /// <summary>Fails unless the strips between a diff's or a merge's panes have their buttons where the first
     /// <paramref name="changes"/> changes' lines stand now: each button placed beside a change, and each change whose icon
     /// is whole in its strip with its button, so a strip left as it was <paramref name="when"/> the rows moved is caught;

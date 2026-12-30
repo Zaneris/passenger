@@ -138,6 +138,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Left.GotFocus += (_, _) => FollowFind(Left, opened: false);
         Right.GotFocus += (_, _) => FollowFind(Right, opened: false);
 
+        Left.LowestScroll = () => Lowest(Left);
+        Right.LowestScroll = () => Lowest(Right);
         Left.ScrollChanged += (_, _) => Follow(Left);
         Right.ScrollChanged += (_, _) => Follow(Right);
         Right.SizeChanged += (_, _) => BringWords();
@@ -986,16 +988,22 @@ public sealed class DiffView : DockPanel, IOwnKeys
         following = true;
         CodeEditor source = DiffLines.Leads(ref leader, from);
         bool toLeft = source == Right;
-        DiffLines.ScrollTo(toLeft ? Left : Right, MapLine(DiffLines.Top(source), toLeft), source);
+        double top = DiffLines.Top(source);
+        // At its top each side stands at its own, or lines come in above the other's first would never be reached.
+        DiffLines.ScrollTo(toLeft ? Left : Right, top == 0 ? 0 : MapLine(top, toLeft), source);
         following = false;
     }
 
+    /// <summary>How far down a side scrolls: one standing alone, to its own end.</summary>
+    private double Lowest(CodeEditor side) => !divider.IsVisible ? side.LastAtFoot
+        : DiffLines.Lowest(side, (side == Left ? Right : Left, line => MapLine(line, toLeft: side == Left, before: true)));
+
     /// <summary>Where a line of one side (fractional, from zero) stands on the other.</summary>
-    public double MapLine(double line, bool toLeft) => DiffLines.Map(line, Hunks.Count, i =>
+    public double MapLine(double line, bool toLeft, bool before = false) => DiffLines.Map(line, Hunks.Count, i =>
     {
         DiffHunk h = Hunks[i];
         return toLeft ? new LinesAcross(h.NewStart, h.NewCount, h.OldStart, h.OldCount) : new LinesAcross(h.OldStart, h.OldCount, h.NewStart, h.NewCount);
-    });
+    }, before);
 
     /// <summary>The bands of the differences in view, each from its lines on the left to its lines on the right; none while
     /// highlighting is off.</summary>

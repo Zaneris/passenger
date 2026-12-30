@@ -56,7 +56,7 @@ public sealed class ConflictsTests : IDisposable
     /// <summary>Conflicts beyond the gate's as one flow, each step one test's check in an instance of its own: a binary
     /// file never merged, a Windows-1252 file written back in 1252 with CRLF, a last line break one side added, a
     /// resolved rebase said, a cherry-pick or revert aborted by its own abort, a side's edits greyed, a file in
-    /// conflict saying so, the merge window's panes wrapped by Soft-Wrap, and Commit greyed until it is resolved.</summary>
+    /// conflict saying so, the merge window's panes wrapped by Soft-Wrap and scrolled to their end, and Commit greyed until it is resolved.</summary>
     [AvaloniaFact]
     public void A_conflict_is_resolved_into_each_sides_bytes_and_nothing_is_committed_or_changed_until_it_is()
     {
@@ -68,6 +68,7 @@ public sealed class ConflictsTests : IDisposable
         Flow.StepApart<ConflictsTests>("every action of the edit menu that would change a merges side greys saying the result takes changes", t => t.Every_action_of_the_edit_menu_that_would_change_a_merges_side_greys_saying_the_result_takes_changes());
         Flow.StepApart<ConflictsTests>("a file in conflict says so over its text and its Merge opens the merge window in the editors size writing nothing until applied", t => t.A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_in_the_editors_size_writing_nothing_until_applied());
         Flow.StepApart<ConflictsTests>("a merges Soft Wrap wraps its three panes with each change still facing itself by its Settings menu and the keys", t => t.A_merges_Soft_Wrap_wraps_its_three_panes_with_each_change_still_facing_itself_by_its_Settings_menu_and_the_keys());
+        Flow.StepApart<ConflictsTests>("the wheel turned to the end over any pane of a merge leaves none past what all have shown", t => t.The_wheel_turned_to_the_end_over_any_pane_of_a_merge_leaves_none_past_what_all_have_shown());
         Flow.StepApart<ConflictsTests>("a merge is aborted though a solved file was changed since, the question naming what goes and Local History keeping it", t => t.A_merge_is_aborted_though_a_solved_file_was_changed_since_the_question_naming_what_goes_and_Local_History_keeping_it());
         Flow.StepApart<ConflictsTests>("Apply Changes with a conflict open goes back to it by Enter and a solved one opens again until the merge is committed", t => t.Apply_Changes_with_a_conflict_open_goes_back_to_it_by_Enter_and_a_solved_one_opens_again_until_the_merge_is_committed());
         Flow.StepApart<ConflictsTests>("commit is greyed saying why while a file is in conflict and takes a press once it is resolved", t => t.Commit_is_greyed_saying_why_while_a_file_is_in_conflict_and_takes_a_press_once_it_is_resolved());
@@ -836,6 +837,21 @@ public sealed class ConflictsTests : IDisposable
             Assert.True(sizes.All(size => size == 17), $"The merge's panes are at {string.Join(", ", sizes)} where the editor's font size is 17");
             return merge;
         }
+    }
+
+    /// <summary>A merge whose one side adds more lines than the panes hold: scrolled to the end from any pane, that side is
+    /// full to its foot, and scrolled back every pane is at its top.</summary>
+    private void The_wheel_turned_to_the_end_over_any_pane_of_a_merge_leaves_none_past_what_all_have_shown()
+    {
+        string[] kept = [.. Enumerable.Range(1, 8).Select(i => $"line {i}")];
+        string common = string.Join('\n', kept) + "\n";
+        string longer = string.Join('\n', [.. kept[..6], .. Enumerable.Range(1, 200).Select(i => $"added {i}"), .. kept[6..]]) + "\n";
+        MergeView view = new(new MergeTexts("lines.txt", common, common, longer, new ConflictSides(Words.Verbatim("merge"), "ours", "theirs", Words.Verbatim("ours"), Words.Verbatim("theirs"), false)), "lines.txt");
+        Window window = new() { Width = 1300, Height = 700, Content = view };
+        window.Show();
+        Ui.Settle();
+        OpenDiffs.TurnedToTheEnds("the merge", [view.Left, view.Result, view.Right], longest: view.Right);
+        window.Close();
     }
 
     /// <summary>A merge of a file with a line wider than its panes: Diff Settings' keys open the merge window's Settings

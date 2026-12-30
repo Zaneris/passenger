@@ -533,7 +533,7 @@ public sealed partial class CodeEditor : Control
 
     /// <summary>The view's top that puts the last line at the bottom, clear of the sideways bar drawn over the view's foot;
     /// zero where the text fits.</summary>
-    private double LastAtFoot => Math.Max(0, (RowCount * metrics.LineHeight) - Viewport.Height + horizontal.DesiredSize.Height);
+    public double LastAtFoot => Math.Max(0, (RowCount * metrics.LineHeight) - Viewport.Height + horizontal.DesiredSize.Height);
 
     /// <summary>The keymap whose gestures of the mouse pressed on an editor's text run, the window's in force: set on a
     /// window, every editor there follows it, unless it has a <see cref="Keymap"/> of its own.</summary>
@@ -1336,8 +1336,18 @@ public sealed partial class CodeEditor : Control
     }
 
     /// <summary>How far the view scrolls down: to where the last row stands at its top, or at its bottom
-    /// (<see cref="ScrollsPastEnd"/>).</summary>
-    private double MaxScrollY => ScrollsPastEnd ? Math.Max(0, (RowCount - 1) * metrics.LineHeight) : LastAtFoot;
+    /// (<see cref="ScrollsPastEnd"/>), or less far where its host says so (<see cref="LowestScroll"/>).</summary>
+    private double MaxScrollY
+    {
+        get
+        {
+            double last = ScrollsPastEnd ? Math.Max(0, (RowCount - 1) * metrics.LineHeight) : LastAtFoot;
+            return LowestScroll is { } lowest ? Math.Min(last, lowest()) : last;
+        }
+    }
+
+    /// <summary>How far down a host that keeps the view level with others lets it scroll; null for as far as it goes alone.</summary>
+    public Func<double>? LowestScroll { get; set; }
 
     /// <summary>A scroll's height brought within the rows: from past the last, to where the last stands at the view's foot,
     /// so as many show as fit; as it is while soft wrap waits for the width that makes them.</summary>

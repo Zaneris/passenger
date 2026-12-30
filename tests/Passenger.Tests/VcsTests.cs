@@ -46,7 +46,7 @@ public sealed class VcsTests : VcsRig
     /// <summary>A diff's window as one flow, each step the check one test made in an instance of its own: the IDE's keys
     /// on the side that has them, Escape closing it, F4 opening the file at the caret's line from either side, the next
     /// and previous difference by the keymap, a closed diff let go by the open file it showed, an edit after the file's tab
-    /// closed saved, the sides at the editor's font size, spacing and wheel zoom, both wrapped by Soft-Wrap, and a diff of
+    /// closed saved, the sides at the editor's font size, spacing and wheel zoom, both wrapped by Soft-Wrap, the wheel stopped at the longer side's end, and a diff of
     /// a file no tab shows taking Go to Declaration and typing, saved as the file's own edit.</summary>
     [AvaloniaFact]
     public void A_diff_window_takes_the_IDEs_keys_opens_its_file_walks_its_changes_and_loses_no_edit()
@@ -65,6 +65,7 @@ public sealed class VcsTests : VcsRig
             scope.Step("a diffs side of a file no tab shows takes typing saved as the files own edit", t => t.A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit(scope));
             scope.Step("a diffs Soft Wrap wraps both sides with each change still facing itself by its menu and the keys and stays as the tab takes another file", t => t.A_diffs_Soft_Wrap_wraps_both_sides_with_each_change_still_facing_itself_by_its_menu_and_the_keys_and_stays_as_the_tab_takes_another_file(scope));
         }
+        Flow.StepApart<VcsTests>("the wheel turned to the end over either side of a diff leaves neither past what both have shown", t => t.The_wheel_turned_to_the_end_over_either_side_of_a_diff_leaves_neither_past_what_both_have_shown());
         Flow.StepApart<VcsTests>("go to declaration on a diffs side of a file no tab shows goes to the declaration", t => t.Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration());
     }
 
@@ -353,6 +354,37 @@ public sealed class VcsTests : VcsRig
             Assert.True(Math.Abs(left - right) < 1 && left >= 0 && left < view.Left.Bounds.Height,
                 $"Wrapped, {when}, change {change + 1} begins {left:0.#} down the left side and {right:0.#} down the right, of {view.Left.Bounds.Height:0.#}, so its lines no longer face each other");
         }
+    }
+
+    /// <summary>The wheel turned as far as it goes over either side of a diff stands the longer side's last line at its foot,
+    /// never at the top of an empty pane, wherever the lines it alone has come in, and turned back leaves both at their
+    /// tops.</summary>
+    private void The_wheel_turned_to_the_end_over_either_side_of_a_diff_leaves_neither_past_what_both_have_shown()
+    {
+        (string Name, int Lines, int At, int Added)[] files = [("Within.txt", 8, 6, 200), ("Above.txt", 60, 0, 200), ("Below.txt", 8, 8, 200), ("Alike.txt", 200, 100, 1)];
+        foreach ((string name, int lines, _, _) in files)
+        {
+            File.WriteAllLines(Path.Combine(folder, name), Kept(lines));
+        }
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Lines");
+        foreach ((string name, int lines, int at, int added) in files)
+        {
+            File.WriteAllLines(Path.Combine(folder, name), [.. Kept(lines)[..at], .. Enumerable.Range(1, added).Select(i => $"added {i}"), .. Kept(lines)[at..]]);
+        }
+
+        MainWindow window = Open();
+        Ui.WaitFor(() => files.All(f => window.Vcs.Changes.Any(c => c.Name == f.Name)), "the changed files listed");
+        foreach ((string name, _, _, _) in files)
+        {
+            IDiffHost diff = Ui.Landed(window.ShowDiffAsync(PathNames.Canonical(Path.Combine(folder, name))), $"{name}'s diff open")!;
+            Ui.WaitFor(() => diff.View?.Hunks.Count == 1, $"{name}'s one difference");
+            DiffView view = OpenDiffs.ViewOf(diff);
+            OpenDiffs.TurnedToTheEnds(name, [view.Left, view.Right], longest: view.Right);
+            diff.Close();
+        }
+
+        static string[] Kept(int lines) => [.. Enumerable.Range(1, lines).Select(i => $"line {i}")];
     }
 
     /// <summary>A diff reads as the editor does: both sides open at the editor's font size and line spacing, follow a change
