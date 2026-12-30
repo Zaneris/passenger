@@ -384,11 +384,6 @@
         "resolved": "8.0.1",
         "contentHash": "ZuN1TdmVn9+U+BRD6H/Puk0SfFFt8G3Xt/JFRscFNmVqSIPGC5/uWGpyMKV4Hd/1SOo7QLm3c/Sb+or+p6bFIw=="
       },
-      "Patina.Annotations": {
-        "type": "Transitive",
-        "resolved": "3.0.1",
-        "contentHash": "r6NCn1hwqAJuvLbOg3UWF6pE1eEDEA/RwMEBcm4ajCk2ckItOmZXu3WoUCCvB8JTPoxr4AZGP3iImmsbxRinsQ=="
-      },
       "PolyType": {
         "type": "Transitive",
         "resolved": "1.4.1",
@@ -573,7 +568,7 @@
         "dependencies": {
           "Avalonia": "[12.2.2, )",
           "Passenger.Editor": "[0.5.10, )",
-          "Porta.Pty": "[2.2.6, )"
+          "Porta.Pty": "[2.2.7, )"
         }
       },
       "passenger.text": {
@@ -775,12 +770,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp": {
@@ -906,12 +900,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       }
     },
@@ -1015,12 +1008,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       }
     },
@@ -1124,12 +1116,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       }
     },
@@ -1233,12 +1224,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       }
     },
@@ -1342,12 +1332,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       }
     },
@@ -1451,12 +1440,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       }
     },
@@ -1560,12 +1548,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       }
     },
@@ -1669,12 +1656,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       }
     }

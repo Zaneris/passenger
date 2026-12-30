@@ -327,57 +327,57 @@
       },
       "Meziantou.Framework.Charts": {
         "type": "Transitive",
-        "resolved": "1.0.14",
-        "contentHash": "QzTTLms5ZvqxjC4RG3vuKW42Wf+ahu6EIlpqrYR7NuYkdxfiHCiMA4DFIKtOa8PfKHOTAUXmDwR5WXpjIDczkA==",
+        "resolved": "1.0.18",
+        "contentHash": "KH+W2mubzA1gVFec5fJd/kRVS3F7WNNRZ0kkZHq+emxLl9ucvTvbe1/Wz3PZrs3zzo20vlXnkgJ6/BNeWHSn5g==",
         "dependencies": {
-          "Meziantou.Framework.Geo": "1.0.9",
-          "Meziantou.Framework.VectorGraphics": "1.0.9"
+          "Meziantou.Framework.Geo": "1.0.13",
+          "Meziantou.Framework.VectorGraphics": "1.0.13"
         }
       },
       "Meziantou.Framework.Diagrams": {
         "type": "Transitive",
-        "resolved": "1.0.10",
-        "contentHash": "AvJXdfcDMWHL3i8z0kQF8NBYjrJ3Q6ZK5xGN0rHC+hz7dLZLmzCAUJn6YIlXNpS5by5KNQNa5vqu0ujRPRajnw==",
+        "resolved": "1.0.14",
+        "contentHash": "4lk7Stiz9mHBGHnWqywXqxl+7KfIK/j+pqcNIoghxIJyqYSmhn+f8oLP7lpHI2lm/zFLFEy+RmaHEC7eCiqifQ==",
         "dependencies": {
-          "Meziantou.Framework.VectorGraphics": "1.0.9"
+          "Meziantou.Framework.VectorGraphics": "1.0.13"
         }
       },
       "Meziantou.Framework.Fonts": {
         "type": "Transitive",
-        "resolved": "1.0.18",
-        "contentHash": "kEapzSKffYhPLTuJqgyx+JRE8aIzjP7uQX/x2Q+SetpGZcrnluAFX93BhjsJLAuPqiwhn06nR00abZ05wkKAhA==",
+        "resolved": "1.0.22",
+        "contentHash": "zJVrSTNAsgRiX2jDf2iaSepYuCykCzBlC1yg2pOoH6AkSfkMnl2rT4AkIf30Ztk6/2Q59tLOMOIskjWJekyerQ==",
         "dependencies": {
-          "Meziantou.Framework.Hashing": "1.0.6",
-          "Meziantou.Framework.Unicode": "2.0.19"
+          "Meziantou.Framework.Hashing": "1.0.8",
+          "Meziantou.Framework.Unicode": "2.0.22"
         }
       },
       "Meziantou.Framework.Geo": {
         "type": "Transitive",
-        "resolved": "1.0.9",
-        "contentHash": "ilcaGBVTQ2JiInH1nwn4QaQ/bLssHqK6c43xO08865Q+m3XrAj1bL+MoHA/SFZRG2uTTkI6SkdSfwp7hr2z8Zg=="
+        "resolved": "1.0.13",
+        "contentHash": "nzDKy56IEWC5t/GGbuxiAv/Cdyl2LScJOALaEJ4VmfBo79lmiEc6wZzsByJ4vBwVE9Z2OIx/63rD+XIUnlvqHQ=="
       },
       "Meziantou.Framework.Hashing": {
         "type": "Transitive",
-        "resolved": "1.0.6",
-        "contentHash": "ynq9BYEch0SilodtoLMaMh4SDv01KMu2g23u3hWvRUxz/6OTMnqmrmFBS+w4nHJ6husKCrEaGaSHbDBfv3H3vA=="
+        "resolved": "1.0.8",
+        "contentHash": "CS8om/3ub4qgRpG7qY6JP91EHwQyYKPRt96KHQgJSc6zmzPAHZOLQh+uz1itnAjELfcIB5Hq2C3i4nu/sLKdhg=="
       },
       "Meziantou.Framework.Unicode": {
         "type": "Transitive",
-        "resolved": "2.0.19",
-        "contentHash": "1Wne0PAvY+TcZ5d8W2D106LSdhfTVJPgIZN73i+m869Jd1ir/1wbHz7Y10Zh1pmmQHdrI+gSv1qE6gBckqkvrg=="
+        "resolved": "2.0.22",
+        "contentHash": "1i4v4a25ZxWjo3Snlt4dwh+kPD2PBL/5zpiLuxwrjCcfsHqN7EV/jVfo0nBz0yU7h4Z4PEKL4RYNnhOrz2MSog=="
       },
       "Meziantou.Framework.VectorGraphics": {
         "type": "Transitive",
-        "resolved": "1.0.9",
-        "contentHash": "Mm1CapeK85hBAdmtnKGcDUrW/pNKpVUVH7KrFIs+nDOSg8Rf/TEd0XE2N01Vy6Ey2SB9Y98MCAneK3KZB7jnZA==",
+        "resolved": "1.0.13",
+        "contentHash": "CnK+LYd3LibBsXVh5EaTr6nw0M2FUXmmusfNWMQaXpmymvJMG0acRt3s4OO9UdWkvKvINWd33FDjJ9fBoFHmmg==",
         "dependencies": {
-          "Meziantou.Framework.Fonts": "1.0.18"
+          "Meziantou.Framework.Fonts": "1.0.22"
         }
       },
       "Meziantou.Framework.Yaml": {
         "type": "Transitive",
-        "resolved": "2.0.23",
-        "contentHash": "waaV81PLjlBfq/84+ySTFUfR8OKahO5PgtKYBRBDWrGVXYvh7tGOfKTRwXKyFC3Zm1gwxHdtilqQd/da/SPYyw=="
+        "resolved": "2.0.27",
+        "contentHash": "2vTORjED2xKEbwAszu3Gy07+mFSzn8Ow5neM/7iLqD0iy0dBbDub91NaCHX5jgHDVoBnnGxwIW5aJFlqA7NoaQ=="
       },
       "MicroCom.Runtime": {
         "type": "Transitive",
@@ -598,11 +598,6 @@
         "type": "Transitive",
         "resolved": "8.0.1",
         "contentHash": "ZuN1TdmVn9+U+BRD6H/Puk0SfFFt8G3Xt/JFRscFNmVqSIPGC5/uWGpyMKV4Hd/1SOo7QLm3c/Sb+or+p6bFIw=="
-      },
-      "Patina.Annotations": {
-        "type": "Transitive",
-        "resolved": "3.0.1",
-        "contentHash": "r6NCn1hwqAJuvLbOg3UWF6pE1eEDEA/RwMEBcm4ajCk2ckItOmZXu3WoUCCvB8JTPoxr4AZGP3iImmsbxRinsQ=="
       },
       "PolyType": {
         "type": "Transitive",
@@ -876,7 +871,7 @@
           "ICSharpCode.Decompiler": "[11.3.0.10298, )",
           "JustyBase.NetezzaDriver": "[2.0.0, )",
           "K4os.Compression.LZ4": "[1.3.10, )",
-          "Meziantou.Framework.Mermaid": "[1.0.18, )",
+          "Meziantou.Framework.Mermaid": "[1.0.22, )",
           "Microsoft.Azure.Cosmos": "[3.65.0, )",
           "Microsoft.Bcl.Cryptography": "[11.0.1, )",
           "Microsoft.Data.SqlClient": "[8.0.0, )",
@@ -973,7 +968,7 @@
         "dependencies": {
           "Avalonia": "[12.2.2, )",
           "Passenger.Editor": "[0.5.10, )",
-          "Porta.Pty": "[2.2.6, )"
+          "Porta.Pty": "[2.2.7, )"
         }
       },
       "passenger.text": {
@@ -1274,13 +1269,13 @@
       },
       "Meziantou.Framework.Mermaid": {
         "type": "CentralTransitive",
-        "requested": "[1.0.18, )",
-        "resolved": "1.0.18",
-        "contentHash": "WFgwsHXtNLAZjMp1fd+G7T+MDsBFTGFligq7/x2nCGg8yxQ/TpJsdI4aooj7W7xBjIxxLiXMqGFuCxa3Y9GwvQ==",
+        "requested": "[1.0.22, )",
+        "resolved": "1.0.22",
+        "contentHash": "oDi6uw+/PXBPbnn10lDgEaVfiqis0UhkC7xgDthUBgS7qW7+2L1iiOhvA4y53YGXmeJ+SVv0lnjndohmwPAjIg==",
         "dependencies": {
-          "Meziantou.Framework.Charts": "1.0.14",
-          "Meziantou.Framework.Diagrams": "1.0.10",
-          "Meziantou.Framework.Yaml": "2.0.23"
+          "Meziantou.Framework.Charts": "1.0.18",
+          "Meziantou.Framework.Diagrams": "1.0.14",
+          "Meziantou.Framework.Yaml": "2.0.27"
         }
       },
       "Microsoft.Azure.Cosmos": {
@@ -1435,12 +1430,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp": {
@@ -1642,12 +1636,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -1768,12 +1761,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -1894,12 +1886,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2020,12 +2011,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2146,12 +2136,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2272,12 +2261,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2398,12 +2386,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
@@ -2524,12 +2511,11 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.6, )",
-        "resolved": "2.2.6",
-        "contentHash": "mtEIBCrpWK/8gi3r5YKHTA12gPZU5Kr8KKDr0uBPtL4lLRk8DvSH1GZKJmQ/jjHUT5pYyakPxYaZSx7JIbxdJA==",
+        "requested": "[2.2.7, )",
+        "resolved": "2.2.7",
+        "contentHash": "Gqd9pdNUkectGhdXkNcejqOp+rrmMk6Ka/jdEclo8cer6/43UmBrEjhdij+rEGB+3pbGuwEi4sZOJcWMiuV5tw==",
         "dependencies": {
-          "Microsoft.Windows.Console.ConPTY": "1.24.260710001",
-          "Patina.Annotations": "3.0.1"
+          "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {

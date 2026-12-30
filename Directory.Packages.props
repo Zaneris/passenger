@@ -16,10 +16,10 @@
     <FSharpServerVersion>0.88.3</FSharpServerVersion>
     <!-- Fantomas, the F# formatter a folder's tool manifest names, which F#'s server lays out F# with: downloaded for the
          tests' package cache (tests/FSharpGraphs), never carried. -->
-    <FantomasVersion>8.1.4</FantomasVersion>
+    <FantomasVersion>8.1.6</FantomasVersion>
     <!-- Entity Framework 6, which the test of a model's templates builds a project on: downloaded for the tests' package cache
          (tests/EfGraphs), never carried. -->
-    <EntityFrameworkVersion>6.5.1</EntityFrameworkVersion>
+    <EntityFrameworkVersion>6.5.2</EntityFrameworkVersion>
     <!-- Avalonia's dotnet new templates at the Avalonia version below, downloaded for the tests' local feed so no test
          reaches nuget.org for them. -->
     <AvaloniaTemplatesVersion>12.2.2</AvaloniaTemplatesVersion>
@@ -237,7 +237,7 @@
     <PackageVersion Include="StreamJsonRpc" Version="2.26.154" />
     <!-- The app's JoinableTaskFactory (Synchronously.cs), which StreamJsonRpc takes too. -->
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Only" Version="18.13.4" />
-    <PackageVersion Include="Porta.Pty" Version="2.2.6" />
+    <PackageVersion Include="Porta.Pty" Version="2.2.7" />
     <!-- A Godot game's Ogg Vorbis and MP3 sounds decoded to WAV for the system's player; NVorbis's 0.10 line, as 1.0 is
          still a pre-release. -->
     <PackageVersion Include="NVorbis" Version="0.10.5" />
@@ -245,7 +245,7 @@
     <!-- An SVG file's picture. -->
     <PackageVersion Include="Svg.Skia" Version="6.0.0" />
     <!-- A Markdown preview's Mermaid diagrams, laid out and written as SVG. -->
-    <PackageVersion Include="Meziantou.Framework.Mermaid" Version="1.0.18" />
+    <PackageVersion Include="Meziantou.Framework.Mermaid" Version="1.0.22" />
     <!-- TextMate grammars' tokenizer, with GregsEx's managed regular expressions: colour for every
          language but C#. -->
     <PackageVersion Include="Tint" Version="0.3.0" />
