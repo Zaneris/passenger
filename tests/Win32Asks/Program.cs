@@ -33,6 +33,7 @@ internal static class Program
         ["datewords"] = Dates.Words,
         ["paging"] = Dates.AskPaging,
         ["from-right"] = FromRight.Ask,
+        ["tasks"] = Tasks.Ask,
         ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
         ["drags"] = Drags.Ask,
@@ -138,6 +139,14 @@ internal static class Program
             if (only is "help")
             {
                 Helps.Pictures(args[1]);
+            }
+            if (only is "" or "task" or "dark-task")
+            {
+                if (only == "dark-task")
+                {
+                    Application.SetColorMode(SystemColorMode.Dark);
+                }
+                Tasks.Pictures(args[1]);
             }
             if (only == "dark-theme")
             {

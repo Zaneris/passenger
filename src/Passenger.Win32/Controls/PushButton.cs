@@ -2,8 +2,8 @@ using SkiaSharp;
 
 namespace Passenger.Win32;
 
-/// <summary>A button of the system's own drawing: one pressed, a check box, a radio button, or the frame round a group.</summary>
-internal sealed class PushButton(Window window) : SystemControl(window)
+/// <summary>A button of the system's own drawing: one pressed, a link that does something, a check box, a radio button, or the frame round a group.</summary>
+internal sealed partial class PushButton(Window window) : SystemControl(window)
 {
     private const string Theme = "BUTTON";
 
@@ -31,7 +31,7 @@ internal sealed class PushButton(Window window) : SystemControl(window)
             case Wm.GetDialogCode:
                 return Kind switch
                 {
-                    ButtonStyle.Push => DialogCode.Button | DialogCode.OtherButton, ButtonStyle.DefaultPush => DialogCode.Button | DialogCode.DefaultButton, ButtonStyle.Radio or ButtonStyle.AutoRadio => DialogCode.Button | DialogCode.Radio,
+                    ButtonStyle.Push or ButtonStyle.Link => DialogCode.Button | DialogCode.OtherButton, ButtonStyle.DefaultPush or ButtonStyle.DefaultLink => DialogCode.Button | DialogCode.DefaultButton, ButtonStyle.Radio or ButtonStyle.AutoRadio => DialogCode.Button | DialogCode.Radio,
                     ButtonStyle.Group => DialogCode.Label, _ => DialogCode.Button,
                 };
             case Wm.NcHitTest when Kind == ButtonStyle.Group:
@@ -92,9 +92,13 @@ internal sealed class PushButton(Window window) : SystemControl(window)
                 Press(false);
                 Answer(Bm.Click, 0, 0);
                 return null;
-            case Wm.SetFocus when IsRadio && mark == Off && InputCalls.GetKeyState(VirtualKey.LeftButton) >= 0:
-                // The keys come to one that isn't chosen as if to choose it.
-                Tell(Clicked);
+            case Wm.SetFocus or Wm.KillFocus:
+                Repaint();
+                if (message == Wm.SetFocus && IsRadio && mark == Off && InputCalls.GetKeyState(VirtualKey.LeftButton) >= 0)
+                {
+                    // The keys come to one that isn't chosen as if to choose it.
+                    Tell(Clicked);
+                }
                 return null;
             case Bm.Click:
                 mark = Kind switch { ButtonStyle.AutoCheckBox => mark == Off ? On : Off, ButtonStyle.AutoThreeState => (mark + 1) % (Between + 1), ButtonStyle.AutoRadio => On, _ => mark };
@@ -106,7 +110,7 @@ internal sealed class PushButton(Window window) : SystemControl(window)
                 Tell(Clicked);
                 return 0;
             default:
-                return null;
+                return Linked(message, w, l);
         }
     }
 
@@ -147,6 +151,10 @@ internal sealed class PushButton(Window window) : SystemControl(window)
         {
             DrawGroup(context, ink);
         }
+        else if (IsLink)
+        {
+            DrawLink(context);
+        }
         else if (IsMarked && !Window.Has(ButtonStyle.LikePush))
         {
             DrawMarked(context, ink);
@@ -181,23 +189,34 @@ internal sealed class PushButton(Window window) : SystemControl(window)
         ink = !Window.HasDarkTheme ? ink : new SKColor(Window.IsEnabled ? DarkParts.ButtonInk : DarkParts.OffInk);
         uint format = FormatOf(TextFormat.Center);
         Rect within = new(Edge, Edge, Client.Width - Edge, Client.Height - Edge);
-        Write(context, Window.Text, PlaceOf(within, format), format, ink);
+        Rect place = PlaceOf(within, format);
+        if (hasShield)
+        {
+            // Beside its words, in the middle with them.
+            int wide = Math.Min(within.Width - ShieldRoom, new Lines(Face, Window.Text, within, format | TextFormat.CalculateOnly).WordsWidth), from = within.Left + ((within.Width - wide - ShieldRoom) / 2);
+            DrawShield(context, from, (Client.Height - ShieldSize) / 2);
+            (place, format) = (place with { Left = from + ShieldRoom }, format & ~TextFormat.Center);
+        }
+        Write(context, Window.Text, place, format, ink);
         if (MarksFocus)
         {
             MarkFocus(context, within);
         }
     }
 
+    /// <summary>Where the words of a box to tick begin, for one that stands in line with others, its mark before their first line; null for as every other does.</summary>
+    public Point? Begins { get; init; }
+
     private void DrawMarked(DeviceContext context, SKColor ink)
     {
-        const int RadioPart = 2, CheckPart = 3, Gap = 3, StatesOfEach = 4, Pressed = 2, Disabled = 3;
+        const int RadioPart = 2, CheckPart = 3, Gap = 3, Aside = 3, StatesOfEach = 4, Pressed = 2, Disabled = 3;
         bool right = Window.Has(ButtonStyle.MarkAtRight);
         int state = 1 + ((int)mark * StatesOfEach) + (!Window.IsEnabled ? Disabled : isPressed ? Pressed : 0);
-        int left = right ? Client.Width - Glyph : 0;
-        int top = (Window.Style & ButtonStyle.Middle) switch { ButtonStyle.Top => 1, ButtonStyle.Bottom => Client.Height - Glyph - 1, _ => (Client.Height - Glyph) / 2 };
+        int left = right ? Client.Width - Glyph : Begins is null ? 0 : Aside;
+        int top = Begins?.Y ?? (Window.Style & ButtonStyle.Middle) switch { ButtonStyle.Top => 1, ButtonStyle.Bottom => Client.Height - Glyph - 1, _ => (Client.Height - Glyph) / 2 };
         context.Draw(canvas => PartDrawing.Draw(canvas, Theme, IsRadio ? RadioPart : CheckPart, state, new Rect(left, top, left + Glyph, top + Glyph), Window.HasDarkTheme));
         uint format = FormatOf(0);
-        Rect box = right ? new Rect(0, 0, left - Gap, Client.Height) : new Rect(Glyph + Gap, 0, Client.Width, Client.Height);
+        Rect box = right ? new Rect(0, 0, left - Gap, Client.Height) : new Rect(Begins?.X ?? Glyph + Gap, Begins is { } begins ? begins.Y : 0, Client.Width, Client.Height);
         Rect place = PlaceOf(box, format);
         Write(context, Window.Text, place, format, ink);
         if (MarksFocus && Window.Text.Length > 0)

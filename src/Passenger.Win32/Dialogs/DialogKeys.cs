@@ -58,6 +58,9 @@ internal static class DialogKeys
                     Go(dialog, next);
                 }
                 return true;
+            case VirtualKey.Left or VirtualKey.Up or VirtualKey.Right or VirtualKey.Down when dialog.State is TaskDialog tasks:
+                tasks.Step(key);
+                return true;
             case VirtualKey.Left or VirtualKey.Up or VirtualKey.Right or VirtualKey.Down when (wants & DialogCode.Arrows) == 0:
                 Marks.Show(dialog, Marks.Focus);
                 if (NextOfGroup(dialog, from, back: key is VirtualKey.Left or VirtualKey.Up, labels: false) is { } beside)
@@ -106,9 +109,10 @@ internal static class DialogKeys
         const int SelectsAll = 0x8;
         bool isPush = CodeOf(to, DialogCode.DefaultButton | DialogCode.OtherButton);
         Window? first = isPush ? to : Default(dialog);
-        foreach (Window button in Items(dialog).Where(each => CodeOf(each, DialogCode.DefaultButton | DialogCode.OtherButton)))
+        foreach (Window button in Items(dialog).Where(each => each.State is not TaskToggle && CodeOf(each, DialogCode.DefaultButton | DialogCode.OtherButton)))
         {
-            uint kind = button == first ? ButtonStyle.DefaultPush : ButtonStyle.Push;
+            bool isLink = (button.Style & ButtonStyle.KindMask) is ButtonStyle.Link or ButtonStyle.DefaultLink;
+            uint kind = button == first ? isLink ? ButtonStyle.DefaultLink : ButtonStyle.DefaultPush : isLink ? ButtonStyle.Link : ButtonStyle.Push;
             if ((button.Style & ButtonStyle.KindMask) != kind)
             {
                 Desk.Send(button, Bm.SetStyle, (nint)((button.Style & ~ButtonStyle.KindMask & 0xFFFF) | kind), 1);
@@ -119,6 +123,7 @@ internal static class DialogKeys
         {
             Desk.Send(to, Em.SetSel, 0, -1);
         }
+        (dialog.State as TaskDialog)?.Show(to);
     }
 
     private static bool ByLetter(Window dialog, Window from, char letter)

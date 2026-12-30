@@ -38,6 +38,9 @@ internal static class BoxWords
     /// <summary>What the menu of a text box says.</summary>
     public const string TextUndo = nameof(TextUndo), TextCut = nameof(TextCut), TextCopy = nameof(TextCopy), TextPaste = nameof(TextPaste), TextDelete = nameof(TextDelete), TextSelectAll = nameof(TextSelectAll);
 
+    /// <summary>What a dialog of tasks says beside its other buttons.</summary>
+    public const string TaskClose = nameof(TaskClose), TaskHelp = nameof(TaskHelp), SeeDetails = nameof(SeeDetails), HideDetails = nameof(HideDetails);
+
     /// <summary>What a Mac's menu of the app says of it.</summary>
     public const string MenuAbout = nameof(MenuAbout), MenuHide = nameof(MenuHide), MenuHideOthers = nameof(MenuHideOthers), MenuShowAll = nameof(MenuShowAll), MenuQuit = nameof(MenuQuit);
 

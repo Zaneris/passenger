@@ -8,7 +8,7 @@ internal sealed class Spoken : Form
 
     public Spoken()
     {
-        (Text, StartPosition, Location, ClientSize, AutoScaleMode) = ("Spoken", FormStartPosition.Manual, new Point(80, 60), new Size(380, 260), AutoScaleMode.None);
+        (Text, StartPosition, Location, ClientSize, AutoScaleMode) = ("Spoken", FormStartPosition.Manual, new Point(80, 60), new Size(380, 295), AutoScaleMode.None);
         Button save = new() { Text = "&Save", Bounds = new Rectangle(10, 40, 90, 25) }, asks = new() { Text = "Asks", Bounds = new Rectangle(110, 40, 90, 25) };
         CheckBox loud = new() { Text = "&Loud", Bounds = new Rectangle(10, 70, 90, 22) };
         RadioButton small = new() { Text = "Small", Checked = true, Bounds = new Rectangle(110, 70, 60, 22) }, large = new() { Text = "Large", Bounds = new Rectangle(110, 92, 60, 22) };
@@ -32,6 +32,9 @@ internal sealed class Spoken : Form
         ]);
         save.Click += (_, _) => Program.Say("saved");
         asks.Click += (_, _) => Program.Say($"answered {MessageBox.Show(this, "Keep the changes?", "Spoken", MessageBoxButtons.YesNo, MessageBoxIcon.Question)}");
+        Button picks = new() { Text = "Picks", Bounds = new Rectangle(10, 262, 90, 25) };
+        picks.Click += (_, _) => Program.Say($"picked {TaskDialog.ShowDialog(this, Way())}");
+        Controls.Add(picks);
         loud.CheckedChanged += (_, _) => Program.Say($"loud {loud.Checked}");
         large.CheckedChanged += (_, _) => Program.Say($"large {large.Checked}");
         name.TextChanged += (_, _) => Program.Say($"name [{name.Text}]");
@@ -49,6 +52,12 @@ internal sealed class Spoken : Form
     }
 
     private static Label Label(string words, int down) => new() { Text = words, Bounds = new Rectangle(10, down, 75, 20) };
+
+    private static TaskDialogPage Way() => new()
+    {
+        Caption = "Spoken", Heading = "Which way?", Text = "There are two.", Buttons = { new TaskDialogCommandLinkButton("Left", "By the sea"), new TaskDialogCommandLinkButton("Right") },
+        Expander = new TaskDialogExpander("Both are open.") { CollapsedButtonText = "More", ExpandedButtonText = "Less" },
+    };
 
     /// <summary>A control the app draws itself, whose value is its own.</summary>
     private sealed class Dial : Control

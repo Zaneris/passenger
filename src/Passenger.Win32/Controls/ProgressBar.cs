@@ -103,14 +103,17 @@ internal sealed unsafe class ProgressBar(Window window) : SystemControl(window)
             Shapes.Box(canvas, Window.Has(Upright) ? new SKRect(whole.Left, whole.Bottom - MathF.Round(whole.Height * part), whole.Right, whole.Bottom) : new SKRect(whole.Left, whole.Top, whole.Left + MathF.Round(whole.Width * part), whole.Bottom), filled);
             return;
         }
-        Shapes.Box(canvas, whole, Trough, Edging);
+        // In the system's own dark dialog it is dark; in an app's window it is as Windows draws it there.
+        const uint DarkTrough = 0xFF3A3A3A, DarkEdging = 0xFF5A5A5A, DarkBar = 0xFF6CCB5F;
+        bool isDark = Window.Parent?.State is TaskDialog { IsDark: true };
+        Shapes.Box(canvas, whole, isDark ? DarkTrough : Trough, isDark ? DarkEdging : Edging);
         if (part > 0)
         {
             // A full one reaches its border, any other what it is of four pixels less.
             const int Less = 4;
             float along = Window.Has(Upright) ? whole.Height : whole.Width, length = part >= 1 ? along - 2 : MathF.Floor((along - Less) * part);
             SKRect full = Window.Has(Upright) ? new SKRect(1, whole.Bottom - 1 - length, whole.Right - 1, whole.Bottom - 1) : new SKRect(1, 1, 1 + length, whole.Bottom - 1);
-            Shapes.Box(canvas, full, state switch { Error => Failed, Paused => Held, _ => Bar });
+            Shapes.Box(canvas, full, state switch { Error => Failed, Paused => Held, _ => isDark ? DarkBar : Bar });
         }
     });
 }

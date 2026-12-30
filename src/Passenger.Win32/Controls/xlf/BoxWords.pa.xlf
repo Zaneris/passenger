@@ -667,6 +667,26 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਾਰਾ ਚੁਣੋ(&amp;A)</target>
         <note>An item of the menu a right press in a text box brings: chooses all of its text. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
       </trans-unit>
+      <trans-unit id="TaskClose">
+        <source>&amp;Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੰਦ ਕਰੋ</target>
+        <note>A button of a dialog that tells of something, where closing it is all there is to do. &amp; stands before the letter that chooses it.</note>
+      </trans-unit>
+      <trans-unit id="TaskHelp">
+        <source>&amp;Help</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਦਦ</target>
+        <note>Of a dialog that asks or tells something: a button that asks the program for help with it. &amp; stands before the letter that chooses it.</note>
+      </trans-unit>
+      <trans-unit id="SeeDetails">
+        <source>See &amp;details</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵੇਰਵੇ ਵੇਖੋ</target>
+        <note>In a dialog that asks or tells something, beside an arrow that points down: shows more text about it. &amp; stands before the letter that chooses it.</note>
+      </trans-unit>
+      <trans-unit id="HideDetails">
+        <source>Hide &amp;details</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵੇਰਵੇ ਲੁਕਾਓ</target>
+        <note>In the same place once more text is shown, beside an arrow that points up: hides it again. &amp; stands before the letter that chooses it.</note>
+      </trans-unit>
       <trans-unit id="MenuAbout">
         <source>About {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਬਾਰੇ</target>

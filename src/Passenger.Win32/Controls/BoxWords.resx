@@ -544,6 +544,22 @@
     <value>Select &amp;All</value>
     <comment>An item of the menu a right press in a text box brings: chooses all of its text. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
   </data>
+  <data name="TaskClose" xml:space="preserve">
+    <value>&amp;Close</value>
+    <comment>A button of a dialog that tells of something, where closing it is all there is to do. &amp; stands before the letter that chooses it.</comment>
+  </data>
+  <data name="TaskHelp" xml:space="preserve">
+    <value>&amp;Help</value>
+    <comment>Of a dialog that asks or tells something: a button that asks the program for help with it. &amp; stands before the letter that chooses it.</comment>
+  </data>
+  <data name="SeeDetails" xml:space="preserve">
+    <value>See &amp;details</value>
+    <comment>In a dialog that asks or tells something, beside an arrow that points down: shows more text about it. &amp; stands before the letter that chooses it.</comment>
+  </data>
+  <data name="HideDetails" xml:space="preserve">
+    <value>Hide &amp;details</value>
+    <comment>In the same place once more text is shown, beside an arrow that points up: hides it again. &amp; stands before the letter that chooses it.</comment>
+  </data>
   <data name="MenuAbout" xml:space="preserve">
     <value>About {name}</value>
     <comment>The first item of an app's own menu on a Mac, with the app's name in the place of {name}: shows macOS' panel about the app.</comment>

@@ -94,6 +94,17 @@ public sealed class FormsReadersTests
             await KeyAsync("Enter", "-");
             await app.SaysAsync("answered Yes");
         });
+        await Flow.StepAsync("a task dialog says its words and a link's note, and a reader opens its details and chooses", async () =>
+        {
+            Assert.Equal("done", await hands.OfDeskAsync("reader press Picks"));
+            string box = await ListensUntilAsync("help 'By the sea Which way? There are two.'");
+            Assert.Matches("Button 'More' [^,]*Collapsed", box);
+            Assert.Equal("done", await hands.OfDeskAsync("reader press More"));
+            box = await ListensUntilAsync("Text 'Both are open.'");
+            Assert.Matches("Button 'Less' [^,]*Expanded", box);
+            Assert.Equal("done", await hands.OfDeskAsync("reader press Right"));
+            await app.SaysAsync("picked Right");
+        });
         await Flow.StepAsync("an app that is busy is still told as it was read last, and does what a reader asked once it is free", async () =>
         {
             await app.AskAsync("busy");

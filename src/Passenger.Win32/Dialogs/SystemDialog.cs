@@ -68,16 +68,18 @@ internal abstract unsafe class SystemDialog : SystemControl
         }
     }
 
-    /// <summary>Gives its client area a size: over the middle of its screen as it is made, about its own corner after.</summary>
-    protected void Fit(int width, int height)
+    protected void Fit(int width, int height) => Fit(Window, Owner, new Size(width, height));
+
+    /// <summary>Gives a dialog's client area a size: as it is made, over the middle of a place, or of the screen its owner is on; about its own corner after.</summary>
+    public static void Fit(Window dialog, Window? owner, Size client, Rect? over = null)
     {
-        Rect whole = new(0, 0, width, height);
-        WindowCalls.AdjustWindowRectEx(&whole, Window.Style, 0, Window.ExtendedStyle);
-        Rect screen = Screen.All[Screen.IndexOf((Window.IsVisible ? Window : Owner?.Top ?? Window).Bounds)].Work;
-        int left = Window.IsVisible ? Window.Bounds.Left : screen.Left + ((screen.Width - whole.Width) / 2), top = Window.IsVisible ? Window.Bounds.Top : screen.Top + ((screen.Height - whole.Height) / 2);
+        Rect whole = new(0, 0, client.Width, client.Height);
+        WindowCalls.AdjustWindowRectEx(&whole, dialog.Style, 0, dialog.ExtendedStyle);
+        Rect screen = Screen.All[Screen.IndexOf((dialog.IsVisible ? dialog : owner?.Top ?? dialog).Bounds)].Work, about = over ?? screen;
+        int left = dialog.IsVisible ? dialog.Bounds.Left : about.Left + ((about.Width - whole.Width) / 2), top = dialog.IsVisible ? dialog.Bounds.Top : about.Top + ((about.Height - whole.Height) / 2);
         left = Math.Max(screen.Left, Math.Min(left, screen.Right - whole.Width));
         top = Math.Max(screen.Top, Math.Min(top, screen.Bottom - whole.Height));
-        WindowKeeper.Put(Window, 0, new Rect(left, top, left + whole.Width, top + whole.Height), Place.NoZOrder | Place.NoActivate);
+        WindowKeeper.Put(dialog, 0, new Rect(left, top, left + whole.Width, top + whole.Height), Place.NoZOrder | Place.NoActivate);
     }
 
     protected Window Part(string type, string text, uint style, int id, Rect at, uint extended = 0)

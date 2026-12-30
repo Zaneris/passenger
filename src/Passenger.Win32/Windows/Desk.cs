@@ -208,6 +208,19 @@ internal static unsafe class Desk
         }
     }
 
+    /// <summary>Calls what a program has told of a dialog of tasks, with what it gave along.</summary>
+    public static int Call(nint called, nint window, uint what, nint w, nint l, nint with)
+    {
+        try
+        {
+            return ((delegate* unmanaged<nint, uint, nint, nint, nint, int>)called)(window, what, w, l, with);
+        }
+        catch (Exception thrown) when (Failures.Theirs(thrown))
+        {
+            throw;
+        }
+    }
+
     /// <summary>A message a control gives the window it stands in, as each of the system's own does.</summary>
     public static nint Tell(Window control, uint message, nint w, nint l) => Send(control.Parent ?? control, message, w, l);
 

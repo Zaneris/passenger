@@ -64,7 +64,7 @@ internal static class Bm
 /// <summary>A button's styles (BS_).</summary>
 internal static class ButtonStyle
 {
-    public const uint KindMask = 0xF, Push = 0x0, DefaultPush = 0x1, CheckBox = 0x2, AutoCheckBox = 0x3, Radio = 0x4, ThreeState = 0x5, AutoThreeState = 0x6, Group = 0x7, AutoRadio = 0x9, OwnerDrawn = 0xB,
+    public const uint KindMask = 0xF, Push = 0x0, DefaultPush = 0x1, CheckBox = 0x2, AutoCheckBox = 0x3, Radio = 0x4, ThreeState = 0x5, AutoThreeState = 0x6, Group = 0x7, AutoRadio = 0x9, OwnerDrawn = 0xB, Link = 0xE, DefaultLink = 0xF,
         MarkAtRight = 0x20, Left = 0x100, Right = 0x200, Center = 0x300, Top = 0x400, Bottom = 0x800, Middle = 0xC00, LikePush = 0x1000, Multiline = 0x2000;
 }
 

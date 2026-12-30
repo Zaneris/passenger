@@ -10,6 +10,11 @@ internal static unsafe class IconCalls
     /// <summary>The system's icons by their numbers (IDI_), and a large one's size.</summary>
     private const nint Application = 32512, Hand = 32513, Question = 32514, Exclamation = 32515, Asterisk = 32516, Shield = 32518;
 
+    /// <summary>One of them as the layer's own dialogs show it.</summary>
+    internal static GdiIcon OfSystem(nint name) => new(Drawn(name));
+
+    internal const nint ErrorName = Hand, WarningName = Exclamation, InformationName = Asterisk, ShieldName = Shield;
+
     private const int Large = 32;
 
     [StructLayout(LayoutKind.Sequential)]

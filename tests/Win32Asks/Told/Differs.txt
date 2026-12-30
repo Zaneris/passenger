@@ -262,4 +262,7 @@ pictures | turned-latin-link | the same
 pictures | turned-latin-rich | its lines end a dot further left
 pictures | turned-latin-rich-chosen | the same, and Windows has what is chosen paler where the keys are elsewhere
 pictures | turned-latin-wrapped | Windows gives up a narrow box's margin: its lines end three dots further right
+tasks | much text and three buttons, more behind and a box to tick | with three buttons beside a toggle and a box to tick Windows makes room for a line or two that aren't there, and is up to 26 dots wider
+tasks | all of it | the same
+tasks | keys: Tab through all | once Space has opened the details, Windows' own dialog hears no key until it is pressed; here the keys go on
 helps | F1 in a form with nothing on | the form hears of it here
