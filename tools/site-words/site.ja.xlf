@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">ダウンロード</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="be3ea0ce18ea">
-        <source>New in 0.5.11</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.11 の新機能</target>
+      <trans-unit id="3e2fd85d5482">
+        <source>New in 0.5.12</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.12 の新機能</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="8ff09a5e5d24">
-        <source>A security release: update if you open folders or clone repositories you don't know</source>
-        <target state="translated" state-qualifier="leveraged-mt">セキュリティ リリースです。知らないフォルダーを開いたり、知らないリポジトリをクローンしたりする場合は更新してください</target>
+      <trans-unit id="9f22e958da3c">
+        <source>A security release: update if you open files from folders you don't know, or let an AI agent work in Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">セキュリティ リリースです。知らないフォルダーのファイルを開く場合や、Passenger で AI エージェントに作業させる場合は、更新してください</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">日々の作業に使えますか?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="3d80ecfb6fe8">
-        <source>Passenger is young (0.5.11), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger はまだ若く (0.5.11)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</target>
+      <trans-unit id="63afe3ceb259">
+        <source>Passenger is young (0.5.12), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger はまだ若く (0.5.12)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2147,9 +2147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">まだ対応していないもの</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="fd83e1b38c72">
-        <source>What a screen reader user still meets in 0.5.11. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.11 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
+      <trans-unit id="d3f60f9f7690">
+        <source>What a screen reader user still meets in 0.5.12. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.12 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="2ab6db00b57e">
@@ -2977,9 +2977,9 @@
         <target state="translated" state-qualifier="leveraged-mt">DB デッキは Passenger のデータベース ツールです: 使っているデータベース (クラウドのものも) に接続し、スキーマを参照し、ライブのデータベースからの補完付きで SQL を書き、そのデータを読んで編集できます。別のツールも別のライセンスも不要です。アプリが既に使っている接続を見つけます。Windows、macOS、Linux で使える無料のオープンソースです。</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="8853abe524cd">
-        <source>What's new in 0.5.11</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.11 の新機能</target>
+      <trans-unit id="de23ff8d6696">
+        <source>What's new in 0.5.12</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.12 の新機能</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
