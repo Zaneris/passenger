@@ -48,9 +48,9 @@ public sealed partial class MySqlEngine
 
     /// <summary>A MySQL connection, its console's SET @a and SELECT @a the session's own variables, its parameters bound by
     /// name over them, its server given no file of this machine's whatever the string says (LOAD DATA LOCAL); its certificate
-    /// verified here, against its authority's file, else the system's, and its server's own name, through a tunnel, whose
-    /// address the driver would check, and for a cloud's sign-in, which waits for no later check of
-    /// the driver's.</summary>
+    /// verified here where a file names its authority, against that and the server's own name, and with none, against the
+    /// system's, through a tunnel, whose address the driver would check, and for a cloud's sign-in, which waits for no later
+    /// check of the driver's.</summary>
     internal override DbConnection Connect(SqlOpening opening)
     {
         (string? through, bool held) = (opening.Through, opening.Held);
@@ -70,9 +70,10 @@ public sealed partial class MySqlEngine
             my.SslKey = string.Empty;
             my.CertificatePassword = string.Empty;
         }
-        bool verified = (held || through is not null) && my.SslMode is MySqlSslMode.VerifyCA or MySqlSslMode.VerifyFull;
-        string? authority = my.SslCa;
+        bool verified = my.SslMode is MySqlSslMode.VerifyCA or MySqlSslMode.VerifyFull && (held || through is not null || !string.IsNullOrEmpty(my.SslCa));
+        X509Certificate2Collection? authorities = verified && !string.IsNullOrEmpty(my.SslCa) ? DatabaseSsl.Authorities(my.SslCa) : null;
         bool named = my.SslMode == MySqlSslMode.VerifyFull;
+        bool revoked = named && !held && through is null && !my.SkipCertificateRevocationCheck;
         if (verified)
         {
             my.SslMode = MySqlSslMode.Required;
@@ -81,7 +82,8 @@ public sealed partial class MySqlEngine
         MySqlConnection connection = new(my.ConnectionString);
         if (verified)
         {
-            connection.RemoteCertificateValidationCallback = (_, certificate, chain, errors) => DatabaseSsl.Verified(certificate, chain, errors, authority, named, through);
+            connection.RemoteCertificateValidationCallback = (sender, certificate, chain, errors) =>
+                DatabaseSsl.Verified(certificate, chain, errors, named ? DatabaseSsl.Asked(sender, through) : null, authorities, revoked);
         }
         if (client is not null)
         {

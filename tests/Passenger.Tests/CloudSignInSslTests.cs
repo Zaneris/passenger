@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
@@ -22,7 +23,7 @@ public sealed class CloudSignInSslTests
 
     /// <summary>A server's certificate in a row: none (it takes no SSL), one the test's authority signed for localhost, one an
     /// authority under it signed, sent with that one's own as RDS's servers do, one for another host, one past its time, one
-    /// that names its signer falsely, or a client's.</summary>
+    /// that names its signer falsely, one for another host sent with a false authority of its signer's name, or a client's.</summary>
     private enum Serves
     {
         NoSsl,
@@ -31,6 +32,7 @@ public sealed class CloudSignInSslTests
         ForAnother,
         Expired,
         Forged,
+        AnotherFalsely,
         ForClients,
     }
 
@@ -65,6 +67,8 @@ public sealed class CloudSignInSslTests
         new("an IAM token goes to no server whose certificate is past its time", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Expired, true, false),
         new("an IAM token goes to no server whose certificate names its signer falsely", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Forged, true, false),
         new("an IAM token goes to no server whose certificate names its signer falsely", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Forged, true, false),
+        new("an IAM token goes to no server whose certificate is another host's, whoever it says signed it", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.AnotherFalsely, true, false),
+        new("an IAM token goes to no server whose certificate is another host's, whoever it says signed it", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.AnotherFalsely, true, false),
         new("an IAM token goes to no server whose certificate is a client's", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.ForClients, true, false),
         new("an IAM token goes to Amazon's publicly signed hosts verified alone", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "aws", SslChoice.Required, Serves.Signed, false, false),
         new("a secret's password goes to RDS over SSL alone", DatabaseKind.Postgres, CloudSignInKind.AwsSecret, "rds", SslChoice.Off, Serves.NoSsl, false, false),
@@ -84,6 +88,8 @@ public sealed class CloudSignInSslTests
         X509Certificate2 signer = OperatingSystem.IsWindows() ? authority : under;
         using X509Certificate2 expired = StandInSignIn.Certificate("localhost", "localhost", signer, expired: true);
         using X509Certificate2 forged = StandInSignIn.Certificate("localhost", "localhost", signer, forged: true);
+        using X509Certificate2 falseSigner = StandInSignIn.Certificate(signer.GetNameInfo(X509NameType.SimpleName, false), null, authority, forged: true);
+        using X509Certificate2 falsely = StandInSignIn.Certificate("other.example", "other.example", signer);
         using X509Certificate2 forClients = StandInSignIn.Certificate("localhost", "localhost", signer, forClients: true);
         TestFolders.Write(folder, "authority.pem", authority.ExportCertificatePem());
         TestFolders.Write(folder, "server.pem", signed.ExportCertificatePem());
@@ -93,7 +99,7 @@ public sealed class CloudSignInSslTests
             Cases.Each([.. Rows.Where(r => r.Server != Serves.SignedUnder || !OperatingSystem.IsWindows())], row =>
             {
                 using StandInSignIn server = new(row.Kind, row.Server switch { Serves.NoSsl => [], Serves.Signed => [signed], Serves.SignedUnder => [signedUnder, under], Serves.Expired => [expired, signer],
-                    Serves.Forged => [forged, signer], Serves.ForClients => [forClients, signer], _ => [another] })
+                    Serves.Forged => [forged, signer], Serves.AnotherFalsely => [falsely, falseSigner], Serves.ForClients => [forClients, signer], _ => [another] })
                 {
                     AsksForToken = row.SignIn == CloudSignInKind.AzureEntra && row.Kind == DatabaseKind.SqlServer,
                 };
@@ -187,6 +193,26 @@ public sealed class CloudSignInSslTests
             Assert.Equal((int)SslChoice.Off, Field<ComboBox>(again, "DatabaseSsl").SelectedIndex);
             Ui.ClickButton(again, "Cancel");
         });
+    }
+
+    /// <summary>A certificate is one for the host a connection asked for only where it names that host itself, whatever the system
+    /// said of it, and one the connection's authority signed for a server.</summary>
+    [Fact]
+    public void A_servers_name_is_read_from_its_certificate()
+    {
+        using X509Certificate2 authority = StandInSignIn.Certificate(StandInSignIn.Authority, null), other = StandInSignIn.Certificate(StandInSignIn.Authority, null);
+        using X509Certificate2 signed = StandInSignIn.Certificate("localhost", "localhost", authority), another = StandInSignIn.Certificate("other.example", "other.example", authority);
+        using X509Certificate2 falsely = StandInSignIn.Certificate("localhost", "localhost", other);
+        Cases.Each<(string Holds, X509Certificate2 Certificate, SslPolicyErrors Errors, string? Host, X509Certificate2? By, bool Taken)>(
+        [
+            ("its own", signed, SslPolicyErrors.RemoteCertificateChainErrors, "localhost", authority, true),
+            ("another host's", another, SslPolicyErrors.RemoteCertificateChainErrors, "localhost", authority, false),
+            ("another host's, where no name is asked for", another, SslPolicyErrors.RemoteCertificateChainErrors, null, authority, true),
+            ("another host's, of an authority the system knows", another, SslPolicyErrors.None, "localhost", null, false),
+            ("its own, of an authority the system knows", signed, SslPolicyErrors.None, "localhost", null, true),
+            ("its own, where the host can't be told", signed, SslPolicyErrors.None, string.Empty, authority, false),
+            ("its own by another authority of the same name", falsely, SslPolicyErrors.RemoteCertificateChainErrors, "localhost", authority, false),
+        ], row => Assert.Equal(row.Taken, DatabaseSsl.Verified(row.Certificate, null, row.Errors, row.Host, row.By is null ? null : [row.By])), row => row.Holds);
     }
 
     /// <summary>A sign-in through an SSH tunnel goes to the server behind it under the same rule: one at a name of Azure's own,
