@@ -12,8 +12,9 @@ namespace Passenger.App.Mcp;
 /// <summary>An agent's queries, each held to reading by its database's server as well as by what its text says
 /// (<see cref="SqlText.EffectOf"/>): sent as one statement, which the server refuses where it reads more than one in it, in a
 /// read-only transaction begun for it alone and rolled back. MySQL's and MariaDB's goes through the server's own PREPARE;
-/// SQL Server, which has no such transaction, is asked what each batch is before any of it runs. A statement the server
-/// cannot hold (MySQL's SET GLOBAL, PostgreSQL's COPY … TO PROGRAM) is the text's alone to refuse.</summary>
+/// SQL Server, which has no such transaction, is asked what each batch is before any of it runs; SQLite and DuckDB, whose
+/// drivers run every statement of a text, how many each text holds (<see cref="SqlEngine.ReadsAlone"/>). A statement the
+/// server cannot hold (MySQL's SET GLOBAL, PostgreSQL's COPY … TO PROGRAM) is the text's alone to refuse.</summary>
 public static class HeldReads
 {
     /// <summary>The drivers known to send an agent's text to its server whole, as one statement, by package and the version
@@ -105,6 +106,11 @@ public static class HeldReads
                 }
                 break;
             default:
+                if (!source.Sql.ReadsAlone(held, DatabaseClient.InFolder(source, run)))
+                {
+                    throw new InvalidOperationException($"\"{ContainerSecrets.InSaid(TextCuts.To(run.ReplaceLineEndings(" "), 200))}\" holds more than one statement, or one that does more than read, "
+                        + $"as {source.Engine.Title.English} reads it: an agent's database queries only read, so nothing ran");
+                }
                 return await DatabaseClient.RunOnAsync(source, held, null, [run], limit, told, cancel);
         }
         // After a failure nothing more runs on the connection, which rolls back as it closes.

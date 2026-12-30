@@ -34,6 +34,8 @@ public sealed partial class DuckDbEngine : SqlEngine
 
     public override bool DollarQuotes => true;
 
+    public override bool EscapeStrings => true;
+
     public override bool PostgresOperators => true;
 
     /// <summary>Its statements run as written, its own placeholders its own to read.</summary>

@@ -33,6 +33,8 @@ public sealed partial class SqliteEngine
     internal override DbConnection Connect(SqlOpening opening) =>
         new SqliteConnection(new SqliteConnectionStringBuilder(opening.Whole) { Mode = opening.ReadOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWrite, Pooling = false }.ConnectionString);
 
+    public override bool ReadsAlone(DbConnection connection, string text) => DatabaseReach.ReadsAlone((SqliteConnection)connection, text);
+
     /// <summary>Its pragmas' columns, keys, indexes and triggers, a key of several columns one key.</summary>
     internal override async Task<DatabaseSchema> SchemaAsync(DbConnection connection, DatabaseSource source, DatabaseTable table, CancellationToken cancel)
     {

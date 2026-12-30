@@ -40,6 +40,8 @@ public sealed partial class SqliteEngine : SqlEngine
 
     public override bool BracketNames => true;
 
+    public override bool BracketedParameters => true;
+
     public override bool EndCommits => true;
 
     public override bool NumbersPlaces => true;
