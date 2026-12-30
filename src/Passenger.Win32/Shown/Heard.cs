@@ -114,6 +114,9 @@ internal static class Heard
     /// <summary>What an input method composes where the program types.</summary>
     public static void Composed(nint window, string text, int at) => Add(window, new TextComposed(text, at));
 
+    /// <summary>The keys leave a window with a word half composed: it is typed as it stands where it was begun, unless the program has moved the keys and typed it already.</summary>
+    public static void Finished(nint window, string word) => Tell(window, top => Desk.Mine.Input.FinishComposed(top, word));
+
     /// <summary>Somebody reads the screen, and asked what is in a window: it is told of that, and of all that changes, from now on.</summary>
     public static void ReaderCame(nint window) => Tell(window, ScreenReader.Came);
 

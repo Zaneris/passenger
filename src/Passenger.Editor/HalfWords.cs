@@ -30,17 +30,32 @@ public static partial class HalfWords
             // Avalonia tells of the lost keys once the composition is over, which is once the next window has the input method.
             WindowBase.IsActiveProperty.Changed.AddClassHandler<WindowBase>((window, _) => Finish(window.IsActive ? null : window.FocusManager?.GetFocusedElement() as InputElement));
         }
+        else if (OperatingSystem.IsMacOS())
+        {
+            MacHalfWords.Follow();
+        }
     }
 
     private static void Finish(InputElement? field)
     {
-        if (field is null || Take(field) is not { Length: > 0 } word)
+        if (field is null)
         {
             return;
         }
-        if (!Completes(field))
+        if (ViewInputMethod.Of(field)?.FinishesItself() != true)
         {
-            field.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Source = field, Text = word });
+            if (Take(field) is not { Length: > 0 } word)
+            {
+                return;
+            }
+            if (!Completes(field))
+            {
+                field.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Source = field, Text = word });
+            }
+        }
+        if (OperatingSystem.IsMacOS())
+        {
+            MacHalfWords.Finished(field);
         }
     }
 

@@ -22,5 +22,12 @@ internal sealed class Composing(nint window, Visual face) : ViewInputMethod(face
 
     public override TextSelection Selection { get; set; }
 
+    /// <summary>By the program itself, all at once: as text of a person's it would wait behind the word that the keys are gone.</summary>
+    protected override bool Finishes(string word)
+    {
+        Heard.Finished(window, word);
+        return true;
+    }
+
     protected override void Composed() => Heard.Composed(window, Composition, CompositionCursor ?? Composition.Length);
 }

@@ -203,12 +203,13 @@ internal sealed partial class MacHands : IHands
         Assert.True(await Waiting.UntilAsync(() => Task.FromResult(IsFront()), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "macOS doesn't bring the program to the front");
     }
 
-    /// <summary>Goes to the Finder, as by its icon in the Dock.</summary>
+    /// <summary>Goes to the Finder, as by its icon in the Dock. The program loses the front a moment before the Finder has it, which would take it again from whoever comes between.</summary>
     public async Task LeaveAsync()
     {
         using Process opens = await ChildProcesses.StartAsync(ChildProcesses.Command("/usr/bin/open", ["-a", "Finder"]));
         await opens.WaitForExitAsync(TestContext.Current.CancellationToken);
-        Assert.True(await Waiting.UntilAsync(() => Task.FromResult(!IsFront()), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "macOS leaves the program in front as another is gone to");
+        using MacHands finder = new(Process.GetProcessesByName("Finder")[0].Id);
+        Assert.True(await Waiting.UntilAsync(() => Task.FromResult(!IsFront() && finder.IsFront()), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "macOS leaves the program in front as another is gone to");
     }
 
     private bool IsFront() => Of(program, "AXFrontmost") is not 0 and nint front && CFBooleanGetValue(front) != 0;
@@ -260,13 +261,18 @@ internal sealed partial class MacHands : IHands
 
     private static nint CFBooleanFalse => Marshal.ReadIntPtr(NativeLibrary.GetExport(NativeLibrary.Load(Foundation), "kCFBooleanFalse"));
 
-    /// <summary>Brings the window forward first, as from the menu of the program's windows: its button may lie under another one.</summary>
-    public async Task CloseAsync(string title)
+    /// <summary>Brings a window of the program forward with the keys, as from the menu of its windows: another program's may lie over it.</summary>
+    public async Task RaiseAsync(string title)
     {
         nint raise = Written("AXRaise");
         _ = AXUIElementPerformAction(Named(title), raise);
         CFRelease(raise);
         Assert.True(await Waiting.UntilAsync(() => Task.FromResult(KeysAt() == title), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), $"macOS doesn't bring \"{title}\" forward");
+    }
+
+    public async Task CloseAsync(string title)
+    {
+        await RaiseAsync(title);
         await PressAsync(title, "AXCloseButton");
     }
 

@@ -65,6 +65,20 @@ public abstract class ViewInputMethod : TextInputMethodClient
         CompositionCursor = null;
     }
 
+    /// <summary>Has what is composed typed in a way of the view's own, and says whether it did; most take it as they take any text.</summary>
+    internal bool FinishesItself()
+    {
+        if (Composition.Length == 0 || !Finishes(Composition))
+        {
+            return false;
+        }
+        SetPreeditText(null);
+        return true;
+    }
+
+    /// <summary>Whether the view types a half composed word itself, which it has done then.</summary>
+    protected virtual bool Finishes(string word) => false;
+
     /// <summary>The composition as it stands, over for the view, to be typed as the input method would have it (<see cref="HalfWords"/>).</summary>
     internal string Take()
     {

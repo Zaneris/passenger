@@ -39,6 +39,7 @@
     <Compile Include="../Passenger.Editor/ViewInputMethod.cs" Link="ViewInputMethod.cs" />
     <Compile Include="../Passenger.Editor/MacFirstLetter.cs" Link="MacFirstLetter.cs" />
     <Compile Include="../Passenger.Editor/HalfWords.cs" Link="HalfWords.cs" />
+    <Compile Include="../Passenger.Editor/MacHalfWords.cs" Link="MacHalfWords.cs" />
     <Compile Include="../Passenger.Editor/ComposedKeys.cs" Link="ComposedKeys.cs" />
     <Compile Include="../Passenger.Editor/PlatformServices.cs" Link="PlatformServices.cs" />
   </ItemGroup>

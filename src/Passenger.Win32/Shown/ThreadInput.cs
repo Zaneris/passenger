@@ -104,9 +104,27 @@ internal sealed class ThreadInput
     }
 
     /// <summary>What is composed as the keys leave its window is typed there as it stands, as Windows has it.</summary>
-    public void FinishComposed()
+    public void FinishComposed() => FinishComposed(Composed.Text);
+
+    /// <summary>The same as the system tells it of a top window, by the word it has come to there: the program may not have looked at the last of it yet.</summary>
+    public void FinishComposed(Window top, string word)
     {
-        string word = Composed.Text;
+        bool isLate = false;
+        lock (gate)
+        {
+            foreach (Input input in waiting.Where(input => input is TextComposed && input.Window == top.Handle).ToArray())
+            {
+                isLate |= waiting.Remove(input);
+            }
+        }
+        if ((isLate || Composed.Text.Length > 0) && Desk.Of(Focus) is { } keys && keys.Top == top)
+        {
+            FinishComposed(word);
+        }
+    }
+
+    private void FinishComposed(string word)
+    {
         if (word.Length == 0 || Desk.Of(Focus) is not { } window)
         {
             return;

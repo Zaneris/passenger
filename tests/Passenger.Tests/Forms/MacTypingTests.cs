@@ -50,7 +50,7 @@ public sealed class MacTypingTests
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS() && TestRun.OnRunner, "Chooses an input method for the whole Mac, which a runner's alone is for");
         Assert.SkipUnless(MacHands.MayPress && MacHands.MaySee, "macOS lets no test press its keys and see its windows here");
-        const int IntoCell = 34, IntoLine = 20, ToWord = 230;
+        const int IntoCell = 34, IntoLine = 20, ToWord = 230, IntoForm = 30;
         await using FormsAppRun app = await FormsAppRun.OnScreenAsync();
         MacHands hands = (MacHands)app.Hands;
         await app.SaysAsync("there");
@@ -73,17 +73,24 @@ public sealed class MacTypingTests
                 await TypeAsync(keys);
                 await app.SaysAsync($"line holds [{comes}");
             });
-            foreach (bool leaves in (bool[])[false, true])
+            foreach (string to in (string[])["another box", "another window", "another program"])
             {
-                await Flow.StepAsync($"half a word is typed once where it was begun as the keys go to {(leaves ? "another program" : "another box")}", async () =>
+                await Flow.StepAsync($"half a word is typed once where it was begun as the keys go to {to}", async () =>
                 {
+                    // As the front came back, the Finder's own window stayed over the form.
+                    await hands.RaiseAsync("Forms app");
                     await PressAsync(x, y);
                     await app.SaysAsync("line pressed, with the keys");
                     await hands.KeyWithAsync("A", MacHands.Command);
                     await hands.KeyWithAsync("Back", 0);
                     await app.SaysAsync("line holds [] ");
                     await TypeAsync(halfKeys);
-                    if (leaves)
+                    if (to == "another window")
+                    {
+                        SKRectI form = (await hands.WindowsAsync()).Single(window => window.Title == "Forms app").Place;
+                        await PressAsync(form.Left + IntoForm, form.Top + IntoForm);
+                    }
+                    else if (to == "another program")
                     {
                         await hands.LeaveAsync();
                         await hands.FrontAsync();
