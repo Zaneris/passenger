@@ -1055,6 +1055,15 @@ public sealed class FormsWindowsTests
             await hands.HeldAsync("None", "か", "None");
             await app.SaysAsync("line holds [か] 1+0");
         });
+        await Flow.StepAsync("half a word is typed where it was begun as the keys go to another box", async () =>
+        {
+            await hands.OfDeskAsync("compose 2 にほ");
+            await PressAsync(hands, at["lines"].MidX, at["lines"].MidY);
+            await app.SaysAsync("line holds [かにほ] 3+0");
+            await TypeAsync("x");
+            string typed = await app.SaysAsync("lines holds [");
+            Assert.True(typed.Contains('x', StringComparison.Ordinal) && !typed.Contains('に', StringComparison.Ordinal), $"the word went on to the box the keys came to: {typed}");
+        });
         await app.AskAsync("close");
         Assert.Equal(0, await app.EndsAsync());
 

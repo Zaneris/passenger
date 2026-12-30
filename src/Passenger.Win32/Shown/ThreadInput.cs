@@ -103,6 +103,22 @@ internal sealed class ThreadInput
         }
     }
 
+    /// <summary>What is composed as the keys leave its window is typed there as it stands, as Windows has it.</summary>
+    public void FinishComposed()
+    {
+        string word = Composed.Text;
+        if (word.Length == 0 || Desk.Of(Focus) is not { } window)
+        {
+            return;
+        }
+        (isComposing, Composed) = (false, (string.Empty, 0));
+        Desk.Send(window, Wm.EndComposition);
+        foreach (char typed in word)
+        {
+            Desk.Send(window, Wm.Char, typed, 1);
+        }
+    }
+
     /// <summary>The window with the keys; what is composed in one ends there as it loses them.</summary>
     public nint Focus
     {

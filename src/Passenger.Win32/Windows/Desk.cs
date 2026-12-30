@@ -304,6 +304,7 @@ internal static unsafe class Desk
         }
         if (Focus == keys && Of(keys) is { } window)
         {
+            Mine.Input.FinishComposed();
             Mine.Input.Focus = 0;
             Send(window, Wm.KillFocus);
         }
@@ -379,6 +380,7 @@ internal static unsafe class Desk
         {
             return 0;
         }
+        Mine.Input.FinishComposed();
         Mine.Input.Focus = handle;
         if (Of(handle) is { } gets)
         {
