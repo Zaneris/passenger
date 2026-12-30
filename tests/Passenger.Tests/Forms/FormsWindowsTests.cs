@@ -375,7 +375,7 @@ public sealed class FormsWindowsTests
         {
             await app.AskAsync($"through {kind}");
             await app.SaysAsync($"{kind} there");
-            await UntilAsync(async () => (await app.Hands.WindowsAsync()).Any(window => window.Title == "over"), "the window that is seen through isn't there");
+            await UntilAsync(async () => (await app.Hands.WindowsAsync()).Any(window => window.Title == $"over {kind}"), "the window that is seen through isn't there");
             if (app.Hands is XHands hands)
             {
                 (uint through, uint own) = (0, 0);

@@ -21,8 +21,8 @@ internal static unsafe partial class SeenThrough
             Program.Say("none there");
             return;
         }
-        Form behind = Made(new Form(), "behind", Behind, Color.Lime);
-        Form over = Made(kind == "picture" ? new Layered() : new Form(), "over", Over, kind == "color" ? Color.Magenta : Color.Blue);
+        Form behind = Made(new Form(), "behind", kind, Behind, Color.Lime);
+        Form over = Made(kind == "picture" ? new Layered() : new Form(), "over", kind, Over, kind == "color" ? Color.Magenta : Color.Blue);
         if (kind == "shape")
         {
             using GraphicsPath right = new();
@@ -45,9 +45,10 @@ internal static unsafe partial class SeenThrough
         Program.Say($"{kind} there");
     }
 
-    private static Form Made(Form form, string name, Rectangle at, Color ground)
+    /// <summary>One by a title of its kind's own: those of the kind before may still be on the screen, in the same places and colors, once the program has closed them.</summary>
+    private static Form Made(Form form, string name, string kind, Rectangle at, Color ground)
     {
-        (form.Text, form.FormBorderStyle, form.StartPosition, form.Bounds, form.BackColor, form.ShowInTaskbar) = (name, FormBorderStyle.None, FormStartPosition.Manual, at, ground, false);
+        (form.Text, form.FormBorderStyle, form.StartPosition, form.Bounds, form.BackColor, form.ShowInTaskbar) = ($"{name} {kind}", FormBorderStyle.None, FormStartPosition.Manual, at, ground, false);
         form.MouseDown += (_, press) => Program.Say($"{name} pressed at {press.X},{press.Y}");
         return form;
     }
