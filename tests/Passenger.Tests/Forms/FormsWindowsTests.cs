@@ -134,62 +134,7 @@ public sealed class FormsWindowsTests
             await app.AskAsync("title Renamed");
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Renamed"), "the window keeps the form's old title");
         });
-        if (hands is MacHands)
-        {
-            await Flow.StepAsync("a person sizes it by its corner no further than its least", async () =>
-            {
-                await hands.SizeAsync("Renamed", 100, 100);
-                SKRectI least = default;
-                await UntilAsync(async () => (least = (await hands.WindowsAsync()).Single(window => window.Title == "Renamed").Place).Width < 300, () => $"the window stays {least}");
-                Assert.True(least is { Width: >= 230, Height: >= 160 }, $"the window is smaller than the form lets it be: {least}");
-                await app.AskAsync("size 380 300");
-                await app.SaysAsync("sized 380,300");
-            });
-            await Flow.StepAsync("nor further than its most", async () =>
-            {
-                await AskAsync("most 500 420", "most set");
-                await hands.SizeAsync("Renamed", 760, 520);
-                SKRectI most = default;
-                await UntilAsync(async () => (most = (await hands.WindowsAsync()).Single(window => window.Title == "Renamed").Place).Width > 440, () => $"the window stays {most}");
-                Assert.True(most is { Width: <= 500, Height: <= 420 }, $"the window is larger than the form lets it be: {most}");
-                await AskAsync("most 0 0", "most set");
-                await AskAsync("size 380 300", "sized 380,300");
-            });
-            await Flow.StepAsync("a form the app makes large covers the free part of the screen, and is itself again after that", async () =>
-            {
-                const int Wide = 900;
-                SKRectI before = await PlaceAsync();
-                await app.AskAsync("state Maximized");
-                await UntilAsync(async () => (await PlaceAsync()).Width > Wide, "the window stays as small as it was");
-                await app.AskAsync("where");
-                Assert.EndsWith("Maximized", await app.SaysAsync("form at "), StringComparison.Ordinal);
-                await app.AskAsync("state Normal");
-                SKRectI after = default;
-                await UntilAsync(async () => (after = await PlaceAsync()) == before, () => $"the window was at {before}, and is at {after}");
-            });
-
-            async Task AskAsync(string asked, string says)
-            {
-                await app.AskAsync(asked);
-                await app.SaysAsync(says);
-            }
-
-            async Task<SKRectI> PlaceAsync() => (await hands.WindowsAsync()).Single(window => window.Title == "Renamed").Place;
-        }
-        if (hands.HasManager)
-        {
-            await Flow.StepAsync("a window made small or large by the system or the app is so to both", async () =>
-            {
-                await hands.StateAsync("Renamed", "Minimized");
-                await UntilAsync(async () =>
-                {
-                    await app.AskAsync("where");
-                    return (await app.SaysAsync("form at ")).Contains("Minimized", StringComparison.Ordinal);
-                }, "the form is not small, which its window is");
-                await app.AskAsync("state Normal");
-                await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window is { Title: "Renamed", State: "Normal" }), "the window stays small, which the form is not");
-            });
-        }
+        await WindowStands.HoldAsync(app, "Renamed");
         if (hands.HasManager)
         {
             await Flow.StepAsync("a button is pressed in a form the person came back to, over another form of the app's now behind it", async () =>
@@ -1914,7 +1859,7 @@ public sealed class FormsWindowsTests
 
     internal static Task UntilAsync(Func<Task<bool>> holds, string consequence) => UntilAsync(holds, () => consequence);
 
-    private static async Task UntilAsync(Func<Task<bool>> holds, Func<string> consequence)
+    internal static async Task UntilAsync(Func<Task<bool>> holds, Func<string> consequence)
     {
         if (!await Waiting.UntilAsync(holds, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken))
         {

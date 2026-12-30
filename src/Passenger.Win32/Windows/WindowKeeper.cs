@@ -267,8 +267,16 @@ internal static unsafe class WindowKeeper
         {
             return;
         }
-        width = Math.Clamp(width, limits.Least.X, Math.Max(limits.Least.X, limits.Most.X));
-        height = Math.Clamp(height, limits.Least.Y, Math.Max(limits.Least.Y, limits.Most.Y));
+        (int across, int down) = (limits.Most.X, limits.Most.Y);
+        if (window.Parent is null && window.Has(Style.Maximize))
+        {
+            // Alone on the screen by the system's hand its title bar lies past the edge too, as no window's does on Windows, whose own most is less than that.
+            Rect frame = Frames.Around(window.Style, window.ExtendedStyle), all = Screen.Together;
+            across = across == Screen.MostWidth ? Math.Max(across, all.Width + frame.Left + frame.Right) : across;
+            down = down == Screen.MostHeight ? Math.Max(down, all.Height + frame.Top + frame.Bottom) : down;
+        }
+        width = Math.Clamp(width, limits.Least.X, Math.Max(limits.Least.X, across));
+        height = Math.Clamp(height, limits.Least.Y, Math.Max(limits.Least.Y, down));
     }
 
     /// <summary>Places, sizes, orders or shows a window as SetWindowPos is asked to.</summary>

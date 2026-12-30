@@ -156,13 +156,14 @@ internal sealed partial class MacHands : IHands
     {
         (CGPoint corner, CGPoint size) = FrameOf(window);
         int bar = 0;
-        if (Of(window, "AXCloseButton") is not 0 and nint close)
+        // Alone on the screen it has no title bar in sight, wherever its buttons are said to be.
+        bool isAlone = Is(window, FullScreen);
+        if (!isAlone && Of(window, "AXCloseButton") is not 0 and nint close)
         {
             (CGPoint closeAt, CGPoint closeSize) = FrameOf(close);
             bar = (int)Math.Round((closeAt.Y - corner.Y + (closeSize.Y / 2)) * 2);
         }
-        bool isSmall = Of(window, "AXMinimized") is not 0 and nint small && CFBooleanGetValue(small) != 0;
-        return new SystemWindow(Text(Of(window, "AXTitle")), SKRectI.Create((int)corner.X, (int)corner.Y + bar, (int)size.X, (int)size.Y - bar), isSmall ? "Minimized" : "Normal", string.Empty);
+        return new SystemWindow(Text(Of(window, "AXTitle")), SKRectI.Create((int)corner.X, (int)corner.Y + bar, (int)size.X, (int)size.Y - bar), Is(window, InDock) ? "Minimized" : isAlone ? "FullScreen" : "Normal", string.Empty);
     })]);
 
     private IEnumerable<nint> Windows()
@@ -191,11 +192,7 @@ internal sealed partial class MacHands : IHands
         await ButtonAsync("Left", down: false, at.X, at.Y);
     }
 
-    public Task StateAsync(string title, string state)
-    {
-        Assert.Equal("Minimized", state);
-        return PressAsync(title, "AXMinimizeButton");
-    }
+    public Task StateAsync(string title, string state) => state == "Minimized" ? PressAsync(title, Minimizes) : StandAsync(title, state);
 
     /// <summary>Goes to the program as by its icon in the Dock: the keys are another program's until then, whoever started it.</summary>
     public async Task FrontAsync()
@@ -260,6 +257,8 @@ internal sealed partial class MacHands : IHands
 
     /// <summary>What Core Foundation has for yes.</summary>
     private static nint CFBooleanTrue => Marshal.ReadIntPtr(NativeLibrary.GetExport(NativeLibrary.Load(Foundation), "kCFBooleanTrue"));
+
+    private static nint CFBooleanFalse => Marshal.ReadIntPtr(NativeLibrary.GetExport(NativeLibrary.Load(Foundation), "kCFBooleanFalse"));
 
     /// <summary>Brings the window forward first, as from the menu of the program's windows: its button may lie under another one.</summary>
     public async Task CloseAsync(string title)

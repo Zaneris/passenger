@@ -17,6 +17,11 @@ internal abstract class WindowSystem
     /// <summary>Shows a window as told, or changes the one it shows to be so.</summary>
     public abstract void Put(ShownWindow window);
 
+    /// <summary>How small and how large a window may be made from now on, wherever it is by now.</summary>
+    public virtual void Limit(nint window, Size least, Size most)
+    {
+    }
+
     /// <summary>Brings a window to the front and gives it the keys.</summary>
     public abstract void Front(nint window);
 

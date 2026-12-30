@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.Win32;
 using Rect = Passenger.Win32.Rect;
+using Size = Passenger.Win32.Size;
 using Window = Avalonia.Controls.Window;
 
 namespace Passenger.FormsWindows;
@@ -24,6 +25,10 @@ internal abstract class ShownForm(ShownWindow window, Pixels pixels)
     public abstract bool IsShown { get; }
 
     public abstract void Put(ShownWindow now);
+
+    public virtual void Limit(Size least, Size most)
+    {
+    }
 
     public virtual void Front()
     {
@@ -119,6 +124,22 @@ internal sealed class WindowForm : ShownForm
     /// <summary>Whether it has stood still once since it was shown: a busy start may take longer than <see cref="ToFrame"/> until anybody looks.</summary>
     private bool hasStood;
 
+    /// <summary>Whether it had the screen to itself just now. A desktop puts its frame round it again after that, as round one that is shown, and may pass over where it is to go meanwhile:
+    /// that is said once more.</summary>
+    private bool comesBack;
+
+    /// <summary>When its state last changed.</summary>
+    private long stoodAt;
+
+    /// <summary>Where the window stood before it began to move last (<see cref="moving"/>).</summary>
+    private Rect rested;
+
+    /// <summary>Where it stood as macOS began to have it grow into full screen, and when that was, until it is there.</summary>
+    private (Rect Place, long At)? grewFrom;
+
+    /// <summary>How long it may be on its way there. macOS says nothing of a window that never gets there.</summary>
+    private static readonly TimeSpan ToGrow = TimeSpan.FromSeconds(5);
+
     private Rect seen;
     private int looks;
     private bool isFramed;
@@ -179,14 +200,36 @@ internal sealed class WindowForm : ShownForm
         };
         shell.PropertyChanged += (_, changed) =>
         {
-            if (changed.Property == Window.WindowStateProperty && !puts)
+            if (changed.Property != Window.WindowStateProperty)
             {
+                return;
+            }
+            comesBack = changed.GetOldValue<WindowState>() == WindowState.FullScreen && shell.WindowState == WindowState.Normal;
+            stoodAt = Stopwatch.GetTimestamp();
+            OwnedAlong(shell.WindowState != WindowState.Minimized);
+            if (comesBack)
+            {
+                (isFramed, shownAt) = (now.Frame == ShownFrame.None, stoodAt);
+            }
+            if (!puts)
+            {
+                // A desktop may move and size a window before it says that it is large, which was no move of the person's: it goes back to where it was before that.
+                Rect? from = shell.WindowState == WindowState.FullScreen && grewFrom is { } grew ? grew.Place : IsLarge(shell.WindowState) && moving.IsEnabled ? rested : null;
+                if (changed.GetOldValue<WindowState>() == WindowState.Normal && from is { } place)
+                {
+                    now = now with { Place = place };
+                    Heard.Placed(window.Handle, place);
+                }
+                grewFrom = null;
                 Heard.Stands(window.Handle, shell.WindowState switch { WindowState.Minimized => ShownState.Minimized, WindowState.Normal => ShownState.Normal, _ => ShownState.Maximized });
             }
         };
     }
 
     public Window Window => shell;
+
+    /// <summary>The window is about to grow until it has the screen to itself.</summary>
+    public void Grows() => grewFrom = shell.WindowState == WindowState.Normal ? (now.Place, Stopwatch.GetTimestamp()) : null;
 
     /// <summary>What lies over all the program draws: the web pages it shows, each a view of the system's own.</summary>
     public Canvas Over { get; } = new();
@@ -219,8 +262,7 @@ internal sealed class WindowForm : ShownForm
         X11Properties.SetNetWmWindowType(shell, asked.Frame != ShownFrame.None && !asked.CanMinimize && !asked.CanMaximize ? X11NetWmWindowType.Dialog : X11NetWmWindowType.Normal);
         (shell.ShowInTaskbar, shell.Topmost) = (asked.IsListed, asked.IsTopmost);
         MacFront.Give(shell.TryGetPlatformHandle(), asked.IsEnabled);
-        (shell.MinWidth, shell.MinHeight) = (asked.Least.Width, asked.Least.Height);
-        (shell.MaxWidth, shell.MaxHeight) = (Most(asked.Most.Width), Most(asked.Most.Height));
+        Limit(asked.Least, asked.Most);
         if (asked.Opacity < 1 || shell.Opacity < 1)
         {
             shell.TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
@@ -242,7 +284,9 @@ internal sealed class WindowForm : ShownForm
         {
             Begin();
         }
-        shell.WindowState = asked.State switch { ShownState.Minimized => WindowState.Minimized, ShownState.Maximized => Large, _ => WindowState.Normal };
+        // Alone on the screen by the system's hand it is large to the program, which knows of nothing else, and whose next word is not to take it out of that.
+        bool isAlone = shell.WindowState == WindowState.FullScreen && asked.Frame == before.Frame;
+        shell.WindowState = asked.State switch { ShownState.Minimized => WindowState.Minimized, ShownState.Maximized => isAlone ? WindowState.FullScreen : Large, _ => WindowState.Normal };
         if (asked.IsShown && !shell.IsVisible)
         {
             // Said as it comes: a desktop gives no keys to a window that says it wants none, and may take what is asked of it after that for a call for the person's eye.
@@ -267,6 +311,13 @@ internal sealed class WindowForm : ShownForm
             Quitting.Gone(now.Handle);
         }
         puts = false;
+    }
+
+    public override void Limit(Size least, Size most)
+    {
+        now = now with { Least = least, Most = most };
+        (shell.MinWidth, shell.MinHeight) = (least.Width, least.Height);
+        (shell.MaxWidth, shell.MaxHeight) = (Most(most.Width), Most(most.Height));
 
         static double Most(int most) => most == 0 ? double.PositiveInfinity : most;
     }
@@ -306,6 +357,11 @@ internal sealed class WindowForm : ShownForm
         {
             return;
         }
+        if (IsAwaited)
+        {
+            Begin();
+            return;
+        }
         Rect actual = Actual();
         bool isThere = Same(actual, now.Place);
         bool isStill = Same(actual, seen) || ++looks >= MostLooks;
@@ -325,6 +381,13 @@ internal sealed class WindowForm : ShownForm
         }
         bool isFirst = !hasStood && !isFramed && now.State == ShownState.Normal;
         hasStood = true;
+        bool isAgain = comesBack && now.State == ShownState.Normal;
+        comesBack &= !isAgain;
+        if (!isThere && isAgain)
+        {
+            GoTo(now.Place);
+            return;
+        }
         if (!isThere && (IsBeingFramed || isFirst) && frame != guessed)
         {
             (isFramed, inFrame) = (true, frame);
@@ -354,6 +417,12 @@ internal sealed class WindowForm : ShownForm
         cut.To(shell, seen, shell.RenderScaling / scale, blends);
     }
 
+    /// <summary>Whether the system makes the window large, or itself again, and the program hasn't answered to it yet: where it is meanwhile is nobody's doing, and told of as a move it
+    /// would be the place the program has it go back to.</summary>
+    private bool IsAwaited => (IsLarge(shell.WindowState) != (now.State == ShownState.Maximized) && Stopwatch.GetElapsedTime(stoodAt) < ToFrame) || (grewFrom is { } grew && Stopwatch.GetElapsedTime(grew.At) < ToGrow);
+
+    private static bool IsLarge(WindowState state) => state is WindowState.Maximized or WindowState.FullScreen;
+
     private bool IsBeingFramed => !isFramed && now.State == ShownState.Normal && Stopwatch.GetElapsedTime(shownAt) < ToFrame;
 
     private Rect Actual()
@@ -370,7 +439,7 @@ internal sealed class WindowForm : ShownForm
         {
             return;
         }
-        if (IsBeingFramed)
+        if (IsBeingFramed || IsAwaited)
         {
             Begin();
             return;
@@ -387,6 +456,7 @@ internal sealed class WindowForm : ShownForm
             {
                 if (!moving.IsEnabled)
                 {
+                    rested = now.Place;
                     Heard.Moves(now.Handle, true);
                 }
                 moving.Stop();
@@ -457,6 +527,27 @@ internal sealed class WindowForm : ShownForm
             return;
         }
         Heard.Activated(now.Handle, false);
+    }
+
+    /// <summary>What the window owns goes and comes with it, as on Windows and on a Linux desktop, which a Mac leaves on the screen by itself.</summary>
+    private void OwnedAlong(bool isShown)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+        foreach (WindowForm owned in system.Forms.Where(form => form.owner == this && form.shell.IsVisible && form.shell.WindowState != WindowState.Minimized))
+        {
+            if (isShown)
+            {
+                MacFront.PutOver(owned.shell.TryGetPlatformHandle(), shell.TryGetPlatformHandle());
+            }
+            else
+            {
+                MacFront.TakeAway(owned.shell.TryGetPlatformHandle());
+            }
+            owned.OwnedAlong(isShown);
+        }
     }
 
     /// <summary>What the window owns stands over it, as on Windows and on a Linux desktop: a dialog it waits for, a tool window. A Mac brings the window that was pressed in front of

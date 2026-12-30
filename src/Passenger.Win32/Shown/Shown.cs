@@ -49,6 +49,22 @@ internal static class Shown
         Tray.Follow(window, now.IsListed);
     }
 
+    /// <summary>The person begins to size a window, which Windows asks for its limits then: the system has those of when the window last changed.</summary>
+    public static void AskLimits(Window window)
+    {
+        if (WindowSystem.It is not { } system || !Told.TryGetValue(window.Handle, out ShownWindow? before))
+        {
+            return;
+        }
+        (Size least, Size most) = LimitsOf(window);
+        ShownWindow now = before with { Least = least, Most = most };
+        if (now != before)
+        {
+            Told[window.Handle] = now;
+            system.Limit(window.Handle, least, most);
+        }
+    }
+
     /// <summary>Whether the system lists a window of the program's that isn't there for its icon's sake alone.</summary>
     public static bool HasListed => Told.Values.Any(each => each is { IsShown: true, IsListed: true } && Desk.Of(each.Handle) is { IsVisible: true });
 
@@ -138,8 +154,13 @@ internal static class Shown
             WindowCalls.ShowWindow(window.Handle, Restore);
             return;
         }
-        Told[window.Handle] = before with { State = state };
+        ShownWindow told = Told[window.Handle] = before with { State = state };
         WindowKeeper.Stand(window, state);
+        if (ReferenceEquals(Told.GetValueOrDefault(window.Handle), told))
+        {
+            // It stood where it is to stand already, so nothing of it is to be put: the system is answered all the same, or has it down as what it was.
+            WindowSystem.It?.Put(told);
+        }
     }
 
     public static void Scaled(Window window, float scale)

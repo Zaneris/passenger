@@ -21,7 +21,14 @@ internal static class Heard
     }
 
     /// <summary>The person begins to move or size a window through its frame, or has done with it: said round each <see cref="Placed"/> that is theirs.</summary>
-    public static void Moves(nint window, bool does) => Tell(window, top => Desk.Send(top, does ? Wm.EnterSizeMove : Wm.ExitSizeMove));
+    public static void Moves(nint window, bool does) => Tell(window, top =>
+    {
+        Desk.Send(top, does ? Wm.EnterSizeMove : Wm.ExitSizeMove);
+        if (does)
+        {
+            Shown.AskLimits(top);
+        }
+    });
 
     public static void Stands(nint window, ShownState state) => Tell(window, top => Shown.Stands(top, state));
 

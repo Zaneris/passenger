@@ -32,7 +32,7 @@ public static class Starting
         // Avalonia's dispatcher is of the first thread that asks for it, never the pipe's: that is followed once the windows' own has it.
         TaskCompletionSource stands = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
-        Window.WindowStateProperty.Changed.AddClassHandler<Window>((window, changed) => Desktop.Stood(window, changed.GetNewValue<WindowState>()));
+        Window.WindowStateProperty.Changed.AddClassHandler<Window>((window, changed) => Dispatcher.UIThread.Post(() => Desktop.Stood(window, changed.GetNewValue<WindowState>())));
         ReaderWatch.It = Listener.Watch;
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AfterSetup(_ => stands.SetResult()), hasPopups: false);
         (AvaloniaWindows.Panels, AvaloniaWindows.Icons, PageView.Made, AvaloniaWindows.Beeps) = (Panels.Ask, Icons.Held, UnseenPage.Make, Hands.Beeped);
@@ -46,7 +46,7 @@ public static class Starting
 }
 
 /// <summary>What a desktop does as a window is made large or itself again, which Avalonia's headless windows only say of themselves: it stands on all of the screen's free part, or
-/// of the screen, and goes back to where it was.</summary>
+/// of the screen, and goes back to where it was. That comes after the word of its state, as GNOME has it; made large by the person it comes before, as a Mac's grows first.</summary>
 internal static class Desktop
 {
     private static readonly ConditionalWeakTable<Window, object> Before = [];
@@ -64,7 +64,7 @@ internal static class Desktop
             // A title bar takes its part of it, as high as the program reckons one to be.
             const int TitleBar = 31;
             PixelRect all = state == WindowState.FullScreen ? screen.Bounds : screen.WorkingArea;
-            int bar = window.WindowDecorations == WindowDecorations.None ? 0 : (int)(TitleBar * screen.Scaling);
+            int bar = window.WindowDecorations == WindowDecorations.None || state == WindowState.FullScreen ? 0 : (int)(TitleBar * screen.Scaling);
             all = new PixelRect(all.X, all.Y + bar, all.Width, all.Height - bar);
             (window.Position, window.Width, window.Height) = (all.Position, all.Width / screen.Scaling, all.Height / screen.Scaling);
         }
@@ -339,7 +339,13 @@ internal static class Hands
                 Named(asked[1]).Position = new PixelPoint(Number(asked[2]), Number(asked[3]));
                 return "done";
             case "state":
-                Named(asked[1]).WindowState = Enum.Parse<WindowState>(asked[2]);
+                WindowState state = Enum.Parse<WindowState>(asked[2]);
+                if (state == WindowState.Maximized)
+                {
+                    Desktop.Stood(Named(asked[1]), state);
+                    Dispatcher.UIThread.RunJobs();
+                }
+                Named(asked[1]).WindowState = state;
                 return "done";
             case "close":
                 Named(asked[1]).Close();

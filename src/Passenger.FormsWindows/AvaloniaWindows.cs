@@ -14,6 +14,7 @@ using SkiaSharp;
 using Screen = Avalonia.Platform.Screen;
 using Style = Avalonia.Styling.Style;
 using Rect = Passenger.Win32.Rect;
+using Size = Passenger.Win32.Size;
 using Window = Avalonia.Controls.Window;
 
 namespace Passenger.FormsWindows;
@@ -35,6 +36,7 @@ internal sealed class AvaloniaWindows : WindowSystem
         system.ReadScreens();
         It = system;
         ReaderWatch.It.Changed = system.ReaderChanged;
+        MacFront.HearGrowing(window => system.Forms.FirstOrDefault(form => form.Window.TryGetPlatformHandle()?.Handle == window)?.Grows());
         return system;
     }
 
@@ -152,6 +154,8 @@ internal sealed class AvaloniaWindows : WindowSystem
         made.Face.Cursor = new Cursor(cursor);
         return made;
     }
+
+    public override void Limit(nint window, Size least, Size most) => With(window, form => form.Limit(least, most));
 
     public override void Front(nint window) => With(window, form => form.Front());
 

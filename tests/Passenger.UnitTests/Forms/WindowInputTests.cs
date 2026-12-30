@@ -919,6 +919,14 @@ public sealed unsafe class WindowInputTests
         Rect after;
         WindowCalls.GetWindowRect(top, &after);
         Assert.True((after.Left, after.Top, after.Width, after.Height) == (before.Left, before.Top, before.Width, before.Height), "a window made itself again stands elsewhere than it did");
+        // By the system's hand alone, which puts it back before it says that it is itself again, as a Mac does.
+        Rect stood = system.Windows[top].Place;
+        Heard.Stands(top, ShownState.Maximized);
+        Told();
+        Heard.Placed(top, stood);
+        Heard.Stands(top, ShownState.Normal);
+        Told();
+        Assert.True(system.Windows[top].State == ShownState.Normal, "the system is never answered that its window is itself again, and has it down as large");
         WindowCalls.ShowWindow(top, Minimize);
         Assert.Equal(ShownState.Minimized, system.Windows[top].State);
         Point far = new(1700, 100);
