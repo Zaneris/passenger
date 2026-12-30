@@ -21,8 +21,8 @@ public sealed class CloudSignInSslTests
     private const string Signature = "X-Amz-Signature";
 
     /// <summary>A server's certificate in a row: none (it takes no SSL), one the test's authority signed for localhost, one an
-    /// authority under it signed, sent with that one's own as RDS's servers do, one for another host, one past its time, or one
-    /// that names its signer falsely.</summary>
+    /// authority under it signed, sent with that one's own as RDS's servers do, one for another host, one past its time, one
+    /// that names its signer falsely, or a client's.</summary>
     private enum Serves
     {
         NoSsl,
@@ -31,6 +31,7 @@ public sealed class CloudSignInSslTests
         ForAnother,
         Expired,
         Forged,
+        ForClients,
     }
 
     private sealed record Row(string Holds, DatabaseKind Kind, CloudSignInKind SignIn, string Cloud, SslChoice Ssl, Serves Server, bool Authority, bool Given)
@@ -64,6 +65,7 @@ public sealed class CloudSignInSslTests
         new("an IAM token goes to no server whose certificate is past its time", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Expired, true, false),
         new("an IAM token goes to no server whose certificate names its signer falsely", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Forged, true, false),
         new("an IAM token goes to no server whose certificate names its signer falsely", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Forged, true, false),
+        new("an IAM token goes to no server whose certificate is a client's", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.ForClients, true, false),
         new("an IAM token goes to Amazon's publicly signed hosts verified alone", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "aws", SslChoice.Required, Serves.Signed, false, false),
         new("a secret's password goes to RDS over SSL alone", DatabaseKind.Postgres, CloudSignInKind.AwsSecret, "rds", SslChoice.Off, Serves.NoSsl, false, false),
         new("a secret's password goes encrypted to RDS", DatabaseKind.SqlServer, CloudSignInKind.AwsSecret, "rds", SslChoice.Off, Serves.Signed, false, true),
@@ -82,6 +84,7 @@ public sealed class CloudSignInSslTests
         X509Certificate2 signer = OperatingSystem.IsWindows() ? authority : under;
         using X509Certificate2 expired = StandInSignIn.Certificate("localhost", "localhost", signer, expired: true);
         using X509Certificate2 forged = StandInSignIn.Certificate("localhost", "localhost", signer, forged: true);
+        using X509Certificate2 forClients = StandInSignIn.Certificate("localhost", "localhost", signer, forClients: true);
         TestFolders.Write(folder, "authority.pem", authority.ExportCertificatePem());
         TestFolders.Write(folder, "server.pem", signed.ExportCertificatePem());
         SignedIn(folder, window =>
@@ -90,7 +93,7 @@ public sealed class CloudSignInSslTests
             Cases.Each([.. Rows.Where(r => r.Server != Serves.SignedUnder || !OperatingSystem.IsWindows())], row =>
             {
                 using StandInSignIn server = new(row.Kind, row.Server switch { Serves.NoSsl => [], Serves.Signed => [signed], Serves.SignedUnder => [signedUnder, under], Serves.Expired => [expired, signer],
-                    Serves.Forged => [forged, signer], _ => [another] })
+                    Serves.Forged => [forged, signer], Serves.ForClients => [forClients, signer], _ => [another] })
                 {
                     AsksForToken = row.SignIn == CloudSignInKind.AzureEntra && row.Kind == DatabaseKind.SqlServer,
                 };

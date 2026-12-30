@@ -191,6 +191,8 @@ public static class DatabaseSsl
             chain.ChainPolicy.ExtraStore.Add(between.Certificate);
         }
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        // Server authentication: an authority signs its clients' certificates too, which are no server's.
+        chain.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1"));
         bool trusted = chain.Build(server);
         foreach (X509Certificate2 root in roots)
         {
