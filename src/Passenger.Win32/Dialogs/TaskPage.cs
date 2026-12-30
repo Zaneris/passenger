@@ -110,7 +110,8 @@ internal sealed unsafe class TaskPage
 
     private static GdiIcon? PictureOf(nint icon, bool isHandle) => icon == 0 ? null : isHandle ? Handles.Of<GdiIcon>(icon) : (ushort)icon switch
     {
-        0xFFFF or 0xFFFA => IconCalls.OfSystem(IconCalls.WarningName), 0xFFFE or 0xFFF9 => IconCalls.OfSystem(IconCalls.ErrorName), 0xFFFD => IconCalls.OfSystem(IconCalls.InformationName),
-        0xFFFC or 0xFFFB or 0xFFF7 or 0xFFF8 => IconCalls.OfSystem(IconCalls.ShieldName), _ => IconCalls.OfSystem(icon),
+        0xFFFF => IconCalls.OfSystem(IconCalls.WarningName), 0xFFFE => IconCalls.OfSystem(IconCalls.ErrorName), 0xFFFD => IconCalls.OfSystem(IconCalls.InformationName),
+        0xFFFA => IconCalls.OfSystem(IconCalls.CareName), 0xFFF9 => IconCalls.OfSystem(IconCalls.RefusedName), 0xFFF8 => IconCalls.OfSystem(IconCalls.WellName),
+        0xFFFC or 0xFFFB or 0xFFF7 => IconCalls.OfSystem(IconCalls.ShieldName), _ => IconCalls.OfSystem(icon),
     };
 }

@@ -11,9 +11,12 @@ internal static unsafe class IconCalls
     private const nint Application = 32512, Hand = 32513, Question = 32514, Exclamation = 32515, Asterisk = 32516, Shield = 32518;
 
     /// <summary>One of them as the layer's own dialogs show it.</summary>
-    internal static GdiIcon OfSystem(nint name) => new(Drawn(name));
+    internal static GdiIcon OfSystem(nint name) => Shown.GetOrAdd(name, static each => new GdiIcon(Drawn(each)));
 
-    internal const nint ErrorName = Hand, WarningName = Exclamation, InformationName = Asterisk, ShieldName = Shield;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<nint, GdiIcon> Shown = new();
+
+    /// <summary>Their names there; the last three are shields of a task dialog's alone: all is well, refused, and take care.</summary>
+    internal const nint ErrorName = Hand, WarningName = Exclamation, InformationName = Asterisk, ShieldName = Shield, WellName = -1, RefusedName = -2, CareName = -3;
 
     private const int Large = 32;
 
@@ -74,11 +77,12 @@ internal static unsafe class IconCalls
                 canvas.DrawLine(16, 17, 16, 18.5f, mark);
                 canvas.DrawPoint(16, 24, mark);
                 break;
+            case WellName or RefusedName or CareName:
+                DrawShield(which);
+                break;
             case Shield:
-                using (SKPathBuilder shape = new())
+                using (SKPath shield = Shielded())
                 {
-                    shape.AddPoly([new(16, 2), new(28, 6), new(27, 18), new(16, 30), new(5, 18), new(4, 6)], close: true);
-                    using SKPath shield = shape.Detach();
                     canvas.DrawPath(shield, paint);
                     paint.Color = new SKColor(Amber);
                     canvas.ClipRect(new SKRect(16, 0, Large, 14));
@@ -92,6 +96,31 @@ internal static unsafe class IconCalls
                 break;
         }
         return picture;
+
+        static SKPath Shielded()
+        {
+            using SKPathBuilder shape = new();
+            shape.AddPoly([new(16, 2), new(28, 6), new(27, 18), new(16, 30), new(5, 18), new(4, 6)], close: true);
+            return shape.Detach();
+        }
+
+        void DrawShield(nint sign)
+        {
+            // Each stands on a ground of its own color: its rim and its mark are what tells it from that.
+            const uint Well = 0xFF0B4F0B, Refused = 0xFF6B0000, Care = 0xFFFFE34D;
+            using SKPath shield = Shielded();
+            paint.Color = new SKColor(sign switch { WellName => Well, RefusedName => Refused, _ => Care });
+            canvas.DrawPath(shield, paint);
+            mark.Color = sign == CareName ? SKColors.Black : SKColors.White;
+            mark.StrokeWidth = 2;
+            canvas.DrawPath(shield, mark);
+            mark.StrokeWidth = 3;
+            SKPoint[] lines = sign switch
+            {
+                WellName => [new(11, 15), new(14.5f, 18.5f), new(14.5f, 18.5f), new(21, 11.5f)], RefusedName => [new(12, 11), new(20, 19), new(20, 11), new(12, 19)], _ => [new(16, 9), new(16, 16), new(16, 21), new(16, 21)],
+            };
+            canvas.DrawPoints(SKPointMode.Lines, lines, mark);
+        }
     }
 
     public static int GetIconInfo(nint icon, IconDescribed* into)
