@@ -310,6 +310,17 @@ public sealed unsafe class WindowInputTests
         Assert.Equal(new SKColor((byte)~ground.Red, (byte)~ground.Green, (byte)~ground.Blue, ground.Alpha), turned);
         Assert.Equal(ground, Pixel(InOne + At + Wide, InOne + At));
         Assert.Equal(ground, Desk.Of(top)!.Pixels!.Bitmap.GetPixel(2 * (InOne + At + Desk.Of(top)!.Client.Left), 2 * (InOne + At + Desk.Of(top)!.Client.Top)));
+        // A window within the first, scrolled so far up that its caret is above the one that holds it.
+        const int Up = -30, Into = 25;
+        nint inner = Make("inner", Child | Visible, 0, Up, 80, 60, one);
+        InputCalls.CreateCaret(inner, 0, Wide, High);
+        InputCalls.SetCaretPos(Into, 0);
+        InputCalls.ShowCaret(inner);
+        Told();
+        Assert.Equal(Pixel(InOne + Into - Wide, 1), Pixel(InOne + Into, 1));
+        InputCalls.SetCaretPos(Into, -Up);
+        Told();
+        Assert.NotEqual(Pixel(InOne + Into - Wide, InOne + 1), Pixel(InOne + Into, InOne + 1));
         InputCalls.DestroyCaret();
         Told();
         Assert.Equal(ground, Pixel(InOne + At, InOne + At));

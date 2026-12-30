@@ -112,10 +112,15 @@ internal sealed class Caret
         {
             return SKRectI.Empty;
         }
-        Rect within = window.Client.Offset(window.PixelCorner.X, window.PixelCorner.Y);
-        SKRectI pixels = SKRectI.Round(new SKRect(place.Left * scale, place.Top * scale, place.Right * scale, place.Bottom * scale));
-        SKRectI seen = SKRectI.Round(new SKRect(within.Left * scale, within.Top * scale, within.Right * scale, within.Bottom * scale));
-        return SKRectI.Intersect(SKRectI.Intersect(pixels, seen), picture.Info.Rect);
+        SKRectI seen = SKRectI.Intersect(Scaled(place), picture.Info.Rect);
+        // A box scrolled out of the panel that holds it is seen no more, and its caret neither.
+        for (Window? each = window; each is not null; each = each.Parent)
+        {
+            seen = SKRectI.Intersect(seen, Scaled(each.Client.Offset(each.PixelCorner.X, each.PixelCorner.Y)));
+        }
+        return seen;
+
+        SKRectI Scaled(Rect area) => SKRectI.Round(new SKRect(area.Left * scale, area.Top * scale, area.Right * scale, area.Bottom * scale));
     }
 
     /// <summary>Turns the colors where it stands on a top window's picture into their opposites, and done again back into themselves.</summary>
