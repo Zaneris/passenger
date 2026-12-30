@@ -43,14 +43,14 @@ public sealed class MacTypingTests
 
     /// <summary>By a language's keys: what they come to in a text box, and in a grid's cell, whose field opens only as one types.</summary>
     [Theory]
-    [InlineData(Korean, "G K S R M F Space Z Z Z Space G K S Space", "한글 ㅋㅋㅋ 한")]
-    [InlineData(Japanese, "N I H O N G O Space Enter Enter", "日本語")]
-    [InlineData(Chinese, "N I H A O Space", "你好")]
-    public async Task On_a_runners_Mac_a_language_is_composed_in_a_text_box_and_in_a_cell(string source, string keys, string comes)
+    [InlineData(Korean, "G K S R M F Space Z Z Z Space G K S Space", "한글 ㅋㅋㅋ 한", "G K S", "한")]
+    [InlineData(Japanese, "N I H O N G O Space Enter Enter", "日本語", "N I H O", "にほ")]
+    [InlineData(Chinese, "N I H A O Space", "你好", "N I", "ni")]
+    public async Task On_a_runners_Mac_a_language_is_composed_in_a_text_box_and_in_a_cell(string source, string keys, string comes, string halfKeys, string half)
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS() && TestRun.OnRunner, "Chooses an input method for the whole Mac, which a runner's alone is for");
         Assert.SkipUnless(MacHands.MayPress && MacHands.MaySee, "macOS lets no test press its keys and see its windows here");
-        const int IntoCell = 34, IntoLine = 20;
+        const int IntoCell = 34, IntoLine = 20, ToWord = 230;
         await using FormsAppRun app = await FormsAppRun.OnScreenAsync();
         MacHands hands = (MacHands)app.Hands;
         await app.SaysAsync("there");
@@ -70,9 +70,38 @@ public sealed class MacTypingTests
             {
                 await PressAsync(x, y);
                 await app.SaysAsync("line pressed, with the keys");
-                await TypeAsync();
+                await TypeAsync(keys);
                 await app.SaysAsync($"line holds [{comes}");
             });
+            foreach (bool leaves in (bool[])[false, true])
+            {
+                await Flow.StepAsync($"half a word is typed once where it was begun as the keys go to {(leaves ? "another program" : "another box")}", async () =>
+                {
+                    await PressAsync(x, y);
+                    await app.SaysAsync("line pressed, with the keys");
+                    await hands.KeyWithAsync("A", MacHands.Command);
+                    await hands.KeyWithAsync("Back", 0);
+                    await app.SaysAsync("line holds [] ");
+                    await TypeAsync(halfKeys);
+                    if (leaves)
+                    {
+                        await hands.LeaveAsync();
+                        await hands.FrontAsync();
+                    }
+                    else
+                    {
+                        // The box beside it: over the one below lies the list of what the word may come to.
+                        await PressAsync(x + ToWord, y);
+                        await app.SaysAsync("word pressed, with the keys");
+                        await hands.KeyWithAsync("Right", 0);
+                        await app.SaysAsync("word stands [] ");
+                    }
+                    await PressAsync(x, y);
+                    await app.SaysAsync("line pressed, with the keys");
+                    await hands.KeyWithAsync("Right", 0);
+                    Assert.StartsWith($"line stands [{half}] ", await app.SaysAsync("line stands ["), StringComparison.Ordinal);
+                });
+            }
             await Flow.StepAsync("a grid's cell", async () =>
             {
                 await app.AskAsync("tables");
@@ -81,7 +110,7 @@ public sealed class MacTypingTests
                 SKRectI grid = FormsAppRun.Place(await app.SaysAsync("grid at "));
                 await app.SaysAsync("tables there");
                 await PressAsync(grid.Left + IntoCell, grid.Top + IntoCell);
-                await TypeAsync();
+                await TypeAsync(keys);
                 await hands.KeyWithAsync("Tab", 0);
                 await app.SaysAsync($"grid 0:0 is [{comes}");
             });
@@ -97,9 +126,9 @@ public sealed class MacTypingTests
             await hands.ButtonAsync("Left", down: false, x, y);
         }
 
-        async Task TypeAsync()
+        async Task TypeAsync(string typed)
         {
-            foreach (string key in keys.Split(' '))
+            foreach (string key in typed.Split(' '))
             {
                 await hands.KeyWithAsync(key, 0);
             }
