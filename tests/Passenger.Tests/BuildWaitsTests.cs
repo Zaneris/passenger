@@ -105,12 +105,50 @@ public sealed class BuildWaitsTests : BuildRunRig<BuildWaitsTests>
     {
         Flow.Step("a build waits for the server's restore", () => OneRestoreAtATime(serverFirst: true));
         Flow.Step("the server's restore waits for a build's", () => OneRestoreAtATime(serverFirst: false));
+        Flow.Step("dotnet watch begins once a project never restored is, and at once the next time", RestoredBeforeWatched);
     }
 
-    private static void OneRestoreAtATime(bool serverFirst)
+    private static void RestoredBeforeWatched()
     {
         string app = PathNames.Canonical(TestFolders.Create("restores-"));
-        string release = Path.Combine(app, "release"), said = Path.Combine(app, "restores.txt");
+        string said = Path.Combine(app, "restores.txt");
+        WriteRestores(app);
+        File.WriteAllText(Path.Combine(app, "release"), "go");
+        MainWindow window = Ui.OpenFolder(app, languageServer: false);
+        try
+        {
+            window.ApplySettings(window.Settings with { HotReload = true });
+            RestoreTurns turns = window.Session.DesignTimeBuilds.Restores;
+            using (Ui.Await(turns.TakeAsync(null, CancellationToken.None), "a turn of the test's own"))
+            {
+                window.Perform(AppActions.RunProgram);
+                Ui.PumpUntil(() => turns.Waiting == 1, "the run to wait for its turn at restoring", TimeSpan.FromMinutes(2));
+                Assert.False(File.Exists(said) || window.Runner.IsRunning, "The run restored, or dotnet watch began, while another had the turn");
+            }
+            Ui.PumpUntil(() => File.Exists(said) && window.Runner.IsRunning, "dotnet watch to begin", TimeSpan.FromMinutes(3));
+            Assert.Equal(["begins", "ended"], Lines(said).Take(2));
+            Ui.PumpUntil(() => Output(window).Contains("Hello", StringComparison.Ordinal), "the program to run", TimeSpan.FromMinutes(3));
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Runner.IsRunning, "dotnet watch to end", TimeSpan.FromMinutes(1));
+
+            string built = window.BottomPanel.Build.Document.Snapshot.ToString();
+            window.Perform(AppActions.RunProgram);
+            Ui.PumpUntil(() => window.Runner.IsRunning, "dotnet watch to begin again", TimeSpan.FromMinutes(2));
+            Assert.Equal(built, window.BottomPanel.Build.Document.Snapshot.ToString());
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            window.Close();
+            TestFolders.Delete(app);
+        }
+    }
+
+    private static string[] Lines(string path) => Ui.Shared(path).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>A program whose restore says in restores.txt as it begins and ends, and goes no further until there is a file named release.</summary>
+    private static void WriteRestores(string app)
+    {
         TestFolders.Write(app, "Overlap.csproj", TestProjects.Console());
         TestFolders.Write(app, "Program.cs", "System.Console.WriteLine(\"Hello\");\n");
         TestFolders.Write(app, "Directory.Build.targets", """
@@ -126,6 +164,13 @@ public sealed class BuildWaitsTests : BuildRunRig<BuildWaitsTests>
               </Target>
             </Project>
             """);
+    }
+
+    private static void OneRestoreAtATime(bool serverFirst)
+    {
+        string app = PathNames.Canonical(TestFolders.Create("restores-"));
+        string release = Path.Combine(app, "release"), said = Path.Combine(app, "restores.txt");
+        WriteRestores(app);
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
         try
@@ -149,7 +194,7 @@ public sealed class BuildWaitsTests : BuildRunRig<BuildWaitsTests>
             BuildOutcome built = Ui.Await(building, "the build");
             Assert.True(built.Succeeded, $"The project did not build beside the server's restore: {string.Join('\n', built.Output)}");
             Ui.PumpUntil(() => window.CSharpService?.Session is { IsLoaded: true } && !turns.IsTaken, "the server to have the project, and nobody to restore any more", TimeSpan.FromMinutes(3));
-            string[] lines = File.ReadAllLines(said);
+            string[] lines = Lines(said);
             Assert.True(lines.Length >= 4 && lines.Chunk(2).All(two => two is ["begins", "ended"]), $"Two restores of the project ran at once: {string.Join(' ', lines)}");
         }
         finally

@@ -169,7 +169,7 @@ public sealed partial class BuildRunController
     private string? buildFramework;
     private string? buildOutput;
 
-    /// <summary>The global properties the build under way is given beyond its configuration's (<see cref="BuildStep.Properties"/>).</summary>
+    /// <summary>The switches the build under way is given beyond its configuration's: global properties (<see cref="BuildStep.Properties"/>), or its target.</summary>
     private IReadOnlyList<string>? buildProperties;
 
     /// <summary>The workspace whose build configuration the build under way is given, a run's own (<see cref="ProjectSession.WorkspaceOfAsync"/>);
@@ -1610,10 +1610,9 @@ public sealed partial class BuildRunController
             try
             {
                 (_, unreloaded) = await session.Debug.HostAsync(reloaded ? plan.RunsAs : null, work, work.Stopping);
-                if (watched)
+                if (watched && await RestoreForWatchAsync(plan, work) is { } unrestored)
                 {
-                    // dotnet watch restores first too, and says nothing of that restore's end: its turn is let go as it begins.
-                    (await session.DesignTimeBuilds.Restores.TakeAsync(null, work.Stopping)).Dispose();
+                    return Said(unrestored);
                 }
             }
             catch (OperationCanceledException) when (work.Stopping.IsCancellationRequested)
@@ -2587,6 +2586,33 @@ public sealed partial class BuildRunController
             parts.Say(ProgramStop.Stopping);
         }
     }
+
+    /// <summary>What dotnet watch finds restored it doesn't write again, and it says nothing of its own restore's end, for which nobody could wait (#3849). So a
+    /// project never restored, or written since, is restored first, in its turn, as a build's part; any other only waits for a restore under way.</summary>
+    private async Task<Words?> RestoreForWatchAsync(LaunchPlan plan, Working work)
+    {
+        if (plan.Project is { } started && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, started)) is { } project
+            && project.Evaluated?.Properties.GetValueOrDefault(Passenger.Host.CarriedProperties.ProjectAssetsFile)?.Value is { Length: > 0 } assets)
+        {
+            (FileStamp? asWritten, bool stands) = await BackgroundWork.Run(() => (FileStamp.Of(project.Path), FileStamp.Of(assets) is { } made && made.Written >= FileStamp.WrittenAt(project.Path)));
+            // A restore with nothing new leaves its files as old as they were.
+            if (!stands && restoredForWatch != (project.Path, asWritten))
+            {
+                BuildOutcome restored = await BuildForAsync([project.Path], work.Stopping, work, properties: [$"-t:{MSBuildNames.Restore}"]);
+                if (!restored.Succeeded)
+                {
+                    return restored.Message;
+                }
+                restoredForWatch = (project.Path, asWritten);
+                return null;
+            }
+        }
+        (await session.DesignTimeBuilds.Restores.TakeAsync(null, work.Stopping)).Dispose();
+        return null;
+    }
+
+    /// <summary>The project restored last for dotnet watch, as its file was then.</summary>
+    private (string Project, FileStamp? As)? restoredForWatch;
 
     /// <summary>dotnet watch starts in the program's working folder, which its first build makes for a project never built:
     /// made first, as that build would. Null once it is there, else why it could not be.</summary>
