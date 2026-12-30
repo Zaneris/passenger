@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -61,6 +62,118 @@ public sealed class WorkspaceTrustTests
     {
         Flow.StepApart<WorkspaceTrustTests>("a file stored through a git filter is offered for commit only once the folder is trusted", t => t.A_file_stored_through_a_git_filter_is_offered_for_commit_only_once_the_folder_is_trusted());
         Flow.StepApart<WorkspaceTrustTests>("rollback stash and checkout writing out a file stored through a git filter are offered only once the folder is trusted", t => t.Rollback_stash_and_checkout_writing_out_a_file_stored_through_a_git_filter_are_offered_only_once_the_folder_is_trusted());
+    }
+
+    /// <summary>C# files of folders outside the open, trusted one: a file-based program's opened there, and one that becomes a
+    /// program as a line is typed into it, are built by the language server only where their own folder is trusted. Of each
+    /// pair the trusted one, given after the other, says when both would have been built. Trust given while the file is open
+    /// has it built then, and taken back, no longer.</summary>
+    [AvaloniaFact]
+    public void A_program_of_another_folder_opened_in_a_trusted_window_is_built_only_once_its_own_folder_is_trusted()
+    {
+        string home = PathNames.Canonical(TestFolders.Create("programs-home-"));
+        string marks = PathNames.Canonical(TestFolders.Create("programs-marks-"));
+        TestFolders.Write(home, "Home.csproj", TestProjects.Console());
+        TestFolders.Write(home, "Program.cs", "System.Console.WriteLine(\"Home\");\n");
+        string stranger = Beside("stranger"), known = Beside("known");
+        using IDisposable asked = WorkspaceTrust.Ask(stranger);
+        MainWindow window = Ui.OpenFolder(home);
+        try
+        {
+            Assert.Null(window.OpenFile(Path.Combine(home, "Program.cs")));
+            Ui.WaitFor(() => window.Session.CSharp?.Session is { IsLoaded: true }, "the trusted project loaded by the language server", TimeSpan.FromMinutes(3));
+
+            Assert.Null(window.OpenFile(Path.Combine(stranger, "tool.cs")));
+            Assert.Null(window.OpenFile(Path.Combine(known, "tool.cs")));
+            Ui.WaitFor(() => Built("known"), "the program of the trusted folder built by the language server", TimeSpan.FromMinutes(3));
+            Assert.False(Built("stranger"), "A program opened from a folder not trusted was built, which ran that folder's MSBuild targets with nobody asked");
+            Assert.Null(window.TrustSaid);
+
+            // Read as any loose file is, it keeps .NET's types, and the window says which folder isn't trusted.
+            Assert.Null(window.OpenFile(Path.Combine(stranger, "tool.cs")));
+            Assert.Equal(Clauses.Below(Words.Verbatim(PathNames.Shown(stranger, null)), Refusals.Untrusted).Shown, window.TrustSaid);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "System.Console.");
+            Ui.WaitFor(() =>
+            {
+                Ui.Run(window, AppActions.Complete);
+                return window.Assist.CompletionLabels.Contains("WriteLine");
+            }, () => $".NET's types completed in a program not trusted; it offers {string.Join(", ", window.Assist.CompletionLabels.Take(10))}", TimeSpan.FromMinutes(2));
+            Ui.Press(window, "Escape");
+
+            Forget();
+            foreach (string folder in (string[])[stranger, known])
+            {
+                Assert.Null(window.OpenFile(Path.Combine(folder, "plain.cs")));
+                window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
+                Ui.Press(window, "Enter");
+                window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(0, 0));
+                window.KeyTextInput("#:property Nullable=enable");
+                window.Perform(AppActions.Save);
+                Ui.Settle();
+            }
+            Ui.WaitFor(() => Built("known"), "the file made a program in the trusted folder built by the language server", TimeSpan.FromMinutes(3));
+            Assert.False(Built("stranger"), "A file of a folder not trusted was built once a line made it a program, which ran that folder's MSBuild targets");
+
+            Assert.Null(window.OpenFile(Path.Combine(stranger, "tool.cs")));
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            Assert.Equal(stranger, Asked(window).Trusting);
+            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Trust);
+            // Each to its round's end, so nothing begun while the folder is trusted lands after it no longer is.
+            Ui.WaitFor(() => Rested("stranger", "tool.cs") && Rested("stranger", "plain.cs"),
+                () => $"the open programs of the folder built and restored once it is trusted: {Marks("stranger")}", TimeSpan.FromMinutes(3));
+            Assert.Null(window.TrustSaid);
+
+            WorkspaceTrust.TakeBack(stranger);
+            Ui.Settle();
+            Forget();
+            foreach (string folder in (string[])[stranger, known])
+            {
+                File.AppendAllText(Path.Combine(folder, "tool.cs"), "System.Console.WriteLine(\"more\");\n");
+                Ui.Settle();
+            }
+            Ui.WaitFor(() => Built("known"), "the trusted folder's program built again as its file changed", TimeSpan.FromMinutes(3));
+            Assert.False(Built("stranger"), $"A program was built again after its folder's trust was taken back: {Marks("stranger")}");
+        }
+        finally
+        {
+            window.Close();
+            WorkspaceTrust.TakeBack(stranger);
+        }
+
+        string Beside(string name)
+        {
+            string folder = PathNames.Canonical(TestFolders.Create($"programs-{name}-"));
+            TestFolders.Write(folder, "tool.cs", "#:property Nullable=enable\nSystem.Console.WriteLine(\"tool\");\n");
+            TestFolders.Write(folder, "plain.cs", "System.Console.WriteLine(\"plain\");\n");
+            TestFolders.Write(folder, "Directory.Build.targets", $"""
+                <Project InitialTargets="Mark">
+                  <PropertyGroup>
+                    <Step>built</Step>
+                    <Step Condition="'$(MSBuildRestoreSessionId)' != ''">restored</Step>
+                  </PropertyGroup>
+                  <Target Name="Mark">
+                    <WriteLinesToFile File="{Path.Combine(marks, name)}-$(MSBuildProjectName)" Lines="$(Step)" />
+                  </Target>
+                </Project>
+                """);
+            return folder;
+        }
+
+        bool Built(string name) => Directory.GetFiles(marks, $"{name}-*").Length > 0;
+
+        // A program's round is over once it is built again with what its restore put in place.
+        bool Rested(string name, string program) => File.Exists(Path.Combine(marks, $"{name}-{program}"))
+            && File.ReadAllLines(Path.Combine(marks, $"{name}-{program}")) is { Length: > 0 } steps && steps.Contains("restored") && steps[^1] == "built";
+
+        string Marks(string name) => string.Join(", ", Directory.GetFiles(marks, $"{name}-*").Select(mark => $"{Path.GetFileName(mark)} {string.Join(" ", File.ReadAllLines(mark))}"));
+
+        void Forget()
+        {
+            foreach (string mark in Directory.GetFiles(marks))
+            {
+                File.Delete(mark);
+            }
+        }
     }
 
     private void An_untrusted_folder_runs_none_of_its_code_until_trusted_then_its_targets_git_monitor_and_language_server_run()

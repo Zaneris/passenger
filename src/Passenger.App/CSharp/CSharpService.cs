@@ -105,6 +105,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         Generated = new GeneratedCode(() => session);
         othersPause = new Debounce(Editors.TypingPauses.Diagnostics, PullOthers);
         UiLanguage.Changed += FollowLanguage;
+        WorkspaceTrust.Changed += FollowTrust;
     }
 
     /// <summary>The server speaks the language it was started in: one speaking another than the language in force now is
@@ -1777,6 +1778,7 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// loads would be one of the server's Miscellaneous Files meanwhile, whose project it restores.</summary>
     private void ConnectLoaded(RoslynSession started)
     {
+        NameLooseFiles(started);
         List<OpenDocument>? connected = null;
         TimeSpan? held = null;
         foreach ((OpenDocument open, CSharpDocument features) in documents)
@@ -1807,6 +1809,43 @@ public sealed partial class CSharpService : IAsyncDisposable
             Connected?.Invoke(this, open);
         }
     }
+
+    /// <summary>The open files last named to a server as ones it may load by itself (<see cref="NameLooseFiles"/>).</summary>
+    private (LanguageServer? Server, HashSet<string> Files) looseNamed = (null, []);
+
+    /// <summary>Names to the server, before it is given them, the open files it may load by itself where no project of the
+    /// folder's holds them: those whose own folder is trusted, as the server builds a file-based program with the MSBuild
+    /// files beside it. The rest it takes for plain files, whatever is typed in them. The files whose answer changed.</summary>
+    private HashSet<string> NameLooseFiles(RoslynSession started)
+    {
+        HashSet<string> files = [.. documents.Keys.Select(open => open.Path).Where(WorkspaceTrust.Trusts)];
+        HashSet<string> before = looseNamed.Server == started.Server ? looseNamed.Files : [];
+        if (looseNamed.Server == started.Server && files.SetEquals(before))
+        {
+            return [];
+        }
+        looseNamed = (started.Server, files);
+        started.NameLooseFiles([.. files.Order(StringComparer.Ordinal)]);
+        return [.. files.Except(before), .. before.Except(files)];
+    }
+
+    /// <summary>A folder was trusted, or its trust taken back: the open files it holds are named to the server or no longer,
+    /// and read again.</summary>
+    private void FollowTrust(object? sender, EventArgs e) => UiThread.Post(() =>
+    {
+        if (disposed || session is not { } current || NameLooseFiles(current) is not { Count: > 0 } changed)
+        {
+            return;
+        }
+        foreach ((OpenDocument open, CSharpDocument features) in documents)
+        {
+            if (features.Lsp is not null && changed.Contains(open.Path))
+            {
+                PullAgain(open, features);
+                features.FindContexts();
+            }
+        }
+    });
 
     /// <summary>The open files of a library's code the server is being asked to hold.</summary>
     private readonly HashSet<OpenDocument> libraryHolds = [];
@@ -2010,6 +2049,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         UiThread.Check();
         disposed = true;
         UiLanguage.Changed -= FollowLanguage;
+        WorkspaceTrust.Changed -= FollowTrust;
         othersPause.Stop();
         typedIn = null;
         Generated.Stop();

@@ -188,13 +188,15 @@ public static class RoslynServerFolder
         return AtomicFile.Unwritable(Directory.Exists(written) ? written : carried) is null;
     }
 
-    /// <summary>The name of a build's copy: the server's version, and a hash of every file's path, length and time, so a
-    /// build that changes any file (an update to the same server, other assemblies left out) takes a copy of its own.</summary>
-    private static string Stamp(string carried)
+    /// <summary>The name of a build's copy: the server's version, and a hash of every file's path, length and time and of the
+    /// server's own assembly whole, which Passenger writes anew at the length it had: so a build that changes any file (an
+    /// update to the same server, other assemblies left out) takes a copy of its own.</summary>
+    public static string Stamp(string carried)
     {
-        FileVersionInfo about = FileVersionInfo.GetVersionInfo(Path.Combine(carried, Assembly));
+        string assembly = Path.Combine(carried, Assembly);
+        FileVersionInfo about = FileVersionInfo.GetVersionInfo(assembly);
         string version = (about.ProductVersion ?? about.FileVersion) is { Length: > 0 } said ? said.Split('+')[0] : "server";
-        StringBuilder listed = new();
+        StringBuilder listed = new(FileNames.Hash(File.ReadAllBytes(assembly), 64));
         foreach (string file in Files(carried).Order(StringComparer.Ordinal))
         {
             FileInfo each = new(Path.Combine(carried, file));

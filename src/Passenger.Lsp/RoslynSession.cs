@@ -335,6 +335,14 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         }
     }
 
+    /// <summary>Names every file the server may load by itself where no project holds it (<see cref="ProjectMethods.LooseFiles"/>),
+    /// in place of those named before; nothing pulled before stands. It loads none until it is told.</summary>
+    public void NameLooseFiles(IReadOnlyList<string> files)
+    {
+        Server.AnswersMoved();
+        Server.Notify(ProjectMethods.LooseFiles, new LooseFilesParams(files));
+    }
+
     /// <summary>Has a server fed by the client that has loaded its projects load them again, from the design-time builds
     /// it asks for, and waits for that load as for its first: <see cref="IsLoaded"/> until it says it has. For a server
     /// taken up after files came.</summary>

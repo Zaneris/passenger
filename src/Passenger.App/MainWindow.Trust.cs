@@ -28,7 +28,17 @@ public partial class MainWindow
             Works = AppActions.TrustFolder,
         });
         Explorer.TrustAsked += (_, _) => AskTrustAgain();
-        TrustBanner.Link(actions[AppActions.TrustFolder]!.Title, () => Request(AppActions.TrustFolder));
+        TrustBanner.Link(actions[AppActions.TrustFolder]!.Title, () =>
+        {
+            if (session.Trusted && ProgramHeld() is { } held)
+            {
+                IdeErrors.Observe(AnswersTrustAsync(held));
+                return;
+            }
+            Request(AppActions.TrustFolder);
+        });
+        Editors.ActiveChanged += (_, _) => SayTrust();
+        Editors.Opened += (_, document) => document.Saved += (_, _) => SayTrust();
         EventHandler changed = (_, _) => UiThread.Post(FollowTrust);
         WorkspaceTrust.Changed += changed;
         Closed += (_, _) => WorkspaceTrust.Changed -= changed;
@@ -111,13 +121,25 @@ public partial class MainWindow
     /// meanwhile saying why (<see cref="Untrusted"/>).</summary>
     private void ShowTrust()
     {
-        TrustBanner.Say(session.Folder is not { } folder || session.Trusted ? null
-            : session.StillRunning() is { Count: > 0 } running ? Refusals.UntrustedRunsOn(running)
-            : WorkspaceTrust.FolderToTrust(folder) is { } trusting && !PathNames.Same(trusting, folder) ? Refusals.UntrustedInRepository(trusting)
-            : Refusals.Untrusted);
+        SayTrust();
         Explorer.Tree.ShowTrust(session.Folder is not null && !session.Trusted);
         FollowActionButtons();
     }
+
+    private void SayTrust() =>
+        TrustBanner.Say(session.Folder is not { } folder ? null
+            : session.Trusted ? ProgramHeld() is { } held ? Clauses.Below(Words.Verbatim(PathNames.Shown(held, null)), Refusals.Untrusted) : null
+            : session.StillRunning() is { Count: > 0 } running ? Refusals.UntrustedRunsOn(running)
+            : WorkspaceTrust.FolderToTrust(folder) is { } trusting && !PathNames.Same(trusting, folder) ? Refusals.UntrustedInRepository(trusting)
+            : Refusals.Untrusted);
+
+    /// <summary>The folder to trust of the file shown, where that is a file-based program from outside the open, trusted folder
+    /// whose own folder isn't trusted: the C# server reads it as any loose file then, without its directives (<see
+    /// cref="CSharp.CSharpService"/>), which the banner says, its Trust Folder asking of that folder. Null for any other.</summary>
+    private string? ProgramHeld() => Editors.Active is { OfNoFile: false, Path: { } path } shown && Passenger.Host.ProgramFiles.IsProgram(path) && !WorkspaceTrust.Trusts(path)
+        && Passenger.Host.ProgramFiles.Head(Enumerable.Range(0, shown.Text.Snapshot.LineCount).Select(line => shown.Text.Snapshot.GetLineText(line))).Count > 0
+            ? WorkspaceTrust.FolderToTrust(Path.GetDirectoryName(path)!)
+            : null;
 
     /// <summary>The trust question for the open folder, asked by the person in the Explorer whatever they answered before.</summary>
     private void AskTrustAgain()

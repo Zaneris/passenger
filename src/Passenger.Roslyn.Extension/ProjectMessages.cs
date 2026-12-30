@@ -37,6 +37,11 @@ public static class ProjectMethods
     /// file that is gone, each such read waiting a second before it gives up.</summary>
     public const string Deleted = "passenger/filesDeleted";
 
+    /// <summary>A notification: <see cref="LooseFilesParams"/>, the files the server may load by itself as file-based programs,
+    /// in place of those named before. One is built with the MSBuild files of its own folder, so Passenger names a file only
+    /// where that folder is trusted; the server takes any other for a plain file, and every one until it is told.</summary>
+    public const string LooseFiles = "passenger/looseFiles";
+
     /// <summary>The variable naming the folder where the server keeps its copies of the analyzers a project of the
     /// solution builds (Passenger's extension's AnalyzerCopies); unset, it gives each analyzer as built.</summary>
     [IdentifierHome]
@@ -63,6 +68,9 @@ public sealed record ServerRestore([property: JsonPropertyName("number")] int Nu
 
 /// <summary>The projects the server is to hold no longer; one it does not hold is nothing to do.</summary>
 public sealed record UnloadProjectsParams([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);
+
+/// <summary>Every file the server may load by itself, whole paths (<see cref="ProjectMethods.LooseFiles"/>).</summary>
+public sealed record LooseFilesParams([property: JsonPropertyName("files")] IReadOnlyList<string> Files);
 
 /// <summary>A project and, when Passenger has them, its design-time builds (a JSON array of Roslyn's ProjectFileInfo) and
 /// what they logged.</summary>
