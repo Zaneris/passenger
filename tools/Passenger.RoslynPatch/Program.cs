@@ -8,9 +8,10 @@ namespace Passenger.RoslynPatch;
 /// <summary>Writes Roslyn's server's Microsoft.CodeAnalysis.LanguageServer.dll (MIT) again without Visual Studio Telemetry's
 /// session, which a server makes and starts from its Main whatever <c>--telemetryLevel</c> says, and whose start loads an
 /// assembly left out of roslyn/ (#234): <c>LanguageServerTelemetry.CreateSession</c> returns null at once, as it does when
-/// the server has no telemetry level, which every caller takes. The assembly is written as IL alone, so the runtime
-/// compiles the method as patched rather than running its ReadyToRun code. The build fails, naming why, when the method
-/// is no longer the session's one way in, or when another of the server's assemblies makes or starts a session.</summary>
+/// the server has no telemetry level, which every caller takes; and with the file-based programs it loads by itself held
+/// to those Passenger names (<see cref="LooseFiles"/>). The assembly is written as IL alone, so the runtime compiles each
+/// method as patched rather than running its ReadyToRun code. The build fails, naming why, when a method is no longer the
+/// one way to what it is patched for, or when another of the server's assemblies makes or starts a session.</summary>
 public static class Program
 {
     public static int Main(string[] args)
@@ -61,6 +62,7 @@ public static class Patch
                 using ModuleDefinition module = ModuleDefinition.ReadModule(server,
                     new ReaderParameters { ReadingMode = ReadingMode.Immediate, InMemory = true, AssemblyResolver = resolver });
                 CutOff(module, server);
+                LooseFiles.Hold(module, server);
                 module.Write(written);
             }
             Verify(written, server);
@@ -123,6 +125,7 @@ public static class Patch
         {
             throw new PatchException($"{server} was written with CreateSession doing more than returning null");
         }
+        LooseFiles.Verify(module, server);
     }
 }
 

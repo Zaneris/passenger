@@ -27,7 +27,17 @@ public partial class MainWindow
             Words = ["Workspace Trust", "Restricted", "Safe Mode"],
             Works = AppActions.TrustFolder,
         });
-        TrustBanner.Link(actions[AppActions.TrustFolder]!.Title, () => Request(AppActions.TrustFolder));
+        TrustBanner.Link(actions[AppActions.TrustFolder]!.Title, () =>
+        {
+            if (session.Trusted && ProgramHeld() is { } held)
+            {
+                AskOfTrust(held);
+                return;
+            }
+            Request(AppActions.TrustFolder);
+        });
+        Editors.ActiveChanged += (_, _) => SayTrust();
+        Editors.Opened += (_, document) => document.Saved += (_, _) => SayTrust();
         EventHandler changed = (_, _) => UiThread.Post(FollowTrust);
         WorkspaceTrust.Changed += changed;
         Closed += (_, _) => WorkspaceTrust.Changed -= changed;
@@ -108,12 +118,24 @@ public partial class MainWindow
     /// meanwhile saying why (<see cref="Untrusted"/>).</summary>
     private void ShowTrust()
     {
-        TrustBanner.Say(session.Folder is not { } folder || session.Trusted ? null
+        SayTrust();
+        FollowActionButtons();
+    }
+
+    private void SayTrust() =>
+        TrustBanner.Say(session.Folder is not { } folder ? null
+            : session.Trusted ? ProgramHeld() is { } held ? Clauses.Below(Words.Verbatim(PathNames.Shown(held, null)), Refusals.Untrusted) : null
             : session.StillRunning() is { Count: > 0 } running ? Refusals.UntrustedRunsOn(running)
             : WorkspaceTrust.FolderToTrust(folder) is { } trusting && !PathNames.Same(trusting, folder) ? Refusals.UntrustedInRepository(trusting)
             : Refusals.Untrusted);
-        FollowActionButtons();
-    }
+
+    /// <summary>The folder to trust of the file shown, where that is a file-based program from outside the open, trusted folder
+    /// whose own folder isn't trusted: the C# server reads it as any loose file then, without its directives (<see
+    /// cref="CSharp.CSharpService"/>), which the banner says, its Trust Folder asking of that folder. Null for any other.</summary>
+    private string? ProgramHeld() => Editors.Active is { OfNoFile: false, Path: { } path } shown && Passenger.Host.ProgramFiles.IsProgram(path) && !WorkspaceTrust.Trusts(path)
+        && Passenger.Host.ProgramFiles.Head(Enumerable.Range(0, shown.Text.Snapshot.LineCount).Select(line => shown.Text.Snapshot.GetLineText(line))).Count > 0
+            ? WorkspaceTrust.FolderToTrust(Path.GetDirectoryName(path)!)
+            : null;
 
     /// <summary>Settings' Trusted Folders put in force: each folder trusted there trusted, one in a Git repository with the
     /// repository (<see cref="WorkspaceTrust.FolderToTrust"/>), each no longer trusted taken back (every window of it holding
@@ -171,6 +193,12 @@ public partial class MainWindow
             Opened += shown;
             return;
         }
+        AskOfTrust(folder);
+    }
+
+    /// <summary>The trust question of a folder over the window, and its answer taken as it closes.</summary>
+    private void AskOfTrust(string folder)
+    {
         AskingTrust?.Close();
         WorkspaceTrustDialog dialog;
         try
