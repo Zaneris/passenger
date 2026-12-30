@@ -15,6 +15,7 @@ namespace Passenger.UnitTests.Forms;
 /// <summary>The step a Windows Forms app's build takes so that it runs off Windows (tools/Passenger.WindowsForms.Build), over programs
 /// compiled in memory: the calls it changes run through what stands in for them, everything else stays as the compiler wrote it,
 /// where it wrote it, and an assembly it can't surely change it leaves alone.</summary>
+[Collection(Alone.Name)]
 public sealed class AppEditTests : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("app-edit-").FullName;

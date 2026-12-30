@@ -15,7 +15,8 @@ public sealed class FailuresTests
     public void Whatever_is_written_of_a_limit_is_heard()
     {
         (Action<string>? said, Func<string, bool>? toCaller, Action<string, Exception>? broke) = (Answers.Said, Answers.SaidToCaller, Failures.Broke);
-        MethodInfo[] ways = [.. typeof(Failures).GetMethods(BindingFlags.Public | BindingFlags.Static).Where(way => !way.IsSpecialName)];
+        // What answers a question, as whose code threw, writes nothing.
+        MethodInfo[] ways = [.. typeof(Failures).GetMethods(BindingFlags.Public | BindingFlags.Static).Where(way => !way.IsSpecialName && way.ReturnType == typeof(void))];
         Assert.NotEmpty(ways);
         try
         {

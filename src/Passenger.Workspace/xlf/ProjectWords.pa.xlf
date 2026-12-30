@@ -298,7 +298,7 @@
         <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name. VSTO is the name such projects go by (Visual Studio Tools for Office).</note>
       </trans-unit>
       <trans-unit id="ExtensionUnmade">
-        <source>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the licence of the tools that make one allows them only with Microsoft's own editors</source>
+        <source>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the license of the tools that make one allows them only with Microsoft's own editors</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} Visual Studio ਦੀ ਇੱਕ ਐਕਸਟੈਂਸ਼ਨ ਹੈ। ਇਸਦਾ ਕੋਡ ਬਿਲਡ ਹੁੰਦਾ ਹੈ, ਪਰ ਉਹ .vsix ਨਹੀਂ ਜਿਸ ਤੋਂ ਇਹ ਇੰਸਟਾਲ ਹੁੰਦੀ ਹੈ: ਉਸਨੂੰ ਬਣਾਉਣ ਵਾਲੇ ਟੂਲਾਂ ਦਾ ਲਾਇਸੰਸ ਉਹਨਾਂ ਨੂੰ ਸਿਰਫ਼ Microsoft ਦੇ ਆਪਣੇ ਐਡੀਟਰਾਂ ਨਾਲ ਵਰਤਣ ਦਿੰਦਾ ਹੈ</target>
         <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vsix the extension of the file it is installed from.</note>
       </trans-unit>

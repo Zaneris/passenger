@@ -249,7 +249,7 @@
     <comment>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name. VSTO is the name such projects go by (Visual Studio Tools for Office).</comment>
   </data>
   <data name="ExtensionUnmade" xml:space="preserve">
-    <value>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the licence of the tools that make one allows them only with Microsoft's own editors</value>
+    <value>{project} is an extension for Visual Studio. Its code is built, but not the .vsix it is installed from: the license of the tools that make one allows them only with Microsoft's own editors</value>
     <comment>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vsix the extension of the file it is installed from.</comment>
   </data>
   <data name="SharePointUnmade" xml:space="preserve">
