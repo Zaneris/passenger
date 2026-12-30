@@ -66,9 +66,8 @@ def tracked(*patterns):
 # ---- Reading the pins, each from where it lives.
 
 def nuget_pins():
-    """Directory.Packages.props' packages and its version properties, each property by the packages it names (the first
-    project file naming it, with a system's package standing for each system's, an item's each), and dotnet-tools.json's
-    tools."""
+    """Directory.Packages.props' packages and its version properties, each property by every package a project
+    file gives it to (a system's package standing for each system's, an item's each), and dotnet-tools.json's tools."""
     path = "Directory.Packages.props"
     text = read(path)
     named = {}
@@ -76,7 +75,8 @@ def nuget_pins():
         written = read(project)
         for match in re.finditer(r'Include="([^"]+)"[^>]*?Version(?:Override)?="([^"]*\$\([^"]+)"', written):
             for prop in re.findall(r"\$\((\w+)\)", match.group(2)):
-                named.setdefault(prop, packages_named(match.group(1), written))
+                known = named.setdefault(prop, [])
+                known += [package for package in packages_named(match.group(1), written) if package not in known]
     pins = []
     for match in re.finditer(r"<(\w+Version)>([^<]+)</\1>", text):
         prop, version = match.groups()
@@ -632,12 +632,18 @@ def package_commit(package, version):
 
 # ---- The table and the check.
 
+def holds_on(pin, holds):
+    """The holds that name pin, or, where none does, those on another package of its version property, as one version
+    pins them all."""
+    named = [hold for hold in holds if hold["pin"] == pin.name]
+    prop = re.search(r" \(\w+Version\)$", pin.name)
+    return named or [hold for hold in holds if prop and hold["pin"].endswith(prop.group())]
+
+
 def held(pin, best, holds, today, newest_of):
     """The hold on pin that covers best, or why none does: past HOLD_DAYS since it was reasoned, the version it holds
     below out, or the pin it goes with (while) moved past the newest it was held beside."""
-    for hold in holds:
-        if hold["pin"] != pin.name:
-            continue
+    for hold in holds_on(pin, holds):
         age = (today - datetime.date.fromisoformat(hold["reasoned"])).days
         if age > HOLD_DAYS:
             return None, f"held, but last reasoned {hold['reasoned']}, {age} days ago: reason it again"
@@ -667,10 +673,9 @@ def main(arguments):
     TOKEN = github_token()
     data = json.loads(read("tools", "versions.json"))
     holds, today = data["holds"], datetime.date.today()
-    for hold in holds:
-        for pin in listed:
-            if pin.name == hold["pin"] and "line" in hold:
-                pin.line = hold["line"]
+    for pin in listed:
+        for hold in holds_on(pin, holds):
+            pin.line = hold.get("line", pin.line)
     asked = [p for p in listed if p.ask]
 
     def one(pin):
