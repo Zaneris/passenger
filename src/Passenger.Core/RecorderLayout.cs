@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 10;
+    public const uint Version = 11;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -88,6 +88,9 @@ public static class RecorderLayout
         /// <summary>u64: where the plan of the method a step over goes through lies, 0 for none: the references its calls return are read
         /// alone, as only the step lists what they point to.</summary>
         public const int Stepped = 232;
+        /// <summary>u8: the recorder's: not 0 from an exception's unwind entering a method of the person's until a finally or a handler
+        /// of one has said its locals.</summary>
+        public const int Thrown = 240;
     }
 
     /// <summary>The header's <see cref="Header.State"/> flags.</summary>

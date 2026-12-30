@@ -32,6 +32,9 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
 - **The runtime finds a call's returned value by the IL it has now**, so in moved code `WatchReads` lists it instead.
 - **The recorder never ends the program it is in**: what no object, local or stack surely holds, a returned reference above all,
   is read through `platform::copy_readable` each time, no page remembered, and only in the method `Header.Stepped` names.
+- **What moved code reads by its address lies in the region, mapped apart from the runtime's code** (`platform::apart`), never
+  in a static of the recorder's: within reach of an x64 instruction the JIT may compile the method twice, and the runtime then
+  sets breakpoints in the midst of its instructions, which ends the program.
 - **.NET 11's `libmscordbi` crashes its debugger as the program ends**, on macOS and Linux (#3824, dotnet/runtime#139290):
   `KeepFromRuntimeExit` holds its pipe open and never returns from its exit callback, so ICorDebug is not shut down there;
   drop it once no .NET 11 is supported.

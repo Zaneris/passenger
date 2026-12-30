@@ -572,7 +572,9 @@ fn start(unknown: *mut c_void) -> Option<()> {
     if std::env::var("DOTNET_PROFILER").ok().or_else(|| std::env::var("CORECLR_PROFILER").ok()).as_deref() != Some(&class_text()) {
         return None;
     }
-    let region = take(&name, std::process::id())?;
+    // The runtime's own code, by a method of what it hands over.
+    let runtime = unsafe { **(unknown as *const *const usize) };
+    let region = take(&name, std::process::id(), runtime)?;
     for variable in VARIABLES {
         // Before any of the program's code runs, so no thread reads the environment meanwhile.
         unsafe { std::env::remove_var(variable) };
@@ -609,8 +611,8 @@ fn start(unknown: *mut c_void) -> Option<()> {
     region.set_u32(header::RUNTIME_MAJOR, major as u32);
     region.set_u32(header::FRAMES_READ, (frames && cfg!(any(target_arch = "aarch64", target_arch = "x86_64"))) as u32);
     CALLS.set(Calls::new(region, platform::coarse_frequency())).ok()?;
-    // With no room for them nothing the code reads is handed over.
-    let reads = reads::start(region, major);
+    // With no room for them nothing the code reads is handed over, nor where the code would read of the region as if beside it.
+    let reads = platform::apart(region.at(0), region.u64(header::SIZE) as usize, runtime) && reads::start(region, major);
     unsafe {
         let mask: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult = method(info, info::SET_EVENT_MASK2);
         let watched = MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS | MONITOR_MODULE_LOADS
@@ -633,8 +635,8 @@ fn start(unknown: *mut c_void) -> Option<()> {
 
 /// The region `name` names, taken for `process` (`claim`), its name let go by the last that opens it; None, unmapped,
 /// where it is not taken.
-fn take(name: &str, process: u32) -> Option<Region> {
-    let (base, size) = platform::map_region(name)?;
+fn take(name: &str, process: u32, runtime: usize) -> Option<Region> {
+    let (base, size) = platform::map_region(name, runtime)?;
     let region = unsafe { Region::new(base, size) };
     let Some(last) = claim(region, process) else {
         platform::unmap_region(base, size);

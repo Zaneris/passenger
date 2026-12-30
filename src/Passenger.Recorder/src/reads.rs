@@ -6,6 +6,7 @@
 use crate::finds::{Called, Field};
 use crate::il::{self, Gives, Tokens};
 use crate::kept;
+use crate::layout::header;
 use crate::plans;
 use crate::platform;
 use crate::region::Region;
@@ -116,12 +117,17 @@ fn unpacked(bytes: &[u8]) -> impl Iterator<Item = (u32, u32)> {
 
 pub static MOVING: OnceLock<Moving> = OnceLock::new();
 
-/// Not 0 from an exception's unwind entering a method of the person's until a finally or a handler of one has said its locals.
-static THROWN: AtomicU8 = AtomicU8::new(0);
+/// The byte that isn't 0 from an exception's unwind entering a method of the person's until a finally or a handler of one has said its
+/// locals: in the region, as moved code reads it by its address, which has to lie apart from the code (`platform::apart`).
+fn thrown() -> Option<&'static AtomicU8> {
+    CALLS.get()?.region.atomic8(header::THROWN)
+}
 
 /// An exception going through a method of the person's.
 pub fn thrown_through() {
-    THROWN.store(1, Ordering::Relaxed);
+    if let Some(thrown) = thrown() {
+        thrown.store(1, Ordering::Relaxed);
+    }
 }
 
 /// Whether what the program's code reads is handed over, asked before any of it runs: wherever the region has a ring for the reads,
@@ -196,7 +202,9 @@ unsafe extern "C" fn hand_mark(value: u64, site: u32) {
         return;
     }
     // A loop's own come back says nothing of a finally; one said for another thread's leaves this one's unknown, never wrong.
-    THROWN.store(0, Ordering::Relaxed);
+    if let Some(thrown) = thrown() {
+        thrown.store(0, Ordering::Relaxed);
+    }
     let mut said = [0u64; 3 + 2 * FRAME / 8];
     let address = value & ((1 << 48) - 1);
     let (from, to) = if value == 1 { (0, 0) } else { platform::stack_around(address as usize, FRAME) };
@@ -814,7 +822,7 @@ unsafe fn compiles(function_id: usize, update: bool) -> Hresult {
                 site: hand_site as *const () as u64,
                 state: calls.region.at(planned.plan + crate::layout::plan::WANTED) as u64,
                 unnamed: told == crate::layout::told::WAYS,
-                thrown: &raw const THROWN as u64,
+                thrown: calls.region.at(header::THROWN) as u64,
             };
             let made = match il::moved(core::slice::from_raw_parts(header, size as usize), &*module, &into, *sites as u32) {
                 il::Moved::Made(made) => made,
