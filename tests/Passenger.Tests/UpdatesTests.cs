@@ -878,9 +878,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         using IDisposable theme = TestsTheme();
         string next = Bumped(1, 0);
         string preview = $"{next}-preview.2";
-        github.Answer = Listed(Made($"v{preview}", prerelease: true), Made($"v{Product.Version}"));
+        // This build's own version may be a preview's, which gets previews with nothing set.
+        string running = Product.Version.Split('-')[0];
+        github.Answer = Listed(Made($"v{preview}", prerelease: true), Made($"v{running}"));
         HeldUpdater updater = new(TestFolders.Create("preview-update-"));
-        MainWindow window = Started(updater);
+        MainWindow window = Started(updater, running: running);
         window.WatchForUpdates();
         Ui.Settle();
         Assert.True(Notice(window) is null && github.Listings == 0, $"With Get preview releases never set, a stable copy asked GitHub's list {github.Listings} times and {UpdatesSaid(window)}");
@@ -891,9 +893,10 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ui.Settle();
         Assert.Contains(SettingsWords.GetPreviewReleasesLabel.Shown, dialog.Shown);
         CheckBox box = SettingsTests.Editor<CheckBox>(dialog, SettingsWords.GetPreviewReleasesLabel.Shown);
-        Assert.False(box.IsChecked, "Get preview releases is on in a stable copy whose person never set it");
-        box.IsChecked = true;
-        box.IsChecked = false;
+        bool unset = new AppSettings().GetsPreviews(Product.Version);
+        Assert.True(box.IsChecked == unset, $"Get preview releases, never set, is {box.IsChecked} in a {Product.Version}");
+        box.IsChecked = !unset;
+        box.IsChecked = unset;
         dialog.Ok();
         Ui.Settle();
         Assert.True(window.Settings.GetPreviewReleases is null, "A tick put back before Settings closed was kept as the person's choice");
@@ -905,9 +908,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         // Above the running version, below the preview said before.
         string stable = Patched();
-        github.Answer = Listed(Made($"v{preview}", prerelease: true), Made($"v{stable}"), Made($"v{Product.Version}"));
+        github.Answer = Listed(Made($"v{preview}", prerelease: true), Made($"v{stable}"), Made($"v{running}"));
         window.Close();
-        window = Started();
+        window = Started(running: running);
         Assert.True(window.Settings.GetPreviewReleases is false, "Get preview releases turned off was not kept");
         window.WatchForUpdates();
         Ui.Settle();
