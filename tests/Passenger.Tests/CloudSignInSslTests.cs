@@ -21,13 +21,16 @@ public sealed class CloudSignInSslTests
     private const string Signature = "X-Amz-Signature";
 
     /// <summary>A server's certificate in a row: none (it takes no SSL), one the test's authority signed for localhost, one an
-    /// authority under it signed, sent with that one's own as RDS's servers do, or one for another host.</summary>
+    /// authority under it signed, sent with that one's own as RDS's servers do, one for another host, one past its time, or one
+    /// that names its signer falsely.</summary>
     private enum Serves
     {
         NoSsl,
         Signed,
         SignedUnder,
         ForAnother,
+        Expired,
+        Forged,
     }
 
     private sealed record Row(string Holds, DatabaseKind Kind, CloudSignInKind SignIn, string Cloud, SslChoice Ssl, Serves Server, bool Authority, bool Given)
@@ -57,6 +60,10 @@ public sealed class CloudSignInSslTests
         new("an IAM token goes to RDS verified where its authority is given", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.SignedUnder, true, true),
         new("an IAM token goes to RDS verified where its authority is given", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.SignedUnder, true, true),
         new("an IAM token goes to RDS verified where its authority is given", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.ForAnother, true, false),
+        new("an IAM token goes to no server whose certificate is past its time", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Expired, true, false),
+        new("an IAM token goes to no server whose certificate is past its time", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Expired, true, false),
+        new("an IAM token goes to no server whose certificate names its signer falsely", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Forged, true, false),
+        new("an IAM token goes to no server whose certificate names its signer falsely", DatabaseKind.MySql, CloudSignInKind.AwsIam, "rds", SslChoice.Driver, Serves.Forged, true, false),
         new("an IAM token goes to Amazon's publicly signed hosts verified alone", DatabaseKind.Postgres, CloudSignInKind.AwsIam, "aws", SslChoice.Required, Serves.Signed, false, false),
         new("a secret's password goes to RDS over SSL alone", DatabaseKind.Postgres, CloudSignInKind.AwsSecret, "rds", SslChoice.Off, Serves.NoSsl, false, false),
         new("a secret's password goes encrypted to RDS", DatabaseKind.SqlServer, CloudSignInKind.AwsSecret, "rds", SslChoice.Off, Serves.Signed, false, true),
@@ -66,20 +73,24 @@ public sealed class CloudSignInSslTests
     public void A_cloud_sign_in_goes_encrypted_to_a_server_and_verified_to_a_clouds_own()
     {
         string folder = TestFolders.Create("cloud-sign-in");
-        using X509Certificate2 authority = StandInSignIn.Certificate("Passenger Test Authority", null);
+        using X509Certificate2 authority = StandInSignIn.Certificate(StandInSignIn.Authority, null);
         using X509Certificate2 signed = StandInSignIn.Certificate("localhost", "localhost", authority);
-        using X509Certificate2 under = StandInSignIn.Certificate("Passenger Test Authority Under It", null, authority);
+        using X509Certificate2 under = StandInSignIn.Certificate(StandInSignIn.Authority + " Under It", null, authority);
         using X509Certificate2 signedUnder = StandInSignIn.Certificate("localhost", "localhost", under);
         using X509Certificate2 another = StandInSignIn.Certificate("other.example", "other.example", authority);
+        // Windows sends a certificate's authority only from its own store, which no run writes to (Presented).
+        X509Certificate2 signer = OperatingSystem.IsWindows() ? authority : under;
+        using X509Certificate2 expired = StandInSignIn.Certificate("localhost", "localhost", signer, expired: true);
+        using X509Certificate2 forged = StandInSignIn.Certificate("localhost", "localhost", signer, forged: true);
         TestFolders.Write(folder, "authority.pem", authority.ExportCertificatePem());
         TestFolders.Write(folder, "server.pem", signed.ExportCertificatePem());
         SignedIn(folder, window =>
         {
             int made = 0;
-            // Windows sends a certificate's authority only from its own store, which no run writes to.
             Cases.Each([.. Rows.Where(r => r.Server != Serves.SignedUnder || !OperatingSystem.IsWindows())], row =>
             {
-                using StandInSignIn server = new(row.Kind, row.Server switch { Serves.NoSsl => [], Serves.Signed => [signed], Serves.SignedUnder => [signedUnder, under], _ => [another] })
+                using StandInSignIn server = new(row.Kind, row.Server switch { Serves.NoSsl => [], Serves.Signed => [signed], Serves.SignedUnder => [signedUnder, under], Serves.Expired => [expired, signer],
+                    Serves.Forged => [forged, signer], _ => [another] })
                 {
                     AsksForToken = row.SignIn == CloudSignInKind.AzureEntra && row.Kind == DatabaseKind.SqlServer,
                 };
@@ -188,7 +199,7 @@ public sealed class CloudSignInSslTests
         string folder = TestFolders.Create("cloud-sign-in-tunnel");
         string? home = Environment.GetEnvironmentVariable(SshFiles.HomeVariable);
         Environment.SetEnvironmentVariable(SshFiles.HomeVariable, TestFolders.Create("cloud-sign-in-ssh-home"));
-        using X509Certificate2 authority = StandInSignIn.Certificate("Passenger Test Authority", null);
+        using X509Certificate2 authority = StandInSignIn.Certificate(StandInSignIn.Authority, null);
         using X509Certificate2 signed = StandInSignIn.Certificate(Host, Host, authority);
         using X509Certificate2 another = StandInSignIn.Certificate("localhost", "localhost", authority);
         TestFolders.Write(folder, "authority.pem", authority.ExportCertificatePem());

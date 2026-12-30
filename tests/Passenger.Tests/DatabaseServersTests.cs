@@ -1430,7 +1430,7 @@ public sealed class DatabaseServersTests
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
         using RSA authorityKey = RSA.Create(2048);
-        CertificateRequest authorityAsk = new("CN=Passenger Test Authority", authorityKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        CertificateRequest authorityAsk = new($"CN={StandInSignIn.Authority}", authorityKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         authorityAsk.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         authorityAsk.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
         using X509Certificate2 authority = authorityAsk.CreateSelfSigned(now.AddDays(-1), now.AddDays(30));

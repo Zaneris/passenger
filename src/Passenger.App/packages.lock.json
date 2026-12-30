@@ -364,9 +364,9 @@
       },
       "MySqlConnector": {
         "type": "Direct",
-        "requested": "[3.0.0, )",
-        "resolved": "3.0.0",
-        "contentHash": "ioYpdWl4xa9iVNsnWzIsYUuSr5MJ3KRZJ69QvzQdfDd1ax6s6GDXs65gCTt/eY/fzG4IiYxCgiu5urWUfk3AwQ=="
+        "requested": "[3.1.0, )",
+        "resolved": "3.1.0",
+        "contentHash": "XFQCENSOKRnell5F7eY42dTDbQra5g7PMVmjhSwXF61y0E0P2MIbCJTJD99pMpQ4jFBowqyT0fLO7H85VOLkMQ=="
       },
       "NLayer": {
         "type": "Direct",

@@ -80,6 +80,7 @@ public sealed partial class MySqlEngine
         {
             my.SslMode = MySqlSslMode.Required;
             my.SslCa = string.Empty;
+            my.DeferCertificateValidation = false;
         }
         MySqlConnection connection = new(my.ConnectionString);
         if (verified)
