@@ -6,6 +6,7 @@ public sealed class Win32RowAnswersTests
 {
     [Theory]
     [InlineData("dates")]
+    [InlineData("paging")]
     [InlineData("datewords")]
     [InlineData("combos")]
     [InlineData("grids")]

@@ -158,7 +158,9 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
                 (least, most) = ((w & HasLeast) != 0 ? Read((ushort*)l).Date : Earliest, (w & HasMost) != 0 ? Read((ushort*)l + Fields).Date : Latest);
                 Show(shown);
                 return 1;
-            case Common.MonthSetDays or Common.MonthSetStep:
+            case Common.MonthSetDays:
+                return SetBold((int)w, (uint*)l);
+            case Common.MonthSetStep:
                 return 1;
             case Common.MonthGetGridInfo:
                 return 0;
@@ -171,10 +173,7 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
     private void Put(DateTime first, DateTime last)
     {
         (from, to, anchor, at) = (first, last, first.Date, last.Date);
-        if (NumberOf(first) < NumberOf(shown) || NumberOf(first) > NumberOf(LastMonth))
-        {
-            Show(first);
-        }
+        BringInSight(first);
         Repaint();
     }
 
@@ -187,6 +186,10 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
         if (view > 0)
         {
             DrawCells(context, left, top);
+        }
+        else
+        {
+            AskBold();
         }
         for (int i = 0; view == 0 && i < MonthsShown; i++)
         {
@@ -208,10 +211,10 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
         SKColor pale = faint == 0xFF000000 ? new SKColor(Faint) : Contexts.ColorOf(faint);
         int column = Column;
         DrawTitle(context, left, top, month.ToString(Names.YearMonthPattern, CultureInfo.CurrentCulture), text, arrows);
-        int start = left + Side + (NumbersWeeks ? WeekRoom : 0);
+        int start = left + Side + (NumbersWeeks ? WeekRoom : 0), beside = NumbersWeeks ? 1 : 0;
         context.Draw(canvas =>
         {
-            Shapes.Box(canvas, new SKRect(start + 3, top + WeeksTop - 1, start + (Days * column) - 3, top + WeeksTop), Line);
+            Shapes.Box(canvas, new SKRect(start + 3 + (2 * beside), top + WeeksTop - 1, start + (Days * column) - 3 + (3 * beside), top + WeeksTop), Line);
             if (NumbersWeeks)
             {
                 Shapes.Box(canvas, SKRect.Create(start, top + WeeksTop + 3, 1, (Weeks * Week) - 6), 0xFF000000);
@@ -219,11 +222,12 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
         });
         for (int day = 0; day < Days; day++)
         {
-            int x = start + (day * column);
+            int x = start + beside + (day * column);
             Write(context, Names.AbbreviatedDayNames[(FirstDay + day) % Days], new Rect(x, top + NamesTop, x + column, top + NamesTop + Face.Height), InMiddle, text);
         }
         DateTime first = FirstIn(months);
-        for (int week = 0; NumbersWeeks && week < Weeks; week++)
+        // The week before the month's first, shown where it begins with one, goes without its number.
+        for (int week = first.AddDays(Days) > month ? 0 : 1; NumbersWeeks && week < Weeks; week++)
         {
             int number = CultureInfo.CurrentCulture.Calendar.GetWeekOfYear(first.AddDays(week * Days), Names.CalendarWeekRule, (DayOfWeek)FirstDay);
             int y = top + WeeksTop + (week * Week);
@@ -251,7 +255,7 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
             {
                 context.Draw(canvas => Shapes.Rounded(canvas, cell, Corner, 0, Accent, Accent));
             }
-            Write(context, day.Day.ToString(CultureInfo.CurrentCulture), new Rect(x, y, x + column - DayRoom - 1 + Aside, y + Week), TextFormat.SingleLine | TextFormat.Right | TextFormat.NoPrefix, now ? new SKColor(Accent) : own ? text : pale);
+            WriteDay(context, day, new Rect(x, y, x + column - DayRoom - 1 + Aside, y + Week), TextFormat.SingleLine | TextFormat.Right | TextFormat.NoPrefix, now && !chosen ? new SKColor(Accent) : own ? text : pale);
         }
     }
 

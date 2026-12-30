@@ -125,6 +125,7 @@ dark | the ground of a box's text there | Windows leaves its box white over an a
 dark | the ground of its buttons there | the same
 dates | ends out: Right in the year | Windows tells also of the ten years' last day, which can't be chosen
 dates | near ends: PageDown there | Windows tells also of the month's last day, which can't be chosen
+paging | two months: out from late | of two months the wider view shows two years beside each other on Windows, one here
 dates | ends of a box: opened | Windows tells of the last day there is and back again as the calendar opens; nothing has changed
 rich | many lines, scrolled to the last | the last line shows whole, where Windows leaves most of it cut off
 rich | where its lines are | the same: a line further on

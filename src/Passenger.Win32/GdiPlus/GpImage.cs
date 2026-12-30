@@ -33,27 +33,22 @@ internal sealed class GpImage(Surface surface)
     public float DpiX { get; set; } = GpGraphics.ScreenDots;
     public float DpiY { get; set; } = GpGraphics.ScreenDots;
 
-    /// <summary>What records the steps of one that is drawn rather than painted (a metafile), and the printer whose page it is a picture of.</summary>
-    public SKPictureRecorder? Recorder { get; private set; }
-
+    /// <summary>The printer whose page it is a picture of, where it is drawn rather than painted (a metafile).</summary>
     public PrintJob? Page { get; init; }
 
-    private SKPicture? recorded;
+    private Recording? recorded;
 
     /// <summary>Whether it is steps of drawing, and no pixels.</summary>
     public bool IsDrawn => Page is not null;
 
     /// <summary>The steps it was drawn with, whole once somebody asks for them; null for a painted one.</summary>
-    public SKPicture? Recorded
+    public Recording? Recorded
     {
         get
         {
-            if (Recorder is { } recorder)
+            if (recorded?.End() == true)
             {
-                recorded = recorder.EndRecording();
                 Surface.Turn(null, Surface.Width, Surface.Height);
-                recorder.Dispose();
-                Recorder = null;
             }
             return recorded;
         }
@@ -62,10 +57,10 @@ internal sealed class GpImage(Surface surface)
     /// <summary>One so large in a printer's dots, whose steps are recorded from now on.</summary>
     public static GpImage Recording(PrintJob page, int width, int height)
     {
-        SKPictureRecorder recorder = new();
+        Recording steps = new();
         Surface surface = Surface.Page(width, height);
-        surface.Turn(recorder.BeginRecording(SKRect.Create(width, height)), width, height);
-        return new GpImage(surface) { Recorder = recorder, Page = page, DpiX = PrintMode.Dots, DpiY = PrintMode.Dots };
+        surface.Turn(steps.Begin(width, height), width, height, steps);
+        return new GpImage(surface) { recorded = steps, Page = page, DpiX = PrintMode.Dots, DpiY = PrintMode.Dots };
     }
 
     /// <summary>The file format it was read from.</summary>
@@ -89,7 +84,7 @@ internal sealed class GpImage(Surface surface)
             SKBitmap drawn = new(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul));
             using SKCanvas canvas = new(drawn);
             canvas.Clear(SKColors.Transparent);
-            canvas.DrawPicture(steps);
+            steps.Play(canvas);
             return drawn;
         }
     }

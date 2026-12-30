@@ -31,6 +31,7 @@ internal static class Program
         ["steps"] = Stepping.Ask,
         ["dates"] = Dates.Ask,
         ["datewords"] = Dates.Words,
+        ["paging"] = Dates.AskPaging,
         ["rich"] = Rich.Ask,
         ["drags"] = Drags.Ask,
         ["registry"] = Keys.Ask,

@@ -85,6 +85,23 @@ internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? vis
 
     public void Draw(Action<SKCanvas> draw) => Surface.Draw(Clip, Offset.X, Offset.Y, draw);
 
+    /// <summary>Draws lines, which on a recording are a pixel wide at least wherever that is drawn again.</summary>
+    public void Draw(SKPaint line, Action<SKCanvas, SKPaint> draw)
+    {
+        if (Surface.Recording is not { } recording)
+        {
+            Draw(canvas => draw(canvas, line));
+            return;
+        }
+        SKPaint kept = line.Clone();
+        float width = line.StrokeWidth;
+        Draw(canvas => recording.Late(canvas, (late, scale, _) =>
+        {
+            kept.StrokeWidth = Math.Max(width, 1 / Math.Max(scale, 0.0001f));
+            draw(late, kept);
+        }));
+    }
+
     public void Fill(Rect area, GdiBrush brush)
     {
         if (brush.IsHatch && State.BackMode == DeviceContextState.Opaque)

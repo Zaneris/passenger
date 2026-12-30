@@ -63,8 +63,11 @@ internal sealed class Surface : IDisposable
         return surface;
     }
 
-    /// <summary>Has what is drawn on a page from here on go to another canvas, or nowhere.</summary>
-    public void Turn(SKCanvas? canvas, int width, int height) => page = (canvas ?? new SKNoDrawCanvas(width, height), width, height);
+    /// <summary>Has what is drawn on a page from here on go to another canvas, one that records it maybe, or nowhere.</summary>
+    public void Turn(SKCanvas? canvas, int width, int height, Recording? records = null) => (page, Recording) = ((canvas ?? new SKNoDrawCanvas(width, height), width, height), records);
+
+    /// <summary>What keeps the steps of all that is drawn on it, to be drawn at any size.</summary>
+    public Recording? Recording { get; private set; }
 
     /// <summary>Its pixels as a program reads and writes them, one to each of its units: one drawn finer is drawn so from here on.</summary>
     public SKBitmap Plain

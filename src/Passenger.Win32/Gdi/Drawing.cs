@@ -40,15 +40,15 @@ internal static unsafe class Drawing
         {
             using SKPaint paint = pen.Paint();
             Mix(paint, state);
-            held.Draw(canvas =>
+            paint.StrokeCap = SKStrokeCap.Square;
+            held.Draw(paint, (canvas, line) =>
             {
                 (SKPoint start, SKPoint end) = (new SKPoint(from.X + Within, from.Y + Within), new SKPoint(x + Within, y + Within));
                 float length = SKPoint.Distance(start, end);
                 if (length > 0)
                 {
                     float kept = (Math.Max(Math.Abs(x - from.X), Math.Abs(y - from.Y)) - 1f) / Math.Max(Math.Abs(x - from.X), Math.Abs(y - from.Y));
-                    paint.StrokeCap = SKStrokeCap.Square;
-                    canvas.DrawLine(start, new SKPoint(start.X + ((end.X - start.X) * kept), start.Y + ((end.Y - start.Y) * kept)), paint);
+                    canvas.DrawLine(start, new SKPoint(start.X + ((end.X - start.X) * kept), start.Y + ((end.Y - start.Y) * kept)), line);
                 }
             });
         }
@@ -104,7 +104,7 @@ internal static unsafe class Drawing
         {
             using SKPaint stroke = pen.Paint();
             Mix(stroke, state);
-            held.Draw(canvas => draw(canvas, new SKRect(bounds.Left + Within, bounds.Top + Within, bounds.Right - 1 + Within, bounds.Bottom - 1 + Within), stroke));
+            held.Draw(stroke, (canvas, line) => draw(canvas, new SKRect(bounds.Left + Within, bounds.Top + Within, bounds.Right - 1 + Within, bounds.Bottom - 1 + Within), line));
         }
         return 1;
     }

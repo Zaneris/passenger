@@ -62,7 +62,7 @@ internal static unsafe class PictureCalls
     }
 
     /// <summary>A picture made of drawing steps, which are done again at the size asked, so its letters stay letters.</summary>
-    private static void Draw(GpGraphics graphics, SKPicture steps, SKRect part, SKRect place, SKMatrix by)
+    private static void Draw(GpGraphics graphics, Recording steps, SKRect part, SKRect place, SKMatrix by)
     {
         using SKPaint paint = new();
         graphics.DrawAs(paint, canvas =>
@@ -72,7 +72,7 @@ internal static unsafe class PictureCalls
             canvas.Translate(place.Left, place.Top);
             canvas.Scale(place.Width / part.Width, place.Height / part.Height);
             canvas.Translate(-part.Left, -part.Top);
-            canvas.DrawPicture(steps);
+            steps.Play(canvas, graphics.Surface.Scale);
         }, nudged: false);
     }
 

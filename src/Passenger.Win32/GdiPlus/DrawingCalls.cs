@@ -41,40 +41,7 @@ internal static unsafe class DrawingCalls
     private static int Stroke(nint g, nint pen, GpPath path)
     {
         GpGraphics graphics = G(g);
-        GpPen with = Of<GpPen>(pen);
-        SKMatrix matrix = graphics.Matrix;
-        float scale = MathF.Sqrt(MathF.Abs((matrix.ScaleX * matrix.ScaleY) - (matrix.SkewX * matrix.SkewY)));
-        using SKPath outline = path.Skia();
-        using SKPaint paint = with.Paint(scale);
-        bool closed = path.Types is [.., var last] && (last & GpPath.Closes) != 0;
-        if (!graphics.IsSmooth && with.Width * scale <= 1.5f && !closed && with.StartCap == 0 && with.DashStyle == 0)
-        {
-            // A thin line takes its last pixel too.
-            paint.StrokeCap = SKStrokeCap.Square;
-        }
-        // One no wider than a pixel lies on the edge even so, smooth, as Windows has it.
-        if (with.Alignment == GpPen.Inset && closed && !(graphics.IsSmooth && with.Width * scale <= 1))
-        {
-            // Twice as wide and cut to what it goes round, its inner half is left.
-            paint.StrokeWidth *= 2;
-            graphics.Draw(paint, canvas =>
-            {
-                canvas.ClipPath(outline, SKClipOperation.Intersect, graphics.IsSmooth);
-                canvas.DrawPath(outline, paint);
-            }, nudged: graphics.IsSmooth);
-            return Ok;
-        }
-        if (Ends.AreSimple(with))
-        {
-            graphics.Draw(paint, canvas => canvas.DrawPath(outline, paint));
-            return Ok;
-        }
-        using SKPath cut = Ends.Shortened(path, with, paint.StrokeWidth).Skia();
-        graphics.Draw(paint, canvas =>
-        {
-            canvas.DrawPath(cut, paint);
-            Ends.Draw(canvas, path, with, paint.StrokeWidth, paint);
-        });
+        graphics.Draw(new PenLine(Of<GpPen>(pen), path, graphics.IsSmooth, graphics.Blend));
         return Ok;
     }
 

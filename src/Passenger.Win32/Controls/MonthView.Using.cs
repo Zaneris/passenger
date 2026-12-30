@@ -51,6 +51,9 @@ internal sealed unsafe partial class MonthView
     private DateTime at = DateTime.Today;
     private int mostDays = Days;
 
+    /// <summary>Whether the person last stretched the choice on from its first day, and not back from its last: that end is held from then on.</summary>
+    private bool isFromFirst;
+
     /// <summary>The days that can be chosen: all there are, or as the program says.</summary>
     internal static readonly DateTime Earliest = new(1753, 1, 1);
     internal static readonly DateTime Latest = new(9998, 12, 31);
@@ -102,6 +105,9 @@ internal sealed unsafe partial class MonthView
             case Common.MonthSetView:
                 Look((int)l, chooses: false);
                 return 1;
+            case Wm.KeyDown when view > 0 && Gone((int)w) is { } there:
+                ChooseCell(there);
+                return 0;
             case Wm.KeyDown when Gone((int)w) is { } to:
                 Choose(to, InputCalls.GetKeyState(VirtualKey.Shift) < 0);
                 return 0;
@@ -203,19 +209,23 @@ internal sealed unsafe partial class MonthView
         shown = MonthOf(Math.Max(NumberOf(least), Math.Min(NumberOf(month), NumberOf(most) - MonthsShown + 1)));
 
     /// <summary>Goes out to a wider view, or in again, what is chosen shown in it.</summary>
-    private void Look(int to, bool chooses)
+    private void Look(int other, bool chooses)
     {
-        if (to is < 0 or > Century || to == view)
+        if (other is < 0 or > Century || other == view)
         {
             return;
         }
-        bool isOut = to > view;
-        view = to;
+        bool isOut = other > view;
+        view = other;
         if (chooses && isOut && Typed is null)
         {
             // Where not all of it can be chosen, what is stays.
             DateTime last = new DateTime(at.Year, view == Year ? at.Month : MonthsAYear, 1).AddMonths(1).AddDays(-1);
-            Choose(last > most ? at : last, extends: false);
+            ChooseCell(last > most ? at : last);
+        }
+        else if (view == 0 && NumberOf(from) != NumberOf(to))
+        {
+            ChooseCell(EndOf(NumberOf(from)));
         }
         Show(at);
         Repaint();
@@ -229,14 +239,17 @@ internal sealed unsafe partial class MonthView
         }
         else if (IsOnTitle(point.Y) && IsOnMonth(point.X))
         {
+            if (view == 0 && NumberOf(shown) + MonthAt(point) is var pressed && pressed != NumberOf(at))
+            {
+                at = Within(EndOf(pressed));
+            }
             Look(view + 1, chooses: true);
         }
         else if (view > 0)
         {
             if (CellAt(point) is { } cell)
             {
-                DateTime chosen = Within(StandsFor(CellOf(cell).First));
-                (anchor, at, from, to) = (chosen, chosen, chosen, chosen);
+                Take(Within(StandsFor(CellOf(cell).First)));
                 Look(view - 1, chooses: false);
                 Say(Changed);
             }
@@ -302,12 +315,14 @@ internal sealed unsafe partial class MonthView
         if (view == 0)
         {
             Show(MonthOf(NumberOf(shown) + by));
-            if (shown != before && (NumberOf(at) < NumberOf(shown) || NumberOf(at) > NumberOf(LastMonth)))
+            if (shown != before && (NumberOf(from) < NumberOf(shown) || NumberOf(to) > NumberOf(LastMonth)))
             {
-                // As many days as were chosen, from the month's first on.
+                // As many days as were chosen: the month's first, or its last.
                 int more = (to.Date - from.Date).Days;
-                (anchor, at) = (Within(shown), Within(shown));
-                Choose(at.AddDays(more), extends: more > 0);
+                DateTime begins = isFromFirst ? EndOf(NumberOf(shown)).AddDays(-more) : shown;
+                (anchor, from) = (Within(begins), Within(begins));
+                (at, to) = (Within(begins.AddDays(more)), Within(begins.AddDays(more)));
+                Say(Changed);
             }
             Repaint();
             return;
@@ -322,7 +337,7 @@ internal sealed unsafe partial class MonthView
         {
             if (IsWithin(cell))
             {
-                Choose(StandsFor(CellOf(cell).First), extends: false);
+                ChooseCell(StandsFor(CellOf(cell).First));
                 Repaint();
                 return;
             }
@@ -355,10 +370,39 @@ internal sealed unsafe partial class MonthView
 
     private DateTime? DayAt(Point point)
     {
-        (int across, int down, int left, int top) = Origin;
-        int month = Math.Clamp((point.X - left) / Step, 0, across - 1) + (Math.Clamp((point.Y - top) / StepDown, 0, down - 1) * across);
+        (int across, _, int left, int top) = Origin;
+        int month = MonthAt(point);
         (int x, int y) = (point.X - left - (month % across * Step) - Margin - (NumbersWeeks ? WeekRoom : 0), point.Y - top - (month / across * StepDown) - WeeksTop);
         return x < 0 || y < 0 || x >= Days * Column || y >= Weeks * Week || FirstIn(month).AddDays((y / Week * Days) + (x / Column)) is var day && !IsWithin(day) ? null : day;
+    }
+
+    /// <summary>Which of the months shown a point is on, or nearest to.</summary>
+    private int MonthAt(Point point) => Origin is var (across, down, left, top) ? Math.Clamp((point.X - left) / Step, 0, across - 1) + (Math.Clamp((point.Y - top) / StepDown, 0, down - 1) * across) : 0;
+
+    /// <summary>Has a month or a year chosen by its last day, with as many of its other days as may be chosen: the last, or its first.</summary>
+    private void Take(DateTime last)
+    {
+        int most = Window.Has(Several) ? mostDays : 1;
+        DateTime first = Within(view > 1 ? new DateTime(last.Year, 1, 1) : new DateTime(last.Year, last.Month, 1));
+        if (most > 1 && (last - first).Days >= most)
+        {
+            (first, last) = isFromFirst ? (first, first.AddDays(most - 1)) : (last.AddDays(1 - most), last);
+        }
+        (from, to) = (most > 1 ? first : last, last);
+        (anchor, at) = isFromFirst ? (from, to) : (to, to);
+    }
+
+    /// <summary>The same as the person's choice, brought in sight and told.</summary>
+    private void ChooseCell(DateTime last)
+    {
+        (DateTime, DateTime) before = (from, to);
+        Take(Within(last));
+        if (before != (from, to))
+        {
+            BringInSight(at);
+            Repaint();
+            Say(Changed);
+        }
     }
 
     /// <summary>Chooses a day alone, or all from where the choice began to it, no more of them than may be.</summary>
@@ -367,6 +411,7 @@ internal sealed unsafe partial class MonthView
         day = Within(day);
         if (extends && Window.Has(Several))
         {
+            isFromFirst = day >= anchor;
             int reach = Math.Clamp((day - anchor).Days, 1 - mostDays, mostDays - 1);
             at = anchor.AddDays(reach);
         }
@@ -380,12 +425,18 @@ internal sealed unsafe partial class MonthView
             return;
         }
         (from, to) = (first, last);
-        if (NumberOf(at) < NumberOf(shown) || NumberOf(at) > NumberOf(LastMonth))
-        {
-            Show(at < shown ? at : MonthOf(NumberOf(at) + 1 - MonthsShown));
-        }
+        BringInSight(at);
         Repaint();
         Say(Changed);
+    }
+
+    /// <summary>Shows the month of a day, no further on or back than that takes.</summary>
+    private void BringInSight(DateTime day)
+    {
+        if (NumberOf(day) < NumberOf(shown) || NumberOf(day) > NumberOf(LastMonth))
+        {
+            Show(day < shown ? day : MonthOf(NumberOf(day) + 1 - MonthsShown));
+        }
     }
 
     private void Say(int what)

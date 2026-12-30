@@ -88,11 +88,50 @@ internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visibl
         DrawAs(paint, draw, nudged);
     }
 
+    /// <summary>Draws a line, which on a recording is worked out once that is drawn again: how large a pixel is there isn't known before.</summary>
+    public void Draw(PenLine line)
+    {
+        if (Surface.Recording is { } recording)
+        {
+            (PenLine kept, float nudge) = (line.Kept(), Nudge);
+            DrawAt(nudged: false, canvas => recording.Late(canvas, (late, scale, fine) =>
+            {
+                Move(late, kept.IsNudged(scale) ? nudge * fine : 0);
+                kept.Draw(late, scale);
+            }));
+            return;
+        }
+        SKMatrix matrix = Matrix;
+        float scale = MathF.Sqrt(MathF.Abs((matrix.ScaleX * matrix.ScaleY) - (matrix.SkewX * matrix.SkewY)));
+        DrawAt(line.IsNudged(scale), canvas => line.Draw(canvas, scale));
+    }
+
+    /// <summary>Moves what is drawn from here on right and down by so much of a pixel, however it is turned or sized.</summary>
+    private static void Move(SKCanvas canvas, float by) => canvas.SetMatrix(canvas.TotalMatrix.PostConcat(SKMatrix.CreateTranslation(by, by)));
+
     /// <summary>Draws in its world's units, the paint's edges as they are.</summary>
     public void DrawAs(SKPaint paint, Action<SKCanvas> draw, bool nudged)
     {
-        const int SourceCopy = 1;
-        paint.BlendMode = State.Compositing == SourceCopy ? SKBlendMode.Src : SKBlendMode.SrcOver;
+        paint.BlendMode = Blend;
+        DrawAt(nudged, draw);
+    }
+
+    /// <summary>How what is drawn meets what is there (CompositingMode): laid over it, or in its place.</summary>
+    public SKBlendMode Blend => State.Compositing == GpState.SourceCopy ? SKBlendMode.Src : SKBlendMode.SrcOver;
+
+    private void DrawAt(bool nudged, Action<SKCanvas> draw)
+    {
+        if (nudged && Surface.Recording is { } recording)
+        {
+            // A part of a pixel of whatever it is drawn on again, not of the recording's.
+            (SKPicture steps, float nudge) = (Recording.Of(draw), Nudge);
+            DrawAt(nudged: false, canvas => recording.Late(canvas, (late, _, fine) =>
+            {
+                Move(late, nudge * fine);
+                late.DrawPicture(steps);
+            }));
+            return;
+        }
         using SKRegion? drawn = Drawn;
         using SKRegion? clip = drawn is null ? null : Painter.Moved(drawn, X, Y);
         Surface.Draw(clip, X, Y, canvas =>
@@ -113,6 +152,9 @@ internal sealed record GpState
 {
     /// <summary>SmoothingMode.</summary>
     public const int HighSpeed = 1, HighQuality = 2, None = 3, Antialiased = 4;
+
+    /// <summary>CompositingMode.</summary>
+    public const int SourceCopy = 1;
 
     public SKMatrix World { get; set; } = SKMatrix.Identity;
     public float PageScale { get; set; } = 1;
