@@ -244,7 +244,8 @@ public partial class ModuleMetadataReader : IDisposable
 
     /// <summary>Whether a method's code hides it from debuggers and stack traces alike, [DebuggerHidden] with
     /// [StackTraceHidden] on it or its type, so no frame of it is shown, as its exception's stack trace shows none: the
-    /// runtime's helpers that compiled code calls, its exception dispatch, and a program's own method marked so.</summary>
+    /// runtime's helpers that compiled code calls, its exception dispatch, and a program's own method marked so. The
+    /// dispatch's walk of the stack is one too on .NET 9 and 10, which left it unmarked.</summary>
     internal bool IsHiddenFrame(int methodToken)
     {
         if (!_hiddenFrames.TryGetValue(methodToken, out bool hidden))
@@ -256,9 +257,17 @@ public partial class ModuleMetadataReader : IDisposable
         return hidden;
 
         bool Hides(MethodDefinition method) =>
-            HasAttribute(_peMetadataReader, method.GetCustomAttributes(), DebuggerHidden)
+            IsExceptionWalk(method.GetDeclaringType()) || HasAttribute(_peMetadataReader, method.GetCustomAttributes(), DebuggerHidden)
             && (HasAttribute(_peMetadataReader, method.GetCustomAttributes(), StackTraceHidden)
                 || HasAttribute(_peMetadataReader, _peMetadataReader.GetTypeDefinition(method.GetDeclaringType()).GetCustomAttributes(), StackTraceHidden));
+    }
+
+    /// <summary>Whether a type is the CoreLib's walk of the stack for an exception being dispatched.</summary>
+    private bool IsExceptionWalk(TypeDefinitionHandle handle)
+    {
+        TypeDefinition type = _peMetadataReader.GetTypeDefinition(handle);
+        return _peMetadataReader.StringComparer.Equals(type.Name, "StackFrameIterator") && _peMetadataReader.StringComparer.Equals(type.Namespace, "System.Runtime")
+            && _peMetadataReader.StringComparer.Equals(_peMetadataReader.GetAssemblyDefinition().Name, "System.Private.CoreLib");
     }
 
     private static readonly string[] DebuggerHidden = ["System.Diagnostics.DebuggerHiddenAttribute"];

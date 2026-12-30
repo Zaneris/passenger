@@ -234,6 +234,14 @@ if (args is ["unread", var how])
 	Unread.Run(how);
 	return;
 }
+if (args is ["hidden frames", "crash"])
+{
+	// On a thread of its own: under an async Main the compiler's catch would take it.
+	Thread crashing = new(() => HiddenFrames.Crash(3));
+	crashing.Start();
+	crashing.Join();
+	return;
+}
 if (args is ["hidden frames"])
 {
 	HiddenFrames.RunAsync().GetAwaiter().GetResult();

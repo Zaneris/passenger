@@ -17,12 +17,13 @@ public class HiddenFramesTests(ITestOutputHelper testOutputHelper)
     private static readonly int Indexed = Debuggees.Line(Cases, "HiddenFrames.cs", "numbers[5] = 1;");
     private static readonly int CaughtPastTheEnd = Debuggees.Line(Cases, "HiddenFrames.cs", "catch (IndexOutOfRangeException)");
     private static readonly int FailCalled = Debuggees.Line(Cases, "HiddenFrames.cs", "Fail(\"hidden\");");
+    private static readonly int Crashed = Debuggees.Line(Cases, "HiddenFrames.cs", "throw new InvalidOperationException($\"left with {left}\");");
     private static readonly int LaterInitializing = Debuggees.Line(Cases, "HiddenFrames.cs", "Value = 5;");
     private static readonly int LaterRead = Debuggees.Line(Cases, "HiddenFrames.cs", "int sum = Later.Value + Bump();");
     private static readonly int BumpDeclared = Debuggees.Line(Cases, "HiddenFrames.cs", "private static int Bump() => ++Bumped;");
 
     /// <summary>Names in the methods the stops run under, which their attributes hide.</summary>
-    private static readonly string[] Hidden = ["ThrowHelpers", "InitHelpers", "StaticsHelpers", "System.Runtime.EH.", "HiddenFrames.Fail("];
+    private static readonly string[] Hidden = ["ThrowHelpers", "InitHelpers", "StaticsHelpers", "System.Runtime.EH.", "System.Runtime.StackFrameIterator.", "HiddenFrames.Fail("];
 
     /// <summary>Frames the runtime and the program hide (#1503, #1511): an exception a runtime helper or the program's
     /// hidden method throws stops in the frame that called it, a step out of an async method from one stops at the
@@ -32,6 +33,8 @@ public class HiddenFramesTests(ITestOutputHelper testOutputHelper)
     public Task A_stop_or_step_through_code_hidden_from_debuggers_lands_in_the_frame_shown_on_this_runtime_and_the_last() => Flow.ApartAllAsync(3, () => new HiddenFramesTests(testOutputHelper),
         ("an exception a runtime helper or the program's hidden method throws stops in the frame that called it, on this .NET", t => t.An_exception_a_runtime_helper_or_the_programs_hidden_method_throws_stops_in_the_frame_that_called_it(false)),
         ("an exception a runtime helper or the program's hidden method throws stops in the frame that called it, on the newest .NET", t => t.An_exception_a_runtime_helper_or_the_programs_hidden_method_throws_stops_in_the_frame_that_called_it(true)),
+        ("an exception nothing catches stops in the frame that threw it, on this .NET", t => t.An_exception_nothing_catches_stops_in_the_frame_that_threw_it(false)),
+        ("an exception nothing catches stops in the frame that threw it, on the newest .NET", t => t.An_exception_nothing_catches_stops_in_the_frame_that_threw_it(true)),
         ("a step out of an async method from an exception a runtime helper threw stops at the caller's catch, on this .NET", t => t.A_step_out_of_an_async_method_from_an_exception_a_runtime_helper_threw_stops_at_the_callers_catch(false)),
         ("a step out of an async method from an exception a runtime helper threw stops at the caller's catch, on the newest .NET", t => t.A_step_out_of_an_async_method_from_an_exception_a_runtime_helper_threw_stops_at_the_callers_catch(true)),
         ("without Just My Code a step into a line reading a class stops in the helper shown and goes on to the call, on the newest .NET", t => t.A_step_into_a_line_reading_a_class_without_Just_My_Code_stops_in_the_helper_shown_and_goes_on_to_the_call(true)),
@@ -57,6 +60,18 @@ public class HiddenFramesTests(ITestOutputHelper testOutputHelper)
             failed = await host.ContinueAsync().WaitForStoppedEvent();
         }
         await AssertStoppedIn(host, failed, StopReasons.Exception, FailCalled, "RunAsync", "the program's hidden method's throw");
+    }
+
+    /// <summary>An exception nothing catches stops with the frame that threw it on top, its local read there: the runtime's own
+    /// pass over the stack, on top on .NET 9 and 10 while calls are recorded, is none of the frames.</summary>
+    private async Task An_exception_nothing_catches_stops_in_the_frame_that_threw_it(bool newestRuntime)
+    {
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        await Launch(host, newestRuntime, justMyCode: true, null, crashes: true);
+        StoppedEvent crashed = await host.WaitForStoppedEvent();
+        await AssertStoppedIn(host, crashed, StopReasons.Exception, Crashed, "Crash", "the exception nothing catches");
+        Assert.Equal("6", (await host.EvaluateAsync((await host.TopFrameAsync(crashed.ThreadId!.Value)).Id, "left")).Result);
+        await AssertOnRuntime(host, crashed, newestRuntime);
     }
 
     /// <summary>A step out of the async method from the exception the runtime's helper threw in it, stopped at by the
@@ -149,14 +164,19 @@ public class HiddenFramesTests(ITestOutputHelper testOutputHelper)
         Assert.True(bumped == "0", $"{what} stopped where HiddenFrames.Bumped reads {bumped}, not the 0 that says the line's later call has not run, at {told}");
     }
 
-    private static async Task Launch(DebugSession host, bool newestRuntime, bool justMyCode, SetExceptionBreakpointsArguments? exceptions, int? breakpoint = null)
+    private static async Task Launch(DebugSession host, bool newestRuntime, bool justMyCode, SetExceptionBreakpointsArguments? exceptions, int? breakpoint = null,
+        bool crashes = false)
     {
         await host.InitializeAsync()
-            .LaunchAsync(Debuggees.Program(Cases), stopAtEntry: false, justMyCode, ["hidden frames"], environment: newestRuntime ? Debuggees.NewestRuntime : null)
+            .LaunchAsync(Debuggees.Program(Cases), stopAtEntry: false, justMyCode, crashes ? ["hidden frames", "crash"] : ["hidden frames"], environment: newestRuntime ? Debuggees.NewestRuntime : null)
             .WaitForInitializedEvent();
         if (exceptions is not null)
         {
             await host.RequestAsync(DapCommands.SetExceptionBreakpoints, exceptions);
+        }
+        if (crashes)
+        {
+            await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
         }
         if (breakpoint is int line)
         {

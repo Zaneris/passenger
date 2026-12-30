@@ -39,6 +39,13 @@ internal static class HiddenFrames
 		numbers[5] = 1;
 	}
 
+	/// <summary>Throws what nothing catches.</summary>
+	public static void Crash(int rounds)
+	{
+		int left = rounds * 2;
+		throw new InvalidOperationException($"left with {left}");
+	}
+
 	[DebuggerHidden]
 	[StackTraceHidden]
 	private static void Fail(string why) => throw new InvalidOperationException(why);
