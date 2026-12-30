@@ -613,7 +613,7 @@
           "Gherkin": "[35.0.0, )",
           "Passenger.Core": "[0.5.10, )",
           "Passenger.Text": "[0.5.10, )",
-          "System.CodeDom": "[7.0.0, )"
+          "System.CodeDom": "[11.0.1, )"
         }
       },
       "passenger.xaml": {
@@ -789,9 +789,9 @@
       },
       "System.CodeDom": {
         "type": "CentralTransitive",
-        "requested": "[7.0.0, )",
-        "resolved": "7.0.0",
-        "contentHash": "GLltyqEsE5/3IE+zYRP5sNa1l44qKl9v+bfdMcwg+M9qnQf47wK3H0SUR/T+3N4JEQXF3vV4CSuuo0rsg+nq2A=="
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "HmNWjxIvpzEZk4vURHjoR2bEEGRrwBuHxAvFpvIqM/2piBGAXa09667DVyMEAFwQ5iq7C5U995VvD1VG0W0ApQ=="
       },
       "ZLinq": {
         "type": "CentralTransitive",

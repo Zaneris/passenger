@@ -145,6 +145,20 @@ public class CustomToolTests
             Assert.Contains("        /// <summary>\n        /// Over &lt;all&gt;\n        /// </summary>\n        [global::System.Configuration.UserScopedSettingAttribute()]\n"
                 + "        [global::System.Configuration.SettingsDescriptionAttribute(\"Over <all>\")]\n", made);
         }),
+        ("a long text breaks after its 81st character, and every 80th from there, a pair of surrogates kept whole and an empty part last where it ends there", async () =>
+        {
+            string first = new('a', 80), next = new('b', 80);
+            foreach ((string value, string wanted) in new[]
+            {
+                (first + "a", $"\"{first}a\" +\n            \"\""),
+                (first + "a" + next + "c", $"\"{first}a\" +\n            \"{next}\" +\n            \"c\""),
+                (first + "\U0001F600" + "c", $"\"{first}\U0001F600\" +\n            \"c\""),
+            })
+            {
+                string made = Assert.Single(await MadeAsync("Settings.settings", File_(Setting("Title", value)), "App")).Text;
+                Assert.Contains($"DefaultSettingValueAttribute({wanted})]\n", made);
+            }
+        }),
         ("one that is no settings file, or has a setting code can't, makes nothing and says where", async () =>
         {
             foreach ((string text, Words why, int line) in new (string, Words, int)[]

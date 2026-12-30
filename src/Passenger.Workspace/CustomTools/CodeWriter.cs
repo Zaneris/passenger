@@ -2,6 +2,7 @@ using System.CodeDom;
 using System.CodeDom.Compiler;
 using System.Globalization;
 using System.Text;
+using Microsoft.CSharp;
 
 namespace Passenger.Workspace.CustomTools;
 
@@ -9,6 +10,10 @@ namespace Passenger.Workspace.CustomTools;
 internal sealed class CodeWriter(CodeDomProvider language, string comment)
 {
     private const string Step = "    ";
+
+    /// <summary>The characters after which .NET Framework breaks a long text in C#, counted from its second.</summary>
+    private const int LineLength = 80;
+
     private readonly StringBuilder text = new();
 
     public int Depth { get; set; }
@@ -68,11 +73,36 @@ internal sealed class CodeWriter(CodeDomProvider language, string comment)
     /// <summary>A text as the language writes it, one of several lines going on below, indented once more.</summary>
     public string Text(string value)
     {
+        string code = language is CSharpCodeProvider && !WrittenVerbatim(value) ? string.Join($" +\n{Step}", Parts(value).Select(Written)) : Written(value);
+        return code.StartsWith('@') ? code : code.Replace("\n", "\n" + Indent, StringComparison.Ordinal);
+    }
+
+    private string Written(string value)
+    {
         using StringWriter written = new(CultureInfo.InvariantCulture) { NewLine = "\n" };
         language.GenerateCodeFromExpression(new CodePrimitiveExpression(value), written, new CodeGeneratorOptions());
         // Between the parts of a long one it breaks the line as the system does, whatever the writer is told.
-        string code = written.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
-        return code.StartsWith('@') ? code : code.Replace("\n", "\n" + Indent, StringComparison.Ordinal);
+        return written.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
+    }
+
+    /// <summary>Whether C#'s writer has a text in one literal of its own lines (@"…"), however long.</summary>
+    private static bool WrittenVerbatim(string value) => value.Length is >= 256 and <= 1500 && !value.Contains('\0');
+
+    /// <summary>A text in the parts .NET Framework writes it as a sum of, each short enough that System.CodeDom puts no
+    /// parentheses about it: a pair of surrogates is kept whole, and an empty part comes last where a text ends at a break.</summary>
+    private static IEnumerable<string> Parts(string value)
+    {
+        int from = 0;
+        for (int i = 1; i < value.Length; i++)
+        {
+            if (i % LineLength == 0)
+            {
+                i += char.IsSurrogatePair(value, i) ? 1 : 0;
+                yield return value[from..(i + 1)];
+                from = i + 1;
+            }
+        }
+        yield return value[from..];
     }
 
     public override string ToString() => text.ToString();

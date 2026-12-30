@@ -255,8 +255,8 @@
     <PackageVersion Include="Gherkin" Version="35.0.0" />
     <PackageVersion Include="Cucumber.CucumberExpressions" Version="17.1.0" />
     <!-- .NET Framework's own writers of C# and Visual Basic, by which a custom tool's code comes out as Visual Studio's does
-         (Passenger.Workspace's CustomTools): the version the Snowflake and Google Cloud providers bring already. -->
-    <PackageVersion Include="System.CodeDom" Version="7.0.0" />
+         (Passenger.Workspace's CustomTools), but for a long text's parentheses in C# (CodeWriter). -->
+    <PackageVersion Include="System.CodeDom" Version="11.0.1" />
     <!-- The T4 text templates' language, its parser and the writer of a template's class (Passenger.TextTemplates, in a process of
          its own): its newest release, of October 2024. -->
     <PackageVersion Include="Mono.TextTemplating" Version="3.0.0" />
