@@ -58,6 +58,10 @@ public abstract partial class DatabaseEngine
     /// <summary>Whether a backslash escapes the quote of a string written E'…'.</summary>
     public virtual bool EscapeStrings => false;
 
+    /// <summary>Whether a parameter's name ($x, @x or :x) may end in brackets, everything in them but white space the name's:
+    /// $x(/*) begins no comment.</summary>
+    public virtual bool BracketedParameters => false;
+
     /// <summary>Whether a double quote opens a name, else a string.</summary>
     public virtual bool DoubleQuotesName => true;
 

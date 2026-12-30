@@ -603,7 +603,7 @@ internal static partial class DatabaseClient
 
     /// <summary>A statement as it is sent: DuckDB's with a relative path where it reads a file made the open folder's, once the
     /// folder is trusted (<see cref="SqlText.Rooted"/>); any other as written.</summary>
-    private static string InFolder(DatabaseSource source, string statement) =>
+    internal static string InFolder(DatabaseSource source, string statement) =>
         DatabaseReach.Of(source) is { } folder ? source.Sql.Sent(statement, folder) : statement;
 
     /// <summary>A statement's plan as its database explains it without running it (<see cref="SqlPlans"/>), its parameters

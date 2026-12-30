@@ -133,11 +133,76 @@ internal static class DatabaseReach
         }
     }
 
+    /// <summary>Whether SQLite itself finds one statement alone in an agent's text, and one that only reads, none of it run; the
+    /// connection held to such from now on. True too of a text whose first statement it can't read, which fails so as it
+    /// runs, nothing after it reached.</summary>
+    internal static bool ReadsAlone(SqliteConnection connection, string text)
+    {
+        SQLitePCL.sqlite3 handle = connection.Handle!;
+        (IReadOnlySet<string> reading, IReadOnlySet<string> asking) = DatabaseKind.Sqlite.Engine.Pragmas;
+        bool pragma = false;
+        bool changes = false;
+        int set = SQLitePCL.raw.sqlite3_set_authorizer(handle, (_, action, first, second, _, _) =>
+        {
+            pragma |= action == SQLitePCL.raw.SQLITE_PRAGMA;
+            changes |= action is SQLitePCL.raw.SQLITE_INSERT or SQLitePCL.raw.SQLITE_UPDATE or SQLitePCL.raw.SQLITE_DELETE;
+            return AuthorizedToRead(action, first.utf8_to_string(), second.utf8_to_string(), reading, asking);
+        }, null);
+        if (set != SQLitePCL.raw.SQLITE_OK)
+        {
+            throw new DatabaseClientException(Words.Verbatim(SQLitePCL.raw.sqlite3_errstr(set).utf8_to_string()));
+        }
+        int first = SQLitePCL.raw.sqlite3_prepare_v2(handle, text, out SQLitePCL.sqlite3_stmt only, out string rest);
+        if ((first & 0xFF) is SQLitePCL.raw.SQLITE_ERROR or SQLitePCL.raw.SQLITE_AUTH)
+        {
+            return true;
+        }
+        // Any other failure (the file locked) may pass before the text runs, so it is said now and nothing runs.
+        SqliteException.ThrowExceptionForRC(first, handle);
+        using (only)
+        {
+            // A pragma let through reads by its name, though SQLite counts one (journal_mode) as writing whatever it is given.
+            if (!only.IsInvalid && SQLitePCL.raw.sqlite3_stmt_readonly(only) == 0 && (!pragma || changes))
+            {
+                return false;
+            }
+        }
+        // What is left holds nothing but white space and comments, each of which SQLite reads as no statement.
+        while (rest.Length > 0)
+        {
+            int next = SQLitePCL.raw.sqlite3_prepare_v2(handle, rest, out SQLitePCL.sqlite3_stmt more, out string after);
+            using (more)
+            {
+                if (next != SQLitePCL.raw.SQLITE_OK || !more.IsInvalid)
+                {
+                    return false;
+                }
+            }
+            rest = after.Length < rest.Length ? after : string.Empty;
+        }
+        return true;
+    }
+
+    /// <summary>What SQLite's authorizer answers an agent's read: rows, functions and the pragmas that read, and no database
+    /// attached, transaction or change of the schema. Rows written are let be, as a module may ready its own writes as it is
+    /// read (an R-tree's); a statement that writes any is refused whole (<see cref="ReadsAlone"/>).</summary>
+    internal static int AuthorizedToRead(int action, string? first, string? second, IReadOnlySet<string> reading, IReadOnlySet<string> asking) => action switch
+    {
+        SQLitePCL.raw.SQLITE_SELECT or SQLitePCL.raw.SQLITE_READ or SQLitePCL.raw.SQLITE_FUNCTION or SqliteRecursive => SQLitePCL.raw.SQLITE_OK,
+        SQLitePCL.raw.SQLITE_INSERT or SQLitePCL.raw.SQLITE_UPDATE or SQLitePCL.raw.SQLITE_DELETE => SQLitePCL.raw.SQLITE_OK,
+        SQLitePCL.raw.SQLITE_PRAGMA when first is not null && (second is null ? reading : asking).Contains(first.ToUpperInvariant()) => SQLitePCL.raw.SQLITE_OK,
+        _ => SQLitePCL.raw.SQLITE_DENY,
+    };
+
+    /// <summary>SQLite's action of a recursive query, SQLITE_RECURSIVE, which the driver names nowhere.</summary>
+    private const int SqliteRecursive = 33;
+
     /// <summary>What SQLite's authorizer answers of an action as a statement is read: an attach (VACUUM INTO's among them)
-    /// only of a database in memory or a file inside <paramref name="reach"/>, a held pragma never set, the rest let be.</summary>
+    /// only of a database in memory or a file inside <paramref name="reach"/>, one whose name is worked out as it runs, which
+    /// SQLite gives as none here, never; a held pragma never set, the rest let be.</summary>
     internal static int Authorized(int action, string? first, string? second, string? reach) => action switch
     {
-        SQLitePCL.raw.SQLITE_ATTACH when !Attachable(first ?? string.Empty, reach) => SQLitePCL.raw.SQLITE_DENY,
+        SQLitePCL.raw.SQLITE_ATTACH when first is null || !Attachable(first, reach) => SQLitePCL.raw.SQLITE_DENY,
         SQLitePCL.raw.SQLITE_PRAGMA when second is not null && first is not null && SqliteHeld.Contains(first) => SQLitePCL.raw.SQLITE_DENY,
         _ => SQLitePCL.raw.SQLITE_OK,
     };

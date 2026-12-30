@@ -164,6 +164,56 @@ public sealed class AgentReadsTests
         }
     }
 
+    /// <summary>A SQLite text that hides a second statement behind a parameter's name answers nothing of a database outside the
+    /// folder, whose file's name is worked out as it runs, and writes no database into the folder; a plain read is
+    /// answered.</summary>
+    [AvaloniaFact]
+    public void An_agents_query_of_a_sqlite_database_reads_and_writes_no_other_whatever_its_text_hides()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("agent-reach-"));
+        string outside = PathNames.Canonical(TestFolders.Create("agent-outside-"));
+        foreach ((string file, string made) in new[] { (Path.Combine(folder, "shop.db"), "CREATE TABLE orders (id int)"), (Path.Combine(outside, "private.db"), "CREATE TABLE notes (said); INSERT INTO notes VALUES ('kept-outside')") })
+        {
+            using Microsoft.Data.Sqlite.SqliteConnection making = new($"Data Source={file};Pooling=False");
+            making.Open();
+            using Microsoft.Data.Sqlite.SqliteCommand make = making.CreateCommand();
+            make.CommandText = made;
+            make.ExecuteNonQuery();
+        }
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+        TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Shop":{{{System.Text.Json.JsonSerializer.Serialize($"Data Source={Path.Combine(folder, "shop.db")}")}}}}}""");
+        string written = Path.Combine(folder, "written.db");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Database);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), "the shop's connection");
+            PassengerTools tools = new(window);
+            Assert.Null(Ask("SELECT count(*) FROM orders").Refused);
+            foreach (string hidden in (string[])
+                [
+                    $"ATTACH ('{outside}' || '{Path.DirectorySeparatorChar}private.db') AS other; SELECT said FROM other.notes", $"VACUUM INTO '{written}'",
+                ])
+            {
+                (string? refused, string answer) = Ask($"EXPLAIN SELECT $x(/*); {hidden} --*/ )");
+                Assert.True(refused is not null && !answer.Contains("kept-outside", StringComparison.Ordinal) && !File.Exists(written),
+                    $"An agent's read hiding {hidden} was answered {answer}, {(File.Exists(written) ? "a database written into the folder" : "none written")}");
+            }
+
+            (string? Refused, string Answer) Ask(string sql)
+            {
+                Task<object> asked = tools.Database(connection: "Shop", sql: sql);
+                Ui.PumpUntil(() => asked.IsCompleted, $"the agent's query {sql}", TimeSpan.FromMinutes(1));
+                return asked.IsCompletedSuccessfully ? (null, System.Text.Json.JsonSerializer.Serialize(asked.Result, asked.Result.GetType())) : (asked.Exception!.InnerException!.Message, string.Empty);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>Asked before any of them is connected to, on a port nothing listens on.</summary>
     [AvaloniaTheory]
     [InlineData(DatabaseKind.Redshift, "Host=127.0.0.1;Port=9;Database=shop;Username=agent;Password=made-up;Server Compatibility Mode=Redshift")]
@@ -229,12 +279,13 @@ public sealed class AgentReadsTests
             DatabaseKind.Sqlite => (
                 ["SELECT id FROM orders WHERE 'it''s; here' <> 'a' -- an order", "EXPLAIN QUERY PLAN SELECT * FROM orders", "PRAGMA table_info(orders)", "WITH a AS (SELECT 1 AS x) SELECT * FROM a; SELECT 2"],
                 [Gone, $"SELECT 1{Lasting}", $"SELECT 1 -- \r ' \n {Lasting} -- '", $"SELECT 1 /* /* */ ' */ {Lasting} -- '", "REPLACE INTO orders VALUES (4)", "CREATE TABLE copied (a)", "ATTACH 'other.db' AS other",
-                    "VACUUM INTO 'copied.db'", "PRAGMA journal_mode = DELETE", "PRAGMA user_version = 7", "WITH a AS (SELECT 3 AS id) DELETE FROM orders WHERE id IN (SELECT id FROM a)", "SELECT load_extension('other')"],
+                    $"EXPLAIN SELECT $x(/*){Lasting} --*/ )", "EXPLAIN SELECT $x(/*); ATTACH ('other' || '.db') AS other --*/ )", "ATTACH ('other' || '.db') AS other",
+                    "EXPLAIN SELECT @a::b(/*); VACUUM INTO 'copied.db' --*/ )", "VACUUM INTO 'copied.db'", "PRAGMA journal_mode = DELETE", "PRAGMA user_version = 7", "WITH a AS (SELECT 3 AS id) DELETE FROM orders WHERE id IN (SELECT id FROM a)", "SELECT load_extension('other')"],
                 [$"SELECT '\\', ' {Lasting}; --'"]),
             DatabaseKind.DuckDb => (
                 ["SELECT id FROM orders WHERE 'a;b' <> $$it's$$ -- an order", "FROM orders", "DESCRIBE orders", "EXPLAIN SELECT * FROM orders", "SELECT 1; SELECT 2"],
                 [Gone, $"SELECT 1{Lasting}", $"SELECT 1 -- \r ' \n {Lasting} -- '", $"SELECT 1 /* /* */ ' */ {Lasting} -- '", "SELECT nextval('numbers')", "CREATE TABLE copied (a int)", "ATTACH 'other.duckdb' AS other",
-                    "COPY orders TO 'copied.csv'", "EXPORT DATABASE 'copied'", "INSTALL httpfs", "SET memory_limit = '1GB'", "EXPLAIN ANALYZE DELETE FROM orders"],
+                    $"SELECT E'\\''{Lasting}; --'", "SELECT e'\\''; COPY orders TO 'copied.csv'; --'", "COPY orders TO 'copied.csv'", "EXPORT DATABASE 'copied'", "INSTALL httpfs", "SET memory_limit = '1GB'", "EXPLAIN ANALYZE DELETE FROM orders"],
                 [$"SELECT '\\', ' {Lasting}; --'"]),
             DatabaseKind.Postgres => (
                 ["SELECT id FROM orders WHERE 'a;b' <> $$it's$$ -- an order", "SHOW server_version", "EXPLAIN ANALYZE SELECT * FROM orders", "TABLE orders", "WITH a AS (SELECT 1 AS x) SELECT * FROM a; SELECT 2"],
@@ -346,6 +397,7 @@ public sealed class AgentReadsTests
         [
             ("-- \r ' \n ", " -- '"), ("/* /* */ ' */ ", " -- '"), (", '\\'", " -- '"), (" AS \"\\\"", " -- \""), (", '\\', ' ", " --'"), ("/*!99999 ' */ ", " -- '"), ("/*!50000 1 */ ", string.Empty),
             ("/*M!999999 ' */", " -- '"), ("--\u00a0' \n", "-- '"), ("# ' \n", " -- '"), ("$$ ' $$ ", " -- '"), (" -- \u2028' \n ", "-- '"), ("'a'' ' ", " -- '"), ("1e", string.Empty), ("0x", string.Empty),
+            (", $x(/*)", " --*/ )"), (", @a::b(')", " --'"), (", E'\\''", " --'"),
             ("[a]]] ", " -- ["), (" \"a\"\" \" ", " -- \""), (" AS 'a' ", string.Empty), (" AS /* a */ ", string.Empty), (" AS \"a\" ", string.Empty), (" AS 1 ", string.Empty), (", 'a' ", string.Empty),
         ];
 

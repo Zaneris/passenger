@@ -2193,7 +2193,7 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && window.Database.Find(id)?.Name == "Shop", "Shop's console");
                 SqlConsole shop = window.EditorArea.ActiveGroup.Console!.Console!;
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
-                foreach (string statement in new[] { $"ATTACH '{elsewhere}' AS elsewhere", $"VACUUM INTO '{Path.Combine(outside, "vacuumed.db")}'", $"PRAGMA temp_store_directory = '{outside}'" })
+                foreach (string statement in new[] { $"ATTACH '{elsewhere}' AS elsewhere", $"ATTACH ('{outside}' || '{Path.DirectorySeparatorChar}elsewhere.db') AS elsewhere", $"VACUUM INTO '{Path.Combine(outside, "vacuumed.db")}'", $"PRAGMA temp_store_directory = '{outside}'" })
                 {
                     Run(window, statement);
                     Assert.True(shop.Results is [{ Error: { } error }] && error.Shown == Refusals.SqliteReachOutside.Shown,
@@ -2202,6 +2202,13 @@ public sealed partial class DatabaseTests
                 Run(window, "SELECT load_extension('/nowhere/extension')");
                 Assert.True(shop.Results is [{ Error: { } loaded }] && loaded.Shown.Contains("not authorized", StringComparison.Ordinal), $"SQLite's console loaded an extension: {shop.Said.English}");
                 Assert.Equal(["elsewhere.db", "secret.txt"], Directory.GetFileSystemEntries(outside).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+
+                // Its own file vacuumed, which SQLite does through a database of no name, and a temporary one attached so.
+                foreach (string statement in (string[])["VACUUM", "ATTACH '' AS scratch"])
+                {
+                    Run(window, statement);
+                    Assert.True(shop.Results.All(result => result.Error is null), $"SQLite's console refused {statement}, which reaches nothing outside its own file: {shop.Said.English}");
+                }
 
                 // Inside the folder each console writes as its database allows; last, as a file written there has DB Deck read its connections again.
                 Run(window, $"VACUUM INTO '{Path.Combine(inside, "vacuumed.db")}'");

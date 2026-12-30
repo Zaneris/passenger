@@ -208,6 +208,10 @@ public static class SqlText
             int end = sql.IndexOf(tag, at + tag.Length, StringComparison.Ordinal);
             return end < 0 ? sql.Length : end + tag.Length;
         }
+        if (c is '$' or '@' or ':' && engine.BracketedParameters && BracketedParameter(sql, at) is { } parameter)
+        {
+            return parameter;
+        }
         bool escapes = engine.BackslashEscapes || engine.EscapeStrings && at > 0 && sql[at - 1] is 'E' or 'e'
             && (at < 2 || !SqlNames.Continues(sql[at - 2]));
         return c switch
@@ -278,6 +282,42 @@ public static class SqlText
         '[' => kind.Engine.BracketNames,
         _ => false,
     };
+
+    /// <summary>Where a parameter whose name ends in brackets, starting at <paramref name="at"/>, ends, as SQLite reads one: its
+    /// name, which :: may part, then the brackets and all in them up to white space, which leaves them unclosed; null where
+    /// none starts there, a name going on through the character before it among them.</summary>
+    private static int? BracketedParameter(string sql, int at)
+    {
+        if (at > 0 && Named(sql[at - 1]))
+        {
+            return null;
+        }
+        int named = 0;
+        for (int i = at + 1; i < sql.Length; i++)
+        {
+            if (Named(sql[i]))
+            {
+                named++;
+            }
+            else if (sql[i] == '(' && named > 0)
+            {
+                int end = sql.AsSpan(i + 1).IndexOfAny(") \t\n\v\f\r");
+                return end < 0 ? sql.Length : i + 1 + end + (sql[i + 1 + end] == ')' ? 1 : 0);
+            }
+            else if (sql[i] == ':' && i + 1 < sql.Length && sql[i + 1] == ':')
+            {
+                i++;
+            }
+            else
+            {
+                return null;
+            }
+        }
+        return null;
+
+        // SQLite's own characters of a name: ASCII's letters and digits, an underscore, a dollar sign and all beyond ASCII.
+        static bool Named(char c) => char.IsAsciiLetterOrDigit(c) || c is '_' or '$' or >= '\x80';
+    }
 
     /// <summary>A dollar quote's tag ($$ or $name$) starting at <paramref name="at"/>; null where a parameter ($1) stands.</summary>
     private static string? DollarTag(string sql, int at)
