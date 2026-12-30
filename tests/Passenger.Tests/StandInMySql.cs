@@ -8,7 +8,7 @@ namespace Passenger.Tests;
 
 /// <summary>A MySQL server on a loopback port of its own, far enough into its protocol for its driver to sign in over TLS
 /// and be asked for a file in a statement's answer, as LOAD DATA LOCAL has its client send one, whatever the statement; what
-/// the client sends of it is kept.</summary>
+/// the client sends of it is kept, and how many clients sent a login.</summary>
 internal sealed class StandInMySql : IAsyncDisposable
 {
     /// <summary>TLS, the 4.1 protocol, transactions, its secure sign-in and the plugin's name, a database named, and files asked of the client.</summary>
@@ -21,16 +21,17 @@ internal sealed class StandInMySql : IAsyncDisposable
 
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource end = new();
-    private readonly X509Certificate2 certificate;
-    private readonly string asks;
+    private readonly SslStreamCertificateContext certificate;
+    private readonly string? asks;
     private readonly Task accepting;
     private readonly StringBuilder sent = new();
 
     /// <param name="certificate">The certificate it presents, its key with it.</param>
-    /// <param name="asks">The file it asks of each client, in the answer to a statement beginning SELECT or EXECUTE.</param>
-    public StandInMySql(X509Certificate2 certificate, string asks)
+    /// <param name="asks">The file it asks of each client, in the answer to a statement beginning SELECT or EXECUTE; none where null.</param>
+    /// <param name="signers">The certificates it sends with its own, of those that signed it.</param>
+    public StandInMySql(X509Certificate2 certificate, string? asks, params X509Certificate2[] signers)
     {
-        this.certificate = certificate;
+        this.certificate = StandInSignIn.Presented(certificate, signers);
         this.asks = asks;
         listener.Start();
         Port = ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -41,6 +42,11 @@ internal sealed class StandInMySql : IAsyncDisposable
 
     /// <summary>How many times it asked for the file.</summary>
     public int Asked { get; private set; }
+
+    /// <summary>How many clients sent a login.</summary>
+    public int SignIns => Volatile.Read(ref signIns);
+
+    private int signIns;
 
     /// <summary>What clients sent of the file.</summary>
     public string Sent
@@ -86,8 +92,9 @@ internal sealed class StandInMySql : IAsyncDisposable
             // The client's wish for TLS, then its sign-in over it.
             await ReadAsync(plain);
             await using SslStream stream = new(plain);
-            await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, end.Token);
+            await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificateContext = certificate }, end.Token);
             (byte number, _) = await ReadAsync(stream);
+            Interlocked.Increment(ref signIns);
             await WriteAsync(stream, (byte)(number + 1), Ok);
             while (true)
             {
@@ -96,7 +103,7 @@ internal sealed class StandInMySql : IAsyncDisposable
                 {
                     return;
                 }
-                if (command[0] == Query && Encoding.UTF8.GetString(command).TrimStart((char)Query, '\0', '\u0001') is var text
+                if (asks is not null && command[0] == Query && Encoding.UTF8.GetString(command).TrimStart((char)Query, '\0', '\u0001') is var text
                     && (text.StartsWith("SELECT", StringComparison.OrdinalIgnoreCase) || text.StartsWith("EXECUTE", StringComparison.OrdinalIgnoreCase)))
                 {
                     Asked++;

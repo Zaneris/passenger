@@ -39,7 +39,7 @@ public sealed class CloudSignInServerTests
         (string? azureAsked, string? awsAsked) = (Environment.GetEnvironmentVariable(AzureSignIn.EndpointVariable), Environment.GetEnvironmentVariable(AwsProfiles.EndpointVariable));
         Environment.SetEnvironmentVariable(AzureSignIn.EndpointVariable, entra.Root);
         Environment.SetEnvironmentVariable(AwsProfiles.EndpointVariable, aws.Root);
-        using X509Certificate2 authority = StandInSignIn.Certificate("Passenger Test Authority", null);
+        using X509Certificate2 authority = StandInSignIn.Certificate(StandInSignIn.Authority, null);
         using X509Certificate2 signed = StandInSignIn.Certificate("localhost", "localhost", authority);
         using StandInSignIn first = new(DatabaseKind.Postgres, signed);
         using StandInSignIn second = new(DatabaseKind.Postgres, signed);

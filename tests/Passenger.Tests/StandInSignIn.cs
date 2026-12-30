@@ -32,7 +32,7 @@ public sealed class StandInSignIn : IDisposable
     public StandInSignIn(DatabaseKind kind, params X509Certificate2[] chain)
     {
         this.kind = kind;
-        certificate = chain.Length == 0 ? null : SslStreamCertificateContext.Create(chain[0], [.. chain.Skip(1)], offline: true);
+        certificate = chain.Length == 0 ? null : Presented(chain[0], chain[1..]);
         listener.Start();
         accepting = Waiting.Apart(AcceptAsync);
     }
@@ -51,11 +51,45 @@ public sealed class StandInSignIn : IDisposable
         listener.Stop();
         Assert.True(Ui.Pumped(() => accepting.IsCompleted, TimeSpan.FromSeconds(10), scaled: false), "The server a sign-in went to did not stop");
         end.Dispose();
+        LeavesNoCertificate();
+    }
+
+    /// <summary>An authority's name, this run's own.</summary>
+    public static string Authority { get; } = "Passenger Test Authority " + Guid.NewGuid().ToString("N")[..8];
+
+    /// <summary>What a server presents: its certificate, with those that signed it, but on Windows, where .NET would put them in
+    /// the person's certificate store to send them, and leave them there.</summary>
+    public static SslStreamCertificateContext Presented(X509Certificate2 certificate, X509Certificate2[] signers) =>
+        SslStreamCertificateContext.Create(certificate, OperatingSystem.IsWindows() ? null : [.. signers], offline: true);
+
+    /// <summary>Holds Windows' certificate stores, this person's and this machine's, to none of a certificate this run made.</summary>
+    public static void LeavesNoCertificate()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        foreach ((StoreLocation place, StoreName name) in from place in Enum.GetValues<StoreLocation>() from name in Enum.GetValues<StoreName>() select (place, name))
+        {
+            using X509Store store = new(name, place);
+            try
+            {
+                store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
+            }
+            catch (CryptographicException)
+            {
+                // No such store here.
+                continue;
+            }
+            string[] left = [.. store.Certificates.Where(c => c.Subject.Contains(Authority, StringComparison.Ordinal) || c.Issuer.Contains(Authority, StringComparison.Ordinal)).Select(c => $"{c.Subject} ({c.Thumbprint})")];
+            Assert.True(left.Length == 0, $"A test left its certificates in Windows' store {place}\\{name}, whose owner never asked for them: {string.Join(", ", left)}");
+        }
     }
 
     /// <summary>A certificate for a host, signed by <paramref name="by"/> (itself where none is given), an authority's where
-    /// <paramref name="host"/> is null.</summary>
-    public static X509Certificate2 Certificate(string name, string? host, X509Certificate2? by = null)
+    /// <paramref name="host"/> is null; one past its time where <paramref name="expired"/>, and one that names
+    /// <paramref name="by"/> as its signer but is signed by another key where <paramref name="forged"/>.</summary>
+    public static X509Certificate2 Certificate(string name, string? host, X509Certificate2? by = null, bool expired = false, bool forged = false)
     {
         using RSA key = RSA.Create(2048);
         CertificateRequest asked = new($"CN={name}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -76,7 +110,9 @@ public sealed class StandInSignIn : IDisposable
 
         X509Certificate2 Signed()
         {
-            using X509Certificate2 alone = asked.Create(by, now.AddHours(-1), by!.NotAfter.AddHours(-1), RandomNumberGenerator.GetBytes(8));
+            using RSA signs = forged ? RSA.Create(2048) : by!.GetRSAPrivateKey()!;
+            using X509Certificate2 alone = asked.Create(by!.SubjectName, X509SignatureGenerator.CreateForRSA(signs, RSASignaturePadding.Pkcs1),
+                expired ? by.NotBefore : now.AddHours(-1), expired ? by.NotBefore.AddMinutes(10) : by.NotAfter.AddHours(-1), RandomNumberGenerator.GetBytes(8));
             return alone.CopyWithPrivateKey(key);
         }
     }
