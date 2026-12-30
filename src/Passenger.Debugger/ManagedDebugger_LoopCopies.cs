@@ -174,7 +174,11 @@ public partial class ManagedDebugger
     private long? PlanLaidTwice(ModuleInfo module, int token) =>
         PlanOf(module, token) is { } plan && FlagsOf(plan).HasFlag(RecorderLayout.PlanFlags.LoopsTwice) ? plan : null;
 
-    /// <summary>The machine code's places for an offset of the IL past the first, which the runtime binds its breakpoint at.</summary>
+    /// <summary>What the map gives the start of a function's machine code for its IL's offset (CorDebugIlToNativeMappingTypes.PROLOG).</summary>
+    private const uint Prolog = unchecked((uint)-2);
+
+    /// <summary>The machine code's places for an offset of the IL but those the runtime binds its breakpoint at: the first in the method's own
+    /// code and in each handler's, a function of its own that a loop round it lays twice too, and that begins with a prolog in the map.</summary>
     private static IEnumerable<int> OtherPlaces(ICorDebugCode code, int offset)
     {
         if (code.TryGetILToNativeMapping(0, out uint count, null) is not Cor.S_OK || count == 0)
@@ -182,7 +186,27 @@ public partial class ManagedDebugger
             return [];
         }
         COR_DEBUG_IL_TO_NATIVE_MAP[] map = new COR_DEBUG_IL_TO_NATIVE_MAP[count];
-        return code.TryGetILToNativeMapping(count, out count, map) is Cor.S_OK
-            ? map.Where(each => each.ilOffset == (uint)offset).Select(each => (int)each.nativeStartOffset).Order().Skip(1) : [];
+        if (code.TryGetILToNativeMapping(count, out count, map) is not Cor.S_OK)
+        {
+            return [];
+        }
+        List<int> others = [];
+        bool bound = false;
+        foreach (COR_DEBUG_IL_TO_NATIVE_MAP each in map.OrderBy(each => each.nativeStartOffset))
+        {
+            if (each.ilOffset == Prolog)
+            {
+                bound = false;
+            }
+            else if (each.ilOffset == (uint)offset)
+            {
+                if (bound)
+                {
+                    others.Add((int)each.nativeStartOffset);
+                }
+                bound = true;
+            }
+        }
+        return others;
     }
 }

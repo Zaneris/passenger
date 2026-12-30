@@ -120,14 +120,14 @@ public sealed partial class MovedCodeTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Loops laid twice, their plain copies running: a breakpoint set while a call waits in one
-    /// it made from such a loop stops that call as it comes back, in the same turn, then once each turn, by its condition, hit
+    /// <summary>Loops laid twice, their plain copies running, round a handler and within one too: a breakpoint set while a call waits in
+    /// one it made from such a loop stops that call as it comes back, once in the same turn, then once each turn, by its condition, hit
     /// count or message too, and again once removed and set; and steps from there, an await and Smart Step Into among them, go to
     /// the same lines with the same locals as with no IL moved.</summary>
     private async Task EitherCopyAsync(Built app)
     {
         List<string> wrong = [];
-        foreach (string loop in new[] { "Looped", "Generic", "Tried", "Awaiting" })
+        foreach (string loop in new[] { "Looped", "Generic", "Tried", "Closing", "Within", "Awaiting" })
         {
             int[] turns = await TurnsAsync(app, loop, RecorderLayout.ReadsPlain, line => new DapSourceBreakpoint(line));
             if (!turns.SequenceEqual([0, 1, 2, 3]))
@@ -508,6 +508,10 @@ public static class Program
                 return Loops.Generic(new List<string> { "one", "two" }, list);
             case "loop Tried":
                 return Loops.Tried(list);
+            case "loop Closing":
+                return Loops.Closing();
+            case "loop Within":
+                return Loops.Within();
             case "loop Awaiting":
                 return await Loops.Awaiting(list);
         }
@@ -658,6 +662,36 @@ public static class Loops
             finally
             {
                 sum += list[1]; // of Tried
+            }
+        }
+        return sum & 0;
+    }
+
+    // With no local whose value is evaluated: running the program for it would swallow a second hit at the same place.
+    public static int Closing()
+    {
+        int sum = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            try { Wait(); sum += Holder.Shared; }
+            finally
+            {
+                sum += Holder.Shared; // of Closing
+            }
+        }
+        return sum & 0;
+    }
+
+    public static int Within()
+    {
+        int sum = 0;
+        try { sum += Holder.Shared; }
+        finally
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Wait();
+                sum += Holder.Shared; // of Within
             }
         }
         return sum & 0;
