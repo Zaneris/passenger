@@ -176,6 +176,72 @@ public sealed class WorkspaceTrustTests
         }
     }
 
+    /// <summary>A project file of a folder outside the open, trusted one is evaluated only where its own folder is trusted: the
+    /// SDK package it names, from the feed its folder's nuget.config names, reaches the person's package cache no sooner. A
+    /// trusted folder with the same files, opened after, says when both would have.</summary>
+    [AvaloniaFact]
+    public void A_project_file_of_another_folder_opened_in_a_trusted_window_is_evaluated_only_once_its_own_folder_is_trusted()
+    {
+        string home = PathNames.Canonical(TestFolders.Create("projects-home-"));
+        TestFolders.Write(home, "Home.csproj", TestProjects.Console());
+        TestFolders.Write(home, "Program.cs", "System.Console.WriteLine(\"Home\");\n");
+        string made = $"{Environment.ProcessId}.{Guid.NewGuid():N}"[..20].Replace('.', 'x');
+        string stranger = Beside("stranger"), known = Beside("known");
+        string cache = Passenger.Packages.NuGetSettings.PersonsPackageCache() ?? throw new InvalidOperationException("The tests' package cache is not known");
+        using IDisposable asked = WorkspaceTrust.Ask(stranger);
+        MainWindow window = Ui.OpenFolder(home, languageServer: false);
+        try
+        {
+            Assert.Null(window.OpenFile(Path.Combine(stranger, "Other.csproj")));
+            Assert.Null(window.OpenFile(Path.Combine(known, "Other.csproj")));
+            Ui.WaitFor(() => Fetched("known"), "the SDK package of the trusted folder's project fetched as it is evaluated", TimeSpan.FromMinutes(2));
+            Ui.Settle();
+            Assert.False(Fetched("stranger"), "A project file opened from a folder not trusted was evaluated, which put a package of that folder's choosing into the person's package cache");
+            Assert.Null(window.TrustSaid);
+
+            Assert.Null(window.OpenFile(Path.Combine(stranger, "Other.csproj")));
+            Assert.Equal(Clauses.Below(Words.Verbatim(PathNames.Shown(stranger, null)), Refusals.Untrusted).Shown, window.TrustSaid);
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Trust);
+            Ui.WaitFor(() => Fetched("stranger"), "the open project file evaluated once its folder is trusted", TimeSpan.FromMinutes(2));
+            Assert.Null(window.TrustSaid);
+        }
+        finally
+        {
+            window.Close();
+            WorkspaceTrust.TakeBack(stranger);
+            foreach (string name in (string[])["stranger", "known"])
+            {
+                TestFolders.Delete(Path.Combine(cache, Named(name)));
+            }
+        }
+
+        string Named(string name) => $"passenger.test.{name}.{made}";
+
+        bool Fetched(string name) => Directory.Exists(Path.Combine(cache, Named(name)));
+
+        string Beside(string name)
+        {
+            string folder = PathNames.Canonical(TestFolders.Create($"projects-{name}-"));
+            Directory.CreateDirectory(Path.Combine(folder, "feed"));
+            using (System.IO.Compression.ZipArchive package = System.IO.Compression.ZipFile.Open(Path.Combine(folder, "feed", $"{Named(name)}.1.0.0.nupkg"), System.IO.Compression.ZipArchiveMode.Create))
+            {
+                foreach ((string file, string text) in new[]
+                {
+                    ($"{Named(name)}.nuspec", $"<package><metadata><id>{Named(name)}</id><version>1.0.0</version><authors>a</authors><description>a</description></metadata></package>"),
+                    ("Sdk/Sdk.props", "<Project />"), ("Sdk/Sdk.targets", "<Project />"),
+                })
+                {
+                    using StreamWriter writer = new(package.CreateEntry(file).Open());
+                    writer.Write(text);
+                }
+            }
+            TestFolders.Write(folder, "nuget.config", "<configuration><packageSources><clear /><add key=\"own\" value=\"feed\" /></packageSources></configuration>");
+            TestFolders.Write(folder, "Other.csproj", $"<Project Sdk=\"{Named(name)}/1.0.0\" />");
+            return folder;
+        }
+    }
+
     private void An_untrusted_folder_runs_none_of_its_code_until_trusted_then_its_targets_git_monitor_and_language_server_run()
     {
         string folder = PathNames.Canonical(TestFolders.Create("untrusted-"));
