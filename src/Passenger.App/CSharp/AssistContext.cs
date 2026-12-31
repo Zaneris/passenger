@@ -313,7 +313,42 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <param name="of">The symbol they were asked for (<see cref="Listed"/>), which Rename and its kin act on in their list.</param>
     /// <param name="declares">Whether each place declares a symbol of its own (<see cref="CSharp.UsagesFound.Declares"/>).</param>
     public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null, ToolWindows.ListedSymbol? of = null, bool declares = false) =>
-        UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt) { Of = of, Declares = declares });
+        UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt) { Of = of, Declares = declares, From = declaredHere.Value });
+
+    /// <summary>Whether Find Usages answers in a file.</summary>
+    public Func<OpenDocument, bool> FindsUsages { get; set; } = _ => false;
+
+    /// <summary>The declaration whose usages Go to Declaration asks for, while it does.</summary>
+    private readonly AsyncLocal<UsagesFrom?> declaredHere = new();
+
+    /// <summary>Go to Declaration's one rule on a declaration itself: where one of the places it found is the very place asked,
+    /// an offset of the file shown, it goes to the usages (<see cref="UsagesFound.From"/>), in every language that finds
+    /// them; whether it does. A generator's code goes to the person's part of it as ever, and <paramref name="parts"/> offers
+    /// the declaration's parts, where a generator made one and nothing uses it.</summary>
+    public bool GoesToUses(IReadOnlyList<LspLocation> places, int offset, Action parts)
+    {
+        if (Editors.Active is not { OfNoFile: false } shown || GeneratedCode.IsCopy(shown.Path) || !FindsUsages(shown))
+        {
+            return false;
+        }
+        string uri = DocumentUris.FromPath(shown.Path);
+        ServerLines lines = ServerLines.Of(shown.Text.Snapshot);
+        LspPosition asked = lines.PositionOf(offset);
+        LspPosition named = lines.PositionOf(WordStart(offset));
+        if (!places.Any(p => DocumentUris.Same(p.Uri, uri) && (p.Range.Holds(asked) || p.Range.Start == named)))
+        {
+            return false;
+        }
+        IdeErrors.Observe(ToUsesAsync());
+        return true;
+
+        async Task ToUsesAsync()
+        {
+            using IDisposable held = BackgroundWork.Scope();
+            declaredHere.Value = new UsagesFrom(places, parts);
+            await Languages.UsagesAsync(offset, inPopup: !KeepsPlaces());
+        }
+    }
 
     /// <summary>The usages found of a name at an offset of the file shown, for the Find window or the popup there; said where there are none.</summary>
     public void ShowFound(string name, IReadOnlyList<LspLocation> usages, int offset, bool inPopup)

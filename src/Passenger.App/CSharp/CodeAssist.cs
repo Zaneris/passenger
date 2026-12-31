@@ -1195,6 +1195,8 @@ public sealed class CodeAssist
         Code(AppActions.GoToTypeDeclaration, ActionTitles.GoToTypeDeclaration, context => IdeErrors.Observe(navigation.GoToTypeDeclaration(Caret)), new("Navigate", 2, 4));
         Code(AppActions.BaseSymbols, ActionTitles.BaseSymbols, context => IdeErrors.Observe(navigation.GoToBaseSymbols(Caret)), new("Navigate", 2, 5));
         Code(AppActions.FindUsages, ActionTitles.FindUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret)), new("Navigate", 2, 6), xaml: true, shader: true, gherkin: true, shaderLab: true);
+        this.context.FindsUsages = shown => registry[AppActions.FindUsages]!.WhyNot(registry.Context()) is null
+            && (this.context.WebOf(shown) is not { } web || CodeActions.IsGDScript(shown) || web.Provides("referencesProvider"));
         Code(AppActions.ShowUsages, ActionTitles.ShowUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret, inPopup: true)), new("Navigate", 2, 9), xaml: true, shader: true, gherkin: true, shaderLab: true);
         Code(AppActions.ParameterInfo, ActionTitles.ParameterInfo, context => IdeErrors.Observe(parameterInfo.Show(asked: true)), new("View", 1, 2), xaml: true);
         Code(AppActions.NextError, ActionTitles.NextError, _ => navigation.StepToMarker(forward: true), new("Navigate", 3, 0), server: false);
@@ -1477,7 +1479,14 @@ public sealed record UsagesFound(Words Title, IReadOnlyList<LspLocation> Usages,
 
     /// <summary>Whether each place is another symbol's declaration (an implementation's, a base's) rather than a use of it.</summary>
     public bool Declares { get; init; }
+
+    /// <summary>The declaration Go to Declaration was asked on: it goes straight to the only usage there is, and lists a
+    /// generator's part of the declaration with them. Null for usages asked for as such.</summary>
+    public UsagesFrom? From { get; init; }
 }
+
+/// <summary>A declaration Go to Declaration was asked on: its places, which are none of its usages, and what offers them.</summary>
+public sealed record UsagesFrom(IReadOnlyList<LspLocation> Places, Action Offer);
 
 /// <summary>What a running program's hover card says of what the pointer rests on: a debugger's value as its row of a stop's
 /// values (<see cref="Values"/>), a live app's binding values as code, and what went wrong reading it (a binding that

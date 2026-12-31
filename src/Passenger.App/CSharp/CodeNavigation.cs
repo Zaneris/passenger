@@ -152,9 +152,14 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         }
     }
 
-    /// <summary>Where a declaration's answer leads: its page opened, else its places (<see cref="Go(IReadOnlyList{LspLocation}, int, Words, Words, IReadOnlyList{Words?}?, Words?, Func{string, Words}?)"/>).</summary>
-    public void Go(Declared declared, int offset)
+    /// <summary>Where a declaration's answer leads, <paramref name="onItself"/> to its usages where it was asked on the
+    /// declaration itself (<see cref="AssistContext.GoesToUses"/>): its page opened, else its places (<see cref="Go(IReadOnlyList{LspLocation}, int, Words, Words, IReadOnlyList{Words?}?, Words?, Func{string, Words}?)"/>).</summary>
+    public void Go(Declared declared, int offset, bool onItself = false)
     {
+        if (onItself && context.GoesToUses(declared.Places, offset, () => Go(declared, offset)))
+        {
+            return;
+        }
         if (declared.Page is { } page)
         {
             context.Browse(page);

@@ -293,6 +293,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("Go to Declaration on the declaration goes to its usages", () =>
+            {
+                Go_to_declaration_on_the_declaration_goes_to_its_usages(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("parameter info of a call stays away from the statements of a lambda in it", () =>
             {
                 Parameter_info_of_a_call_stays_away_from_the_statements_of_a_lambda_in_it(window);
@@ -1843,6 +1848,56 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         List<(string Code, bool Fits, string? Strong)> Overloads() =>
             window.Assist.SignatureCard?.GetVisualDescendants().OfType<ColouredCode>()
                 .Select(c => (c.Code, !c.Classes.Contains(StyleClasses.Unfit), c.Marked is { } m ? c.Code.Substring(m.Start, m.Length) : null)).ToList() ?? [];
+    }
+
+    /// <summary>Go to Declaration asked on the declaration itself goes the other way (#3871): straight to the one place that uses
+    /// it, to a list of several, the declaration counted as none, and says so where nothing does; from a use it goes to the
+    /// declaration as ever.</summary>
+    private void Go_to_declaration_on_the_declaration_goes_to_its_usages(MainWindow window)
+    {
+        Open(window, "Kinds.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Trim();
+
+        Ui.PlaceAfter(editor, "var cou");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => Line().StartsWith("return Doubled(count", StringComparison.Ordinal), () => $"count's one use, where the caret is on '{Line()}' ({window.Status})");
+        Assert.False(window.Assist.AtLine is UsagesPopup, "A variable used once opened a list of its usages");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => Line().StartsWith("var count", StringComparison.Ordinal), () => $"count's declaration from its use, where the caret is on '{Line()}' ({window.Status})");
+
+        Ui.PlaceAfter(editor, "int first, string lab");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup { Rows.Count: > 1 }, () => $"label's usages listed ({window.Status})");
+        Assert.True(Line().StartsWith("public static int Totalled", StringComparison.Ordinal), $"A parameter used several times moved the caret to '{Line()}'");
+        Ui.Press(window, "ESCAPE");
+
+        Ui.PlaceAfter(editor, "bool includeTheMiddle");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.Status == Passenger.App.CSharp.AssistWords.NoUsagesFound.Shown, () => $"the status bar to say that nothing uses the parameter, where it says {window.Status}");
+        Assert.True(window.Assist.AtLine is not UsagesPopup && Line().StartsWith("public static string Described", StringComparison.Ordinal), $"A parameter nothing uses moved the caret to '{Line()}', or opened a list");
+
+        // By the clicks: a class of two parts, whose other part is no use of it, and an override, whose base is none.
+        Open(window, "Wares.cs");
+        editor = window.EditorArea.CodeEditor;
+        void On(string before) => Ui.PlaceAfter(editor, before);
+        Point At(string before) => editor.PointOf(editor.Document.Snapshot.ToString().IndexOf(before, StringComparison.Ordinal) + before.Length);
+        On("class Tin");
+        Ui.Click(editor, At("Price => 1;\n}\n\npartial class Wa"), Ui.Raw(Keystroke.Command));
+        Ui.WaitFor(() => Line().StartsWith("class Tin", StringComparison.Ordinal), () => $"the one use of a class of two parts, where the caret is on '{Line()}' ({window.Status})");
+        On("Price => 1");
+        // The middle click where the keymap in force gives it the action: macOS's default begins a column with it.
+        if (window.Actions.Keymap.ActionFor(MouseShortcut.Parse("button2")) == AppActions.GoToDeclaration)
+        {
+            Ui.MiddleClick(editor, At("public override int Wei"));
+        }
+        else
+        {
+            Ui.Click(editor, At("public override int Wei"), Ui.Raw(Keystroke.Command));
+        }
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup || Line().StartsWith("public static int Of", StringComparison.Ordinal), () => $"the override's one call, where the caret is on '{Line()}' ({window.Status})");
+        Assert.True(window.Assist.AtLine is not UsagesPopup, "An override called once opened a list");
     }
 
     /// <summary>Among the statements of a lambda in a call's arguments (a minimal API's endpoint, #3870), the brackets and
@@ -8342,6 +8397,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 + "        return total / count;\n    }\n}\n");
             File.WriteAllText(PathOf("Casts.cs"), "static class Casts\n{\n    public static int Three() => (int)3;\n}\n");
             File.WriteAllText(PathOf("Kinds.cs"), KindsCode);
+            File.WriteAllText(PathOf("Wares.cs"), "partial class Ware\n{\n    public int Price => 1;\n}\n\npartial class Ware\n{\n    public virtual int Weight() => Price;\n}\n\n"
+                + "class Tin : Ware\n{\n    public override int Weight() => 2;\n\n    public static int Of(Tin tin) => tin.Weight();\n}\n");
             File.WriteAllText(PathOf("Ragged.cs"), Ragged);
             File.WriteAllText(PathOf("Fits.cs"), FitsCode);
             File.WriteAllText(PathOf("Marks.cs"), "static class Marks\n{\n    public static int Greet()\n    {\n        int नमस्ते = 1;\n        int twice = ;\n        return ;\n    }\n}\n");

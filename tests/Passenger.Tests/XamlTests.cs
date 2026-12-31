@@ -1831,6 +1831,11 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Settle();
         Assert.Equal("Palette.axaml", window.EditorArea.Active?.Name);
         Assert.Contains("<SolidColorBrush x:Key=\"|Accent\" Color=\"#3574F0\" />", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+        // Asked on one of the two, its uses are meant (#3871), not the two again.
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.EditorArea.Active?.Name != "Palette.axaml" || window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup,
+            () => $"the resource's uses, where the list offers [{string.Join(", ", window.Assist.Offered)}] ({window.Status})");
+        Ui.Press(window, "ESCAPE");
 
         window.OpenFile(app.PathOf("MainWindow.axaml"));
         Ui.Settle();

@@ -201,6 +201,11 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
         Ui.WaitFor(() => editor.CaretPosition.Line == 1, "the caret at the function's declaration");
         Assert.Equal(new TextPosition(1, "function ".Length), editor.CaretPosition);
+        // Asked on the declaration, the other way (#3871): to the one call.
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).StartsWith("const message = ", StringComparison.Ordinal), () => $"the function's one call ({window.Status})");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.CaretPosition.Line == 1, "the caret at the function's declaration again");
 
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "greet", "the rename box on the function");
@@ -368,6 +373,10 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
         Ui.WaitFor(() => editor.CaretPosition.Line == 1, "the caret at the custom property's declaration");
         Assert.Equal(new TextPosition(1, 4), editor.CaretPosition);
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("var(--accent)", StringComparison.Ordinal), () => $"the custom property's one use ({window.Status})");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.CaretPosition.Line == 1, "the caret at the custom property's declaration again");
 
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "--accent", "the rename box on the whole custom property's name");

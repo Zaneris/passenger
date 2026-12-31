@@ -141,7 +141,7 @@ internal abstract class LanguageAssist
         }
         if (await DeclaredAsync(shown, offset) is { } declared)
         {
-            return () => navigation.Go(declared, offset);
+            return () => navigation.Go(declared, offset, onItself: true);
         }
         return owns is null ? null : () => context.Say(Refusals.NoDeclaration);
     }

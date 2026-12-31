@@ -377,7 +377,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         }
         if (await DeclaredAsync(shown, offset) is { } declared)
         {
-            return () => navigation.Go(declared, offset);
+            return () => navigation.Go(declared, offset, onItself: true);
         }
         // Godot's server, for what Passenger's reading finds no declaration of.
         return Served(shown) ? null : () =>

@@ -376,12 +376,27 @@ internal sealed partial class XamlAssist : LanguageAssist
         if (targets.Count == 1)
         {
             ((string Path, TextPosition Position)? Place, Words? Said) only = await XamlPlaceAsync(targets[0], found.File);
-            return () => ArriveAt(only);
+            return () =>
+            {
+                if (only.Place is not { } place || !context.GoesToUses(Declared.Served([place], ServerPlaces.Texts(context.Editors)), offset, () => ArriveAt(only)))
+                {
+                    ArriveAt(only);
+                }
+            };
         }
         List<Choice> choices = [.. targets.Select(t => new Choice(Words.Verbatim(t.Name), t.Path is { } path ? Words.Verbatim(Path.GetFileName(path))
             : t.Kind == XamlTargetKind.Theme ? AssistWords.Theme : Words.Verbatim(t.Type?.Origin.AssemblyName ?? string.Empty), t))];
-        return () => popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration,
+        IReadOnlyList<LspLocation> written = Declared.Served([.. targets.Where(t => t is { Path: not null, Range: not null }).Select(t => (t.Path!, PositionIn(t.Path!, t.Range!.Value.Start)))],
+            ServerPlaces.Texts(context.Editors));
+        void Offer() => popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration,
             choice => choice?.Value is XamlTarget target ? Arrive(target, found.File) : Task.CompletedTask);
+        return () =>
+        {
+            if (!context.GoesToUses(written, offset, Offer))
+            {
+                Offer();
+            }
+        };
     }
 
     /// <summary>Where in the theme library's own XAML (Fluent's) a control's theme, a part of its template, or a

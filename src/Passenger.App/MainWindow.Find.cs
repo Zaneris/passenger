@@ -161,6 +161,12 @@ public partial class MainWindow
         {
             (locations, generated) = await csharp.Generated.SetApartAsync(locations);
         }
+        LspLocation[] parts = [.. (found.From?.Places ?? []).Where(place => GeneratedCode.IsCopy(DocumentUris.ToPath(place.Uri)))];
+        if (parts.Length > 0)
+        {
+            locations = [.. locations, .. parts.Where(part => !locations.Any(l => DocumentUris.Same(l.Uri, part.Uri) && l.Range.Start == part.Range.Start))];
+            generated = new HashSet<string>([.. generated, .. parts.Select(part => part.Uri)], StringComparer.Ordinal);
+        }
         // Each file's path made canonical once, not once a usage: that asks the disk.
         Dictionary<string, string> paths = locations.Select(l => l.Uri).Distinct(StringComparer.Ordinal).ToDictionary(u => u, DocumentUris.ToPath, StringComparer.Ordinal);
         List<(string Path, TextSnapshot? Open, ParsedText? Syntax, CSharpParseOptions Parse, string Project, List<LspLocation> Here)> files =
@@ -169,7 +175,8 @@ public partial class MainWindow
                 OpenDocument? open = Editors.Find(file.Key);
                 return (file.Key, open?.Text.Snapshot, open?.Syntax?.Current, Editors.ParseOptions(file.Key), ProjectNameOf(file.Key), file.ToList());
             })];
-        List<Usage> usages = await BackgroundWork.Run(() =>
+        HashSet<(string, LspPosition)> declared = [.. (found.From?.Places ?? []).Select(place => (DocumentUris.ToPath(place.Uri), place.Range.Start))];
+        (List<Usage> usages, List<Usage> uses) = await BackgroundWork.Run(() =>
         {
             List<Usage> found = [];
             foreach ((string path, TextSnapshot? open, ParsedText? syntax, CSharpParseOptions parse, string project, List<LspLocation> here) in files)
@@ -194,16 +201,34 @@ public partial class MainWindow
                     LspRange range = here[i].Range;
                     TextPosition start = snapshot.GetPosition(offsets[i]);
                     int length = range.End.Line == range.Start.Line ? range.End.Character - range.Start.Character : 0;
-                    found.Add(new Usage(path, start.Line, start.Column, Math.Max(0, length), snapshot.GetLineText(start.Line), kinds[i], project)
+                    found.Add(new Usage(path, start.Line, start.Column, Math.Max(0, length), snapshot.GetLineText(start.Line), declared.Contains((path, range.Start)) ? UsageKind.Declaration : kinds[i], project)
                     {
                         Generated = generated.Contains(here[i].Uri),
                     });
                 }
             }
-            return Usage.ByLine(found);
+            return (Usage.ByLine(found), found.FindAll(usage => usage.Kind != UsageKind.Declaration));
         });
         if (search != usageSearches || session != searched)
         {
+            return;
+        }
+        // Go to Declaration on the declaration itself: to its one usage, or saying there is none, where no generator's part is to be offered.
+        if (found.From is { } from && uses.Count == 0 && parts.Length > 0)
+        {
+            from.Offer();
+            return;
+        }
+        if (found.From is not null && parts.Length == 0 && uses.Count < 2)
+        {
+            if (uses is [{ } only] && usagesAsked?.Stands(popups) != false)
+            {
+                NavigateTo(only.Path, new TextPosition(only.Line, only.Column));
+            }
+            else if (uses.Count == 0)
+            {
+                Say(note is null ? AssistWords.NoUsagesFound : Clauses.Then(AssistWords.NoUsagesFound, note.Uncapitalized()));
+            }
             return;
         }
         if (found.PopupAt is { } at && usagesAsked is { Focused: CodeEditor editor } asked && editor == Editors.CodeEditor && asked.Stands(popups))

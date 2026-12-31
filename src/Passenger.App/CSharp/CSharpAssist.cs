@@ -159,19 +159,20 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         {
             return context.Unready(ActionTitles.GoToDeclaration) is { } unready ? () => context.Say(unready) : null;
         }
-        return await GoingAsync(offset, () => DeclaredAsync(shown, offset));
+        return await GoingAsync(offset, () => DeclaredAsync(shown, offset), onItself: true);
     }
 
     /// <summary>What goes where a declaration is found, what is to be said of the places after it, or says that the server
     /// failed; null where none is. Going tells <paramref name="working"/> where none was found or the server failed, and,
     /// given <paramref name="went"/>, its words for the one place it went to.</summary>
-    private async Task<Action?> GoingAsync(int offset, Func<Task<Declared?>> find, Words? what = null, Working? working = null, Func<LspLocation, Words>? went = null)
+    private async Task<Action?> GoingAsync(int offset, Func<Task<Declared?>> find, Words? what = null, Working? working = null, Func<LspLocation, Words>? went = null,
+        bool onItself = false)
     {
         try
         {
             return await find() is { } declared ? () =>
             {
-                navigation.Go(declared, offset);
+                navigation.Go(declared, offset, onItself);
                 if (declared.Note is { } note)
                 {
                     context.Say(note);
