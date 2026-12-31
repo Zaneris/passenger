@@ -725,6 +725,20 @@
       "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
       "reasoned": "2026-12-12",
       "below": "38"
+    },
+    {
+      "pin": "nuget:Meziantou.Framework.Mermaid",
+      "why": "1.0.23, out as 1.0.0's first preview was being prepared, waits for the move right after it, as the preview needs nothing of it",
+      "reasoned": "2026-12-31",
+      "below": "1.1.0",
+      "after": "1.0.0-preview.1"
+    },
+    {
+      "pin": "npm:astro [site-src/package.json]",
+      "why": "7.5.7, out as 1.0.0's first preview was being prepared, waits for the move right after it: the site keeps the version its pages were built with",
+      "reasoned": "2026-12-31",
+      "below": "7.6.0",
+      "after": "1.0.0-preview.1"
     }
   ],
   "upstream": [
