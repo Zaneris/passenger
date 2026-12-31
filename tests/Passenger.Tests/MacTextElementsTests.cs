@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -26,6 +27,7 @@ public sealed partial class MacTextElementsTests
         Flow.StepApart<MacTextElementsTests>("typing deleting and moving the caret tell VoiceOver what changed and where the caret went", t => t.Typing_deleting_and_moving_the_caret_tell_VoiceOver_what_changed_and_where_the_caret_went());
         Flow.StepApart<MacTextElementsTests>("the terminal's element reads its lines back refuses changes and tells new output alone", t => t.The_terminals_element_reads_its_lines_back_refuses_changes_and_tells_new_output_alone());
         Flow.StepApart<MacTextElementsTests>("a list's rows are its own children, in their order, and whatever is an element stays one", t => t.A_lists_rows_are_its_own_children_and_whatever_is_an_element_stays_one());
+        Flow.StepApart<MacTextElementsTests>("a tree is an outline whose rows say their level, what is under them, whether they are open and which is chosen", t => t.A_tree_is_an_outline_of_rows());
         Flow.StepApart<MacTextElementsTests>("a key costs no more with VoiceOver's element on a long file than on a short one", t => t.A_key_costs_no_more_with_VoiceOvers_element_on_a_long_file_than_on_a_short_one());
     }
 
@@ -111,11 +113,44 @@ public sealed partial class MacTextElementsTests
 
         static string Says(nint element, string asked) => MacBridge.String(MacBridge.Send(element, asked)) ?? string.Empty;
 
-        static nint[] Children(nint element)
-        {
-            nint among = MacBridge.Send(element, "accessibilityChildren");
-            return [.. Enumerable.Range(0, among == 0 ? 0 : (int)MacBridge.Send(among, "count")).Select(i => MacBridge.Send(among, "objectAtIndex:", i))];
-        }
+        static nint[] Children(nint element) => All(MacBridge.Send(element, "accessibilityChildren"));
+    }
+
+    private void A_tree_is_an_outline_of_rows()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
+        ObservableCollection<Row> shown = [new("folder", 0, true), new("inner", 1, true), new("b", 2), new("last", 0)];
+        TreeList tree = new() { ItemsSource = shown, SelectedIndex = 1 };
+        Window window = new() { Content = tree, Width = 400, Height = 300 };
+        window.Show();
+        Ui.Settle();
+        using MacBridge.Pool pool = new();
+        nint outline = MacBridge.ElementOf(tree);
+        // One that comes later is made after the others, wherever it stands.
+        shown.Insert(1, new Row("a", 1));
+        Ui.Settle();
+
+        Assert.Equal("AXOutline", MacBridge.String(MacBridge.Send(outline, "accessibilityRole")));
+        nint[] rows = All(MacBridge.Send(outline, "accessibilityRows"));
+        Assert.Equal(["AXRow"], rows.Select(row => MacBridge.String(MacBridge.Send(row, "accessibilityRole")) ?? string.Empty).Distinct());
+        Assert.Equal("AXOutlineRow", MacBridge.String(MacBridge.Send(rows[0], "accessibilitySubrole")));
+        Assert.Equal(new nint[] { 0, 1, 1, 2, 0 }, rows.Select(row => MacBridge.Send(row, "accessibilityDisclosureLevel")));
+        Assert.Equal(new nint[] { 0, 1, 2, 3, 4 }, rows.Select(row => MacBridge.Send(row, "accessibilityIndex")));
+        Assert.Equal(new nint[] { rows[2] }, All(MacBridge.Send(outline, "accessibilitySelectedRows")));
+        Assert.Equal(new nint[] { rows[1], rows[2] }, All(MacBridge.Send(rows[0], "accessibilityDisclosedRows")));
+        Assert.Empty(All(MacBridge.Send(rows[1], "accessibilityDisclosedRows")));
+        Assert.Equal((rows[2], rows[0], 0), (MacBridge.Send(rows[3], "accessibilityDisclosedByRow"), MacBridge.Send(rows[1], "accessibilityDisclosedByRow"), MacBridge.Send(rows[4], "accessibilityDisclosedByRow")));
+        Assert.True((byte)MacBridge.Send(rows[0], "isAccessibilityDisclosed") == 1 && (byte)MacBridge.Send(rows[1], "isAccessibilityDisclosed") == 0, "A row is told open that isn't, or shut that is open");
+        window.Close();
+    }
+
+    private static nint[] All(nint among) => [.. Enumerable.Range(0, among == 0 ? 0 : (int)MacBridge.Send(among, "count")).Select(i => MacBridge.Send(among, "objectAtIndex:", i))];
+
+    private sealed record Row(string Name, int Depth, bool Expands = false) : ITreeRow
+    {
+        public bool IsExpanded => Expands;
+
+        public override string ToString() => Name;
     }
 
     private void Typing_deleting_and_moving_the_caret_tell_VoiceOver_what_changed_and_where_the_caret_went()

@@ -342,6 +342,9 @@ public class TreeList : ListBox
 
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.TreeItem;
 
+        /// <summary>Its place and level for macOS' outline, which Avalonia's bridge has no other word for.</summary>
+        protected override string? GetAutomationIdCore() => base.GetAutomationIdCore() ?? (OperatingSystem.IsMacOS() ? MacTrees.IdOf(List?.IndexFromContainer(Owner) ?? 0, Level) : null);
+
         protected override string? GetNameCore()
         {
             string? words = base.GetNameCore();

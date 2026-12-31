@@ -25,6 +25,7 @@ public static unsafe class MacParts
         inElement = Replace(made, children, &OfElement);
         inView = Replace(view, children, &OfView);
         holder = Replace(made, Selector("accessibilityParent"), &Holder);
+        MacTrees.Follow(made);
     }
 
     private static delegate* unmanaged<nint, nint, nint> Replace(nint type, nint selector, delegate* unmanaged<nint, nint, nint> with) =>
@@ -65,5 +66,6 @@ public static unsafe class MacParts
         return found;
     }
 
-    private static bool IsPart(nint what) => what != 0 && IsTrue(what, Selector("isKindOfClass:"), element) && !IsTrue(what, Selector("isAccessibilityElement"));
+    /// <summary>Whether what Avalonia has is no element by its own word.</summary>
+    internal static bool IsPart(nint what) => what != 0 && IsTrue(what, Selector("isKindOfClass:"), element) && !IsTrue(what, Selector("isAccessibilityElement"));
 }

@@ -115,6 +115,9 @@ internal static partial class MacBridge
         Type property = Assembly.Load("Avalonia.Native").GetType("Avalonia.Native.Interop.AvnAutomationProperty", throwOnError: true)!;
         Assert.True(Convert.ToInt32(Enum.Parse(property, "ValueProvider_Value"), System.Globalization.CultureInfo.InvariantCulture) == MacTextElements.AvaloniaValueProperty,
             "Avalonia's bridge numbers its value property otherwise than the text areas pass it over");
+        Assert.Equal((MacTrees.IsSelectedProperty, MacTrees.SelectionProperty), (Of("SelectionItemProvider_IsSelected"), Of("SelectionProvider_Selection")));
+
+        int Of(string name) => Convert.ToInt32(Enum.Parse(property, name), System.Globalization.CultureInfo.InvariantCulture);
     }
 
     public static string ClassName(nint instance) => Marshal.PtrToStringUTF8(ClassNameOf(instance)) ?? string.Empty;

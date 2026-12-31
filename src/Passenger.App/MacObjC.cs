@@ -36,6 +36,9 @@ internal static partial class MacObjC
     [LibraryImport(Runtime, EntryPoint = "method_getTypeEncoding")]
     public static partial nint TypeEncoding(nint method);
 
+    [LibraryImport(Runtime, EntryPoint = "method_getImplementation")]
+    public static partial nint Implementation(nint method);
+
     /// <summary>Gives a method another implementation, answering the one it had.</summary>
     [LibraryImport(Runtime, EntryPoint = "method_setImplementation")]
     public static partial nint SetImplementation(nint method, nint implementation);
