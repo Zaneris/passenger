@@ -89,17 +89,21 @@ public static class AppSecrets
     public static byte[] Cover(byte[] png, double x, double y, double scale, IReadOnlyList<Box> places)
     {
         using SKBitmap bitmap = SKBitmap.Decode(png) ?? throw new InvalidDataException("The picture could not be read to paint over what it must not show");
-        using (SKCanvas canvas = new(bitmap))
-        using (SKPaint paint = new() { Color = Painted, IsAntialias = false })
-        {
-            foreach (Box place in places)
-            {
-                // To whole pixels and one more each way, so no letter's edge is left.
-                canvas.DrawRect(SKRect.Create((float)Math.Floor((place.X - x) * scale) - 1, (float)Math.Floor((place.Y - y) * scale) - 1,
-                    (float)Math.Ceiling(place.Width * scale) + 3, (float)Math.Ceiling(place.Height * scale) + 3), paint);
-            }
-        }
+        Cover(bitmap, x, y, scale, places);
         using SKData covered = bitmap.Encode(SKEncodedImageFormat.Png, 100);
         return covered.ToArray();
+    }
+
+    /// <summary>Paints over places of a picture's pixels (<see cref="Cover(byte[], double, double, double, IReadOnlyList{Box})"/>).</summary>
+    internal static void Cover(SKBitmap bitmap, double x, double y, double scale, IReadOnlyList<Box> places)
+    {
+        using SKCanvas canvas = new(bitmap);
+        using SKPaint paint = new() { Color = Painted, IsAntialias = false };
+        foreach (Box place in places)
+        {
+            // To whole pixels and one more each way, so no letter's edge is left.
+            canvas.DrawRect(SKRect.Create((float)Math.Floor((place.X - x) * scale) - 1, (float)Math.Floor((place.Y - y) * scale) - 1,
+                (float)Math.Ceiling(place.Width * scale) + 3, (float)Math.Ceiling(place.Height * scale) + 3), paint);
+        }
     }
 }

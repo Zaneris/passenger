@@ -85,7 +85,7 @@ public static partial class McpHost
         - Why code goes wrong: {McpTools.BreakpointSet} on a line, method or exception, then {McpTools.DebugStart}, {McpTools.DebugAttach}, or {McpTools.TestsRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate}, {McpTools.DebugStep} (back too) and {McpTools.DebugContinue}.
 
         See and use a UI
-        - {McpTools.UiShow}: how a XAML page or form looks, from its file, and what is cut off or hard to read.
+        - {McpTools.UiShow}: how pages, forms and diagrams look, by file, and what is cut off or hard to read.
         - An app that runs ({McpTools.Run}, {McpTools.DebugStart}): {McpTools.AppTree} lists its elements, {McpTools.AppScreenshot} shows it, and {McpTools.AppClick}, {McpTools.AppType}, {McpTools.AppKey} and {McpTools.AppScroll} use it. {McpTools.AppDetails}: why an element looks as it does. Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
 
         Also: git (vcs_), packages (nuget_), earlier versions of files ({McpTools.LocalHistory}), {McpTools.Containers}, logs, traces and metrics ({McpTools.Telemetry}), databases, read only ({McpTools.Database}), a shell ({McpTools.TerminalRun}), {McpTools.Settings}, and other IDE commands ({McpTools.IdeAction}, listed by {McpTools.IdeActions}).

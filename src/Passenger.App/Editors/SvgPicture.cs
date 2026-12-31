@@ -155,6 +155,43 @@ public sealed class SvgPicture : IImage
         return false;
     }
 
+    /// <summary>Draws the whole picture, its top left where the canvas begins.</summary>
+    internal void Onto(SKCanvas canvas)
+    {
+        canvas.Translate(-picture.CullRect.Left, -picture.CullRect.Top);
+        canvas.DrawPicture(picture);
+        GC.KeepAlive(svg);
+    }
+
+    /// <summary>What it draws, a holder before what it holds, at most <paramref name="most"/>: nothing hidden and nothing of
+    /// no size, as what only defines another is.</summary>
+    internal IReadOnlyList<SvgShape> Shapes(int most)
+    {
+        if (!svg.TryEnsureRetainedSceneGraph(out SvgSceneDocument? scene) || scene?.Root is not { } root)
+        {
+            return [];
+        }
+        List<SvgShape> shapes = [];
+        Stack<(SvgSceneNode Node, int? Holder)> left = new(root.Children.Reverse().Select(node => (node, (int?)null)));
+        while (shapes.Count < most && left.TryPop(out (SvgSceneNode Node, int? Holder) at))
+        {
+            (SvgSceneNode node, int? holder) = at;
+            (float width, float height) = (node.TransformedBounds.Width, node.TransformedBounds.Height);
+            if (!node.IsVisible || node.IsDisplayNone || node.OpacityValue <= 0 || (width <= 0 && height <= 0))
+            {
+                continue;
+            }
+            SKRect cull = picture.CullRect;
+            LookBox box = new(node.TransformedBounds.Left - cull.Left, node.TransformedBounds.Top - cull.Top, width, height);
+            shapes.Add(new SvgShape(node.ElementAddressKey ?? string.Empty, node.ElementId, (node.Element as SvgTextBase)?.Content?.Trim(), box, holder));
+            foreach (SvgSceneNode child in node.Children.Reverse())
+            {
+                left.Push((child, shapes.Count - 1));
+            }
+        }
+        return shapes;
+    }
+
     /// <inheritdoc/>
     public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.Custom(new Drawing(this, sourceRect, destRect));
 
@@ -244,3 +281,8 @@ public sealed class SvgPicture : IImage
         }
     }
 }
+
+/// <summary>A shape, text or group an SVG draws: which element of its document it is, each step the place of a child element
+/// from zero (<c>2/0/1</c>), its id and words, and where it is drawn in the picture's units; its holder by its place among
+/// the shapes.</summary>
+internal sealed record SvgShape(string Address, string? Id, string? Text, LookBox Box, int? Holder);

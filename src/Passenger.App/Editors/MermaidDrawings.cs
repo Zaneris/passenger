@@ -9,6 +9,9 @@ namespace Passenger.App.Editors;
 /// smallest, or why its code is shown instead.</summary>
 internal sealed record MermaidRender(SvgPicture? Picture, string Said, double SmallestWords, Words? Problem)
 {
+    /// <summary>Where its text does not read, a line of the block's from 1, and what its reader says there; null where it reads.</summary>
+    public (int Line, string Why)? Unread { get; init; }
+
     /// <summary>A block that is not drawn, and why.</summary>
     public static MermaidRender Undrawn(Words why) => new(null, string.Empty, 0, why);
 }
@@ -40,7 +43,8 @@ internal static class MermaidDrawings
         {
             if (!MermaidDocument.TryParse(source, new MermaidParseOptions { DefaultTheme = theme.Value }, out MermaidDocument? document, out MermaidParseError error))
             {
-                return MermaidRender.Undrawn(EditorWords.MermaidUnread(error.Line, error.Column, Words.Verbatim(TextCuts.To(error.Message, LongestWhy))));
+                string said = TextCuts.To(error.Message, LongestWhy);
+                return MermaidRender.Undrawn(EditorWords.MermaidUnread(error.Line, error.Column, Words.Verbatim(said))) with { Unread = (error.Line, said) };
             }
             InPagesLook(document.Content, theme);
             Scene scene = document.Content.CreateScene(new MermaidMeasurer(theme));

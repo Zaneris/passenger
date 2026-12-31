@@ -57,6 +57,9 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
     /// <summary>What it shows, in the graph's own units, which Fit shows whole.</summary>
     protected abstract Rect Drawn { get; }
 
+    /// <summary>The room in which Fit shows the whole graph as large as it is.</summary>
+    internal Size Whole => new(Drawn.Width + (2 * Gaps.Wide), Drawn.Height + (2 * Gaps.Wide));
+
     /// <summary>A node's name, as a screen reader hears the picture while it is chosen.</summary>
     protected abstract Words NameOf(TNode node);
 

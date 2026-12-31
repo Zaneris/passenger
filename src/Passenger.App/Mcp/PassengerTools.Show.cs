@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Passenger.App.Database;
 using Passenger.App.LiveTree;
 using Passenger.App.Showing;
 using Passenger.App.WinForms;
@@ -28,17 +29,62 @@ public sealed partial class PassengerTools
     /// <summary>How far around an element its picture reaches, in units, so what is beside it is seen.</summary>
     private const double Around = 12;
 
-    [McpServerTool(Name = McpTools.UiShow, Title = "How a page or form looks", ReadOnly = true), Description(
-        "Shows how a XAML page (Avalonia, WPF, MAUI) or a Windows Forms form (any of its files) looks as its file stands, without running " +
-        "the app: a picture, and in words each element's name, type, text, place and line, and what is cut off, overlaps, lacks room for " +
-        "its words or reads too faintly; or the mistake that keeps it from being drawn, with its line. element: one part, by name or as " +
-        "control's query. theme: light, dark. size: phone, tablet, 800x600. language: fr. picture false: words alone.")]
+    [McpServerTool(Name = McpTools.UiShow, Title = "How a file looks", ReadOnly = true), Description(
+        "Shows how a file looks as it stands, the app not running: a XAML page, a Windows Forms form (any of its files), Markdown, Mermaid, " +
+        "an SVG, image, font, class diagram (.cd), solution (its projects) or database (its file or connection). A picture, and in words each " +
+        "element's name, type, text, place and line, and what is cut off, overlaps, lacks room for its words or reads too faintly; or the " +
+        "mistake that keeps it from being drawn, with its line. element: one part, by name, text or control's query. theme: light, dark. " +
+        "size: phone, tablet, 800x600. language: fr. picture false: words alone.")]
     public Task<CallToolResult> UiShow(string path, string? element = null, string? theme = null, string? size = null, double? scale = null, string? language = null,
         bool picture = true, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
-        string full = Resolve(path);
         ShownAs how = new(ThemeAsked(theme), SizeAsked(size), scale is null or (>= 0.25 and <= 4) ? scale ?? 2 : throw new ArgumentException("scale is pixels a unit, from 0.25 to 4"), LanguageAsked(language));
-        if (!File.Exists(full) && Editors.Find(full) is null)
+        ShownPicture shown = await DrawnAsync(path, how, cancel);
+        Func<string, string> masking = Masking();
+        if (shown.Pixels is not { } drawn)
+        {
+            return Answer(null, $"{Titled(shown)} can't be drawn as it stands:\n{string.Join('\n', shown.Mistakes.Select(m => $"- {masking(m)}"))}");
+        }
+        using ShownPixels pixels = drawn;
+        (List<ShownPart> parts, List<LookBox> secrets) = MaskedParts(shown.Parts, masking);
+        int? chosen = element is { Length: > 0 } query ? PartNamed(parts, query, Titled(shown)) : null;
+        LookBox? part = chosen is { } at ? Reaching(parts, at) : shown.Opens;
+        (IReadOnlyList<ShownFact> facts, (byte[] Png, double Scale, LookBox Part) cut) = await BackgroundWork.Run(() =>
+        {
+            pixels.Cover(secrets);
+            // Painted over, a secret's words have no color of their own left to judge.
+            return (ShownFacts.Of(parts, (at, size) => secrets.Any(s => s.Shared(at) is { Width: > 0, Height: > 0 }) ? null : pixels.Inks(at, size)), pixels.Cut(part, scale is null ? LongestSide : int.MaxValue));
+        }, cancel);
+        StringBuilder said = new(Headed(shown, cut.Scale, cut.Part, picture));
+        Listed(said, parts, chosen, shown.Origin);
+        Pointed(said, shown, parts, facts, chosen, masking);
+        if (chosen is null && shown.Opens is { } opens && picture)
+        {
+            said.Append($"\nThe picture is its first {ShownFacts.Number(opens.Height)} of {ShownFacts.Number(shown.Height)} down: name a part with element for the rest.");
+        }
+        if (picture && secrets.Any(s => s.Shared(cut.Part) is { Width: > 0, Height: > 0 }))
+        {
+            said.Append("\nWhat is painted over in gray shows a secret");
+        }
+        return Answer(picture ? cut.Png : null, said.ToString());
+    });
+
+    /// <summary>What a path names, drawn: a file, or a database's schema by its file or its connection's name.</summary>
+    private async Task<ShownPicture> DrawnAsync(string path, ShownAs how, CancellationToken cancel)
+    {
+        string full = Resolve(path);
+        bool there = await BackgroundWork.Run(() => File.Exists(full), cancel) || Editors.Find(full) is not null;
+        if (!there || DatabaseFiles.MayBe(Relative(full)))
+        {
+            await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
+            await window.DatabasesFoundAsync().WaitAsync(cancel);
+            string named = there ? Relative(full) : path;
+            if (ConnectionNames.By(window.Database.Sources, named).Count > 0)
+            {
+                return await SchemaDrawnAsync(Readable(window.Database, window.Database.Sources, named), how, cancel);
+            }
+        }
+        if (!there)
         {
             throw new FileNotFoundException($"No file is at {Relative(full)}: find_in_files finds where a text is", full);
         }
@@ -47,32 +93,33 @@ public sealed partial class PassengerTools
         {
             await open.TakeDiskTextAsync(cancel);
         }
-        ShownPicture shown = await window.DrawApartAsync(full, how, cancel);
-        Func<string, string> masking = Masking();
-        if (shown.Frame is not { } frame)
+        if (window.DrawnFromCode(full))
         {
-            return Answer(null, $"{Relative(shown.File)} can't be drawn as it stands:\n{string.Join('\n', shown.Mistakes.Select(m => $"- {masking(m)}"))}");
+            await SettledServer(cancel);
         }
-        (List<ShownPart> parts, List<LookBox> secrets) = MaskedParts(shown.Parts, masking);
-        byte[] png = ShownPixels.Png(frame);
-        int? chosen = element is { Length: > 0 } query ? PartNamed(parts, query, Relative(shown.File)) : null;
-        LookBox? part = chosen is { } at ? Reaching(parts[at].Look.InView is { Width: > 0, Height: > 0 } seen ? seen : parts[at].Box) : null;
-        (IReadOnlyList<ShownFact> facts, (byte[] Png, double Scale, LookBox Part) cut) = await BackgroundWork.Run(() =>
+        return await window.DrawApartAsync(full, how, cancel);
+    }
+
+    /// <summary>A connection's schema, the one its database opens with, read and drawn, its boxes where the person left them.</summary>
+    private async Task<ShownPicture> SchemaDrawnAsync(DatabaseSource source, ShownAs how, CancellationToken cancel)
+    {
+        if (how.Size is not null || how.Language is not null)
         {
-            byte[] covered = secrets.Count == 0 ? png : AppSecrets.Cover(png, 0, 0, shown.Scale, [.. secrets.Select(s => new Box(s.X, s.Y, s.Width, s.Height))]);
-            using ShownPixels pixels = new(covered, shown.Scale);
-            // Painted over, a secret's words have no color of their own left to judge.
-            return (ShownFacts.Of(parts, (at, size) => secrets.Any(s => s.Shared(at) is { Width: > 0, Height: > 0 }) ? null : pixels.Inks(at, size)), pixels.Cut(part, scale is null ? LongestSide : int.MaxValue));
-        }, cancel);
-        StringBuilder said = new(Headed(shown, cut.Scale, cut.Part, picture));
-        Listed(said, parts, chosen, shown.Origin);
-        Pointed(said, shown, parts, facts, chosen, masking);
-        if (secrets.Count > 0 && picture)
-        {
-            said.Append("\nWhat is painted over in gray shows a secret");
+            throw new ArgumentException("A database's diagram is as large as its tables are and says their own names: size and language change nothing of it");
         }
-        return Answer(picture ? cut.Png : null, said.ToString());
-    });
+        if (source.Engine is not SqlEngine { Shapes: not null })
+        {
+            throw new RefusedException(Refusals.NoSchemaReads(source.Engine.Title));
+        }
+        string schema = source.Engine.SchemaOf(source.Database) ?? source.Engine.UsualSchema;
+        AgentCall.Say($"Reading {source.Named.English}");
+        window.Database.Hold(source);
+        SchemaShape shape = await Reading(() => BackgroundWork.Unheld(() => SchemaReads.ReadAsync(source with { Mark = DatabaseMark.ReadOnly }, schema, cancel), cancel), source);
+        string named = Masked(source.Named.English);
+        return ShownGraph.OfSchema(named, shape, window.Database.DiagramPlaces(source, source.Database, shape.Schema), how) with { Title = shape.Schema.Length > 0 && shape.Schema != source.Database ? $"{named}'s schema {shape.Schema}" : named };
+    }
+
+    private string Titled(ShownPicture shown) => shown.Title ?? Relative(shown.File);
 
     private static CallToolResult Answer(byte[]? png, string said) =>
         new() { Content = [.. png is null ? Array.Empty<ContentBlock>() : [ImageContentBlock.FromBytes(png, "image/png")], new TextContentBlock { Text = said }] };
@@ -136,9 +183,13 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>The part a name or a query (as app_tree's) finds, by its place in the list.</summary>
-    private static int PartNamed(IReadOnlyList<ShownPart> parts, string query, string file)
+    private int PartNamed(IReadOnlyList<ShownPart> parts, string query, string file)
     {
         List<int> named = [.. Enumerable.Range(0, parts.Count).Where(i => string.Equals(parts[i].Name, query.TrimStart('#'), StringComparison.Ordinal))];
+        if (named.Count == 0)
+        {
+            named = [.. Enumerable.Range(0, parts.Count).Where(i => string.Equals(parts[i].Text, query, StringComparison.Ordinal))];
+        }
         if (named.Count == 0)
         {
             List<Element> elements = [.. parts.Select((part, i) => new Element(i, part.Type, part.Name, [], false, true, true, []) { Text = part.Text })];
@@ -153,21 +204,31 @@ public sealed partial class PassengerTools
         };
     }
 
-    private static LookBox Reaching(LookBox box) => new(box.X - Around, box.Y - Around, box.Width + (2 * Around), box.Height + (2 * Around));
+    /// <summary>The place of a part and of all it holds, with what is beside it.</summary>
+    private static LookBox Reaching(IReadOnlyList<ShownPart> parts, int chosen)
+    {
+        LookBox[] held = [.. Enumerable.Range(0, parts.Count).Where(i => IsIn(parts, i, chosen)).Select(i => parts[i].Look.InView ?? parts[i].Box).Where(b => b is { Width: > 0, Height: > 0 })];
+        held = held.Length > 0 ? held : [parts[chosen].Box];
+        (double left, double top) = (held.Min(b => b.X) - Around, held.Min(b => b.Y) - Around);
+        return new LookBox(left, top, held.Max(b => b.Right) + Around - left, held.Max(b => b.Bottom) + Around - top);
+    }
 
-    private static string LineOf(ShownPart part) => part.Line is { } line ? string.Create(CultureInfo.InvariantCulture, $" :{line}") : string.Empty;
+    /// <summary>Where a part is written: its line, before it its file where that is another than the one drawn.</summary>
+    private string LineOf(ShownPart part) => part.File is { } file ? $" {Relative(file)}{LineAlone(part)}" : LineAlone(part).Length > 0 ? " " + LineAlone(part) : string.Empty;
+
+    private static string LineAlone(ShownPart part) => part.Line is { } line ? string.Create(CultureInfo.InvariantCulture, $":{line}") : string.Empty;
 
     private string Headed(ShownPicture shown, double scale, LookBox part, bool picture)
     {
         (double x, double y) = shown.Origin;
         string from = (x, y) == (0, 0) ? "from the top left" : "from the top left of the form's client area, as its code counts";
-        return $"{Relative(shown.File)} as it stands{(shown.Unsaved ? ", unsaved changes too" : string.Empty)}, {ShownFacts.Number(shown.Width)}x{ShownFacts.Number(shown.Height)}. " +
-            $"Places are x,y widthxheight {from}; :n is its line."
+        return $"{Titled(shown)} as it stands{(shown.Unsaved ? ", unsaved changes too" : string.Empty)}, {ShownFacts.Number(shown.Width)}x{ShownFacts.Number(shown.Height)}." +
+            (shown.Parts.Count == 0 ? string.Empty : $" Places are x,y widthxheight {from}{(shown.Parts.Any(p => p.Line is not null) ? "; :n is its line" : string.Empty)}.")
             + (picture ? string.Create(CultureInfo.InvariantCulture, $" The picture has {scale:0.##} pixels a unit and begins at {part.X - x:0.#},{part.Y - y:0.#}.") : string.Empty);
     }
 
     /// <summary>The parts, a line each, what one holds indented under it: all of them, or the one chosen and what it holds.</summary>
-    private static void Listed(StringBuilder said, IReadOnlyList<ShownPart> parts, int? chosen, (double X, double Y) origin)
+    private void Listed(StringBuilder said, IReadOnlyList<ShownPart> parts, int? chosen, (double X, double Y) origin)
     {
         int first = chosen is { } root ? DepthOf(parts, root) : 0;
         int listed = 0;
@@ -208,7 +269,7 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>What there is to look at: the mistakes the drawing went on without, the facts, and how it was drawn.</summary>
-    private static void Pointed(StringBuilder said, ShownPicture shown, IReadOnlyList<ShownPart> parts, IReadOnlyList<ShownFact> facts, int? chosen, Func<string, string> masking)
+    private void Pointed(StringBuilder said, ShownPicture shown, IReadOnlyList<ShownPart> parts, IReadOnlyList<ShownFact> facts, int? chosen, Func<string, string> masking)
     {
         ShownFact[] told = [.. facts.Where(f => chosen is not { } one || IsIn(parts, f.Part, one) || (f.Other is { } other && IsIn(parts, other, one)))];
         if (shown.Mistakes.Count > 0)
@@ -219,11 +280,23 @@ public sealed partial class PassengerTools
                 said.Append("\n- ").Append(masking(mistake));
             }
         }
-        if (told.Length == 0)
+        if (shown.Lines.Count > 0)
+        {
+            said.Append("\nArrows:");
+            foreach (string line in shown.Lines.Take(MostParts))
+            {
+                said.Append("\n- ").Append(masking(line));
+            }
+            if (shown.Lines.Count > MostParts)
+            {
+                said.Append($"\n- and {Numbers.Said(shown.Lines.Count - MostParts)} more");
+            }
+        }
+        if (told.Length == 0 && shown.Checked)
         {
             said.Append("\nNothing is cut off, overlaps, lacks room for its words or reads too faintly.");
         }
-        else
+        else if (told.Length > 0)
         {
             said.Append("\nTo look at:");
             foreach (ShownFact fact in told.Take(MostFacts))

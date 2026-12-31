@@ -28,8 +28,9 @@
 - **What an app shows** (Passenger's own windows too) reaches an agent only through `AppSecrets`: a tree by `Told`, a
   value by `Value`, a picture painted over by `Cover`, never as the inspector gave it. A control that draws its own text
   is an `IDrawsText`; code of a file the agent reads is left as it is.
-- **A file's picture for an agent** (`ui_show`) is drawn by `MainWindow.DrawApartAsync` alone, one `IShownView` a kind,
-  kept by `ShownViews`: never through a pane, a tab or the window's own preview, so nothing of the person's moves. How
+- **A file's picture for an agent** (`ui_show`) is drawn by `MainWindow.DrawApartAsync` alone, a kind of file an entry of
+  its `ShownKinds`: never through a pane, a tab or the window's own preview, so nothing of the person's moves. One a
+  program draws is an `IShownView` kept by `ShownViews`; a control of Passenger's own is drawn in an `UnseenRoot`. How
   an element is drawn its previewer tells as an `ElementLook` (each framework's own `Looks`); what is wrong with it is
   `ShownFacts`' alone, facts and never taste.
 - **MCP's tool list** is paid for by every agent session (held under 60.5 KB by McpDebuggingTests): say each thing

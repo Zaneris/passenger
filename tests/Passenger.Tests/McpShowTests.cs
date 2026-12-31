@@ -131,6 +131,12 @@ public sealed class McpShowTests(AgentAppFolder app) : McpRig, IClassFixture<Age
                     "A box holding a connection string's password is drawn with its words in sight");
             }
 
+            // Drawn by Passenger itself, in its own theme, beside the person's window.
+            Write("Guide.md", "# The till\n\nHow a sale goes.\n");
+            CallToolResult guide = Shown("Guide.md", ("theme", "dark"));
+            Assert.Matches(@"\bHeading ""The till"" [^\n]* :1\b", Text(guide));
+            Assert.True(ThemeColours.Luminance(Corner(guide)) < 0.2, "A page asked for dark is not dark");
+
             Assert.Equal(stood, Stands(window));
 
             // Drawing runs the project's code: once the folder isn't trusted nothing is drawn, the form looked at last neither.

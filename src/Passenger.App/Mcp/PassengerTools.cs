@@ -717,7 +717,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.SymbolInfo, Title = "What a symbol is", ReadOnly = true), Description(
         "What the symbol at a position is: its declaration and documentation (a JSON property's " +
         "schema), in C# its documentation id too, by symbol every symbol the name names; in XAML the type, property, event, resource or element a name is; in an MSBuild file what the evaluation " +
-        "makes of a name (a property's value and where it was set, an item's items, a target, an import's files); in an .editorconfig, " +
+        "makes of a name (a property's value and where it was set, an item's items); in an .editorconfig, " +
         ".gitattributes or .gitignore what a key, attribute or line does.")]
     public Task<string> SymbolInfo(string? path = null, int? line = null, int? column = null, string? symbol = null, string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -1070,7 +1070,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "references; with a node's id, a project's namespaces, a namespace's types or a type's members. Each edge goes from a " +
         "node to the id of what it uses (a namespace's to a namespace, a type's or member's to a type or member), counted by " +
         "kind: calls, inherits, implements, fieldType, parameterType, attribute, uses, references; broken where it breaks the " +
-        "folder's layer rules (passenger-layers.json). A .cd for node: its class diagram.")]
+        "folder's layer rules (passenger-layers.json).")]
     public Task<DependencyLevel> Dependencies(string? node = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         await SettledServer(cancel);
@@ -2343,7 +2343,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "The last lines of a console. of run (the default): what Run's program wrote (under Hot Reload, dotnet watch's words " +
         "too) or a terminal configuration's tab; with resource, that one's own; with requests, the running web apps' requests " +
         "and their SQL. of debug (the default with session, or while a program is debugged and Run's is not running): the " +
-        "debugged program's. Either's first line names whose output it is. of build: the last build's MSBuild output, as it " +
+        "debugged program's. of build: the last build's MSBuild output, as it " +
         "runs too. of terminal: the IDE terminal's tab shown, its scrollback and screen (a full-screen program's too).")]
     public Task<string> Output(string? of = null, int lines = 200, string? resource = null, bool requests = false, string? session = null,
         CancellationToken cancel = default) => OnUi(cancel, async () =>

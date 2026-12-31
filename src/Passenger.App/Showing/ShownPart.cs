@@ -9,8 +9,11 @@ public sealed record ShownPart(string Type, LookBox Box)
     /// <summary>What its code calls it; none for one with no name.</summary>
     public string? Name { get; init; }
 
-    /// <summary>The line of the file it is written on, from 1.</summary>
+    /// <summary>The line it is written on, from 1.</summary>
     public int? Line { get; init; }
+
+    /// <summary>The file it is written in, where that is another than the one drawn: a diagram's type.</summary>
+    public string? File { get; init; }
 
     /// <summary>What it says, masked; none for one that says nothing.</summary>
     public string? Text { get; init; }

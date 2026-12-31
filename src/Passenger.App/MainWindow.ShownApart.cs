@@ -1,9 +1,12 @@
+using Passenger.App.CSharp;
+using Passenger.App.DependencyMap;
 using Passenger.App.Editors;
 using Passenger.App.Showing;
 using Passenger.App.WinForms;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
 using Passenger.Core;
+using Passenger.Lsp;
 
 namespace Passenger.App;
 
@@ -14,36 +17,101 @@ public partial class MainWindow
 {
     private readonly ShownViews apart = new();
 
-    /// <summary>A XAML page's or a Windows Forms form's picture as its text stands, by any of its files; refused where nothing
-    /// draws the file.</summary>
-    public async Task<ShownPicture> DrawApartAsync(string path, ShownAs how, CancellationToken cancel)
+    private IReadOnlyList<ShownKind>? shownKinds;
+
+    /// <summary>The kinds of file drawn, each by its names, but a form, whose files only their text tells apart.</summary>
+    private IReadOnlyList<ShownKind> ShownKinds => shownKinds ??=
+    [
+        new(XamlService.IsXaml, DrawPageAsync) { Themed = true, Sized = true, Spoken = true },
+        new(EditorArea.IsSvg, async (path, how, cancel) =>
+        {
+            string text = await TextDrawnAsync(path, cancel);
+            return await BackgroundWork.Run(() => ShownDrawing.OfSvg(path, text, how), cancel);
+        }) { Themed = true },
+        new(path => AssetPreview.KindOf(path) == AssetKind.Image, (path, how, cancel) => BackgroundWork.Run(() => ShownDrawing.OfImage(path, how), cancel)) { Themed = true },
+        new(path => AssetPreview.KindOf(path) == AssetKind.Font, ShownFont.DrawAsync) { Themed = true, Sized = true },
+        new(path => Languages.Language.ForPath(path) is { } language && (language == Languages.Language.Markdown || language == Languages.Language.Mermaid),
+            async (path, how, cancel) => await ShownMarkdown.DrawAsync(path, await TextDrawnAsync(path, cancel), Editors.Root(), how, cancel)) { Themed = true, Sized = true },
+        new(ClassDiagramFile.Is, DrawClassesAsync) { Themed = true, AsksCode = true },
+        new(Passenger.Workspace.WorkspaceModel.IsSolution, DrawProjectsAsync) { Themed = true, AsksCode = true },
+    ];
+
+    /// <summary>A kind of file drawn, and which of the ways to draw one it takes.</summary>
+    private sealed record ShownKind(Func<string, bool> Takes, Func<string, ShownAs, CancellationToken, Task<ShownPicture>> Draw)
+    {
+        /// <summary>Light or dark as asked.</summary>
+        public bool Themed { get; init; }
+
+        /// <summary>At another size than its own.</summary>
+        public bool Sized { get; init; }
+
+        /// <summary>In a language asked.</summary>
+        public bool Spoken { get; init; }
+
+        /// <summary>Whether it asks the C# server of the code, which is waited for first.</summary>
+        public bool AsksCode { get; init; }
+    }
+
+    /// <summary>Whether a file's picture is worked out from the solution's code, so its server must have loaded.</summary>
+    internal bool DrawnFromCode(string path) => ShownKinds.FirstOrDefault(k => k.Takes(path)) is { AsksCode: true };
+
+    /// <summary>A file's picture as its text stands (<see cref="ShownKinds"/>), a Windows Forms form's by any of its files;
+    /// refused where nothing draws the file, or not in the way asked.</summary>
+    internal async Task<ShownPicture> DrawApartAsync(string path, ShownAs how, CancellationToken cancel)
     {
         UiThread.Check();
-        if (XamlService.IsXaml(path))
+        ShownPicture shown;
+        if (ShownKinds.FirstOrDefault(k => k.Takes(path)) is { } kind)
         {
-            (OpenDocument document, IDisposable hold) = Editors.Lend(path);
-            if (session.Xaml.For(document) is not { IsLibrary: false } xaml)
+            string[] refused = [.. ((string?[])[how.Dark is not null && !kind.Themed ? "theme" : null, how.Size is not null && !kind.Sized ? "size" : null, how.Language is not null && !kind.Spoken ? "language" : null]).OfType<string>()];
+            if (refused.Length > 0)
+            {
+                throw NotSo(Path.GetFileName(path), refused);
+            }
+            shown = await kind.Draw(path, how, cancel);
+        }
+        else
+        {
+            shown = await DrawFormAsync(path, how, cancel);
+        }
+        return shown with { Unsaved = shown.Unsaved || Editors.Find(shown.File) is { IsModified: true } };
+    }
+
+    /// <summary>A file's text as it is drawn: an open one's with its unsaved changes, else the disk's.</summary>
+    private async Task<string> TextDrawnAsync(string path, CancellationToken cancel)
+    {
+        OpenTexts texts = Editors.Texts();
+        return await BackgroundWork.Run(() => texts.Text(path), cancel) ?? throw new FileNotFoundException(null, path);
+    }
+
+    private async Task<ShownPicture> DrawPageAsync(string path, ShownAs how, CancellationToken cancel)
+    {
+        (OpenDocument document, IDisposable hold) = Editors.Lend(path);
+        if (session.Xaml.For(document) is not { IsLibrary: false } xaml)
+        {
+            hold.Dispose();
+            throw new RefusedException(XamlWords.PreviewsFor);
+        }
+        bool taken = false;
+        try
+        {
+            return await apart.DrawAsync((document, how), () =>
+            {
+                taken = true;
+                return (new ShownPage(document, xaml, how, ProgramsRunning), hold);
+            }, cancel);
+        }
+        finally
+        {
+            if (!taken)
             {
                 hold.Dispose();
-                throw new RefusedException(XamlWords.PreviewsFor);
-            }
-            bool taken = false;
-            try
-            {
-                return await apart.DrawAsync((document, how), () =>
-                {
-                    taken = true;
-                    return (new ShownPage(document, xaml, how, ProgramsRunning), hold);
-                }, cancel);
-            }
-            finally
-            {
-                if (!taken)
-                {
-                    hold.Dispose();
-                }
             }
         }
+    }
+
+    private async Task<ShownPicture> DrawFormAsync(string path, ShownAs how, CancellationToken cancel)
+    {
         OpenTexts texts = Editors.Texts();
         if (await BackgroundWork.Run(() => FormFiles.Of(path, texts.Text), cancel) is not { } files)
         {
@@ -56,8 +124,47 @@ public partial class MainWindow
         return await apart.DrawAsync((files, how), () => (new ShownForm(DesignOver(files, looks: true), how, file => Editors.Find(file) is { IsModified: true }), Nothing.ToHold), cancel);
     }
 
+    /// <summary>A .cd's types and their lines, as the code has them now.</summary>
+    private async Task<ShownPicture> DrawClassesAsync(string path, ShownAs how, CancellationToken cancel)
+    {
+        MapDiagram diagram;
+        try
+        {
+            diagram = new MapDiagram(path, await TextDrawnAsync(path, cancel));
+        }
+        catch (Exception unread) when (unread is System.Xml.XmlException or MalformedException)
+        {
+            return new ShownPicture(path) { Mistakes = [MapWords.DiagramUnread(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(unread)).English] };
+        }
+        diagram.Take((await DiagramTypesAsync(diagram.Asked).WaitAsync(cancel)).Types);
+        return ShownGraph.OfClasses(diagram, how, LineOf);
+    }
+
+    /// <summary>The open solution's projects and what each uses.</summary>
+    private async Task<ShownPicture> DrawProjectsAsync(string path, ShownAs how, CancellationToken cancel)
+    {
+        if (session.Solution?.Path is not { } open || !PathNames.Same(open, path))
+        {
+            throw NotOpen(Path.GetFileName(path));
+        }
+        if (session.CSharp is not { IsReady: true } csharp)
+        {
+            throw new RefusedException(session.WhyCSharpCannot(MapWords.TheDependencyMap));
+        }
+        return ShownGraph.OfProjects(path, await csharp.DependenciesAsync(null).WaitAsync(cancel), how, LineOf);
+    }
+
+    /// <summary>The line, from 1, of a place the server gave in a file.</summary>
+    private int LineOf(string file, Roslyn.Extension.Place at) => ServerPlaces.PositionOf(Editors, file, new LspPosition(at.Line, at.Character)).Line + 1;
+
     [VerbatimWords(ShownViews.AgentsWords)]
-    private static InvalidOperationException NotDrawn(string name) => new($"{name} is neither a XAML page nor a file of a Windows Forms form, which are what is drawn by its file");
+    private static ArgumentException NotSo(string name, IReadOnlyList<string> refused) => new($"{name} is drawn in one way: no {string.Join(", no ", refused)} can be asked of it");
+
+    [VerbatimWords(ShownViews.AgentsWords)]
+    private static InvalidOperationException NotOpen(string name) => new($"{name} is not the solution open here, and the picture is of the open one's projects: open opens it");
+
+    [VerbatimWords(ShownViews.AgentsWords)]
+    private static InvalidOperationException NotDrawn(string name) => new($"{name} is no kind of file that is drawn: a XAML page, a Windows Forms form, Markdown, Mermaid, an SVG, an image, a font, a class diagram, a database file and the solution are");
 
     /// <summary>What holds no file open: a form's are read as they stand each time it is drawn.</summary>
     private sealed class Nothing : IDisposable

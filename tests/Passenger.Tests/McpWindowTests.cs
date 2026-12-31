@@ -914,6 +914,11 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
             Assert.DoesNotContain(workspace.GetProperty("openFiles").EnumerateArray(), f => f.GetString()!.Contains(".passenger-", StringComparison.Ordinal));
             string? folder = window.SwitcherRows().Single(r => r.Document?.DatabaseTable is not null).After;
             Assert.True(folder?.Length == 0, $"The switcher names the folder {folder} for the table's tab, of no file");
+
+            // A diagram only reads the schema, so an agent opens it as it opens a table, nobody asked.
+            CallToolResult drawn = UnaskedResult(window, client, McpTools.IdeAction, new() { ["action"] = AppActions.DatabaseDiagram });
+            Assert.True(drawn.IsError != true, $"Show Schema Diagram refused the agent: {Text(drawn)}");
+            Ui.WaitFor(() => window.EditorArea.TabDocuments.Any(d => d.DatabaseTab is global::Passenger.App.Database.SchemaDiagramTab), () => $"the schema's diagram in a tab: {window.Status}");
         }
         finally
         {

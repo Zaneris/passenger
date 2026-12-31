@@ -65,10 +65,10 @@ internal sealed class ShownForm : IShownView
         DesignedBox root = design.Components.First(c => c.Field.Length == 0);
         return picture with
         {
-            Frame = frame,
+            Pixels = ShownPixels.Of(frame, frame.PixelSize.Width / root.Width),
+            Checked = true,
             Width = root.Width,
             Height = root.Height,
-            Scale = frame.PixelSize.Width / root.Width,
             Origin = (root.ClientX ?? 0, root.ClientY ?? 0),
             Parts = Parts(design, root),
             Notes = design.Scale == FormScale.None ? [] : ["It is drawn scaled, as its app scales it to its font, so its places are not its code's"],

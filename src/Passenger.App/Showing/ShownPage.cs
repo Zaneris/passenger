@@ -111,10 +111,10 @@ internal sealed class ShownPage : IShownView
         }
         return picture with
         {
-            Frame = frame,
+            Pixels = ShownPixels.Of(frame, frame.PixelSize.Width / drawn.Width),
+            Checked = true,
             Width = drawn.Width,
             Height = drawn.Height,
-            Scale = frame.PixelSize.Width / drawn.Width,
             Parts = Parts(text, preview.Elements),
             Notes = notes,
         };

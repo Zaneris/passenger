@@ -279,7 +279,10 @@ public sealed partial class EditorArea : UserControl
     internal void NavigationListAsked(NavigationList list) => NavigationListRequested?.Invoke(this, list);
 
     /// <summary>Whether a file is an SVG, which shows its picture beside its text.</summary>
-    public static bool IsSvg(OpenDocument document) => document.Path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+    public static bool IsSvg(OpenDocument document) => IsSvg(document.Path);
+
+    /// <summary>Whether a path names an SVG, by its extension.</summary>
+    public static bool IsSvg(string path) => PathNames.HasExtension(path, [".svg"]);
 
     /// <summary>A button on a group's tab strip pressed (a layout of a file with a pane of its own), for the window to
     /// run the button's action in that group: nothing outside the group holds the button, so a closed split goes with it.</summary>

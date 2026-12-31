@@ -187,7 +187,8 @@ public partial class MainWindow
             Menus = [new MenuPlace("Tools/Database", 4, 2)],
         });
         Add(AppActions.DatabaseScriptDrop, ActionTitles.DatabaseScriptDrop, () => ScriptIntoConsoleAsync(DdlScript.Drop), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 3));
-        Add(AppActions.DatabaseDiagram, ActionTitles.DatabaseDiagram, ShowDiagramAsync, WhyNotSchema, menu: new MenuPlace("Tools/Database", 6, 0));
+        // Drawn from the schema alone, read and never changed, so it asks nothing, as a table's data opening does.
+        Add(AppActions.DatabaseDiagram, ActionTitles.DatabaseDiagram, ShowDiagramAsync, WhyNotSchemaRead, menu: new MenuPlace("Tools/Database", 6, 0));
         Add(AppActions.DatabaseCompare, ActionTitles.DatabaseCompare, CompareSchemasAsync, WhyNotSchema, menu: new MenuPlace("Tools/Database", 6, 1));
         // The diagram as drawn, for a document: Mermaid's entity-relationship diagram, which renders where Markdown does.
         actions!.Add(new IdeAction(AppActions.DatabaseDiagramMermaid, ActionTitles.DatabaseDiagramMermaid, ActionGroups.Database, _ =>
@@ -413,10 +414,12 @@ public partial class MainWindow
             : !chosen.Source.Engine.SpeaksSql ? Refusals.NotSql(chosen.Source.Engine.Title)
             : WhyNotOpened(chosen.Source);
 
-        Words? WhyNotSchema() => databaseExplorer?.Chosen is not { Kind: not DatabaseNodeKind.Note } chosen ? Refusals.NoDatabaseConnection
+        Words? WhyNotSchema() => WhyNotSchemaRead() ?? PersonsOwn();
+
+        Words? WhyNotSchemaRead() => databaseExplorer?.Chosen is not { Kind: not DatabaseNodeKind.Note } chosen ? Refusals.NoDatabaseConnection
             : chosen.Source.Engine is not SqlEngine { Shapes: not null }
                 ? Refusals.NoSchemaReads(chosen.Source.Engine.Title)
-            : WhyNotOpened(chosen.Source) ?? PersonsOwn();
+            : WhyNotOpened(chosen.Source);
 
         Words? PersonsOwn() => AgentsOwn || Mcp.AgentCall.Current is not null ? Refusals.AsksThePerson : null;
     }

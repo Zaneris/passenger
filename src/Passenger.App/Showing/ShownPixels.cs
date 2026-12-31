@@ -1,11 +1,15 @@
+using Avalonia;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Passenger.App.Mcp;
 using Passenger.Core;
+using Passenger.Inspector;
 using SkiaSharp;
 
 namespace Passenger.App.Showing;
 
 /// <summary>A picture's pixels, read for the colours words are drawn in and cut to the part and size it is told at. Off the
-/// window's thread.</summary>
+/// window's thread, once copied from the frame drawn there.</summary>
 internal sealed class ShownPixels : IDisposable
 {
     /// <summary>The fewest pixels a font must be high for a stroke of it to hold its own colour whole, not one mixed with
@@ -16,28 +20,52 @@ internal sealed class ShownPixels : IDisposable
     /// colours nothing is said.</summary>
     private const double Behind = 0.3;
 
+    /// <summary>The most pixels a view is drawn in, 96 MB of them: a larger one is drawn at fewer a unit.</summary>
+    private const double Most = 24_000_000;
+
     private readonly SKBitmap bitmap;
     private readonly double scale;
 
-    /// <param name="png">The picture, a PNG.</param>
+    /// <param name="bitmap">The picture, its own from now.</param>
     /// <param name="scale">Its pixels a unit.</param>
-    public ShownPixels(byte[] png, double scale)
+    public ShownPixels(SKBitmap bitmap, double scale)
     {
-        bitmap = SKBitmap.Decode(png);
+        this.bitmap = bitmap;
         this.scale = scale;
     }
+
+    /// <summary>The pixels a unit a view of a size is drawn at where it is asked at so many.</summary>
+    public static double Fitting(double width, double height, double scale) => Math.Min(scale, Math.Sqrt(Most / Math.Max(1, width * height)));
 
     public int Width => bitmap.Width;
 
     public int Height => bitmap.Height;
 
-    /// <summary>A frame as a PNG, on the window's thread that made it.</summary>
-    public static byte[] Png(Bitmap frame)
+    /// <summary>A frame's pixels, copied on the window's thread that made it, so all that is read of them is read off it.</summary>
+    public static ShownPixels Of(Bitmap frame, double scale)
     {
-        using MemoryStream png = new();
-        frame.Save(png, PngBitmapEncoderOptions.Default);
-        return png.ToArray();
+        PixelSize size = frame.PixelSize;
+        SKColorType? type = frame.Format == PixelFormat.Bgra8888 ? SKColorType.Bgra8888 : frame.Format == PixelFormat.Rgba8888 ? SKColorType.Rgba8888 : null;
+        if (type is not { } known)
+        {
+            using MemoryStream png = new();
+            frame.Save(png, PngBitmapEncoderOptions.Default);
+            return new ShownPixels(SKBitmap.Decode(png.ToArray()), scale);
+        }
+        SKBitmap copy = new(new SKImageInfo(size.Width, size.Height, known, frame.AlphaFormat == AlphaFormat.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul));
+        frame.CopyPixels(new PixelRect(size), copy.GetPixels(), copy.ByteCount, copy.RowBytes);
+        return new ShownPixels(copy, scale);
     }
+
+    /// <summary>Draws it into a place, each of its pixels a square of its own color where that is larger.</summary>
+    public void Onto(SKCanvas canvas, SKRect place)
+    {
+        using SKImage image = SKImage.FromBitmap(bitmap);
+        canvas.DrawImage(image, place, new SKSamplingOptions(SKFilterMode.Nearest));
+    }
+
+    /// <summary>Paints over the places of what must not be shown.</summary>
+    public void Cover(IReadOnlyList<LookBox> places) => AppSecrets.Cover(bitmap, 0, 0, scale, [.. places.Select(p => new Box(p.X, p.Y, p.Width, p.Height))]);
 
     /// <summary>The colour of the words at a place and of what is behind them: the colour that fills most of it, and of the
     /// rest the one standing out from that the most, as every pixel between the two is a mix of them; that one colour for

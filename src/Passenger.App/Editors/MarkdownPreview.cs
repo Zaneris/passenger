@@ -535,50 +535,9 @@ public sealed class MarkdownPreview : ScrollViewer
         return true;
     }
 
-    /// <summary>The file a link or an image names from the previewed file's folder, or from the open folder's root for one
-    /// that begins with a slash; null for a link that names none.</summary>
-    private string? FileOf(string written)
-    {
-        if (document is null)
-        {
-            return null;
-        }
-        string relative = Uri.UnescapeDataString(written.Split('?', 2)[0]);
-        string rest = relative.TrimStart('/');
-        // Still rooted (a drive, a share's \\host): none of the folder's, and resolving it would reach that host.
-        if (Path.IsPathRooted(rest) || rest.StartsWith('\\'))
-        {
-            return null;
-        }
-        string? from = relative.StartsWith('/') ? area.Root() : Path.GetDirectoryName(document.Path);
-        if (from is null)
-        {
-            return null;
-        }
-        try
-        {
-            // Climbed out by its dots to an automount root (../../net/host), it is no file of the folder's to ask about.
-            string combined = Path.Combine(from, rest);
-            return FoundPaths.Askable(combined, [from]) ? PathNames.Canonical(combined) : null;
-        }
-        catch (Exception error) when (error is ArgumentException or IOException or NotSupportedException)
-        {
-            return null;
-        }
-    }
+    private string? FileOf(string written) => document is null ? null : MarkdownFiles.Of(document.Path, area.Root(), written);
 
-    /// <summary>The file of an image the preview draws: one of an image type, there, inside the open folder once its links
-    /// are resolved; never a web address, which nothing here fetches.</summary>
-    private string? ImageFile(string target)
-    {
-        if (area.Root() is not { } root || MarkdownPage.Local(target) is not { } written)
-        {
-            return null;
-        }
-        return FileOf(written) is { } file && AssetPreview.KindOf(file) == AssetKind.Image && PathNames.IsUnder(file, PathNames.Canonical(root)) && File.Exists(file)
-            ? file
-            : null;
-    }
+    private string? ImageFile(string target) => document is null ? null : MarkdownFiles.ImageOf(document.Path, area.Root(), target);
 
     /// <summary>A picture's decode off the window's thread, once while the preview is shown, its size and pixels held
     /// to an image preview's limits; null when it could not be read.</summary>

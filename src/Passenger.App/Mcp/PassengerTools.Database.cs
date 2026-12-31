@@ -37,6 +37,23 @@ public sealed partial class PassengerTools
             return new DatabaseConnections([.. sources.Select(s => new DatabaseConnectionInfo(Masked(s.Named.English), s.Engine.Title.English, Masked(s.Database),
                 s.Found ?? "made by hand", s.Mark == DatabaseMark.None ? null : s.Mark.ToString()))]);
         }
+        DatabaseSource named = Readable(controller, sources, connection);
+        // Read-only on the database's side too: DuckDB's in its read-only transaction, the person's console writing on beside it.
+        DatabaseSource reading = (database is { Length: > 0 } other ? named.In(other) : named) with { Mark = DatabaseMark.ReadOnly };
+        string? folder = Session.Folder;
+        Func<string, string> mask = said => ContainerSecrets.InSaid(said, folder);
+        AgentCall.Say($"Reading {named.Named.English}");
+        controller.Hold(named);
+        // Not held: the agent's answer, which its call waits for; nothing drawn changes.
+        return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, folder, cancel), cancel)
+            : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, mask, cancel), cancel)
+            : HeldHolds(await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel));
+    });
+
+    /// <summary>The connection of a name as an agent may read it: refused where none or several have the name, where it waits
+    /// for the folder's trust or for the person, and where it is a file the agent doesn't reach.</summary>
+    private DatabaseSource Readable(DatabaseController controller, IReadOnlyList<DatabaseSource> sources, string connection)
+    {
         DatabaseSource named = ConnectionNames.By(sources, connection) switch
         {
             [var only] => only,
@@ -58,17 +75,8 @@ public sealed partial class PassengerTools
         {
             throw new RefusedException(Refusals.OutOfReach(full, Session.Folder, changes: false));
         }
-        // Read-only on the database's side too: DuckDB's in its read-only transaction, the person's console writing on beside it.
-        DatabaseSource reading = (database is { Length: > 0 } other ? named.In(other) : named) with { Mark = DatabaseMark.ReadOnly };
-        string? folder = Session.Folder;
-        Func<string, string> mask = said => ContainerSecrets.InSaid(said, folder);
-        AgentCall.Say($"Reading {named.Named.English}");
-        controller.Hold(named);
-        // Not held: the agent's answer, which its call waits for; nothing drawn changes.
-        return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, folder, cancel), cancel)
-            : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, mask, cancel), cancel)
-            : HeldHolds(await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel));
-    });
+        return named;
+    }
 
     /// <summary>Has the answer say which of these connections the folder's shared file no longer marks as the person last saw
     /// them, until they close the notice of it.</summary>
