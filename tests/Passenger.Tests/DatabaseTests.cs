@@ -1413,9 +1413,12 @@ public sealed partial class DatabaseTests
                 Assert.Equal("1", Scalar(folder, "SELECT group_concat(Id) FROM Held"));
                 Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
                 Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
-                // No way is known for the two to part, so the console is changed under its drop-down.
+                Replace(window, "INSERT INTO Held VALUES (4)");
+                // No way is known for the two to part, so the console is changed under its drop-down, with no news on its way that would bring them together.
+                Ui.Settle();
                 typeof(SqlConsole).GetProperty(nameof(SqlConsole.Manual))!.SetValue(sql, false);
-                Run(window, "INSERT INTO Held VALUES (4)");
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
                 Assert.Equal(Refusals.CommitShownOtherwise(DatabaseWords.AutoCommit), sql.Said);
                 Assert.Equal(0, Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex);
                 Assert.Equal("1", Scalar(folder, "SELECT group_concat(Id) FROM Held"));

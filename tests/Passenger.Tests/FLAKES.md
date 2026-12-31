@@ -30,6 +30,10 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-31
 
+- `DatabaseTests`' step "in manual commit a COMMIT among a file's statements…", once on the Mac beside other agents' runs: expected
+  that nothing ran as the console's drop-down said otherwise, and the statement ran. **The test's**: it changes the console behind its
+  drop-down by force and then typed the statement; news of the connections still on its way (`SqlConsoleView.Refresh`) brought the two
+  together first, so nothing said otherwise any more. Read from the code, not seen a second time. It types and settles first now.
 - `ProjectEvaluationTests`' `The_gates_project_evaluations_hold_as_one_flow`, its step "an evaluation waiting to land gives way to input",
   on `main`'s code on the Mac under other agents' load, and on CI's Mac before (51789159265): "Work at input's priority waited behind 1
   landing of evaluations queued before it". **A race in the IDE**, #3740: as the host ended a round, what still waited to land was taken
