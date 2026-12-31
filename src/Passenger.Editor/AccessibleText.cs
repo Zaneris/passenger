@@ -40,6 +40,10 @@ public abstract class AccessibleText
 
     private EventHandler? caretLineChanged;
 
+    /// <summary>Whether a person goes through it by pieces and not by letters, as through a table's cells: the control tells of the piece itself, which a reader that hears of a move over
+    /// letters would not say.</summary>
+    public virtual bool IsByPieces => false;
+
     /// <summary>How many characters the text holds.</summary>
     public abstract int Length { get; }
 

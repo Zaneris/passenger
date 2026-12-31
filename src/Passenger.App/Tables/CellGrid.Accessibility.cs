@@ -1,6 +1,7 @@
 using System.Text;
 using Avalonia;
 using Avalonia.Automation.Peers;
+using Avalonia.Controls;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -176,11 +177,30 @@ public sealed partial class CellGrid
 
         public void Moved()
         {
-            if (read is not null)
+            if (read is null)
             {
-                OnCaretMoved();
+                return;
+            }
+            OnCaretMoved();
+            if (IsByPieces)
+            {
+                // The caret goes before the anchor does: asked now, one cell looks like the two of a range.
+                UiThread.Post(TellCell);
             }
         }
+
+        /// <summary>Tells the chosen cell with its column: of a move in a text VoiceOver would say what was passed over, the cell that was left or the whole row.</summary>
+        private void TellCell()
+        {
+            if (grid.table is { RowCount: > 0 } shown && grid.Chosen is var (top, left, bottom, right) && top == bottom && left == right)
+            {
+                Func<int, int, string> cells = shown.Cells();
+                string cell = shown.IsAbsent(top, left) ? string.Empty : CellGrid.Shown(cells(top, left));
+                Announcer.Of(TopLevel.GetTopLevel(grid))?.Tell(Words.Joined(", ", TextCuts.To(cell, MostReadCell), CellGrid.Shown(cells(-1, left))), Urgency.Polite, about: grid);
+            }
+        }
+
+        public override bool IsByPieces => OperatingSystem.IsMacOS() && !grid.Lists;
 
         /// <summary>Where a cell's words start in the text; null for a row off screen.</summary>
         private int? OffsetOf((int Row, int Column) cell)
