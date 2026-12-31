@@ -346,8 +346,8 @@
     },
     {
       "pin": "nuget:JustyBase.NetezzaDriver",
-      "why": "2.1.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: a new driver goes in only with its proof on every system (NetezzaTransfersTests)",
-      "reasoned": "2026-12-29",
+      "why": "2.2.2, out within minutes of 2.2.1, the security release 0.5.13 takes, waits for the move right after 0.5.13: it adds cancellation to the driver's catalog helpers, which Passenger doesn't use",
+      "reasoned": "2026-12-31",
       "below": "3.0.0",
       "after": "0.5.13"
     },

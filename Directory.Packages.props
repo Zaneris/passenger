@@ -270,7 +270,7 @@
     <!-- SqlClient's, which asks for 10.0.15, a version CVE-2026-128145 names: the app references the release that fixes
          it, until a SqlClient asks for one itself. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
-    <PackageVersion Include="MySqlConnector" Version="3.1.0" />
+    <PackageVersion Include="MySqlConnector" Version="3.1.1" />
     <PackageVersion Include="DuckDB.NET.Data.Full" Version="1.5.6.1" />
     <PackageVersion Include="ClickHouse.Driver" Version="1.7.0" />
     <PackageVersion Include="Snowflake.Data" Version="6.6.0" />
@@ -290,7 +290,7 @@
     <PackageVersion Include="CassandraCSharpDriver" Version="3.23.0" />
     <!-- IBM Netezza Performance Server's pure managed .NET driver (no ODBC or native client): the newest stable, as
          JustyBase carries it. -->
-    <PackageVersion Include="JustyBase.NetezzaDriver" Version="2.0.0" />
+    <PackageVersion Include="JustyBase.NetezzaDriver" Version="2.2.1" />
     <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.10" />
     <!-- A database connection's SSH tunnel through a bastion. -->
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
