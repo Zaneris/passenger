@@ -1448,6 +1448,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">ਵਿਕਲਪਿਕ: ਉੱਪਰਲੀਆਂ ਫੀਲਡਾਂ ਨੂੰ ਬਦਲ ਦਿੰਦਾ ਹੈ</target>
         <note>The connection dialog's connection string box, its placeholder.</note>
       </trans-unit>
+      <trans-unit id="NetezzaFileOnMac">
+        <source>On a Mac, IBM Netezza's driver can't connect while a certificate file is named. Have macOS trust the authority, and leave the file out.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mac ਉੱਤੇ, ਜਦੋਂ ਤੱਕ ਕੋਈ ਸਰਟੀਫਿਕੇਟ ਫਾਈਲ ਦਿੱਤੀ ਹੋਈ ਹੈ, IBM Netezza ਦਾ ਡਰਾਈਵਰ ਕਨੈਕਟ ਨਹੀਂ ਕਰ ਸਕਦਾ। macOS ਵਿੱਚ ਸਰਟੀਫਿਕੇਟ ਅਥਾਰਿਟੀ ਨੂੰ ਭਰੋਸੇਯੋਗ ਬਣਾਓ ਅਤੇ ਫਾਈਲ ਨਾ ਦਿਓ।</target>
+        <note>Said in a connection's SSL settings, and as why it wasn't opened: IBM Netezza, its server's certificate to be verified by the file of the certificate's authority. "Authority" is the certificate authority.</note>
+      </trans-unit>
       <trans-unit id="PemToVerify">
         <source>A PEM file, to verify by</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰਮਾਣਿਤ ਕਰਨ ਲਈ ਇੱਕ PEM ਫ਼ਾਈਲ</target>

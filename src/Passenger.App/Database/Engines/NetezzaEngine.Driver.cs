@@ -1,5 +1,6 @@
 using System.Data.Common;
 using JustyBase.NetezzaDriver;
+using Passenger.Core;
 using NzSslMode = JustyBase.NetezzaDriver.SslMode;
 
 namespace Passenger.App.Database;
@@ -70,6 +71,10 @@ public sealed partial class NetezzaEngine
 
     internal override DbConnection Connect(SqlOpening opening)
     {
+        if (WhyNotSsl(SslOf(opening.Whole)) is { } why)
+        {
+            throw new DatabaseClientException(why);
+        }
         NetezzaTransfers guard = new();
         DbConnection connection = guard.Connection(opening.Whole, opening.Through);
         transfers.Add(connection, guard);
@@ -138,6 +143,11 @@ public sealed partial class NetezzaEngine
     internal override string PlanAsked(string statement) => $"EXPLAIN {statement}";
 
     public override bool SslOffered => true;
+
+    /// <summary>The driver lets go of the server's certificate once it has checked it by a file, and macOS asks for it again
+    /// (NetezzaTlsTests holds that it still does).</summary>
+    public override Words? WhyNotSsl(SslSettings ssl) =>
+        OperatingSystem.IsMacOS() && ssl is { Choice: SslChoice.VerifyAuthority or SslChoice.VerifyHost, Authority: not null } ? DatabaseWords.NetezzaFileOnMac : null;
 
     public override SslSettings SslOf(string connection)
     {

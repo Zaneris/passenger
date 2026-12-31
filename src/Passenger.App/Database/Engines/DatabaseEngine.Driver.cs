@@ -90,6 +90,9 @@ public abstract partial class DatabaseEngine
     /// <summary>Whether verifying a server's certificate by its authority verifies its host name too.</summary>
     public virtual bool VerifiesNameAtAuthority => false;
 
+    /// <summary>Why its driver can't connect with these SSL settings on this system, and what to do instead; null where it can.</summary>
+    public virtual Words? WhyNotSsl(SslSettings ssl) => null;
+
     /// <summary>What a connection string says of its SSL, in its driver's keys.</summary>
     public virtual SslSettings SslOf(string connection) => new(SslChoice.Driver);
 

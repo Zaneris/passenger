@@ -132,6 +132,9 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         Row(sslFold.Rows, DatabaseWords.ModeLabel, ssl);
         Grid certificateRow = Row(sslFold.Rows, DatabaseWords.CertificateAuthorityLabel, BrowseRow.Of(certificate, () => BrowseAsync(certificate, DatabaseWords.CertificatePicker)),
             out TextBlock certificateLabel);
+        TextBlock sslNote = MutedText.Wrapped(string.Empty);
+        sslNote.Name = "DatabaseSslNote";
+        sslFold.Rows.Children.Add(sslNote);
         Grid[] client = [Row(sslFold.Rows, DatabaseWords.ClientCertificateLabel, BrowseRow.Of(clientCertificate, () => BrowseAsync(clientCertificate, DatabaseWords.ClientCertificatePicker))),
             Row(sslFold.Rows, DatabaseWords.ClientKeyLabel, BrowseRow.Of(clientKey, () => BrowseAsync(clientKey, DatabaseWords.ClientKeyPicker))),
             Row(sslFold.Rows, DatabaseWords.KeyPasswordLabel, clientKeyPassword)];
@@ -575,6 +578,9 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             bool remote = DatabaseSsl.Offered((DatabaseKind)provider.SelectedIndex);
             certificateRow.IsVisible = remote && (ssl.SelectedIndex >= (int)SslChoice.VerifyAuthority || SignedIn() is { SignIn: { } cloud } given && DatabaseSsl.Unverified(given.Kind, given.ConnectionString, cloud.Kind));
+            Words? why = remote ? ((DatabaseKind)provider.SelectedIndex).Engine.WhyNotSsl(new SslSettings(OwnSsl(), Located(certificate))) : null;
+            ShownWords.Set(sslNote, TextBlock.TextProperty, why);
+            sslNote.IsVisible = why is not null;
             foreach (Grid row in client)
             {
                 row.IsVisible = remote && DatabaseSsl.TakesClientCertificate((DatabaseKind)provider.SelectedIndex) && ssl.SelectedIndex != (int)SslChoice.Off;
