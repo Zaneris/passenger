@@ -2932,6 +2932,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Paramètres du diff</target>
         <note>The title of the action app.vcs.diffSettings, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="NextDifference">
+        <source>Next Difference</source>
+        <target state="translated" state-qualifier="leveraged-mt">Différence suivante</target>
+        <note>A diff's button: to the change after.</note>
+      </trans-unit>
+      <trans-unit id="PreviousDifference">
+        <source>Previous Difference</source>
+        <target state="translated" state-qualifier="leveraged-mt">Différence précédente</target>
+        <note>A diff's button: to the change before.</note>
+      </trans-unit>
+      <trans-unit id="AcceptLeftSide">
+        <source>Accept Left Side</source>
+        <target state="translated" state-qualifier="leveraged-mt">Accepter le côté gauche</target>
+        <note>The merge window's arrow on the left side's change.</note>
+      </trans-unit>
+      <trans-unit id="AcceptRightSide">
+        <source>Accept Right Side</source>
+        <target state="translated" state-qualifier="leveraged-mt">Accepter le côté droit</target>
+        <note>The merge window's arrow on the right side's change.</note>
+      </trans-unit>
       <trans-unit id="DiffJumpToSource">
         <source>Jump to Source</source>
         <target state="translated" state-qualifier="leveraged-mt">Aller à la source</target>

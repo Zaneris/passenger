@@ -164,8 +164,24 @@ public partial class MainWindow
     }
 
     /// <summary>Puts settings in force: what they change from this window's is put over the settings every window
-    /// following them has, and kept when they are kept.</summary>
-    public void ApplySettings(AppSettings next) => settingsStore.Apply(settings, next);
+    /// following them has, and kept when they are kept. A change of what the repository sets is refused whole, said in the
+    /// status bar, as it would do nothing here and hold in every other folder.</summary>
+    public void ApplySettings(AppSettings next)
+    {
+        if (WhyNotSet(next) is { } why)
+        {
+            Refuse(why);
+            return;
+        }
+        settingsStore.Apply(settings, next);
+    }
+
+    /// <summary>Why a change of this window's settings is refused: the repository the window's folder is in sets one it
+    /// changes; null where it sets none of them.</summary>
+    public Words? WhyNotSet(AppSettings next) => repository?.Held(settings, next) is [{ } held, ..] ? Refusals.SetByRepository(held) : null;
+
+    /// <summary>What the repository's settings file says of a setting, by its name there; null where it sets none.</summary>
+    public Words? RepositorySays(string setting) => repository is { } set && Folder is { } folder ? set.Said(setting, folder) : null;
 
     /// <summary>The settings as this window last showed them, a Settings dialog's preview too.</summary>
     private AppSettings visualSettings = new();

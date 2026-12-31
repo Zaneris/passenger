@@ -340,10 +340,13 @@ public sealed class KeymapChoiceTests : IDisposable
         try
         {
             SettingsDialog dialog = Settings(window);
-            foreach (string keymap in SettingsDialog.KeymapChoices.Select(DefaultKeymaps.NameOf))
+            foreach (KeymapPreset preset in SettingsDialog.KeymapChoices)
             {
+                string keymap = DefaultKeymaps.NameOf(preset);
                 Choose(dialog, keymap);
-                List<(string Action, string Keys)> shown = [.. window.Actions.All.SelectMany(a => dialog.ShortcutsShown(a.Id).Select(k => (a.Id, k)))];
+                // A diff's keys are the diff's alone while it has the keys, whatever they run elsewhere.
+                Keymap standard = AppActions.Keymap(preset, new Dictionary<string, string[]>());
+                List<(string Action, string Keys)> shown = [.. window.Actions.All.Where(a => !standard.ActsInPlace(a.Id)).SelectMany(a => dialog.ShortcutsShown(a.Id).Select(k => (a.Id, k)))];
                 Assert.True(shown.Count > 150, $"{keymap} shows only {shown.Count} shortcuts on the Keymap page");
                 foreach (IGrouping<string, (string Action, string Keys)> same in shown.GroupBy(s => s.Keys).Where(g => g.Count() > 1))
                 {

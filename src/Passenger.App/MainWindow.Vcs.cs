@@ -819,7 +819,7 @@ public partial class MainWindow
     /// changes it, each pane taking the editor's settings as the window's editors do, Soft-Wrap as Settings starts one, and
     /// a diff's sides their menu.</summary>
     private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }),
-        pane => TakeEditorSettings(pane, EditorSettingsTaken.Look), () => settings.DiffSoftWrap, ShowDiffSideMenu);
+        pane => TakeEditorSettings(pane, EditorSettingsTaken.Look), () => new PaneLook(settings.DiffSoftWrap, settings.ShowWhitespaces), ShowDiffSideMenu);
 
     /// <summary>A file on disk as Copy Path with Line names its lines.</summary>
     private string FilePlace(string path) => LinePlaces.OfFile(path, session.Folder);
@@ -1241,6 +1241,32 @@ public partial class MainWindow
         {
             WhyNot = context => DiffWithKeys(context) is null && MergeWithKeys(context) is null ? NoDiff : null,
         });
+        foreach ((string id, Words title, int step) in (ReadOnlySpan<(string, Words, int)>)
+            [(AppActions.NextDifference, ActionTitles.NextDifference, 1), (AppActions.PreviousDifference, ActionTitles.PreviousDifference, -1)])
+        {
+            actions.Add(new IdeAction(id, title, ActionGroups.Git, context =>
+            {
+                if (DiffWithKeys(context) is { } diff)
+                {
+                    diff.Step(step);
+                }
+                else
+                {
+                    MergeWithKeys(context)!.Step(step);
+                }
+            })
+            {
+                WhyNot = context => DiffWithKeys(context) is null && MergeWithKeys(context) is null ? NoDiff : null,
+            });
+        }
+        foreach ((string id, Words title, MergeSide side) in (ReadOnlySpan<(string, Words, MergeSide)>)
+            [(AppActions.AcceptLeftSide, ActionTitles.AcceptLeftSide, MergeSide.Left), (AppActions.AcceptRightSide, ActionTitles.AcceptRightSide, MergeSide.Right)])
+        {
+            actions.Add(new IdeAction(id, title, ActionGroups.Git, context => MergeWithKeys(context)!.AcceptAtCaret(side))
+            {
+                WhyNot = context => MergeWithKeys(context) is { } merge ? merge.WhyNotAccept(side) : VcsWords.NoMergeHasKeys,
+            });
+        }
         actions.Add(new IdeAction(AppActions.DiffJumpToSource, ActionTitles.DiffJumpToSource, ActionGroups.Git, context => DiffWithKeys(context)!.AskForSource())
         {
             WhyNot = context => DiffWithKeys(context) is { } diff ? WhyNotJump(diff) : NoDiff,
@@ -1393,6 +1419,9 @@ public partial class MainWindow
     }
 
     private static DiffView? DiffWithKeys(ActionContext context) => (context.Focused as Visual)?.FindAncestorOfType<DiffView>(includeSelf: true);
+
+    /// <summary>How the diff or merge with the keys shows its lines, which Soft-Wrap and Show Whitespaces turn there.</summary>
+    private static PaneLooks? LooksWithKeys(ActionContext context) => DiffWithKeys(context)?.Looks ?? MergeWithKeys(context)?.Looks;
 
     /// <summary>The merge whose window has the keys, wherever in it they are.</summary>
     private static MergeView? MergeWithKeys(ActionContext context) => context.Focused is Visual focused ? (TopLevel.GetTopLevel(focused) as MergeWindow)?.View : null;

@@ -428,6 +428,12 @@ public sealed class UpgradeFrameworkTests
             Words? said = Ui.Await(window.StepResult!, "the upgrade and its build", TimeSpan.FromMinutes(6));
             Assert.True(said == StepWords.ConvertedBuilt(2), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}");
             Assert.Contains("<TargetFramework>net11.0</TargetFramework>", File.ReadAllText(At("Rules")), StringComparison.Ordinal);
+
+            // One such project added later brings the banner back: it was hidden of the others alone.
+            Assert.True(banner.Said is null, $"The banner hidden of three projects came back with none added: {banner.Said}");
+            TestFolders.Write(folder, "Late/Late.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+            File.WriteAllText(Path.Combine(folder, "Older.sln"), SolutionFile("Rules", "Shop", "Tool", "Jobs", "Now", "Late"));
+            Ui.WaitFor(() => banner.Said is not null, "the banner to come back for a project added since it was hidden");
         }
         finally
         {

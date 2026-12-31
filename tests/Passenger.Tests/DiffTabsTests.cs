@@ -215,6 +215,17 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         Assert.True(view.Right.CaretPosition.Line == 4, $"F7 again left the caret on line {view.Right.CaretPosition.Line + 1}, not at the second difference");
         Ui.Press(window, "shift F7");
         Assert.True(view.Right.CaretPosition.Line == 2, $"Shift+F7 left the caret on line {view.Right.CaretPosition.Line + 1}, not back at the first difference");
+
+        // An action as every other: Find Action has it, a person gives it other keys, and elsewhere it says why it can't run.
+        Assert.Contains(window.Actions.All, a => a.Id == AppActions.NextDifference);
+        Assert.Null(window.Actions.Run(AppActions.NextDifference));
+        Assert.True(view.Right.CaretPosition.Line == 4, $"Next Difference, asked for by its name, left the caret on line {view.Right.CaretPosition.Line + 1}");
+        window.ApplySettings(window.Settings with { Shortcuts = new Dictionary<string, string[]> { [AppActions.PreviousDifference] = ["alt shift F9"] } });
+        Ui.Press(window, "shift F7");
+        Assert.True(view.Right.CaretPosition.Line == 4, "Previous Difference still runs from Shift+F7 once given another key");
+        Ui.Press(window, "alt shift F9");
+        Assert.True(view.Right.CaretPosition.Line == 2, $"The key given to Previous Difference left the caret on line {view.Right.CaretPosition.Line + 1}");
+        window.ApplySettings(window.Settings with { Shortcuts = new Dictionary<string, string[]>() });
         view.Revert(view.Hunks[1]);
         Ui.Settle();
         Assert.Contains("    void Add() { count++; }", file.Text.Snapshot.ToString(), StringComparison.Ordinal);

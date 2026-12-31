@@ -11,14 +11,14 @@ namespace Passenger.App.Vcs;
 /// <summary>Every diff and merge a window shows, made one way whoever opens it: each pane coloured by its file's language,
 /// a pane of an open file's own text in that file's colours as they change, and taking the editor's settings as the
 /// window's editors do; a diff's Highlighting Differences as Settings has it, a change to it kept for every diff after;
-/// a diff's and a merge's Soft-Wrap as Settings has it as each is made, its own from then on; and the colours made let go
+/// a diff's and a merge's Soft-Wrap and Show Whitespaces as Settings has them as each is made, its own from then on; and the colours made let go
 /// once the view leaves its window.</summary>
 /// <param name="chosen">Highlighting Differences as Settings has it now.</param>
 /// <param name="keep">Keeps the way a person chose in a diff.</param>
 /// <param name="takeSettings">Has a pane take the editor's settings, as the window's editors take them.</param>
-/// <param name="wraps">Whether a new diff or merge wraps its lines, as Settings has it now.</param>
+/// <param name="look">Whether a new diff or merge wraps its lines and shows whitespace, as Settings has it now.</param>
 /// <param name="sideMenu">Opens a diff's side's menu, at the pointer that asked or from the keys.</param>
-public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings, Func<bool> wraps,
+public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings, Func<PaneLook> look,
     Action<CodeEditor, Avalonia.Point?> sideMenu)
 {
     /// <summary>A file's diff: <paramref name="diff"/>'s other text on the left in <paramref name="leftPath"/>'s colours,
@@ -38,7 +38,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         Colour(view, [(view.Left, leftPath, null), (view.Right, rightPath, open)]);
         takeSettings(view.Left);
         takeSettings(view.Right);
-        view.SoftWrap = wraps();
+        view.Looks.Now = look();
         return view;
     }
 
@@ -52,7 +52,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         {
             takeSettings(pane);
         }
-        view.SoftWrap = wraps();
+        view.Looks.Now = look();
         return view;
     }
 

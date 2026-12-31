@@ -2932,6 +2932,26 @@
         <target state="translated" state-qualifier="leveraged-mt">差异设置</target>
         <note>The title of the action app.vcs.diffSettings, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="NextDifference">
+        <source>Next Difference</source>
+        <target state="translated" state-qualifier="leveraged-mt">下一个差异</target>
+        <note>A diff's button: to the change after.</note>
+      </trans-unit>
+      <trans-unit id="PreviousDifference">
+        <source>Previous Difference</source>
+        <target state="translated" state-qualifier="leveraged-mt">上一个差异</target>
+        <note>A diff's button: to the change before.</note>
+      </trans-unit>
+      <trans-unit id="AcceptLeftSide">
+        <source>Accept Left Side</source>
+        <target state="translated" state-qualifier="leveraged-mt">接受左侧</target>
+        <note>The merge window's arrow on the left side's change.</note>
+      </trans-unit>
+      <trans-unit id="AcceptRightSide">
+        <source>Accept Right Side</source>
+        <target state="translated" state-qualifier="leveraged-mt">接受右侧</target>
+        <note>The merge window's arrow on the right side's change.</note>
+      </trans-unit>
       <trans-unit id="DiffJumpToSource">
         <source>Jump to Source</source>
         <target state="translated" state-qualifier="leveraged-mt">跳转到源代码</target>

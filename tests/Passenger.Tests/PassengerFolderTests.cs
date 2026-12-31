@@ -73,6 +73,8 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("a team file git does not track moves in as the folder opens and one it tracks only by the persons move", t => t.A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move());
         Flow.StepApart<PassengerFolderTests>("team files stay where they are while git cannot say which it tracks", t => t.Team_files_stay_where_they_are_while_git_cannot_say_which_it_tracks());
         Flow.StepApart<PassengerFolderTests>("a repositorys settings say over the persons where it may set them and settings shows and changes them under this repository", t => t.A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository());
+        Flow.StepApart<PassengerFolderTests>("a setting the repository gives is changed by nothing in the window which says why", t => t.A_setting_the_repository_gives_is_changed_by_nothing_in_the_window_which_says_why());
+        Flow.StepApart<PassengerFolderTests>("every change of a setting a repository may set is an action that says so", t => t.Every_change_of_a_setting_a_repository_may_set_is_an_action_that_says_so());
     }
 
     private void A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move()
@@ -240,6 +242,59 @@ public sealed class PassengerFolderTests : IDisposable
         {
             window.Close();
         }
+    }
+
+    private void A_setting_the_repository_gives_is_changed_by_nothing_in_the_window_which_says_why()
+    {
+        TestGit.Init(folder);
+        TestFolders.Write(folder, "One.csproj", TestProjects.Library());
+        TestFolders.Write(Kept, RepositorySettings.FileName, new JsonObject
+        {
+            ["version"] = 1, ["solutionWideAnalysis"] = false, ["justMyCode"] = false, ["profileAsyncOperations"] = false, ["reformatOnSave"] = true,
+        }.ToJsonString());
+        MainWindow window = Keeping(folder);
+        try
+        {
+            AppSettings before = window.Settings;
+            IdeAction[] toggles = [.. window.Actions.All.Where(a => a.Sets is not null)];
+            Assert.Equal(["JustMyCode", "ProfileAsyncOperations", "SolutionWideAnalysis"], toggles.Select(a => a.Sets!).Order(StringComparer.Ordinal));
+            foreach (IdeAction toggle in toggles)
+            {
+                Words why = Refusals.SetByRepository(char.ToLowerInvariant(toggle.Sets![0]) + toggle.Sets[1..]);
+                Words? said = window.Actions.Run(toggle.Id);
+                Assert.True(said == why, $"{toggle.Id} ran, or said \"{said?.English}\", where the repository sets what it turns, so it would change every other folder and nothing here");
+            }
+
+            // The status bar's glyph turns the analysis on as it opens Problems, but where the repository keeps it off.
+            Avalonia.Controls.Button glyph = Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.Button>(window, "AnalysisButton")!;
+            Ui.WaitFor(() => glyph.IsEffectivelyVisible, "the status bar's analysis glyph");
+            Ui.Click(glyph);
+            Assert.True(window.Status == Refusals.SetByRepository("solutionWideAnalysis").Shown && !window.Settings.SolutionWideAnalysis,
+                $"A click on the analysis glyph left the analysis {(window.Settings.SolutionWideAnalysis ? "on" : "off")}, the status bar saying \"{window.Status}\"");
+
+            window.ApplySettings(window.Settings with { ReformatOnSave = false, RainbowBraces = !before.RainbowBraces });
+            Assert.True(window.Settings.RainbowBraces == before.RainbowBraces && window.Status == Refusals.SetByRepository("reformatOnSave").Shown,
+                "A change of what the repository sets was put in force in part, or refused without a word");
+            window.ApplySettings(window.Settings with { RainbowBraces = !before.RainbowBraces });
+            Assert.True(window.Settings.RainbowBraces != before.RainbowBraces, "A setting the repository says nothing of was refused beside those it sets");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A window changes a setting a repository may set only through an action declaring it (<see cref="IdeAction.Sets"/>),
+    /// which greys with why while the repository sets it; Settings itself and the first start's own view aside.</summary>
+    private void Every_change_of_a_setting_a_repository_may_set_is_an_action_that_says_so()
+    {
+        string settable = string.Join('|', AppSettings.ByRepository);
+        List<string> changes = SourceFiles.Lines($@"ApplySettings\([^;]*\bwith \{{[^}}]*\b({settable}) = ", under: ["src/Passenger.App/"]);
+        Assert.NotEmpty(changes);
+        string[] declared = [.. SourceFiles.Lines(@"\bSets = nameof\(", under: ["src/Passenger.App/"])];
+        string[] undeclared = [.. changes.Where(line => !AppSettings.ByRepository.Any(setting => System.Text.RegularExpressions.Regex.IsMatch(line, $@"\b{setting} = ") && declared.Any(d => d.Contains($".{setting})", StringComparison.Ordinal))))];
+        Assert.True(undeclared.Length == 0,
+            $"These change a setting a repository may set, and no action says so (IdeAction.Sets), so it is offered where the repository sets it and refused only once chosen:\n{string.Join('\n', undeclared)}");
     }
 
     private void A_repositorys_documents_are_kept_in_its_passenger_folder_from_its_top_which_git_leaves_out_and_come_back()

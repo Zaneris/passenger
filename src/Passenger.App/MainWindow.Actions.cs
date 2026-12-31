@@ -291,7 +291,7 @@ public partial class MainWindow
     /// <summary>The window's own actions; each feature's partial or controller adds its own beside them.</summary>
     private void AddActions()
     {
-        actions = new ActionRegistry(Context, () => keys.Keymap, work) { Refuses = ShareRefuses };
+        actions = new ActionRegistry(Context, () => keys.Keymap, work) { Refuses = action => ShareRefuses(action) ?? (action.Sets is { } setting ? SetByRepository(setting) : null) };
         actions.Work.Changed += (_, change) => GiveAotWay(change);
         Editors.Opened += (_, document) => document.Text.Changed += (_, change) => AotEdited(document.Path, change);
         Editors.Commands.Work = work;
@@ -498,7 +498,8 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(A.ToggleSolutionAnalysis, ActionTitles.ToggleSolutionAnalysis, ActionGroups.Ide, _ => ToggleSolutionAnalysis())
         {
-            WhyNot = _ => SetByRepository(nameof(Passenger.App.Settings.AppSettings.SolutionWideAnalysis)) ?? (session.CSharp is null ? session.WhyNoCSharp : null),
+            Sets = nameof(Passenger.App.Settings.AppSettings.SolutionWideAnalysis),
+            WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
             IsChecked = _ => settings.SolutionWideAnalysis,
             Menus = [new MenuPlace("Code", 4, 0)],
         });

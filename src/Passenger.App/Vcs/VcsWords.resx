@@ -1022,14 +1022,6 @@ Undo brings it back while git keeps its commit.</value>
     <value>Remove</value>
     <comment>The button that drops a stash.</comment>
   </data>
-  <data name="PreviousDifference" xml:space="preserve">
-    <value>Previous Difference</value>
-    <comment>A diff's button: to the change before.</comment>
-  </data>
-  <data name="NextDifference" xml:space="preserve">
-    <value>Next Difference</value>
-    <comment>A diff's button: to the change after.</comment>
-  </data>
   <data name="YourVersion" xml:space="preserve">
     <value>Your version</value>
     <comment>A diff's right side: the file as it is.</comment>
@@ -1165,14 +1157,6 @@ Undo brings it back while git keeps its commit.</value>
   <data name="IgnoreRightSide" xml:space="preserve">
     <value>Ignore Right Side</value>
     <comment>The merge window's X on the right side's change.</comment>
-  </data>
-  <data name="AcceptLeftSide" xml:space="preserve">
-    <value>Accept Left Side</value>
-    <comment>The merge window's arrow on the left side's change.</comment>
-  </data>
-  <data name="AcceptRightSide" xml:space="preserve">
-    <value>Accept Right Side</value>
-    <comment>The merge window's arrow on the right side's change.</comment>
   </data>
   <data name="AcceptLeft" xml:space="preserve">
     <value>Accept Left</value>
@@ -2864,6 +2848,14 @@ What you changed since in {edited} is put back to how it was before the {operati
   <data name="NoDiffHasKeys" xml:space="preserve">
     <value>No diff has the keys</value>
     <comment>Why an action on a diff is greyed: no diff has the keys.</comment>
+  </data>
+  <data name="NoMergeHasKeys" xml:space="preserve">
+    <value>No merge has the keys</value>
+    <comment>Why Accept Left Side and Accept Right Side are greyed: no merge window has the keys.</comment>
+  </data>
+  <data name="NoChangeToAccept" xml:space="preserve">
+    <value>No change here to accept</value>
+    <comment>Why Accept Left Side or Accept Right Side is greyed: that side has no change at the caret, or it is taken already.</comment>
   </data>
   <data name="MoreLines" xml:space="preserve">
     <value>+{count, plural, one {# line} other {# lines}}</value>

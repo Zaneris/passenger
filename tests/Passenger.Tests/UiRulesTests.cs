@@ -7526,6 +7526,14 @@ public sealed class UiRulesTestsSource
             + $"while it is hidden: take ShownWords.Follow:\n{string.Join('\n', found)}");
     }
 
+    /// <summary>A banner is put away by one word wherever it stands, Hide (WindowWords.HideBanner).</summary>
+    [Fact]
+    public void A_banner_is_put_away_by_Hide()
+    {
+        List<string> found = SourceFiles.Lines(@"\bBanner\w*\.Link\((SharedWords|WindowWords)\.Close\b", under: ["src/Passenger.App/"]);
+        Assert.True(found.Count == 0, $"A banner whose link says Close where every other says Hide: take WindowWords.HideBanner:\n{string.Join('\n', found)}");
+    }
+
     /// <summary>A theme's colour the code takes follows the theme in force, one way, so a change of dark or light or of theme
     /// reaches every colour shown at once: a property takes a token by a binding to its resource (a style class,
     /// GetResourceObservable, ReusedRows.Resource), and code drawing for itself reads it through Tokens as it draws, from a

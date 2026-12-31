@@ -56,7 +56,8 @@ What the window, its actions, its state and its words keep to.
   `EndpointDocuments`; the Commit window's holds wherever `ProjectState.CommitOf` says). Every new setting is
   classified in `AppSettings.ByRepository` or `NotByRepository`, one saying what Passenger keeps, sends or fetches
   declared `[KeepsOrSends]`; a repository's are read only through `RepositorySettings` (after .editorconfig, before
-  the person's) and let go by `MainWindow.LetGoOfRepository`; team files only through `TeamFiles.Of`. On a Settings
+  the person's) and let go by `MainWindow.LetGoOfRepository`, an action changing one named by its `IdeAction.Sets`, which
+  greys it where the repository sets it; team files only through `TeamFiles.Of`. On a Settings
   row a refusal is `OptionRow.Refusal`, its label's level `OptionRow.FirstLine`, Restore Defaults through
   `SettingMembers`.
 - **What is typed in place and not entered** (a form's item, a table's cell) is made before the person's next action, a
@@ -85,7 +86,7 @@ What the window, its actions, its state and its words keep to.
 - **Shortcuts follow Rider's** Visual Studio (Windows) or Visual Studio OSX (macOS) keymap, and its VS Code and
   IntelliJ (`$default`, `Mac OS X 10.5+`) keymaps for those presets, resolved as IntelliJ does; a keypad key Rider
   binds beside a main key is bound too; a key IntelliJ gives two actions by place goes to one (`AppActions.KeysIn`).
-  Mouse gestures take Rider's notation (`Keymap.Bind`); an editor asks its window's keymap and names no IDE action.
+  A key one place takes for itself whatever it runs elsewhere is `Keymap.InPlace`'s (a diff's F7). Mouse gestures take Rider's notation (`Keymap.Bind`); an editor asks its window's keymap and names no IDE action.
 - **Shell.** Every open goes through `PassengerApp.OpenProject` (a folder below a solution that names its project
   saying so, `WorkspaceModel.SolutionAbove`), a worktree only through `MainWindow.OpenWorktree`, trusted only through
   `MainWindow.TrustAsRepository`, removed only through `MainWindow.RemoveWorktreeAsync`; the open folder gone from

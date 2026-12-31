@@ -2607,6 +2607,7 @@ public sealed partial class DebugController : IDisposable
         // The setting, which every program debugged takes as it runs.
         actions.Add(new IdeAction(AppActions.JustMyCode, ActionTitles.JustMyCode, ActionGroups.Debug, _ => current().JustMyCodeAsked?.Invoke(current(), !current().JustMyCode))
         {
+            Sets = nameof(Passenger.App.Settings.AppSettings.JustMyCode),
             Menus = [new("Run", 1, 27)],
             IsChecked = _ => current().JustMyCode,
         });

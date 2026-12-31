@@ -647,15 +647,20 @@ public sealed class McpIdeWindowTests : McpRig, IClassFixture<RestoredFolders>
         MainWindow window = new() { Width = 1200, Height = 800, StateFolder = OwnState, StartsLanguageServer = false };
         window.Show();
         window.KeepSettings();
+        TestFolders.Write(Folder, ".passenger/settings.json", "{ \"version\": 1, \"reformatOnSave\": true }\n");
         window.OpenFolder(Folder);
         window.OpenFile(Path.Combine(Folder, "Program.cs"));
         Ui.Settle();
+        WaitFor(() => window.Settings.ReformatOnSave, "the repository's settings");
         window.ApplySettings(window.Settings with { McpServer = true });
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         try
         {
             JsonElement read = Await(Waiting.Apart(() => Call(client, McpTools.Settings)), "the agent reading the settings");
             Assert.True(read.GetProperty("kept").GetBoolean(), "The person's window's settings were read as kept nowhere");
+            JsonElement repositorys = Setting(read, "reformatOnSave");
+            Assert.True(repositorys.GetProperty("value").GetBoolean() && repositorys.TryGetProperty("repository", out JsonElement says) && says.GetString()!.Contains(".passenger/settings.json", StringComparison.Ordinal),
+                $"An agent isn't told that the repository sets reformatOnSave: {repositorys}");
             JsonElement font = Setting(read, "editorFontSize");
             Assert.Equal((13.0, 6.0, 48.0), (font.GetProperty("value").GetDouble(), font.GetProperty("min").GetDouble(), font.GetProperty("max").GetDouble()));
             Assert.Equal(["Always", "ForWarningsOrErrors", "ForErrors", "Never"],
@@ -682,6 +687,7 @@ public sealed class McpIdeWindowTests : McpRig, IClassFixture<RestoredFolders>
                 (new() { ["showBuildResults"] = "Sometimes" }, "showBuildResults is one of Always, ForWarningsOrErrors, ForErrors, Never, not \"Sometimes\""),
                 (new() { ["editorFontSize"] = "large" }, "editorFontSize takes a number, not \"large\""),
                 (new() { ["displayScale"] = 0.5 }, $"Display scale 50% ({PlacePath.Of("Settings", "Appearance").English}) goes no lower than 75%: below it the smallest words lose their letters' shapes"),
+                (new() { ["reformatOnSave"] = false, ["editorFontSize"] = 12 }, Refusals.SetByRepository("reformatOnSave").English),
                 (new() { ["mcpServer"] = false }, "Enable MCP server is the person's to change"),
                 (new() { ["agentFolders"] = new[] { Folder } }, "The folders agents join unasked are the person's to change"),
                 (new() { ["godotExecutable"] = "godot --verbose" }, "godotExecutable names a program Passenger runs, or code it loads: the person sets it in Settings"),

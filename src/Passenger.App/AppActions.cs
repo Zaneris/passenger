@@ -1105,6 +1105,13 @@ public static class AppActions
     // Rider's Diff.ShowSettingsPopup, a diff's Settings: $default's Ctrl+Shift+D, none in its VS Code keymaps.
     public const string DiffSettings = "app.vcs.diffSettings";
 
+    // Rider's NextDiff and PreviousDiff, and a merge's Diff.ApplyLeftSide and Diff.ApplyRightSide: keys a diff or a merge
+    // takes for itself, whatever the keymap gives them elsewhere (Keymap.InPlace).
+    public const string NextDifference = "app.vcs.nextDifference";
+    public const string PreviousDifference = "app.vcs.previousDifference";
+    public const string AcceptLeftSide = "app.vcs.acceptLeftSide";
+    public const string AcceptRightSide = "app.vcs.acceptRightSide";
+
     // Rider's EditSource in a diff, Jump to Source: F4 there, as in every list, no key of the keymap's (which would take F4
     // from the lists).
     public const string DiffJumpToSource = "app.vcs.diffJumpToSource";
@@ -1285,6 +1292,9 @@ public static class AppActions
         bool mac = OperatingSystem.IsMacOS();
         keymap.Bind(StepBack, mac ? "control meta OPEN_BRACKET" : "alt OPEN_BRACKET")
             .Bind(StepForward, mac ? "control meta CLOSE_BRACKET" : "alt CLOSE_BRACKET");
+        // F8 off the Mac alone, whose Visual Studio keymap of Rider's hasn't got it.
+        keymap.InPlace(NextDifference, mac ? ["F7"] : ["F7", "F8"]).InPlace(PreviousDifference, mac ? ["shift F7"] : ["shift F7", "shift F8"])
+            .InPlace(AcceptLeftSide, mac ? "control meta RIGHT" : "control alt R").InPlace(AcceptRightSide, mac ? "control meta LEFT" : "control alt A");
         // Rider's Console.History.Browse and Console.Transaction.Commit: $default's, the Mac's with Cmd for Ctrl, as KeysIn says.
         bool commandKey = OperatingSystem.IsMacOS() && preset != KeymapPreset.Emacs;
         keymap.Bind(DatabaseCommit, commandKey ? "meta alt shift ENTER" : "control alt shift ENTER");

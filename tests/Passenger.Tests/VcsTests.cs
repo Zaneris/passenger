@@ -248,7 +248,7 @@ public sealed class VcsTests : VcsRig
         IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff open")!;
         DiffView view = OpenDiffs.ViewOf(diff);
         Ui.Landed(() => view.Hunks.Count == 2, "Shop.cs's two changes");
-        Assert.True(!view.SoftWrap && Unwrapped(view.Left) && Unwrapped(view.Right) && Sideways(view.Right), $"A diff opened with Soft-Wrap off in Settings is {Rows(view)}");
+        Assert.True(!view.Looks.SoftWrap && Unwrapped(view.Left) && Unwrapped(view.Right) && Sideways(view.Right), $"A diff opened with Soft-Wrap off in Settings is {Rows(view)}");
 
         // The Settings menu names Soft-Wrap's keys as the keymap gives them, a chord too.
         Shortcut wrapKeys = AppActions.Keymap().ShortcutsFor(AppActions.SoftWrap)[0];
@@ -277,17 +277,25 @@ public sealed class VcsTests : VcsRig
         Ui.Run(OpenDiffs.KeysOf(diff), AppActions.SoftWrap);
         Ui.Settle();
         OpenDiffs.Banded(view, 2, "Unwrapped by the Soft-Wrap action's keys with nothing scrolled");
-        Assert.True(!view.SoftWrap && Unwrapped(view.Left) && Unwrapped(view.Right) && Sideways(view.Right), $"After the Soft-Wrap action's keys in a wrapped diff it is {Rows(view)}");
+        Assert.True(!view.Looks.SoftWrap && Unwrapped(view.Left) && Unwrapped(view.Right) && Sideways(view.Right), $"After the Soft-Wrap action's keys in a wrapped diff it is {Rows(view)}");
         Assert.False(window.Settings.DiffSoftWrap, "A diff's own Soft-Wrap changed Settings' choice for new diffs");
+
+        // Show Whitespaces is a diff's too, by its action and its menu, on both sides, the files' own tabs left as they are.
+        Assert.False(view.Left.ShowWhitespaces || view.Right.ShowWhitespaces, "A diff opened showing whitespace with it off in Settings");
+        Ui.Run(OpenDiffs.KeysOf(diff), AppActions.ShowWhitespaces);
+        Assert.True(view.Left.ShowWhitespaces && view.Right.ShowWhitespaces && !window.EditorArea.Documents.Any(d => d.ShowWhitespaces), "Show Whitespaces in a diff didn't show it on both sides, or in the file's tab too");
+        Ui.ChooseFromMenu(view.SettingsButton, ActionTitles.ShowWhitespaces.Shown);
+        Assert.False(view.Left.ShowWhitespaces || view.Right.ShowWhitespaces, "Show Whitespaces in the diff's Settings menu left it shown");
         diff.Close();
 
         // A new diff starts as Settings says; one already open stays as it is.
-        window.ApplySettings(window.Settings with { DiffSoftWrap = true });
+        window.ApplySettings(window.Settings with { DiffSoftWrap = true, ShowWhitespaces = true });
         diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff open again")!;
         view = OpenDiffs.ViewOf(diff);
         Wrapped(view, "Soft-wrap diffs and merges on in Settings as the diff opened");
+        Assert.True(view.Left.ShowWhitespaces && view.Right.ShowWhitespaces, "A diff opened showing no whitespace with it on in Settings");
         OpenDiffs.Banded(view, 2, "In a diff opened wrapped by Settings");
-        window.ApplySettings(window.Settings with { DiffSoftWrap = false, OpenDiffsIn = Passenger.App.Settings.DiffPlace.Tab });
+        window.ApplySettings(window.Settings with { DiffSoftWrap = false, ShowWhitespaces = false, OpenDiffsIn = Passenger.App.Settings.DiffPlace.Tab });
         Wrapped(view, "Settings' choice turned off while the diff was open");
         diff.Close();
 
@@ -299,7 +307,7 @@ public sealed class VcsTests : VcsRig
         Ui.Press(window, "ENTER");
         diff = OpenDiffs.Landed(window, "the Commit window's diff of Shop.cs");
         view = OpenDiffs.ViewOf(diff);
-        Assert.False(view.SoftWrap, "The Commit window's diff opened wrapped with Soft-Wrap off in Settings");
+        Assert.False(view.Looks.SoftWrap, "The Commit window's diff opened wrapped with Soft-Wrap off in Settings");
         Ui.ChooseFromMenu(view.SettingsButton, "Soft-Wrap");
         Ui.DoubleClick(Ui.Row(changes, window.CommitView.Rows.OfType<CommitRow>().First(r => r.Change.Name == "Notes.txt")));
         Ui.Settle();
@@ -312,12 +320,12 @@ public sealed class VcsTests : VcsRig
         Assert.True(window.Perform(AppActions.SplitRight), $"The diff's tab did not split: {window.Status}");
         Ui.Settle();
         DiffView[] both = [.. window.EditorArea.Groups.Select(g => g.Diff).OfType<DiffView>()];
-        Assert.True(both.Length == 2 && both.All(v => v.SoftWrap && v.Left.SoftWrap && v.Right.SoftWrap),
-            $"The wrapped diff tab split into {both.Length} views, wrapping: {string.Join(", ", both.Select(v => v.SoftWrap && v.Left.SoftWrap && v.Right.SoftWrap))}, where both groups wrap as the tab does");
+        Assert.True(both.Length == 2 && both.All(v => v.Looks.SoftWrap && v.Left.SoftWrap && v.Right.SoftWrap),
+            $"The wrapped diff tab split into {both.Length} views, wrapping: {string.Join(", ", both.Select(v => v.Looks.SoftWrap && v.Left.SoftWrap && v.Right.SoftWrap))}, where both groups wrap as the tab does");
         Ui.ChooseFromMenu(both[1].SettingsButton, "Soft-Wrap");
         Ui.Settle();
-        Assert.True(both.All(v => !v.SoftWrap && !v.Left.SoftWrap && !v.Right.SoftWrap),
-            $"Soft-Wrap turned off in one group of the split diff tab left the views wrapping: {string.Join(", ", both.Select(v => v.SoftWrap))}");
+        Assert.True(both.All(v => !v.Looks.SoftWrap && !v.Left.SoftWrap && !v.Right.SoftWrap),
+            $"Soft-Wrap turned off in one group of the split diff tab left the views wrapping: {string.Join(", ", both.Select(v => v.Looks.SoftWrap))}");
         diff.Close();
 
         string Shop() => "class Shop\n{\n" + string.Join('\n', fields) + "\n}\n";
@@ -340,7 +348,7 @@ public sealed class VcsTests : VcsRig
         static void Wrapped(DiffView view, string after)
         {
             Ui.Settle();
-            Assert.True(view.SoftWrap && new[] { view.Left, view.Right }.All(s => s.SoftWrap && s.RowsShown > s.Document.Snapshot.LineCount && !Sideways(s)),
+            Assert.True(view.Looks.SoftWrap && new[] { view.Left, view.Right }.All(s => s.SoftWrap && s.RowsShown > s.Document.Snapshot.LineCount && !Sideways(s)),
                 $"After {after} the diff's sides are {Rows(view)}, where each wraps its wide line and none scrolls sideways");
         }
 

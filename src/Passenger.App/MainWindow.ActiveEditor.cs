@@ -21,13 +21,9 @@ public partial class MainWindow
         };
         actions!.Add(new IdeAction(A.SoftWrap, ActionTitles.SoftWrap, ActionGroups.Editor, context =>
         {
-            if (DiffWithKeys(context) is { } diff)
+            if (LooksWithKeys(context) is { } looks)
             {
-                diff.SoftWrap = !diff.SoftWrap;
-            }
-            else if (MergeWithKeys(context) is { } merge)
-            {
-                merge.SoftWrap = !merge.SoftWrap;
+                looks.SoftWrap = !looks.SoftWrap;
             }
             else
             {
@@ -35,14 +31,24 @@ public partial class MainWindow
             }
         })
         {
-            WhyNot = context => DiffWithKeys(context) is null && MergeWithKeys(context) is null ? Refusals.NeedsFile(context) : null,
-            IsChecked = context => DiffWithKeys(context)?.SoftWrap ?? MergeWithKeys(context)?.SoftWrap ?? context.File?.SoftWrap == true,
+            WhyNot = context => LooksWithKeys(context) is null ? Refusals.NeedsFile(context) : null,
+            IsChecked = context => LooksWithKeys(context)?.SoftWrap ?? context.File?.SoftWrap == true,
             Menus = [new MenuPlace("View/Active Editor", 0, 0)],
         });
-        actions.Add(new IdeAction(A.ShowWhitespaces, ActionTitles.ShowWhitespaces, ActionGroups.Editor, context => context.File!.ShowWhitespaces = !context.File.ShowWhitespaces)
+        actions.Add(new IdeAction(A.ShowWhitespaces, ActionTitles.ShowWhitespaces, ActionGroups.Editor, context =>
         {
-            WhyNot = Refusals.NeedsFile,
-            IsChecked = context => context.File?.ShowWhitespaces == true,
+            if (LooksWithKeys(context) is { } looks)
+            {
+                looks.ShowWhitespaces = !looks.ShowWhitespaces;
+            }
+            else
+            {
+                context.File!.ShowWhitespaces = !context.File.ShowWhitespaces;
+            }
+        })
+        {
+            WhyNot = context => LooksWithKeys(context) is null ? Refusals.NeedsFile(context) : null,
+            IsChecked = context => LooksWithKeys(context)?.ShowWhitespaces ?? context.File?.ShowWhitespaces == true,
             Menus = [new MenuPlace("View/Active Editor", 1, 0)],
         });
         Add(A.IncreaseFontSize, ActionTitles.IncreaseFontSize, ActionGroups.Editor, _ => Zoom(settings.CodeSize() + 1),

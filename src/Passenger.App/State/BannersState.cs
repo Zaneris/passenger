@@ -39,7 +39,7 @@ public static class HiddenBanner
     /// <summary>The banner naming the solution above a folder, by the folder and the solution.</summary>
     public const string SolutionAbove = "solutionAbove";
 
-    /// <summary>The banner offering to convert a solution's projects of the classic format, by the solution.</summary>
+    /// <summary>The banner offering to move a solution's projects on, by each project it was about as it was hidden.</summary>
     public const string Classic = "classic";
 
     /// <summary>The tip that points out More Tool Windows, shown once.</summary>

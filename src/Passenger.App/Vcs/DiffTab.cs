@@ -8,15 +8,15 @@ namespace Passenger.App.Vcs;
 /// (<see cref="OpenDocument.Diff"/>), so it is never its file's tab, and each group showing it makes its own view. It holds
 /// open the file its right side edits, and closes with that file's last tab or once the file closes for good. Asked again,
 /// it takes what the diff is now. One the Commit window opened follows the file chosen there (<see cref="Follows"/>).
-/// Soft-Wrap is the tab's: every view it makes wraps as its first did, or as the person last turned it in one.</summary>
+/// Soft-Wrap and Show Whitespaces are the tab's: every view it makes has them as its first did, or as the person last turned them in one.</summary>
 public sealed class DiffTab : IDiffHost
 {
     private readonly EditorArea editors;
     private readonly Action<DiffView, IDiffHost> wire;
     private IDisposable? hold;
 
-    /// <summary>Whether the tab's views wrap their lines, null until it has made one.</summary>
-    private bool? wraps;
+    /// <summary>Whether the tab's views wrap their lines and show whitespace, null until it has made one.</summary>
+    private PaneLook? look;
 
     /// <summary>Where the last view to leave its group stood, and the diff it showed, which a view made of that diff again stands at.</summary>
     private (DiffContent Of, SidesAt At)? stood;
@@ -63,8 +63,8 @@ public sealed class DiffTab : IDiffHost
             return shown;
         }
         wire(view, this);
-        view.SoftWrap = wraps ??= view.SoftWrap;
-        view.SoftWrapChanged += (_, on) => Wrap(on);
+        view.Looks.Now = look ??= view.Looks.Now;
+        view.Looks.Changed += (_, turned) => Wear(turned);
         view.Right.SelectionChanged += (_, _) => Caret = view.Right.Selections.Primary.Caret;
         if (stood is { } left && ReferenceEquals(left.Of, made))
         {
@@ -81,15 +81,15 @@ public sealed class DiffTab : IDiffHost
         return view;
     }
 
-    /// <summary>Soft-Wrap turned in one of the tab's views: every group showing the tab wraps alike, and the views made after.</summary>
-    private void Wrap(bool on)
+    /// <summary>The look turned in one of the tab's views: every group showing the tab has it alike, and the views made after.</summary>
+    private void Wear(PaneLook turned)
     {
-        wraps = on;
+        look = turned;
         foreach (Editors.EditorGroup group in editors.Groups)
         {
             if (group.Active == Document && group.Diff is { } view)
             {
-                view.SoftWrap = on;
+                view.Looks.Now = turned;
             }
         }
     }

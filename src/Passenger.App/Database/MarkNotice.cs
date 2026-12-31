@@ -16,7 +16,7 @@ public sealed class MarkNotice
         this.controller = controller;
         Banner = Banner.Wrapping();
         Banner.Name = name;
-        Banner.Link(SharedWords.Close, () => Act(controller.CloseMarkGone));
+        Banner.Link(WindowWords.HideBanner, () => Act(controller.CloseMarkGone));
         ShownWords.SetTip(Banner.Link(DatabaseWords.MarkAgain, () => Act(controller.MarkAgain)), DatabaseWords.MarkAgainTip);
     }
 

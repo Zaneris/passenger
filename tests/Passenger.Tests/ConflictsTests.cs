@@ -403,9 +403,13 @@ public sealed class ConflictsTests : IDisposable
         Assert.Equal(1, view.UnresolvedConflicts);
 
         // F7 goes to the conflict; Accept Right Side, then Left Side, by Rider's keys, resolve it.
+        view.Result.GoTo(new Passenger.Text.TextPosition(0, 0));
+        Assert.Equal(VcsWords.NoChangeToAccept, window.Actions.WhyNot(AppActions.AcceptLeftSide, window.Actions.Context()));
         Ui.Press(merge, "F7");
         Assert.Equal(2, view.Result.CaretPosition.Line);
+        Assert.Null(window.Actions.WhyNot(AppActions.AcceptLeftSide, window.Actions.Context()));
         Ui.Press(merge, OperatingSystem.IsMacOS() ? "control meta LEFT" : "control alt A");
+        Assert.Equal(VcsWords.NoChangeToAccept, window.Actions.WhyNot(AppActions.AcceptRightSide, window.Actions.Context()));
         Assert.Equal(Shop.Replace("int count", "int total", StringComparison.Ordinal), view.ResultText);
         Assert.Equal(1, view.UnresolvedConflicts);
         Ui.Press(merge, OperatingSystem.IsMacOS() ? "control meta RIGHT" : "control alt R");
@@ -868,7 +872,7 @@ public sealed class ConflictsTests : IDisposable
         MergeWindow merge = (MergeWindow)window.Frontmost!;
         MergeView view = merge.View;
         Ui.Settle();
-        Assert.True(!view.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
+        Assert.True(!view.Looks.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
             $"A merge opened with Soft-Wrap off in Settings is {Rows(view)}");
 
         view.Result.Focus();
@@ -894,8 +898,10 @@ public sealed class ConflictsTests : IDisposable
         Ui.Run(merge, AppActions.SoftWrap);
         Ui.Settle();
         OpenDiffs.Banded(view, 3, "Unwrapped by the Soft-Wrap action's keys with nothing scrolled");
-        Assert.True(!view.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
+        Assert.True(!view.Looks.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
             $"After the Soft-Wrap action's keys in a wrapped merge it is {Rows(view)}");
+        Ui.Run(merge, AppActions.ShowWhitespaces);
+        Assert.True(Panes(view).All(p => p.ShowWhitespaces), "Show Whitespaces in a merge didn't show it in its three panes");
         Assert.False(window.Settings.DiffSoftWrap, "A merge's own Soft-Wrap changed Settings' choice for new merges");
         Press(merge, "Cancel");
         Ui.Landed(() => !merge.IsVisible, "the merge window closed by Cancel");
@@ -928,7 +934,7 @@ public sealed class ConflictsTests : IDisposable
         static void Wrapped(MergeView view, string after)
         {
             Ui.Settle();
-            Assert.True(view.SoftWrap && Panes(view).All(p => p.SoftWrap && p.RowsShown > p.Document.Snapshot.LineCount && !Sideways(p)),
+            Assert.True(view.Looks.SoftWrap && Panes(view).All(p => p.SoftWrap && p.RowsShown > p.Document.Snapshot.LineCount && !Sideways(p)),
                 $"After {after} the merge's panes are {Rows(view)}, where each wraps its wide line and none scrolls sideways");
         }
     }

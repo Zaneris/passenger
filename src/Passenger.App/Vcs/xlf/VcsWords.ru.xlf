@@ -1266,16 +1266,6 @@ Undo brings it back while git keeps its commit.</source>
         <target state="translated" state-qualifier="leveraged-mt">Удалить</target>
         <note>The button that drops a stash.</note>
       </trans-unit>
-      <trans-unit id="PreviousDifference">
-        <source>Previous Difference</source>
-        <target state="translated" state-qualifier="leveraged-mt">Предыдущее различие</target>
-        <note>A diff's button: to the change before.</note>
-      </trans-unit>
-      <trans-unit id="NextDifference">
-        <source>Next Difference</source>
-        <target state="translated" state-qualifier="leveraged-mt">Следующее различие</target>
-        <note>A diff's button: to the change after.</note>
-      </trans-unit>
       <trans-unit id="YourVersion">
         <source>Your version</source>
         <target state="translated" state-qualifier="leveraged-mt">Ваша версия</target>
@@ -1445,16 +1435,6 @@ Undo brings it back while git keeps its commit.</source>
         <source>Ignore Right Side</source>
         <target state="translated" state-qualifier="leveraged-mt">Игнорировать правую сторону</target>
         <note>The merge window's X on the right side's change.</note>
-      </trans-unit>
-      <trans-unit id="AcceptLeftSide">
-        <source>Accept Left Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">Принять левую сторону</target>
-        <note>The merge window's arrow on the left side's change.</note>
-      </trans-unit>
-      <trans-unit id="AcceptRightSide">
-        <source>Accept Right Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">Принять правую сторону</target>
-        <note>The merge window's arrow on the right side's change.</note>
       </trans-unit>
       <trans-unit id="AcceptLeft">
         <source>Accept Left</source>
@@ -3580,6 +3560,16 @@ What you changed since in {edited} is put back to how it was before the {operati
         <source>No diff has the keys</source>
         <target state="translated" state-qualifier="leveraged-mt">Сначала перейдите в окно различий</target>
         <note>Why an action on a diff is greyed: no diff has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NoMergeHasKeys">
+        <source>No merge has the keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сначала перейдите в окно слияния</target>
+        <note>Why Accept Left Side and Accept Right Side are greyed: no merge window has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NoChangeToAccept">
+        <source>No change here to accept</source>
+        <target state="translated" state-qualifier="leveraged-mt">Здесь нет изменения, которое можно принять</target>
+        <note>Why Accept Left Side or Accept Right Side is greyed: that side has no change at the caret, or it is taken already.</note>
       </trans-unit>
       <trans-unit id="MoreLines">
         <source>+{count, plural, one {# line} other {# lines}}</source>

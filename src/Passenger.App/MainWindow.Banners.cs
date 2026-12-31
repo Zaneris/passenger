@@ -14,9 +14,12 @@ public partial class MainWindow
 
     /// <summary>A banner's Hide, hiding what <paramref name="key"/> names it saying now (null while it says nothing it hides),
     /// then showing it again as it now stands (<paramref name="shown"/>).</summary>
-    private Button HideLink(Banner banner, Func<string?> key, Action shown) => banner.Link(WindowWords.HideBanner, () =>
+    private Button HideLink(Banner banner, Func<string?> key, Action shown) => HideLink(banner, () => key() is { } one ? [one] : [], shown);
+
+    /// <summary>As the other, for a banner about several things (projects), each hidden by its own key, so another of them brings it back.</summary>
+    private Button HideLink(Banner banner, Func<IReadOnlyList<string>> keys, Action shown) => banner.Link(WindowWords.HideBanner, () =>
     {
-        if (key() is { } hidden)
+        foreach (string hidden in keys())
         {
             HideBanner(hidden);
         }

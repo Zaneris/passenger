@@ -158,6 +158,20 @@ public sealed class RepositorySettings : IDisposable
         return Values.TryGetValue(names[0], out JsonElement value) && (names.Length == 1 || JsonMembers.Value(value, names[1]) is not null);
     }
 
+    /// <summary>What the file sets of what a change of the settings in force changes, each a member or an object's entry by its
+    /// path from the top: changed in the person's own, it would stay as the file has it.</summary>
+    public IReadOnlyList<string> Held(AppSettings from, AppSettings to)
+    {
+        KeyValuePair<string, JsonElement>[] set = [.. Values.Where(v => AppSettings.PropertyNamed(v.Key) is { } property && AppSettings.ByRepository.Contains(property))];
+        if (set.Length == 0)
+        {
+            return [];
+        }
+        JsonNode was = JsonSerializer.SerializeToNode(from, StateFile.Options)!, asked = JsonSerializer.SerializeToNode(to, StateFile.Options)!;
+        return [.. set.SelectMany(v => v.Value.ValueKind == JsonValueKind.Object ? v.Value.EnumerateObject().Select(entry => (Path: $"{v.Key}.{entry.Name}", Was: was[v.Key]?[entry.Name], Asked: asked[v.Key]?[entry.Name]))
+            : [(Path: v.Key, Was: was[v.Key], Asked: asked[v.Key])]).Where(each => !JsonNode.DeepEquals(each.Was, each.Asked)).Select(each => each.Path)];
+    }
+
     /// <summary>Puts the members changed (each a member, or an object's entry, at its path from the top) over the file as it
     /// is, and takes those <paramref name="removed"/> out of it (an object left empty with them), its .passenger made with its
     /// .gitignore first.</summary>

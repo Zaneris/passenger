@@ -56,7 +56,6 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private int wording;
     private int separating;
     private readonly LevelPanes level;
-    private bool softWrap;
     private Words? separators;
     private readonly Func<Task<bool>>? breaksAlike;
     private Words? note;
@@ -123,6 +122,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
         count = new TextBlock();
         settings = DiffLines.SettingsButton(ShowSettings);
+        Looks = new PaneLooks(Left, Right);
+        Looks.Changed += (_, _) => settings.ContextMenu = SettingsMenu();
         settings.ContextMenu = SettingsMenu();
         Button jump = ToolButtons.Of(IconKeys.Edit, ActionTips.Named(ActionTitles.DiffJumpToSource, KeyWords.Of(ListKeys.SourceKey)), AskForSource);
         jump.Name = AppActions.DiffJumpToSource;
@@ -162,8 +163,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
                 return;
             }
             away = null;
-            Left.Show(head, left.Left, left.LeftScroll, softWrap);
-            Right.Show(mine, left.Right, left.RightScroll, softWrap);
+            Left.Show(head, left.Left, left.LeftScroll, Looks.SoftWrap);
+            Right.Show(mine, left.Right, left.RightScroll, Looks.SoftWrap);
             mine.Changed += OnMineChanged;
             Show(shown);
             IdeErrors.Observe(CompareAsync());
@@ -193,8 +194,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// again shows its text where it was left.</summary>
     public void StandAt(SidesAt at)
     {
-        Left.Show(head, at.Left, at.LeftScroll, softWrap);
-        Right.Show(Right.Document, at.Right, at.RightScroll, softWrap);
+        Left.Show(head, at.Left, at.LeftScroll, Looks.SoftWrap);
+        Right.Show(Right.Document, at.Right, at.RightScroll, Looks.SoftWrap);
         Show(shown);
     }
 
@@ -602,32 +603,13 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The person chose another way to highlight differences, which the next diff opens with.</summary>
     public event EventHandler<DiffHighlighting>? HighlightingChanged;
 
-    /// <summary>Whether both sides wrap the lines wider than they are (Soft-Wrap), in this diff alone: as Settings starts a
-    /// diff, until its Settings or the action's keys turn it.</summary>
-    public bool SoftWrap
-    {
-        get => softWrap;
-        set
-        {
-            if (value == softWrap)
-            {
-                return;
-            }
-            softWrap = value;
-            Left.SoftWrap = value;
-            Right.SoftWrap = value;
-            settings.ContextMenu = SettingsMenu();
-            SoftWrapChanged?.Invoke(this, value);
-        }
-    }
-
-    /// <summary>Soft-Wrap turned, which whoever shows the diff keeps for the views it makes after.</summary>
-    public event EventHandler<bool>? SoftWrapChanged;
+    /// <summary>Whether both sides wrap their lines and show whitespace, in this diff alone.</summary>
+    public PaneLooks Looks { get; }
 
     /// <summary>The words marked inside each side's changed lines, once worked out.</summary>
     public InlineChanges Words => new(Left.InlineChanges, Right.InlineChanges);
 
-    /// <summary>The toolbar's Settings, whose menu is Highlighting Differences and Soft-Wrap.</summary>
+    /// <summary>The toolbar's Settings, whose menu is Highlighting Differences, Soft-Wrap and Show Whitespaces.</summary>
     public Button SettingsButton => settings;
 
     /// <summary>The differences as they stand.</summary>
@@ -957,7 +939,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         [(DiffHighlighting.Lines, VcsWords.HighlightLines), (DiffHighlighting.Words, VcsWords.HighlightWordsWay), (DiffHighlighting.Characters, VcsWords.HighlightCharacters),
             (DiffHighlighting.None, VcsWords.HighlightNone)];
 
-    /// <summary>The diff's settings: Highlighting Differences, the way in use ticked, and Soft-Wrap under it.</summary>
+    /// <summary>The diff's settings: Highlighting Differences, the way in use ticked, with Soft-Wrap and Show Whitespaces under it.</summary>
     private ContextMenu SettingsMenu()
     {
         List<Control> items = [ToolWindows.ListMenus.Heading(VcsWords.HighlightingDifferences)];
@@ -966,11 +948,11 @@ public sealed class DiffView : DockPanel, IOwnKeys
             items.Add(MenuChoice.Of(title, way == highlighting, () => Highlighting = way));
         }
         items.Add(new Separator());
-        items.Add(DiffLines.SoftWrapItem(softWrap, on => SoftWrap = on));
+        items.AddRange(Looks.Items());
         return DiffLines.SettingsMenu(items);
     }
 
-    /// <summary>Opens Settings' menu: how differences are highlighted, and whether lines wrap.</summary>
+    /// <summary>Opens Settings' menu: how differences are highlighted, whether lines wrap and whitespace shows.</summary>
     public void ShowSettings() => settings.ContextMenu?.Open(settings);
 
     /// <summary>Where a line of one side (fractional, from zero) stands on the other.</summary>

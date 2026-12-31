@@ -2932,6 +2932,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Fark Ayarları</target>
         <note>The title of the action app.vcs.diffSettings, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="NextDifference">
+        <source>Next Difference</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sonraki Fark</target>
+        <note>A diff's button: to the change after.</note>
+      </trans-unit>
+      <trans-unit id="PreviousDifference">
+        <source>Previous Difference</source>
+        <target state="translated" state-qualifier="leveraged-mt">Önceki Fark</target>
+        <note>A diff's button: to the change before.</note>
+      </trans-unit>
+      <trans-unit id="AcceptLeftSide">
+        <source>Accept Left Side</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sol Tarafı Kabul Et</target>
+        <note>The merge window's arrow on the left side's change.</note>
+      </trans-unit>
+      <trans-unit id="AcceptRightSide">
+        <source>Accept Right Side</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sağ Tarafı Kabul Et</target>
+        <note>The merge window's arrow on the right side's change.</note>
+      </trans-unit>
       <trans-unit id="DiffJumpToSource">
         <source>Jump to Source</source>
         <target state="translated" state-qualifier="leveraged-mt">Kaynağa Atla</target>

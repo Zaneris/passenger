@@ -39,6 +39,10 @@ public sealed record IdeAction(string Id, Words Title, Words Group, Action<Actio
     /// menu item shows a check then.</summary>
     public Func<ActionContext, bool>? IsChecked { get; init; }
 
+    /// <summary>The setting it changes (a property's name of <see cref="Settings.AppSettings"/>), where the repository the window's
+    /// folder is in may set it: the action greys while it does, as changing the person's own would do nothing there.</summary>
+    public string? Sets { get; init; }
+
     /// <summary>Whether its keys run it while the terminal has them; every other key there is the shell's.</summary>
     public bool FromTerminal { get; init; }
 

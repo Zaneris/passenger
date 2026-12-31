@@ -61,7 +61,6 @@ public sealed class MergeView : DockPanel
     private readonly Button resolveSimple;
     private readonly Button settings;
     private readonly LevelPanes level;
-    private bool softWrap;
     private bool closed;
 
     public MergeView(MergeTexts texts, string name)
@@ -117,6 +116,8 @@ public sealed class MergeView : DockPanel
         applyNonConflicting = ToolButtons.Of(meeting, VcsWords.ApplyNonConflicting, ApplyNonConflicting);
         resolveSimple = ToolButtons.Of(IconKeys.Wand, VcsWords.ResolveSimple, ResolveSimpleConflicts);
         settings = DiffLines.SettingsButton(ShowSettings);
+        Looks = new PaneLooks(Left, Result, Right);
+        Looks.Changed += (_, _) => settings.ContextMenu = SettingsMenu();
         settings.ContextMenu = SettingsMenu();
         Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()], settings));
         Children.Add(sides);
@@ -183,31 +184,15 @@ public sealed class MergeView : DockPanel
 
     public string ResultText => result.Snapshot.ToString();
 
-    /// <summary>Whether the three panes wrap the lines wider than they are (Soft-Wrap), in this merge alone: as Settings
-    /// starts a merge, until its Settings or the action's keys turn it.</summary>
-    public bool SoftWrap
-    {
-        get => softWrap;
-        set
-        {
-            if (value == softWrap)
-            {
-                return;
-            }
-            softWrap = value;
-            Left.SoftWrap = value;
-            Result.SoftWrap = value;
-            Right.SoftWrap = value;
-            settings.ContextMenu = SettingsMenu();
-        }
-    }
+    /// <summary>Whether the three panes wrap their lines and show whitespace, in this merge alone.</summary>
+    public PaneLooks Looks { get; }
 
-    /// <summary>The toolbar's Settings, whose menu is Soft-Wrap.</summary>
+    /// <summary>The toolbar's Settings, whose menu is Soft-Wrap and Show Whitespaces.</summary>
     public Button SettingsButton => settings;
 
-    private ContextMenu SettingsMenu() => DiffLines.SettingsMenu([DiffLines.SoftWrapItem(softWrap, on => SoftWrap = on)]);
+    private ContextMenu SettingsMenu() => DiffLines.SettingsMenu(Looks.Items());
 
-    /// <summary>Opens Settings' menu: whether lines wrap.</summary>
+    /// <summary>Opens Settings' menu: whether lines wrap and whitespace shows.</summary>
     public void ShowSettings() => settings.ContextMenu?.Open(settings);
 
     /// <summary>Whether anything was done to the result since the window opened.</summary>
@@ -691,20 +676,12 @@ public sealed class MergeView : DockPanel
     });
 
     /// <summary>Whether a key is the merge's own, which the IDE's keymap leaves to it: Next and Previous Difference, and
-    /// Accept Left Side and Accept Right Side (<see cref="AcceptKeys"/>).</summary>
+    /// Accept Left Side and Accept Right Side.</summary>
     public static bool TakesKey(KeyEventArgs e) => DiffLines.Step(e) != 0 || AcceptedBy(e) is not null;
 
-    /// <summary>Accept Left Side's or Accept Right Side's keys: Ctrl+Cmd+Right and Left on the Mac, Ctrl+Alt+R and A elsewhere.</summary>
-    private static Keystroke AcceptKeys(MergeSide side) => OperatingSystem.IsMacOS()
-        ? new(side == MergeSide.Left ? Key.Right : Key.Left, KeyModifiers.Control | KeyModifiers.Meta)
-        : new(side == MergeSide.Left ? Key.R : Key.A, KeyModifiers.Control | KeyModifiers.Alt);
-
-    /// <summary>The side whose Accept a key is, or null for any other key.</summary>
-    private static MergeSide? AcceptedBy(KeyEventArgs e)
-    {
-        Keystroke pressed = Keystroke.From(e);
-        return pressed == AcceptKeys(MergeSide.Left) ? MergeSide.Left : pressed == AcceptKeys(MergeSide.Right) ? MergeSide.Right : null;
-    }
+    /// <summary>The side whose Accept a key is, as the keymap in force has their keys, or null for any other key.</summary>
+    private static MergeSide? AcceptedBy(KeyEventArgs e) =>
+        AppActions.Presses(AppActions.AcceptLeftSide, e) ? MergeSide.Left : AppActions.Presses(AppActions.AcceptRightSide, e) ? MergeSide.Right : null;
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
@@ -723,6 +700,20 @@ public sealed class MergeView : DockPanel
     /// <summary>Accept Left Side or Accept Right Side: the change at the caret of the side with the keys taken.</summary>
     public void AcceptAtCaret(MergeSide side)
     {
+        if (AtCaret() is int index)
+        {
+            Accept(index, side);
+        }
+    }
+
+    /// <summary>Why a side has nothing to accept at the caret of the pane with the keys: no change of that side, or one taken
+    /// already; null where it has.</summary>
+    public Words? WhyNotAccept(MergeSide side) =>
+        AtCaret() is int index && chunks[index].Changed(side) && !state[index].Has(side) ? null : VcsWords.NoChangeToAccept;
+
+    /// <summary>The change at the caret of the pane with the keys, the result's where none has them; null where there is none.</summary>
+    private int? AtCaret()
+    {
         CodeEditor editor = Left.IsFocused ? Left : Right.IsFocused ? Right : Result;
         int line = editor.CaretPosition.Line;
         for (int i = 0; i < chunks.Count; i++)
@@ -732,10 +723,10 @@ public sealed class MergeView : DockPanel
                 : (chunks[i].RightStart, chunks[i].RightEnd);
             if (line >= start && (line < end || line == start))
             {
-                Accept(i, side);
-                return;
+                return i;
             }
         }
+        return null;
     }
 
     /// <summary>A change's place in the result, and its sides dealt with; <see cref="Taken"/> once a conflict's side is in.</summary>
@@ -749,7 +740,7 @@ public sealed class MergeView : DockPanel
     private DiffStrip Strip(MergeSide side) =>
         new(() => Bands(side), side, side == MergeSide.Left ? Left : Right, () => true, ignores: true, (_, ignore) => ignore
             ? (side == MergeSide.Left ? VcsWords.IgnoreLeftSide : VcsWords.IgnoreRightSide, null)
-            : (side == MergeSide.Left ? VcsWords.AcceptLeftSide : VcsWords.AcceptRightSide, KeyWords.Of(AcceptKeys(side))), (band, ignore, keys) =>
+            : (side == MergeSide.Left ? (ActionTitles.AcceptLeftSide, ActionTips.Keys(AppActions.AcceptLeftSide)) : (ActionTitles.AcceptRightSide, ActionTips.Keys(AppActions.AcceptRightSide))), (band, ignore, keys) =>
         {
             if (ignore)
             {

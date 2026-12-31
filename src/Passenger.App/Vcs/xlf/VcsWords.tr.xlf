@@ -1266,16 +1266,6 @@ Git commit’ini tuttuğu sürece Geri Al onu geri getirir.</target>
         <target state="translated" state-qualifier="leveraged-mt">Kaldır</target>
         <note>The button that drops a stash.</note>
       </trans-unit>
-      <trans-unit id="PreviousDifference">
-        <source>Previous Difference</source>
-        <target state="translated" state-qualifier="leveraged-mt">Önceki Fark</target>
-        <note>A diff's button: to the change before.</note>
-      </trans-unit>
-      <trans-unit id="NextDifference">
-        <source>Next Difference</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sonraki Fark</target>
-        <note>A diff's button: to the change after.</note>
-      </trans-unit>
       <trans-unit id="YourVersion">
         <source>Your version</source>
         <target state="translated" state-qualifier="leveraged-mt">Sizin sürümünüz</target>
@@ -1445,16 +1435,6 @@ Git commit’ini tuttuğu sürece Geri Al onu geri getirir.</target>
         <source>Ignore Right Side</source>
         <target state="translated" state-qualifier="leveraged-mt">Sağ Tarafı Yok Say</target>
         <note>The merge window's X on the right side's change.</note>
-      </trans-unit>
-      <trans-unit id="AcceptLeftSide">
-        <source>Accept Left Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sol Tarafı Kabul Et</target>
-        <note>The merge window's arrow on the left side's change.</note>
-      </trans-unit>
-      <trans-unit id="AcceptRightSide">
-        <source>Accept Right Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sağ Tarafı Kabul Et</target>
-        <note>The merge window's arrow on the right side's change.</note>
       </trans-unit>
       <trans-unit id="AcceptLeft">
         <source>Accept Left</source>
@@ -3580,6 +3560,16 @@ O zamandan beri {edited} içinde değiştirdikleriniz {operation, select, Merge 
         <source>No diff has the keys</source>
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir farkta tuşlar yok</target>
         <note>Why an action on a diff is greyed: no diff has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NoMergeHasKeys">
+        <source>No merge has the keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir birleştirmede tuşlar yok</target>
+        <note>Why Accept Left Side and Accept Right Side are greyed: no merge window has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NoChangeToAccept">
+        <source>No change here to accept</source>
+        <target state="translated" state-qualifier="leveraged-mt">Burada kabul edilecek değişiklik yok</target>
+        <note>Why Accept Left Side or Accept Right Side is greyed: that side has no change at the caret, or it is taken already.</note>
       </trans-unit>
       <trans-unit id="MoreLines">
         <source>+{count, plural, one {# line} other {# lines}}</source>

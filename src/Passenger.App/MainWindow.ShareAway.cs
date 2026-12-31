@@ -16,7 +16,7 @@ public partial class MainWindow
     {
         AppActions.CancelBuild, AppActions.Stop, AppActions.StopAll, AppActions.RunWindowStop, AppActions.DebugWindowStop, AppActions.EditConfigurations, AppActions.ChooseBuildConfiguration,
         AppActions.ChooseRunTarget, AppActions.ChooseRunConfiguration, AppActions.ChooseDebugConfiguration, AppActions.RunAnything, AppActions.GameKeys,
-        AppActions.DiffSettings, AppActions.DiffJumpToSource, AppActions.CommitMessageHistory, AppActions.GroupByDirectory, AppActions.GitLogOtherEnd,
+        AppActions.DiffSettings, AppActions.DiffJumpToSource, AppActions.NextDifference, AppActions.PreviousDifference, AppActions.CommitMessageHistory, AppActions.GroupByDirectory, AppActions.GitLogOtherEnd,
         AppActions.VcsOperations, AppActions.CloneRepository,
     };
 

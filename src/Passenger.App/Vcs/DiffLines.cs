@@ -138,10 +138,6 @@ public static class DiffLines
         return (pane.HeightOf(start) - scrolled, pane.HeightOf(start + count) - scrolled);
     }
 
-    /// <summary>Soft-Wrap in a diff's or a merge's Settings menu, ticked while its panes wrap, with the action's keys.</summary>
-    public static MenuItem SoftWrapItem(bool on, Action<bool> turn) =>
-        ListMenus.Toggle(ActionTitles.SoftWrap, on, turn, action: AppActions.SoftWrap);
-
     /// <summary>A diff's or a merge's Settings button, the action's own (<see cref="AppActions.DiffSettings"/>), which opens
     /// its menu under it.</summary>
     public static Button SettingsButton(Action show) => ToolButtons.Of(AppActions.DiffSettings, IconKeys.Settings, VcsWords.DiffSettingsTip, _ => show());
@@ -149,19 +145,9 @@ public static class DiffLines
     /// <summary>A Settings button's menu of <paramref name="items"/>, opening under the button's right end.</summary>
     public static ContextMenu SettingsMenu(IEnumerable<Control> items) => new() { ItemsSource = items.ToArray(), Placement = PlacementMode.BottomEdgeAlignedRight };
 
-    /// <summary>Next Difference's keys: F7, and F8 too off the Mac, as Rider's Visual Studio keymap binds them; Previous
-    /// Difference's are each with Shift held.</summary>
-    private static readonly Key[] StepKeys = OperatingSystem.IsMacOS() ? [Key.F7] : [Key.F7, Key.F8];
-
-    /// <summary>Next Difference (1) or Previous Difference (-1) for a key, 0 for any other (<see cref="StepKeys"/>).</summary>
+    /// <summary>Next Difference (1) or Previous Difference (-1) for a key, 0 for any other, as the keymap in force has theirs.</summary>
     public static int Step(KeyEventArgs e) =>
-        StepKeys.Contains(e.Key) && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift
-            ? (e.KeyModifiers == KeyModifiers.Shift ? -1 : 1)
-            : 0;
-
-    /// <summary>The keys of a step (1 Next Difference, -1 Previous Difference) in words, as its button's tip names them.</summary>
-    private static Words StepKeysShown(int step) =>
-        KeyWords.Either(StepKeys.Select(key => new Keystroke(key, step < 0 ? KeyModifiers.Shift : KeyModifiers.None)));
+        AppActions.Presses(AppActions.NextDifference, e) ? 1 : AppActions.Presses(AppActions.PreviousDifference, e) ? -1 : 0;
 
     /// <summary>The bar over the panes: <paramref name="tools"/> first, then Previous and Next Difference, the file's
     /// name, <paramref name="status"/> and <paramref name="lines"/>, with <paramref name="end"/> at its right.</summary>
@@ -175,8 +161,8 @@ public static class DiffLines
             VerticalAlignment = VerticalAlignment.Center,
         };
         start.Children.AddRange(tools);
-        start.Children.Add(ToolButtons.Of(IconKeys.ArrowUp, ActionTips.Named(VcsWords.PreviousDifference, StepKeysShown(-1)), () => step(-1)));
-        start.Children.Add(ToolButtons.Of(IconKeys.ArrowDown, ActionTips.Named(VcsWords.NextDifference, StepKeysShown(1)), () => step(1)));
+        start.Children.Add(ToolButtons.Of(AppActions.PreviousDifference, IconKeys.ArrowUp, ActionTitles.PreviousDifference, _ => step(-1)));
+        start.Children.Add(ToolButtons.Of(AppActions.NextDifference, IconKeys.ArrowDown, ActionTitles.NextDifference, _ => step(1)));
         start.Children.Add(new TextBlock { Classes = { StyleClasses.Strong }, [ShownWords.TextProperty] = name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) });
         status.VerticalAlignment = VerticalAlignment.Center;
         status.Margin = new Thickness(Gaps.Wide, 0);

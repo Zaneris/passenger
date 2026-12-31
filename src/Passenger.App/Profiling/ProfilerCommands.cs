@@ -141,6 +141,7 @@ public sealed class ProfilerCommands
         // The setting, which each run takes as it begins.
         parts.Actions.Add(new IdeAction(AppActions.ProfileAsyncOperations, ActionTitles.ProfileAsyncOperations, ActionGroups.Run, _ => parts.RecordAsync?.Invoke(!Tasks))
         {
+            Sets = nameof(Passenger.App.Settings.AppSettings.ProfileAsyncOperations),
             IsChecked = _ => Tasks,
         });
     }

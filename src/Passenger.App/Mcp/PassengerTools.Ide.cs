@@ -62,6 +62,7 @@ public sealed partial class PassengerTools
             {
                 Note = font?.Note ?? ThemeNote(p.Value.Name) ?? (vimKeys ? VimKeysNote() : null) ?? (language ? LanguageNote : null) ?? UntilSet(p.Value.Name, own[p.Key], values[p.Key]),
                 EditorConfig = over.GetValueOrDefault(p.Key),
+                Repository = window.RepositorySays(p.Key)?.English,
             };
         })]);
     });
@@ -96,6 +97,10 @@ public sealed partial class PassengerTools
         if (Declared.All.Select(s => s.Refused(before, asked)).FirstOrDefault(r => r is not null) is { } refused)
         {
             throw new ArgumentException($"{refused}; Settings refuses it too, and nothing changed");
+        }
+        if (window.WhyNotSet(asked) is { } held)
+        {
+            throw new ArgumentException($"{held.English}; nothing changed");
         }
         window.ApplySettings(asked);
         JsonObject now = SettingsNode(window.Settings);
@@ -757,6 +762,10 @@ public sealed record SettingInfo(string Name, JsonElement Value, string Kind, IR
     /// <summary>What the folder's .editorconfig files set over it, for the files each section's glob names, which take that
     /// rather than the setting: "./.editorconfig sets max_line_length = 120 for *.gd".</summary>
     public IReadOnlyList<string>? EditorConfig { get; init; }
+
+    /// <summary>What the repository's own settings file sets it to, the value in force there, which settings_set doesn't
+    /// change: "./.passenger/settings.json sets reformatOnSave = true".</summary>
+    public string? Repository { get; init; }
 }
 
 /// <summary>A setting an agent changed: as it was, as it is now in force, and why that is not what was asked, when it is not.</summary>

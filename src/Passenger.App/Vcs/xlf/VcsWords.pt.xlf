@@ -1266,16 +1266,6 @@ Desfazer o traz de volta enquanto o git mantém o commit dele.</target>
         <target state="translated" state-qualifier="leveraged-mt">Remover</target>
         <note>The button that drops a stash.</note>
       </trans-unit>
-      <trans-unit id="PreviousDifference">
-        <source>Previous Difference</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diferença Anterior</target>
-        <note>A diff's button: to the change before.</note>
-      </trans-unit>
-      <trans-unit id="NextDifference">
-        <source>Next Difference</source>
-        <target state="translated" state-qualifier="leveraged-mt">Próxima Diferença</target>
-        <note>A diff's button: to the change after.</note>
-      </trans-unit>
       <trans-unit id="YourVersion">
         <source>Your version</source>
         <target state="translated" state-qualifier="leveraged-mt">Sua versão</target>
@@ -1445,16 +1435,6 @@ Desfazer o traz de volta enquanto o git mantém o commit dele.</target>
         <source>Ignore Right Side</source>
         <target state="translated" state-qualifier="leveraged-mt">Ignorar Lado Direito</target>
         <note>The merge window's X on the right side's change.</note>
-      </trans-unit>
-      <trans-unit id="AcceptLeftSide">
-        <source>Accept Left Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aceitar Lado Esquerdo</target>
-        <note>The merge window's arrow on the left side's change.</note>
-      </trans-unit>
-      <trans-unit id="AcceptRightSide">
-        <source>Accept Right Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aceitar Lado Direito</target>
-        <note>The merge window's arrow on the right side's change.</note>
       </trans-unit>
       <trans-unit id="AcceptLeft">
         <source>Accept Left</source>
@@ -3580,6 +3560,16 @@ O que você alterou desde então em {edited} volta a como estava antes {operatio
         <source>No diff has the keys</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhuma comparação tem o foco do teclado</target>
         <note>Why an action on a diff is greyed: no diff has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NoMergeHasKeys">
+        <source>No merge has the keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma mesclagem tem o foco do teclado</target>
+        <note>Why Accept Left Side and Accept Right Side are greyed: no merge window has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NoChangeToAccept">
+        <source>No change here to accept</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma alteração aqui para aceitar</target>
+        <note>Why Accept Left Side or Accept Right Side is greyed: that side has no change at the caret, or it is taken already.</note>
       </trans-unit>
       <trans-unit id="MoreLines">
         <source>+{count, plural, one {# line} other {# lines}}</source>

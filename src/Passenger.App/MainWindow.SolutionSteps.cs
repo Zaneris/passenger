@@ -53,7 +53,7 @@ public partial class MainWindow
         notesFinding = new Debounce(TypingPauses.GitNames, FindNotesAsync);
         FileText.Wrote += OnNotedWritten;
         Closed += (_, _) => FileText.Wrote -= OnNotedWritten;
-        HideLink(ClassicBanner, () => ClassicKey(), ShowClassicBanner);
+        HideLink(ClassicBanner, () => [.. ToMoveOn().Select(ClassicKey)], ShowClassicBanner);
     }
 
     private void BindSolutionSteps(ProjectSession next)
@@ -110,14 +110,17 @@ public partial class MainWindow
     private Words? Gone(string? project) =>
         session.Projects.FirstOrDefault(p => !p.Exists && (project is null || PathNames.Same(p.Path, project))) is { } gone ? ConversionWords.LeftGone(PathNames.Shown(gone.Path, null)) : null;
 
-    private string ClassicKey() => HiddenBanner.Key(HiddenBanner.Classic, Solution?.Path ?? Folder ?? string.Empty);
+    private static string ClassicKey(ProjectModel project) => HiddenBanner.Key(HiddenBanner.Classic, project.Path);
+
+    /// <summary>What the banner is about: the projects of the classic format, else those for a .NET no longer supported.</summary>
+    private List<ProjectModel> ToMoveOn() => Classic.ToList() is { Count: > 0 } classic ? classic : [.. Unsupported];
 
     private void ShowClassicBanner()
     {
-        List<ProjectModel> classic = [.. Classic], unsupported = classic.Count > 0 ? [] : [.. Unsupported];
-        ClassicBanner.Say(classic.Count + unsupported.Count == 0 || BannerHidden(ClassicKey()) ? null
-            : classic.Count > 0 ? StepWords.ClassicBanner(count: classic.Count, project: classic[0].Name)
-            : StepWords.UnsupportedBanner(count: unsupported.Count, project: unsupported[0].Name, release: ModernProject.Left(unsupported[0].TargetFrameworks[0])));
+        List<ProjectModel> projects = ToMoveOn();
+        ClassicBanner.Say(projects.All(p => BannerHidden(ClassicKey(p))) ? null
+            : projects[0].IsClassic ? StepWords.ClassicBanner(count: projects.Count, project: projects[0].Name)
+            : StepWords.UnsupportedBanner(count: projects.Count, project: projects[0].Name, release: ModernProject.Left(projects[0].TargetFrameworks[0])));
     }
 
     public Words? WhyNotUpgrade(string? project) =>

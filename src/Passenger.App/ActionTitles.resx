@@ -2356,6 +2356,22 @@
     <value>Diff Settings</value>
     <comment>The title of the action app.vcs.diffSettings, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="NextDifference" xml:space="preserve">
+    <value>Next Difference</value>
+    <comment>A diff's button: to the change after.</comment>
+  </data>
+  <data name="PreviousDifference" xml:space="preserve">
+    <value>Previous Difference</value>
+    <comment>A diff's button: to the change before.</comment>
+  </data>
+  <data name="AcceptLeftSide" xml:space="preserve">
+    <value>Accept Left Side</value>
+    <comment>The merge window's arrow on the left side's change.</comment>
+  </data>
+  <data name="AcceptRightSide" xml:space="preserve">
+    <value>Accept Right Side</value>
+    <comment>The merge window's arrow on the right side's change.</comment>
+  </data>
   <data name="DiffJumpToSource" xml:space="preserve">
     <value>Jump to Source</value>
     <comment>The title of the action app.vcs.diffJumpToSource, as the menus, Find Action and its tips show it.</comment>

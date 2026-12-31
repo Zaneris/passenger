@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Passenger.App.CSharp;
 using Passenger.App.Run;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Editor;
@@ -588,7 +589,7 @@ public partial class MainWindow
             ActionButtons.Ring(ProblemsWindow.Refresh, analysing);
         }
         (string brush, string text, Words tip) = !settings.SolutionWideAnalysis
-            ? (TokenKeys.StatusBar_Icon, string.Empty, WindowWords.AnalysisOffTip)
+            ? (TokenKeys.StatusBar_Icon, string.Empty, SetByRepository(nameof(AppSettings.SolutionWideAnalysis)) ?? WindowWords.AnalysisOffTip)
             : analysing
                 ? (TokenKeys.StatusBar_Passed, errors > 0 ? Numbers.Said(errors) : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
             : errors == 0
@@ -605,12 +606,13 @@ public partial class MainWindow
     }
 
     /// <summary>The status bar's analysis glyph was clicked: Problems shows the solution's problems on its Solution tab, the
-    /// analysis turned on first where it was off.</summary>
+    /// analysis turned on first where it was off, or why it can't be said.</summary>
     private void OnAnalysisClicked(object? sender, RoutedEventArgs e)
     {
-        if (!settings.SolutionWideAnalysis)
+        if (!settings.SolutionWideAnalysis && actions!.Run(AppActions.ToggleSolutionAnalysis) is { } why)
         {
-            ToggleSolutionAnalysis();
+            Refuse(why);
+            return;
         }
         ShowToolWindow(ToolWindowIds.Problems);
         Bottom.Problems.Shown = ProblemsTab.Solution;
