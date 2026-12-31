@@ -8,12 +8,12 @@ import LanguageOffer from "../components/LanguageOffer.astro";
 import { PAGES } from "../site/pages.js";
 
 const { page, language } = Astro.props;
-const { default: Content, title, description, jsonLd, nav, footer } = PAGES[page];
+const { default: Content, title, description, jsonLd, cardAlt, nav, footer } = PAGES[page];
 ---
 <!doctype html>
 <html lang={language.lang}>
 <head>
-<Head {page} {language} {title} {description} {jsonLd} />
+<Head {page} {language} {title} {description} {jsonLd} {cardAlt} />
 </head>
 <body>
 {page !== "404" && <a class="skip" href="#main">Skip to the content</a>}

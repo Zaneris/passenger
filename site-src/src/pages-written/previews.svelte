@@ -2,6 +2,8 @@
     export const title = "Passenger previews: try the next release of a free C# IDE early";
     export const description = "What a preview of Passenger, a free C# and .NET IDE, is, the newest one for Windows, macOS and Linux, what isn't finished in it, and how to go back.";
     export const modified = "2026-12-31";
+    // Its own share card's words (tools/social-card-previews.html).
+    export const cardAlt = "A Windows Forms app in Passenger's designer, next to the words: Try the next Passenger before it's finished.";
     export const nav = {
         label: "Pages",
         links: [

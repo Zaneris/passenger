@@ -15,7 +15,7 @@
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
         <target state="translated" state-qualifier="leveraged-mt">C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“</target>
-        <note>index: meta og:image:alt 1 (and 10 more pages)</note>
+        <note>index: meta og:image:alt 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
         <source>Debugger with Hot Reload, step back debugging and snapshot points</source>
@@ -4452,6 +4452,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Was eine Vorabversion von Passenger, einer kostenlosen IDE für C# und .NET, ist, die neueste für Windows, macOS und Linux, was darin noch nicht fertig ist und wie du zurückgehst.</target>
         <note>previews: meta description 1</note>
       </trans-unit>
+      <trans-unit id="069fcf6a948e">
+        <source>A Windows Forms app in Passenger's designer, next to the words: Try the next Passenger before it's finished.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Windows Forms-App im Designer von Passenger, daneben der Schriftzug: „Probiere das nächste Passenger aus, bevor es fertig ist.“</target>
+        <note>previews: meta og:image:alt 1</note>
+      </trans-unit>
       <trans-unit id="c41cdb2f9eda">
         <source>What a preview is</source>
         <target state="translated" state-qualifier="leveraged-mt">Was eine Vorabversion ist</target>
@@ -4626,6 +4631,21 @@
         <source>passenger-ide.net · free and open source, MIT</source>
         <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net · kostenlos und Open Source, MIT</target>
         <note>social-card: span 1</note>
+      </trans-unit>
+      <trans-unit id="a839d8049da6">
+        <source>&lt;span&gt;Try the next Passenger&lt;/span&gt;before it's finished.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Probiere das nächste Passenger aus,&lt;/span&gt;bevor es fertig ist.</target>
+        <note>social-card-previews: h1 1</note>
+      </trans-unit>
+      <trans-unit id="da2ec2838676">
+        <source>Windows Forms apps on macOS and Linux, .NET Framework without Visual Studio, and stepping back line by line, in the previews of 1.0.0.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms-Apps auf macOS und Linux, .NET Framework ohne Visual Studio und Zeile für Zeile zurückgehen: in den Vorabversionen von 1.0.0.</target>
+        <note>social-card-previews: p 1</note>
+      </trans-unit>
+      <trans-unit id="a85ed7f2be1f">
+        <source>passenger-ide.net/previews · free and open source, MIT</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net/de/previews · kostenlos und Open Source, MIT</target>
+        <note>social-card-previews: span 1</note>
       </trans-unit>
       <trans-unit id="script.language">
         <source>Language</source>

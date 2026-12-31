@@ -15,7 +15,7 @@
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE.</target>
-        <note>index: meta og:image:alt 1 (and 10 more pages)</note>
+        <note>index: meta og:image:alt 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
         <source>Debugger with Hot Reload, step back debugging and snapshot points</source>
@@ -4452,6 +4452,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın ön sürümü nedir, Windows, macOS ve Linux için en yenisi, içinde neyin bitmediği ve nasıl geri dönüleceği.</target>
         <note>previews: meta description 1</note>
       </trans-unit>
+      <trans-unit id="069fcf6a948e">
+        <source>A Windows Forms app in Passenger's designer, next to the words: Try the next Passenger before it's finished.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger’ın tasarımcısında bir Windows Forms uygulaması, yanında şu sözler: “Sonraki Passenger’ı bitmeden deneyin.”</target>
+        <note>previews: meta og:image:alt 1</note>
+      </trans-unit>
       <trans-unit id="c41cdb2f9eda">
         <source>What a preview is</source>
         <target state="translated" state-qualifier="leveraged-mt">Ön sürüm nedir</target>
@@ -4626,6 +4631,21 @@
         <source>passenger-ide.net · free and open source, MIT</source>
         <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net · ücretsiz ve açık kaynak, MIT</target>
         <note>social-card: span 1</note>
+      </trans-unit>
+      <trans-unit id="a839d8049da6">
+        <source>&lt;span&gt;Try the next Passenger&lt;/span&gt;before it's finished.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Sonraki Passenger’ı&lt;/span&gt;bitmeden deneyin.</target>
+        <note>social-card-previews: h1 1</note>
+      </trans-unit>
+      <trans-unit id="da2ec2838676">
+        <source>Windows Forms apps on macOS and Linux, .NET Framework without Visual Studio, and stepping back line by line, in the previews of 1.0.0.</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ve Linux’ta Windows Forms uygulamaları, Visual Studio olmadan .NET Framework ve satır satır geri adım, 1.0.0’ın ön sürümlerinde.</target>
+        <note>social-card-previews: p 1</note>
+      </trans-unit>
+      <trans-unit id="a85ed7f2be1f">
+        <source>passenger-ide.net/previews · free and open source, MIT</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net/tr/previews · ücretsiz ve açık kaynak, MIT</target>
+        <note>social-card-previews: span 1</note>
       </trans-unit>
       <trans-unit id="script.language">
         <source>Language</source>
