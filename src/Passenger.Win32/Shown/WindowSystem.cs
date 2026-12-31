@@ -73,7 +73,10 @@ internal abstract class WindowSystem
     /// asked for; the one call that waits for the system, for a moment at most.</summary>
     public virtual (bool IsOurs, Clipped? Now) Clip(bool textAlone) => (true, null);
 
-    /// <summary>Whether what the program drags can go on over other programs' windows.</summary>
+    /// <summary>Something is dragged from one of the program's windows from here on: the way it can go to other programs' by the program's own mouse; null where there is none.</summary>
+    public virtual DragWay? Drags() => null;
+
+    /// <summary>Whether what the program drags can go on over other programs' windows by the system's mouse, which has it from there on (<see cref="DragOut"/>).</summary>
     public virtual bool LetsOut => false;
 
     /// <summary>Drags what the program has on over other programs' windows, from one of its own, until it is dropped or taken back: what was done with it

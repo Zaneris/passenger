@@ -67,72 +67,103 @@ internal static unsafe class Dragging
         (uint takes, Point at) = (0, mine.Input.At);
         int? ended = null;
         long due = 0;
-        while (ended is null)
+        // What the window of another program under the mouse would do with it; null over the program's own.
+        uint? outside = null;
+        DragWay? way = WindowSystem.It?.Drags();
+        try
         {
-            if (LetOut(data, allowed) is { } elsewhere)
-            {
-                (takes, ended) = (elsewhere, Drops);
-                break;
-            }
-            Message message;
-            if (MessageCalls.PeekMessageW(&message, 0, 0, 0, 1) == 0)
-            {
-                if (before is null)
-                {
-                    MessageCalls.WaitMessage();
-                }
-                else if (due > Ticks.Now)
-                {
-                    mine.Wait((int)(due - Ticks.Now));
-                }
-                else
-                {
-                    ended = Ask(false);
-                }
-                continue;
-            }
-            switch (message.Number)
-            {
-                case Wm.Quit:
-                    mine.Quit((int)message.W);
-                    Leave(ref over);
-                    ended = Cancels;
-                    break;
-                case (>= Wm.MouseMove and <= Wm.LastOfMouse) or (>= Wm.NcMouseMove and <= Wm.NcLastOfMouse):
-                    // The mouse given back by the one pressed on is said to move where it is.
-                    if (before is null && message.Number == Wm.MouseMove && (message.At.X, message.At.Y) == (at.X, at.Y))
-                    {
-                        break;
-                    }
-                    at = message.At;
-                    ended = Ask(false);
-                    break;
-                case >= Wm.KeyDown and <= Wm.LastKey:
-                    ended = Ask(message.Number == Wm.KeyDown && message.W == VirtualKey.Escape);
-                    break;
-                default:
-                    MessageCalls.TranslateMessage(&message);
-                    MessageCalls.DispatchMessageW(&message);
-                    break;
-            }
+            Drag();
+        }
+        finally
+        {
+            way?.End();
         }
         mine.Input.Capture = 0;
         mine.Input.LetGoOfMouse();
         mine.Wake();
         InputCalls.ShowCursor();
         *done = takes;
-        return ended.Value;
+        return ended ?? Cancels;
+
+        void Drag()
+        {
+            while (ended is null)
+            {
+                if (way is null && LetOut(data, allowed) is { } elsewhere)
+                {
+                    (takes, ended) = (elsewhere, Drops);
+                    break;
+                }
+                Message message;
+                if (MessageCalls.PeekMessageW(&message, 0, 0, 0, 1) == 0)
+                {
+                    if (before is null)
+                    {
+                        MessageCalls.WaitMessage();
+                    }
+                    else if (due > Ticks.Now)
+                    {
+                        mine.Wait((int)(due - Ticks.Now));
+                    }
+                    else
+                    {
+                        ended = Ask(false);
+                    }
+                    continue;
+                }
+                switch (message.Number)
+                {
+                    case Wm.Quit:
+                        mine.Quit((int)message.W);
+                        Leave(ref over);
+                        ended = Cancels;
+                        break;
+                    case (>= Wm.MouseMove and <= Wm.LastOfMouse) or (>= Wm.NcMouseMove and <= Wm.NcLastOfMouse):
+                        // The mouse given back by the one pressed on is said to move where it is.
+                        if (before is null && message.Number == Wm.MouseMove && (message.At.X, message.At.Y) == (at.X, at.Y))
+                        {
+                            break;
+                        }
+                        at = message.At;
+                        ended = Ask(false);
+                        break;
+                    case >= Wm.KeyDown and <= Wm.LastKey:
+                        ended = Ask(message.Number == Wm.KeyDown && message.W == VirtualKey.Escape);
+                        break;
+                    default:
+                        MessageCalls.TranslateMessage(&message);
+                        MessageCalls.DispatchMessageW(&message);
+                        break;
+                }
+            }
+        }
 
         int? Ask(bool escape)
         {
             due = Ticks.Now + Again;
+            const uint Buttons = 0x13;
             uint keys = Held();
+            bool isLetGo = (keys & Buttons) != 0 && way is { IsLetGo: true };
+            keys &= isLetGo ? ~Buttons : ~0u;
             int goesOn = ((delegate* unmanaged<nint, int, uint, int>)Call(source, GoesOn))(source, escape ? 1 : 0, keys);
-            if (goesOn is not Results.Ok and not Drops)
+            if (goesOn is not Results.Ok and not Drops || (isLetGo && goesOn == Drops && outside is null))
             {
                 Leave(ref over);
                 takes = 0;
                 return goesOn;
+            }
+            outside = goesOn == Results.Ok ? way?.Over(() => Clip.Read(data, own: false), Wanted(keys, allowed), allowed) : outside;
+            if (outside is { } there)
+            {
+                before = default(TakesDrops);
+                Leave(ref over);
+                takes = goesOn == Results.Ok ? there : DropOutside(way!, allowed);
+                if (goesOn == Results.Ok)
+                {
+                    Look();
+                    return null;
+                }
+                return Drops;
             }
             TakesDrops now = TargetAt(at);
             if (now != before)
@@ -182,6 +213,16 @@ internal static unsafe class Dragging
             }
         }
     }
+
+    /// <summary>What the keys ask to be done with something dragged to another program: with none copied, where that is allowed, as nobody then loses what they had.</summary>
+    private static uint Wanted(uint keys, uint allowed)
+    {
+        const uint Shift = 0x4, Control = 0x8;
+        uint asked = (keys & (Shift | Control)) switch { Shift | Control => Link, Shift => Move, Control => Copy, _ => 0 };
+        return new[] { asked, Copy, Move, Link }.FirstOrDefault(each => (each & allowed) != 0);
+    }
+
+    private static uint DropOutside(DragWay way, uint allowed) => Modal.Until<object>(0, (_, answer) => way.Drop(allowed, took => answer(took)), takesInput: true) is uint took ? took : 0;
 
     /// <summary>Where the mouse is over no window of the program's, the system goes on with what other programs can take: what was done with it once it is
     /// dropped or taken back, anywhere; none while it stays here. Come back over the program's windows, it is a <see cref="Visit"/> there.</summary>

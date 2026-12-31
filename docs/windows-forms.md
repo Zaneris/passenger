@@ -89,7 +89,6 @@ marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all 
 | an Access or an Excel file through OLE DB | isn't opened. SQL Server LocalDB and other databases work |
 | Windows' voices (`System.Speech`), making a WMF or EMF picture, writing to the event log, Windows services | isn't there |
 | keys it sends (`SendKeys`), a picture of the screen (`Graphics.CopyFromScreen`), which keys are held (`GetAsyncKeyState`) | reach its own windows alone. Keys sent to another program are let go, and a key held in one reads as up. Other programs' windows are in the picture on a plain X desktop; on a Mac and under Wayland they aren't |
-| text and files dragged from your app into another program | can't be dropped there yet on Linux. Within the app, dragging works as on Windows |
 | one of Windows' own programs by its name (`cmd.exe`, `regedit`) | isn't started. A folder, a document and a web address open with the system's own programs |
 | `WebBrowser` | shows pages with the system's web view, and the app reads, changes and calls them as before. Pages made for Internet Explorer alone (VBScript, ActiveX) don't work; its print and save dialogs, and a page's frames, aren't there |
 | `WebView2` | works for pages, scripts, messages and [pages your app answers for itself](#pages-your-app-answers-for-itself). Its `CookieManager`, downloads, printing, the developer tools and the events of a page's frames aren't there |

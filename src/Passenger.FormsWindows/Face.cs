@@ -50,6 +50,22 @@ internal sealed class Face : Control
         });
     }
 
+    /// <summary>The window it stands in, known on the system's side while it does; a menu has another each time it opens.</summary>
+    private TopLevel? stands;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        XDrag.Know(stands = TopLevel.GetTopLevel(this), isThere: true);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        XDrag.Know(stands, isThere: false);
+        stands = null;
+    }
+
     /// <summary>What is dragged over the window now, read once as it comes: on some systems that asks the other program.</summary>
     private Clipped? dragged;
 

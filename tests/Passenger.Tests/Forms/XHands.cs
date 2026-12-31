@@ -39,9 +39,12 @@ internal sealed unsafe partial class XHands(string display) : IHands
     [LibraryImport(X)] private static partial int XGetWindowProperty(nint display, nint window, nint name, nint from, nint most, int removes, nint wanted, nint* type, int* format, nint* count, nint* left, nint** all);
     [LibraryImport(X)] private static partial int XSelectInput(nint display, nint window, nint mask);
     [LibraryImport(X)] private static partial int XCheckTypedEvent(nint display, int type, nint* into);
+    [LibraryImport(X)] private static partial int XRaiseWindow(nint display, nint window);
     [LibraryImport(X)] private static partial int XMapWindow(nint display, nint window);
     [LibraryImport(X)] private static partial int XMoveWindow(nint display, nint window, int x, int y);
     [LibraryImport(X)] private static partial int XReparentWindow(nint display, nint window, nint into, int x, int y);
+    [LibraryImport(X)] private static partial nint XGetSelectionOwner(nint display, nint selection);
+    [LibraryImport(X)] private static partial int XConvertSelection(nint display, nint selection, nint target, nint into, nint window, nint time);
     [LibraryImport(X)] private static partial nint XCreateSimpleWindow(nint display, nint within, int x, int y, uint width, uint height, uint border, nuint edge, nuint ground);
 
     private readonly nint server = Opened(display);
@@ -106,23 +109,32 @@ internal sealed unsafe partial class XHands(string display) : IHands
     }
 
     /// <summary>Whether the server shows a window that takes up just that place, whatever its title: one with none can be known by nothing else.</summary>
-    public bool Shows(SKRectI place)
+    public bool Shows(SKRectI place) => ShownAt(place) != 0;
+
+    /// <summary>Puts the window that takes up just that place over every other. Where no window manager runs, the one shown last needn't be.</summary>
+    public void Raise(SKRectI place)
     {
-        nint root, parent;
+        XRaiseWindow(server, ShownAt(place));
+        XSync(server, 0);
+    }
+
+    private nint ShownAt(SKRectI place)
+    {
+        nint root, parent, shown = 0;
         nint* children;
         uint count;
-        bool isThere = false;
         if (XQueryTree(server, XDefaultRootWindow(server), &root, &parent, &children, &count) != 0)
         {
             for (uint i = 0; i < count; i++)
             {
                 int x, y;
                 uint width, height, border, depth;
-                isThere |= IsShown(children[i]) && XGetGeometry(server, children[i], &root, &x, &y, &width, &height, &border, &depth) != 0 && SKRectI.Create(x, y, (int)width, (int)height) == place;
+                bool isIt = IsShown(children[i]) && XGetGeometry(server, children[i], &root, &x, &y, &width, &height, &border, &depth) != 0 && SKRectI.Create(x, y, (int)width, (int)height) == place;
+                shown = isIt ? children[i] : shown;
             }
             XFree(children);
         }
-        return isThere;
+        return shown;
     }
 
     private nint Named(string title) => Titled().Last(each => each.Told.Title == title).Window;
@@ -340,6 +352,55 @@ internal sealed unsafe partial class XHands(string display) : IHands
             }
         }
         return told;
+    }
+
+    /// <summary>The window what is dragged is told to, and how much of it has come where it comes in parts.</summary>
+    private nint asks;
+    private int? come;
+
+    /// <summary>Asks a program that drags something for it by a name ("TARGETS" for all it goes by), as GNOME does as soon as it hears of a drag; false where nobody drags yet.</summary>
+    public bool AskDragged(string name)
+    {
+        nint dragged = XInternAtom(server, "XdndSelection", 0);
+        if (XGetSelectionOwner(server, dragged) == 0)
+        {
+            return false;
+        }
+        (asks, come) = (XCreateSimpleWindow(server, XDefaultRootWindow(server), -1, -1, 1, 1, 0, 0, 0), null);
+        XConvertSelection(server, dragged, XInternAtom(server, name, 0), XInternAtom(server, "TOLD", 0), asks, 0);
+        XSync(server, 0);
+        return true;
+    }
+
+    /// <summary>How many names or bytes were told to <see cref="AskDragged"/>, once all are there, those that come in parts taken one by one; null till then.</summary>
+    public int? Dragged()
+    {
+        const int Answered = 31, Longs = 24, Most = 1 << 22;
+        nint* told = stackalloc nint[Longs];
+        XSync(server, 0);
+        if (come is null && XCheckTypedEvent(server, Answered, told) == 0)
+        {
+            return null;
+        }
+        nint type, count, left;
+        nint* held = null;
+        int format;
+        XGetWindowProperty(server, asks, XInternAtom(server, "TOLD", 0), 0, Most, 1, 0, &type, &format, &count, &left, &held);
+        if (held != null)
+        {
+            XFree(held);
+        }
+        if (type == XInternAtom(server, "INCR", 0))
+        {
+            come = 0;
+            return null;
+        }
+        if (come is null || (type != 0 && count == 0))
+        {
+            return come ?? (int)count;
+        }
+        come += (int)count;
+        return null;
     }
 
     /// <summary>Hears from now on what programs ask of a desktop.</summary>

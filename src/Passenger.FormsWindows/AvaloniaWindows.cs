@@ -320,7 +320,9 @@ internal sealed class AvaloniaWindows : WindowSystem
         answer.Wait();
     }
 
-    public override bool LetsOut => true;
+    public override DragWay? Drags() => OperatingSystem.IsLinux() ? XDrag.Begin() : null;
+
+    public override bool LetsOut => OperatingSystem.IsMacOS();
 
     public override void DragOut(nint window, Clipped what, uint allowed, Action<uint> done) => Do(() =>
     {

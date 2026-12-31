@@ -20,6 +20,15 @@ internal static class SystemFormats
     /// <summary>Gives another program each format as this system has it.</summary>
     public static void Give(DataTransferItem into, IEnumerable<ClippedFormat> formats)
     {
+        foreach ((DataFormat<byte[]> here, byte[] bytes) in Of(formats))
+        {
+            into.Set(here, bytes);
+        }
+    }
+
+    /// <summary>Each format as this system has it, one that has several names here by each.</summary>
+    private static IEnumerable<(DataFormat<byte[]> Here, byte[] Bytes)> Of(IEnumerable<ClippedFormat> formats)
+    {
         foreach (ClippedFormat each in formats)
         {
             if (Known.FirstOrDefault(known => known.Name == each.Name).Here is { } here)
@@ -27,12 +36,19 @@ internal static class SystemFormats
                 byte[] bytes = each.Outwards();
                 foreach (DataFormat<byte[]> format in here)
                 {
-                    into.Set(format, bytes);
+                    yield return (format, bytes);
                 }
                 continue;
             }
-            into.Set(DataFormat.CreateBytesApplicationFormat(Own + ClippedFormat.Plain(each.Name)), each.Bytes);
+            yield return (DataFormat.CreateBytesApplicationFormat(Own + ClippedFormat.Plain(each.Name)), each.Bytes);
         }
+    }
+
+    /// <summary>The same by the names an X server's programs ask for, an app's own by the one Avalonia looks for in the app it is dropped into.</summary>
+    public static IEnumerable<(string Name, byte[] Bytes)> OnX(IEnumerable<ClippedFormat> formats)
+    {
+        const string OfApps = "application/avn-fmt.";
+        return Of(formats).Select(each => (each.Here.ToSystemName(OfApps), each.Bytes));
     }
 
     /// <summary>Which of the formats that are there a program is given, by their Windows names, and what they are asked for by here.</summary>

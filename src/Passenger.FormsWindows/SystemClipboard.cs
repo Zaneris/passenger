@@ -58,7 +58,7 @@ internal sealed class SystemClipboard
     }
 
     /// <summary>A program's text for others here, whose lines end in a line feed alone, and theirs for the program, whose own end as Windows' do.</summary>
-    private static string Outwards(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
+    internal static string Outwards(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
 
     private static string? Inwards(string? text) => text is null ? null : Outwards(text).Replace("\n", "\r\n", StringComparison.Ordinal);
 

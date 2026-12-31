@@ -297,8 +297,8 @@ internal sealed class MainForm : Form
                 notes.Show(this);
                 break;
             case "drops":
-                // drops [FILE]: with a file to drag besides its words.
-                Drops drops = new(asked.ElementAtOrDefault(1));
+                // drops [FILE [X Y [LETTERS]]]: with a file to drag besides its words, at a place, its words so long.
+                Drops drops = new(asked.ElementAtOrDefault(1), asked.Length > 3 ? new Point(int.Parse(asked[2]), int.Parse(asked[3])) : null, asked.Length > 4 ? int.Parse(asked[4]) : 0);
                 drops.Show(this);
                 break;
             case "menu-keys":
