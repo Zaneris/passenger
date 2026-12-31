@@ -9348,6 +9348,8 @@ internal static class UiRuleSources
         (_, "new SolidColorBrush(Color.") when path.EndsWith("TerminalView.cs", StringComparison.Ordinal) => true,
         // A colour a highlighter's look names of its own: a program's 24-bit or 256-colour text in a console.
         (_, "Color.FromUInt32") when path.EndsWith("Editor/CodeEditor.Render.cs", StringComparison.Ordinal) => true,
+        // A token's own colour, made see-through over the token it was chosen on.
+        (_, "Color.FromArgb") when path.EndsWith("Editor/SeenThrough.cs", StringComparison.Ordinal) => true,
         _ => false,
     };
 
