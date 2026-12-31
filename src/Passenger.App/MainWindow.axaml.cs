@@ -1507,7 +1507,13 @@ public partial class MainWindow : IdeWindow
         database?.Follow(place.ConsolesMoved);
         foreach (OpenDocument console in Editors.Documents.Where(d => place.ConsolesMoved.ContainsKey(d.Path)).ToList())
         {
+            // Saved after it was copied, its copy is older, which the folder's watcher would read over what was typed.
+            bool ours = !console.ChangedOnDisk();
             Editors.FollowSpelling(console, place.ConsolesMoved[console.Path]);
+            if (ours && !console.IsSavedAt(console.Path))
+            {
+                Editors.SaveOver(console);
+            }
         }
         WorkspaceState kept = TakeArranged(documents);
         HashSet<string> open = new(Editors.Documents.Select(d => d.Path), PathNames.Comparer);

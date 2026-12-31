@@ -818,14 +818,22 @@ public sealed class PassengerFolderTests : IDisposable
         MainWindow window = Keeping(folder);
         window.OpenFile(mine);
         Ui.Settle();
-        window.Perform(AppActions.TrustFolder);
+        // Another Passenger holds the folder's connections as the consoles are copied, so what is saved then comes after its copy.
+        using (new FileStream(Path.Combine(Kept, ProjectState.DatabaseFile + ".lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            window.Perform(AppActions.TrustFolder);
+            Ui.PumpUntil(() => Directory.EnumerateFiles(Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder), "*.sql").Count() == 2, "the open console copied");
+            OpenDocument typed = Assert.Single(window.EditorArea.Documents);
+            typed.Text.SetText(typed.Text.Snapshot + "SELECT 'later';\n", window.EditorArea.CodeEditor.Selections);
+            Assert.True(window.EditorArea.Save(typed), "The console was not saved while the folder's documents moved");
+        }
         Ui.Settle();
         Assert.Equal(["Shop", "Stock"], window.Database.Sources.Select(s => s.Name).Order(StringComparer.Ordinal));
         OpenDocument console = Assert.Single(window.EditorArea.Documents);
         Assert.True(PathNames.IsUnder(console.Path, Kept) && console.Text.Snapshot.ToString().Contains("mine", StringComparison.Ordinal),
             $"The console open as the folder was trusted is at {console.Path}, so what is typed there is not in the folder's");
         Assert.True(window.Database.ConsoleOf(console.Path) is { Manual: true, Connection: { } connection } && connection == Guid.Parse(Mine), "The open console lost its connection or its manual commit");
-        Assert.Equal(["SELECT 'mine';\n", "SELECT 'theirs';\n"],
+        Assert.Equal(["SELECT 'mine';\nSELECT 'later';\n", "SELECT 'theirs';\n"],
             Directory.EnumerateFiles(Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder), "*.sql").Select(File.ReadAllText).Order(StringComparer.Ordinal));
         window.Close();
 
@@ -834,7 +842,6 @@ public sealed class PassengerFolderTests : IDisposable
         Assert.Equal(Mine, Assert.Single(earlier["connections"]!.AsArray())!["id"]!.GetValue<string>());
         Assert.Equal(mine, Assert.Single(earlier["consoles"]!.AsObject()).Key);
         Assert.Equal(1, earlier["version"]!.GetValue<int>());
-        Assert.Equal("SELECT 'mine';\n", File.ReadAllText(mine));
 
         static JsonObject Database(string id, string name, string console) => new()
         {

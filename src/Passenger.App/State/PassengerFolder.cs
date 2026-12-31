@@ -317,7 +317,8 @@ public static class PassengerFolder
             foreach (string console in Directory.Exists(from) ? Directory.EnumerateFiles(from) : [])
             {
                 string name = Path.GetFileName(console);
-                byte[] text = File.ReadAllBytes(console);
+                // What a save still landing is about to put there, too.
+                byte[] text = FileText.Read(console);
                 string hash = Convert.ToHexStringLower(SHA256.HashData(text));
                 MovedConsole? was = known.GetValueOrDefault(name) ?? (untold ? new MovedConsole(name, hash) : null);
                 string put = was?.As ?? name;
