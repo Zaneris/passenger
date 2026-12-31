@@ -2,26 +2,6 @@ using Passenger.Core;
 
 namespace Passenger.Workspace.WinForms;
 
-/// <summary>How several controls chosen on a form are lined up, sized alike or spaced out.</summary>
-public enum FormArrangement
-{
-    Lefts,
-
-    /// <summary>One above another, their middles across in line.</summary>
-    Centers,
-    Rights,
-    Tops,
-
-    /// <summary>Side by side, their middles down in line.</summary>
-    Middles,
-    Bottoms,
-    SameWidth,
-    SameHeight,
-    SameSize,
-    SpaceAcross,
-    SpaceDown,
-}
-
 /// <summary>Several controls of one holder chosen and arranged on a form's drawing: which ones a frame drawn on their holder
 /// touches, and the edits that line them up, size them alike or space them evenly. The control chosen last is the one the
 /// others are measured from.</summary>
@@ -100,6 +80,35 @@ public static class FormArranging
             double Start(DesignedBox box) => across ? box.X : box.Y;
             double Length(DesignedBox box) => across ? box.Width : box.Height;
         }
+    }
+
+    /// <summary>An edit that says what is wanted from where the controls stand, a size by so much or an arrangement, as the moves
+    /// and resizes that come to it in a drawing of the form; null where it changes nothing there. Any other as it is.</summary>
+    public static DesignEdit? Standing(DesignEdit edit, IReadOnlyList<DesignedBox> boxes)
+    {
+        if (edit is not ({ Kind: DesignEditKinds.Grow } or { How: not null }))
+        {
+            return edit;
+        }
+        IReadOnlyList<DesignedBox> chosen = [.. edit.Components.Select(c => boxes.FirstOrDefault(b => b.Field == c)).OfType<DesignedBox>()];
+        IReadOnlyList<DesignEdit> each = edit.Kind == DesignEditKinds.Grow ? [.. chosen.Select(b => SizedTo(b, b.Width + edit.X, b.Height + edit.Y))]
+            : Edits(edit.How!.Value, chosen);
+        return each.Count == 0 ? null : each is [{ Kind: DesignEditKinds.Resize } only] && chosen.Count == 1 ? only : new DesignEdit(DesignEditKinds.Arrange) { Components = edit.Components, Each = each };
+    }
+
+    /// <summary>A step a held key asks again put into the one of that key still waiting; null where they are not of one kind and
+    /// the same controls.</summary>
+    public static DesignEdit? Joined(DesignEdit waiting, DesignEdit further)
+    {
+        bool alike = waiting.Kind == further.Kind && waiting.Kind is DesignEditKinds.Move or DesignEditKinds.Grow or DesignEditKinds.Arrange
+            && waiting.Parent is null && further.Parent is null && waiting.How is null && waiting.Components.SequenceEqual(further.Components);
+        if (!alike || (waiting.Each is null) != (further.Each is null) || waiting.Each?.Count != further.Each?.Count)
+        {
+            return null;
+        }
+        List<DesignEdit?>? each = waiting.Each?.Zip(further.Each!, Joined).ToList();
+        return each?.Contains(null) == true ? null
+            : waiting with { X = waiting.X + further.X, Y = waiting.Y + further.Y, Each = each is null ? null : [.. each.OfType<DesignEdit>()] };
     }
 
     /// <summary>A control's move by a distance, in whole units; null where it stays.</summary>

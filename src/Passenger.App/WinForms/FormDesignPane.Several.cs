@@ -102,19 +102,24 @@ public sealed partial class FormDesignPane
         }
     }
 
-    private void MoveChosen(int dx, int dy, string? into)
+    private void MoveChosen(int dx, int dy, string? into, bool held = false)
     {
         IReadOnlyList<DesignedBox> moved = AllChosen;
-        EditRequested?.Invoke(this, moved.Count == 1 || into is not null
+        Ask(moved.Count == 1 || into is not null
             ? new DesignEdit(DesignEditKinds.Move) { Components = [.. moved.Select(c => c.Field)], X = dx, Y = dy, Parent = into }
-            : Arranging(moved, [.. moved.Select(c => new DesignEdit(DesignEditKinds.Move) { Components = [c.Field], X = dx, Y = dy })]));
+            : Arranging(moved, [.. moved.Select(c => new DesignEdit(DesignEditKinds.Move) { Components = [c.Field], X = dx, Y = dy })]), held);
     }
 
-    private void SizeChosen(int dx, int dy)
+    private void SizeChosen(int dx, int dy, bool held) =>
+        Ask(new DesignEdit(DesignEditKinds.Grow) { Components = [.. AllChosen.Select(c => c.Field)], X = dx, Y = dy }, held);
+
+    /// <summary>Asks for a step, the one of its key still waiting taking it where the key is held down.</summary>
+    private void Ask(DesignEdit step, bool held)
     {
-        IReadOnlyList<DesignedBox> sized = AllChosen;
-        List<DesignEdit> each = [.. sized.Select(c => FormArranging.SizedTo(c, c.Width + dx, c.Height + dy))];
-        EditRequested?.Invoke(this, each is [var only] ? only : Arranging(sized, each));
+        if (!design.Joins(step = step with { Held = held }))
+        {
+            EditRequested?.Invoke(this, step);
+        }
     }
 
     /// <summary>Several controls' moves and resizes as one edit.</summary>

@@ -38,7 +38,8 @@ public partial class MainWindow
     {
         // Tab Order ends the numbering itself, which it would begin again once it was made.
         int before = lastRefusal.Count;
-        if (action != A.FormTabOrder && actions![action] is { InEditor: false } && TakeTyped() is { } making)
+        // A step more of a design waits its turn there, on what is chosen as it is asked.
+        if (action != A.FormTabOrder && actions![action] is { InEditor: false } asked && TakeTyped(steps: asked.Group != ActionGroups.Design) is { } making)
         {
             IdeErrors.Observe(RequestOnceMadeAsync(making, before, action, context));
             return true;

@@ -463,6 +463,15 @@ public sealed partial class FormDesignPane : DockPanel
     /// one of them nor one they hold.</summary>
     private DesignedBox? ContainerAt(Point at) => Under(at, [.. AllChosen.Select(c => c.Field)]).LastOrDefault(c => c.Holds);
 
+    /// <summary>The arrow down since it last moved or sized something, which the system repeats while it is held.</summary>
+    private Key? down;
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        down = null;
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -503,13 +512,15 @@ public sealed partial class FormDesignPane : DockPanel
             return;
         }
         e.Handled = true;
+        bool held = down == e.Key;
+        down = e.Key;
         if (e.KeyModifiers == KeyModifiers.Shift)
         {
-            SizeChosen(dx, dy);
+            SizeChosen(dx, dy, held);
         }
         else if (box.Parent is not null)
         {
-            MoveChosen(dx, dy, into: null);
+            MoveChosen(dx, dy, into: null, held);
         }
     }
 

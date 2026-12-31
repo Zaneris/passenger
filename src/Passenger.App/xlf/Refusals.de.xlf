@@ -157,11 +157,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Eine Komponente im Komponentenfach wird nirgends gezeichnet, steht also vor oder hinter nichts</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
-      <trans-unit id="DesignerBusy">
-        <source>The designer is still making the last change</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Designer führt noch die letzte Änderung aus</target>
-        <note>An edit of a design asked for while the designer makes the last one.</note>
-      </trans-unit>
       <trans-unit id="DesignChangeUnwritten">
         <source>That change can't be written into the form's code</source>
         <target state="translated" state-qualifier="leveraged-mt">Diese Änderung lässt sich nicht in den Code des Formulars schreiben</target>

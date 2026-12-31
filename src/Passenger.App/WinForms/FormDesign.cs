@@ -48,7 +48,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The newest request sent, by its sequence: an older one ready after it never takes its place.</summary>
     private int lastSent;
 
-    /// <summary>Whether an edit is being made, which holds back a redraw and the next edit until it is written.</summary>
+    /// <summary>Whether an edit is being made, which holds back a redraw and the next edit until it is written, or others wait
+    /// their turn after it.</summary>
     private bool editing;
 
     /// <summary>The trial layouts asked (<see cref="TrialAsync"/>), by their requests' sequences, answered with their boxes.</summary>
@@ -304,10 +305,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The Toolbox's items changed; raised on the UI thread.</summary>
     public event EventHandler? ToolboxChanged;
 
-    /// <summary>Whether an edit is being made, which the next waits for.</summary>
+    /// <summary>Whether an edit is being made or waits its turn.</summary>
     public bool Editing => editing;
 
-    /// <summary>Done once the last edit begun has ended, for what waits its turn (<see cref="EditAsync"/> refuses one meanwhile).</summary>
+    /// <summary>Done once the edit under way has ended and every one waiting after it.</summary>
     public Task Edited { get; private set; } = Task.CompletedTask;
 
     /// <summary>The designer's start under way, else its last.</summary>
@@ -400,16 +401,19 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
     }
 
-    /// <summary>Sends a request, unless one read after it was sent already, which the designer's answer would wait behind.</summary>
-    private void Send(FormDesignRequest request)
+    /// <summary>Sends a request, unless one read after it was sent already, which the designer's answer would wait behind;
+    /// whether it was sent.</summary>
+    private bool Send(FormDesignRequest request)
     {
-        if (host is not null && request.Sequence > lastSent)
+        if (host is null || request.Sequence <= lastSent)
         {
-            lastSent = request.Sequence;
-            Answers = false;
-            drawing.Hold();
-            host.Send(request);
+            return false;
         }
+        lastSent = request.Sequence;
+        Answers = false;
+        drawing.Hold();
+        host.Send(request);
+        return true;
     }
 
     /// <summary>A request of the designer code as it stands, read off the window's thread (a trial's of the code given); null,
@@ -542,65 +546,151 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         IReadOnlyList<DesignProperty> Said(IReadOnlyList<DesignProperty> listed) => files.Language == DesignerLanguage.VisualBasic ? BasicFormCode.Listed(listed) : listed;
     }
 
+    /// <summary>An edit asked while another is made, until its turn: what it asks, and the edit before it that failed, for none
+    /// to be made after; null as its turn comes.</summary>
+    private sealed class WaitingEdit(DesignEdit edit)
+    {
+        public DesignEdit Edit { get; set; } = edit;
+
+        public TaskCompletionSource<DesignEdited?> Turn { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private readonly Queue<WaitingEdit> waiting = new();
+
+    /// <summary>What the edits under way end with, the last of those waiting too.</summary>
+    private TaskCompletionSource ending = new();
+
     /// <summary>An edit made on the design's model (<see cref="FormEdits"/>) and written into the designer file as one command
     /// of global Undo, named <paramref name="name"/>, through <paramref name="write"/> (null once written, else why not); what to
-    /// choose after it, or why it was not made: the designer not running, an edit under way, a change the model makes none of.
-    /// One asked as the designer starts, or starts again on a newer build, is made once it stands.</summary>
+    /// choose after it, or why it was not made. One asked while another is made waits its turn, worked out from the form as
+    /// that one left it; where one fails, those waiting go with it. One asked as the designer starts is made once it stands.</summary>
     public async Task<DesignEdited> EditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
     {
         UiThread.Check();
-        if (disposed || resting || (host is null && starting.IsCompleted))
+        bool waited = editing;
+        if (waited)
         {
-            return new DesignEdited(Status, null) { MayPass = true };
+            WaitingEdit next = new(edit);
+            waiting.Enqueue(next);
+            if (await next.Turn.Task is { } failed)
+            {
+                return failed with { MayPass = true, Passed = true };
+            }
+            edit = next.Edit;
         }
-        if (editing)
+        else
         {
-            return new DesignEdited(Refusals.DesignerBusy, null) { MayPass = true };
+            if (WhyNotNow(edit, standing: !starting.IsCompleted) is { } why)
+            {
+                return why;
+            }
+            // Held from before the code is read, so no redraw or other edit is sent meanwhile.
+            editing = true;
+            ending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Edited = ending.Task;
         }
-        if (WhyNotAdded is { } unadded && edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste or DesignEditKinds.AddItem)
-        {
-            return new DesignEdited(unadded, null);
-        }
-        // Held from before the code is read, so no redraw or other edit is sent meanwhile.
-        editing = true;
-        TaskCompletionSource ending = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Edited = ending.Task;
-        hindered = null;
-        DesignEdited? modelled;
+        DesignEdited? done = null;
         try
         {
-            int on;
-            do
-            {
-                await starting.Ended();
-                if (disposed || resting || host is null)
-                {
-                    return new DesignEdited(Status, null) { MayPass = true };
-                }
-                on = starts;
-                modelled = await ModelEditAsync(edit, name, write);
-            }
-            while (modelled is null && starts != on);
+            return done = await MadeOfAsync(edit, name, write, waited);
         }
         finally
         {
-            editing = false;
-            ending.SetResult();
+            EndEdit(done);
         }
+    }
+
+    /// <summary>Puts what a key held down asks again into its step still waiting, so the form stops as the key is let go; false
+    /// where none waits.</summary>
+    public bool Joins(DesignEdit again)
+    {
+        if (!again.Held || waiting.LastOrDefault() is not { } last || FormArranging.Joined(last.Edit, again) is not { } joined)
+        {
+            return false;
+        }
+        last.Edit = joined;
+        return true;
+    }
+
+    /// <summary>Why no edit is made now: the designer not running, unless it is <paramref name="standing"/> up, or nothing
+    /// added in the language designed in.</summary>
+    private DesignEdited? WhyNotNow(DesignEdit edit, bool standing = false) =>
+        disposed || resting || host is null && !standing ? new DesignEdited(Status, null) { MayPass = true }
+        : WhyNotAdded is { } unadded && edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste or DesignEditKinds.AddItem ? new DesignEdited(unadded, null)
+        : null;
+
+    /// <summary>The next edit waiting has its turn, the form still held for it; none does after one that failed
+    /// (<paramref name="done"/>, null where it threw), nor once the last is made.</summary>
+    private void EndEdit(DesignEdited? done)
+    {
+        if (done is { Refused: null } && waiting.TryDequeue(out WaitingEdit? next))
+        {
+            next.Turn.SetResult(null);
+            return;
+        }
+        editing = false;
+        while (waiting.TryDequeue(out WaitingEdit? dropped))
+        {
+            dropped.Turn.SetResult(done ?? new DesignEdited(Refusals.DesignChangeUnwritten, null));
+        }
+        ending.SetResult();
         // Whatever it came to: what was chosen while it was made waits for a drawing too.
         IdeErrors.Observe(UpdateAsync());
-        if (modelled is not null)
+    }
+
+    private async Task<DesignEdited> MadeOfAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write, bool waited)
+    {
+        hindered = null;
+        DesignEdited? modelled;
+        DesignEdit standing = edit;
+        int on;
+        do
         {
-            return modelled;
+            await starting.Ended();
+            if (WhyNotNow(edit) is { } why)
+            {
+                return why;
+            }
+            on = starts;
+            if (waited)
+            {
+                await DrawAsync();
+                if (edit.Kind == DesignEditKinds.Delete && edit.Components.All(c => Of(c) is null))
+                {
+                    // Asked twice of what the first took: the same press again, never one of its holder.
+                    return new DesignEdited(null, null) { Passed = true };
+                }
+            }
+            if (FormArranging.Standing(edit, Components) is not { } stands)
+            {
+                return new DesignEdited(Refusals.DesignChangesNothing, null);
+            }
+            modelled = await ModelEditAsync(standing = stands, name, write);
         }
-        return new DesignEdited(edit switch
+        while (modelled is null && starts != on);
+        return modelled ?? new DesignEdited(standing switch
         {
             _ when hindered?.Refused is { } said => said,
-            { Kind: DesignEditKinds.Paste } => edit.Text is { } copied && DesignerCode.Designed(copied).Contains(FormEdits.Copies) ? Refusals.NotCopiedOrPasted : Refusals.NothingCopied,
+            { Kind: DesignEditKinds.Paste } => standing.Text is { } copied && DesignerCode.Designed(copied).Contains(FormEdits.Copies) ? Refusals.NotCopiedOrPasted : Refusals.NothingCopied,
             { Kind: DesignEditKinds.Add, Type: { } kind } when unmade.TryGetValue(kind, out Words? why) => why,
-            _ => Unmade(edit, listing),
+            _ => Unmade(standing, listing),
         }, null) { Place = hindered?.Place };
     }
+
+    /// <summary>The form drawn as its code stands while an edit holds it, for that edit to be worked out from.</summary>
+    private async Task DrawAsync()
+    {
+        if (await RequestAsync() is not { } request || !Send(request))
+        {
+            return;
+        }
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        awaited = (request.Sequence, answered);
+        await answered.Task;
+    }
+
+    /// <summary>The drawing an edit waits for, by its request's sequence.</summary>
+    private (int Sequence, TaskCompletionSource Answered)? awaited;
 
     /// <summary>Why the model makes none of an edit of one component, by what is listed of it.</summary>
     private static Words Unmade(DesignEdit edit, Inspection? listed) => edit switch
@@ -1801,6 +1891,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return;
         }
+        if (awaited is var (asked, answered) && answer.Sequence >= asked)
+        {
+            answered.TrySetResult();
+        }
         if (trials.Remove(answer.Sequence, out TaskCompletionSource<FormDesignReply?>? trial))
         {
             drawing.Let();
@@ -1831,9 +1925,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         lock (sent)
         {
             read = sent.TryGetValue(answer.Sequence, out (TextSnapshot, DesignerSource, IReadOnlyList<WrittenSizes>) found) ? found : null;
-            foreach (int answered in sent.Keys.Where(k => k <= answer.Sequence).ToList())
+            foreach (int before in sent.Keys.Where(k => k <= answer.Sequence).ToList())
             {
-                sent.Remove(answered);
+                sent.Remove(before);
             }
         }
         (Drawn, Source) = read is { } of ? (of.Text, of.Source) : (Drawn, Source);
@@ -1933,6 +2027,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             trial.TrySetResult(null);
         }
         trials.Clear();
+        awaited?.Answered.TrySetResult();
     }
 
     public void Dispose()
@@ -2005,6 +2100,10 @@ public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handle
     /// <summary>Whether it was refused for what may pass, the designer not running or a file not written, rather than for what
     /// it asks, which is refused as often as it is asked.</summary>
     public bool MayPass { get; init; }
+
+    /// <summary>Whether nothing more is to be said or chosen for it: it went with the edit before it that failed, whose reason
+    /// is said, or asked again for what that one had done.</summary>
+    public bool Passed { get; init; }
 
     /// <summary>What of the edit the form's layout did not take, for one written all the same.</summary>
     public Words? Noted { get; init; }

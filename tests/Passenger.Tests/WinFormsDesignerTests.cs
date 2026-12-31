@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -59,6 +60,8 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
             t => t.A_design_brings_its_toolbox_and_properties_beside_it_lists_the_chosen_controls_properties_whole_at_the_least_size_and_keeps_it_chosen_as_structure_opens());
         Flow.StepApart("a toolbox item added by enter is written where the designer writes it and undo takes it back", () => new WinFormsDesignerTests(app), t => t.A_toolbox_item_added_by_enter_is_written_where_the_designer_writes_it_and_undo_takes_it_back());
         Flow.StepApart("the arrows move and size the chosen control a unit a line and delete takes it with its lines", () => new WinFormsDesignerTests(app), t => t.The_arrows_move_and_size_the_chosen_control_a_unit_a_line_and_delete_takes_it_with_its_lines());
+        Flow.StepApart("keys pressed quickly in a design are each made in turn from what the one before left", () => new WinFormsDesignerTests(app),
+            t => t.Keys_pressed_quickly_in_a_design_are_each_made_in_turn_from_what_the_one_before_left());
         Flow.StepApart("the structure window lists the components and a property typed or reset there is written", () => new WinFormsDesignerTests(app), t => t.The_structure_window_lists_the_components_and_a_property_typed_or_reset_there_is_written());
         Flow.StepApart("a double click goes to the default events handler and an event chosen is hooked and declared in the code", () => new WinFormsDesignerTests(app), t => t.A_double_click_goes_to_the_default_events_handler_and_an_event_chosen_is_hooked_and_declared_in_the_code());
         Flow.StepApart("a name given as (Name) renames the components field its uses its Name and its section", () => new WinFormsDesignerTests(app), t => t.A_name_given_as_Name_renames_the_components_field_its_uses_its_Name_and_its_section());
@@ -2762,6 +2765,65 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         }
         Ui.WaitFor(() => File.ReadAllText(file) == before, () => $"three Undos to put Count back as it was, where the status bar says {window.Status}");
         window.Close();
+    }
+
+    /// <summary>Each press is a step and a step of Undo, in the order pressed; a key held down stops as it is let go; Undo
+    /// pressed at once takes back the last; and where one can't be made, those waiting after it aren't.</summary>
+    private void Keys_pressed_quickly_in_a_design_are_each_made_in_turn_from_what_the_one_before_left()
+    {
+        string file = app.PathOf("MainForm.Designer.cs");
+        string before = File.ReadAllText(file);
+        MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        DesignedBox count = Component(pane, "Count");
+        Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
+        foreach (string key in (string[])["RIGHT", "RIGHT", "RIGHT", "DOWN", "shift DOWN", "shift DOWN"])
+        {
+            Ui.Press(window, key, settle: false);
+        }
+        Assert.True(pane.Design.Editing, "Six keys were made before the last was pressed, so nothing waited");
+        Made("Location = new Point(15, 37)", "Size = new Size(100, 32)");
+        foreach (string left in (string[])["100, 31", "100, 30", "15, 36", "14, 36", "13, 36", "12, 36"])
+        {
+            Ui.Run(window, EditorActions.Undo);
+            Made($"({left})");
+        }
+        Assert.Equal(before, File.ReadAllText(file));
+        Ui.WaitFor(() => Component(pane, "Count").X == count.X, "the design to draw Count where it was");
+
+        Ui.HoldKey(window, "RIGHT", 20);
+        Made("Location = new Point(32, 36)");
+        Ui.Press(window, "DOWN", settle: false);
+        Ui.Press(window, "DOWN", settle: false);
+        Ui.Run(window, EditorActions.Undo);
+        Made("Location = new Point(32, 37)");
+
+        // The first is refused as it is written: those after it are neither written nor said.
+        int written = 0;
+        DesignEdit down = new(DesignEditKinds.Move) { Components = ["Count"], Y = 1 };
+        Task<DesignEdited>[] asked = [.. Enumerable.Range(0, 3).Select(_ => pane.Design.EditAsync(down, FormWords.TheForm, (_, _) =>
+        {
+            written++;
+            return Task.FromResult<Words?>(Refusals.DesignChangeUnwritten);
+        }))];
+        DesignEdited[] came = Ui.Await(Task.WhenAll(asked), "three edits of which the first is refused");
+        Assert.True(written == 1 && came is [{ Refused: not null, Passed: false }, { Passed: true, MayPass: true }, { Passed: true, MayPass: true }], $"{written} were written, and they came to {string.Join(" | ", (object[])came)}");
+
+        Ui.Press(window, "DELETE", settle: false);
+        Ui.Press(window, "DELETE", settle: false);
+        Ui.WaitFor(() => !Regex.IsMatch(File.ReadAllText(file), @"\bCount\b") && !pane.Design.Editing, () => $"Delete to take Count out, where the status bar says {window.Status}");
+        Assert.Contains(pane.Design.Components, c => c.Field == "Strip");
+        for (int i = 0; File.ReadAllText(file) != before && i < 30; i++)
+        {
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => !pane.Design.Editing, "Undo to end");
+            Ui.Settle();
+        }
+        Assert.Equal(before, File.ReadAllText(file));
+        window.Close();
+
+        void Made(params string[] expected) => Ui.WaitFor(() => !pane.Design.Editing && File.ReadAllText(file) is var text && expected.All(e => text.Contains(e, StringComparison.Ordinal)),
+            () => $"Count to have {string.Join(" and ", expected)}, where the status bar says {window.Status} and the code {string.Join(" ", File.ReadLines(file).Where(l => l.Contains("Count.", StringComparison.Ordinal)))}");
     }
 
     private void A_forms_code_shows_its_design_by_the_form_layout_and_view_code_and_view_designer_switch_it()

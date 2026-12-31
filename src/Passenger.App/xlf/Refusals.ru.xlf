@@ -157,11 +157,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Компонент в области компонентов нигде не рисуется, поэтому он не находится ни перед чем, ни за чем</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
-      <trans-unit id="DesignerBusy">
-        <source>The designer is still making the last change</source>
-        <target state="translated" state-qualifier="leveraged-mt">Конструктор ещё вносит последнее изменение</target>
-        <note>An edit of a design asked for while the designer makes the last one.</note>
-      </trans-unit>
       <trans-unit id="DesignChangeUnwritten">
         <source>That change can't be written into the form's code</source>
         <target state="translated" state-qualifier="leveraged-mt">Это изменение нельзя записать в код формы</target>

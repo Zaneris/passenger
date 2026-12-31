@@ -157,11 +157,6 @@
         <target state="translated" state-qualifier="leveraged-mt">组件栏中的组件不会在任何地方绘制，因此它不位于任何内容的前面或后面</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
-      <trans-unit id="DesignerBusy">
-        <source>The designer is still making the last change</source>
-        <target state="translated" state-qualifier="leveraged-mt">设计器仍在进行上一次更改</target>
-        <note>An edit of a design asked for while the designer makes the last one.</note>
-      </trans-unit>
       <trans-unit id="DesignChangeUnwritten">
         <source>That change can't be written into the form's code</source>
         <target state="translated" state-qualifier="leveraged-mt">无法将此更改写入窗体的代码</target>

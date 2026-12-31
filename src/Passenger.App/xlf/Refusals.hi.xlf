@@ -157,11 +157,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ट्रे में रखा कंपोनेंट कहीं ड्रॉ नहीं होता, इसलिए वह किसी के आगे या पीछे नहीं होता</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
-      <trans-unit id="DesignerBusy">
-        <source>The designer is still making the last change</source>
-        <target state="translated" state-qualifier="leveraged-mt">डिज़ाइनर अभी पिछला बदलाव कर रहा है</target>
-        <note>An edit of a design asked for while the designer makes the last one.</note>
-      </trans-unit>
       <trans-unit id="DesignChangeUnwritten">
         <source>That change can't be written into the form's code</source>
         <target state="translated" state-qualifier="leveraged-mt">यह बदलाव फ़ॉर्म के कोड में नहीं लिखा जा सकता</target>

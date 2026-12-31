@@ -441,8 +441,8 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>What was typed in a row of Properties or Events written to the components it was typed for, once the edit under
-    /// way has ended, which would have it refused, why not said. False only where it may be written yet: a value that is none
+    /// <summary>What was typed in a row of Properties or Events written to the components it was typed for, once the edits under
+    /// way have ended, none of which takes it along as it fails, why not said. False only where it may be written yet: a value that is none
     /// holds back no save, close or build after it, which would find it no better.</summary>
     private async Task<bool> WriteTypedAsync(ShownDesign shown, FormTyped typed)
     {
@@ -451,10 +451,7 @@ public partial class MainWindow
         {
             return true;
         }
-        while (shown.Design.Editing)
-        {
-            await shown.Design.Edited;
-        }
+        await MadeAsync(shown.Design);
         string named = typed.Text.Trim();
         IReadOnlyList<string> components = Standing(shown, typed.Components);
         if (typed.Row.Naming)
@@ -556,12 +553,14 @@ public partial class MainWindow
     }
 
     /// <summary>What the person typed in place and hasn't entered, made now, so what is asked next has it: a table's cell at once,
-    /// a form's item and a value in the Properties window (of <paramref name="of"/>'s design or page alone where named) in time, whether all of it was, null where there is none.
+    /// a form's item and a value in the Properties window (of <paramref name="of"/>'s design or page alone where named) in time,
+    /// and the <paramref name="steps"/> asked of a design still being made; whether all of it was, null where there is none.
     /// Asked for the person alone: an agent's build never ends a word they are typing.</summary>
-    private Task<bool>? TakeTyped(OpenDocument? of = null)
+    private Task<bool>? TakeTyped(OpenDocument? of = null, bool steps = true)
     {
         TakeTypedCell();
         List<Task<bool>> making = [.. designs.Where(d => of is null || d.Key == of).Select(d => d.Value.Pane.TakeTyped()).OfType<Task<bool>>()];
+        making.AddRange(designs.Where(d => steps && d.Value.Design.Editing && (of is null || d.Key == of)).Select(d => MadeAsync(d.Value.Design)));
         if (formProperties is { } listed && (of is null || designs.TryGetValue(of, out ShownDesign? closing) && closing.Design == listed.Shown) && listed.TakeTyped() is { } writing)
         {
             making.Add(writing);
@@ -696,13 +695,7 @@ public partial class MainWindow
     /// <summary>The controls chosen in a design arranged by the one chosen last, one command of Undo.</summary>
     private void Arrange(ShownDesign shown, FormArrangement how, Words title)
     {
-        IReadOnlyList<DesignedBox> chosen = shown.Pane.AllChosen;
-        if (FormArranging.Edits(how, chosen) is not { Count: > 0 } each)
-        {
-            Refuse(Refusals.DesignChangesNothing);
-            return;
-        }
-        IdeErrors.Observe(EditDesignAsync(shown, FormDesignPane.Arranging(chosen, each), title));
+        IdeErrors.Observe(EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Arrange) { Components = [.. shown.Pane.AllChosen.Select(c => c.Field)], How = how }, title));
     }
 
     /// <summary>The design with the keys, as an action is asked of it.</summary>
@@ -768,7 +761,7 @@ public partial class MainWindow
             DesignEditKinds.Move => edit.Parent is { } into ? FormWords.EditMoveInto(named, into.Length == 0 ? FormWords.TheForm : Words.Verbatim(into)) : FormWords.EditMove(named),
             DesignEditKinds.Arrange => edit.Each is [{ Kind: DesignEditKinds.Resize }, ..] ? FormWords.EditResize(named) : FormWords.EditMove(named),
             DesignEditKinds.TabOrder => ActionTitles.FormTabOrder,
-            DesignEditKinds.Resize => FormWords.EditResize(named),
+            DesignEditKinds.Resize or DesignEditKinds.Grow => FormWords.EditResize(named),
             DesignEditKinds.Delete => FormWords.EditDelete(named),
             DesignEditKinds.Front => FormWords.EditFront(named),
             DesignEditKinds.Back => FormWords.EditBack(named),
@@ -781,7 +774,12 @@ public partial class MainWindow
             DesignEditKinds.Order => edit.X < 0 ? FormWords.EditUp(named) : FormWords.EditDown(named),
             _ => FormWords.EditUnhook(named, member),
         };
+        string? before = shown.Pane.Chosen?.Field;
         DesignEdited done = await shown.Design.EditAsync(edit, title, (name, changes) => Assist.ApplyFileChangesAsync(name, changes));
+        if (done.Passed)
+        {
+            return done;
+        }
         if (done.Refused is { } why)
         {
             Refuse(why, done.Place is (string file, int line) ? new StatusPlace(FormWords.OpenAtLine(file: Words.Verbatim(Path.GetFileName(file)), line: Numbers.Words(line + 1)), () => NavigateTo(file, new TextPosition(line, 0))) : null);
@@ -789,7 +787,9 @@ public partial class MainWindow
         }
         // The designer code as it landed reaches the apps running the form, as any written file of theirs does.
         IdeErrors.Observe(XamlWrittenAsync([shown.Design.Files.Designer]));
-        if (follows && (keeps ?? done.Chosen) is { } chosen)
+        // Another chosen meanwhile stays so, for the keys pressed on it, but where the edit makes what is chosen after it.
+        bool chosenSince = keeps is null && shown.Pane.Chosen is { } since && since.Field != before && edit.Kind is not (DesignEditKinds.Add or DesignEditKinds.AddItem or DesignEditKinds.Paste);
+        if (follows && !chosenSince && (keeps ?? done.Chosen) is { } chosen)
         {
             if (keeps is null && done.Together.Count > 1)
             {
@@ -961,6 +961,12 @@ public partial class MainWindow
         {
             return false;
         }
+        if (shown.Design.Editing)
+        {
+            // Pressed after steps still waiting, it takes back the last of them.
+            IdeErrors.Observe(OnceMadeAsync(shown.Design));
+            return true;
+        }
         string file = shown.Design.Files.Designer;
         if (Editors.Find(file) is { } open)
         {
@@ -980,6 +986,22 @@ public partial class MainWindow
             return true;
         }
         Refuse(redo ? Refusals.NothingToRedo : Refusals.NothingToUndo);
+        return true;
+
+        async Task OnceMadeAsync(FormDesign design)
+        {
+            await MadeAsync(design);
+            UndoDesign(pane, redo);
+        }
+    }
+
+    /// <summary>A design's edits under way and those waiting made, or let go of.</summary>
+    private static async Task<bool> MadeAsync(FormDesign design)
+    {
+        while (design.Editing)
+        {
+            await design.Edited;
+        }
         return true;
     }
 

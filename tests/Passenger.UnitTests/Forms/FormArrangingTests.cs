@@ -47,6 +47,36 @@ public sealed class FormArrangingTests
     }
 
     [Fact]
+    public void A_size_by_so_much_and_an_arrangement_are_worked_out_from_where_the_controls_stand()
+    {
+        DesignEdit grow = new(DesignEditKinds.Grow) { Components = ["a"], X = 0, Y = 1 };
+        Assert.True(FormArranging.Standing(grow, [Box("a", 5, 6, 40, 20)]) is { Kind: DesignEditKinds.Resize, X: 5, Y: 6, Width: 40, Height: 21 });
+        // As the one before it left the control, never the size it had as the key was pressed.
+        Assert.True(FormArranging.Standing(grow, [Box("a", 5, 6, 40, 21)]) is { Height: 22 });
+        Assert.True(FormArranging.Standing(grow with { Components = ["a", "b"] }, [Box("a", 0, 0, 40, 20), Box("b", 0, 50, 30, 10)])
+            is { Kind: DesignEditKinds.Arrange, Components.Count: 2, Each: [{ Width: 40, Height: 21 }, { Width: 30, Height: 11 }] });
+        DesignEdit lefts = new(DesignEditKinds.Arrange) { Components = ["a", "b"], How = FormArrangement.Lefts };
+        Assert.True(FormArranging.Standing(lefts, [Box("a", 7, 0, 40, 20), Box("b", 10, 50, 30, 10)]) is { Each: [{ Kind: DesignEditKinds.Move, X: 3 }] });
+        Assert.Null(FormArranging.Standing(lefts, [Box("a", 10, 0, 40, 20), Box("b", 10, 50, 30, 10)]));
+        Assert.Null(FormArranging.Standing(grow, []));
+        DesignEdit move = new(DesignEditKinds.Move) { Components = ["a"], X = -1 };
+        Assert.Same(move, FormArranging.Standing(move, []));
+    }
+
+    [Fact]
+    public void A_held_keys_steps_join_the_one_of_the_same_controls_still_waiting()
+    {
+        DesignEdit left = new(DesignEditKinds.Move) { Components = ["a"], X = -1 };
+        Assert.True(FormArranging.Joined(FormArranging.Joined(left, left)!, left) is { X: -3, Y: 0 });
+        DesignEdit both = new(DesignEditKinds.Arrange) { Components = ["a", "b"], Each = [left, left with { Components = ["b"] }] };
+        Assert.True(FormArranging.Joined(both, both) is { Each: [{ X: -2 }, { X: -2, Components: ["b"] }] });
+        Assert.Null(FormArranging.Joined(left, left with { Components = ["b"] }));
+        Assert.Null(FormArranging.Joined(left, new DesignEdit(DesignEditKinds.Grow) { Components = ["a"], X = -1 }));
+        Assert.Null(FormArranging.Joined(left with { Parent = "box" }, left));
+        Assert.Null(FormArranging.Joined(new DesignEdit(DesignEditKinds.Delete) { Components = ["a"] }, new DesignEdit(DesignEditKinds.Delete) { Components = ["a"] }));
+    }
+
+    [Fact]
     public void A_frame_touches_the_controls_of_its_own_holder_alone_and_the_one_nearest_the_top_left_is_chosen_last()
     {
         DesignedBox[] boxes =

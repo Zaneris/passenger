@@ -242,6 +242,33 @@ public sealed record DesignEdit(string Kind)
     /// <summary>What is done to each control of several (<see cref="DesignEditKinds.Arrange"/>'s moves and resizes,
     /// <see cref="DesignEditKinds.TabOrder"/>'s places), one a control; none for any other.</summary>
     public IReadOnlyList<DesignEdit>? Each { get; init; }
+
+    /// <summary>How the controls are to be arranged (<see cref="DesignEditKinds.Arrange"/>), from where each stands as the edit is
+    /// made; none where <see cref="Each"/> says what is done.</summary>
+    public FormArrangement? How { get; init; }
+
+    /// <summary>Whether a key held down asked it again, so it joins that key's step where one still waits its turn.</summary>
+    public bool Held { get; init; }
+}
+
+/// <summary>How several controls chosen on a form are lined up, sized alike or spaced out.</summary>
+public enum FormArrangement
+{
+    Lefts,
+
+    /// <summary>One above another, their middles across in line.</summary>
+    Centers,
+    Rights,
+    Tops,
+
+    /// <summary>Side by side, their middles down in line.</summary>
+    Middles,
+    Bottoms,
+    SameWidth,
+    SameHeight,
+    SameSize,
+    SpaceAcross,
+    SpaceDown,
 }
 
 /// <summary>The kinds of <see cref="DesignEdit"/>.</summary>
@@ -254,7 +281,11 @@ public static class DesignEditKinds
 
     public const string Resize = "resize";
 
-    /// <summary>Several controls each moved or resized in its holder at once (<see cref="DesignEdit.Each"/>).</summary>
+    /// <summary>Controls sized by so much (X across, Y down) from the size each has as the edit is made.</summary>
+    public const string Grow = "grow";
+
+    /// <summary>Several controls each moved or resized in its holder at once (<see cref="DesignEdit.Each"/>), or arranged as
+    /// its <see cref="DesignEdit.How"/> says from where each stands as it is made.</summary>
     public const string Arrange = "arrange";
 
     /// <summary>Controls each given its place in the Tab order (<see cref="DesignEdit.Each"/>, the place their X).</summary>

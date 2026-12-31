@@ -1579,6 +1579,17 @@ public static class Ui
     /// <see cref="Press"/> takes it: a text box's Select All is <c>Command("A")</c>, on the headless platform as on the screen.</summary>
     public static string Command(string key) => new Keystroke(Keystroke.Parse(key).Key, Keystroke.Command).Notation();
 
+    /// <summary>A key held down: pressed again as often as given, as the system repeats it, and let go of at the end alone.</summary>
+    public static void HoldKey(TopLevel window, string keys, int times)
+    {
+        Keystroke stroke = Keystroke.Parse(keys);
+        for (int i = 0; i < times; i++)
+        {
+            RawKeyPress(window, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, null);
+        }
+        RawKeyRelease(window, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, null);
+    }
+
     private static void Stroke(TopLevel window, Keystroke stroke)
     {
         RawInputModifiers modifiers = Raw(stroke.Modifiers);

@@ -136,10 +136,6 @@
     <value>A component in the tray is drawn nowhere, so it stands in front of or behind nothing</value>
     <comment>Bring to Front or Send to Back asked of a component in the tray.</comment>
   </data>
-  <data name="DesignerBusy" xml:space="preserve">
-    <value>The designer is still making the last change</value>
-    <comment>An edit of a design asked for while the designer makes the last one.</comment>
-  </data>
   <data name="DesignChangeUnwritten" xml:space="preserve">
     <value>That change can't be written into the form's code</value>
     <comment>An edit of a Windows Forms design (a move, a resize, a value, an item added) that Passenger's model of the form makes no code of, so nothing is written.</comment>

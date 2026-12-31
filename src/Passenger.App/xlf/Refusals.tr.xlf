@@ -157,11 +157,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Tepsideki bir bileşen hiçbir yerde çizilmez, bu nedenle hiçbir şeyin önünde veya arkasında durmaz</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
-      <trans-unit id="DesignerBusy">
-        <source>The designer is still making the last change</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tasarımcı hâlâ son değişikliği yapıyor</target>
-        <note>An edit of a design asked for while the designer makes the last one.</note>
-      </trans-unit>
       <trans-unit id="DesignChangeUnwritten">
         <source>That change can't be written into the form's code</source>
         <target state="translated" state-qualifier="leveraged-mt">Bu değişiklik formun koduna yazılamaz</target>
