@@ -93,8 +93,9 @@ public sealed class StandInSignIn : IDisposable
 
     /// <summary>A certificate for a host, signed by <paramref name="by"/> (itself where none is given), an authority's where
     /// <paramref name="host"/> is null; one past its time where <paramref name="expired"/>, and one that names
-    /// <paramref name="by"/> as its signer but is signed by another key where <paramref name="forged"/>.</summary>
-    public static X509Certificate2 Certificate(string name, string? host, X509Certificate2? by = null, bool expired = false, bool forged = false)
+    /// <paramref name="by"/> as its signer but is signed by another key where <paramref name="forged"/>;
+    /// a client's, no server's, where <paramref name="forClients"/>.</summary>
+    public static X509Certificate2 Certificate(string name, string? host, X509Certificate2? by = null, bool expired = false, bool forged = false, bool forClients = false)
     {
         using RSA key = RSA.Create(2048);
         CertificateRequest asked = new($"CN={name}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -106,7 +107,7 @@ public sealed class StandInSignIn : IDisposable
             SubjectAlternativeNameBuilder names = new();
             names.AddDnsName(host);
             asked.CertificateExtensions.Add(names.Build());
-            asked.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+            asked.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(forClients ? "1.3.6.1.5.5.7.3.2" : "1.3.6.1.5.5.7.3.1")], false));
         }
         DateTimeOffset now = DateTimeOffset.UtcNow;
         using X509Certificate2 made = by is null ? asked.CreateSelfSigned(now.AddDays(-2), now.AddDays(90)) : Signed();

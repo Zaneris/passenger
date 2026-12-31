@@ -1,8 +1,12 @@
 using System.Data.Common;
+using System.Globalization;
+using System.Net;
 using System.Net.Security;
+using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Microsoft.Data.SqlClient;
 using MySqlConnector;
 using Npgsql;
@@ -155,48 +159,87 @@ public static class DatabaseSsl
         }
     }
 
-    /// <summary>Whether a server's certificate is signed by an authority a PEM file holds (its chain built to it alone), or
-    /// by one the system knows where no file is named, and, where <paramref name="named"/>, names its host: the one reached
-    /// <paramref name="through"/> a tunnel, whose own address the driver would check, else the one the driver asked for.
-    /// <paramref name="sent"/> is the chain the system built of the certificates sent, <paramref name="errors"/> what it found wrong.</summary>
-    public static bool Verified(X509Certificate? certificate, X509Chain? sent, SslPolicyErrors errors, string? authorities, bool named, string? through)
+    /// <summary>The host a connection asked for, as its certificate must name it: the server's own behind a tunnel
+    /// (<paramref name="through"/>), whose address was dialled, else the one <paramref name="sender"/>, the handshake's stream, asked for.</summary>
+    public static string Asked(object sender, string? through) => through ?? (sender as SslStream)?.TargetHostName ?? string.Empty;
+
+    /// <summary>The authorities a file holds, PEM or a PFX.</summary>
+    /// <exception cref="DatabaseClientException">The file can't be read, or holds none.</exception>
+    public static X509Certificate2Collection Authorities(string file)
+    {
+        X509Certificate2Collection held = [];
+        try
+        {
+            if (!Path.GetExtension(file).Equals(".pfx", StringComparison.OrdinalIgnoreCase))
+            {
+                held.ImportFromPemFile(file);
+            }
+            if (held.Count == 0)
+            {
+                held.Add(X509CertificateLoader.LoadPkcs12FromFile(file, null));
+            }
+            return held;
+        }
+        catch (Exception unread) when (unread is CryptographicException or IOException or UnauthorizedAccessException)
+        {
+            throw new DatabaseClientException(DatabaseWords.SshKeyFileUnread(file: Path.GetFileName(file), why: RefusedException.Of(unread)), unread);
+        }
+    }
+
+    /// <summary>Whether a server's certificate is one for a server, is signed by one of <paramref name="authorities"/> (its chain
+    /// built to them alone) or by one the system knows where none is given, and names <paramref name="host"/> itself, null where
+    /// the connection asks for no name. Where <paramref name="revoked"/>, one that was is refused, and, where
+    /// <paramref name="told"/>, one of which that can't be told. <paramref name="sent"/> is the chain the system built of those sent.</summary>
+    public static bool Verified(X509Certificate? certificate, X509Chain? sent, SslPolicyErrors errors, string? host, X509Certificate2Collection? authorities, bool revoked = false, bool told = false)
     {
         if (certificate is null)
         {
             return false;
         }
         using X509Certificate2 server = X509CertificateLoader.LoadCertificate(certificate.GetRawCertData());
-        if (named && !(through is null ? !errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch) : server.MatchesHostname(through)))
+        // The name is read from the certificate itself.
+        if (host is not null && !Names(server, host))
         {
             return false;
         }
-        if (string.IsNullOrEmpty(authorities))
+        if (authorities is null)
         {
             return (errors & ~SslPolicyErrors.RemoteCertificateNameMismatch) == SslPolicyErrors.None;
         }
-        X509Certificate2Collection roots = [];
-        try
-        {
-            roots.ImportFromPemFile(authorities);
-        }
-        catch (Exception unread) when (unread is CryptographicException or IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
         using X509Chain chain = new();
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-        chain.ChainPolicy.CustomTrustStore.AddRange(roots);
+        chain.ChainPolicy.CustomTrustStore.AddRange(authorities);
         foreach (X509ChainElement between in sent?.ChainElements ?? Enumerable.Empty<X509ChainElement>())
         {
             chain.ChainPolicy.ExtraStore.Add(between.Certificate);
         }
-        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-        bool trusted = chain.Build(server);
-        foreach (X509Certificate2 root in roots)
+        if (sent is not null)
         {
-            root.Dispose();
+            chain.ChainPolicy.ExtraStore.AddRange(sent.ChainPolicy.ExtraStore);
         }
-        return trusted;
+        chain.ChainPolicy.RevocationMode = revoked ? X509RevocationMode.Online : X509RevocationMode.NoCheck;
+        chain.ChainPolicy.VerificationFlags = told ? X509VerificationFlags.NoFlag : X509VerificationFlags.IgnoreEndRevocationUnknown
+            | X509VerificationFlags.IgnoreCertificateAuthorityRevocationUnknown | X509VerificationFlags.IgnoreRootRevocationUnknown;
+        // Server authentication: an authority signs its clients' certificates too, which are no server's.
+        chain.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1"));
+        return chain.Build(server);
+    }
+
+    /// <summary>Whether a certificate names a host, an address also where it stands whole among the DNS names, as in many
+    /// home-made ones.</summary>
+    private static bool Names(X509Certificate2 server, string host)
+    {
+        try
+        {
+            return host.Length > 0 && (server.MatchesHostname(Ascii.IsValid(host) ? host : new IdnMapping().GetAscii(host))
+                || IPAddress.TryParse(host, out IPAddress? asked) && server.Extensions.OfType<X509SubjectAlternativeNameExtension>().SelectMany(names => names.EnumerateDnsNames())
+                    .Any(name => asked.AddressFamily == AddressFamily.InterNetwork ? name == host : IPAddress.TryParse(name, out IPAddress? held) && held.Equals(asked)));
+        }
+        catch (ArgumentException)
+        {
+            // No name a certificate could hold.
+            return false;
+        }
     }
 
     /// <summary>The choice a driver's SSL mode stands for by <paramref name="choices"/>, where the connection string sets

@@ -869,7 +869,7 @@
           "HarfBuzzSharp": "[15.0.0.100, )",
           "HarfBuzzSharp.NativeAssets.Linux": "[15.0.0.100, )",
           "ICSharpCode.Decompiler": "[11.3.0.10298, )",
-          "JustyBase.NetezzaDriver": "[2.1.0, )",
+          "JustyBase.NetezzaDriver": "[2.2.2, )",
           "K4os.Compression.LZ4": "[1.3.10, )",
           "Meziantou.Framework.Mermaid": "[1.0.22, )",
           "Microsoft.Azure.Cosmos": "[3.65.0, )",
@@ -881,23 +881,23 @@
           "Microsoft.VisualStudio.Threading.Only": "[18.13.4, )",
           "ModelContextProtocol.Core": "[2.5.0, )",
           "MongoDB.Driver": "[3.14.2, )",
-          "MySqlConnector": "[3.1.0, )",
+          "MySqlConnector": "[3.1.1, )",
           "NLayer": "[3.1.1, )",
           "NVorbis": "[0.10.5, )",
           "Npgsql": "[11.0.0, )",
           "NuGet.Configuration": "[8.0.1, )",
-          "Passenger.Core": "[0.5.10, )",
-          "Passenger.Dap": "[0.5.10, )",
-          "Passenger.Editor": "[0.5.10, )",
-          "Passenger.Languages": "[0.5.10, )",
-          "Passenger.Lsp": "[0.5.10, )",
-          "Passenger.Packages": "[0.5.10, )",
-          "Passenger.Profiler": "[0.5.10, )",
-          "Passenger.Terminal": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )",
-          "Passenger.Vcs": "[0.5.10, )",
-          "Passenger.Workspace": "[0.5.10, )",
-          "Passenger.Xaml": "[0.5.10, )",
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Dap": "[1.0.0-preview.1, )",
+          "Passenger.Editor": "[1.0.0-preview.1, )",
+          "Passenger.Languages": "[1.0.0-preview.1, )",
+          "Passenger.Lsp": "[1.0.0-preview.1, )",
+          "Passenger.Packages": "[1.0.0-preview.1, )",
+          "Passenger.Profiler": "[1.0.0-preview.1, )",
+          "Passenger.Terminal": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
+          "Passenger.Vcs": "[1.0.0-preview.1, )",
+          "Passenger.Workspace": "[1.0.0-preview.1, )",
+          "Passenger.Xaml": "[1.0.0-preview.1, )",
           "SSH.NET": "[2026.0.1, )",
           "SkiaSharp": "[4.159.0, )",
           "SkiaSharp.NativeAssets.Linux": "[4.159.0, )",
@@ -916,32 +916,32 @@
       "passenger.dap": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.10, )"
+          "Passenger.Core": "[1.0.0-preview.1, )"
         }
       },
       "passenger.editor": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.2, )",
-          "Passenger.Core": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )"
         }
       },
       "passenger.languages": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Editor": "[0.5.10, )",
-          "Passenger.Lsp": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )",
-          "Passenger.Workspace": "[0.5.10, )",
+          "Passenger.Editor": "[1.0.0-preview.1, )",
+          "Passenger.Lsp": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
+          "Passenger.Workspace": "[1.0.0-preview.1, )",
           "Tint": "[0.3.0, )"
         }
       },
       "passenger.lsp": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )",
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
           "StreamJsonRpc": "[2.26.154, )"
         }
       },
@@ -949,9 +949,9 @@
         "type": "Project",
         "dependencies": {
           "NuGet.Configuration": "[8.0.1, )",
-          "Passenger.Core": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )",
-          "Passenger.Workspace": "[0.5.10, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
+          "Passenger.Workspace": "[1.0.0-preview.1, )"
         }
       },
       "passenger.profiler": {
@@ -960,28 +960,28 @@
           "Microsoft.Diagnostics.NETCore.Client": "[0.2.756701, )",
           "Microsoft.Diagnostics.Runtime": "[4.2.751201, )",
           "Microsoft.Diagnostics.Tracing.TraceEvent": "[4.0.2, )",
-          "Passenger.Core": "[0.5.10, )"
+          "Passenger.Core": "[1.0.0-preview.1, )"
         }
       },
       "passenger.terminal": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.2, )",
-          "Passenger.Editor": "[0.5.10, )",
+          "Passenger.Editor": "[1.0.0-preview.1, )",
           "Porta.Pty": "[2.2.7, )"
         }
       },
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.10, )"
+          "Passenger.Core": "[1.0.0-preview.1, )"
         }
       },
       "passenger.vcs": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )"
         }
       },
       "passenger.windowsforms": {
@@ -991,7 +991,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.SqlServer.TransactSql.ScriptDom": "[180.154.0, )",
-          "Passenger.WindowsForms": "[0.5.10, )",
+          "Passenger.WindowsForms": "[1.0.0-preview.1, )",
           "SQLite": "[3.53.4, )"
         }
       },
@@ -1000,17 +1000,17 @@
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )",
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )",
           "System.CodeDom": "[11.0.1, )"
         }
       },
       "passenger.xaml": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.10, )",
-          "Passenger.Packages": "[0.5.10, )",
-          "Passenger.Text": "[0.5.10, )"
+          "Passenger.Core": "[1.0.0-preview.1, )",
+          "Passenger.Packages": "[1.0.0-preview.1, )",
+          "Passenger.Text": "[1.0.0-preview.1, )"
         }
       },
       "Avalonia": {
@@ -1257,9 +1257,9 @@
       },
       "JustyBase.NetezzaDriver": {
         "type": "CentralTransitive",
-        "requested": "[2.1.0, )",
-        "resolved": "2.1.0",
-        "contentHash": "zYEXIeycPb3cNgdbX4PFR2ITfhFTZ9SDuOlT72emY7kCsGr/7jom1skRbZAHlGb5ddd8cprVp+CsfzpZ0o8rDQ=="
+        "requested": "[2.2.2, )",
+        "resolved": "2.2.2",
+        "contentHash": "zLnzeRDSdrQoQRibDQgnr8JWfrzZRgm8ilpzMwGRJwOrMRss5Rrq3YcM2nasbhTAaeaoqu7dNVGa29UoeV6uQQ=="
       },
       "K4os.Compression.LZ4": {
         "type": "CentralTransitive",
@@ -1396,9 +1396,9 @@
       },
       "MySqlConnector": {
         "type": "CentralTransitive",
-        "requested": "[3.1.0, )",
-        "resolved": "3.1.0",
-        "contentHash": "XFQCENSOKRnell5F7eY42dTDbQra5g7PMVmjhSwXF61y0E0P2MIbCJTJD99pMpQ4jFBowqyT0fLO7H85VOLkMQ=="
+        "requested": "[3.1.1, )",
+        "resolved": "3.1.1",
+        "contentHash": "gHebAKYctQGKjgHybSQIuHqVVNy+hsq3zypKG6z2ziASI8xx9NQqzCcopQmLensaXlTImyA3SC1aZOBfYrQyXA=="
       },
       "NLayer": {
         "type": "CentralTransitive",

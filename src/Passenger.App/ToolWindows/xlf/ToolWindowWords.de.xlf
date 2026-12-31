@@ -1227,147 +1227,147 @@
       </trans-unit>
       <trans-unit id="Refresh">
         <source>Refresh</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktualisieren</target>
+        <target state="translated">Aktualisieren</target>
         <note>The tip of a tool window's button reading its list again (the Git log's, the stashes', the Commit window's).</note>
       </trans-unit>
       <trans-unit id="GitLogTab">
         <source>Log</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verlauf</target>
+        <target state="translated">Verlauf</target>
         <note>The Git window's tab of the repository's log.</note>
       </trans-unit>
       <trans-unit id="CompareBranches">
         <source>Compare {first} and {second}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first} und {second} vergleichen</target>
+        <target state="translated">{first} und {second} vergleichen</target>
         <note>The Git window's tab comparing two branches' commits.</note>
       </trans-unit>
       <trans-unit id="CompareWithWorkingTree">
         <source>Compare {name} and Working Tree</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} und Arbeitsverzeichnis vergleichen</target>
+        <target state="translated">{name} und Arbeitsverzeichnis vergleichen</target>
         <note>The Git window's tab of the files that differ between a branch or a stash and the working tree.</note>
       </trans-unit>
       <trans-unit id="CommitsMissing">
         <source>Commits that exist in {branch} but don't exist in {other}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commits, die in {branch}, aber nicht in {other} vorhanden sind</target>
+        <target state="translated">Commits, die in {branch}, aber nicht in {other} vorhanden sind</target>
         <note>Over one of the two lists of the Git window's comparison of two branches.</note>
       </trans-unit>
       <trans-unit id="CompareWithLocal">
         <source>Compare with Local</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit lokaler Version vergleichen</target>
+        <target state="translated">Mit lokaler Version vergleichen</target>
         <note>A commit's file's menu item in the Git log, comparing it with the file as it is now.</note>
       </trans-unit>
       <trans-unit id="CopyRevisionNumber">
         <source>Copy Revision Number</source>
-        <target state="translated" state-qualifier="leveraged-mt">Revisionsnummer kopieren</target>
+        <target state="translated">Revisionsnummer kopieren</target>
         <note>A commit's menu item in the Git log, copying its hash.</note>
       </trans-unit>
       <trans-unit id="CheckoutRevision">
         <source>Checkout Revision</source>
-        <target state="translated" state-qualifier="leveraged-mt">Revision auschecken</target>
+        <target state="translated">Revision auschecken</target>
         <note>A commit's menu item in the Git log, checking it out.</note>
       </trans-unit>
       <trans-unit id="CherryPick">
         <source>Cherry-Pick</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cherry-Pick</target>
+        <target state="translated">Cherry-Pick</target>
         <note>A commit's menu item in the Git log, applying its changes on the current branch.</note>
       </trans-unit>
       <trans-unit id="RevertCommit">
         <source>Revert Commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit rückgängig machen</target>
+        <target state="translated">Commit rückgängig machen</target>
         <note>A commit's menu item in the Git log, making a commit that undoes it.</note>
       </trans-unit>
       <trans-unit id="ResetToHere">
         <source>Reset Current Branch to Here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktuellen Branch hierher zurücksetzen</target>
+        <target state="translated">Aktuellen Branch hierher zurücksetzen</target>
         <note>A commit's submenu in the Git log, moving the current branch to it.</note>
       </trans-unit>
       <trans-unit id="ResetSoft">
         <source>Soft: the changes since kept staged</source>
-        <target state="translated" state-qualifier="leveraged-mt">Soft: Änderungen seitdem bleiben gestagt</target>
+        <target state="translated">Soft: Änderungen seitdem bleiben gestagt</target>
         <note>Reset Current Branch to Here's choice keeping the changes since staged.</note>
       </trans-unit>
       <trans-unit id="ResetMixed">
         <source>Mixed: the changes since kept in the files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mixed: Änderungen seitdem bleiben in den Dateien</target>
+        <target state="translated">Mixed: Änderungen seitdem bleiben in den Dateien</target>
         <note>Reset Current Branch to Here's choice keeping the changes since in the files, unstaged.</note>
       </trans-unit>
       <trans-unit id="ResetHard">
         <source>Hard: the changes since dropped…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hard: Änderungen seitdem werden verworfen…</target>
+        <target state="translated">Hard: Änderungen seitdem werden verworfen…</target>
         <note>Reset Current Branch to Here's choice dropping the changes since; it asks first.</note>
       </trans-unit>
       <trans-unit id="CommitDetails">
         <source>Commit details</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit-Details</target>
+        <target state="translated">Commit-Details</target>
         <note>The name of the Git log's pane of the chosen commit's details, for a screen reader.</note>
       </trans-unit>
       <trans-unit id="FilterCommits">
         <source>Filter commits</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commits filtern</target>
+        <target state="translated">Commits filtern</target>
         <note>The name of the Git log's search field.</note>
       </trans-unit>
       <trans-unit id="FilterCommitsTip">
         <source>Commits whose message, author or branch holds the words, or whose hash starts with them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commits, deren Nachricht, Autor oder Branch die Wörter enthält oder deren Hash mit ihnen beginnt</target>
+        <target state="translated">Commits, deren Nachricht, Autor oder Branch die Wörter enthält oder deren Hash mit ihnen beginnt</target>
         <note>The tip of the Git log's search field.</note>
       </trans-unit>
       <trans-unit id="ClearBranchFilter">
         <source>Clear Branch Filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Branch-Filter entfernen</target>
+        <target state="translated">Branch-Filter entfernen</target>
         <note>The button on the Git log's chip of the branch it lists alone, listing every branch again.</note>
       </trans-unit>
       <trans-unit id="BranchFiltered">
         <source>Branch: {branch}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Branch: {branch}</target>
+        <target state="translated">Branch: {branch}</target>
         <note>The Git log's chip while it lists one branch's commits alone.</note>
       </trans-unit>
       <trans-unit id="ContainsAll">
         <source>{branch} contains all commits from {other}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} enthält alle Commits aus {other}</target>
+        <target state="translated">{branch} enthält alle Commits aus {other}</target>
         <note>One list of the Git window's comparison of two branches, while it has no commit.</note>
       </trans-unit>
       <trans-unit id="NoCommitsYet">
         <source>No commits yet</source>
-        <target state="translated" state-qualifier="leveraged-mt">Noch keine Commits</target>
+        <target state="translated">Noch keine Commits</target>
         <note>The Git log's words over a repository with no commit.</note>
       </trans-unit>
       <trans-unit id="ChooseCommitToSee">
         <source>Choose a commit to see its files and message</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wähle einen Commit aus, um seine Dateien und seine Nachricht zu sehen</target>
+        <target state="translated">Wähle einen Commit aus, um seine Dateien und seine Nachricht zu sehen</target>
         <note>The Git window's place for a commit's changed files and message while no commit is chosen.</note>
       </trans-unit>
       <trans-unit id="GraphLineGoesOn">
         <source>Goes on to {commit} below; click to go there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führt weiter zu {commit} unten; klicken, um dorthin zu gehen</target>
+        <target state="translated">Führt weiter unten zu {commit}; klicken, um dorthin zu springen</target>
         <note>The tip of an arrow in the Git log's graph where a line too long to follow is cut short, leading down to a parent commit far below. {commit} is its short hash and subject.</note>
       </trans-unit>
       <trans-unit id="GraphLineComesFrom">
         <source>Comes from {commit} above; click to go there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kommt von {commit} oben; klicken, um dorthin zu gehen</target>
+        <target state="translated">Kommt weiter oben von {commit}; klicken, um dorthin zu springen</target>
         <note>The tip of an arrow in the Git log's graph where a line cut short begins again over its parent, coming from a child commit far above. {commit} is its short hash and subject.</note>
       </trans-unit>
       <trans-unit id="NoCommitChangedLines">
         <source>No commit changed these lines of {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Commit hat diese Zeilen von {file} geändert</target>
+        <target state="translated">Kein Commit hat diese Zeilen von {file} geändert</target>
         <note>The history of chosen lines' words while no commit changed them.</note>
       </trans-unit>
       <trans-unit id="NoHistoryOf">
         <source>Git has no history of {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git hat keinen Verlauf von {file}</target>
+        <target state="translated">Git hat keinen Verlauf von {file}</target>
         <note>A file's or folder's history's words while Git has none.</note>
       </trans-unit>
       <trans-unit id="PopStash">
         <source>Pop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pop</target>
+        <target state="translated">Pop</target>
         <note>The Stashes tab's button putting the chosen stash back into the files and dropping it.</note>
       </trans-unit>
       <trans-unit id="ApplyStash">
         <source>Apply</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anwenden</target>
+        <target state="translated">Anwenden</target>
         <note>The Stashes tab's button putting the chosen stash back into the files, keeping it.</note>
       </trans-unit>
       <trans-unit id="DropStash">
         <source>Drop…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwerfen…</target>
+        <target state="translated">Verwerfen…</target>
         <note>The Stashes tab's button deleting the chosen stash; it asks first.</note>
       </trans-unit>
       <trans-unit id="GitCouldNotRead">
@@ -1377,147 +1377,147 @@
       </trans-unit>
       <trans-unit id="NothingStashed">
         <source>Nothing is stashed: changes put away wait here to be popped back later</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts gestasht: Beiseitegelegte Änderungen warten hier, um später per Pop zurückgeholt zu werden</target>
+        <target state="translated">Kein Stash vorhanden: Beiseitegelegte Änderungen warten hier, bis du sie mit „Pop“ zurückholst</target>
         <note>The Stashes tab's words while there is no stash, above a link to Stash Changes.</note>
       </trans-unit>
       <trans-unit id="ChooseStashFirst">
         <source>Choose a stash first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst einen Stash aus</target>
+        <target state="translated">Wähle zuerst einen Stash aus</target>
         <note>Why the Stashes tab's buttons are greyed while no stash is chosen.</note>
       </trans-unit>
       <trans-unit id="ChooseStash">
         <source>Choose a stash to see what it holds and what Pop, Apply and Drop do with it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wähle einen Stash aus, um zu sehen, was er enthält und was „Pop“, „Anwenden“ und „Verwerfen“ damit tun.</target>
+        <target state="translated">Wähle einen Stash aus, um zu sehen, was er enthält und was „Pop“, „Anwenden“ und „Verwerfen“ damit tun.</target>
         <note>The Stashes tab's words while no stash is chosen.</note>
       </trans-unit>
       <trans-unit id="PopPutsBack">
         <source>Pop puts {what} back into your files and drops the stash; Apply puts them back and keeps it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Pop“ holt {what} in deine Dateien zurück und verwirft den Stash; „Anwenden“ holt sie zurück und behält ihn.</target>
+        <target state="translated">„Pop“ holt {what} in deine Dateien zurück und verwirft den Stash; „Anwenden“ holt sie zurück und behält ihn.</target>
         <note>What the Stashes tab's buttons do with the chosen stash; {what} is what it holds (the changes to a.cs and b.cs).</note>
       </trans-unit>
       <trans-unit id="StashConflicts">
         <source>Where your files changed the same lines since, git stops for the conflicts and the stash stays.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo deine Dateien seitdem dieselben Zeilen geändert haben, hält git bei den Konflikten an, und der Stash bleibt erhalten.</target>
+        <target state="translated">Wurden in deinen Dateien seitdem dieselben Zeilen geändert, hält git bei den Konflikten an, und der Stash bleibt erhalten.</target>
         <note>What Pop and Apply do where the files changed since the stash was made.</note>
       </trans-unit>
       <trans-unit id="DropDeletes">
         <source>Drop deletes it without putting anything back; Undo brings it back while git keeps its commit.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Verwerfen“ löscht ihn, ohne etwas zurückzuholen; „Rückgängig“ stellt ihn wieder her, solange git seinen Commit behält.</target>
+        <target state="translated">„Verwerfen“ löscht ihn, ohne etwas zurückzuholen; „Rückgängig“ stellt ihn wieder her, solange git seinen Commit behält.</target>
         <note>What the Stashes tab's Drop does.</note>
       </trans-unit>
       <trans-unit id="ItsChanges">
         <source>its changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">seine Änderungen</target>
+        <target state="translated">die gestashten Änderungen</target>
         <note>What a stash holds, as Pop names it, before its files are read.</note>
       </trans-unit>
       <trans-unit id="NothingHeld">
         <source>nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">nichts</target>
+        <target state="translated">nichts</target>
         <note>What a stash holds, as Pop names it, when it holds no file.</note>
       </trans-unit>
       <trans-unit id="ChangesTo">
         <source>the changes to {files}</source>
-        <target state="translated" state-qualifier="leveraged-mt">die Änderungen an {files}</target>
+        <target state="translated">die Änderungen an {files}</target>
         <note>What a stash holds, as Pop names it: changes to files it names.</note>
       </trans-unit>
       <trans-unit id="NewFiles">
         <source>{count, plural, one {the new file {files}} other {the new files {files}}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {die neue Datei {files}} other {die neuen Dateien {files}}}</target>
+        <target state="translated">{count, plural, one {die neue Datei {files}} other {die neuen Dateien {files}}}</target>
         <note>What a stash holds, as Pop names it: new files it names.</note>
       </trans-unit>
       <trans-unit id="ChangesAndNew">
         <source>{changes} and {news}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{changes} und {news}</target>
+        <target state="translated">{changes} und {news}</target>
         <note>What a stash holds, as Pop names it: the changes to some files and the new files.</note>
       </trans-unit>
       <trans-unit id="StashedOn">
         <source>on {branch}, {when}</source>
-        <target state="translated" state-qualifier="leveraged-mt">auf {branch}, {when}</target>
+        <target state="translated">auf {branch}, {when}</target>
         <note>After a stash's message: the branch it was made on and when.</note>
       </trans-unit>
       <trans-unit id="GetFrom">
         <source>Get from ''{name}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus „{name}“ übernehmen</target>
+        <target state="translated">Aus „{name}“ übernehmen</target>
         <note>A file's menu item in the comparison with the working tree, taking the file as the branch or stash has it.</note>
       </trans-unit>
       <trans-unit id="NoDifferences">
         <source>No differences</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Unterschiede</target>
+        <target state="translated">Keine Unterschiede</target>
         <note>The comparison with the working tree's words while nothing differs.</note>
       </trans-unit>
       <trans-unit id="Rollback">
         <source>Rollback</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zurücksetzen</target>
+        <target state="translated">Zurücksetzen</target>
         <note>The tip of the Commit window's button putting the chosen files back as the last commit has them.</note>
       </trans-unit>
       <trans-unit id="RollbackEllipsis">
         <source>Rollback…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zurücksetzen…</target>
+        <target state="translated">Zurücksetzen…</target>
         <note>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</note>
       </trans-unit>
       <trans-unit id="GroupBy">
         <source>Group By</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gruppieren nach</target>
+        <target state="translated">Gruppieren nach</target>
         <note>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Git window's, the Tests window's).</note>
       </trans-unit>
       <trans-unit id="ByDirectory">
         <source>Directory</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verzeichnis</target>
+        <target state="translated">Verzeichnis</target>
         <note>An item of the Group By menu over a list of changed files (the Commit window's, the Git window's): the files listed under their folders.</note>
       </trans-unit>
       <trans-unit id="CommitMerge">
         <source>Merge…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zusammenführen…</target>
+        <target state="translated">Zusammenführen…</target>
         <note>A conflicted file's menu item in the Commit window: the merge window on the file.</note>
       </trans-unit>
       <trans-unit id="Amend">
         <source>Amend</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit ändern</target>
-        <note>A check box over the commit message: the commit replaces the last one. While it is ticked, the button that makes the commit says it too.</note>
+        <target state="translated">Commit ändern</target>
+        <note>A check box over the commit message: the commit replaces the last one.</note>
       </trans-unit>
       <trans-unit id="SignOff">
         <source>Sign-off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sign-off</target>
+        <target state="translated">Sign-off</target>
         <note>A check box over the commit message: git's --signoff, a Signed-off-by line.</note>
       </trans-unit>
       <trans-unit id="SignOffTip">
         <source>Adds a Signed-off-by line with your name and email to the message (git commit --signoff), kept for this folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fügt der Nachricht eine Signed-off-by-Zeile mit deinem Namen und deiner E-Mail-Adresse hinzu (git commit --signoff), für diesen Ordner gespeichert</target>
+        <target state="translated">Fügt der Nachricht eine Signed-off-by-Zeile mit deinem Namen und deiner E-Mail-Adresse hinzu (git commit --signoff). Die Auswahl wird für diesen Ordner gespeichert</target>
         <note>The tip of the Sign-off check box.</note>
       </trans-unit>
       <trans-unit id="Sign">
         <source>Sign</source>
-        <target state="translated" state-qualifier="leveraged-mt">Signieren</target>
+        <target state="translated">Signieren</target>
         <note>A check box over the commit message: the commit is signed, before git's config is read.</note>
       </trans-unit>
       <trans-unit id="SignWith">
         <source>Sign with {key}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit {key} signieren</target>
+        <target state="translated">Mit {key} signieren</target>
         <note>The Sign check box's words: {key} is the key git signs with (SSH key own.pub, GPG key 1234ABCD).</note>
       </trans-unit>
       <trans-unit id="SignNoKey">
         <source>Sign: no key is set to sign with</source>
-        <target state="translated" state-qualifier="leveraged-mt">Signieren: kein Schlüssel zum Signieren festgelegt</target>
+        <target state="translated">Signieren: kein Schlüssel zum Signieren festgelegt</target>
         <note>The Sign check box's words where git's config signs but names no key.</note>
       </trans-unit>
       <trans-unit id="SignNotSetUp">
         <source>Sign: not set up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Signieren: nicht eingerichtet</target>
+        <target state="translated">Signieren: nicht eingerichtet</target>
         <note>The Sign check box's words where git's config sets up no signing.</note>
       </trans-unit>
       <trans-unit id="MovesMessage">
         <source>Message of the moves' commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nachricht des Commits der Verschiebungen</target>
+        <target state="translated">Nachricht für den Commit mit den Verschiebungen</target>
         <note>The placeholder and accessible name of the box holding the message of the commit that takes the moves first.</note>
       </trans-unit>
       <trans-unit id="CommitMessage">
         <source>Commit Message</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit-Nachricht</target>
+        <target state="translated">Commit-Nachricht</target>
         <note>The placeholder of the Commit window's message box.</note>
       </trans-unit>
       <trans-unit id="CommitMessageName">
         <source>Commit message</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit-Nachricht</target>
+        <target state="translated">Commit-Nachricht</target>
         <note>The accessible name of the Commit window's message box.</note>
       </trans-unit>
       <trans-unit id="AmendAndPush">
@@ -1532,199 +1532,199 @@
       </trans-unit>
       <trans-unit id="CommitButton">
         <source>Commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Committen</target>
+        <target state="translated">Committen</target>
         <note>The Commit window's button that makes the commit.</note>
       </trans-unit>
       <trans-unit id="ChangesTab">
         <source>Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen</target>
+        <target state="translated">Änderungen</target>
         <note>The Commit window's tab listing the changed files.</note>
       </trans-unit>
       <trans-unit id="StashesTab">
         <source>Stashes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stashes</target>
+        <target state="translated">Stashes</target>
         <note>The Commit window's tab listing the stashes.</note>
       </trans-unit>
       <trans-unit id="RepositoryTab">
         <source>{repository} · {branch}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{repository} · {branch}</target>
+        <target state="translated">{repository} · {branch}</target>
         <note>A repository's tab in the Commit window, where the folder holds several: its name and its branch, no file changed.</note>
       </trans-unit>
       <trans-unit id="RepositoryTabCounted">
         <source>{repository} · {branch} ({count, number, integer})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{repository} · {branch} ({count, number, integer})</target>
+        <target state="translated">{repository} · {branch} ({count, number, integer})</target>
         <note>A repository's tab in the Commit window: its name, its branch and how many files changed.</note>
       </trans-unit>
       <trans-unit id="NoRepositoryName">
         <source>?</source>
-        <target state="translated" state-qualifier="leveraged-mt">?</target>
+        <target state="translated">?</target>
         <note>A repository's tab in the Commit window, in the place of its name, while it has no repository.</note>
       </trans-unit>
       <trans-unit id="Detached">
         <source>detached</source>
-        <target state="translated" state-qualifier="leveraged-mt">losgelöst</target>
+        <target state="translated">losgelöst</target>
         <note>A repository's tab in the Commit window, in the place of its branch, while no branch is checked out.</note>
       </trans-unit>
       <trans-unit id="ExcludedFromMerge">
         <source>Changes Excluded from Merge Commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vom Merge-Commit ausgeschlossene Änderungen</target>
+        <target state="translated">Vom Merge-Commit ausgeschlossene Änderungen</target>
         <note>The title of the question asked as a merge's commit leaves changed files out.</note>
       </trans-unit>
       <trans-unit id="ExcludeFromMerge">
         <source>Are you sure you want to exclude these changed files from merge commit?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Möchtest du diese geänderten Dateien wirklich vom Merge-Commit ausschließen?</target>
+        <target state="translated">Möchtest du diese geänderten Dateien wirklich vom Merge-Commit ausschließen?</target>
         <note>The question asked as a merge's commit leaves changed files out.</note>
       </trans-unit>
       <trans-unit id="MovesFirst">
         <source>Commit the moves first, then the edits</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erst die Verschiebungen committen, dann die Bearbeitungen</target>
+        <target state="translated">Erst die Verschiebungen committen, dann die Bearbeitungen</target>
         <note>The check box offering to commit the chosen files' moves in a commit of their own, before their edits.</note>
       </trans-unit>
       <trans-unit id="MoveLost">
         <source>Committed with its edits, {file} would no longer be seen by Git as {moved}: too much of it changed. Committing the moves first, on their own, keeps its history.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit den Bearbeitungen committet, würde Git {file} nicht mehr als {moved} erkennen: Zu viel hat sich daran geändert. Wenn du die Verschiebungen zuerst separat committest, bleibt der Verlauf erhalten.</target>
+        <target state="translated">Bei einem gemeinsamen Commit mit den Bearbeitungen würde Git {file} nicht mehr als {moved} erkennen: Zu viel daran hat sich geändert. Wenn du die Verschiebungen zuerst separat committest, bleibt der Verlauf erhalten.</target>
         <note>Why the Commit window offers to commit a move first: {file} is the file's name, {moved} where it came from (renamed from a.cs, moved from src/a.cs).</note>
       </trans-unit>
       <trans-unit id="MovesLost">
         <source>Committed with their edits, {count, plural, one {# moved file} other {# moved files}} would no longer be seen by Git as moved: too much of them changed. Committing the moves first, on their own, keeps their history.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit den Bearbeitungen committet, würde Git {count, plural, one {# verschobene Datei} other {# verschobene Dateien}} nicht mehr als verschoben erkennen: Zu viel hat sich daran geändert. Wenn du die Verschiebungen zuerst separat committest, bleibt der Verlauf erhalten.</target>
+        <target state="translated">Bei einem gemeinsamen Commit mit den Bearbeitungen würde Git {count, plural, one {# verschobene Datei} other {# verschobene Dateien}} nicht mehr als verschoben erkennen: Zu viel daran hat sich geändert. Wenn du die Verschiebungen zuerst separat committest, bleibt der Verlauf erhalten.</target>
         <note>Why the Commit window offers to commit the moves first, where several would be lost.</note>
       </trans-unit>
       <trans-unit id="RenamedFrom">
         <source>renamed from {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">umbenannt von {name}</target>
+        <target state="translated">umbenannt (zuvor {name})</target>
         <note>Where a file a commit would lose the move of came from, in its folder: its old name.</note>
       </trans-unit>
       <trans-unit id="MovedFrom">
         <source>moved from {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">verschoben von {path}</target>
+        <target state="translated">verschoben (zuvor {path})</target>
         <note>Where a file a commit would lose the move of came from, in another folder: its old path.</note>
       </trans-unit>
       <trans-unit id="RollbackWhole">
         <source>Rollback puts back whole files, and only some changes to {file} are chosen: select the files to roll back</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Zurücksetzen“ setzt ganze Dateien zurück, und von {file} sind nur einige Änderungen ausgewählt: Wähle die zurückzusetzenden Dateien aus</target>
+        <target state="translated">„Zurücksetzen“ setzt nur ganze Dateien zurück, von {file} sind aber nur einige Änderungen ausgewählt: Wähle die Dateien aus, die zurückgesetzt werden sollen</target>
         <note>Why the Commit window's Rollback puts nothing back while some of a file's changes are chosen.</note>
       </trans-unit>
       <trans-unit id="NoChanges">
         <source>No changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Änderungen</target>
+        <target state="translated">Keine Änderungen</target>
         <note>The Commit window's words while no file changed.</note>
       </trans-unit>
       <trans-unit id="StagedWhole">
         <source>{count, plural, one {It is staged whole already} other {They are staged whole already}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Die Datei ist bereits vollständig gestagt} other {Die Dateien sind bereits vollständig gestagt}}</target>
+        <target state="translated">{count, plural, one {Die Datei ist bereits vollständig gestagt} other {Die Dateien sind bereits vollständig gestagt}}</target>
         <note>Why Stage is greyed: git's index holds the files chosen whole.</note>
       </trans-unit>
       <trans-unit id="NothingStaged">
         <source>{count, plural, one {Nothing of it is staged} other {Nothing of them is staged}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Nichts davon ist gestagt} other {Nichts davon ist gestagt}}</target>
+        <target state="translated">{count, plural, one {Nichts davon ist gestagt} other {Nichts davon ist gestagt}}</target>
         <note>Why Unstage is greyed: git's index holds nothing of the files chosen.</note>
       </trans-unit>
       <trans-unit id="ChangesGroup">
         <source>Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen</target>
+        <target state="translated">Änderungen</target>
         <note>The Commit window's group of the changed files, while git's index holds nothing staged.</note>
       </trans-unit>
       <trans-unit id="UnversionedGroup">
         <source>Unversioned Files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht versionierte Dateien</target>
+        <target state="translated">Nicht versionierte Dateien</target>
         <note>The Commit window's group of the files Git does not track yet.</note>
       </trans-unit>
       <trans-unit id="HeldBackGroup">
         <source>Held Back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zurückgehalten</target>
-        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked: kept out of commits until ticked again.</note>
+        <target state="translated">Zurückgehalten</target>
+        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</note>
       </trans-unit>
       <trans-unit id="HeldBackTip">
         <source>Left out of every commit until ticked again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus jedem Commit ausgeschlossen, bis wieder angehakt</target>
+        <target state="translated">Kommt in keinen Commit, bis das Häkchen wieder gesetzt ist</target>
         <note>The tip of the Commit window's Held Back group: the files under it stay out of every commit, the person's and an agent's, until their boxes are ticked again.</note>
       </trans-unit>
       <trans-unit id="ChangesHeldBack">
         <source>{held, number} of {all, plural, one {# change} other {# changes}} held back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zurückgehaltene Änderungen: {held, number} von {all, number}</target>
-        <note>The tip of a file's box in the Commit window showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
+        <target state="translated">Zurückgehaltene Änderungen: {held, number} von {all, number}</target>
+        <note>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
       </trans-unit>
       <trans-unit id="ConflictsGroup">
         <source>Merge Conflicts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Merge-Konflikte</target>
+        <target state="translated">Merge-Konflikte</target>
         <note>The Commit window's group of the files in conflict.</note>
       </trans-unit>
       <trans-unit id="Resolve">
         <source>Resolve</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auflösen</target>
+        <target state="translated">Auflösen</target>
         <note>The link beside the Commit window's Merge Conflicts group: the Conflicts dialog.</note>
       </trans-unit>
       <trans-unit id="FilesCounted">
         <source>{count, plural, one {# file} other {# files}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Datei} other {# Dateien}}</target>
+        <target state="translated">{count, plural, one {# Datei} other {# Dateien}}</target>
         <note>How many files a group or folder of the Commit window holds.</note>
       </trans-unit>
       <trans-unit id="ChangeTip">
         <source>{kind}: {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind}: {path}</target>
+        <target state="translated">{kind}: {path}</target>
         <note>A changed file's tip in the Commit window: how it changed (Modified, Added) and its path.</note>
       </trans-unit>
       <trans-unit id="MovedTip">
         <source>{kind}: {from} -&gt; {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind}: {from} -&gt; {path}</target>
+        <target state="translated">{kind}: {from} -&gt; {path}</target>
         <note>A moved file's tip in the Commit window: how it changed, where it came from and its path.</note>
       </trans-unit>
       <trans-unit id="UncommittableTip">
         <source>{kind}: {path}
 {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind}: {path}
+        <target state="translated">{kind}: {path}
 {why}</target>
         <note>A changed file's tip in the Commit window where it has nothing to commit here: how it changed, its path and why.</note>
       </trans-unit>
       <trans-unit id="DeleteFile">
         <source>Delete…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Löschen…</target>
+        <target state="translated">Löschen…</target>
         <note>A changed file's menu item in the Commit window: the file moved to the Trash, once the person agrees.</note>
       </trans-unit>
       <trans-unit id="AddRemote">
         <source>Add Remote…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Remote hinzufügen…</target>
+        <target state="translated">Remote hinzufügen…</target>
         <note>The menu item of the branches panel's Remote group: a remote to add, asked for in a dialog.</note>
       </trans-unit>
       <trans-unit id="EditRemote">
         <source>Edit Remote…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Remote bearbeiten…</target>
+        <target state="translated">Remote bearbeiten…</target>
         <note>A remote's menu item in the branches panel: its name or URL to change, in a dialog.</note>
       </trans-unit>
       <trans-unit id="RemoveRemote">
         <source>Remove Remote…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Remote entfernen…</target>
+        <target state="translated">Remote entfernen…</target>
         <note>A remote's menu item in the branches panel: the remote removed, once the person agrees.</note>
       </trans-unit>
       <trans-unit id="FilterBranches">
         <source>Filter branches and tags</source>
-        <target state="translated" state-qualifier="leveraged-mt">Branches und Tags filtern</target>
+        <target state="translated">Branches und Tags filtern</target>
         <note>The accessible name of the branches panel's search.</note>
       </trans-unit>
       <trans-unit id="UpdateSelected">
         <source>Update Selected</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auswahl aktualisieren</target>
+        <target state="translated">Auswahl aktualisieren</target>
         <note>The tip of the branches panel's button bringing the chosen local branch up to the remote branch it tracks.</note>
       </trans-unit>
       <trans-unit id="DeleteBranch">
         <source>Delete</source>
-        <target state="translated" state-qualifier="leveraged-mt">Löschen</target>
+        <target state="translated">Löschen</target>
         <note>The tip of the branches panel's button, and the menu item, deleting the chosen branch or tag.</note>
       </trans-unit>
       <trans-unit id="ToggleFavorite">
         <source>Mark/Unmark As Favorite</source>
-        <target state="translated" state-qualifier="leveraged-mt">Als Favorit markieren/Markierung aufheben</target>
+        <target state="translated">Als Favorit markieren/Markierung aufheben</target>
         <note>The tip of the branches panel's button marking the chosen branch as a favourite, or no longer.</note>
       </trans-unit>
       <trans-unit id="NavigateToBranch">
         <source>Navigate Log to Selected Branch Head</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Verlauf zum letzten Commit des ausgewählten Branches navigieren</target>
+        <target state="translated">Im Verlauf zum letzten Commit des ausgewählten Branches navigieren</target>
         <note>The tip of the branches panel's button choosing the chosen branch's last commit in the log.</note>
       </trans-unit>
       <trans-unit id="Checkout">
         <source>Checkout</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auschecken</target>
+        <target state="translated">Auschecken</target>
         <note>A branch's or tag's menu item: it checked out.</note>
       </trans-unit>
       <trans-unit id="CheckoutNamed">
@@ -1739,182 +1739,182 @@
       </trans-unit>
       <trans-unit id="NewBranchFrom">
         <source>New Branch from ''{branch}''…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuer Branch aus „{branch}“…</target>
+        <target state="translated">Neuer Branch aus „{branch}“…</target>
         <note>A branch's or tag's menu item: a branch made from it, named in a popup.</note>
       </trans-unit>
       <trans-unit id="NewTagAt">
         <source>New Tag at ''{branch}''…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neues Tag bei „{branch}“…</target>
+        <target state="translated">Neues Tag bei „{branch}“…</target>
         <note>A branch's menu item: a tag made where it is, named in a dialog.</note>
       </trans-unit>
       <trans-unit id="NewWorktreeFrom">
         <source>New Worktree from ''{branch}''…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuer Worktree aus „{branch}“…</target>
+        <target state="translated">Neuer Worktree aus „{branch}“…</target>
         <note>A branch's or tag's menu item: a working tree made from it.</note>
       </trans-unit>
       <trans-unit id="CheckoutAndRebaseOntoCurrent">
         <source>Checkout and Rebase onto Current</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auschecken und auf aktuellen Stand rebasen</target>
+        <target state="translated">Auschecken und auf aktuellen Stand rebasen</target>
         <note>A local branch's menu item, while no branch is checked out: it checked out and rebased onto the commit checked out.</note>
       </trans-unit>
       <trans-unit id="CheckoutAndRebaseOnto">
         <source>Checkout and Rebase onto ''{current}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auschecken und auf „{current}“ rebasen</target>
+        <target state="translated">Auschecken und auf „{current}“ rebasen</target>
         <note>A local branch's menu item: it checked out and rebased onto {current}, the branch checked out.</note>
       </trans-unit>
       <trans-unit id="CompareWithCurrent">
         <source>Compare with Current</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit aktuellem Stand vergleichen</target>
+        <target state="translated">Mit aktuellem Stand vergleichen</target>
         <note>A branch's or tag's menu item, while no branch is checked out: its commits beside those checked out.</note>
       </trans-unit>
       <trans-unit id="CompareWith">
         <source>Compare with ''{current}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit „{current}“ vergleichen</target>
+        <target state="translated">Mit „{current}“ vergleichen</target>
         <note>A branch's or tag's menu item: its commits beside those of {current}, the branch checked out.</note>
       </trans-unit>
       <trans-unit id="DiffWithWorkingTree">
         <source>Show Diff with Working Tree</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diff mit Arbeitsverzeichnis anzeigen</target>
+        <target state="translated">Diff mit Arbeitsverzeichnis anzeigen</target>
         <note>A branch's or tag's menu item: its files beside the working tree's.</note>
       </trans-unit>
       <trans-unit id="RebaseCurrentOntoSelected">
         <source>Rebase Current onto Selected</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktuellen Stand auf Auswahl rebasen</target>
+        <target state="translated">Aktuellen Stand auf Auswahl rebasen</target>
         <note>A branch's menu item, while no branch is checked out: what is checked out rebased onto it.</note>
       </trans-unit>
       <trans-unit id="RebaseOnto">
         <source>Rebase ''{current}'' onto ''{branch}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">„{current}“ auf „{branch}“ rebasen</target>
+        <target state="translated">„{current}“ auf „{branch}“ rebasen</target>
         <note>A branch's menu item: {current}, the branch checked out, rebased onto {branch}.</note>
       </trans-unit>
       <trans-unit id="MergeIntoCurrent">
         <source>Merge into Current</source>
-        <target state="translated" state-qualifier="leveraged-mt">In aktuellen Stand zusammenführen</target>
+        <target state="translated">In aktuellen Stand zusammenführen</target>
         <note>A branch's or tag's menu item, while no branch is checked out: it merged into what is checked out.</note>
       </trans-unit>
       <trans-unit id="MergeInto">
         <source>Merge ''{branch}'' into ''{current}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">„{branch}“ in „{current}“ zusammenführen</target>
+        <target state="translated">„{branch}“ in „{current}“ zusammenführen</target>
         <note>A branch's or tag's menu item: {branch} merged into {current}, the branch checked out.</note>
       </trans-unit>
       <trans-unit id="UpdateBranch">
         <source>Update</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktualisieren</target>
+        <target state="translated">Aktualisieren</target>
         <note>A local branch's menu item: it brought up to the remote branch it tracks.</note>
       </trans-unit>
       <trans-unit id="RenameBranch">
         <source>Rename…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umbenennen…</target>
+        <target state="translated">Umbenennen…</target>
         <note>A local branch's menu item: it renamed, in a popup.</note>
       </trans-unit>
       <trans-unit id="MoveTag">
         <source>Move Tag…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tag verschieben…</target>
+        <target state="translated">Tag verschieben…</target>
         <note>A tag's menu item: it moved to another commit, in a dialog.</note>
       </trans-unit>
       <trans-unit id="DeleteOnRemote">
         <source>Delete on Remote…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auf Remote löschen…</target>
+        <target state="translated">Auf Remote löschen…</target>
         <note>A tag's menu item: it deleted on a remote, once the person agrees.</note>
       </trans-unit>
       <trans-unit id="WorktreeShownHere">
         <source>This window shows {worktree}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieses Fenster zeigt {worktree}</target>
+        <target state="translated">Dieses Fenster zeigt {worktree}</target>
         <note>Why a working tree's Open items are greyed: this window shows it.</note>
       </trans-unit>
       <trans-unit id="WorktreeGone">
         <source>{worktree} cannot be opened: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{worktree} kann nicht geöffnet werden: {why}</target>
+        <target state="translated">{worktree} kann nicht geöffnet werden: {why}</target>
         <note>Why a working tree's Open items are greyed: its folder cannot be opened, and why.</note>
       </trans-unit>
       <trans-unit id="OpenInNewWindow">
         <source>Open in New Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">In neuem Fenster öffnen</target>
+        <target state="translated">In neuem Fenster öffnen</target>
         <note>A working tree's menu item: it opened in a window of its own.</note>
       </trans-unit>
       <trans-unit id="OpenWorktree">
         <source>Open</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen</target>
+        <target state="translated">Öffnen</target>
         <note>A working tree's menu item: it opened showing what this window shows of the repository, where Open project in says.</note>
       </trans-unit>
       <trans-unit id="RemoveWorktree">
         <source>Remove Worktree…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Worktree entfernen…</target>
+        <target state="translated">Worktree entfernen…</target>
         <note>A working tree's menu item: it removed, once the person agrees.</note>
       </trans-unit>
       <trans-unit id="MainWorktree">
         <source>{worktree} is the repository's main worktree, which holds the repository itself</source>
-        <target state="translated" state-qualifier="leveraged-mt">{worktree} ist der Haupt-Worktree des Repositorys, der das Repository selbst enthält</target>
+        <target state="translated">{worktree} ist der Haupt-Worktree des Repositorys, der das Repository selbst enthält</target>
         <note>Why the main working tree cannot be removed.</note>
       </trans-unit>
       <trans-unit id="WorktreeLocked">
         <source>{worktree} is locked</source>
-        <target state="translated" state-qualifier="leveraged-mt">{worktree} ist gesperrt</target>
+        <target state="translated">{worktree} ist gesperrt</target>
         <note>Why a working tree git keeps locked cannot be removed.</note>
       </trans-unit>
       <trans-unit id="WorktreeLockedFor">
         <source>{worktree} is locked: {reason}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{worktree} ist gesperrt: {reason}</target>
+        <target state="translated">{worktree} ist gesperrt: {reason}</target>
         <note>Why a working tree git keeps locked cannot be removed, with the reason it was locked for, as written.</note>
       </trans-unit>
       <trans-unit id="WorktreeShownRemove">
         <source>This window shows {worktree}: open another to remove it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieses Fenster zeigt {worktree}: Öffne ein anderes, um ihn zu entfernen</target>
+        <target state="translated">Dieses Fenster zeigt {worktree}: Öffne einen anderen Worktree, um diesen zu entfernen</target>
         <note>Why the working tree this window shows cannot be removed from here.</note>
       </trans-unit>
       <trans-unit id="HeadNode">
         <source>HEAD (Current Branch)</source>
-        <target state="translated" state-qualifier="leveraged-mt">HEAD (aktueller Branch)</target>
+        <target state="translated">HEAD (aktueller Branch)</target>
         <note>The branches panel's first row: what is checked out, which filters the log to it.</note>
       </trans-unit>
       <trans-unit id="LocalGroup">
         <source>Local</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lokal</target>
+        <target state="translated">Lokal</target>
         <note>The branches panel's group of local branches.</note>
       </trans-unit>
       <trans-unit id="RemoteGroup">
         <source>Remote</source>
-        <target state="translated" state-qualifier="leveraged-mt">Remote</target>
+        <target state="translated">Remote</target>
         <note>The branches panel's group of remote branches, by remote.</note>
       </trans-unit>
       <trans-unit id="TagsGroup">
         <source>Tags</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tags</target>
+        <target state="translated">Tags</target>
         <note>The branches panel's group of tags.</note>
       </trans-unit>
       <trans-unit id="WorktreesGroup">
         <source>Worktrees</source>
-        <target state="translated" state-qualifier="leveraged-mt">Worktrees</target>
+        <target state="translated">Worktrees</target>
         <note>The branches panel's group of the repository's working trees.</note>
       </trans-unit>
       <trans-unit id="DetachedAt">
         <source>detached at {commit}</source>
-        <target state="translated" state-qualifier="leveraged-mt">losgelöst bei {commit}</target>
+        <target state="translated">losgelöst bei {commit}</target>
         <note>What a working tree has checked out, muted after its name, where it is no branch: the commit.</note>
       </trans-unit>
       <trans-unit id="NoCommitYet">
         <source>no commit yet</source>
-        <target state="translated" state-qualifier="leveraged-mt">noch kein Commit</target>
+        <target state="translated">noch kein Commit</target>
         <note>What a working tree has checked out, muted after its name, where its repository has no commit.</note>
       </trans-unit>
       <trans-unit id="ThisWindow">
         <source>this window</source>
-        <target state="translated" state-qualifier="leveraged-mt">dieses Fenster</target>
+        <target state="translated">dieses Fenster</target>
         <note>Muted after a working tree's name, where this window shows it.</note>
       </trans-unit>
       <trans-unit id="Locked">
         <source>locked</source>
-        <target state="translated" state-qualifier="leveraged-mt">gesperrt</target>
+        <target state="translated">gesperrt</target>
         <note>Muted after a working tree's name, where git keeps it locked.</note>
       </trans-unit>
       <trans-unit id="FolderGone">
         <source>folder gone</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ordner fehlt</target>
+        <target state="translated">Ordner fehlt</target>
         <note>Muted after a working tree's name, where its folder is gone.</note>
       </trans-unit>
       <trans-unit id="InWorktree">
         <source>in worktree {worktree}</source>
-        <target state="translated" state-qualifier="leveraged-mt">im Worktree {worktree}</target>
+        <target state="translated">im Worktree {worktree}</target>
         <note>Muted after a local branch's name, where another working tree has it checked out.</note>
       </trans-unit>
       <trans-unit id="UpstreamGoneTag">
@@ -1934,159 +1934,159 @@
       </trans-unit>
       <trans-unit id="PassedTests">
         <source>Passed Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bestandene Tests</target>
+        <target state="translated">Bestandene Tests</target>
         <note>The Tests window's filter of the tests that passed, named in its tip.</note>
       </trans-unit>
       <trans-unit id="FailedTests">
         <source>Failed Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fehlgeschlagene Tests</target>
+        <target state="translated">Fehlgeschlagene Tests</target>
         <note>The Tests window's filter of the tests that failed, named in its tip.</note>
       </trans-unit>
       <trans-unit id="IgnoredTests">
         <source>Ignored Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ignorierte Tests</target>
+        <target state="translated">Übersprungene Tests</target>
         <note>The Tests window's filter of the tests skipped, named in its tip.</note>
       </trans-unit>
       <trans-unit id="TestsNotRun">
         <source>Tests Not Run</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht ausgeführte Tests</target>
+        <target state="translated">Nicht ausgeführte Tests</target>
         <note>The Tests window's filter of the tests not run, named in its tip.</note>
       </trans-unit>
       <trans-unit id="RunningTests">
         <source>Running Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Laufende Tests</target>
+        <target state="translated">Laufende Tests</target>
         <note>The Tests window's filter of the tests running, named in its tip.</note>
       </trans-unit>
       <trans-unit id="AllTests">
         <source>All Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Tests</target>
+        <target state="translated">Alle Tests</target>
         <note>The Tests window's filter of every test, and the tab of every test beside the sessions' tabs.</note>
       </trans-unit>
       <trans-unit id="FilterTip">
         <source>Filter {tests}
 Hold {key} to select multiple filters</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tests} filtern
+        <target state="translated">Filter: {tests}
 Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
         <note>The tip of a Tests window's filter: {tests} the tests it shows (Passed Tests), {key} the key that adds a filter to those chosen (Ctrl, ⌘).</note>
       </trans-unit>
       <trans-unit id="RemoveFromSession">
         <source>Remove from {session}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus {session} entfernen</target>
+        <target state="translated">Aus {session} entfernen</target>
         <note>A test's menu item: the tests chosen taken out of the session shown, {session} its name.</note>
       </trans-unit>
       <trans-unit id="RemoveFromSessionNone">
         <source>Remove from Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus Sitzung entfernen</target>
+        <target state="translated">Aus Sitzung entfernen</target>
         <note>A test's menu item, greyed while no session is shown: the tests chosen taken out of the session shown.</note>
       </trans-unit>
       <trans-unit id="FilterTests">
         <source>Filter tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tests filtern</target>
+        <target state="translated">Tests filtern</target>
         <note>The accessible name of the Tests window's search.</note>
       </trans-unit>
       <trans-unit id="CloseTestSession">
         <source>Close Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sitzung schließen</target>
+        <target state="translated">Sitzung schließen</target>
         <note>The tip of the close button on a test session's tab.</note>
       </trans-unit>
       <trans-unit id="MoreFailed">
         <source>…and {count, plural, one {# more failed} other {# more failed}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">…und {count, plural, one {# weiterer Fehlschlag} other {# weitere Fehlschläge}}</target>
+        <target state="translated">…und {count, plural, one {# weiterer Fehlschlag} other {# weitere Fehlschläge}}</target>
         <note>The end of a group's failures in the Tests window's details, where it shows only the first: how many more failed.</note>
       </trans-unit>
       <trans-unit id="ChooseTestToSee">
         <source>Choose a test to see how it ran</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wähle einen Test aus, um zu sehen, wie er gelaufen ist</target>
+        <target state="translated">Wähle einen Test aus, um sein Ergebnis zu sehen</target>
         <note>The Tests window's details while no test is chosen.</note>
       </trans-unit>
       <trans-unit id="TestNotRunYet">
         <source>{test} has not run yet</source>
-        <target state="translated" state-qualifier="leveraged-mt">{test} wurde noch nicht ausgeführt</target>
+        <target state="translated">{test} wurde noch nicht ausgeführt</target>
         <note>The Tests window's details while the test chosen has no result: {test} is its name.</note>
       </trans-unit>
       <trans-unit id="TestRunning">
         <source>{test} is running</source>
-        <target state="translated" state-qualifier="leveraged-mt">{test} wird ausgeführt</target>
+        <target state="translated">{test} wird ausgeführt</target>
         <note>The Tests window's details while the test chosen runs and has no result yet: {test} is its name.</note>
       </trans-unit>
       <trans-unit id="NoTestRunUnder">
         <source>No test under {group} has run yet</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unter {group} wurde noch kein Test ausgeführt</target>
+        <target state="translated">Unter {group} wurde noch kein Test ausgeführt</target>
         <note>The Tests window's details while the group chosen (a project, a namespace, a class) has no test that has run: {group} is its name.</note>
       </trans-unit>
       <trans-unit id="NoTestFailedUnder">
         <source>No test under {group} has failed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unter {group} ist kein Test fehlgeschlagen</target>
+        <target state="translated">Unter {group} ist kein Test fehlgeschlagen</target>
         <note>The Tests window's details, which list a group's failures, while no test under the group chosen (a project, a namespace, a class) has failed: {group} is its name.</note>
       </trans-unit>
       <trans-unit id="TestTitle">
         <source>{test}, {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{test}, {outcome, select, passed {bestanden} failed {fehlgeschlagen} skipped {übersprungen} running {wird ausgeführt} other {nicht ausgeführt}}</target>
+        <target state="translated">{test}, {outcome, select, passed {bestanden} failed {fehlgeschlagen} skipped {übersprungen} running {wird ausgeführt} other {nicht ausgeführt}}</target>
         <note>The title of a test's result read as text: the test and its outcome.</note>
       </trans-unit>
       <trans-unit id="TestOutcome">
         <source>{test}: {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{test}: {outcome, select, passed {bestanden} failed {fehlgeschlagen} skipped {übersprungen} running {wird ausgeführt} other {nicht ausgeführt}}</target>
+        <target state="translated">{test}: {outcome, select, passed {bestanden} failed {fehlgeschlagen} skipped {übersprungen} running {wird ausgeführt} other {nicht ausgeführt}}</target>
         <note>The first line of a test's result read as text: the test and its outcome.</note>
       </trans-unit>
       <trans-unit id="TestsCounted">
         <source>{count, plural, one {# test} other {# tests}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Test} other {# Tests}}</target>
+        <target state="translated">{count, plural, one {# Test} other {# Tests}}</target>
         <note>How many tests a group or class of the Tests window holds, as the tree shows them.</note>
       </trans-unit>
       <trans-unit id="EarlierRun">
         <source>earlier run, {when}</source>
-        <target state="translated" state-qualifier="leveraged-mt">früherer Lauf, {when}</target>
+        <target state="translated">früherer Lauf, {when}</target>
         <note>After a test's mark, where its result is an earlier session's run: when that run began.</note>
       </trans-unit>
       <trans-unit id="EarlierRunChanged">
         <source>earlier run, {when}; code changed</source>
-        <target state="translated" state-qualifier="leveraged-mt">früherer Lauf, {when}; Code geändert</target>
+        <target state="translated">früherer Lauf, {when}; Code geändert</target>
         <note>After a test's mark, where its result is an earlier session's run and its code changed since: when that run began.</note>
       </trans-unit>
       <trans-unit id="CodeChanged">
         <source>code changed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Code geändert</target>
+        <target state="translated">Code geändert</target>
         <note>After a test's mark, where its code changed since its result.</note>
       </trans-unit>
       <trans-unit id="SearchPackages">
         <source>Search packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete suchen</target>
+        <target state="translated">Pakete suchen</target>
         <note>The accessible name of the NuGet window's search.</note>
       </trans-unit>
       <trans-unit id="FeedsSearched">
         <source>Feeds searched</source>
-        <target state="translated" state-qualifier="leveraged-mt">Durchsuchte Feeds</target>
+        <target state="translated">Durchsuchte Feeds</target>
         <note>The accessible name of the NuGet window's choice of the feeds searched.</note>
       </trans-unit>
       <trans-unit id="FeedsSearchedTip">
         <source>The feeds searched</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die durchsuchten Feeds</target>
+        <target state="translated">Die durchsuchten Feeds</target>
         <note>The tip of the NuGet window's choice of the feeds searched.</note>
       </trans-unit>
       <trans-unit id="Prerelease">
         <source>Prerelease</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorabversionen</target>
+        <target state="translated">Vorabversionen</target>
         <note>A check box of the NuGet window: prerelease versions searched and listed too.</note>
       </trans-unit>
       <trans-unit id="UpdateAll">
         <source>Update All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle aktualisieren</target>
+        <target state="translated">Alle aktualisieren</target>
         <note>The NuGet window's Updates tab's button updating every package the filters leave.</note>
       </trans-unit>
       <trans-unit id="UpdateSelectedPackages">
         <source>Update Selected</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auswahl aktualisieren</target>
+        <target state="translated">Auswahl aktualisieren</target>
         <note>The NuGet window's Updates tab's button, and a row's menu item, updating the packages chosen.</note>
       </trans-unit>
       <trans-unit id="SortFilterPackages">
         <source>Sort and Filter Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete sortieren und filtern</target>
+        <target state="translated">Pakete sortieren und filtern</target>
         <note>The tip and accessible name of the NuGet window's menu sorting and filtering its packages.</note>
       </trans-unit>
       <trans-unit id="PackageOutput">
         <source>Package changes' output</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausgabe der Paketänderungen</target>
+        <target state="translated">Ausgabe der Paketänderungen</target>
         <note>The accessible name of the NuGet window's box of what a package change printed.</note>
       </trans-unit>
       <trans-unit id="ShowPackageLog">
@@ -2101,162 +2101,162 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
       </trans-unit>
       <trans-unit id="PackageWorking">
         <source>Working…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Läuft…</target>
+        <target state="translated">Läuft…</target>
         <note>The NuGet window's status while a package change runs.</note>
       </trans-unit>
       <trans-unit id="PackageDone">
         <source>Done</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fertig</target>
+        <target state="translated">Fertig</target>
         <note>The NuGet window's status once a package change ended well.</note>
       </trans-unit>
       <trans-unit id="PackageChangeFailed">
         <source>The change failed; the log says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderung fehlgeschlagen; Grund im Protokoll</target>
+        <target state="translated">Änderung fehlgeschlagen; das Protokoll nennt den Grund</target>
         <note>The NuGet window's status once a package change failed.</note>
       </trans-unit>
       <trans-unit id="PackageChangeFailedLeft">
         <source>The change failed, {left}; the log says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderung fehlgeschlagen, {left}; Grund im Protokoll</target>
+        <target state="translated">Änderung fehlgeschlagen, {left}; das Protokoll nennt den Grund</target>
         <note>The NuGet window's status once a package change failed, with what it left as it was.</note>
       </trans-unit>
       <trans-unit id="UpdateAllTip">
         <source>Update the {count, plural, one {# package} other {# packages}} the filters leave across their projects, including results hidden by search</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Paket, das nach den Filtern bleibt,} other {# Pakete, die nach den Filtern bleiben,}} in ihren Projekten aktualisieren, auch von der Suche ausgeblendete Ergebnisse</target>
+        <target state="translated">{count, plural, one {# Paket, das den Filtern entspricht, in seinen Projekten aktualisieren} other {# Pakete, die den Filtern entsprechen, in ihren Projekten aktualisieren}}, auch von der Suche ausgeblendete Ergebnisse</target>
         <note>The tip of the NuGet window's Update All.</note>
       </trans-unit>
       <trans-unit id="UpdateInAllProjects">
         <source>Update in All Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">In allen Projekten aktualisieren</target>
+        <target state="translated">In allen Projekten aktualisieren</target>
         <note>The NuGet window's button, and a row's menu item, moving the chosen package to the chosen version in every project that references it.</note>
       </trans-unit>
       <trans-unit id="PackagesTab">
         <source>Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete</target>
+        <target state="translated">Pakete</target>
         <note>The NuGet window's tab of the packages installed or found.</note>
       </trans-unit>
       <trans-unit id="UpdatesTab">
         <source>Updates</source>
-        <target state="translated" state-qualifier="leveraged-mt">Updates</target>
+        <target state="translated">Updates</target>
         <note>The NuGet window's tab of the packages with an update.</note>
       </trans-unit>
       <trans-unit id="SourcesTab">
         <source>Sources</source>
-        <target state="translated" state-qualifier="leveraged-mt">Quellen</target>
+        <target state="translated">Quellen</target>
         <note>The NuGet window's tab of the nuget.config files and their feeds.</note>
       </trans-unit>
       <trans-unit id="SearchingFeed">
         <source>Searching {feed}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wird durchsucht: {feed}…</target>
+        <target state="translated">Wird durchsucht: {feed}…</target>
         <note>The NuGet window's status while it searches a feed, or All Feeds.</note>
       </trans-unit>
       <trans-unit id="FeedNotAnswered">
         <source>{feed} did not answer: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{feed} hat nicht geantwortet: {why}</target>
+        <target state="translated">{feed} hat nicht geantwortet: {why}</target>
         <note>The NuGet window's status where a feed did not answer a search.</note>
       </trans-unit>
       <trans-unit id="NoPackagesMatchFilters">
         <source>No packages match the filters</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Pakete entsprechen den Filtern</target>
+        <target state="translated">Kein Paket entspricht den Filtern</target>
         <note>The NuGet window's words while its filters leave none of the packages listed.</note>
       </trans-unit>
       <trans-unit id="CheckingForUpdates">
         <source>Checking for updates…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Suche nach Updates…</target>
+        <target state="translated">Suche nach Updates…</target>
         <note>The NuGet window's Updates tab's words while it checks the feeds.</note>
       </trans-unit>
       <trans-unit id="NoUpdateMatches">
         <source>No update matches the search</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Update entspricht der Suche</target>
+        <target state="translated">Kein Update entspricht der Suche</target>
         <note>The NuGet window's Updates tab's words while the search leaves no update.</note>
       </trans-unit>
       <trans-unit id="EveryPackageUpToDate">
         <source>Every package is up to date</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Pakete sind auf dem neuesten Stand</target>
+        <target state="translated">Alle Pakete sind auf dem neuesten Stand</target>
         <note>The NuGet window's Updates tab's words while no package has an update.</note>
       </trans-unit>
       <trans-unit id="NoPackageMatches">
         <source>No package on the feeds matches the search</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Paket in den Feeds entspricht der Suche</target>
+        <target state="translated">Kein Paket in den Feeds entspricht der Suche</target>
         <note>The NuGet window's words while a search found nothing.</note>
       </trans-unit>
       <trans-unit id="NoFeedAnswered">
         <source>No feed answered the search</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Feed hat auf die Suche geantwortet</target>
+        <target state="translated">Kein Feed hat auf die Suche geantwortet</target>
         <note>The NuGet window's words while every feed a search asked failed to answer it.</note>
       </trans-unit>
       <trans-unit id="NoPackagesInstalled">
         <source>No packages installed: search the feeds to add one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Pakete installiert: Durchsuche die Feeds, um eines hinzuzufügen</target>
+        <target state="translated">Keine Pakete installiert: Durchsuche die Feeds, um eines hinzuzufügen</target>
         <note>The NuGet window's words while no project references a package.</note>
       </trans-unit>
       <trans-unit id="InstalledCount">
         <source>{count, plural, one {# package} other {# packages}} installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Paket} other {# Pakete}} installiert</target>
+        <target state="translated">{count, plural, one {# Paket} other {# Pakete}} installiert</target>
         <note>The NuGet window's status over the installed packages: how many.</note>
       </trans-unit>
       <trans-unit id="TransitiveCount">
         <source>{count, number, integer} transitive</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} transitiv</target>
+        <target state="translated">{count, number, integer} transitiv</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many are transitive.</note>
       </trans-unit>
       <trans-unit id="NotReferencedCount">
         <source>{count, number, integer} not referenced</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} ohne Verweis</target>
+        <target state="translated">{count, number, integer} ohne Verweis</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a central version no project references.</note>
       </trans-unit>
       <trans-unit id="VulnerableCount">
         <source>{count, number, integer} vulnerable</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} anfällig</target>
+        <target state="translated">{count, number, integer} anfällig</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a known vulnerability.</note>
       </trans-unit>
       <trans-unit id="DeprecatedCount">
         <source>{count, number, integer} deprecated</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} veraltet</target>
+        <target state="translated">{count, number, integer} veraltet</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a deprecated version.</note>
       </trans-unit>
       <trans-unit id="VulnerabilitiesUnknown">
         <source>vulnerabilities unknown: {feeds} did not answer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sicherheitsrisiken unbekannt: keine Antwort von {feeds}</target>
+        <target state="translated">Sicherheitsrisiken unbekannt: keine Antwort von {feeds}</target>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are vulnerable.</note>
       </trans-unit>
       <trans-unit id="DeprecationsUnknown">
         <source>deprecations unknown: {feeds} did not answer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Veraltungsstatus unbekannt: keine Antwort von {feeds}</target>
+        <target state="translated">Veraltungsstatus unbekannt: keine Antwort von {feeds}</target>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</note>
       </trans-unit>
       <trans-unit id="UnableToFetch">
         <source>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete können nicht abgerufen werden: {feeds} {count, plural, one {hat nicht geantwortet} other {haben nicht geantwortet}}</target>
+        <target state="translated">Pakete können nicht abgerufen werden: {feeds} {count, plural, one {hat nicht geantwortet} other {haben nicht geantwortet}}</target>
         <note>The NuGet window's status where feeds did not answer a search.</note>
       </trans-unit>
       <trans-unit id="NothingFound">
         <source>Nothing found</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts gefunden</target>
+        <target state="translated">Nichts gefunden</target>
         <note>The NuGet window's status where a search of every feed found nothing.</note>
       </trans-unit>
       <trans-unit id="NothingFoundIn">
         <source>Nothing found in {feed}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts gefunden in {feed}</target>
+        <target state="translated">In {feed} nichts gefunden</target>
         <note>The NuGet window's status where a search of a feed found nothing.</note>
       </trans-unit>
       <trans-unit id="LeftOutByMapping">
         <source>{count, plural, one {# package} other {# packages}} left out by package source mapping</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Paket} other {# Pakete}} durch die Paketquellenzuordnung ausgelassen</target>
+        <target state="translated">{count, plural, one {# Paket} other {# Pakete}} durch die Paketquellenzuordnung ausgeschlossen</target>
         <note>Part of the NuGet window's status after a search: how many packages found nuget.config's package source mapping leaves out.</note>
       </trans-unit>
       <trans-unit id="FeedProblem">
         <source>{feed}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{feed}: {why}</target>
+        <target state="translated">{feed}: {why}</target>
         <note>A line of the NuGet window's status's tip: a feed that did not answer, and why.</note>
       </trans-unit>
       <trans-unit id="VersionOf">
         <source>Version of {package}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Version von {package}</target>
+        <target state="translated">Version von {package}</target>
         <note>The accessible name of the chosen package's version picker.</note>
       </trans-unit>
       <trans-unit id="AuthorsDownloads">
         <source>{authors}, {count, number, integer} downloads</source>
-        <target state="translated" state-qualifier="leveraged-mt">{authors}, {count, number, integer} Downloads</target>
+        <target state="translated">{authors}, {count, number, integer} Downloads</target>
         <note>Under a package's description: its authors and how many times it was downloaded.</note>
       </trans-unit>
       <trans-unit id="LicenseLabel">
@@ -2336,162 +2336,162 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
       </trans-unit>
       <trans-unit id="InFeeds">
         <source>In {feeds}</source>
-        <target state="translated" state-qualifier="leveraged-mt">In {feeds}</target>
+        <target state="translated">In {feeds}</target>
         <note>Under a package's description: the feeds it was found in.</note>
       </trans-unit>
       <trans-unit id="AskingFeeds">
         <source>Asking {feeds} which versions have known vulnerabilities…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abfrage bei {feeds}, welche Versionen bekannte Sicherheitsrisiken haben…</target>
+        <target state="translated">Bei {feeds} wird abgefragt, welche Versionen bekannte Sicherheitsrisiken haben…</target>
         <note>The NuGet window's words while the feeds that audit are asked which versions are vulnerable.</note>
       </trans-unit>
       <trans-unit id="AskingTheFeeds">
         <source>Asking the feeds which versions have known vulnerabilities…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abfrage bei den Feeds, welche Versionen bekannte Sicherheitsrisiken haben…</target>
+        <target state="translated">Bei den Feeds wird abgefragt, welche Versionen bekannte Sicherheitsrisiken haben…</target>
         <note>The NuGet window's words while the feeds are asked which versions are vulnerable, none named.</note>
       </trans-unit>
       <trans-unit id="KnownVulnerabilityIn">
         <source>Known security vulnerability in {versions}. It could be exploited in certain scenarios. See the advisories below for details.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {versions}. Es könnte in bestimmten Szenarien ausgenutzt werden. Details findest du in den Sicherheitshinweisen unten.</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {versions}. Es könnte in bestimmten Szenarien ausgenutzt werden. Details findest du in den Sicherheitshinweisen unten.</target>
         <note>The word on a package's vulnerable versions.</note>
       </trans-unit>
       <trans-unit id="Advisory">
         <source>Advisory:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sicherheitshinweis:</target>
+        <target state="translated">Sicherheitshinweis:</target>
         <note>Before an advisory's address in the word on a package's vulnerable versions.</note>
       </trans-unit>
       <trans-unit id="AdvisorySeverity">
         <source>(Severity: {severity})</source>
-        <target state="translated" state-qualifier="leveraged-mt">(Schweregrad: {severity})</target>
+        <target state="translated">(Schweregrad: {severity})</target>
         <note>After an advisory's address: how grave the feed says it is (High, Moderate).</note>
       </trans-unit>
       <trans-unit id="NoFixOffered">
         <source>No version without a known vulnerability is offered</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es wird keine Version ohne bekanntes Sicherheitsrisiko angeboten</target>
+        <target state="translated">Es wird keine Version ohne bekanntes Sicherheitsrisiko angeboten</target>
         <note>The end of the word on vulnerable versions where no version fixes them.</note>
       </trans-unit>
       <trans-unit id="FixedIn">
         <source>Fixed in {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Behoben in {version}</target>
+        <target state="translated">Behoben in {version}</target>
         <note>The end of the word on vulnerable versions: the least version that fixes them.</note>
       </trans-unit>
       <trans-unit id="VersionsDeprecated">
         <source>{count, plural, one {{versions} is deprecated: {why}.} other {{versions} are deprecated: {why}.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{versions} ist veraltet: {why}.} other {{versions} sind veraltet: {why}.}}</target>
+        <target state="translated">{count, plural, one {{versions} ist veraltet: {why}.} other {{versions} sind veraltet: {why}.}}</target>
         <note>The word on a package's deprecated versions: which, and why their owner deprecated them.</note>
       </trans-unit>
       <trans-unit id="SearchFor">
         <source>Search for {package}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach {package} suchen</target>
+        <target state="translated">Nach {package} suchen</target>
         <note>The tip of the package a deprecated one names to use instead: a click searches the feeds for it.</note>
       </trans-unit>
       <trans-unit id="UseInstead">
         <source>Use instead:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stattdessen verwenden:</target>
+        <target state="translated">Stattdessen verwenden:</target>
         <note>Before the package a deprecated one names to use instead.</note>
       </trans-unit>
       <trans-unit id="ProjectsShown">
         <source>{shown, number, integer} of {all, number, integer}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shown, number, integer} von {all, number, integer}</target>
+        <target state="translated">{shown, number, integer} von {all, number, integer}</target>
         <note>Beside the chosen package's Projects: how many the filters leave of all.</note>
       </trans-unit>
       <trans-unit id="InstallReferencesDirectly">
         <source>Install references {version} directly</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Installieren“ verweist direkt auf {version}</target>
+        <target state="translated">„Installieren“ verweist direkt auf {version}</target>
         <note>The tip of a project's versions where it gets the package only through others: what Install does.</note>
       </trans-unit>
       <trans-unit id="MovesCentral">
         <source>Moves {package} to {version} in {file}, for every project that gets it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Setzt {package} in {file} auf {version}, für jedes Projekt, das es erhält</target>
+        <target state="translated">Setzt {package} in {file} auf {version}, für jedes Projekt, das es erhält</target>
         <note>The tip of a project's Update or Downgrade where it gets the package only through others, at the central version {file} (Directory.Packages.props) gives: what the button does.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityAt">
         <source>Known security vulnerability in {version}: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {version}: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {version}: Schweregrad {severity} ({address})</target>
         <note>The tip of a project's warning: the vulnerable version it references, the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityAtFor">
         <source>Known security vulnerability in {version} for {framework}: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {version} für {framework}: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {version} für {framework}: Schweregrad {severity} ({address})</target>
         <note>The tip of a project's warning: the vulnerable version it references for a framework, the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityBrought">
         <source>Known security vulnerability in {version}, brought in by {by}: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {version}, eingebracht durch {by}: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {version}, eingebracht durch {by}: Schweregrad {severity} ({address})</target>
         <note>The tip of a project's warning: the vulnerable version others bring in, what brings it, the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityBroughtFor">
         <source>Known security vulnerability in {version} for {framework}, brought in by {by}: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko in {version} für {framework}, eingebracht durch {by}: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko in {version} für {framework}, eingebracht durch {by}: Schweregrad {severity} ({address})</target>
         <note>The tip of a project's warning: the vulnerable version others bring in for a framework, what brings it, the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="FixPackage">
         <source>Fix</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beheben</target>
+        <target state="translated">Beheben</target>
         <note>A project's button referencing a version of the package that fixes the vulnerable one others bring in.</note>
       </trans-unit>
       <trans-unit id="FixDependency">
         <source>Fix {dependency}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{dependency} beheben</target>
+        <target state="translated">Beheben: {dependency}</target>
         <note>A project's Fix when the package brings in more than one vulnerable dependency: which one this button references.</note>
       </trans-unit>
       <trans-unit id="InstallPackage">
         <source>Install</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installieren</target>
+        <target state="translated">Installieren</target>
         <note>A project's button referencing the chosen version of the package.</note>
       </trans-unit>
       <trans-unit id="RemovePackage">
         <source>Remove</source>
-        <target state="translated" state-qualifier="leveraged-mt">Entfernen</target>
+        <target state="translated">Entfernen</target>
         <note>A project's button removing its reference to the package.</note>
       </trans-unit>
       <trans-unit id="UpdatePackage">
         <source>Update</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktualisieren</target>
+        <target state="translated">Aktualisieren</target>
         <note>A project's button moving its reference up to the chosen version.</note>
       </trans-unit>
       <trans-unit id="DowngradePackage">
         <source>Downgrade</source>
-        <target state="translated" state-qualifier="leveraged-mt">Herabstufen</target>
+        <target state="translated">Herabstufen</target>
         <note>A project's button moving its reference down to the chosen version.</note>
       </trans-unit>
       <trans-unit id="DowngradeFrameworks">
         <source>Downgrade {frameworks}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{frameworks} herabstufen</target>
+        <target state="translated">{frameworks} herabstufen</target>
         <note>A project's button moving its references for some frameworks down to the chosen version, those named.</note>
       </trans-unit>
       <trans-unit id="DowngradeIt">
         <source>it</source>
-        <target state="translated" state-qualifier="leveraged-mt">es</target>
+        <target state="translated">das Paket</target>
         <note>In a project's Downgrade, in the place of a framework, where its reference is the project's for every framework.</note>
       </trans-unit>
       <trans-unit id="OutsideGiven">
         <source>{version} is outside {given}, as {project} gives it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{version} liegt außerhalb des von {project} angegebenen Bereichs {given}</target>
+        <target state="translated">{version} liegt außerhalb des von {project} angegebenen Bereichs {given}</target>
         <note>The tip of a project's Update or Downgrade where the version chosen is outside the range the project gives.</note>
       </trans-unit>
       <trans-unit id="MovesEveryFramework">
         <source>Moves every framework to {version}: {moves}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Setzt jedes Framework auf {version}: {moves}</target>
+        <target state="translated">Setzt jedes Framework auf {version}: {moves}</target>
         <note>The tip of a project's button moving some frameworks up and some down: each framework and the version it moves from.</note>
       </trans-unit>
       <trans-unit id="FrameworkFrom">
         <source>{framework} from {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{framework} von {version}</target>
+        <target state="translated">{framework} von {version}</target>
         <note>One framework of a project's move, in the tip of its button.</note>
       </trans-unit>
       <trans-unit id="TransitiveTag">
         <source>transitive</source>
-        <target state="translated" state-qualifier="leveraged-mt">transitiv</target>
+        <target state="translated">transitiv</target>
         <note>A tag after a package or project: it gets the package only through others.</note>
       </trans-unit>
       <trans-unit id="NotReferencedTag">
         <source>not referenced</source>
-        <target state="translated" state-qualifier="leveraged-mt">ohne Verweis</target>
+        <target state="translated">ohne Verweis</target>
         <note>A tag after a package: Directory.Packages.props gives it a version, but no project references it.</note>
       </trans-unit>
       <trans-unit id="NotReferencedTip">
         <source>No project references it; its version stands in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Projekt verweist darauf; die Version steht in {file}</target>
+        <target state="translated">Kein Projekt verweist darauf; die Version steht in {file}</target>
         <note>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</note>
       </trans-unit>
       <trans-unit id="VulnerableTag">
@@ -2501,7 +2501,7 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
       </trans-unit>
       <trans-unit id="DeprecatedTag">
         <source>deprecated</source>
-        <target state="translated" state-qualifier="leveraged-mt">veraltet</target>
+        <target state="translated">veraltet</target>
         <note>A tag after a package or project: a version it has is deprecated.</note>
       </trans-unit>
       <trans-unit id="AotUnstatedTag">
@@ -2521,242 +2521,242 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
       </trans-unit>
       <trans-unit id="HeldBackTag">
         <source>held back</source>
-        <target state="translated" state-qualifier="leveraged-mt">zurückgehalten</target>
+        <target state="translated">zurückgehalten</target>
         <note>A tag after a package: a range a project gives keeps its newer version out.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityFixTag">
         <source>vulnerability fix</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sicherheitskorrektur</target>
+        <target state="translated">Sicherheitskorrektur</target>
         <note>A tag after a package in the Updates tab: a reference of its fixes a vulnerable version others bring in.</note>
       </trans-unit>
       <trans-unit id="BroughtInBy">
         <source>Brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eingebracht durch {by}</target>
+        <target state="translated">Eingebracht durch {by}</target>
         <note>The tip of a package only others bring in: what brings it.</note>
       </trans-unit>
       <trans-unit id="VulnerabilityTip">
         <source>Known security vulnerability: {severity} severity ({address})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bekanntes Sicherheitsrisiko: Schweregrad {severity} ({address})</target>
+        <target state="translated">Bekanntes Sicherheitsrisiko: Schweregrad {severity} ({address})</target>
         <note>The tip of a package's warning: the gravest advisory's severity and address.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerableFixed">
         <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko, behoben in {fix})</target>
+        <target state="translated">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko, behoben in {fix})</target>
         <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerable">
         <source>Brings in {dependency} {version}, which has a known vulnerability</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko)</target>
+        <target state="translated">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko)</target>
         <note>The tip and the warning of a referenced package where no version that fixes the package it brings in is named: its versions unread, or none offered.</note>
       </trans-unit>
       <trans-unit id="FixReferences">
         <source>References {version}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix: the version it references, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixReferencesFor">
         <source>References {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist für {frameworks} auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist für {frameworks} auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix: the version it references for some frameworks, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixReferencesCentral">
         <source>References its central version, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist auf seine zentrale Version oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist auf die zentrale Version des Pakets oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix under central package management: the version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixReferencesCentralFor">
         <source>References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist für {frameworks} auf seine zentrale Version oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist für {frameworks} auf die zentrale Version des Pakets oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix under central package management, for some frameworks: the version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBrought">
         <source>References {dependency} {version}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist auf {dependency} {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist auf {dependency} {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in: the dependency and version it references, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtFor">
         <source>References {dependency} {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist für {frameworks} auf {dependency} {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist für {frameworks} auf {dependency} {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, for some frameworks: the dependency and version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtCentral">
         <source>References the central version of {dependency}, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist auf die zentrale Version von {dependency} oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist auf die zentrale Version von {dependency} oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management: the dependency and version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtCentralFor">
         <source>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweist für {frameworks} auf die zentrale Version von {dependency} oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Verweist für {frameworks} auf die zentrale Version von {dependency} oder, wo diese niedriger ist, auf {version}, statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</note>
       </trans-unit>
       <trans-unit id="FixMovesCentral">
         <source>Moves {dependency} to {version} in {file}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Setzt {dependency} in {file} auf {version} statt {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">Setzt {dependency} in {file} auf {version} statt {versions} (anfällig, eingebracht durch {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, where that one's central version in {file} (Directory.Packages.props) moves it.</note>
       </trans-unit>
       <trans-unit id="FixLine">
         <source>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project}: verweist auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">{project}: verweist auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>A line of a package's vulnerability fix tag's tip: a project, the version it will reference, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixLineFor">
         <source>{project}: references {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project}: verweist für {frameworks} auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
+        <target state="translated">{project}: verweist für {frameworks} auf {version} statt auf {versions} (anfällig, eingebracht durch {by})</target>
         <note>A line of a package's vulnerability fix tag's tip: a project, the version it will reference for some frameworks, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="DeprecationTip">
         <source>{version} is deprecated: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{version} ist veraltet: {why}</target>
+        <target state="translated">{version} ist veraltet: {why}</target>
         <note>The tip of a deprecated tag: the version and why its owner deprecated it.</note>
       </trans-unit>
       <trans-unit id="UseInsteadTip">
         <source>Use {instead} instead</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stattdessen {instead} verwenden</target>
+        <target state="translated">Stattdessen {instead} verwenden</target>
         <note>A line of a deprecated tag's tip: what its owner names to use in its place.</note>
       </trans-unit>
       <trans-unit id="SeverityLow">
         <source>Low</source>
-        <target state="translated" state-qualifier="leveraged-mt">Niedrig</target>
+        <target state="translated">Niedrig</target>
         <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
       </trans-unit>
       <trans-unit id="SeverityModerate">
         <source>Moderate</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mittel</target>
+        <target state="translated">Mittel</target>
         <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
       </trans-unit>
       <trans-unit id="SeverityHigh">
         <source>High</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hoch</target>
+        <target state="translated">Hoch</target>
         <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
       </trans-unit>
       <trans-unit id="SeverityCritical">
         <source>Critical</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kritisch</target>
+        <target state="translated">Kritisch</target>
         <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
       </trans-unit>
       <trans-unit id="UsedByProject">
         <source>used by {project}</source>
-        <target state="translated" state-qualifier="leveraged-mt">verwendet von {project}</target>
+        <target state="translated">verwendet von {project}</target>
         <note>What narrows the NuGet window's list, after its count: the packages one project uses.</note>
       </trans-unit>
       <trans-unit id="VulnerableNarrowed">
         <source>vulnerable</source>
-        <target state="translated" state-qualifier="leveraged-mt">anfällig</target>
+        <target state="translated">anfällig</target>
         <note>What narrows the NuGet window's list, after its count: the vulnerable packages alone.</note>
       </trans-unit>
       <trans-unit id="DeprecatedNarrowed">
         <source>deprecated</source>
-        <target state="translated" state-qualifier="leveraged-mt">veraltet</target>
+        <target state="translated">veraltet</target>
         <note>What narrows the NuGet window's list, after its count: the deprecated packages alone.</note>
       </trans-unit>
       <trans-unit id="TransitiveNarrowed">
         <source>transitive</source>
-        <target state="translated" state-qualifier="leveraged-mt">transitiv</target>
+        <target state="translated">transitiv</target>
         <note>What narrows the NuGet window's list, after its count: the transitive packages alone.</note>
       </trans-unit>
       <trans-unit id="ReferencedNarrowed">
         <source>referenced</source>
-        <target state="translated" state-qualifier="leveraged-mt">referenziert</target>
+        <target state="translated">referenziert</target>
         <note>What narrows the NuGet window's Updates list, after its count: the referenced packages alone.</note>
       </trans-unit>
       <trans-unit id="RowsShown">
         <source>{shown, number, integer} of {all, number, integer} shown</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shown, number, integer} von {all, number, integer} angezeigt</target>
+        <target state="translated">{shown, number, integer} von {all, number, integer} angezeigt</target>
         <note>Part of the NuGet window's status: how many packages the filters leave of all.</note>
       </trans-unit>
       <trans-unit id="RowsShownBy">
         <source>{shown, number, integer} of {all, number, integer} shown: {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shown, number, integer} von {all, number, integer} angezeigt: {by}</target>
+        <target state="translated">{shown, number, integer} von {all, number, integer} angezeigt: {by}</target>
         <note>Part of the NuGet window's status: how many packages the filters leave of all, and what narrows them.</note>
       </trans-unit>
       <trans-unit id="SortBestMatch">
         <source>Sort by Best Match</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Relevanz sortieren</target>
+        <target state="translated">Nach Relevanz sortieren</target>
         <note>An item of the NuGet window's Sort and Filter menu.</note>
       </trans-unit>
       <trans-unit id="SortNameAscending">
         <source>Sort by Name, A to Z</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Name sortieren, A bis Z</target>
+        <target state="translated">Nach Namen sortieren, A bis Z</target>
         <note>An item of the NuGet window's Sort and Filter menus (the packages', the projects').</note>
       </trans-unit>
       <trans-unit id="SortNameDescending">
         <source>Sort by Name, Z to A</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Name sortieren, Z bis A</target>
+        <target state="translated">Nach Namen sortieren, Z bis A</target>
         <note>An item of the NuGet window's Sort and Filter menus (the packages', the projects').</note>
       </trans-unit>
       <trans-unit id="ReferencedPackages">
         <source>Referenced Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Referenzierte Pakete</target>
+        <target state="translated">Referenzierte Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the packages projects reference.</note>
       </trans-unit>
       <trans-unit id="WithTransitivePackages">
         <source>Referenced and Transitive Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Referenzierte und transitive Pakete</target>
+        <target state="translated">Referenzierte und transitive Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the packages projects reference and those they bring in.</note>
       </trans-unit>
       <trans-unit id="TransitivePackagesOnly">
         <source>Transitive Packages Only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur transitive Pakete</target>
+        <target state="translated">Nur transitive Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the packages only others bring in.</note>
       </trans-unit>
       <trans-unit id="VulnerableOnly">
         <source>Vulnerable Only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur anfällige</target>
+        <target state="translated">Nur anfällige Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the vulnerable packages alone.</note>
       </trans-unit>
       <trans-unit id="DeprecatedOnly">
         <source>Deprecated Only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur veraltete</target>
+        <target state="translated">Nur veraltete Pakete</target>
         <note>An item of the NuGet window's Sort and Filter menu: the deprecated packages alone.</note>
       </trans-unit>
       <trans-unit id="AllProjects">
         <source>All Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Projekte</target>
+        <target state="translated">Alle Projekte</target>
         <note>An item of the NuGet window's Sort and Filter menus: every project's packages, or every project listed.</note>
       </trans-unit>
       <trans-unit id="UsedBy">
         <source>Used By</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwendet von</target>
+        <target state="translated">Verwendet von</target>
         <note>A submenu of the NuGet window's Sort and Filter menu: the packages one project uses.</note>
       </trans-unit>
       <trans-unit id="ClearFilters">
         <source>Clear Filters</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filter zurücksetzen</target>
+        <target state="translated">Filter zurücksetzen</target>
         <note>An item of the NuGet window's Sort and Filter menu: the order and the filters as they were at first.</note>
       </trans-unit>
       <trans-unit id="FilterProjects">
         <source>Filter projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekte filtern</target>
+        <target state="translated">Projekte filtern</target>
         <note>The accessible name of the search over the chosen package's projects.</note>
       </trans-unit>
       <trans-unit id="SortFilterProjects">
         <source>Sort and Filter Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekte sortieren und filtern</target>
+        <target state="translated">Projekte sortieren und filtern</target>
         <note>The tip and accessible name of the menu sorting and filtering the chosen package's projects.</note>
       </trans-unit>
       <trans-unit id="ProjectsTitle">
         <source>Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekte</target>
+        <target state="translated">Projekte</target>
         <note>The title over the chosen package's projects.</note>
       </trans-unit>
       <trans-unit id="SortInstalledFirst">
         <source>Sort Installed First</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installierte zuerst</target>
+        <target state="translated">Installierte zuerst</target>
         <note>An item of the projects' Sort and Filter menu.</note>
       </trans-unit>
       <trans-unit id="SortNotInstalledFirst">
         <source>Sort Not Installed First</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht installierte zuerst</target>
+        <target state="translated">Nicht installierte zuerst</target>
         <note>An item of the projects' Sort and Filter menu.</note>
       </trans-unit>
       <trans-unit id="SortNewestFirst">
         <source>Sort by Version, Newest First</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Version sortieren, neueste zuerst</target>
+        <target state="translated">Nach Version sortieren, neueste zuerst</target>
         <note>An item of the projects' Sort and Filter menu.</note>
       </trans-unit>
       <trans-unit id="InstalledProjects">
         <source>Installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installiert</target>
+        <target state="translated">Installiert</target>
         <note>An item of the projects' Sort and Filter menu: the projects that reference the package.</note>
       </trans-unit>
       <trans-unit id="NotInstalledProjects">
