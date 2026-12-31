@@ -1992,6 +1992,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">केवल व्यक्ति ही सॉल्यूशन बंद करता है, जो वहाँ चल रहा सब खत्म करता है और उसका फ़ोल्डर छोड़ देता है: उनसे कहें</target>
         <note>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</note>
       </trans-unit>
+      <trans-unit id="SwitchSolutionIsThePersons">
+        <source>The list of recent solutions names the person's other work, so only the person opens it: open takes a folder or solution by its path</source>
+        <target state="translated" state-qualifier="leveraged-mt">हाल के सॉल्यूशन की सूची व्यक्ति के दूसरे काम बताती है, इसलिए केवल व्यक्ति ही उसे खोलता है: open किसी फ़ोल्डर या सॉल्यूशन को उसके पाथ से लेता है</target>
+        <note>An agent's Switch Solution, by its ide_action or its input into Passenger's window; open is the agent's own tool, a name as written.</note>
+      </trans-unit>
       <trans-unit id="CloseIsThePersons">
         <source>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</source>
         <target state="translated" state-qualifier="leveraged-mt">केवल व्यक्ति ही यह विंडो बंद करता है, जिसके बारे में Passenger पहले उनसे पूछता है, जैसा सेटिंग्स कहती हैं (बंद करने से पहले पुष्टि करें): उनसे कहें</target>

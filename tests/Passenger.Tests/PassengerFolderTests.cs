@@ -699,7 +699,7 @@ public sealed class PassengerFolderTests : IDisposable
         TestFolders.Write(Kept, ProjectState.FindFile, new JsonObject { ["version"] = 1, ["scope"] = "Directory", ["directory"] = OnShare(outside) }.ToJsonString());
         MainWindow window = Keeping(folder);
         Assert.Equal([Path.Combine(folder, "One.cs")], window.EditorArea.Documents.Select(d => d.Path));
-        Assert.Contains(gone, window.Session.RecentFiles);
+        Assert.Contains(gone, window.Session.Recent.Paths);
         Assert.Equal(tab, Assert.Single(window.Session.Configurations.Own).Dockerfile);
         Assert.Null(window.Session.FindScope.Directory);
         FindScopeState own = new() { Scope = SearchScopeKind.Directory, Directory = OnShare(outside) };

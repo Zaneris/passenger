@@ -12,10 +12,18 @@ using Passenger.Text;
 
 namespace Passenger.App.Navigation;
 
-/// <summary>A row of the Switcher: an open tab (a file's or a diff's) by its icon, its title and its file's folder, or a
+/// <summary>A row of the Switcher: an open tab (a file's or a diff's) as every list of the tabs has it (<see cref="ListedTab"/>), or a
 /// tool window by its icon, its name and its keys.</summary>
-public sealed record SwitcherRow(string Name, string After, OpenDocument? Document, ToolWindow? Window) : INamesFile
+public sealed record SwitcherRow(string Name, string After, ListedTab? Tab, ToolWindow? Window) : INamesFile
 {
+    /// <summary>An open tab's row.</summary>
+    public SwitcherRow(ListedTab tab)
+        : this(tab.Name, tab.Folder, tab, null)
+    {
+    }
+
+    public OpenDocument? Document => Tab?.Document;
+
     public string? NamedFile => Document?.FilePath;
 
     /// <summary>The theme's key of its icon: its tab's, or its tool window's.</summary>
@@ -24,8 +32,8 @@ public sealed record SwitcherRow(string Name, string After, OpenDocument? Docume
     /// <summary>The theme's key of its icon's tint, its tab's.</summary>
     public string? IconBrushKey => Document?.IconBrushKey;
 
-    /// <summary>What a screen reader is told it is, after its name: a file's folder, or a tool window.</summary>
-    public string Said => Window is null ? After : NavigationWords.ToolWindowSaid.Shown;
+    /// <summary>What a screen reader is told it is, after its name: a file's folder and that it has unsaved changes, or a tool window.</summary>
+    public Words Said => Window is not null ? NavigationWords.ToolWindowSaid : Tab is { Unsaved: true } ? After.Length == 0 ? NavigationWords.UnsavedSaid : Clauses.Beside(Words.Verbatim(After), NavigationWords.UnsavedSaid) : Words.Verbatim(After);
 }
 
 /// <summary>The Switcher's popup: the window's open tabs, the one used last first, then its tool windows, with one chosen.
@@ -58,13 +66,13 @@ public sealed class SwitcherPopup : SearchPopup<SwitcherRow>
             typed.Length == 0 ? first : 0);
     }
 
-    protected override Control Row() => HiddenTabsPopup.TabRow<SwitcherRow>((row, icon, name, after) =>
+    protected override Control Row() => HiddenTabsPopup.NamedRow<SwitcherRow>((row, icon, name, after) =>
     {
         icon.DataKey = row.IconKey;
         icon.ForegroundKey = row.IconBrushKey;
         name.Text = row.Name;
         after.Text = row.After;
-    });
+    }, row => row.Tab is { Unsaved: true });
 
     /// <summary>The choice moved a row on, or back for a negative step, round from either end.</summary>
     public void Move(int step)
@@ -111,7 +119,7 @@ public sealed class SwitcherPopup : SearchPopup<SwitcherRow>
         {
             return;
         }
-        Words choice = PopupPlacement.Chosen(Words.Verbatim(row.Name), Words.Verbatim(row.Said), Chosen(), Rows.Count);
+        Words choice = PopupPlacement.Chosen(Words.Verbatim(row.Name), row.Said, Chosen(), Rows.Count);
         announcer.Tell(told ? choice : Clauses.Beside(Title, choice), urgency, this);
         told = true;
     }

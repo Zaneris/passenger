@@ -383,7 +383,7 @@ public sealed class Navigator
         {
             return;
         }
-        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1).ToList(), HeldBeside(session), SelectedWord());
+        GoToFilePopup popup = new(session.Index, session.Recent, Editors.ActiveFile?.Path, HeldBeside(session), SelectedWord());
         parts.Popups.Show(popup, hit =>
         {
             if (hit is not null && popup.At is { } at)
@@ -579,7 +579,7 @@ public sealed class Navigator
         string root = session.Index.Root ?? session.Folder ?? string.Empty;
         if (query.Trim().Length == 0)
         {
-            return [.. session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1).Select(path => FileRow(PathNames.Shown(path, root)))];
+            return [.. session.Recent.Listed(string.Empty, Editors.ActiveFile?.Path, root).Select(path => FileRow(path))];
         }
         (string named, TextPosition? at) = GoToFilePopup.PlaceIn(query);
         IReadOnlyList<(SymbolRow Row, GoToRank? Rank, GoToPlace Place)> symbols = [];
@@ -592,11 +592,15 @@ public sealed class Navigator
             // The files still match without the server.
         }
         IEnumerable<(SymbolRow Row, GoToRank? Rank, GoToPlace Place)> files = session.Index.Ranked(named, 20, HeldBeside(session))
-            .Select(found => (FileRow(found.Path, at), (GoToRank?)found.Rank, new GoToPlace(found.Path)));
-        return [.. GoToRank.Ordered(symbols.Concat(files), found => found.Rank, found => GoToOrigins.KindOf(found.Row.Kind), found => found.Place).Select(found => found.Row)];
+            .Select(found => (FileRow(Path.Combine(root, found.Path), at), (GoToRank?)found.Rank, new GoToPlace(found.Path)));
+        List<SymbolRow> rows = [.. GoToRank.Ordered(symbols.Concat(files), found => found.Rank, found => GoToOrigins.KindOf(found.Row.Kind), found => found.Place).Select(found => found.Row)];
+        // The recent ones that match and are none of those, as Go to File has them.
+        HashSet<string> listed = new(rows.Where(row => row.Kind == SymbolRow.FileKind).Select(row => row.Path), PathNames.Comparer);
+        rows.AddRange(session.Recent.Listed(named, Editors.ActiveFile?.Path, root).Where(path => !listed.Contains(path)).Select(path => FileRow(path, at)));
+        return rows;
 
-        SymbolRow FileRow(string relative, TextPosition? place = null) =>
-            SymbolRow.OfFile(Path.Combine(root, relative), Path.GetDirectoryName(relative), place ?? new TextPosition(0, 0)) with
+        SymbolRow FileRow(string path, TextPosition? place = null) =>
+            SymbolRow.OfFile(path, Words.Verbatim(session.Recent.PlaceOf(path, root)), place ?? new TextPosition(0, 0)) with
             {
                 OpensWhole = place is null,
             };

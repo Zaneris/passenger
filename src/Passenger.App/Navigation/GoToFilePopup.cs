@@ -13,16 +13,18 @@ namespace Passenger.App.Navigation;
 public sealed partial class GoToFilePopup : SearchPopup<FileHit>
 {
     private readonly FileIndex index;
-    private readonly IReadOnlyList<string> recent;
+    private readonly RecentFiles recent;
+    private readonly string? shown;
     private readonly IReadOnlyList<string> beside;
 
-    /// <summary>The popup over a folder's index, <paramref name="beside"/> the files its walk passes over that its projects
+    /// <summary>The popup over a folder's index and its recent files, but the one <paramref name="shown"/>, <paramref name="beside"/> the files its walk passes over that its projects
     /// hold, as <see cref="FileIndex.Search"/> takes them.</summary>
-    public GoToFilePopup(FileIndex index, IReadOnlyList<string> recent, IReadOnlyList<string> beside, string? initialQuery = null)
+    public GoToFilePopup(FileIndex index, RecentFiles recent, string? shown, IReadOnlyList<string> beside, string? initialQuery = null)
         : base(NavigationWords.GoToFile, NavigationWords.FilePlaceholder, PopupFrame.Wide, initialQuery)
     {
         this.index = index;
         this.recent = recent;
+        this.shown = shown;
         this.beside = beside;
         QueryChanged();
     }
@@ -53,14 +55,14 @@ public sealed partial class GoToFilePopup : SearchPopup<FileHit>
     {
         (string query, At) = PlaceIn(Query);
         string root = index.Root ?? string.Empty;
-        IEnumerable<string> paths = query.Trim().Length == 0
-            ? recent.Select(full => Core.PathNames.Shown(full, root))
-            : index.Search(query, beside: beside);
-        Show([.. paths.Select(p => new FileHit(Path.Combine(root, p), p))], query.Trim().Length == 0 ? NavigationWords.NoRecentFiles : SharedWords.NothingMatches);
+        IEnumerable<string> found = query.Trim().Length == 0 ? [] : index.Search(query, beside: beside).Select(p => Path.Combine(root, p));
+        // The recent ones the folder's files don't hold, or known by another name (a query console by its connection), after those.
+        IEnumerable<string> paths = found.Concat(recent.Listed(query, shown, root)).Distinct(Core.PathNames.Comparer);
+        Show([.. paths.Select(p => new FileHit(p, recent.PlaceOf(p, root)))], query.Trim().Length == 0 ? NavigationWords.NoRecentFiles : SharedWords.NothingMatches);
     }
 
     /// <summary>A file's row: its icon, its name and its folder at the row's end, as every popup row's detail.</summary>
-    protected override Control Row() => Editors.HiddenTabsPopup.TabRow<FileHit>((hit, icon, name, folder) =>
+    protected override Control Row() => Editors.HiddenTabsPopup.NamedRow<FileHit>((hit, icon, name, folder) =>
     {
         icon.DataKey = hit.IconKey;
         icon.ForegroundKey = hit.IconBrushKey;
@@ -69,13 +71,12 @@ public sealed partial class GoToFilePopup : SearchPopup<FileHit>
     });
 }
 
-/// <summary>One result: the file's name, the folder it is in, and its icon.</summary>
-public sealed record FileHit(string FullPath, string RelativePath) : INamesFile
+/// <summary>One result: the file's name, where it is said to lie (<see cref="RecentFiles.PlaceOf"/>), and its icon.</summary>
+public sealed record FileHit(string FullPath, string Folder) : INamesFile
 {
     public string? NamedFile => FullPath;
 
-    public string Name => Path.GetFileName(RelativePath);
-    public string Folder => Path.GetDirectoryName(RelativePath) is { Length: > 0 } folder ? folder : string.Empty;
+    public string Name => Path.GetFileName(FullPath);
 
     /// <summary>The migration it is the file of, which it is listed by; null for any other file.</summary>
     public Migrations.MigrationFile? Migration { get; } = Migrations.MigrationFile.Of(FullPath);

@@ -1992,6 +1992,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona cierra la solución, lo que termina lo que se ejecuta allí y sale de su carpeta: pídaselo</target>
         <note>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</note>
       </trans-unit>
+      <trans-unit id="SwitchSolutionIsThePersons">
+        <source>The list of recent solutions names the person's other work, so only the person opens it: open takes a folder or solution by its path</source>
+        <target state="translated" state-qualifier="leveraged-mt">La lista de soluciones recientes nombra el resto del trabajo de la persona, así que solo ella la abre: open acepta una carpeta o solución por su ruta</target>
+        <note>An agent's Switch Solution, by its ide_action or its input into Passenger's window; open is the agent's own tool, a name as written.</note>
+      </trans-unit>
       <trans-unit id="CloseIsThePersons">
         <source>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona cierra esta ventana, sobre lo que Passenger le pregunta primero según indique Configuración (Confirmar antes de cerrar): pídaselo</target>

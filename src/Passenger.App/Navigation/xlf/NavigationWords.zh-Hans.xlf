@@ -132,6 +132,11 @@
         <target state="translated" state-qualifier="leveraged-mt">工具窗口</target>
         <note>What a screen reader is told a Switcher's row is, after a tool window's name.</note>
       </trans-unit>
+      <trans-unit id="UnsavedSaid">
+        <source>unsaved changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">有未保存的更改</target>
+        <note>What a screen reader is told of a tab in the Switcher after its folder, where its file has changes not saved.</note>
+      </trans-unit>
       <trans-unit id="Usages">
         <source>{title}  {count, plural, one {# usage} other {# usages}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{title}  {count, plural, other {# 处用法}}</target>

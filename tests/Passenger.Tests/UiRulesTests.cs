@@ -7547,6 +7547,19 @@ public sealed class UiRulesTestsSource
         Assert.True(found.Count == 0, $"A banner whose link says Close where every other says Hide: take WindowWords.HideBanner:\n{string.Join('\n', found)}");
     }
 
+    /// <summary>The recent files are one list (RecentFiles.Listed, PlaceOf), whichever popup shows them, and an open tab is named in one
+    /// place (ListedTab.Of) for every list of the tabs: one made by itself lists, names or marks them otherwise.</summary>
+    [Fact]
+    public void The_recent_files_and_the_open_tabs_are_each_listed_from_one_place()
+    {
+        // Kept with the folder's state, searched as a scope, and the Switcher's order of tabs not used yet.
+        List<string> found = SourceFiles.Lines(@"\bRecent\.Paths\b", under: ["src/Passenger.App/"],
+            homes: ["src/Passenger.App/MainWindow.axaml.cs", "src/Passenger.App/MainWindow.Search.cs", "src/Passenger.App/MainWindow.Switcher.cs"]);
+        found.AddRange(SourceFiles.Lines(@"\bnew (ListedTab|FileHit)\(|\bListedTitle\(", under: ["src/Passenger.App/"],
+            homes: ["src/Passenger.App/Editors/HiddenTabsPopup.cs", "src/Passenger.App/Editors/EditorArea.cs", "src/Passenger.App/Navigation/GoToFilePopup.cs"]));
+        Assert.True(found.Count == 0, $"A list of recent files or of open tabs made apart from RecentFiles.Listed and ListedTab.Of:\n{string.Join('\n', found)}");
+    }
+
     /// <summary>A breakpoint's mark comes from its state in one place (BreakpointStates.MarkOf), for the gutter and the Breakpoints
     /// window alike, and what can be done with a test from one list (TestActs), for every menu that offers it.</summary>
     [Fact]

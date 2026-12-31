@@ -1767,6 +1767,8 @@ public partial class MainWindow
         }
         definitions.Clear();
         database?.Bind(next, StateFolder);
+        // Told apart from another connection of its name.
+        next.Recent.ConnectionOf = path => database?.ConsoleOf(path)?.Connection is { } id ? database.Find(id)?.Named.Shown : null;
         runningDatabases = RunningDatabases(next);
         databasesMoved = false;
         buildRun.RunningChanged += (_, _) => FollowRunningDatabases(next);

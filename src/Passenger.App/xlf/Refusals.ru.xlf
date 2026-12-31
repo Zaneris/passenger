@@ -1992,6 +1992,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Закрывать решение может только пользователь, так как при этом останавливается всё, что там выполняется, и закрывается его папка: попросите пользователя сделать это</target>
         <note>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</note>
       </trans-unit>
+      <trans-unit id="SwitchSolutionIsThePersons">
+        <source>The list of recent solutions names the person's other work, so only the person opens it: open takes a folder or solution by its path</source>
+        <target state="translated" state-qualifier="leveraged-mt">В списке последних решений видны другие работы пользователя, поэтому открыть его может только он: open принимает папку или решение по пути</target>
+        <note>An agent's Switch Solution, by its ide_action or its input into Passenger's window; open is the agent's own tool, a name as written.</note>
+      </trans-unit>
       <trans-unit id="CloseIsThePersons">
         <source>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</source>
         <target state="translated" state-qualifier="leveraged-mt">Закрывать это окно может только пользователь; Passenger сначала спрашивает его об этом, как указано в настройке «Подтверждать перед закрытием»: попросите пользователя сделать это</target>

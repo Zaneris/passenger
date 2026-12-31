@@ -31,6 +31,7 @@ public sealed class NavigationTests : IDisposable
         Flow.StepApart<NavigationTests>("Go to File with a line after the name opens the file at that line and column", t => t.Go_to_file_with_a_line_after_the_name_opens_the_file_at_that_line_and_column());
         Flow.StepApart<NavigationTests>("Go to lists say what is not there before anything is typed, and show in bold what matched in a name", t => t.Go_to_lists_say_what_is_not_there_before_typing_and_show_in_bold_what_matched_in_a_name());
         Flow.StepApart<NavigationTests>("Go to File with nothing typed offers the files opened before this one", t => t.Go_to_file_with_nothing_typed_offers_the_files_opened_before_this_one());
+        Flow.StepApart<NavigationTests>("every list of recent files finds one by its folder and leaves out one deleted till an undo brings it back", t => t.Every_list_of_recent_files_finds_one_by_its_folder_and_leaves_out_one_deleted_till_an_undo_brings_it_back());
         Flow.StepApart<NavigationTests>("Go to Line takes a line and column counted from one", t => t.Go_to_line_takes_a_line_and_column_counted_from_one());
         Flow.StepApart<NavigationTests>("going to a line of a file that fits the view keeps its first line shown, and to a long file's end shows its last at the foot", t => t.Going_to_a_line_of_a_file_that_fits_the_view_keeps_its_first_line_shown_and_to_a_long_files_end_shows_its_last_at_the_foot());
         Flow.StepApart<NavigationTests>("the Explorer's shortcut gives it the keys on the open file's row", t => t.The_explorers_shortcut_gives_it_the_keys_on_the_open_files_row());
@@ -184,7 +185,7 @@ public sealed class NavigationTests : IDisposable
             keys[at] = Least(window, "d");
             window.KeyTextInput("ator2x1");
             Ui.Settle();
-            offered[at] = [.. Assert.IsType<Passenger.App.Navigation.GoToFilePopup>(window.Popup).Rows.Select(hit => hit.RelativePath)];
+            offered[at] = [.. Assert.IsType<Passenger.App.Navigation.GoToFilePopup>(window.Popup).Rows.Select(hit => Path.Combine(hit.Folder, hit.Name))];
             Ui.Press(window, "ESCAPE");
         }
         Assert.True(offered[0].SequenceEqual(offered[1]),
@@ -319,6 +320,52 @@ public sealed class NavigationTests : IDisposable
 
         Assert.Equal("First.cs", window.EditorArea.Active?.Name);
         window.Close();
+    }
+
+    /// <summary>Recent Files, Go to File and Go to Everything list the same files, none the one in front: a file deleted is in none of them, and in
+    /// each again once an Undo puts it back; and a folder's name narrows Recent Files as it does Go to File.</summary>
+    private void Every_list_of_recent_files_finds_one_by_its_folder_and_leaves_out_one_deleted_till_an_undo_brings_it_back()
+    {
+        Write("models/Going.cs", "class Going { }");
+        string going = Path.Combine(folder, "models", "Going.cs");
+        Write("Kept.cs", "class Kept { }");
+        Write("Shown.cs", "class Shown { }");
+        Write("Behind.cs", "class Behind { }");
+        MainWindow window = Open();
+        window.OpenFile(going);
+        window.OpenFile("Kept.cs");
+        window.OpenFile("Shown.cs");
+        // As an agent opens one: a tab the person never had in front.
+        Assert.Null(window.EditorArea.Open(Path.Combine(folder, "Behind.cs"), focus: false, behind: true));
+        Ui.Settle();
+        Assert.All(Lists(), listed => Assert.Equal(["Kept.cs", "Going.cs"], listed.Names));
+
+        Passenger.App.Navigation.SymbolPopup recent = window.ShowRecentFiles();
+        recent.Query = "models/";
+        Ui.WaitFor(() => recent.IsSettled && recent.Rows.Select(r => r.Name).SequenceEqual(["Going.cs"]),
+            () => $"the recent files of a folder alone, where [{string.Join(", ", recent.Rows.Select(r => r.Name))}] are listed");
+        Ui.Press(window, "ESCAPE");
+
+        File.Delete(going);
+        Ui.WaitFor(() => !window.Session.Recent.Paths.Any(p => Path.GetFileName(p) == "Going.cs"), "the file deleted to leave the recent files");
+        Assert.All(Lists(), listed => Assert.True(listed.Names is ["Kept.cs"], $"{listed.List} lists [{string.Join(", ", listed.Names)}] with Going.cs deleted"));
+        File.WriteAllText(going, "class Going { }");
+        Ui.WaitFor(() => window.Session.Recent.Paths.Any(p => Path.GetFileName(p) == "Going.cs"), "the file put back to be recent again");
+        Assert.All(Lists(), listed => Assert.Equal(["Kept.cs", "Going.cs"], listed.Names));
+        window.Close();
+
+        (string List, string[] Names)[] Lists()
+        {
+            List<(string, string[])> lists = [];
+            foreach (string list in new[] { AppActions.RecentFiles, AppActions.GoToFile, AppActions.GoToEverything })
+            {
+                Ui.Run(window, list);
+                Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.GoToFilePopup || window.Popup is Passenger.App.Navigation.SymbolPopup { IsSettled: true }, $"{list}'s files");
+                lists.Add((list, window.Popup is Passenger.App.Navigation.SymbolPopup symbols ? [.. symbols.Rows.Select(r => r.Name)] : [.. ((Passenger.App.Navigation.GoToFilePopup)window.Popup!).Rows.Select(r => r.Name)]));
+                Ui.Press(window, "ESCAPE");
+            }
+            return [.. lists];
+        }
     }
 
     private void Go_to_line_takes_a_line_and_column_counted_from_one()

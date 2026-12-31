@@ -2148,6 +2148,10 @@
     <value>Close Solution</value>
     <comment>The title of the action app.closeSolution, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="SwitchSolution" xml:space="preserve">
+    <value>Switch Solution…</value>
+    <comment>The action opening the title bar's list of the solutions open and the recent ones, the keys in it.</comment>
+  </data>
   <data name="RestoreDefaultLayout" xml:space="preserve">
     <value>Restore Default Layout</value>
     <comment>The title of the action app.window.restoreDefaultLayout, as the menus, Find Action and its tips show it.</comment>

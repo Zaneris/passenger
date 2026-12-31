@@ -52,10 +52,10 @@ public partial class MainWindow
     public IReadOnlyList<SwitcherRow> SwitcherRows()
     {
         string? root = Folder;
-        IReadOnlyList<string> recent = session.RecentFiles;
+        IReadOnlyList<string> recent = session.Recent.Paths;
         List<OpenDocument> tabs = [.. Editors.Groups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.Tool is null).Distinct()
             .OrderBy(d => RankIn(recent, d))];
-        List<SwitcherRow> rows = [.. tabsUsed.Of(tabs).Select(d => new SwitcherRow(Editors.ListedTitle(d), !d.OfNoFile && root is not null ? Path.GetDirectoryName(PathNames.Shown(d.Path, root)) ?? string.Empty : string.Empty, d, null))];
+        List<SwitcherRow> rows = [.. tabsUsed.Of(tabs).Select(d => new SwitcherRow(ListedTab.Of(Editors, d, root)))];
         rows.AddRange(Docking.ToolWindowRows.Of(Dock).Select(row => row.Window)
             .Select(w => new SwitcherRow(w.Title.Shown, w.Action is { } action ? actions!.Shortcut(action)?.Shown ?? string.Empty : string.Empty, null, w)));
         return rows;

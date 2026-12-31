@@ -1011,6 +1011,9 @@ public static class AppActions
     // Rider's Close Solution (CloseProject) and Restore Default Layout (RiderRestoreDefaultLayout, in Window > Layout
     // Settings): no keys there either; both Visual Studio keymaps take IntelliJ's Shift+F12 off its layout action.
     public const string CloseSolution = "app.closeSolution";
+
+    // Rider's Manage Recent Projects shows its own dialog; the title bar's list is Passenger's.
+    public const string SwitchSolution = "app.switchSolution";
     public const string RestoreDefaultLayout = "app.window.restoreDefaultLayout";
 
     // The terminal: a shell per tab in the open folder, and its New Session: no key of Rider's outside its terminal.

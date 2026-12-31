@@ -116,6 +116,10 @@
     <value>tool window</value>
     <comment>What a screen reader is told a Switcher's row is, after a tool window's name.</comment>
   </data>
+  <data name="UnsavedSaid" xml:space="preserve">
+    <value>unsaved changes</value>
+    <comment>What a screen reader is told of a tab in the Switcher after its folder, where its file has changes not saved.</comment>
+  </data>
   <data name="Usages" xml:space="preserve">
     <value>{title}  {count, plural, one {# usage} other {# usages}}</value>
     <comment>Show Usages' popup title; {title} names the symbol.</comment>

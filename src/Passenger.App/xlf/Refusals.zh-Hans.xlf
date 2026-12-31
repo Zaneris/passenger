@@ -1992,6 +1992,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">只有用户才能关闭解决方案，这会结束其中运行的内容并离开其文件夹：请让用户执行此操作</target>
         <note>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</note>
       </trans-unit>
+      <trans-unit id="SwitchSolutionIsThePersons">
+        <source>The list of recent solutions names the person's other work, so only the person opens it: open takes a folder or solution by its path</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近的解决方案列表会显示用户的其他工作，因此只有用户才能打开它：open 按路径接受文件夹或解决方案</target>
+        <note>An agent's Switch Solution, by its ide_action or its input into Passenger's window; open is the agent's own tool, a name as written.</note>
+      </trans-unit>
       <trans-unit id="CloseIsThePersons">
         <source>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</source>
         <target state="translated" state-qualifier="leveraged-mt">只有用户才能关闭此窗口，Passenger 会按照“设置”中的规定先询问用户（关闭前确认）：请让用户执行此操作</target>

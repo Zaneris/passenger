@@ -149,7 +149,7 @@ public partial class MainWindow : IdeWindow
         {
             if (Editors.ActiveFile is { } shown)
             {
-                session.Opened(shown.Path);
+                session.Recent.Seen(shown.Path);
             }
         };
         // An unbuilt Structure window asks for the file itself; a C# file's outline waits out the pause.
@@ -529,7 +529,6 @@ public partial class MainWindow : IdeWindow
             status.Text = problem;
             return problem;
         }
-        session.Opened(full);
         // Behind the file shown (an agent's), it is neither the Explorer's to follow nor the form layout's.
         if (Editors.Active is { } shown && shown.Path == full)
         {
@@ -1394,7 +1393,7 @@ public partial class MainWindow : IdeWindow
     {
         Editors = Editors.Capture(),
         EditorWindows = Editors.CaptureWindows(),
-        RecentFiles = [.. session.RecentFiles],
+        RecentFiles = [.. session.Recent.Paths],
         UnloadedProjects = [.. session.KeptUnloaded],
         TargetFrameworks = session.Frameworks.Kept,
         MigrationEnvironments = session.MigrationEnvironments.Kept,
@@ -1441,7 +1440,7 @@ public partial class MainWindow : IdeWindow
         restoring = false;
         if (Editors.ActiveFile is { } shown)
         {
-            session.Opened(shown.Path);
+            session.Recent.Seen(shown.Path);
         }
         OfferGodotEditor();
         OfferAgents();

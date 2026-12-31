@@ -343,7 +343,11 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         }
         string gone = PathNames.Canonical(gamma);
         TestFolders.Delete(gamma);
-        ContextMenu widget = window.ShowProjectMenu();
+        // Switch Solution opens the title bar's list; an agent is not shown the person's other work.
+        Assert.Equal(Refusals.SwitchSolutionIsThePersons, window.Actions.RunForAgent(AppActions.SwitchSolution));
+        Assert.Null(window.OpenContextMenu);
+        Assert.Null(window.Actions.Run(AppActions.SwitchSolution)?.Shown);
+        ContextMenu widget = window.OpenContextMenu ?? throw new Xunit.Sdk.XunitException("Switch Solution opened no list");
         Ui.Settle();
         MenuItem? Recent(string folder) => widget.Items.OfType<MenuItem>().SingleOrDefault(i => i.Tag is RecentRow row && PathNames.Same(row.Path, folder));
         string[] Headers(ContextMenu menu) => [.. menu.Items.OfType<MenuItem>().Select(i => i.Header as string ?? string.Empty)];

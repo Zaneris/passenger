@@ -265,7 +265,7 @@ public partial class MainWindow
             case SearchScopeKind.Scope:
                 return scope.Named switch
                 {
-                    RecentlyViewedScope => Named([.. session.RecentFiles]),
+                    RecentlyViewedScope => Named([.. session.Recent.Paths]),
                     OpenFilesScope => Named([.. Editors.Documents.Select(d => d.Path)]),
                     CurrentFileScope => Named(Editors.Active?.FilePath is { } shown ? [shown] : []),
                     { } named when session.ChosenScope is { } chosen && chosen.Name == named =>
@@ -437,8 +437,8 @@ public partial class MainWindow
         return left;
     }
 
-    /// <summary>Recent Files (Ctrl+,): the files opened last, the latest first, narrowed as a name is typed, a query
-    /// console's by its connection's name too, which it shows in its folder's place; a file opens where its caret was
+    /// <summary>Recent Files (Ctrl+,): the files had in front last, the latest first, narrowed as a name or a folder's is typed, a query
+    /// console's by its connection's too, which it shows in its folder's place (<see cref="Navigation.RecentFiles"/>); a file opens where its caret was
     /// left. Its Show edited only lists the files edited, the latest first, which is what Recently Changed Files opens it on.</summary>
     public Navigation.SymbolPopup ShowRecentFiles(bool editedOnly = false)
     {
@@ -446,14 +446,8 @@ public partial class MainWindow
         bool edited = editedOnly;
         Navigation.SymbolPopup popup = new(ActionTitles.RecentFiles, WindowWords.RecentFilesPlaceholder, (query, _) =>
         {
-            IEnumerable<string> listed = edited ? session.Navigation.EditedFiles.Where(p => p != Editors.Active?.FilePath) : session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1);
-            if (query.Trim().Length > 0)
-            {
-                listed = listed.Where(p => FuzzyMatch.Score(query.Trim(), Path.GetFileName(p)) is not null
-                    || ConnectionOfConsole(p) is { } connection && FuzzyMatch.Score(query.Trim(), connection) is not null);
-            }
-            return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. listed.Select(p =>
-                Navigation.SymbolRow.OfFile(p, ConnectionOfConsole(p) ?? Path.GetDirectoryName(PathNames.Shown(p, root)), new TextPosition(0, 0)))]);
+            return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. session.Recent.Listed(query, Editors.ActiveFile?.Path, root, edited ? session.Navigation.EditedFiles : null)
+                .Select(p => Navigation.SymbolRow.OfFile(p, Words.Verbatim(session.Recent.PlaceOf(p, root)), new TextPosition(0, 0)))]);
         }, option: (WindowWords.ShowEditedOnly, editedOnly), nothingYet: () =>
         {
             string shown = Editors.Active is null ? "none" : "shown";
@@ -469,10 +463,6 @@ public partial class MainWindow
         });
         return popup;
     }
-
-    /// <summary>The name of the connection a query console runs against, told apart from another of its name; null for any other file.</summary>
-    private string? ConnectionOfConsole(string path) =>
-        database?.ConsoleOf(path)?.Connection is { } id ? database.Find(id)?.Named.Shown : null;
 
     /// <summary>Find in Files for an agent: a query's matches in a scope under its mask, as the popup searches them, at most
     /// the list's limit.</summary>

@@ -1597,6 +1597,10 @@ The databases its files name</value>
     <value>Only the person closes the solution, which ends what runs there and leaves its folder: ask them to</value>
     <comment>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</comment>
   </data>
+  <data name="SwitchSolutionIsThePersons" xml:space="preserve">
+    <value>The list of recent solutions names the person's other work, so only the person opens it: open takes a folder or solution by its path</value>
+    <comment>An agent's Switch Solution, by its ide_action or its input into Passenger's window; open is the agent's own tool, a name as written.</comment>
+  </data>
   <data name="CloseIsThePersons" xml:space="preserve">
     <value>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</value>
     <comment>An attached agent's input closing a window that Settings' Confirm before closing asks the person about, or answering that question: the person closes it.</comment>

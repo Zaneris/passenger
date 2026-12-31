@@ -1992,6 +1992,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">ソリューションを閉じるのはユーザーのみです (そこで実行中のものが終了し、フォルダーから離れます): ユーザーに依頼してください</target>
         <note>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</note>
       </trans-unit>
+      <trans-unit id="SwitchSolutionIsThePersons">
+        <source>The list of recent solutions names the person's other work, so only the person opens it: open takes a folder or solution by its path</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューションの一覧にはユーザーのほかの作業の名前が含まれるため、開けるのはユーザーのみです: open はフォルダーまたはソリューションをパスで受け取ります</target>
+        <note>An agent's Switch Solution, by its ide_action or its input into Passenger's window; open is the agent's own tool, a name as written.</note>
+      </trans-unit>
       <trans-unit id="CloseIsThePersons">
         <source>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</source>
         <target state="translated" state-qualifier="leveraged-mt">このウィンドウを閉じるのはユーザーのみで、Passenger は設定 ([閉じる前に確認する]) に従って先に確認します: ユーザーに依頼してください</target>

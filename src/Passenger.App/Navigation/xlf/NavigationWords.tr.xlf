@@ -132,6 +132,11 @@
         <target state="translated" state-qualifier="leveraged-mt">araç penceresi</target>
         <note>What a screen reader is told a Switcher's row is, after a tool window's name.</note>
       </trans-unit>
+      <trans-unit id="UnsavedSaid">
+        <source>unsaved changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">kaydedilmemiş değişiklikler</target>
+        <note>What a screen reader is told of a tab in the Switcher after its folder, where its file has changes not saved.</note>
+      </trans-unit>
       <trans-unit id="Usages">
         <source>{title}  {count, plural, one {# usage} other {# usages}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{title}  {count, plural, one {# kullanım} other {# kullanım}}</target>

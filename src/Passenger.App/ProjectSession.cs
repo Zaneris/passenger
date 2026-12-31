@@ -83,11 +83,7 @@ public sealed record EvaluatedProjects(IReadOnlyList<ProjectModel> Projects, boo
 /// its views to it. A UI-thread object.</summary>
 public sealed class ProjectSession : IAsyncDisposable
 {
-    /// <summary>How many recently opened files Go to File offers before anything is typed.</summary>
-    public const int RecentLimit = 25;
-
     private readonly SessionSetup setup;
-    private readonly List<string> recent = [];
 
     /// <summary>Bumped by each read of the folder, so a walk for projects that lands after a later read is dropped.</summary>
     private int reads;
@@ -1228,8 +1224,8 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The folder's Local History; null with no folder.</summary>
     public LocalHistory? LocalHistory { get; private set; }
 
-    /// <summary>The files opened lately, the latest first, which Go to File and Recent Files list.</summary>
-    public IReadOnlyList<string> RecentFiles => recent;
+    /// <summary>The files the person had in front lately, which Recent Files, Go to File and Go to Everything list.</summary>
+    public RecentFiles Recent { get; } = new();
 
     /// <summary>The places Back and Forward go to, and those edited.</summary>
     public NavigationHistory Navigation { get; } = new();
@@ -2626,6 +2622,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             return;
         }
+        Recent.LookAgain(Navigation.EditedFiles);
         FilesCameOrWent?.Invoke(this, paths);
         Models.Came(paths);
         if (readAgain)
@@ -2882,18 +2879,7 @@ public sealed class ProjectSession : IAsyncDisposable
         // One on a share stays listed unasked, for the person to open.
         foreach (string file in workspace.RecentFiles.Where(f => !FoundPaths.Askable(f) || FoundPaths.IsRemote(f) || File.Exists(f)).Reverse())
         {
-            Opened(file);
-        }
-    }
-
-    /// <summary>A file the editor opened or brought to the front: the latest of the recent files.</summary>
-    public void Opened(string path)
-    {
-        recent.Remove(path);
-        recent.Insert(0, path);
-        if (recent.Count > RecentLimit)
-        {
-            recent.RemoveAt(recent.Count - 1);
+            Recent.Seen(file);
         }
     }
 
@@ -2983,10 +2969,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Bookmarks.Move(move.From, move.To);
         Debug.Breakpoints.Move(move.From, move.To);
         Navigation.Move(move.From, move.To);
-        for (int i = 0; i < recent.Count; i++)
-        {
-            recent[i] = PathNames.Moved(recent[i], move.From, move.To);
-        }
+        Recent.Moved(move.From, move.To);
         // Told first: a C# file moved into a project waits for the project's load, never opened as a program of its own.
         CSharp?.FilesCameOrWent([.. move.Documents.Select(d => d.Path)]);
         foreach (OpenDocument document in move.Documents)
@@ -3037,6 +3020,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             return;
         }
+        Recent.LookAgain(Navigation.EditedFiles);
         FilesCameOrWent?.Invoke(this, paths);
         Models.Came(paths);
         string? named = NamedSolution;

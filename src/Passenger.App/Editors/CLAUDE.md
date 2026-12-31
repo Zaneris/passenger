@@ -6,7 +6,8 @@ The editor itself is src/Passenger.Editor.
   `EditorArea.LeftBehind`, written only by its own Save, and holds back no build, run or commit; a file opens through
   `MainWindow.OpenFile(path, opened)`, one on a share, a mapped drive or a mount (`ShareFiles.Is`) looked for and read by `ShareFiles.Find` off the
   window's thread and saved by `FileText.SaveOnShare`, its path never asked of the disk on that thread; a jump is `CodeEditor.GoTo`; every editor through `ForEachEditor`; the one
-  close `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, files of one name `NamesApart`;
+  close `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, a list of the tabs `ListedTab.Of`, files of one name `NamesApart`
+  (`FilePlace.Name`);
   the file shown `EditorArea.ActiveFile`, the one a shown tab is of `OpenDocument.FilePath`, never `Active?.Path`,
   Recent Files following every file brought to the front (`Editors.ActiveChanged`), never `OpenFile` alone, a tab of
   no file `OpenDocument.OfNoFile` (a diff only through `MainWindow.ShowDiff`, one whose versions are read first

@@ -2672,6 +2672,11 @@
         <target state="translated">Projektmappe schließen</target>
         <note>The title of the action app.closeSolution, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="SwitchSolution">
+        <source>Switch Solution…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projektmappe wechseln…</target>
+        <note>The action opening the title bar's list of the solutions open and the recent ones, the keys in it.</note>
+      </trans-unit>
       <trans-unit id="RestoreDefaultLayout">
         <source>Restore Default Layout</source>
         <target state="translated">Standardlayout wiederherstellen</target>

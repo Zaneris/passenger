@@ -79,6 +79,7 @@ public sealed class SwitcherTests : IDisposable
             Assert.True(popup.Rows.Skip(files.Length).Any() && popup.Rows.Skip(files.Length).All(r => r.Window is not null),
                 "The Switcher lists no tool windows after the tabs");
             Assert.True(popup.Selected?.Name == "Two.txt", $"Held, the Switcher chose {popup.Selected?.Name}, not Two.txt, the tab used before");
+            Assert.DoesNotContain(Rows(popup), row => row.Unsaved);
             Assert.True(heard.Any(h => h.Words.StartsWith($"Switcher, Two.txt", StringComparison.Ordinal) && h.Words.EndsWith($"item 2 of {popup.Rows.Count}", StringComparison.Ordinal)),
                 $"Opening, the Switcher told a screen reader {AccessibilityTests.Said(heard)}, not its name and its choice in the list");
             Ui.Press(window, "control TAB");
@@ -93,8 +94,10 @@ public sealed class SwitcherTests : IDisposable
             Assert.True(window.EditorArea.Active?.Name == "One.txt", $"Ctrl let go after Tab twice opened {window.EditorArea.Active?.Name}, not One.txt, the third");
             Assert.True(window.EditorArea.CodeEditor.IsFocused, "The file the Switcher opened has not the keys");
 
+            window.KeyTextInput("changed ");
             Hold(window);
             Ui.Press(window, "control TAB");
+            Assert.True(Rows(Shown(window)).Where(row => row.Unsaved).ToArray() is [{ Name: "One.txt" }], "The Switcher marks other files than the one changed as having unsaved changes");
             Ui.Press(window, "control TAB");
             Assert.True(Shown(window).Selected?.Name == "Two.txt", $"Tab twice from One.txt chose {Shown(window).Selected?.Name}, not Two.txt, the third by use");
             Ui.Press(window, "control ESCAPE");
@@ -200,6 +203,10 @@ public sealed class SwitcherTests : IDisposable
         window.KeyRelease(Key.LeftCtrl, RawInputModifiers.None, PhysicalKey.ControlLeft, null);
         Ui.Settle();
     }
+
+    /// <summary>The rows in sight, each by its name and whether a tab's dot of unsaved changes shows in it.</summary>
+    private static (string? Name, bool Unsaved)[] Rows(SwitcherPopup popup) => [.. popup.GetVisualDescendants().OfType<Avalonia.Controls.ListBoxItem>().Where(i => i.IsEffectivelyVisible)
+        .Select(i => (i.GetVisualDescendants().OfType<FoundName>().First().Text, i.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Any(e => e.IsEffectivelyVisible)))];
 
     private static SwitcherPopup Shown(MainWindow window)
     {

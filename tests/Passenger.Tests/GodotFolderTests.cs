@@ -44,7 +44,7 @@ public sealed class GodotFolderTests
         Ui.Press(window, Ui.Shortcut(AppActions.GoToFile));
         window.KeyTextInput("needle");
         Ui.Settle();
-        string[] offered = [.. Assert.IsType<GoToFilePopup>(window.Popup).Rows.Select(hit => hit.RelativePath)];
+        string[] offered = [.. Assert.IsType<GoToFilePopup>(window.Popup).Rows.Select(hit => Path.Combine(hit.Folder, hit.Name))];
         Assert.True(offered.SequenceEqual([expected]), $"Go to File offers [{string.Join(", ", offered)}] for needle, where only {expected} is the person's");
         Ui.Press(window, "ESCAPE");
 

@@ -50,6 +50,18 @@ public partial class MainWindow
             WhyNot = c => Folder is null ? Refusals.NoFolder : AskedByAgent(c) ? Refusals.CloseSolutionIsThePersons : null,
             Menus = [new MenuPlace("File", 0, 5)],
         });
+        // In no menu: File's Recent Solutions opens them there. An agent is not shown the person's other work.
+        actions!.Add(new IdeAction(AppActions.SwitchSolution, ActionTitles.SwitchSolution, ActionGroups.Ide, _ =>
+        {
+            if (!RefusedToAgentsInput(Refusals.SwitchSolutionIsThePersons))
+            {
+                ShowProjectMenu();
+            }
+        })
+        {
+            WhyNot = c => AskedByAgent(c) ? Refusals.SwitchSolutionIsThePersons : null,
+            Words = ["Recent Solutions", "Recent Projects"],
+        });
     }
 
     /// <summary>File, Exit: Passenger quits (<see cref="PassengerApp.Quit"/>), asking first where Confirm before closing says

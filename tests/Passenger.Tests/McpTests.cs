@@ -768,7 +768,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         foreach ((string action, string why) in ((string, string)[])[(AppActions.AddDotnetToPath, Refusals.AgentChangesPath.English), (AppActions.TakeOutDotnetLines, Refusals.AgentTakesOutLines.English), (AppActions.InstallWorkloads, Refusals.AgentInstallsMobile.English),
             (AppActions.InstallAndroidDependencies, Refusals.AgentInstallsMobile.English), (AppActions.RestartToUpdate, Refusals.RestartIsThePersons.English),
             (AppActions.AddCommand, Refusals.CommandIsThePersons.English), (AppActions.RemoveCommand, Refusals.CommandIsThePersons.English),
-            (AppActions.CloseSolution, Refusals.CloseSolutionIsThePersons.English), (AppActions.ReportProblem, Refusals.ReportIsThePersons.English)])
+            (AppActions.CloseSolution, Refusals.CloseSolutionIsThePersons.English), (AppActions.SwitchSolution, Refusals.SwitchSolutionIsThePersons.English), (AppActions.ReportProblem, Refusals.ReportIsThePersons.English)])
         {
             CallToolResult refused = await Result(client, McpTools.IdeAction, new() { ["action"] = action });
             Assert.True(refused.IsError == true && Text(refused).Contains(why, StringComparison.Ordinal),
