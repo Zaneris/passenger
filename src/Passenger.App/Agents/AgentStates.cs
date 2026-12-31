@@ -36,7 +36,7 @@ public static class AgentStates
     /// <summary>One agent as found on the machine.</summary>
     public static AgentState Of(AgentSurface surface, AgentMachine machine, string? folder)
     {
-        string? program = surface.Command is { } command ? machine.Command(command) : null;
+        string? program = surface.Command is { } command ? machine.Command(command) ?? Programs.CommandIn(surface.InstalledIn(machine), command) : null;
         bool installed = program is not null || surface.Folders(machine).Any(Directory.Exists);
         List<string> unread = [];
         AgentLink? everywhere = null, project = null;

@@ -54,6 +54,10 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
     /// <summary>The command of its CLI, looked for on the PATH; null for one with no CLI.</summary>
     public string? Command { get; init; }
 
+    /// <summary>The folders its maker's own installer puts the command in, as its documentation says, looked in once the PATH
+    /// has none: a PATH the installer could not add to, or one read before it did, hides a command that is there.</summary>
+    public Func<AgentMachine, IReadOnlyList<string>> InstalledIn { get; init; } = _ => [];
+
     /// <summary>The folders a surface of it keeps on a machine, any of which says it is installed.</summary>
     public Func<AgentMachine, IReadOnlyList<string>> Folders { get; init; } = _ => [];
 
@@ -93,6 +97,7 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
         new("claude-code", Words.Verbatim("Claude Code"), "https://code.claude.com/docs/en/mcp")
         {
             Command = "claude",
+            InstalledIn = m => [m.InHome(".local", "bin")],
             Folders = m => [m.Under("CLAUDE_CONFIG_DIR", [".claude"])],
             Everywhere = [new(EntryShape.ClaudeJson, m => m.Under("CLAUDE_CONFIG_DIR", [], ".claude.json"))],
             Project = [new(EntryShape.McpServers, ".mcp.json", s => s.McpJson)],
@@ -147,6 +152,7 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
         new("antigravity", Words.Verbatim("Antigravity"), "https://antigravity.google/docs/mcp")
         {
             Command = "agy",
+            InstalledIn = m => [m.System == AgentSystem.Windows ? m.Under("LOCALAPPDATA", ["AppData", "Local"], "agy", "bin") : m.InHome(".local", "bin")],
             Folders = m => [m.InHome(".gemini", "antigravity"), m.InHome(".gemini", "antigravity-cli"), m.InHome(".gemini", "antigravity-ide")],
             Everywhere = [new(EntryShape.McpServers, m => m.InHome(".gemini", "config", "mcp_config.json"), s => s.Antigravity)],
             Project = [new(EntryShape.McpServers, ".agents/mcp_config.json", s => s.Antigravity)],
@@ -178,6 +184,7 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
         new("opencode", Words.Verbatim("OpenCode"), "https://opencode.ai/docs/config")
         {
             Command = "opencode",
+            InstalledIn = m => [m.InHome(".opencode", "bin")],
             SaysVersion = ["--version"],
             LaterFrom = 2,
             Folders = m => [m.InHome(".config", "opencode")],

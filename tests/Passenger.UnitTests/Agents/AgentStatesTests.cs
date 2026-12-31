@@ -7,7 +7,7 @@ namespace Passenger.UnitTests.Agents;
 
 /// <summary>The agents found on a machine and what each holds of Passenger (<see cref="AgentStates"/>), over stand-in homes
 /// alone: each agent's files lie where its maker says on each system, moved by its own variables; an agent is found by its
-/// command or its own folder, one saying nothing of another; the entry Settings › Agents gives reads back as connected, for
+/// command, on the PATH or where its installer puts it, or its own folder, one saying nothing of another; the entry Settings › Agents gives reads back as connected, for
 /// every folder or this one; a Passenger no longer there is told as stale; and a file that doesn't read is named.</summary>
 public sealed class AgentStatesTests : IDisposable
 {
@@ -70,6 +70,32 @@ public sealed class AgentStatesTests : IDisposable
             string[] found = [.. AgentStates.Read(test.Machine(AgentSystem.MacOS, null, "pi"), null).Where(a => a.Installed).Select(a => a.Surface.Id)];
             Assert.True(found.SequenceEqual(["claude-desktop", "codex", "pi"]),
                 $"With Codex's folder, Claude Desktop's and Pi's command alone, the agents found are [{string.Join(", ", found)}]: an agent not installed is offered, or one installed is missed");
+        }),
+        ("an agent just installed is found where its maker's installer puts its command, though the PATH has none and it was never started", test =>
+        {
+            string ending = OperatingSystem.IsWindows() ? ".exe" : string.Empty;
+            foreach ((string id, AgentSystem system, string[] at) in new (string, AgentSystem, string[])[]
+            {
+                ("antigravity", AgentSystem.Windows, ["AppData", "Local", "agy", "bin", "agy"]),
+                ("antigravity", AgentSystem.MacOS, [".local", "bin", "agy"]),
+                ("claude-code", AgentSystem.Windows, [".local", "bin", "claude"]),
+                ("opencode", AgentSystem.Linux, [".opencode", "bin", "opencode"]),
+            })
+            {
+                AgentMachine machine = test.Machine(system);
+                string command = Path.Combine([test.home, .. at]) + ending;
+                Directory.CreateDirectory(Path.GetDirectoryName(command)!);
+                Assert.True(AgentStates.Of(Agent(id), machine, null) is { Installed: false }, $"{id} is said to be installed on {system} with its installer's folder empty");
+                StandInProgram.Write(command);
+                Assert.True(AgentStates.Of(Agent(id), machine, null) is { Installed: true } state && state.Program == command,
+                    $"{id} on {system}, installed at {command} with a PATH that lacks its folder, isn't found, so a person who just installed it is never offered to connect it");
+                File.Delete(command);
+            }
+        }),
+        ("an agent's command on the PATH goes before the one in its installer's folder", test =>
+        {
+            StandInProgram.Write(Path.Combine(test.home, ".local", "bin", "claude" + (OperatingSystem.IsWindows() ? ".exe" : string.Empty)));
+            Assert.Equal(Path.Combine(test.home, "bin", "claude"), AgentStates.Of(Agent("claude-code"), test.Machine(AgentSystem.MacOS, null, "claude"), null).Program);
         }),
         ("the entry Settings › Agents gives each agent reads back as connected to this Passenger, for every folder", test =>
         {
