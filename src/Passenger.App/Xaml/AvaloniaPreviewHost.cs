@@ -72,6 +72,13 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>The text last sent whose frame stands with its elements placed; null while one is on its way.</summary>
     private TextSnapshot? settled;
 
+    /// <summary>The texts sent so far: a placing begun before the last of them says nothing of what it draws.</summary>
+    private int loads;
+
+    /// <summary>The inspector's dressings under way, each ending in the text sent again: until then what stands was made before
+    /// the inspector could say where, so it answers nothing.</summary>
+    private int dressing;
+
     /// <summary>The last placing begun (<see cref="Place"/>).</summary>
     private Task placing = Task.CompletedTask;
 
@@ -185,6 +192,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         // The load's first frame lets the hold go, at whatever scale its window takes.
         preview.Hold();
         preview.Answered = settled = null;
+        loads++;
         TextSnapshot text = preview.Document.Document.Text.Snapshot;
         string written = text.ToString();
         (TextRange Range, string Type)? data = preview.DataOf(written, Build);
@@ -212,17 +220,22 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     private async Task DressAsync()
     {
         using IDisposable held = BackgroundWork.Scope();
-        if (inspector is { State: LiveTree.LiveAppState.Connected } live)
+        dressing++;
+        try
         {
-            try
+            if (inspector is { State: LiveTree.LiveAppState.Connected } live)
             {
                 await live.DressAsync(preview.Dark, preview.SystemDark, preview.Language);
             }
-            catch (LiveTree.LiveAppException error)
-            {
-                // Passenger's own words, never the previewer's last ones, which say why it ended.
-                IdeErrors.Write($"Preview of {Path.GetFileName(preview.Document.Document.Path)}: its theme was not set: {error.Message}");
-            }
+        }
+        catch (LiveTree.LiveAppException error)
+        {
+            // Passenger's own words, never the previewer's last ones, which say why it ended.
+            IdeErrors.Write($"Preview of {Path.GetFileName(preview.Document.Document.Path)}: its theme was not set: {error.Message}");
+        }
+        finally
+        {
+            dressing--;
         }
         Update();
     }
@@ -411,7 +424,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     private void Settle()
     {
         TextSnapshot? stands = inspector is null or { State: LiveTree.LiveAppState.Refused or LiveTree.LiveAppState.Ended } ? preview.Document.Document.Text.Snapshot : settled;
-        if (stands is not null && unanswered.Count == 0 && keptBack is null && preview.Error is null && Math.Abs(drawnAt - (96 * preview.Scaling)) <= 0.5)
+        if (stands is not null && dressing == 0 && unanswered.Count == 0 && keptBack is null && preview.Error is null && Math.Abs(drawnAt - (96 * preview.Scaling)) <= 0.5)
         {
             preview.Answered = stands;
         }
@@ -429,7 +442,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>A placing begun once the one before it ended, so it asks for the parts that one left chosen.</summary>
     private void Place(LiveTree.LiveApp live, TextSnapshot drawn)
     {
-        placing = PlaceAsync(placing, live, drawn);
+        placing = PlaceAsync(placing, live, drawn, loads);
         IdeErrors.Observe(placing);
     }
 
@@ -458,7 +471,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>The parts of the page chosen shown, and the elements of the text drawn placed on the frame, as the inspector in the
     /// host says it shows them, while that text is still the file's; the root element, which the designer makes the frame of, on the whole frame where it has no
     /// box of its own. One the inspector cannot answer leaves the elements as they were.</summary>
-    private async Task PlaceAsync(Task before, LiveTree.LiveApp live, TextSnapshot drawn)
+    private async Task PlaceAsync(Task before, LiveTree.LiveApp live, TextSnapshot drawn, int load)
     {
         using IDisposable held = BackgroundWork.Scope();
         await before.Ended();
@@ -484,7 +497,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         catch (LiveTree.LiveAppException)
         {
             // The frame stands, its elements unplaced.
-            settled = disposed ? null : drawn;
+            settled = disposed || load != loads ? settled : drawn;
             Settle();
             return;
         }
@@ -498,7 +511,8 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         {
             placed.Insert(0, new PreviewElement(TextRange.FromBounds(root.Start, root.StartTagEnd), TextRange.FromBounds(root.Start, root.End), new Rect(preview.FrameSize)));
         }
-        placedText = settled = drawn;
+        placedText = drawn;
+        settled = load == loads ? drawn : settled;
         preview.Elements = placed;
         Settle();
         if (shown is not null)
