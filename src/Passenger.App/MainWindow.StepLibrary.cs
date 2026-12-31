@@ -122,7 +122,7 @@ public partial class MainWindow
         {
             return;
         }
-        stepUsesDue = !Dock.IsShown(ToolWindowIds.StepLibrary);
+        stepUsesDue = !Dock.IsSeen(ToolWindowIds.StepLibrary);
         if (!stepUsesDue)
         {
             IdeErrors.Observe(uses.CountAllAsync());
@@ -141,7 +141,7 @@ public partial class MainWindow
         {
             return;
         }
-        if (Dock.IsShown(ToolWindowIds.StepLibrary))
+        if (Dock.IsSeen(ToolWindowIds.StepLibrary))
         {
             IdeErrors.Observe(uses.ChangedOnDiskAsync(features));
         }

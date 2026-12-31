@@ -30,11 +30,11 @@ public sealed partial class PassengerTools
     private const double Around = 12;
 
     [McpServerTool(Name = McpTools.UiShow, Title = "How a file looks", ReadOnly = true), Description(
-        "Shows how a file looks as it stands, the app not running: a XAML page, a Windows Forms form (any of its files), HTML, Markdown, Mermaid, " +
-        "an SVG, image, font, class diagram (.cd), solution (its projects) or database (its file or connection). A picture, and in words each " +
-        "element's name, type, text, place and line, and what is cut off, overlaps, lacks room for its words or reads too faintly; or the " +
-        "mistake that keeps it from being drawn, with its line. element: one part, by name, text or control's query. theme: light, dark. " +
-        "size: phone, tablet, 800x600. language: fr. picture false: words alone.")]
+        "Shows how a file looks as it stands: a XAML page, a Windows Forms form (any of its files), HTML, Markdown, Mermaid, " +
+        "an SVG, image, font, class diagram (.cd), solution (its projects) or database (its file or connection); or one of Passenger's tool " +
+        "windows by name (git, problems, database), shown or not, moving nothing. A picture, and in words each element's name, type, text, " +
+        "place and line, what is cut off, covered, short of room or faint, or the mistake that keeps it from being drawn. element: one part, " +
+        "by name, text or control's query. theme: light, dark. size: phone, tablet, 800x600. language: fr. picture false: words alone.")]
     public Task<CallToolResult> UiShow(string path, string? element = null, string? theme = null, string? size = null, double? scale = null, string? language = null,
         bool picture = true, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -51,6 +51,7 @@ public sealed partial class PassengerTools
         }
         using ShownPixels pixels = drawn;
         (List<ShownPart> parts, List<LookBox> secrets) = MaskedParts(shown.Parts, masking);
+        secrets.AddRange(shown.Covered);
         int? chosen = element is { Length: > 0 } query ? PartNamed(parts, query, Titled(shown)) : null;
         LookBox? part = chosen is { } at ? Reaching(parts, at) : shown.Opens;
         (IReadOnlyList<ShownFact> facts, (byte[] Png, double Scale, LookBox Part) cut) = await BackgroundWork.Run(() =>
@@ -89,6 +90,10 @@ public sealed partial class PassengerTools
     {
         string full = Resolve(path);
         bool there = await BackgroundWork.Run(() => File.Exists(full), cancel) || Editors.Find(full) is not null;
+        if (!there && ViewNamed(path) is { } view)
+        {
+            return await view(how, cancel);
+        }
         if (!there || DatabaseFiles.MayBe(Relative(full)))
         {
             await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
@@ -113,6 +118,75 @@ public sealed partial class PassengerTools
             await SettledServer(cancel);
         }
         return await window.DrawApartAsync(full, how, cancel);
+    }
+
+    /// <summary>The dialog in front of an agent's own Passenger, and Settings, a page of it after its name (<c>settings
+    /// Editor</c>), by the names ui_show takes them by.</summary>
+    private const string OpenDialog = "dialog", SettingsNamed = "settings";
+
+    /// <summary>What draws the part of Passenger a name says: a tool window, or in an agent's own Passenger a dialog; null for
+    /// no such name.</summary>
+    private Func<ShownAs, CancellationToken, Task<ShownPicture>>? ViewNamed(string name)
+    {
+        string asked = name.Trim();
+        if (asked.Equals(OpenDialog, StringComparison.OrdinalIgnoreCase))
+        {
+            return (how, _) => Task.FromResult(DialogDrawn(DialogOpen() ?? throw new InvalidOperationException("No dialog is open in this Passenger"), how));
+        }
+        if (asked.Equals(SettingsNamed, StringComparison.OrdinalIgnoreCase) || asked.StartsWith(SettingsNamed + " ", StringComparison.OrdinalIgnoreCase))
+        {
+            return (how, _) => Task.FromResult(SettingsDrawn(asked[SettingsNamed.Length..].Trim(), how));
+        }
+        return window.ToolWindowNamed(asked) is { } shown ? (how, cancel) => window.DrawToolWindowAsync(shown, how, Masking(), ReadsIn, cancel) : null;
+    }
+
+    /// <summary>A dialog as it stands. One in a person's window is their question, not the agent's.</summary>
+    private ShownPicture DialogDrawn(Avalonia.Controls.Window front, ShownAs how) =>
+        ShownControls.Of(front, $"{front.Title}, a dialog", how.Scale, Masking(), ReadsIn);
+
+    /// <summary>Settings at a page, opened for the look and closed after it where it wasn't open, changing nothing.</summary>
+    private ShownPicture SettingsDrawn(string page, ShownAs how)
+    {
+        if (Beside)
+        {
+            throw new InvalidOperationException($"Settings opens in no person's window for an agent: {McpTools.Settings} reads what it holds");
+        }
+        Avalonia.Controls.Window? front = DialogOpen();
+        if (front is not (null or Settings.SettingsDialog))
+        {
+            throw new InvalidOperationException($"{front.Title} is open over the window: path {OpenDialog} shows it");
+        }
+        Settings.SettingsDialog shown = front as Settings.SettingsDialog ?? window.ShowSettings();
+        try
+        {
+            if (page.Length > 0)
+            {
+                shown.Page = Settings.SettingsDialog.PageNamed(page) ?? throw new ArgumentException($"Settings has no page {page}: there are {string.Join(", ", Settings.SettingsDialog.PageNames)}");
+            }
+            return DialogDrawn(shown, how);
+        }
+        finally
+        {
+            if (front is null)
+            {
+                shown.Close();
+            }
+        }
+    }
+
+    /// <summary>The dialog open last over this window, or over one of its dialogs; null with none.</summary>
+    private Avalonia.Controls.Window? DialogOpen()
+    {
+        if (Beside)
+        {
+            throw new InvalidOperationException("A dialog in this window is the person's: none is shown");
+        }
+        Avalonia.Controls.Window? front = null;
+        for (Avalonia.Controls.Window at = window; at.OwnedWindows.LastOrDefault(w => w.IsVisible) is { } over; at = over)
+        {
+            front = over;
+        }
+        return front;
     }
 
     /// <summary>A connection's schema, the one its database opens with, read and drawn, its boxes where the person left them.</summary>
@@ -272,6 +346,10 @@ public sealed partial class PassengerTools
                     .Append(ShownFacts.Number(part.Box.Width)).Append('x').Append(ShownFacts.Number(part.Box.Height));
             }
             said.Append(LineOf(part));
+            if (part.State is { } state)
+            {
+                said.Append(" [").Append(state).Append(']');
+            }
             if (part.Look.Disabled == true)
             {
                 said.Append(" [disabled]");

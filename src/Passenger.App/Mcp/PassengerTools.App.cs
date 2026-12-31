@@ -425,6 +425,12 @@ public sealed partial class PassengerTools
         string? window = null,
         CancellationToken cancel = default) => OnApp(cancel, async () =>
     {
+        if (app == OwnWindows && !Beside && keys.Trim().Equals("Escape", StringComparison.OrdinalIgnoreCase) && DialogOpen() is Settings.SettingsDialog open)
+        {
+            // Settings takes no agent's input, but nobody else is here to close it.
+            open.Close();
+            return "Closed Settings, changing nothing";
+        }
         return await GameAnswerAsync(app, game => GameKeyAsync(game, keys, control, window), play => SceneKeyAsync(play, keys, control, cancel), cancel)
             ?? await SentAsync(app, control, window, new InputAction(InputKinds.Key) { Keys = [.. Chords(keys).Select(c => c.Chord)] }, $"Pressed {keys.Trim()} in",
                 (_, done) => $"Pressed {keys.Trim()} in {done.TargetName ?? "the window, nothing having the focus"}{Said(done)}", cancel);

@@ -123,7 +123,7 @@ public partial class MainWindow
             return;
         }
 
-        if (!Dock.IsShown(ToolWindowIds.IlViewer))
+        if (!Dock.IsSeen(ToolWindowIds.IlViewer))
         {
             ilRead?.Cancel();
             ilRequest = null;

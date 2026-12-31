@@ -224,6 +224,11 @@ public class TreeList : ListBox
     /// <summary>The row a container shows, if it shows one.</summary>
     private ITreeRow? RowIn(Control container) => ItemFromContainer(container) is { } item ? rowOf(item) : null;
 
+    /// <summary>How deep the row a container shows stands, and whether it is open, null for one with nothing under it; null for
+    /// a container showing no row.</summary>
+    internal (int Depth, bool? Open)? Told(Control container) =>
+        RowIn(container) is { } row ? (row.Depth, row.Expands ? row.IsExpanded : null) : null;
+
     /// <summary>A container's row's level (from 1), its place among the rows under the row it sits under, and how many
     /// those are; null for a container showing nothing.</summary>
     private (int Level, int Position, int Size)? PlaceOf(Control container)

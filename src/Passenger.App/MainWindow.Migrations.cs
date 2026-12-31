@@ -71,7 +71,7 @@ public partial class MainWindow
         // Shown however it is (its action, its stripe button, a layout), it reads every project and lists what it can at once.
         shown.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(Docking.ToolWindow.IsShown) && shown.IsShown)
+            if (e.PropertyName == nameof(Docking.ToolWindow.IsSeen) && shown.IsSeen)
             {
                 FollowMigrations(session);
                 UiThread.Post(ListMigrationsIfShown);
@@ -335,7 +335,7 @@ public partial class MainWindow
     /// as soon as the projects are read and nothing it shows stops dotnet ef: what is missing is said first, never asked.</summary>
     private void ListMigrationsIfShown()
     {
-        if (migrations is { WantsListing: true } controller && Dock.IsShown(ToolWindowIds.Migrations) && !IsBuilding)
+        if (migrations is { WantsListing: true } controller && Dock.IsSeen(ToolWindowIds.Migrations) && !IsBuilding)
         {
             controller.ListingTried();
             UiThread.Post(() => Request(A.MigrationsRefresh));

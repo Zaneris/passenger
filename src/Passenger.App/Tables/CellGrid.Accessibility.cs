@@ -51,6 +51,26 @@ public sealed partial class CellGrid
         }
     }
 
+    /// <summary>The titles' line and each row on screen with where it is drawn, a cell under a title <paramref name="secret"/>
+    /// takes told as <paramref name="masked"/>.</summary>
+    internal IEnumerable<(string Line, Rect Box)> Told(Func<string, bool> secret, string masked)
+    {
+        if (table is not { ColumnCount: > 0 } shown)
+        {
+            yield break;
+        }
+        Func<int, int, string> cells = shown.Cells();
+        string[] titles = [.. Enumerable.Range(0, shown.ColumnCount).Select(column => Shown(cells(-1, column)))];
+        (int first, int end) = RowsOnScreen();
+        Rect body = Body;
+        yield return (string.Join(" | ", titles), new Rect(body.X, 0, body.Width, HeaderHeight));
+        for (int row = first; row < end; row++)
+        {
+            string[] line = [.. titles.Select((title, column) => shown.IsAbsent(row, column) ? string.Empty : secret(title) ? masked : TextCuts.To(Shown(cells(row, column)), MostReadCell))];
+            yield return (string.Join(" | ", line), new Rect(body.X, body.Y + (row * RowHeight) - scroll.Y, body.Width, RowHeight).Intersect(body));
+        }
+    }
+
     /// <summary>The rows a reader's text holds: those on screen, the first and one past the last.</summary>
     private (int First, int End) RowsOnScreen()
     {

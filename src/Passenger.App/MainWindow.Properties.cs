@@ -23,7 +23,7 @@ public partial class MainWindow
         Docking.ToolWindow shown = Dock[ToolWindowIds.Properties];
         shown.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(Docking.ToolWindow.IsShown) && shown.IsShown)
+            if (e.PropertyName == nameof(Docking.ToolWindow.IsSeen) && shown.IsSeen)
             {
                 PropertiesSeen();
             }

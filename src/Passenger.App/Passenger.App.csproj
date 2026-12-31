@@ -227,6 +227,8 @@
     <!-- What Passenger and the inspector say to each other, one definition for both ends. -->
     <Compile Include="../Passenger.Inspector/Protocol.cs" Link="LiveTree/InspectorProtocol.cs" />
     <Compile Include="../Passenger.Inspector/InspectorSays.cs" Link="LiveTree/InspectorSays.cs" />
+    <!-- How Avalonia draws an element, read of Passenger's own controls as of an app's (Showing/ShownControls.cs). -->
+    <Compile Include="../Passenger.Inspector/Looks.cs" Link="Showing/Looks.cs" />
     <!-- The system's hotkeys on the headless platform, which Passenger's own windows drawn on no screen take as an unseen
          app does. -->
     <Compile Include="../Passenger.Inspector/SystemHotkeys.cs" Link="HeadlessHotkeys.cs" />

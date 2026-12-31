@@ -146,7 +146,7 @@ public partial class MainWindow
         };
         shown.PropertyChanged += (_, change) =>
         {
-            if (change.PropertyName == nameof(Docking.ToolWindow.IsShown) && shown.IsShown)
+            if (change.PropertyName == nameof(Docking.ToolWindow.IsSeen) && shown.IsSeen)
             {
                 UiThread.Post(DiscoverDatabasesIfShown);
             }
@@ -1803,7 +1803,7 @@ public partial class MainWindow
         {
             return;
         }
-        if (Dock.IsShown(ToolWindowIds.Database))
+        if (Dock.IsSeen(ToolWindowIds.Database))
         {
             if (!controller.Follow())
             {
@@ -1835,7 +1835,7 @@ public partial class MainWindow
 
     private void DiscoverDatabasesIfShown()
     {
-        if (Folder is not null && database is { Busy: false } controller && (!controller.Discovered || databasesMoved) && Dock.IsShown(ToolWindowIds.Database))
+        if (Folder is not null && database is { Busy: false } controller && (!controller.Discovered || databasesMoved) && Dock.IsSeen(ToolWindowIds.Database))
         {
             databasesMoved = false;
             Request(AppActions.DatabaseRefresh);

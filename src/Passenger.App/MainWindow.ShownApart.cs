@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Passenger.App.CSharp;
 using Passenger.App.DependencyMap;
 using Passenger.App.Editors;
@@ -7,6 +9,7 @@ using Passenger.App.WinForms;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Lsp;
 
 namespace Passenger.App;
@@ -186,6 +189,93 @@ public partial class MainWindow
         }
         return ShownGraph.OfProjects(path, await csharp.DependenciesAsync(null).WaitAsync(cancel), how, LineOf);
     }
+
+    /// <summary>The tool window a name says, as its action or its title has it (<c>git</c>, <c>DB Deck</c>); null for none.</summary>
+    internal Docking.ToolWindow? ToolWindowNamed(string name)
+    {
+        string asked = name.Trim();
+        return Dock.Windows.FirstOrDefault(w => string.Equals(w.Id, asked, StringComparison.OrdinalIgnoreCase))
+            ?? Dock.Windows.FirstOrDefault(w => w.Title.English is var title && (string.Equals(title, asked, StringComparison.OrdinalIgnoreCase)
+                || title.StartsWith(asked + " ", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>A tool window as it stands: drawn in its place where it is shown, else apart from the window for the look, in
+    /// which it reads what it shows but comes to no stripe and moves nothing the person arranged.</summary>
+    /// <param name="masking">What a text is told as, a secret in it hidden.</param>
+    /// <param name="readable">Whether an editor's text is a file's the agent reads as it is.</param>
+    [VerbatimWords(ShownViews.AgentsWords)]
+    internal async Task<ShownPicture> DrawToolWindowAsync(Docking.ToolWindow shown, ShownAs how, Func<string, string> masking, Func<CodeEditor, bool> readable, CancellationToken cancel)
+    {
+        UiThread.Check();
+        if (shown.Unserved is { } unserved)
+        {
+            throw new RefusedException(unserved);
+        }
+        string title = $"{shown.Title.English}, a tool window";
+        if (InPlace(shown) is { } place)
+        {
+            return ShownControls.Of(place, title, how.Scale, masking, readable) with { Notes = how.Dark is null && how.Size is null ? [] : ["It is on the person's screen, so it is drawn as it stands there: neither theme nor size changes it"] };
+        }
+        if (shown.Id == ToolWindowIds.Terminal && terminal?.ActiveTab is null)
+        {
+            // Seen for the first time it would start a shell.
+            throw NothingRun();
+        }
+        int before = BackgroundWork.Pending;
+        ContentControl body = new();
+        ContentControl tools = new();
+        DockPanel.SetDock(tools, Avalonia.Controls.Dock.Top);
+        // Its pane takes both from any holder as the person opens it meanwhile.
+        ContentControl? was = shown.Content.Parent as ContentControl;
+        ContentControl? toolsWas = shown.HeaderTools?.Parent as ContentControl;
+        Take(was, body, shown.Content);
+        Take(toolsWas, tools, shown.HeaderTools);
+        bool loaded;
+        ShownPicture picture;
+        try
+        {
+            using UnseenRoot seen = new(new DockPanel { Children = { tools, body } }, how, TokenKeys.Panel);
+            shown.IsLookedAt = true;
+            seen.Lay(how.Size is { } size ? new Avalonia.Size(size.Width, size.Height) : shown.Anchor is Docking.ToolAnchor.BottomLeft or Docking.ToolAnchor.BottomRight ? new Avalonia.Size(1100, 420) : new Avalonia.Size(440, 760));
+            loaded = await seen.LoadedAsync(before, cancel);
+            if (InPlace(shown) is { } come)
+            {
+                return ShownControls.Of(come, title, how.Scale, masking, readable);
+            }
+            picture = ShownControls.Of(seen, title, masking, readable);
+        }
+        finally
+        {
+            shown.IsLookedAt = false;
+            Take(body, was, shown.Content);
+            Take(tools, toolsWas, shown.HeaderTools);
+        }
+        return loaded ? picture : picture with { Notes = ["Something in it was still being read"] };
+
+        // Put back only where it still is: opened by the person meanwhile, its pane has it.
+        static void Take(ContentControl? from, ContentControl? to, Control? view)
+        {
+            if (view is null || view.Parent != from)
+            {
+                return;
+            }
+            if (from is not null)
+            {
+                from.Content = null;
+            }
+            if (to is not null)
+            {
+                to.Content = view;
+            }
+        }
+    }
+
+    /// <summary>What shows a tool window on the person's screen, its header with it; null while nothing does.</summary>
+    private static Control? InPlace(Docking.ToolWindow shown) =>
+        shown is { IsShown: true, Made: { } view } && view.IsEffectivelyVisible && TopLevel.GetTopLevel(view) is Window ? view.FindAncestorOfType<Docking.ToolPane>() ?? view : null;
+
+    [VerbatimWords(ShownViews.AgentsWords)]
+    private static InvalidOperationException NothingRun() => new("The terminal has no tab open, and showing it would start a shell: terminal_run runs a command");
 
     /// <summary>The line, from 1, of a place the server gave in a file.</summary>
     private int LineOf(string file, Roslyn.Extension.Place at) => ServerPlaces.PositionOf(Editors, file, new LspPosition(at.Line, at.Character)).Line + 1;

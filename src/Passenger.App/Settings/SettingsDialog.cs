@@ -521,6 +521,12 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>The tree's rows as listed, each page's name indented two spaces a level below the top.</summary>
     public IReadOnlyList<string> Listed => [.. pageRows.Select(r => new string(' ', r.Depth * 2) + r.Page)];
 
+    /// <summary>Every page's name in English, in the tree's order.</summary>
+    public static IReadOnlyList<string> PageNames => [.. Tree.Select(t => t.Page)];
+
+    /// <summary>The page of a name in English, in any case; null for none.</summary>
+    public static string? PageNamed(string name) => PageNames.FirstOrDefault(page => page.Equals(name, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The page chosen; set, the pages above it open so its row shows.</summary>
     public string? Page
     {

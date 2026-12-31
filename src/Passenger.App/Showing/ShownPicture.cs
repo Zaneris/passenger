@@ -29,6 +29,9 @@ internal sealed record ShownPicture(string File)
 
     public IReadOnlyList<ShownPart> Parts { get; init; } = [];
 
+    /// <summary>The places that show a secret beside those of <see cref="Parts"/>, found as it was drawn: painted over.</summary>
+    public IReadOnlyList<LookBox> Covered { get; init; } = [];
+
     /// <summary>What goes from one part to another, said: a diagram's lines, a schema's foreign keys.</summary>
     public IReadOnlyList<string> Lines { get; init; } = [];
 

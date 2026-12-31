@@ -1613,6 +1613,9 @@ public sealed class DockHost : Grid
     /// <summary>Whether a window shows: open, and standing in the open folder (<see cref="ToolWindow.IsOnStripe"/>).</summary>
     public bool IsShown([IdentifierOf(typeof(ToolWindowIds))] string id) => this[id] is { IsShown: true, IsOnStripe: true };
 
+    /// <summary>Whether somebody sees a window's view: shown, or looked at apart by an agent (<see cref="ToolWindow.IsSeen"/>).</summary>
+    public bool IsSeen([IdentifierOf(typeof(ToolWindowIds))] string id) => IsShown(id) || this[id].IsLookedAt;
+
     /// <summary>The windows shown docked at these places, in their order, each with the place that shows it.</summary>
     internal IEnumerable<(ToolWindow Window, Control Place)> ShownAt(IEnumerable<ToolAnchor> places) =>
         places.Select(anchor => panes[anchor]).Where(pane => pane.Window is not null && pane.IsEffectivelyVisible).Select(pane => (pane.Window!, (Control)pane));

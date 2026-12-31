@@ -209,7 +209,7 @@ public partial class MainWindow
         List();
         // The workspace brings the window beside the preview; a preview alone reaches it by its header.
         ShowProperties(xamlValues, offer: settings.XamlWorkspace);
-        if (Dock[ToolWindowIds.Properties].IsShown && PreviewOf(document) is { } preview && await preview.PropertiesOfAsync(text, element) is { } told && xamlAsked == asked && xamlValues.Target is { } target)
+        if (Dock[ToolWindowIds.Properties].IsSeen && PreviewOf(document) is { } preview && await preview.PropertiesOfAsync(text, element) is { } told && xamlAsked == asked && xamlValues.Target is { } target)
         {
             // The first of two of one name is the type's own, which a page's attribute means.
             xamlDrawn = (target, told.DistinctBy(v => v.Name).ToDictionary(v => v.Name, StringComparer.Ordinal));

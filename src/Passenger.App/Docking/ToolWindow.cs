@@ -183,14 +183,14 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// <summary>Its view was built, as it was first shown or asked for.</summary>
     public event EventHandler? Built;
 
-    /// <summary>Runs <paramref name="follow"/> as the window's view is built and each time the window is shown or hidden, for
-    /// what follows the editor only while the window shows.</summary>
+    /// <summary>Runs <paramref name="follow"/> as the window's view is built and each time the window comes to be seen or no
+    /// longer is (<see cref="IsSeen"/>), for what follows the editor only while somebody sees it.</summary>
     public void FollowShown(Action follow)
     {
         Built += (_, _) => follow();
         PropertyChanged += (_, change) =>
         {
-            if (change.PropertyName == nameof(IsShown))
+            if (change.PropertyName == nameof(IsSeen))
             {
                 follow();
             }
@@ -356,7 +356,36 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
         {
             // Hidden, its visit is over, whoever hid it.
             Visit = value ? Visit : null;
+            bool seen = IsSeen;
             Set(ref isShown, value);
+            TellSeen(seen);
+        }
+    }
+
+    private bool isLookedAt;
+
+    /// <summary>Whether an agent looks at it apart from the window (<see cref="Showing.UnseenRoot"/>), so its view reads what it
+    /// shows as if it were shown; its place, its stripe, its marks and its visit know nothing of it.</summary>
+    internal bool IsLookedAt
+    {
+        get => isLookedAt;
+        set
+        {
+            bool seen = IsSeen;
+            isLookedAt = value;
+            TellSeen(seen);
+        }
+    }
+
+    /// <summary>Whether somebody sees what its view shows, a person where it stands or an agent apart: what it reads only
+    /// while it is seen goes by this, what is about its place in the window by <see cref="IsShown"/>.</summary>
+    public bool IsSeen => isShown || isLookedAt;
+
+    private void TellSeen(bool before)
+    {
+        if (before != IsSeen)
+        {
+            Raise(nameof(IsSeen));
         }
     }
 

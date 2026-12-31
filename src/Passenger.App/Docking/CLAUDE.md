@@ -14,7 +14,8 @@
   its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a `PropertyList<T>`,
   its values written through `ValueEditors` and `TypedRow`. A view is built
   when first shown: what the IDE writes while it's hidden lives in a model; a view letting go on
-  `DetachedFromVisualTree` shows itself again on attach. A side's two places share its height only through
+  `DetachedFromVisualTree` shows itself again on attach. What a view reads only while somebody looks asks
+  `DockHost.IsSeen` (an agent looks at one hidden too), its place in the window `IsShown`. A side's two places share its height only through
   `DockShares.Halves`, a view saying what it needs by `IWantsHeight`, the panels' gap between them laid by the same
   `Fit`.
 - **A folder left** (#3801): a view is made once and outlives its folder, so each window declares what becomes of what it

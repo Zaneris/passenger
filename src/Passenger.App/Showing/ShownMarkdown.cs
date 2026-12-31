@@ -59,10 +59,16 @@ internal sealed class ShownMarkdown
         Panel view = new() { Children = { laid } };
         try
         {
+            int before = BackgroundWork.Pending;
             using UnseenRoot seen = new(view, how);
             double width = how.Size?.Width ?? Widest;
             seen.LayAsHighAsItAsks(width);
             await seen.SettleAsync(asked, cancel);
+            if (drawn.SelectMany(Drawn).Any(part => part is ColouredCode))
+            {
+                // Its colours come from a highlighter that reads it once it is seen.
+                await seen.LoadedAsync(before, cancel);
+            }
             seen.LayAsHighAsItAsks(width);
             return new ShownPicture(file)
             {

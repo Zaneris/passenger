@@ -271,7 +271,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     }
 
     /// <summary>Whether the window is shown, so what every project EF Core reaches declares is read, not the chosen one's alone.</summary>
-    private bool Looked => parts.Dock.IsShown(ToolWindowIds.Migrations);
+    private bool Looked => parts.Dock.IsSeen(ToolWindowIds.Migrations);
 
     /// <summary>What the projects declare read again, their files as they now stand: a build may come with a context written
     /// since.</summary>

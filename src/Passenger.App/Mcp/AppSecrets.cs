@@ -58,13 +58,13 @@ public static class AppSecrets
     public static IEnumerable<AppNode> Shown(ToldTree told) => told.Secret.Count == 0 ? []
         : AppQuery.Flatten(told.Tree).Where(node => node is { Shows: true, Parent: not null, Element.OutOfView: not true } && told.Secret.Contains(node.Element.Id));
 
-    /// <summary>Where a window of Passenger's draws a secret itself, in the window's units: each line in view whose words are
+    /// <summary>Where a window of Passenger's, or a view in one, draws a secret itself, in its units: each line in view whose words are
     /// masked, in every view drawing its own text but the editors <paramref name="readable"/> says an agent reads as a file, and
     /// a table's columns named as secrets.</summary>
-    public static List<Box> DrawnIn(Window window, Func<string, string> masking, Func<CodeEditor, bool> readable)
+    public static List<Box> DrawnIn(Visual window, Func<string, string> masking, Func<CodeEditor, bool> readable)
     {
         List<Box> places = [];
-        foreach (Control view in window.GetVisualDescendants().OfType<Control>().Where(c => c is IDrawsText && c.IsEffectivelyVisible && !(c is CodeEditor editor && readable(editor))))
+        foreach (Control view in window.GetSelfAndVisualDescendants().OfType<Control>().Where(c => c is IDrawsText && c.IsEffectivelyVisible && !(c is CodeEditor editor && readable(editor))))
         {
             if (view.TransformToVisual(window) is not { } placed)
             {

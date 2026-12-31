@@ -17,7 +17,7 @@ namespace Passenger.App;
 /// double click the one clicked; a screen reader hears the picture by the node chosen; each edge runs the one way
 /// <see cref="GraphEdges.WayOf"/> lays, and the whole copies as Mermaid's text (<see cref="Mermaid"/>). UiRulesTests fails
 /// a graph drawn apart from it.</summary>
-public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
+public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys, ITellsNodes
     where TNode : notnull
 {
     private Point? pressed;
@@ -192,6 +192,9 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
     public Rect? Shown(TNode node) => BoxOf(node) is { } box
         ? new Rect((box.X * View.Zoom) + View.Offset.X, (box.Y * View.Zoom) + View.Offset.Y, box.Width * View.Zoom, box.Height * View.Zoom)
         : null;
+
+    /// <summary>The nodes as the picture shows them now, each by its name and where it stands in the control.</summary>
+    IEnumerable<(Words Name, Rect Box)> ITellsNodes.Told => [.. Placed.Select(placed => (NameOf(placed.Node), Shown(placed.Node) ?? default))];
 
     /// <summary>Pans the least that shows the whole of a node, or its top left where it is larger than the view.</summary>
     public void Reveal(TNode node)
@@ -482,4 +485,10 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
 
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
     }
+}
+
+/// <summary>A graph's picture, whatever its nodes are, told by them.</summary>
+internal interface ITellsNodes
+{
+    IEnumerable<(Words Name, Rect Box)> Told { get; }
 }

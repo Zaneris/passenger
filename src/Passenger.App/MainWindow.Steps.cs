@@ -54,7 +54,7 @@ public partial class MainWindow
     private void WantSteps(bool opening = false)
     {
         if (ReadsSteps && session.Steps.Wants
-            && (opening || Dock.IsShown(ToolWindowIds.StepLibrary) || Editors.Documents.Any(d => Bdd.FeatureChecks.IsFeature(d.Path))))
+            && (opening || Dock.IsSeen(ToolWindowIds.StepLibrary) || Editors.Documents.Any(d => Bdd.FeatureChecks.IsFeature(d.Path))))
         {
             stepsLater?.Restart();
         }

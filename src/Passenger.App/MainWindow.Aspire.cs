@@ -99,7 +99,7 @@ public partial class MainWindow
     }
 
     /// <summary>Whether the Aspire window shows its resources now: shown, and its view in a window and visible there.</summary>
-    private bool AspireDisplayed => Dock.IsShown(ToolWindowIds.Aspire) && aspireView is { } view
+    private bool AspireDisplayed => Dock.IsSeen(ToolWindowIds.Aspire) && aspireView is { } view
         && TopLevel.GetTopLevel(view) is not null && view.IsEffectivelyVisible;
 
     /// <summary>Whether the debugger holds a program the Stats tabs chart paused, whose metrics wait for it to run.</summary>

@@ -18,6 +18,12 @@ public sealed record ShownPart(string Type, LookBox Box)
     /// <summary>What it says, masked; none for one that says nothing.</summary>
     public string? Text { get; init; }
 
+    /// <summary>How it stands where it can stand otherwise: on, chosen, open; none for one that can't.</summary>
+    public string? State { get; init; }
+
+    /// <summary>How deep a tree's row stands in its tree; none for anything else.</summary>
+    public int? Depth { get; init; }
+
     /// <summary>The part it lies in, by its place in the picture's list; none for the root.</summary>
     public int? Holder { get; init; }
 

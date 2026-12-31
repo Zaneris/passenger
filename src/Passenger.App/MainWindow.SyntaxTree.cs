@@ -28,7 +28,7 @@ public partial class MainWindow
         Editors.CaretMoved += (_, _) => Follow();
         Closed += (_, _) => ChangeSource(null);
 
-        OpenDocument? Source() => Dock.IsShown(ToolWindowIds.SyntaxTree)
+        OpenDocument? Source() => Dock.IsSeen(ToolWindowIds.SyntaxTree)
             && Editors.ActiveFile is { Syntax: not null } active
             && ReferenceEquals(Editors.CodeEditor.Document, active.Text) ? active : null;
 

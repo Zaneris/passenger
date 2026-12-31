@@ -85,7 +85,7 @@ public partial class MainWindow
     /// file open that could declare one (<paramref name="opening"/> one now, which the open files may not list yet).</summary>
     private void WantRoutes(bool opening = false)
     {
-        if (ReadsRoutes && session.Routes.Wants && (opening || Dock.IsShown(ToolWindowIds.Endpoints) || Dock.IsShown(ToolWindowIds.Requests) || requestsAsked
+        if (ReadsRoutes && session.Routes.Wants && (opening || Dock.IsSeen(ToolWindowIds.Endpoints) || Dock.IsSeen(ToolWindowIds.Requests) || requestsAsked
             || Editors.Documents.Any(d => IsRouteSource(d.Path))))
         {
             routesLater?.Restart();
