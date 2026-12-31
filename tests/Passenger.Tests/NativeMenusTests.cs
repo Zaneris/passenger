@@ -80,11 +80,12 @@ public sealed partial class NativeMenusTests
 
     /// <summary>A menu macOS shows is given its owner only in NativeMenus' file: one given a second NativeMenu elsewhere is
     /// refused by Avalonia's exporter with an internal error, and the menu goes on showing what it showed. Read from the
-    /// code as written, comments passed over.</summary>
+    /// code as written, comments passed over. A Windows Forms app's program, which has none of the IDE's code, gives its
+    /// application one menu, once, as it is set up.</summary>
     [Fact]
     public void No_menu_macOS_shows_is_given_outside_NativeMenus()
     {
-        List<string> found = SourceFiles.Lines(GivesMenu().ToString(), homes: ["src/Passenger.App/NativeMenus.cs"]);
+        List<string> found = SourceFiles.Lines(GivesMenu().ToString(), homes: ["src/Passenger.App/NativeMenus.cs", "src/Passenger.FormsWindows/AvaloniaWindows.cs"]);
         Assert.True(found.Count == 0, "A menu macOS shows given outside NativeMenus may be given a second NativeMenu, which Avalonia's macOS exporter "
             + $"refuses with an internal error, the menu going on showing what it showed: fill it through NativeMenus.Fill:\n{string.Join('\n', found)}");
     }
