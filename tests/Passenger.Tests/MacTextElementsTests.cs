@@ -30,6 +30,7 @@ public sealed partial class MacTextElementsTests
         Flow.StepApart<MacTextElementsTests>("the terminal's element reads its lines back refuses changes and tells new output alone", t => t.The_terminals_element_reads_its_lines_back_refuses_changes_and_tells_new_output_alone());
         Flow.StepApart<MacTextElementsTests>("a list's rows are its own children, in their order, and whatever is an element stays one", t => t.A_lists_rows_are_its_own_children_and_whatever_is_an_element_stays_one());
         Flow.StepApart<MacTextElementsTests>("a tree is an outline whose rows say their level, what is under them, whether they are open and which is chosen", t => t.A_tree_is_an_outline_of_rows());
+        Flow.StepApart<MacTextElementsTests>("a list and a tree that gain a row tell their number of rows alone", t => t.A_list_that_gains_a_row_tells_their_number_alone());
         Flow.StepApart<MacTextElementsTests>("a step in a table tells the chosen cell with its column, and no move over letters", t => t.A_step_in_a_table_tells_the_chosen_cell());
         Flow.StepApart<MacTextElementsTests>("a key costs no more with VoiceOver's element on a long file than on a short one", t => t.A_key_costs_no_more_with_VoiceOvers_element_on_a_long_file_than_on_a_short_one());
     }
@@ -176,6 +177,31 @@ public sealed partial class MacTextElementsTests
         finally
         {
             MacTextElements.Posted -= heard;
+            window.Close();
+        }
+    }
+
+    private void A_list_that_gains_a_row_tells_their_number_alone()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
+        foreach (ListBox list in new[] { new ListBox(), new TreeList() })
+        {
+            ObservableCollection<Row> shown = [new("a", 0), new("b", 0)];
+            list.ItemsSource = shown;
+            Window window = new() { Content = list, Width = 400, Height = 300 };
+            window.Show();
+            Ui.Settle();
+            using MacBridge.Pool pool = new();
+            nint element = MacBridge.ElementOf(list);
+            Assert.Equal(2, All(MacBridge.Send(element, "accessibilityChildren")).Length);
+            List<(nint Element, string What)> told = [];
+            Action<nint, string> hears = (holds, what) => told.Add((holds, what));
+            MacRows.Told += hears;
+            shown.Insert(0, new Row("first", 0));
+            Ui.Settle();
+            MacRows.Told -= hears;
+            Assert.Contains((element, MacRows.RowsChanged), told);
+            Assert.Equal(3, All(MacBridge.Send(element, "accessibilityChildren")).Length);
             window.Close();
         }
     }

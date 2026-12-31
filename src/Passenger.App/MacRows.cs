@@ -4,10 +4,10 @@ using static Passenger.App.MacObjC;
 
 namespace Passenger.App;
 
-/// <summary>Has macOS meet a tree as it tells its own: an outline whose rows say how deep they are, which are open and what is under them, and which of them is chosen. Avalonia tells of an
+/// <summary>Has macOS hear of a list's and a tree's rows as of its own: of their number as some come or go, and a tree as an outline whose rows say how deep they are, which are open and what is under them, and which of them is chosen. Avalonia tells of an
 /// outline with cells in it and nothing of all that, so VoiceOver called a tree a table with no selection, and lost the row the person is on at each fold (#3852). A tree's rows may
 /// lie in one another, as a Windows Forms app's, or one after another, as Passenger's, which say their place and level (<see cref="IdOf"/>). For the main thread, on which macOS asks.</summary>
-public static unsafe partial class MacTrees
+public static unsafe partial class MacRows
 {
     private const string IdStart = "row ";
 
@@ -18,9 +18,15 @@ public static unsafe partial class MacTrees
     /// <summary>Avalonia's numbers of what changed: a row was chosen or let go, or a tree's choice.</summary>
     public const int IsSelectedProperty = 8, SelectionProperty = 9;
 
-    private const string Outline = "AXOutline", Cell = "AXCell";
+    /// <summary>What a tree or a list tells when it has other rows.</summary>
+    public const string RowsChanged = "AXRowCountChanged";
+
+    private const string Outline = "AXOutline", Cell = "AXCell", List = "AXList";
 
     private static nint element;
+
+    /// <summary>Raised with what a tree or a list tells, by its element, as it tells it.</summary>
+    public static event Action<nint, string>? Told;
 
     /// <summary>What was answered before, by the element's own class or the one it is made from; null for what neither answers.</summary>
     private static delegate* unmanaged<nint, nint, nint> role, subrole, index, level, rows, chosen, under, over;
@@ -172,23 +178,29 @@ public static unsafe partial class MacTrees
         nint tree = property == SelectionProperty && Is(RoleOf(self), Outline) ? self : property == IsSelectedProperty && RowOf(self) is var (its, _, _) && IsTrue(self, Selector("isAccessibilitySelected")) ? its : 0;
         if (tree != 0)
         {
-            PostNotification(tree, Text("AXSelectedRowsChanged"));
+            Tell(tree, "AXSelectedRowsChanged");
         }
     }
 
-    /// <summary>Tells that a tree has other rows by their number alone, as macOS' own do. Avalonia names the ones that came, and VoiceOver goes to one of them, at times with the keys.</summary>
+    /// <summary>Tells that a tree or a list has other rows by their number alone, as macOS' own do. Avalonia names the ones that came, and VoiceOver goes to one of them, with the keys.</summary>
     [UnmanagedCallersOnly]
     private static void Changes(nint self, nint asks)
     {
         nint at = MacParts.IsPart(self) ? Send(self, Selector("accessibilityParent")) : self;
-        nint tree = !IsOurs(at) ? 0 : Is(RoleOf(at), Outline) ? at : RowOf(at)?.Tree ?? 0;
-        if (tree == 0)
+        nint holds = !IsOurs(at) ? 0 : Is(RoleOf(at), Outline) || Is(RoleOf(at), List) ? at : RowOf(at)?.Tree ?? 0;
+        if (holds == 0)
         {
             changes(self, asks);
             return;
         }
         Send(self, Selector("recalculateChildren"));
-        PostNotification(tree, Text("AXRowCountChanged"));
+        Tell(holds, RowsChanged);
+    }
+
+    private static void Tell(nint holds, string what)
+    {
+        Told?.Invoke(holds, what);
+        PostNotification(holds, Text(what));
     }
 
     [LibraryImport("/System/Library/Frameworks/AppKit.framework/AppKit", EntryPoint = "NSAccessibilityPostNotification")]

@@ -41,7 +41,7 @@
     <Compile Include="../Passenger.Editor/HalfWords.cs" Link="HalfWords.cs" />
     <Compile Include="../Passenger.Editor/MacHalfWords.cs" Link="MacHalfWords.cs" />
     <Compile Include="../Passenger.App/MacParts.cs" Link="MacParts.cs" />
-    <Compile Include="../Passenger.App/MacTrees.cs" Link="MacTrees.cs" />
+    <Compile Include="../Passenger.App/MacRows.cs" Link="MacRows.cs" />
     <Compile Include="../Passenger.Editor/ComposedKeys.cs" Link="ComposedKeys.cs" />
     <Compile Include="../Passenger.Editor/PlatformServices.cs" Link="PlatformServices.cs" />
   </ItemGroup>

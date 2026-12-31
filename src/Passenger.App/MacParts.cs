@@ -25,7 +25,7 @@ public static unsafe class MacParts
         inElement = Replace(made, children, &OfElement);
         inView = Replace(view, children, &OfView);
         holder = Replace(made, Selector("accessibilityParent"), &Holder);
-        MacTrees.Follow(made);
+        MacRows.Follow(made);
     }
 
     private static delegate* unmanaged<nint, nint, nint> Replace(nint type, nint selector, delegate* unmanaged<nint, nint, nint> with) =>
