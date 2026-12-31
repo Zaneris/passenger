@@ -50,6 +50,7 @@ public sealed class TablesTests : IDisposable
         Flow.StepApart<TablesTests>("a workbook shows each sheet with its numbers formatted as Excel shows them and is never written", t => t.A_workbook_shows_each_sheet_with_its_numbers_formatted_as_Excel_shows_them_and_is_never_written());
         Flow.StepApart<TablesTests>("a workbook saved again by another program shows its new cells or why not alone and no text's storage in the status bar", t => t.A_workbook_saved_again_by_another_program_shows_its_new_cells_or_why_not_alone_and_no_texts_storage_in_the_status_bar());
         Flow.StepApart<TablesTests>("keys choose a range of cells that Copy writes as tab separated lines and a screen reader reads each row's cells", t => t.Keys_choose_a_range_of_cells_that_Copy_writes_as_tab_separated_lines_and_a_screen_reader_reads_each_rows_cells());
+        Flow.StepApart<TablesTests>("a column named as a secret is painted over in an agent's picture under its title", t => t.A_column_named_as_a_secret_is_painted_over_in_an_agents_picture_under_its_title());
         Flow.StepApart<TablesTests>("Find searches the table's cells and enter walks them not the text under it", t => t.Find_searches_the_tables_cells_and_enter_walks_them_not_the_text_under_it());
         Flow.StepApart<TablesTests>("a table's columns are fitted again to its dates as the language changes but one sized by its edge", t => t.A_tables_columns_are_fitted_again_to_its_dates_as_the_language_changes_but_one_sized_by_its_edge());
     }
@@ -418,6 +419,26 @@ public sealed class TablesTests : IDisposable
         Assert.True(read.Value == Row(1), $"A screen reader reads \"{read.Value}\" once the keys chose a cell of the second row, not that row's cells");
         Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
         Assert.Equal($"1\t2{Environment.NewLine}4\t5{Environment.NewLine}", Ui.Clipboard(window));
+        window.Close();
+    }
+
+    /// <summary>A column named as a secret is painted over in an agent's picture whatever its values look like, under its title
+    /// and no wider than itself, the columns beside it left.</summary>
+    private void A_column_named_as_a_secret_is_painted_over_in_an_agents_picture_under_its_title()
+    {
+        string path = Path.Combine(folder, "people.csv");
+        File.WriteAllText(path, "Name,Password,City\nAda,abc,London\nBob,def,Paris\n");
+        MainWindow window = Open(path);
+        CellGrid grid = Grid(window);
+        Passenger.Inspector.Box painted = Assert.Single(Passenger.App.Mcp.AppSecrets.DrawnIn(window, line => line, _ => true));
+        Point at = grid.TranslatePoint(default, window)!.Value;
+        int[] columns = [.. new[] { painted.X + 2, painted.X + painted.Width - 2 }.Select(x =>
+        {
+            Ui.Click(grid, new Point(x - at.X, painted.Y - at.Y + 2));
+            return grid.Caret.Column;
+        })];
+        Assert.True(columns is [1, 1] && Math.Abs(painted.Y - at.Y - ListRow.Height) < 1 && Math.Abs(painted.Height - (2 * ListRow.Height)) < 1,
+            $"The two passwords are painted over at {painted}, from column {columns[0]} to {columns[1]}, in the table at {at}");
         window.Close();
     }
 

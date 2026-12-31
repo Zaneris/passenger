@@ -30,6 +30,27 @@ public sealed partial class CellGrid
     /// <summary>Tells a reader the chosen cells moved, where one reads the grid.</summary>
     private void ReaderMoved() => accessibleText?.Moved();
 
+    /// <summary>Where the cells of the columns whose titles <paramref name="chosen"/> takes are drawn now, the titles themselves
+    /// left out: what a picture of the table mustn't show of them.</summary>
+    internal IEnumerable<Rect> CellsUnder(Func<string, bool> chosen)
+    {
+        if (table is not { RowCount: > 0 } shown)
+        {
+            yield break;
+        }
+        Func<int, int, string> cells = shown.Cells();
+        double[] edges = Lists ? FollowTitles() : lefts;
+        Rect body = Body;
+        for (int column = 0; column < shown.ColumnCount && column + 1 < edges.Length; column++)
+        {
+            Rect drawn = new Rect(body.X + edges[column] - scroll.X, body.Y, edges[column + 1] - edges[column], Math.Min(body.Height, (shown.RowCount * RowHeight) - scroll.Y)).Intersect(body);
+            if (drawn is { Width: > 0, Height: > 0 } && chosen(cells(-1, column)))
+            {
+                yield return drawn;
+            }
+        }
+    }
+
     /// <summary>The rows a reader's text holds: those on screen, the first and one past the last.</summary>
     private (int First, int End) RowsOnScreen()
     {

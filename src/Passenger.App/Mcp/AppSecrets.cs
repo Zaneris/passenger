@@ -59,7 +59,8 @@ public static class AppSecrets
         : AppQuery.Flatten(told.Tree).Where(node => node is { Shows: true, Parent: not null, Element.OutOfView: not true } && told.Secret.Contains(node.Element.Id));
 
     /// <summary>Where a window of Passenger's draws a secret itself, in the window's units: each line in view whose words are
-    /// masked, in every view drawing its own text but the editors <paramref name="readable"/> says an agent reads as a file.</summary>
+    /// masked, in every view drawing its own text but the editors <paramref name="readable"/> says an agent reads as a file, and
+    /// a table's columns named as secrets.</summary>
     public static List<Box> DrawnIn(Window window, Func<string, string> masking, Func<CodeEditor, bool> readable)
     {
         List<Box> places = [];
@@ -71,6 +72,12 @@ public static class AppSecrets
             }
             AccessibleText text = ((IDrawsText)view).AccessibleText;
             Rect whole = new(view.Bounds.Size);
+            // A column named as a secret holds them whatever its values look like, as a query's answer has it.
+            foreach (Rect column in view is Tables.CellGrid table ? table.CellsUnder(ContainerSecrets.Secret) : [])
+            {
+                Rect at = column.TransformToAABB(placed);
+                places.Add(new Box(at.X, at.Y, at.Width, at.Height));
+            }
             foreach ((string line, Passenger.Text.TextRange range) in text.LinesInView())
             {
                 if (line.Length < AccessibleText.MostRead && string.Equals(masking(line), line, StringComparison.Ordinal))
