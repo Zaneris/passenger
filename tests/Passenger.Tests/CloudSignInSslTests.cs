@@ -202,7 +202,8 @@ public sealed class CloudSignInSslTests
     {
         using X509Certificate2 authority = StandInSignIn.Certificate(StandInSignIn.Authority, null), other = StandInSignIn.Certificate(StandInSignIn.Authority, null);
         using X509Certificate2 signed = StandInSignIn.Certificate("localhost", "localhost", authority), another = StandInSignIn.Certificate("other.example", "other.example", authority);
-        using X509Certificate2 falsely = StandInSignIn.Certificate("localhost", "localhost", other);
+        using X509Certificate2 falsely = StandInSignIn.Certificate("localhost", "localhost", other), addressed = StandInSignIn.Certificate("db", "10.0.0.5", authority);
+        using X509Certificate2 widely = StandInSignIn.Certificate("db", "*.0.0.5", authority), longer = StandInSignIn.Certificate("db", "2001:db8::5", authority);
         Cases.Each<(string Holds, X509Certificate2 Certificate, SslPolicyErrors Errors, string? Host, X509Certificate2? By, bool Taken)>(
         [
             ("its own", signed, SslPolicyErrors.RemoteCertificateChainErrors, "localhost", authority, true),
@@ -211,6 +212,10 @@ public sealed class CloudSignInSslTests
             ("another host's, of an authority the system knows", another, SslPolicyErrors.None, "localhost", null, false),
             ("its own, of an authority the system knows", signed, SslPolicyErrors.None, "localhost", null, true),
             ("its own, where the host can't be told", signed, SslPolicyErrors.None, string.Empty, authority, false),
+            ("an address among its DNS names", addressed, SslPolicyErrors.RemoteCertificateChainErrors, "10.0.0.5", authority, true),
+            ("a longer address among its DNS names, written otherwise", longer, SslPolicyErrors.RemoteCertificateChainErrors, "2001:DB8:0:0::5", authority, true),
+            ("an address only a wildcard would cover", widely, SslPolicyErrors.RemoteCertificateChainErrors, "10.0.0.5", authority, false),
+            ("another address than the one among its DNS names", addressed, SslPolicyErrors.RemoteCertificateChainErrors, "10.0.0.6", authority, false),
             ("its own by another authority of the same name", falsely, SslPolicyErrors.RemoteCertificateChainErrors, "localhost", authority, false),
         ], row => Assert.Equal(row.Taken, DatabaseSsl.Verified(row.Certificate, null, row.Errors, row.Host, row.By is null ? null : [row.By])), row => row.Holds);
     }

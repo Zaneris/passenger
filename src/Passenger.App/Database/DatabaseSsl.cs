@@ -1,6 +1,8 @@
 using System.Data.Common;
 using System.Globalization;
+using System.Net;
 using System.Net.Security;
+using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -223,11 +225,15 @@ public static class DatabaseSsl
         return chain.Build(server);
     }
 
+    /// <summary>Whether a certificate names a host, an address also where it stands whole among the DNS names, as in many
+    /// home-made ones.</summary>
     private static bool Names(X509Certificate2 server, string host)
     {
         try
         {
-            return host.Length > 0 && server.MatchesHostname(Ascii.IsValid(host) ? host : new IdnMapping().GetAscii(host));
+            return host.Length > 0 && (server.MatchesHostname(Ascii.IsValid(host) ? host : new IdnMapping().GetAscii(host))
+                || IPAddress.TryParse(host, out IPAddress? asked) && server.Extensions.OfType<X509SubjectAlternativeNameExtension>().SelectMany(names => names.EnumerateDnsNames())
+                    .Any(name => asked.AddressFamily == AddressFamily.InterNetwork ? name == host : IPAddress.TryParse(name, out IPAddress? held) && held.Equals(asked)));
         }
         catch (ArgumentException)
         {
