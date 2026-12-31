@@ -57,6 +57,8 @@ public partial class MainWindow
             Action = AppActions.ShowEndpoints,
             Menus = [new MenuPlace("Tools", 0, 3)],
             Chosen = () => endpoints?.Chosen,
+            ExpandAll = () => Endpoints.ExpandAll(),
+            CollapseAll = () => Endpoints.CollapseAll(),
         });
         actions!.Add(new IdeAction(AppActions.EndpointsRefresh, ActionTitles.EndpointsRefresh, ActionGroups.Endpoints, _ => Endpoints.Reload(session.Folder))
         {

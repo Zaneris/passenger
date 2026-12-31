@@ -40,17 +40,33 @@ public enum EndpointSent
 
 /// <summary>The Endpoints window: the routes the web projects' code declares, then every request of the open folder's .http
 /// and .rest files, under its file, each with its method and what its last send came to; Test sends one as written, a
-/// route's as made up for it, and Edit and Send opens it in a dialog to change first. The answer of the last test shows
-/// under the list. The environment chosen gives the requests' <c>{{variables}}</c> their values.</summary>
+/// route's as made up for it, and Edit and Send opens it in a dialog to change first. A file's and a project's rows close
+/// and open under it, as a tree's (<see cref="TreeKeys"/>), closed for as long as the folder is open and opened by a filter
+/// for what it finds. The answer of the last test shows under the list. The environment chosen gives the requests' <c>{{variables}}</c> their values.</summary>
 public sealed class EndpointsView : DockPanel
 {
+    /// <summary>A heading the rows under it close and open with.</summary>
+    public abstract record HeadingRow(string Path, string Name);
+
     /// <summary>A file's heading in the list.</summary>
-    public sealed record FileRow(string Path, string Name);
+    public sealed record FileRow(string Path, string Name) : HeadingRow(Path, Name);
 
     /// <summary>A web project's heading over the routes its code declares.</summary>
-    public sealed record ProjectRow(string Path, string Name);
+    public sealed record ProjectRow(string Path, string Name) : HeadingRow(Path, Name);
 
-    private readonly ListBox list;
+    /// <summary>How a row stands in the tree: a heading open or closed, or a request or a route under one.</summary>
+    private sealed record Standing(int Depth, bool Expands, bool IsExpanded) : ITreeRow;
+
+    private static readonly Standing Opened = new(0, Expands: true, IsExpanded: true);
+    private static readonly Standing Shut = new(0, Expands: true, IsExpanded: false);
+    private static readonly Standing Under = new(1, Expands: false, IsExpanded: false);
+
+    private readonly TreeList list;
+
+    /// <summary>The headings closed, by the path of their file or project.</summary>
+    private readonly HashSet<string> closed = new(PathNames.Comparer);
+    private readonly FilterOpenings<HeadingRow, string> openings;
+    private event Action? HeadingsTurned;
     private readonly TextBox filter = SearchBox.Finding(EndpointWords.FilterEndpoints);
     private readonly EmptyState placeholder;
     private readonly ComboBox environments;
@@ -61,6 +77,12 @@ public sealed class EndpointsView : DockPanel
     private IReadOnlyList<WebRoute> routes = [];
     private readonly AvaloniaList<object> visible = [];
     private List<object> allRows = [];
+
+    /// <summary>The rows the filter leaves, those under closed headings among them.</summary>
+    private List<object> listed = [];
+
+    /// <summary>The filter's words the rows were last listed by.</summary>
+    private string? filteredBy;
     private string[]? searchText;
 
     /// <summary>The projects whose routes are of several kinds, each of whose rows says which.</summary>
@@ -79,7 +101,8 @@ public sealed class EndpointsView : DockPanel
         this.parts = parts;
         Response = new ResponseView(EndpointWords.TestToSee, Links);
         Response.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
-        list = new ListBox
+        openings = new FilterOpenings<HeadingRow, string>(heading => heading.Path, IsOpen, (heading, open) => _ = open ? closed.Remove(heading.Path) : closed.Add(heading.Path), comeOpen: true);
+        list = new TreeList
         {
             Classes = { StyleClasses.Tree },
             ItemsSource = visible,
@@ -88,12 +111,10 @@ public sealed class EndpointsView : DockPanel
         TypedText.Hear(filter, ApplyFilter);
         ListFilter.Over(filter, list, () => list.Items.FirstOrDefault(row => row is WebRoute or EndpointRequest));
         // Only Enter on the list sends a request. Accepting a search result opens its source.
-        ListKeys.Act(list, new ListActs
+        TreeKeys.Attach<object>(list, StandingOf, Toggle, _ => GoToChosen(), new ListActs
         {
-            Open = GoToChosen,
-            Source = GoToChosen,
             Enter = SendChosen,
-            FilterEnter = GoToChosen,
+            FilterEnter = () => GoToChosen(),
         });
         ListMenus.Attach(list, () => list.SelectedItem is WebRoute route ?
         [
@@ -112,7 +133,7 @@ public sealed class EndpointsView : DockPanel
         [
             ListMenus.Open(EndpointWords.Test, () => IdeErrors.Observe(TestAsync(chosen))),
             ListMenus.Item(EndpointWords.InteractiveTest, () => InteractiveRequested?.Invoke(this, chosen)),
-            ListMenus.Source(GoToChosen),
+            ListMenus.Source(() => GoToChosen()),
         ]);
         placeholder = new EmptyState();
 
@@ -213,6 +234,8 @@ public sealed class EndpointsView : DockPanel
         if (folder != root)
         {
             TypedText.Set(filter, string.Empty);
+            openings.Forget();
+            closed.Clear();
             files = [];
             outcomes.Clear();
             Response.Clear();
@@ -301,16 +324,90 @@ public sealed class EndpointsView : DockPanel
         ApplyFilter();
     }
 
+    private ITreeRow StandingOf(object row) => row is not HeadingRow heading ? Under : IsOpen(heading) ? Opened : Shut;
+
+    private bool IsOpen(HeadingRow heading) => !closed.Contains(heading.Path);
+
+    /// <summary>Closes an open heading or opens a closed one, as its chevron does; the heading is chosen where the row chosen
+    /// goes with those under it.</summary>
+    private void Toggle(object row)
+    {
+        if (row is not HeadingRow heading)
+        {
+            return;
+        }
+        int at = visible.IndexOf(heading);
+        if (!closed.Remove(heading.Path))
+        {
+            closed.Add(heading.Path);
+            bool keys = list.IsKeyboardFocusWithin;
+            int count = visible.Skip(at + 1).TakeWhile(r => r is not HeadingRow).Count();
+            bool goes = list.SelectedIndex > at && list.SelectedIndex <= at + count;
+            visible.RemoveRange(at + 1, count);
+            if (goes)
+            {
+                list.SelectedItem = heading;
+                if (keys)
+                {
+                    ListKeys.Hold(list);
+                }
+            }
+        }
+        else
+        {
+            visible.InsertRange(at + 1, listed.Skip(listed.IndexOf(heading) + 1).TakeWhile(r => r is not HeadingRow));
+        }
+        HeadingsTurned?.Invoke();
+    }
+
+    /// <summary>Every file's and project's rows shown.</summary>
+    public void ExpandAll() => list.ExpandAll();
+
+    /// <summary>The headings alone.</summary>
+    public void CollapseAll() => list.CollapseAll();
+
+    /// <summary>The rows shown of those the filter leaves: none under a closed heading.</summary>
+    private List<object> Shown()
+    {
+        if (closed.Count == 0)
+        {
+            return listed;
+        }
+        List<object> rows = [];
+        bool open = true;
+        foreach (object row in listed)
+        {
+            open = row is HeadingRow heading ? IsOpen(heading) : open;
+            if (open || row is HeadingRow)
+            {
+                rows.Add(row);
+            }
+        }
+        return rows;
+    }
+
     private void ApplyFilter()
     {
         object? selected = list.SelectedItem;
         string[] words = [.. TypedWords.Of(filter.Text).Words];
-        List<object> rows = words.Length == 0 ? allRows : Matching(words);
+        // Other words typed look for a match, which the keys then go to: no heading stays chosen over it.
+        bool stays = words.Length == 0 || filter.Text == filteredBy;
+        filteredBy = filter.Text;
+        listed = words.Length == 0 ? allRows : Matching(words);
+        if (words.Length > 0)
+        {
+            openings.Filter(allRows.OfType<HeadingRow>(), listed.OfType<HeadingRow>());
+        }
+        else
+        {
+            openings.Clear(allRows.OfType<HeadingRow>());
+        }
+        List<object> rows = Shown();
         // Keep the containers of rows that have not moved. Another letter often leaves every match in place.
         int first = 0;
         int common = Math.Min(visible.Count, rows.Count);
         while (first < common && (ReferenceEquals(visible[first], rows[first])
-            || visible[first] is FileRow or ProjectRow && visible[first].Equals(rows[first])))
+            || visible[first] is HeadingRow && visible[first].Equals(rows[first])))
         {
             first++;
         }
@@ -326,9 +423,11 @@ public sealed class EndpointsView : DockPanel
             : selected is WebRoute chosen ? rows.OfType<WebRoute>().FirstOrDefault(r => r.Project == chosen.Project
                 && r.Template == chosen.Template && r.Query == chosen.Query && r.Handler == chosen.Handler
                 && r.Kind == chosen.Kind && r.Methods.SequenceEqual(chosen.Methods))
+            : selected is HeadingRow heading && stays ? rows.OfType<HeadingRow>().FirstOrDefault(heading.Equals)
             : null;
         placeholder.SayNone(EndpointWords.NoRequests, allRows.Count > 0 ? SharedWords.NothingMatches : null, looking || LooksForRoutes?.Invoke() == true ? EndpointWords.LookingForRequests : null);
         placeholder.IsVisible = rows.Count == 0;
+        HeadingsTurned?.Invoke();
     }
 
     /// <summary>Filter the already grouped rows. A heading appears with its first match, never on its own.</summary>
@@ -348,7 +447,7 @@ public sealed class EndpointsView : DockPanel
             object row = allRows[i];
             switch (row)
             {
-                case FileRow or ProjectRow:
+                case HeadingRow:
                     heading = row;
                     continue;
                 case EndpointRequest request when verb is not null && request.Method != verb
@@ -421,10 +520,18 @@ public sealed class EndpointsView : DockPanel
         return sent;
     }
 
-    /// <summary>Chooses what a send was asked of: the route's row, else the request's, where the list shows it.</summary>
-    private void Choose(EndpointRequest request, WebRoute? route) => list.SelectedItem = route is not null
-        ? visible.OfType<WebRoute>().FirstOrDefault(r => OutcomeKey(r) == OutcomeKey(route))
-        : Listed().FirstOrDefault(r => r.File == request.File && r.Line == request.Line);
+    /// <summary>Chooses what a send was asked of, its heading opened where it is closed: the route's row, else the request's,
+    /// where the filter leaves it.</summary>
+    private void Choose(EndpointRequest request, WebRoute? route)
+    {
+        int at = route is not null ? listed.FindIndex(r => r is WebRoute each && OutcomeKey(each) == OutcomeKey(route))
+            : listed.FindIndex(r => r is EndpointRequest each && each.File == request.File && each.Line == request.Line);
+        if (at >= 0 && listed.FindLastIndex(at, r => r is HeadingRow) is >= 0 and int over && !IsOpen((HeadingRow)listed[over]))
+        {
+            Toggle(listed[over]);
+        }
+        list.SelectedItem = at >= 0 ? listed[at] : null;
+    }
 
     /// <summary>What a request's send came to, on its row and on its route's; one sent from its dialog has its answer
     /// (<paramref name="answer"/>) here too, its row chosen, where the person looks for it once the dialog has closed.</summary>
@@ -635,8 +742,6 @@ public sealed class EndpointsView : DockPanel
     /// <summary>Stops a test under way, as the folder closes.</summary>
     public void Stop() => sending?.Cancel();
 
-    private IEnumerable<EndpointRequest> Listed() => visible.OfType<EndpointRequest>();
-
     private HttpFile FileOf(EndpointRequest request) =>
         files.FirstOrDefault(f => f.Path == request.File) ?? new HttpFile(request.File, new Dictionary<string, string>(), []);
 
@@ -659,8 +764,9 @@ public sealed class EndpointsView : DockPanel
             has is null ? null : EndpointWords.RouteHasRequest(Words.Verbatim(Path.GetFileName(has.Path))));
     }
 
-    /// <summary>Goes to the chosen request in its file, or the chosen route in its code; a heading goes nowhere.</summary>
-    private void GoToChosen()
+    /// <summary>Goes to the chosen request in its file, or the chosen route in its code; false for a heading, which goes
+    /// nowhere.</summary>
+    private bool GoToChosen()
     {
         if (list.SelectedItem is WebRoute route)
         {
@@ -670,9 +776,10 @@ public sealed class EndpointsView : DockPanel
         {
             GoToRequested?.Invoke(this, chosen);
         }
+        return list.SelectedItem is WebRoute or EndpointRequest;
     }
 
-    /// <summary>Tests the chosen request, or sends the chosen route one; a heading sends nothing.</summary>
+    /// <summary>Tests the chosen request, or sends the chosen route one; a heading opens or closes.</summary>
     private void SendChosen()
     {
         if (list.SelectedItem is WebRoute route)
@@ -683,17 +790,26 @@ public sealed class EndpointsView : DockPanel
         {
             IdeErrors.Observe(TestAsync(chosen));
         }
+        else if (list.SelectedItem is HeadingRow heading)
+        {
+            Toggle(heading);
+        }
     }
 
-    /// <summary>A row for whichever heading, request or route the list hands its container: a file's or project's icon and
-    /// name; a request's Test and Edit and Send, its last outcome, its method and title (a named one's URL after it,
+    /// <summary>A row for whichever heading, request or route the list hands its container: a file's or project's chevron,
+    /// icon and name; a request's Test and Edit and Send, its last outcome, its method and title (a named one's URL after it,
     /// muted); a route's last outcome, method, template, what declares it (muted), and both buttons where a request can reach
     /// it.</summary>
     private Control Row()
     {
+        RowExpander chevron = RowExpander.Of<object>(Toggle);
+        chevron.Expands = true;
+        Action turned = () => chevron.IsOpen = chevron.DataContext is not HeadingRow shown || IsOpen(shown);
+        chevron.AttachedToVisualTree += (_, _) => HeadingsTurned += turned;
+        chevron.DetachedFromVisualTree += (_, _) => HeadingsTurned -= turned;
         RowIcon headingIcon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
         TextBlock headingName = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        ShrinkingRow heading = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { headingIcon, headingName } };
+        ShrinkingRow heading = new() { Height = ListRow.Height, Margin = new Thickness(0, 0, Gaps.Normal, 0), Children = { chevron, headingIcon, headingName } };
         Panel row = new();
         (DockPanel request, Action<EndpointRequest> showRequest) = RequestRow(row);
         (DockPanel route, Action<WebRoute> showRoute) = RouteRow(row);
@@ -702,7 +818,8 @@ public sealed class EndpointsView : DockPanel
         row.Children.Add(route);
         return row.Showing<object>(item =>
         {
-            heading.IsVisible = item is FileRow or ProjectRow;
+            heading.IsVisible = item is HeadingRow;
+            chevron.IsOpen = item is not HeadingRow under || IsOpen(under);
             request.IsVisible = item is EndpointRequest;
             route.IsVisible = item is WebRoute;
             switch (item)
@@ -745,7 +862,7 @@ public sealed class EndpointsView : DockPanel
         RowIcon outcome = OutcomeIcon(() => row.DataContext is T shown ? last(shown) : null, out Action showOutcome);
         Border method = MethodTag(string.Empty);
         DockPanel.SetDock(method, Dock.Left);
-        DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Indent + Gaps.Small, 0, Gaps.Tight, 0), Children = { buttons, outcome, method } };
+        DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(RowExpander.Column, 0, Gaps.Tight, 0), Children = { buttons, outcome, method } };
         line.Children.AddRange(words);
         return new SentLine(line, buttons, sends, method, showOutcome);
 

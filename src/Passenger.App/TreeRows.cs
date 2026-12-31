@@ -214,11 +214,15 @@ public sealed class TreeRows<T> : ObservableCollection<T>
 
 /// <summary>A filtered tree's rows opened for it, every filtered tree's one way: as a filter is first set the rows open then
 /// are kept, each row holding a match is opened, and once the filter is cleared the rows open before are open again, and
-/// only they. Rows are kept by <paramref name="key"/>, so a tree listing its rows anew meanwhile finds its own again.</summary>
-public sealed class FilterOpenings<T, TKey>(Func<T, TKey> key, Func<T, bool> isOpen, Action<T, bool> open)
+/// only they. Rows are kept by <paramref name="key"/>, so a tree listing its rows anew meanwhile finds its own again; a row
+/// that came since the filter was set stands as the tree's rows come, open where they <paramref name="comeOpen"/>.</summary>
+public sealed class FilterOpenings<T, TKey>(Func<T, TKey> key, Func<T, bool> isOpen, Action<T, bool> open, bool comeOpen = false)
     where TKey : notnull
 {
     private HashSet<TKey>? before;
+
+    /// <summary>In a tree whose rows come open, those closed as the filter was set.</summary>
+    private HashSet<TKey> shut = [];
 
     /// <summary>Whether a filter is set.</summary>
     public bool IsFiltered => before is not null;
@@ -226,7 +230,11 @@ public sealed class FilterOpenings<T, TKey>(Func<T, TKey> key, Func<T, bool> isO
     /// <summary>A filter set or changed: the rows open now kept where none was set, and those holding a match opened.</summary>
     public void Filter(IEnumerable<T> rows, IEnumerable<T> holdingMatches)
     {
-        before ??= [.. rows.Where(isOpen).Select(key)];
+        if (before is null)
+        {
+            before = [.. rows.Where(isOpen).Select(key)];
+            shut = comeOpen ? [.. rows.Where(row => !isOpen(row)).Select(key)] : [];
+        }
         foreach (T row in holdingMatches)
         {
             open(row, true);
@@ -243,12 +251,12 @@ public sealed class FilterOpenings<T, TKey>(Func<T, TKey> key, Func<T, bool> isO
         before = null;
         foreach (T row in rows)
         {
-            open(row, kept.Contains(key(row)));
+            open(row, comeOpen ? !shut.Contains(key(row)) : kept.Contains(key(row)));
         }
     }
 
     /// <summary>Whether a row stands open without the filter: as it was before it was set, else as it is.</summary>
-    public bool OpenUnfiltered(T row) => before?.Contains(key(row)) ?? isOpen(row);
+    public bool OpenUnfiltered(T row) => before is null ? isOpen(row) : comeOpen ? !shut.Contains(key(row)) : before.Contains(key(row));
 
     /// <summary>What the filter found forgotten, as a tree shows other rows altogether.</summary>
     public void Forget() => before = null;

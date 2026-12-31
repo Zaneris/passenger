@@ -35,6 +35,8 @@ public sealed class EndpointsTests : IDisposable
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(Filtering_requests_and_opening_a_match_sends_nothing),
             test => test.Filtering_requests_and_opening_a_match_sends_nothing());
+        Flow.StepApart<EndpointsTests>(nameof(A_files_requests_close_and_open_under_it_and_stay_closed),
+            test => test.A_files_requests_close_and_open_under_it_and_stay_closed());
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria),
             test => test.Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria());
@@ -146,6 +148,59 @@ public sealed class EndpointsTests : IDisposable
         Assert.Equal(window.Endpoints.Requests[1].File, window.EditorArea.Active?.Path);
         Assert.Empty(api.Received);
         window.Close();
+    }
+
+    /// <summary>A file's requests close and open under it as a tree's rows do (#3859): by its chevron, by the keys and by Expand
+    /// All and Collapse All, the file chosen where the row chosen went with them; closed they stay as the files are read
+    /// again, a filter opens them for what it finds and leaves them closed after, and a request sent is shown again.</summary>
+    private void A_files_requests_close_and_open_under_it_and_stay_closed()
+    {
+        string folder = Folder();
+        File.WriteAllText(Path.Combine(folder, "other.http"), "### Other\nGET http://127.0.0.1/other\n");
+        MainWindow window = Open(folder);
+        window.ShowToolWindow(ToolWindowIds.Endpoints);
+        Ui.WaitFor(() => window.Endpoints.Requests.Count == 4, "both files' requests");
+        TreeList list = window.Endpoints.GetVisualDescendants().OfType<TreeList>().Single(l => l.Items.OfType<EndpointRequest>().Any());
+        EndpointsView.FileRow file = list.Items.OfType<EndpointsView.FileRow>().Single(f => f.Name == "api.http");
+        int Under() => list.Items.OfType<EndpointRequest>().Count(r => r.File == file.Path);
+        Assert.Equal(3, Under());
+
+        Ui.Click(Chevron());
+        Assert.True(Under() == 0 && list.Items.OfType<EndpointRequest>().Count() == 1, $"A press on api.http's chevron leaves {Under()} of its requests, and {list.Items.OfType<EndpointRequest>().Count()} in all");
+        Assert.False(Chevron().IsOpen, "api.http's chevron is still turned down with its requests closed");
+        Ui.Click(Chevron());
+        Assert.Equal(3, Under());
+
+        Ui.Click(list.ContainerFromItem(window.Endpoints.Requests.First(r => r.File == file.Path))!);
+        Ui.Press(window, "LEFT");
+        Assert.Equal(file, list.SelectedItem);
+        Ui.Press(window, "LEFT");
+        Assert.Equal(0, Under());
+        window.Perform(AppActions.EndpointsRefresh);
+        Ui.Settle();
+        Assert.True(Under() == 0, "The files read again open what the person closed");
+        Assert.True(Equals(list.SelectedItem, file), "The files read again take the choice off the closed file");
+
+        TextBox search = Assert.IsType<TextBox>(SearchBox.FindingIn(window.Endpoints));
+        search.Text = "missing";
+        Ui.Settle();
+        Assert.True(Under() == 1, $"The filter shows {Under()} of the closed file's requests, not the one it finds");
+        search.Text = string.Empty;
+        Ui.Settle();
+        Assert.True(Under() == 0, "The filter gone, the file it opened stays open");
+
+        Ui.Await(window.Endpoints.TestAsync(window.Endpoints.Requests.First(r => r.File == file.Path)), "a request of the closed file sent");
+        Assert.True(Under() == 3 && window.Endpoints.Chosen?.File == file.Path, "A request sent from its file isn't shown where the list had its file closed");
+
+        window.Endpoints.CollapseAll();
+        Ui.Settle();
+        Assert.True(list.Items.All(row => row is EndpointsView.HeadingRow) && Equals(list.SelectedItem, file), "Collapse All leaves more than the files, or not the chosen request's file chosen");
+        window.Endpoints.ExpandAll();
+        Ui.Settle();
+        Assert.Equal(4, list.Items.OfType<EndpointRequest>().Count());
+        window.Close();
+
+        RowExpander Chevron() => list.ContainerFromItem(file)!.GetVisualDescendants().OfType<RowExpander>().Single();
     }
 
     private void Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria()
