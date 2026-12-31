@@ -659,7 +659,7 @@ public partial class MainWindow
                 Bottom.Problems.ShowBreakpoints(debugger.BreakpointProblems());
             }
         }
-        debugger.Breakpoints.Changed += (_, _) => ListBreakpoints();
+        debugger.Breakpoints.AnyChanged += (_, _) => ListBreakpoints();
         debugger.StateChanged += (_, _) => ListBreakpoints();
         ListBreakpoints();
         debugger.Breakpoints.WaitsEnded += (_, ended) =>

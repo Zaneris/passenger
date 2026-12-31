@@ -2522,7 +2522,7 @@ public sealed partial class DebugController : IDisposable
         Add(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint, (d, c) => d.ToggleAt(c, BreakpointStore.MadeSnapshot),
             (d, c) => d.WhyNoBreakpoint(c), new("Run", 2, 2));
         Add(AppActions.ToggleMethodBreakpoint, ActionTitles.ToggleMethodBreakpoint, (d, c) => d.ToggleMethod(c), (_, c) => Refusals.NeedsLines(c) ?? (MethodAtCaret(c) is null ? Refusals.NoMethodAtCaret : null), new("Run", 2, 3));
-        Add(AppActions.ToggleBreakpointEnabled, ActionTitles.ToggleBreakpointEnabled, (d, c) => d.Breakpoints.ToggleEnabled(c.File!.Path, c.Caret.Line), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 4));
+        Add(AppActions.ToggleBreakpointEnabled, ActionTitles.ToggleBreakpointEnabled, (d, c) => d.ToggleEnabledAt(c), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 4));
         actions.Add(new IdeAction(AppActions.Resume, ActionTitles.Resume, ActionGroups.Debug, c =>
         {
             if (!current().IsDebugging)
@@ -2705,7 +2705,7 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>Why no breakpoint can be set on a line of a file: no program stops in a file of its kind
     /// (<see cref="Languages.Language.HoldsBreakpoints"/>); null where one can, or stands there already, to be taken away.</summary>
-    public Words? WhyNoBreakpoint(OpenDocument document, int line) => document.Language.HoldsBreakpoints || Breakpoints.In(document.Path).Any(b => b.Line == line)
+    public Words? WhyNoBreakpoint(OpenDocument document, int line) => document.Language.HoldsBreakpoints || Breakpoints.On(document.Path, line).Count > 0
         ? null : Refusals.NoCodeToStopIn(document.Language.Name);
 
     /// <summary>A breakpoint toggled where the caret stands, every toggle's one place, of a kind where <paramref name="kind"/>
@@ -2724,6 +2724,32 @@ public sealed partial class DebugController : IDisposable
         else
         {
             Breakpoints.ToggleKind(context.File!.Path, context.Caret.Line, kind);
+        }
+    }
+
+    /// <summary>The breakpoint an action at the caret is about, Edit's and Enable's one place: in an XAML attribute or a C# lambda
+    /// its own, else the line's own, a part's on it, or the method's declared there; null with none, a lambda's its own alone.</summary>
+    public CodeBreakpoint? BreakpointAt(ActionContext context)
+    {
+        string path = context.File!.Path;
+        if (AttributeAtCaret(context) is { } attribute && Breakpoints.OnAttribute(path, attribute.At.Line, attribute.Name, attribute.At.Column) is { } set)
+        {
+            return set;
+        }
+        return LambdaAtCaret(context) is { } lambda ? OnLambda(context.File, lambda) : Breakpoints.On(path, context.Caret.Line).FirstOrDefault();
+    }
+
+    /// <summary>Turns the breakpoint at the caret off or back on, in a lambda with none of its own the line's; with none there, sets
+    /// one where Toggle Breakpoint would.</summary>
+    private void ToggleEnabledAt(ActionContext context)
+    {
+        if ((BreakpointAt(context) ?? Breakpoints.On(context.File!.Path, context.Caret.Line).FirstOrDefault()) is { } there)
+        {
+            Breakpoints.ToggleEnabled(there);
+        }
+        else
+        {
+            ToggleAt(context);
         }
     }
 
@@ -3023,33 +3049,43 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    /// <summary>The line breakpoints the programs debugged will not stop at, as Problems lists them: each at its line, with
-    /// why and how to put it right (<see cref="BreakpointStates.Problem"/>); none while nothing is debugged.</summary>
+    /// <summary>The breakpoints of every kind the programs debugged will not stop at, as Problems lists them: each at its line
+    /// where it has one, with why and how to put it right (<see cref="BreakpointStates.Problem"/>); none while nothing is debugged.</summary>
     public IReadOnlyList<Problem> BreakpointProblems()
     {
         UiThread.Check();
         bool debugging = IsDebugging;
         List<Problem> problems = [];
-        foreach (string path in Breakpoints.Files)
+        foreach (Breakpoint breakpoint in Breakpoints.Everything)
         {
-            foreach (LineBreakpoint breakpoint in Breakpoints.In(path))
+            if (BreakpointStates.Problem(breakpoint, debugging, Breakpoints.Muted) is not { } why)
             {
-                if (BreakpointStates.Problem(breakpoint, debugging, Breakpoints.Muted) is { } why)
-                {
-                    problems.Add(new Problem(ProblemSeverity.Warning, why.English, null, path, new TextPosition(breakpoint.Line, 0), null) { Worded = why });
-                }
+                continue;
             }
-        }
-        foreach (MethodBreakpoint breakpoint in Breakpoints.Methods)
-        {
-            if (breakpoint.Path is { } path && BreakpointStates.Problem(breakpoint, debugging, Breakpoints.Muted) is { } why)
+            // A line's is named by its place, any other by its name beside why.
+            (string? path, int line) = breakpoint switch
             {
-                Words problem = DebuggingWords.BreakpointProblemOfMethod(why, breakpoint.Name);
-                problems.Add(new Problem(ProblemSeverity.Warning, problem.English, null, path, new TextPosition(breakpoint.Line, 0), null) { Worded = problem });
-            }
+                LineBreakpoint on => (on.Path, on.Line),
+                MethodBreakpoint method => (method.Path, method.Line),
+                _ => (null, 0),
+            };
+            Words problem = breakpoint is LineBreakpoint ? why : DebuggingWords.BreakpointProblemOf(why, breakpoint.Named);
+            problems.Add(new Problem(ProblemSeverity.Warning, problem.English, null, path, new TextPosition(line, 0), null) { Worded = problem });
         }
         return problems;
     }
+
+    /// <summary>How a breakpoint shows and is said wherever it is (<see cref="BreakpointLook"/>), as the debuggers and Mute have it now,
+    /// one on a C# line no code runs on by its open file's parse.</summary>
+    public BreakpointLook LookOf(Breakpoint breakpoint)
+    {
+        UiThread.Check();
+        return BreakpointStates.LookOf(breakpoint, IsDebugging, Breakpoints.Muted, IsDebugging || breakpoint is not LineBreakpoint line ? null : BreakpointStates.UnrunAt(ParsedNow(line.Path), line));
+    }
+
+    /// <summary>An open file's parse as its text stands, which tells a line no code runs on; null while it is not that text's.</summary>
+    private Passenger.Languages.CSharp.ParsedText? ParsedNow(string path) =>
+        editors.Find(path) is { } open && open.Syntax?.Current is { } current && ReferenceEquals(current.Text, open.Text.Snapshot) ? current : null;
 
     /// <summary>What the gutter's hover says of the breakpoints on a line (from zero) of a file: each one's state and what it
     /// carries (<see cref="BreakpointStates"/>), in the person's language as the hover opens; null for a line with none.</summary>
@@ -3057,16 +3093,13 @@ public sealed partial class DebugController : IDisposable
     {
         UiThread.Check();
         List<Words> words = [];
-        // The open file's parse as its text stands, which tells a line no code runs on.
-        Passenger.Languages.CSharp.ParsedText? parsed = editors.Find(path) is { } open && open.Syntax?.Current is { } current && ReferenceEquals(current.Text, open.Text.Snapshot) ? current : null;
-        foreach (LineBreakpoint breakpoint in Breakpoints.In(path).Where(b => b.Line == line))
+        foreach (CodeBreakpoint breakpoint in Breakpoints.On(path, line))
         {
-            words.AddRange(BreakpointStates.Words(breakpoint, IsDebugging, Breakpoints.Muted, IsDebugging ? null : BreakpointStates.UnrunAt(parsed, breakpoint)));
-        }
-        foreach (MethodBreakpoint breakpoint in Breakpoints.MethodsIn(path).Where(m => m.Line == line))
-        {
-            words.Add(Words.Verbatim(breakpoint.Name));
-            words.AddRange(BreakpointStates.Words(breakpoint, IsDebugging, Breakpoints.Muted));
+            if (breakpoint is MethodBreakpoint)
+            {
+                words.Add(breakpoint.Named);
+            }
+            words.AddRange(LookOf(breakpoint).Said);
         }
         return words.Count == 0 ? null : [.. words.Select(w => w.Shown)];
     }
@@ -5026,20 +5059,16 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         bool debugging = IsDebugging;
-        // Muted, a breakpoint shows grey whatever the debugger said of it.
         bool muted = Breakpoints.Muted;
         TextSnapshot text = document.Text.Snapshot;
         ParsedText? parsed = Breakpoints.In(document.Path).Any(b => b.Column is not null) && document.Syntax?.Current is { } current
             && ReferenceEquals(current.Text, text) ? current : null;
-        List<LineMark> marks = [.. Breakpoints.In(document.Path).Select(b => new LineMark(b.Line, KindOf(b), Conditional: b.Condition is not null || b.HitCondition is not null,
-            Tracepoint: !b.Suspend || b.Snapshot is not null, Muted: muted,
+        List<LineMark> marks = [.. Breakpoints.In(document.Path).Select(b => BreakpointStates.MarkOf(b, debugging, muted,
             // An attribute's or a lambda's breakpoint tints the attribute or the lambda; nothing once it is edited away.
-            Range: b.Attribute is { } attribute ? XamlBreakpoints.AttributeRange(text, b.Line, attribute, b.AttributeColumn) ?? new TextRange(0, 0)
+            b.Attribute is { } attribute ? XamlBreakpoints.AttributeRange(text, b.Line, attribute, b.AttributeColumn) ?? new TextRange(0, 0)
                 : b.Column is int column ? (parsed is not null && LambdaBreakpoints.Of(parsed, b.Line, column) is { } lambda ? LambdaBreakpoints.Tinted(text, lambda) : new TextRange(0, 0))
-                : null,
-            Temporary: b.Temporary, Waiting: b.WaitsFor is not null, Snapshot: b.Snapshot is not null)),
-            .. Breakpoints.MethodsIn(document.Path).Where(m => m.Line < text.LineCount).Select(m => new LineMark(m.Line, KindOf(m), Conditional: m.Condition is not null || m.HitCondition is not null,
-                Tracepoint: !m.Suspend || m.Snapshot is not null, Muted: muted, Temporary: m.Temporary, Waiting: m.WaitsFor is not null, Method: true, Snapshot: m.Snapshot is not null))];
+                : null)),
+            .. Breakpoints.MethodsIn(document.Path).Where(m => m.Line < text.LineCount).Select(m => BreakpointStates.MarkOf(m, debugging, muted))];
         if (executionPoint is { } point && point.Path == document.Path)
         {
             marks.Add(new LineMark(Current(point.Path, point.Line), LineMarkKind.ExecutionPoint));
@@ -5050,15 +5079,6 @@ public sealed partial class DebugController : IDisposable
             marks.Add(new LineMark(Current(document.Path, Math.Max(0, past.Line - 1)), LineMarkKind.PastPoint));
         }
         document.LineMarks = marks;
-
-        LineMarkKind KindOf(Breakpoint b) => b switch
-        {
-            { Enabled: false } => LineMarkKind.BreakpointDisabled,
-            _ when muted => LineMarkKind.Breakpoint,
-            { Status: BreakpointStatus.Bound } when debugging => LineMarkKind.BreakpointBound,
-            { Status: BreakpointStatus.Invalid } when debugging => LineMarkKind.BreakpointInvalid,
-            _ => LineMarkKind.Breakpoint,
-        };
     }
 
     /// <summary>Carries the stop shown in a file through an edit to it: the arrow and the frames' rows from the built lines.

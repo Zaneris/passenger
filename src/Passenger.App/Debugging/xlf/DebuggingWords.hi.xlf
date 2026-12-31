@@ -337,6 +337,26 @@
         <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट जोड़ें</target>
         <note>The Breakpoints window's + button's tip.</note>
       </trans-unit>
+      <trans-unit id="AddTracepoint">
+        <source>Add Tracepoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">ट्रेसपॉइंट जोड़ें</target>
+        <note>An item of the menu beside the code: a breakpoint that logs its hits and lets the program go on.</note>
+      </trans-unit>
+      <trans-unit id="AddTemporaryBreakpoint">
+        <source>Add Temporary Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">अस्थायी ब्रेकपॉइंट जोड़ें</target>
+        <note>An item of the menu beside the code: a breakpoint taken away once it is hit.</note>
+      </trans-unit>
+      <trans-unit id="AllMuted">
+        <source>Every breakpoint is muted: none of them stops the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">सभी ब्रेकपॉइंट म्यूट हैं: कोई भी प्रोग्राम को नहीं रोकता</target>
+        <note>The Breakpoints window's notice at its top while Mute Breakpoints is on.</note>
+      </trans-unit>
+      <trans-unit id="Unmute">
+        <source>Unmute</source>
+        <target state="translated" state-qualifier="leveraged-mt">अनम्यूट करें</target>
+        <note>The link beside AllMuted, which turns Mute Breakpoints off.</note>
+      </trans-unit>
       <trans-unit id="Import">
         <source>Import…</source>
         <target state="translated" state-qualifier="leveraged-mt">इम्पोर्ट…</target>
@@ -1062,10 +1082,10 @@
         <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट बाइंड नहीं हुआ: {why}</target>
         <note>Problems' Breakpoints: a breakpoint the debugger could not bind; {why} the debugger's words, saying how to put it right.</note>
       </trans-unit>
-      <trans-unit id="BreakpointProblemOfMethod">
+      <trans-unit id="BreakpointProblemOf">
         <source>{problem} ({method})</source>
         <target state="translated" state-qualifier="leveraged-mt">{problem} ({method})</target>
-        <note>Problems' Breakpoints: a method breakpoint's line, {problem} BreakpointProblem, {method} its name as written.</note>
+        <note>Problems' Breakpoints: a breakpoint of no line of its own (on a method, an exception, a property), {problem} BreakpointProblem, {method} its name.</note>
       </trans-unit>
       <trans-unit id="DebuggerSaidNoWhy">
         <source>the debugger did not say why</source>

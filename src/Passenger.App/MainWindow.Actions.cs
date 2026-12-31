@@ -813,23 +813,12 @@ public partial class MainWindow
         Add(A.StopWork, ActionTitles.StopWork, ActionGroups.Window, _ => work.Background?.Cancel(), _ => work.Background is null ? Refusals.NoBackgroundWork : null);
         Add(A.EditBreakpoint, ActionTitles.EditBreakpoint, ActionGroups.Debug, c =>
         {
-            (string Name, Passenger.Text.TextPosition At)? attribute = Debugging.DebugController.AttributeAtCaret(c);
-            int line = attribute?.At.Line ?? c.Caret.Line;
-            Debugging.LambdaBreakpoints.Lambda? lambda = attribute is null ? Debugging.DebugController.LambdaAtCaret(c) : null;
-            IReadOnlyList<Debugging.LineBreakpoint> here = session.Debug.Breakpoints.In(c.File!.Path);
-            Debugging.LineBreakpoint? own = lambda is not null ? session.Debug.OnLambda(c.File, lambda.Value)
-                : attribute is { } on ? session.Debug.Breakpoints.OnAttribute(c.File.Path, line, on.Name, on.At.Column)
-                : here.FirstOrDefault(b => b.Line == line && b.Attribute is null && b.Column is null);
-            // In a lambda, its own, set if it has none: the line's is edited from outside the lambda.
-            if ((own ?? (lambda is null ? here.FirstOrDefault(b => b.Line == line) : null)) is not { } editing)
+            if (session.Debug.BreakpointAt(c) is null)
             {
-                // Edit Breakpoint on a line with none sets one to edit where Toggle Breakpoint would.
+                // With none there, one to edit is set where Toggle Breakpoint would.
                 session.Debug.ToggleAt(c);
-                editing = lambda is not null ? session.Debug.OnLambda(c.File, lambda.Value)!
-                    : attribute is { } set ? session.Debug.Breakpoints.OnAttribute(c.File.Path, line, set.Name, set.At.Column)!
-                    : session.Debug.Breakpoints.In(c.File.Path).First(b => b.Line == line && b.Attribute is null);
             }
-            ShowBreakpointPopup(editing);
+            ShowBreakpointPopup(session.Debug.BreakpointAt(c)!);
         }, c => session.Debug.WhyNoBreakpoint(c), ("Run", 2, 5));
         Add(A.ViewBreakpoints, ActionTitles.ViewBreakpoints, ActionGroups.Debug, _ => ShowBreakpoints(null), menu: ("Run", 2, 6));
         Add(A.ExceptionSettings, ActionTitles.ExceptionSettings, ActionGroups.Debug, _ => ShowBreakpoints(session.Debug.Breakpoints.Exceptions.FirstOrDefault()), menu: ("Run", 2, 11),
@@ -864,17 +853,17 @@ public partial class MainWindow
     /// test at the caret), all of them, again, and Stop.</summary>
     private void AddTests()
     {
-        Add(A.RunTests, ActionTitles.RunTests, ActionGroups.UnitTests, c => RunTestsInContext(c, debug: false), NoTestHere, ("Tests", 0, 0));
-        Add(A.DebugTests, ActionTitles.DebugTests, ActionGroups.UnitTests, c => RunTestsInContext(c, debug: true), NoTestHere, ("Tests", 0, 1), works: A.RunTests);
-        Add(A.RunTestsUntilFailure, ActionTitles.RunTestsUntilFailure, ActionGroups.UnitTests, c => RunTestsInContext(c, debug: false, untilFailure: true), NoTestHere, ("Tests", 0, 2), works: A.RunTests);
+        Add(A.RunTests, ActionTitles.RunTests, ActionGroups.UnitTests, c => RunTestsInContext(c, Testing.TestWay.Run), NoTestHere, ("Tests", 0, 0));
+        Add(A.DebugTests, ActionTitles.DebugTests, ActionGroups.UnitTests, c => RunTestsInContext(c, Testing.TestWay.Debug), NoTestHere, ("Tests", 0, 1), works: A.RunTests);
+        Add(A.RunTestsUntilFailure, ActionTitles.RunTestsUntilFailure, ActionGroups.UnitTests, c => RunTestsInContext(c, Testing.TestWay.UntilFailure), NoTestHere, ("Tests", 0, 2), works: A.RunTests);
         Add(A.RunAllTests, ActionTitles.RunAllTests, ActionGroups.UnitTests, _ => RunTests(() => session.Tests.RunAsync(Folder!)), c => NeedsTestBuild(c) ?? session.Tests.NeverRuns(), ("Tests", 0, 3),
             works: A.RunTests);
         Add(A.RerunTests, ActionTitles.RerunTests, ActionGroups.UnitTests, _ => RunTests(() => session.Tests.RerunAsync(Folder!)), NeedsTestBuild, ("Tests", 1, 0));
         Add(A.RerunFailedTests, ActionTitles.RerunFailedTests, ActionGroups.UnitTests, _ => RunTests(() => session.Tests.RerunFailedAsync(Folder!)), NeedsTestBuild, ("Tests", 1, 1));
         Add(A.StopTests, ActionTitles.StopTests, ActionGroups.UnitTests, _ => session.Tests.Stop(), NothingRunning, ("Tests", 1, 2));
-        Add(A.CoverTests, ActionTitles.CoverTests, ActionGroups.UnitTests, c => CoverTests(() => RunTestsInContext(c, debug: false, cover: true)), NoTestHere,
+        Add(A.CoverTests, ActionTitles.CoverTests, ActionGroups.UnitTests, c => RunTestsInContext(c, Testing.TestWay.Cover), NoTestHere,
             ("Tests", 0, 4), works: A.RunTests);
-        Add(A.CoverAllTests, ActionTitles.CoverAllTests, ActionGroups.UnitTests, _ => CoverTests(() => RunTests(() => session.Tests.RunAsync(Folder!, cover: true))),
+        Add(A.CoverAllTests, ActionTitles.CoverAllTests, ActionGroups.UnitTests, _ => RunTests(() => session.Tests.RunAsync(Folder!, cover: true), covering: true),
             c => NeedsTestBuild(c) ?? session.Tests.NeverRuns(), ("Tests", 0, 5), works: A.RunTests);
         Add(A.ExportCoverage, ActionTitles.ExportCoverage, ActionGroups.UnitTests, _ => IdeErrors.Observe(ExportCoverageAsync()), Measured, ("Tests", 1, 3));
         Add(A.ClearCoverage, ActionTitles.ClearCoverage, ActionGroups.UnitTests, _ => session.Tests.ClearCoverage(), Measured, ("Tests", 1, 4));
@@ -934,7 +923,7 @@ public partial class MainWindow
             ?? Here(A.DatabaseShowDdl, context.ToolWindow?.Id == ToolWindowIds.Database)
             ?? Here(A.DatabaseRunStop, context is { ToolWindow: null, File: { } sql } && database?.ConsoleOf(sql.Path) is { Running: true })
             ?? Here(A.DatabaseHistory, context is { ToolWindow: null, File: { } console } && database?.ConsoleOf(console.Path) is not null)
-            ?? Here(A.EditBreakpoint, context is { ToolWindow: null, File: { } file } && session.Debug.Breakpoints.In(file.Path).Any(b => b.Line == context.Caret.Line))
+            ?? Here(A.EditBreakpoint, context is { ToolWindow: null, File: { } file } && session.Debug.Breakpoints.On(file.Path, context.Caret.Line).Count > 0)
             ?? Here(A.CommitMessageHistory, commitView?.HasMessageKeys(context.Focused) == true)
             ?? Here(A.NewBranch, context.ToolWindow?.Id is ToolWindowIds.Commit or ToolWindowIds.Git)
             ?? Here(A.CancelBuild, session.Builder.IsRunning)

@@ -356,13 +356,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     // The Problems window's lists are this tool's with no path: a tool of their own cost every session's list more.
     [McpServerTool(Name = McpTools.Diagnostics, Title = "Errors and warnings", ReadOnly = true), Description(
-        "A file's errors, warnings and notes as the editor marks them, fresh: C#'s from the language server, any " +
-        "other's once its checks have run (XAML's, an MSBuild file's evaluation and NuGet advisories, a web language's server " +
-        "and the folder's linters). With no path, or a folder's, what the Problems window lists beyond a file's (within it): toolset (each " +
-        "project's load warnings and errors), build (the last build's), nativeAot (what fails published so) and solution (every file's, while " +
-        "settings' solutionWideAnalysis is on), errors first, by file, at most 200 in all; project narrows these. " +
+        "A file's errors, warnings and notes as the editor marks them, fresh, its checks run (the language server's, " +
+        "XAML's, an MSBuild file's evaluation and NuGet advisories, the folder's linters). With no path, or a folder's, what the Problems window lists beyond a file's (within it): toolset (each " +
+        "project's load warnings and errors), build (the last build's), nativeAot (what fails published so), containers, godot (what its last game " +
+        "raised), upgrade and solution (every file's, while settings' solutionWideAnalysis is on), errors first, at most 200 in all; project narrows these. " +
         "severity (error, warning, info, hint) narrows either. rule (an analyzer's id, CA1822) runs that rule alone over the " +
-        "solution whatever its severity, listing each place it reports.")]
+        "solution whatever its severity.")]
     public async Task<object> Diagnostics(string? path = null, string? severity = null, string? project = null, int? from = null, string? rule = null,
         CancellationToken cancel = default)
     {
@@ -2568,7 +2567,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         await Until(() => !tests.IsLooking, TestsLookLimit, cancel);
         // Matched once built: a test written a moment ago, or one only a runner finds, is among them.
         Task<Words?> run = filter is null ? tests.RunAsync(folder, null, debug, cover: coverage)
-            : tests.RunMatchingAsync(folder, m => m.FullName is { } name && name.Contains(filter, StringComparison.Ordinal),
+            : tests.RunMatchingAsync(folder, m => m.FullName is { } name && name.Contains(filter, StringComparison.OrdinalIgnoreCase),
                 unfound => Core.Words.Verbatim($"No test's name contains '{filter}'" + (unfound is null ? string.Empty : $": {unfound.English}")), debug, coverage,
                 named: m => m.FullName is { } name && Testing.TestItem.FilterNames(filter, name));
         if (debug)
@@ -2665,7 +2664,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             throw new RefusedException(refused);
         }
         List<Testing.TestNode> asked = [.. Session.Tests.Tree.Methods
-            .Where(m => (filter is null || (m.FullName ?? m.Name).Contains(filter, StringComparison.Ordinal)) && (only is null || m.State == only)
+            .Where(m => (filter is null || (m.FullName ?? m.Name).Contains(filter, StringComparison.OrdinalIgnoreCase)) && (only is null || m.State == only)
                 && (reaching is null || (m.FullName is { } full && m.ProjectPath is { } project && reaching.Any(r => r.Method == full && PathNames.Same(r.Project, project)))))];
         List<Testing.TestNode> given = [.. asked.Take(Math.Max(1, limit))];
         Func<Testing.TestLine?, string?> placed = await PlacedAsync([.. given.Select(m => m.Written)], cancel);
@@ -2857,7 +2856,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // The debugger
 
     [McpServerTool(Name = McpTools.BreakpointSet, Title = "Set a breakpoint", Destructive = true), Description(
-        "Sets, changes or with remove takes away a breakpoint: on a line (path, line; in XAML where its first element or attribute " +
+        "Sets, changes, turns off (enabled false) or removes (remove) a breakpoint: on a line (path, line; in XAML where its first element or attribute " +
         "is made or set, or attribute's property; in C# at the statement the line begins, or with column inside the lambda there); " +
         "on a method as it begins (method: Name, Type.Name or Namespace.Type.Name(int, ref string?) for one overload, Type..ctor a " +
         "constructor); on an exception type (its full name, or Any exception, which remove only turns off), in its scenarios " +
@@ -2884,6 +2883,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         [Description("thrownInUserCode, thrownInExternalCode, handledInUserCode, handledInExternalCode, unhandled: it stops when " +
             "one of each, thrown and handled, holds")] IReadOnlyList<string>? scenarios = null,
         bool remove = false,
+        bool? enabled = null,
         string? method = null,
         bool temporary = false,
         string? waitFor = null,
@@ -2920,7 +2920,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 // What it waits for is found before anything is set, so a refusal leaves the breakpoints as they were.
                 CodeBreakpoint? waited = WaitedFor(waitFor);
                 MethodBreakpoint named = store.AddMethod(method);
-                store.Update(named, enabled: true, suspend, condition, hitCondition, logMessage);
+                store.Update(named, enabled ?? named.Enabled, suspend, condition, hitCondition, logMessage);
                 store.Arrange(named, temporary, waited);
                 store.Capture(named, taking);
             }
@@ -2933,7 +2933,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (bindingErrors || scriptErrors)
         {
-            store.Update(scriptErrors ? store.ScriptErrors : store.BindingErrors, enabled: true, suspend, condition, hitCondition, logMessage);
+            store.Update(scriptErrors ? store.ScriptErrors : store.BindingErrors, enabled ?? true, suspend, condition, hitCondition, logMessage);
             await InTheProgram(cancel);
             return ExceptionBreakpoints();
         }
@@ -2941,7 +2941,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             (DebugSession debugged, long element, string described, string name) = await WatchedProperty(control, property, cancel);
             PropertyBreakpoint watched = store.AddProperty(debugged, element, described, name);
-            store.Update(watched, enabled: true, suspend, condition, hitCondition, logMessage);
+            store.Update(watched, enabled ?? watched.Enabled, suspend, condition, hitCondition, logMessage);
             await InTheApp(cancel);
             return DataBreakpoints();
         }
@@ -2952,7 +2952,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 store.SetScenarios(breakpoint, ExceptionScenarioNames.Parse(scenarios));
             }
-            store.Update(breakpoint, enabled: true, suspend, condition, hitCondition, logMessage);
+            store.Update(breakpoint, enabled ?? (breakpoint.IsAny || breakpoint.Enabled), suspend, condition, hitCondition, logMessage);
             await InTheProgram(cancel);
             return ExceptionBreakpoints();
         }
@@ -2972,7 +2972,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // What it waits for is found before anything is set, so a refusal leaves the breakpoints as they were.
         CodeBreakpoint? prerequisite = WaitedFor(waitFor);
         LineBreakpoint set = column is int inside ? (await LambdaBreakpointAsync(full, at, inside, set: true))! : store.Set(full, at, attribute is { Length: > 0 } ? attribute : null);
-        store.Update(set, enabled: true, suspend, condition, hitCondition, logMessage);
+        store.Update(set, enabled ?? set.Enabled, suspend, condition, hitCondition, logMessage);
         store.Arrange(set, temporary, prerequisite);
         store.Capture(set, taking);
         await InTheProgram(cancel);
@@ -4618,7 +4618,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>The breakpoints the programs debugged will not stop at, path:line: why, as Problems' Breakpoints lists them;
     /// null with none.</summary>
     private IReadOnlyList<string>? Unbound() =>
-        Session.Debug.BreakpointProblems() is { Count: > 0 } problems ? [.. problems.Select(p => string.Create(CultureInfo.InvariantCulture, $"{Relative(p.Path!)}:{p.Position.Line + 1}: {p.Message}"))] : null;
+        Session.Debug.BreakpointProblems() is { Count: > 0 } problems ? [.. problems.Select(Unbound)] : null;
+
+    private string Unbound(Run.Problem problem) =>
+        problem.Path is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(at)}:{problem.Position.Line + 1}: {problem.Message}") : problem.Message;
 
     /// <summary>A stop's frames as an agent reads them, each by its index (which debug_evaluate's frame takes), folded as
     /// the Debug window folds them (<see cref="ToolWindows.FrameRow.Of"/>): the person's own code by its place, and a run of

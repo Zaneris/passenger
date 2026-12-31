@@ -307,7 +307,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         int name = editor.Document.Snapshot.ToString().IndexOf("Two_and_two_make_five", StringComparison.Ordinal) + 2;
         Ui.RightClick(editor, editor.PointOf(name) + new Vector(1, editor.LineHeight / 2));
         Avalonia.Controls.ContextMenu menu = window.OpenContextMenu ?? throw new InvalidOperationException("No context menu opened");
-        Assert.Contains(TestingWords.RunNamed("Two_and_two_make_five").Shown, menu.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string));
+        string?[] offered = [.. menu.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string)];
+        Assert.All((Words[])[TestingWords.RunNamed("Two_and_two_make_five"), TestingWords.DebugNamed("Two_and_two_make_five"), TestingWords.RunNamedUntilFailure("Two_and_two_make_five"),
+            TestingWords.RunNamedWithCoverage("Two_and_two_make_five")], act => Assert.Contains(act.Shown, offered));
         menu.Close();
     }
 
@@ -1592,9 +1594,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.OpenFile(Path.Combine(solution, "App.Tests", "SumTests.cs"));
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "void Ad");
-        Assert.Equal(["Run 'Adds'", "Debug 'Adds'", "Run 'Adds' Until Failure"], TestItems(window));
+        Assert.Equal(["Run 'Adds'", "Debug 'Adds'", "Run 'Adds' Until Failure", TestingWords.RunNamedWithCoverage("Adds").Shown], TestItems(window));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int Tw");
-        Assert.Equal(["Run 'SumTests'", "Debug 'SumTests'", "Run 'SumTests' Until Failure"], TestItems(window));
+        Assert.Equal(["Run 'SumTests'", "Debug 'SumTests'", "Run 'SumTests' Until Failure", TestingWords.RunNamedWithCoverage("SumTests").Shown], TestItems(window));
 
         Passenger.App.Explorer.ExplorerNode Row(Passenger.App.Explorer.NodeKind kind, string name) =>
             window.ExplorerView.Tree.Rows.First(r => r.Kind == kind && r.Name == name);
@@ -1638,7 +1640,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.OpenFile(Path.Combine(solution, "Gated.Tests", "GatedTests.cs"));
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "void Mod");
-        Assert.Equal(["Run 'Modern'", "Debug 'Modern'", "Run 'Modern' Until Failure"], TestItems(window));
+        Assert.Equal(["Run 'Modern'", "Debug 'Modern'", "Run 'Modern' Until Failure", TestingWords.RunNamedWithCoverage("Modern").Shown], TestItems(window));
         Ui.Run(window, AppActions.RunTests);
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Modern")?.State == TestState.Passed, () => $"the test at the caret to run: {window.Status}", TimeSpan.FromSeconds(180));
         window.Close();

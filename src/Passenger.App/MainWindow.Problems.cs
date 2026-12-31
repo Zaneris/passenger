@@ -567,13 +567,14 @@ public partial class MainWindow
     }
 
     /// <summary>The status bar's counts were clicked: the editor with the keys goes to its file's next error or warning, and
-    /// Problems shows.</summary>
+    /// Problems shows on that file's tab.</summary>
     private void OnFileProblemsClicked(object? sender, RoutedEventArgs e)
     {
         CodeEditor editor = Editors.CodeEditor;
         editor.GoToNextProblem();
         editor.Focus();
         ShowToolWindow(ToolWindowIds.Problems);
+        Bottom.Problems.Shown = ProblemsTab.File;
     }
 
     /// <summary>The status bar's analysis glyph, the solution's, beside the file's counts: muted while off, a turning ring

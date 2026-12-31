@@ -485,6 +485,10 @@ public sealed class TestController : IAsyncDisposable
     public Task<Words?> RunUntilFailureAsync(string workspace, Func<TestNode, bool> match, Func<Words?, Words> none, Func<TestNode, bool>? named = null) =>
         UntilFailureAsync(workspace, new Choice(null, Methods(match), none, named ?? NamesNone));
 
+    /// <summary>Run Until Failure of the rows a pick takes (<see cref="RunPickedAsync"/>), each naming its tests.</summary>
+    public Task<Words?> RunPickedUntilFailureAsync(string workspace, Func<IReadOnlyList<TestNode>, List<TestNode>> pick, Func<Words?, Words> none) =>
+        UntilFailureAsync(workspace, new Choice(null, pick, none, NamesItsTests));
+
     private async Task<Words?> UntilFailureAsync(string workspace, Choice choice)
     {
         stopRequested = false;

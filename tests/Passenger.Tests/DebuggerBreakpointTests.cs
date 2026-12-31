@@ -184,6 +184,8 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
             ResetWindow(casesWindow);
             Flow.Step("a method breakpoint set at its declaration stops as each call begins", () => A_method_breakpoint_set_at_its_declaration_stops_as_each_call_begins(casesWindow));
             ResetWindow(casesWindow);
+            Flow.Step("a line's breakpoints of every kind go and are turned off where they stand and the menu beside the code adds each kind", () => A_lines_breakpoints_of_every_kind_go_and_are_turned_off_where_they_stand_and_the_menu_beside_the_code_adds_each_kind(casesWindow));
+            ResetWindow(casesWindow);
             Flow.Step("a snapshot point from the gutter's menu captures each turn without a stop and a snapshot opens as a past stop", () => A_snapshot_point_from_the_gutters_menu_captures_each_turn_without_a_stop_and_a_snapshot_opens_as_a_past_stop(casesWindow));
             ResetWindow(casesWindow);
             Flow.Step("a catch the runtime gives in no frame with no exception is found in the user's code kept with its type and stops nothing", () => A_catch_the_runtime_gives_in_no_frame_with_no_exception_is_found_in_the_users_code_kept_with_its_type_and_stops_nothing(casesWindow));
@@ -509,7 +511,7 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
         // The Breakpoints window's rows name every kind each is.
         BreakpointsWindow listed = OpenBreakpoints(window);
         Assert.Equal(["once", "does not stop, when i == 3", $"after {atLoc}"], listed.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.Tag is LineBreakpoint)
-            .Select(i => ((Panel)i.Content!).Children.OfType<TextBlock>().ElementAt(1).Text));
+            .Select(i => ((Panel)i.Content!).Children.OfType<TextBlock>().Where(t => t.IsVisible).ElementAt(1).Text));
         // Its foot is a dialog's footer's row, with one way to remove a breakpoint: the list's −.
         Button[] footed = [.. listed.GetVisualDescendants().OfType<Button>().Where(b => b.Parent is StackPanel row && row.Classes.Contains(StyleClasses.Footer))];
         Assert.True(footed.Select(b => b.Content as string).Order(StringComparer.Ordinal).SequenceEqual(["Done", "Export…", "Go to Source", "Import…"])
@@ -1023,6 +1025,15 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
         Assert.StartsWith("Breakpoint, not bound: it will not stop the program\nIts line has no code to stop at", noCode, StringComparison.Ordinal);
         Assert.EndsWith("put the breakpoint on a line with a statement", noCode, StringComparison.Ordinal);
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
+        // The window made for breakpoints marks the one refused as its line is, and says why in its row and its tip.
+        LineBreakpoint without = window.Debugger.Breakpoints.In(file).Single(b => b.Line == noCodeLine);
+        Ui.Run(window, AppActions.ViewBreakpoints);
+        BreakpointsWindow listed = Assert.IsType<BreakpointsWindow>(window.Popup);
+        ListBoxItem refusedRow = listed.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.Tag == without);
+        Assert.Equal(LineMarkKind.BreakpointInvalid, Assert.Single(refusedRow.GetVisualDescendants().OfType<BreakpointMark>()).Mark.Kind);
+        Assert.Contains(refusedRow.GetVisualDescendants().OfType<TextBlock>(), t => t.IsVisible && t.Text == without.Message!.TrimmedEnd('.').Shown);
+        Assert.Equal(noCode, ToolTip.GetTip((Control)refusedRow.Content!) as string);
+        Ui.Press(window, "Escape");
         UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
         try
         {
@@ -1218,6 +1229,50 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
             $"A click on the tracepoint's place showed {window.Popup}, where the Breakpoints window should show the tracepoint chosen");
     }
 
+    /// <summary>A method's breakpoint is acted on where it stands as a line's is: Enable or Disable turns it off, a click on its mark
+    /// or Toggle takes it away, and none of them sets a line's beside it; beside a line's own the menu names both, ticked. The menu
+    /// of a line with none adds each kind.</summary>
+    private void A_lines_breakpoints_of_every_kind_go_and_are_turned_off_where_they_stand_and_the_menu_beside_the_code_adds_each_kind(MainWindow window)
+    {
+        string file = SelectCase(window, "method-bp", "MethodBp.cs");
+        int line = LineIn(file, "public static int Add(int a, int b)");
+        BreakpointStore store = window.Debugger.Breakpoints;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.GoTo(new TextPosition(line, ColumnIn(file, line, "Add")));
+        Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), window.Status);
+        Ui.Settle();
+        MethodBreakpoint method = Assert.Single(store.Methods);
+        Ui.Run(window, AppActions.ToggleBreakpointEnabled);
+        Assert.True(!method.Enabled && store.In(file).Count == 0, "Disable on a method breakpoint's line acted on another set beside it");
+        Ui.Run(window, AppActions.ToggleBreakpointEnabled);
+        Ui.Run(window, AppActions.EditBreakpoint);
+        Assert.True(window.Popup is BreakpointPopup { Properties.Breakpoint: var edited } && edited == method, "Edit on a method breakpoint's line edits another");
+        Ui.Press(window, "Escape");
+        Ui.Click(editor, Beside());
+        Assert.True(store.Methods.Count == 0 && store.In(file).Count == 0, "A click on a method breakpoint's mark did not take it away, or set a line's beside it");
+
+        Assert.Equal([DebuggingWords.AddBreakpoint.Shown, DebuggingWords.AddTracepoint.Shown, DebuggingWords.AddTemporaryBreakpoint.Shown, Passenger.App.Vcs.VcsWords.AddSnapshotPoint.Shown], Offered().Take(4).Select(i => i.Header as string));
+        Ui.Choose(window.OpenContextMenu, DebuggingWords.AddTracepoint.Shown);
+        Assert.False(Assert.Single(store.In(file)).Suspend);
+        Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), window.Status);
+        Ui.Settle();
+        Assert.Equal([(WindowWords.LineBreakpointChoice.Shown, true), (DebuggingWords.KindMethodBreakpoint.Shown, true)], Offered().Take(2).Select(i => (i.Header as string, i.IsChecked)));
+        window.OpenContextMenu!.Close();
+        Ui.Click(editor, Beside());
+        Assert.True(store.On(file, line).Count == 0, "A click beside a line holding two breakpoints left one there");
+
+        Point Beside() => new(8, editor.PointOf(editor.Document.Snapshot.GetLineStart(line)).Y + (editor.LineHeight / 2));
+
+        MenuItem[] Offered()
+        {
+            Ui.RightClick(editor, Beside());
+            return [.. (window.OpenContextMenu ?? throw new Xunit.Sdk.XunitException("A right click beside the line opened no menu")).Items.OfType<MenuItem>()];
+        }
+    }
+
+    /// <summary>The Breakpoints window's rows' marks, in its order.</summary>
+    private static LineMark[] Marks(BreakpointsWindow breakpoints) => [.. breakpoints.GetVisualDescendants().OfType<BreakpointMark>().Select(m => m.Mark)];
+
     private void The_breakpoints_window_lists_every_breakpoint_and_turns_one_off(MainWindow window)
     {
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -1238,6 +1293,15 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
         first.IsChecked = false;
         Assert.False(window.Debugger.Breakpoints.In(Program)[0].Enabled);
         Assert.Contains(new LineMark(3, LineMarkKind.BreakpointDisabled), editor.LineMarks);
+        // Its rows are marked as the lines are, and it says at its top that all are muted, with the way back.
+        Assert.Equal([LineMarkKind.BreakpointDisabled, LineMarkKind.Breakpoint], Marks(breakpoints).Take(2).Select(m => m.Kind));
+        window.Debugger.Breakpoints.SetMuted(true);
+        Ui.Settle();
+        Passenger.App.Banner notice = Assert.Single(breakpoints.GetVisualDescendants().OfType<Passenger.App.Banner>());
+        Assert.Equal(DebuggingWords.AllMuted.Shown, notice.Said);
+        Assert.All(Marks(breakpoints), m => Assert.True(m.Muted, "A row of the Breakpoints window is not marked muted while every breakpoint is"));
+        Ui.Click(Assert.Single(notice.GetVisualDescendants().OfType<Button>()));
+        Assert.True(!window.Debugger.Breakpoints.Muted && notice.Said is null && Marks(breakpoints).All(m => !m.Muted), "Unmute left breakpoints muted, or the window saying so");
         Ui.Press(window, "Escape");
         Assert.Null(window.Popup);
     }

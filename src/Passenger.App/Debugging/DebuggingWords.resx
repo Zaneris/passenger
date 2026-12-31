@@ -280,6 +280,22 @@
     <value>Add Breakpoint</value>
     <comment>The Breakpoints window's + button's tip.</comment>
   </data>
+  <data name="AddTracepoint" xml:space="preserve">
+    <value>Add Tracepoint</value>
+    <comment>An item of the menu beside the code: a breakpoint that logs its hits and lets the program go on.</comment>
+  </data>
+  <data name="AddTemporaryBreakpoint" xml:space="preserve">
+    <value>Add Temporary Breakpoint</value>
+    <comment>An item of the menu beside the code: a breakpoint taken away once it is hit.</comment>
+  </data>
+  <data name="AllMuted" xml:space="preserve">
+    <value>Every breakpoint is muted: none of them stops the program</value>
+    <comment>The Breakpoints window's notice at its top while Mute Breakpoints is on.</comment>
+  </data>
+  <data name="Unmute" xml:space="preserve">
+    <value>Unmute</value>
+    <comment>The link beside AllMuted, which turns Mute Breakpoints off.</comment>
+  </data>
   <data name="Import" xml:space="preserve">
     <value>Import…</value>
     <comment>The Breakpoints window's button reading breakpoints from a file.</comment>
@@ -860,9 +876,9 @@
     <value>Breakpoint not bound: {why}</value>
     <comment>Problems' Breakpoints: a breakpoint the debugger could not bind; {why} the debugger's words, saying how to put it right.</comment>
   </data>
-  <data name="BreakpointProblemOfMethod" xml:space="preserve">
+  <data name="BreakpointProblemOf" xml:space="preserve">
     <value>{problem} ({method})</value>
-    <comment>Problems' Breakpoints: a method breakpoint's line, {problem} BreakpointProblem, {method} its name as written.</comment>
+    <comment>Problems' Breakpoints: a breakpoint of no line of its own (on a method, an exception, a property), {problem} BreakpointProblem, {method} its name.</comment>
   </data>
   <data name="DebuggerSaidNoWhy" xml:space="preserve">
     <value>the debugger did not say why</value>

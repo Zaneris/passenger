@@ -273,14 +273,10 @@ public partial class MainWindow : IdeWindow
             }
             if (click.Context)
             {
-                if (active.Syntax?.Current is { } parsed && Debugging.LambdaBreakpoints.On(parsed, click.Line) is { Count: > 0 } lambdas)
+                // One breakpoint on a plain line is edited at once; several, or a line of lambdas, are chosen from.
+                if (session.Debug.Breakpoints.On(active.Path, click.Line) is [{ } only] && LambdasOn(active, click.Line).Count == 0)
                 {
-                    ShowGutterMenu(editor, active, click.Line, LineBreakpointChoices(active, parsed.Text, click.Line, lambdas));
-                }
-                else if ((session.Debug.Breakpoints.In(active.Path).FirstOrDefault(b => b.Line == click.Line)
-                    ?? (Debugging.CodeBreakpoint?)session.Debug.Breakpoints.MethodsIn(active.Path).FirstOrDefault(m => m.Line == click.Line)) is { } breakpoint)
-                {
-                    ShowBreakpointPopup(breakpoint);
+                    ShowBreakpointPopup(only);
                 }
                 else
                 {
@@ -1706,49 +1702,82 @@ public partial class MainWindow : IdeWindow
         Dispatcher.UIThread.Post(popup.Properties.FocusCondition, DispatcherPriority.Loaded);
     }
 
-    /// <summary>The gutter menu's breakpoints on a line holding lambdas: the line's own and each lambda's, by its text, each
-    /// set or taken away as it is chosen, and Edit for each set.</summary>
-    private List<Control> LineBreakpointChoices(OpenDocument document, TextSnapshot text, int line, IReadOnlyList<Debugging.LambdaBreakpoints.Lambda> lambdas)
+    /// <summary>An open C# file's lambdas on a line that a breakpoint can be set in, by its latest parse.</summary>
+    private static IReadOnlyList<Debugging.LambdaBreakpoints.Lambda> LambdasOn(OpenDocument document, int line) =>
+        document.Syntax?.Current is { } parsed ? Debugging.LambdaBreakpoints.On(parsed, line) : [];
+
+    /// <summary>The gutter menu's breakpoints of a line: on one with none, each kind to add; else, or on a line holding lambdas, the
+    /// line's own, each lambda's, each XAML attribute's and each method's there, ticked where set, set or taken away as it is
+    /// chosen, and Edit for each set.</summary>
+    private List<Control> BreakpointItems(OpenDocument document, int line)
     {
         Debugging.BreakpointStore store = session.Debug.Breakpoints;
-        Debugging.LineBreakpoint? own = store.In(document.Path).FirstOrDefault(b => b.Line == line && !b.OnPart);
-        List<Control> items = [Choice(WindowWords.LineBreakpointChoice, own is not null, () =>
+        IReadOnlyList<Debugging.CodeBreakpoint> there = store.On(document.Path, line);
+        IReadOnlyList<Debugging.LambdaBreakpoints.Lambda> lambdas = LambdasOn(document, line);
+        List<Control> items = [];
+        if (there.Count == 0 && document.Language.HoldsBreakpoints)
         {
-            if (own is null)
-            {
-                store.Set(document.Path, line);
-            }
-            else
-            {
-                store.Remove(own);
-            }
-        })];
-        List<(Words Name, Debugging.LineBreakpoint Breakpoint)> set = own is null ? [] : [(WindowWords.LineBreakpointNamed, own)];
+            (Words Title, Action<Debugging.LineBreakpoint>? Made)[] kinds = [(DebuggingWords.AddBreakpoint, null), (DebuggingWords.AddTracepoint, Debugging.BreakpointStore.MadeTracepoint),
+                (DebuggingWords.AddTemporaryBreakpoint, Debugging.BreakpointStore.MadeTemporary), (Passenger.App.Vcs.VcsWords.AddSnapshotPoint, Debugging.BreakpointStore.MadeSnapshot)];
+            items.AddRange(kinds.Select(kind => ToolWindows.ListMenus.Item(kind.Title, () => store.ToggleKind(document.Path, line, kind.Made))));
+        }
+        if (lambdas.Count == 0 && there.Count == 0)
+        {
+            return items;
+        }
+        if (items.Count > 0)
+        {
+            items.Add(new Separator());
+        }
+        List<(Words Name, Debugging.CodeBreakpoint Breakpoint)> set = [];
+        if (there.OfType<Debugging.LineBreakpoint>().FirstOrDefault(b => !b.OnPart) is { } own)
+        {
+            Choice(WindowWords.LineBreakpointChoice, WindowWords.LineBreakpointNamed, own, () => store.Remove(own));
+        }
+        else if (there.Count > 0 && document.Language.HoldsBreakpoints)
+        {
+            Choice(WindowWords.LineBreakpointChoice, WindowWords.LineBreakpointNamed, null, () => store.Set(document.Path, line));
+        }
         foreach (Debugging.LambdaBreakpoints.Lambda lambda in lambdas)
         {
-            string name = Debugging.LambdaBreakpoints.Named(text, lambda);
-            Debugging.LineBreakpoint? inside = session.Debug.OnLambda(document, lambda);
-            MenuItem choice = Choice(Words.Verbatim(name), inside is not null, () => session.Debug.ToggleLambda(document, lambda));
-            // Its code as the editor draws it.
-            choice.Classes.Add(StyleClasses.Code);
-            choice.FontFeatures = CSharp.Fonts.Features(settings.Ligatures);
-            items.Add(choice);
-            if (inside is not null)
-            {
-                set.Add((WindowWords.BreakpointIn(name), inside));
-            }
+            string name = Debugging.LambdaBreakpoints.Named(document.Text.Snapshot, lambda);
+            Code(Choice(Words.Verbatim(name), WindowWords.BreakpointIn(name), session.Debug.OnLambda(document, lambda), () => session.Debug.ToggleLambda(document, lambda)));
+        }
+        foreach (Debugging.LineBreakpoint on in there.OfType<Debugging.LineBreakpoint>().Where(b => b.Attribute is not null))
+        {
+            Code(Choice(Words.Verbatim(on.Attribute!), WindowWords.BreakpointIn(on.Attribute!), on, () => store.Remove(on)));
+        }
+        foreach (Debugging.MethodBreakpoint on in there.OfType<Debugging.MethodBreakpoint>())
+        {
+            Choice(DebuggingWords.KindMethodBreakpoint, DebuggingWords.KindMethodBreakpoint, on, () => store.Remove(on));
         }
         if (set.Count > 0)
         {
             items.Add(new Separator());
         }
-        foreach ((Words name, Debugging.LineBreakpoint breakpoint) in set)
+        foreach ((Words name, Debugging.CodeBreakpoint breakpoint) in set)
         {
             items.Add(ToolWindows.ListMenus.Item(set.Count == 1 ? ActionTitles.EditBreakpoint : WindowWords.EditNamedBreakpoint(name), () => ShowBreakpointPopup(breakpoint)));
         }
         return items;
 
-        static MenuItem Choice(Words name, bool on, Action toggle) => ToolWindows.ListMenus.Toggle(name, on, _ => toggle());
+        MenuItem Choice(Words shown, Words named, Debugging.CodeBreakpoint? on, Action toggle)
+        {
+            MenuItem choice = ToolWindows.ListMenus.Toggle(shown, on is not null, _ => toggle());
+            items.Add(choice);
+            if (on is not null)
+            {
+                set.Add((named, on));
+            }
+            return choice;
+        }
+
+        // Its code as the editor draws it.
+        void Code(MenuItem choice)
+        {
+            choice.Classes.Add(StyleClasses.Code);
+            choice.FontFeatures = CSharp.Fonts.Features(settings.Ligatures);
+        }
     }
 
     /// <summary>A press on an icon of the gutter's marks: a test's menu, a route's or an .http request's, a run
@@ -1798,7 +1827,7 @@ public partial class MainWindow : IdeWindow
         Debugging.BreakpointsWindow window = new(session.Debug.Breakpoints, chosen, ExceptionTypesAsync,
             path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot)
                 : FoundPaths.Askable(path) || sharesOpened.Contains(path) ? BackgroundWork.Run(() => EditorArea.Read(path)) : Task.FromResult<TextSnapshot?>(null),
-            (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes))) { Folder = Folder };
+            (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes)), session.Debug.LookOf) { Folder = Folder };
         window.Closed += (_, show) =>
         {
             popups.Close();

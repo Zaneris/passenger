@@ -12,9 +12,6 @@ public partial class MainWindow
 {
     private CoverageView? coverage;
 
-    /// <summary>Whether the person's own run with coverage is under way, whose end brings the Coverage window forward.</summary>
-    private bool coverageAsked;
-
     /// <summary>The Coverage tool window, built as it is first shown or asked for.</summary>
     public CoverageView CoverageWindow => coverage ?? (CoverageView)Dock[ToolWindowIds.Coverage].Content;
 
@@ -73,13 +70,6 @@ public partial class MainWindow
     private static void MarkCoverage(ProjectSession of, OpenDocument document) =>
         document.Coverage = document.HoldsText && of.Tests.Coverage?.In(document.Path) is { Count: > 0 } lines
             ? new CoveredLines(document.Text, CoverageReport.Placed(lines, CSharp.ServerPlaces.Compiled(document.Path, document.Text.Snapshot))) : null;
-
-    /// <summary>A person's run with coverage, the Coverage window brought forward once it has measured some.</summary>
-    private void CoverTests(Action run)
-    {
-        coverageAsked = true;
-        run();
-    }
 
     /// <summary>The Coverage window forward after the person's own run with coverage, once it measured some.</summary>
     private void ShowMeasured(bool asked, ProjectSession running)

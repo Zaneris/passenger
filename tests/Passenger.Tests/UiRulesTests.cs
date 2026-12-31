@@ -7547,6 +7547,19 @@ public sealed class UiRulesTestsSource
         Assert.True(found.Count == 0, $"A banner whose link says Close where every other says Hide: take WindowWords.HideBanner:\n{string.Join('\n', found)}");
     }
 
+    /// <summary>A breakpoint's mark comes from its state in one place (BreakpointStates.MarkOf), for the gutter and the Breakpoints
+    /// window alike, and what can be done with a test from one list (TestActs), for every menu that offers it.</summary>
+    [Fact]
+    public void A_breakpoints_mark_and_a_tests_acts_are_each_made_in_one_place()
+    {
+        List<string> marked = SourceFiles.Lines(@"\bLineMarkKind\.Breakpoint(Bound|Invalid|Disabled)\b", under: ["src/Passenger.App/"],
+            homes: ["src/Passenger.App/Debugging/BreakpointStates.cs", "src/Passenger.App/Debugging/LineMarks.cs"]);
+        Assert.True(marked.Count == 0, $"A breakpoint's mark worked out apart from BreakpointStates.MarkOf says another state than the rest:\n{string.Join('\n', marked)}");
+        List<string> acts = SourceFiles.Lines(@"\bTestingWords\.(RunNamed|DebugNamed|RunNamedUntilFailure|RunNamedWithCoverage)\b|\b[Ii]tem\((A|AppActions)\.(RunTests|DebugTests|RunTestsUntilFailure|CoverTests)\)",
+            under: ["src/Passenger.App/"], homes: ["src/Passenger.App/Testing/TestActs.cs"]);
+        Assert.True(acts.Count == 0, $"A menu offering a test's acts by itself offers others than the rest: take TestActs' items or actions:\n{string.Join('\n', acts)}");
+    }
+
     /// <summary>A theme's colour the code takes follows the theme in force, one way, so a change of dark or light or of theme
     /// reaches every colour shown at once: a property takes a token by a binding to its resource (a style class,
     /// GetResourceObservable, ReusedRows.Resource), and code drawing for itself reads it through Tokens as it draws, from a

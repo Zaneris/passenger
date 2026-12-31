@@ -62,13 +62,10 @@ public partial class MainWindow
         {
             Add(Item(A.ReformatWithPrettier), Item(A.FixEslintProblems));
         }
-        if (TestAt(active, editor.CaretPosition.Line) is { } test)
+        if (TestItemsAt(active, editor.CaretPosition.Line).ToList() is { Count: > 0 } tests)
         {
-            string name = test.Method ?? TypeNames.Short(test.Type);
             items.Add(new Separator());
-            items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamed(name), () => RunTestsAt(test, active.Path, debug: false)));
-            items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.DebugNamed(name), () => RunTestsAt(test, active.Path, debug: true)));
-            items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamedUntilFailure(name), () => RunTestsAt(test, active.Path, debug: false, untilFailure: true)));
+            items.AddRange(tests);
         }
         Add(separator);
         bool paused = session.Debug.Session is { State: DebugState.Paused };

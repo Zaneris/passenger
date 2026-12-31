@@ -388,7 +388,7 @@ public sealed class BreakpointPopup : UserControl
 }
 
 /// <summary>The Breakpoints window: the line breakpoints (XAML's among them) under ".NET Line Breakpoints", each beside its
-/// line's code, the method breakpoints under ".NET Method Breakpoints", the session's data breakpoints under "Data
+/// line's code and marked as its line is, with why it won't stop where the debugger refused it, the method breakpoints under ".NET Method Breakpoints", the session's data breakpoints under "Data
 /// Breakpoints", its property breakpoints under "Avalonia Property Breakpoints", the exception breakpoints under ".NET
 /// Exception Breakpoints" ("Any exception" first), and in a folder of such files the binding errors' one under "XAML Binding
 /// Errors" and GDScript's under "GDScript Errors", each turned on or off by its box, the chosen one's properties beside the
@@ -408,6 +408,18 @@ public sealed class BreakpointsWindow : UserControl
 
     /// <summary>A file's text as the person has it (an open file's in its editor), read off the window's thread.</summary>
     private readonly Func<string, Task<Passenger.Text.TextSnapshot?>> texts;
+
+    /// <summary>How each breakpoint shows and what is said of it, as the gutter has it.</summary>
+    private readonly Func<Breakpoint, BreakpointLook> look;
+
+    /// <summary>Says at the top that every breakpoint is muted, with the way to unmute them.</summary>
+    private readonly Banner muted = Banner.Wrapping();
+
+    /// <summary>Why the debugger refused the chosen breakpoint, whole, as its row may cut it.</summary>
+    private readonly TextBlock whyNot = new WrappingWords { Classes = { StyleClasses.Muted }, IsVisible = false };
+
+    /// <summary>Shows each row's mark and words again, as the debugger or Mute changes them.</summary>
+    private readonly List<Action> looks = [];
 
     /// <summary>Whether the folder has XAML files and GDScript files, whose breakpoints' groups are listed only then.</summary>
     private readonly (bool Xaml, bool Scripts) folderHas;
@@ -429,9 +441,11 @@ public sealed class BreakpointsWindow : UserControl
     public string? Folder { get; init; }
 
     public BreakpointsWindow(BreakpointStore store, Breakpoint? chosen, Func<Task<IReadOnlyList<string>>> exceptionTypes, Func<string, Task<Passenger.Text.TextSnapshot?>> texts,
-        (bool Xaml, bool Scripts) folderHas)
+        (bool Xaml, bool Scripts) folderHas, Func<Breakpoint, BreakpointLook> look)
     {
         this.store = store;
+        this.look = look;
+        muted.Link(DebuggingWords.Unmute, () => store.SetMuted(false));
         this.exceptionTypes = exceptionTypes;
         this.texts = texts;
         this.folderHas = folderHas;
@@ -482,7 +496,7 @@ public sealed class BreakpointsWindow : UserControl
             ToolWindows.ListMenus.Source(GoTo, breakpoint is LineBreakpoint or MethodBreakpoint { Path: not null } ? null : Refusals.BreakpointOnNoLine),
             ToolWindows.ListMenus.Item(breakpoint.Enabled ? DebuggingWords.Disable : DebuggingWords.Enable, () =>
             {
-                store.Update(breakpoint, !breakpoint.Enabled, breakpoint.Suspend, breakpoint.Condition, breakpoint.HitCondition, breakpoint.LogMessage);
+                store.ToggleEnabled(breakpoint);
                 Fill(breakpoint);
             }),
             ToolWindows.ListMenus.Remove(DebuggingWords.RemoveBreakpoint, RemoveChosen, Removable(breakpoint) ? null : Refusals.BreakpointKept),
@@ -536,7 +550,7 @@ public sealed class BreakpointsWindow : UserControl
                 answers,
             },
         };
-        chosenPane = new StackPanel { Spacing = Gaps.Wide, Children = { title, properties } };
+        chosenPane = new StackPanel { Spacing = Gaps.Wide, Children = { title, whyNot, properties } };
 
         // The list as wide as the chosen breakpoint's properties in a narrow window, at most 310.
         Grid body = new()
@@ -570,6 +584,7 @@ public sealed class BreakpointsWindow : UserControl
                 Children =
                 {
                     new TextBlock { [ShownWords.TextProperty] = DebuggingWords.Breakpoints, Classes = { StyleClasses.PaneTitle } },
+                    muted,
                     body,
                     DialogFooter.Row(DialogFooter.Listed(goTo, done), DialogFooter.Listed(import, export)),
                 },
@@ -577,6 +592,37 @@ public sealed class BreakpointsWindow : UserControl
         };
         Width = PopupFrame.Widest;
         Fill(chosen);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        store.AnyChanged += ShowLooks;
+        ShowLooks(null, e);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        store.AnyChanged -= ShowLooks;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <summary>The rows' marks and words, the chosen one's why and the notice of Mute, as they are now.</summary>
+    private void ShowLooks(object? sender, EventArgs e)
+    {
+        muted.Say(store.Muted ? DebuggingWords.AllMuted : null);
+        foreach (Action show in looks)
+        {
+            show();
+        }
+        ShowWhyNot();
+    }
+
+    private void ShowWhyNot()
+    {
+        BreakpointLook? chosen = Chosen is { } breakpoint ? look(breakpoint) : null;
+        ShownWords.Set(whyNot, TextBlock.TextProperty, chosen is { Why: { } } refused ? refused.Said.Take(2).Aggregate(Clauses.Below) : null);
+        whyNot.IsVisible = chosen?.Why is not null;
     }
 
     /// <summary>The window is done with: closed, or a line or method breakpoint's place to show.</summary>
@@ -760,6 +806,7 @@ public sealed class BreakpointsWindow : UserControl
             ShownWords.Set(title, TextBlock.TextProperty, null);
             properties.IsVisible = false;
         }
+        ShowWhyNot();
         bool removable = Chosen is { } chosen && Removable(chosen);
         removeTool.IsEnabled = removable;
         goTo.IsEnabled = Chosen is LineBreakpoint or MethodBreakpoint { Path: not null };
@@ -796,6 +843,7 @@ public sealed class BreakpointsWindow : UserControl
     private void Fill(Breakpoint? chosen)
     {
         list.Items.Clear();
+        looks.Clear();
         read.Clear();
         List<LineBreakpoint> all = [.. store.All.OrderBy(b => Path.GetFileName(b.Path), StringComparer.OrdinalIgnoreCase).ThenBy(b => b.Line)];
         foreach ((Words group, List<LineBreakpoint> lines) in new[] { (DebuggingWords.LineGroup, all.Where(b => !Godot.GodotScriptAdapter.Takes(b.Path)).ToList()),
@@ -870,7 +918,7 @@ public sealed class BreakpointsWindow : UserControl
         {
             if (on.IsChecked != breakpoint.Enabled)
             {
-                store.Update(breakpoint, on.IsChecked == true, breakpoint.Suspend, breakpoint.Condition, breakpoint.HitCondition, breakpoint.LogMessage);
+                store.ToggleEnabled(breakpoint);
                 if (Chosen == breakpoint)
                 {
                     properties.Show(breakpoint, store);
@@ -886,6 +934,9 @@ public sealed class BreakpointsWindow : UserControl
         {
             IdeErrors.Observe(ShowCode(code, line));
         }
+        BreakpointMark mark = new();
+        ShrinkingRow.SetKeepsWidth(mark, true);
+        TextBlock why = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
         TextBlock place = new() { VerticalAlignment = VerticalAlignment.Center };
         // An exception's type as C# writes it, its full name in its tip.
         ShownWords.Set(place, TextBlock.TextProperty, breakpoint is ExceptionBreakpoint { Type: { } type } ? Words.Verbatim(TypeNames.Short(type)) : breakpoint.Named);
@@ -893,16 +944,20 @@ public sealed class BreakpointsWindow : UserControl
         {
             ShownWords.Set(place, ToolTip.TipProperty, Words.Verbatim(full));
         }
-        // Its code gives way first, then what it does, then its place, each cut at the row's edge.
-        return new ListBoxItem
+        // Its code gives way first, then what it does, then why it won't stop, then its place, each cut at the row's edge.
+        ShrinkingRow row = new() { Spacing = Gaps.Small, Children = { on, mark, place, why, what, code } };
+        looks.Add(ShowLook);
+        ShowLook();
+        return new ListBoxItem { Tag = breakpoint, Content = row };
+
+        void ShowLook()
         {
-            Tag = breakpoint,
-            Content = new ShrinkingRow
-            {
-                Spacing = Gaps.Small,
-                Children = { on, place, what, code },
-            },
-        };
+            BreakpointLook now = look(breakpoint);
+            mark.Mark = now.Mark;
+            ShownWords.Set(why, TextBlock.TextProperty, now.Why);
+            why.IsVisible = now.Why is not null;
+            ShownWords.Set(row, ToolTip.TipProperty, now.Said.Aggregate(Clauses.Below));
+        }
     }
 
     /// <summary>The most of a line a row shows, which cuts the rest at its edge anyway.</summary>
@@ -931,7 +986,7 @@ public sealed class BreakpointsWindow : UserControl
 
     /// <summary>The code each line breakpoint's row shows, in the list's order, as the window has read it.</summary>
     public IReadOnlyList<string> CodeShown => [.. list.Items.OfType<ListBoxItem>().Where(i => i.Tag is LineBreakpoint)
-        .Select(i => ((ShrinkingRow)i.Content!).Children[3] is TextBlock { IsVisible: true } code ? code.Text ?? string.Empty : string.Empty)];
+        .Select(i => ((ShrinkingRow)i.Content!).Children[^1] is TextBlock { IsVisible: true } code ? code.Text ?? string.Empty : string.Empty)];
 
     /// <summary>Every kind a breakpoint's row names: the exceptions an exception breakpoint takes first, then what a hit does
     /// (a snapshot, a message logged, going on), what it waits for (a condition, a hit count, another breakpoint) and whether

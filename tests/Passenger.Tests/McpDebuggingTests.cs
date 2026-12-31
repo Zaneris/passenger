@@ -120,6 +120,11 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement later = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6 })).EnumerateArray(),
             b => b.GetProperty("line").GetInt32() == 6);
         Assert.Equal("bound", later.GetProperty("status").GetString());
+        // Turned off it is kept, and stays off through a change that doesn't say otherwise.
+        JsonElement off = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6, ["enabled"] = false })).EnumerateArray(), b => b.GetProperty("line").GetInt32() == 6);
+        Assert.False(off.GetProperty("enabled").GetBoolean());
+        JsonElement changed = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6, ["condition"] = "true" })).EnumerateArray(), b => b.GetProperty("line").GetInt32() == 6);
+        Assert.False(changed.GetProperty("enabled").GetBoolean(), "A change to a breakpoint turned off turned it on");
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6, ["remove"] = true });
 
         // An edit made while paused runs once it goes on: Twice(2) and Twice(3) add one each.

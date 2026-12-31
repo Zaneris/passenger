@@ -1115,18 +1115,14 @@ public partial class MainWindow
         status.Text = Clauses.Then(Words.Verbatim($"{lines[line].Short} {lines[line].Summary}"), Clauses.Beside(Words.Verbatim(lines[line].Author), Moments.Words(lines[line].Time, MomentParts.Long)));
     }
 
-    /// <summary>The gutter menu where no breakpoint is, or on a line holding lambdas: the line's breakpoints given first, a
-    /// snapshot point on the line where none is set, then annotations on or off.</summary>
-    private void ShowGutterMenu(CodeEditor editor, OpenDocument document, int line, IReadOnlyList<Control>? breakpoints = null)
+    /// <summary>The gutter menu of a line: its breakpoints to set, take away or edit (<see cref="BreakpointItems"/>), then
+    /// annotations on or off.</summary>
+    private void ShowGutterMenu(CodeEditor editor, OpenDocument document, int line)
     {
         ContextMenu menu = new();
-        foreach (Control item in breakpoints ?? [])
+        foreach (Control item in BreakpointItems(document, line))
         {
             menu.Items.Add(item);
-        }
-        if (document.Language.HoldsBreakpoints && !session.Debug.Breakpoints.In(document.Path).Any(b => b.Line == line))
-        {
-            menu.Items.Add(ToolWindows.ListMenus.Item(VcsWords.AddSnapshotPoint, () => session.Debug.Breakpoints.ToggleSnapshot(document.Path, line)));
         }
         if (menu.Items.Count > 0)
         {

@@ -489,7 +489,7 @@ public partial class MainWindow
         }
         if (TestProjectsOf(node).Any())
         {
-            entries.AddRange([Item(A.RunTests), Item(A.DebugTests), separator]);
+            entries.AddRange([.. Testing.TestActs.Actions.Select(Item), separator]);
         }
         if (node is { Kind: NodeKind.File, Path: { } sql } && Passenger.App.Database.SqlConsole.Speaks(Languages.Language.ForPath(sql)))
         {

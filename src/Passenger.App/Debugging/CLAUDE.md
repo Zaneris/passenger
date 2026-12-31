@@ -4,7 +4,7 @@ The engine is src/Passenger.Debugger.
 
 - **Debugging.** Every breakpoint goes through one pipeline (`BreakpointHits`): what waits for a stop asks
   `CodeBreakpoint.Stops`, never `Suspend`; one Passenger sets for a while is its session's (`LineBreakpoint.Session`),
-  so it is kept nowhere and goes with it; a toggle `DebugController.ToggleAt`; a Debug window tab is shown only through
+  so it is kept nowhere and goes with it; a toggle `DebugController.ToggleAt`, the breakpoint at the caret `BreakpointAt`, its mark, why and words `BreakpointStates.LookOf`; a Debug window tab is shown only through
   `MainWindow.ShowDebugTab`; only a `LiveFrame` is asked of the program, a past stop's frame is read by
   `TakenSnapshot.Read`, and what an await brings back is dropped once `DebugController.Showing` changed; what moves a
   thread moves `ThreadChosen`; a tab is found by its name, one attached to told apart by `TellApart`; a hover evaluates

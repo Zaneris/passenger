@@ -70,7 +70,7 @@ public sealed record TestItem(string Project, string FullyQualifiedName, string 
     /// test's full name it reaches the test's own name, past its type's.</summary>
     public static bool FilterNames(string filter, string fullName)
     {
-        int at = fullName.LastIndexOf(filter, StringComparison.Ordinal);
+        int at = fullName.LastIndexOf(filter, StringComparison.OrdinalIgnoreCase);
         return filter.Length > 0 && at >= 0 && at + filter.Length > fullName.LastIndexOf('.') + 1;
     }
 

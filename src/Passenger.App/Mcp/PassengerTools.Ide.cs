@@ -701,14 +701,26 @@ public sealed partial class PassengerTools
             solution = [.. solution.Select((f, i) => f with { Message = english[i] })];
         }
         List<Finding>? aot = view.AotProblems is { } aots ? Asked(aots.Where(p => Within(p.Path, p.Project)).Select(Found)) : null;
-        (IReadOnlyList<Finding>[] kept, int[] left) = AgentAnswers.Severest<Finding>([toolset, build, aot ?? [], .. solution is null ? [] : (IReadOnlyList<Finding>[])[solution]],
-            f => Rank(f.Severity) ?? 2, 4, AgentAnswers.MostFindings, Size, Room(new ProblemsInfo([], [], solution is null ? null : []) { NativeAot = aot is null ? null : [] }));
+        // What the engine and a game wrote is another program's words, masked as its output is.
+        List<Finding> containers = Asked(view.ContainerProblems.Where(p => Within(p.Path, p.Project)).Select(Found).Select(f => f with { Message = Masked(f.Message) }));
+        List<Finding> godot = Asked(view.GodotProblems.Where(p => Within(p.Path, p.Project)).Select(Found).Select(f => f with { Message = Masked(f.Message) }));
+        List<Finding> upgrade = Asked(view.UpgradeProblems.Where(p => Within(p.Path, p.Project)).Select(Found));
+        (IReadOnlyList<Finding>[] kept, int[] left) = AgentAnswers.Severest<Finding>([toolset, build, aot ?? [], solution ?? [], containers, godot, upgrade],
+            f => Rank(f.Severity) ?? 2, 4, AgentAnswers.MostFindings, Size, Room(Told([[], [], [], [], [], [], []])));
         int leftOut = left.Sum();
         string? more = leftOut == 0 ? null : AgentAnswers.More(leftOut, "finding",
             $"{LeftOut(left)}; diagnostics with severity, project or a folder's path lists fewer at once, with a file's path that file's own");
         string? looking = Session.AotReadiness.IsSettled ? null : "The apps for native AOT are still being looked through since the last build, so nativeAot is as of the one before";
         string[] said = [.. new[] { more, without, unanalysed, looking }.OfType<string>()];
-        return new ProblemsInfo(kept[0], kept[1], solution is null ? null : kept[3]) { NativeAot = aot is null ? null : kept[2], More = said.Length == 0 ? null : string.Join(". ", said) };
+        return Told(kept) with { More = said.Length == 0 ? null : string.Join(". ", said) };
+
+        ProblemsInfo Told(IReadOnlyList<Finding>[] lists) => new(lists[0], lists[1], solution is null ? null : lists[3])
+        {
+            NativeAot = aot is null ? null : lists[2],
+            Containers = containers.Count == 0 ? null : lists[4],
+            Godot = godot.Count == 0 ? null : lists[5],
+            Upgrade = upgrade.Count == 0 ? null : lists[6],
+        };
 
         // A problem of no file names its project as the Solution view shows it, or as a build does, by its file's name.
         bool Within(string? path, string? owner) =>
@@ -723,6 +735,24 @@ public sealed partial class PassengerTools
         Finding Found(Problem p) => new(p.Severity switch { ProblemSeverity.Error => "error", ProblemSeverity.Warning => "warning", _ => "info" }, p.Code, p.Message,
             p.Path is { } at ? Relative(at) : p.Project, p.Position.Line + 1, p.Position.Column + 1);
     });
+
+    /// <summary>Where an agent reads what each of Problems' tabs lists: a list of diagnostics' answer by its name, else the tool whose
+    /// answer holds it; every tab has its place, so none is left out unsaid.</summary>
+    public static readonly IReadOnlyDictionary<ToolWindows.ProblemsTab, (string Tool, string? List)> ProblemsTold = new Dictionary<ToolWindows.ProblemsTab, (string, string?)>
+    {
+        [ToolWindows.ProblemsTab.File] = (McpTools.Diagnostics, null),
+        [ToolWindows.ProblemsTab.Inspection] = (McpTools.Diagnostics, null),
+        [ToolWindows.ProblemsTab.Toolset] = (McpTools.Diagnostics, nameof(ProblemsInfo.Toolset)),
+        [ToolWindows.ProblemsTab.Build] = (McpTools.Diagnostics, nameof(ProblemsInfo.Build)),
+        [ToolWindows.ProblemsTab.Solution] = (McpTools.Diagnostics, nameof(ProblemsInfo.Solution)),
+        [ToolWindows.ProblemsTab.Aot] = (McpTools.Diagnostics, nameof(ProblemsInfo.NativeAot)),
+        [ToolWindows.ProblemsTab.Containers] = (McpTools.Diagnostics, nameof(ProblemsInfo.Containers)),
+        [ToolWindows.ProblemsTab.Godot] = (McpTools.Diagnostics, nameof(ProblemsInfo.Godot)),
+        [ToolWindows.ProblemsTab.Upgrade] = (McpTools.Diagnostics, nameof(ProblemsInfo.Upgrade)),
+        [ToolWindows.ProblemsTab.Bindings] = (McpTools.AppBindingErrors, null),
+        [ToolWindows.ProblemsTab.HotReload] = (McpTools.HotReload, null),
+        [ToolWindows.ProblemsTab.Breakpoints] = (McpTools.DebugState, null),
+    };
 
     /// <summary>What solution-wide analysis had yet to analyse as diagnostics' wait for it ran out, so the solution list is what
     /// it had found so far: the projects it has not analysed, those it analysed only before the latest changes (<see
@@ -812,6 +842,15 @@ public sealed record ProblemsInfo(IReadOnlyList<Finding> Toolset, IReadOnlyList<
     /// <summary>What won't work in the solution's apps once published with native AOT, as last built and looked through; null
     /// where none was.</summary>
     public IReadOnlyList<Finding>? NativeAot { get; init; }
+
+    /// <summary>The container engine's problems and what it finds in the open Dockerfiles and compose files; null with none.</summary>
+    public IReadOnlyList<Finding>? Containers { get; init; }
+
+    /// <summary>What the Godot game launched last raised as it ran; null with none.</summary>
+    public IReadOnlyList<Finding>? Godot { get; init; }
+
+    /// <summary>What an upgrade from .NET Framework left for a person; null with none.</summary>
+    public IReadOnlyList<Finding>? Upgrade { get; init; }
 
     /// <summary>How many findings past those listed were left out, of which severities, and how to read them; then the C#
     /// files and projects the language server had not taken in or loaded again yet, which the lists went without; then the

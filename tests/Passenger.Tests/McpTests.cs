@@ -297,6 +297,12 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string[] tools = [.. (await client.ListToolsAsync(cancellationToken: Cancel)).Select(t => t.Name)];
         Assert.Empty(McpTools.Covered.Where(c => !declared.Contains(c.Key) || !tools.Contains(c.Value)).Select(c => $"{c.Key} by {c.Value}"));
         Assert.DoesNotContain(McpTools.Covered.Keys, ids.Contains);
+
+        // Each of Problems' tabs is read by an agent somewhere: a list of diagnostics its description names, or another tool.
+        string diagnostics = (await client.ListToolsAsync(cancellationToken: Cancel)).Single(t => t.Name == McpTools.Diagnostics).Description;
+        string[] unread = [.. Enum.GetValues<Passenger.App.ToolWindows.ProblemsTab>().Where(tab => !PassengerTools.ProblemsTold.TryGetValue(tab, out (string Tool, string? List) told)
+            || !tools.Contains(told.Tool) || (told.List is { } list && !diagnostics.Contains(JsonNamingPolicy.CamelCase.ConvertName(list), StringComparison.Ordinal))).Select(tab => tab.ToString())];
+        Assert.True(unread.Length == 0, $"No tool is said to answer what Problems lists under {string.Join(", ", unread)}: an agent told nothing takes it that there is nothing");
         foreach ((string action, string tool) in McpTools.Covered)
         {
             CallToolResult covered = await Result(client, McpTools.IdeAction, new() { ["action"] = action });
@@ -2528,7 +2534,7 @@ public sealed class McpTestRunsTests : McpRig
         const string Two = "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class SumTests\n{\n    [Fact]\n    public void Two_and_two_make_four() => Assert.Equal(4, 2 + 2);\n\n" +
             "    [Fact]\n    public void Three_and_three_make_six() => Assert.Equal(6, 3 + 3);\n";
         ReplaceSource(tests, "SumTests.cs", Two + "}\n");
-        Assert.Equal(2, (await Call(client, McpTools.TestsList, new() { ["filter"] = "SumTests" })).GetArrayLength());
+        Assert.Equal(2, (await Call(client, McpTools.TestsList, new() { ["filter"] = "sumtests" })).GetArrayLength());
 
         File.WriteAllText(Path.Combine(tests, "SumTests.cs"), Two + "\n    [Fact]\n    public void Written_just_now() => Assert.Equal(5, 2 + 2);\n}\n");
         JsonElement run = await Call(client, McpTools.TestsRun, new() { ["filter"] = "Sums.Tests.SumTests" });

@@ -1,11 +1,16 @@
 using System.Globalization;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
+using Passenger.Text;
 
 namespace Passenger.App.Debugging;
 
-/// <summary>A breakpoint's state in words, the same wherever it is said (the gutter's hover, Problems, an agent's
-/// breakpoint_set and debug_state): off, muted, set while nothing is debugged (where a C# line runs no code, the line it
+/// <summary>How a breakpoint shows and is said wherever it is: its mark as the gutter draws it, why it will not stop or what the
+/// debugger said of it (null for nothing), and all its words, a line each, its state first.</summary>
+public readonly record struct BreakpointLook(LineMark Mark, Words? Why, IReadOnlyList<Words> Said);
+
+/// <summary>A breakpoint's state, its mark and its words, the same wherever they are (the gutter and its hover, the Breakpoints
+/// window, Problems, an agent's breakpoint_set and debug_state): off, muted, set while nothing is debugged (where a C# line runs no code, the line it
 /// moves to), bound, moved to the nearest line with code, pending until a module holding its code loads, or not bound and
 /// why, the debugger's words saying how to put it right; then the condition, hit count and message it carries, what it
 /// captures as a snapshot point, and whether it is temporary or waits for another.</summary>
@@ -23,6 +28,27 @@ public static class BreakpointStates
         { Status: BreakpointStatus.Invalid } => "not bound",
         _ => "pending",
     };
+
+    /// <summary>A breakpoint's mark as its state has it, muted grey whatever the debugger said, tinting <paramref name="range"/> where
+    /// it is on part of its line.</summary>
+    public static LineMark MarkOf(Breakpoint breakpoint, bool debugging, bool muted, TextRange? range = null)
+    {
+        CodeBreakpoint? code = breakpoint as CodeBreakpoint;
+        LineMarkKind kind = StateOf(breakpoint, debugging, muted) switch
+        {
+            "off" => LineMarkKind.BreakpointDisabled,
+            "not bound" => LineMarkKind.BreakpointInvalid,
+            "set" or "muted" or "pending" => LineMarkKind.Breakpoint,
+            _ => LineMarkKind.BreakpointBound,
+        };
+        return new LineMark(breakpoint switch { LineBreakpoint on => on.Line, MethodBreakpoint method => method.Line, _ => 0 }, kind,
+            Conditional: breakpoint.Condition is not null || breakpoint.HitCondition is not null, Tracepoint: !breakpoint.Suspend || code?.Snapshot is not null, Muted: muted,
+            Range: range, Temporary: code is { Temporary: true }, Waiting: code?.WaitsFor is not null, Method: breakpoint is MethodBreakpoint, Snapshot: code?.Snapshot is not null);
+    }
+
+    /// <summary>A breakpoint's mark, why and words together, for what shows it apart from its line.</summary>
+    public static BreakpointLook LookOf(Breakpoint breakpoint, bool debugging, bool muted, Unrun? unrun) =>
+        new(MarkOf(breakpoint, debugging, muted), WhyNot(breakpoint, debugging, muted) ?? Said(breakpoint, debugging, muted)?.TrimmedEnd('.'), Words(breakpoint, debugging, muted, unrun));
 
     /// <summary>A C# line no code runs on, as its file's parse reads it, and the next line that may (from zero), null where
     /// none does to the file's end.</summary>
@@ -118,7 +144,10 @@ public static class BreakpointStates
     /// <summary>Why a breakpoint will not stop the program, as Problems lists it: the debugger's words, which say how to put it
     /// right; null for one that is bound or may yet bind.</summary>
     public static Words? Problem(Breakpoint breakpoint, bool debugging, bool muted) =>
-        debugging && !muted && breakpoint is { Enabled: true, Status: BreakpointStatus.Invalid }
-            ? DebuggingWords.BreakpointProblem(breakpoint.Message is { IsEmpty: false } why ? why.TrimmedEnd('.') : DebuggingWords.DebuggerSaidNoWhy)
-            : null;
+        WhyNot(breakpoint, debugging, muted) is { } why ? DebuggingWords.BreakpointProblem(why) : null;
+
+    /// <summary>Why the debugger refused a breakpoint, in its words or saying that it gave none; null for one it did not refuse.</summary>
+    private static Words? WhyNot(Breakpoint breakpoint, bool debugging, bool muted) => StateOf(breakpoint, debugging, muted) == "not bound"
+        ? breakpoint.Message is { IsEmpty: false } why ? why.TrimmedEnd('.') : DebuggingWords.DebuggerSaidNoWhy
+        : null;
 }

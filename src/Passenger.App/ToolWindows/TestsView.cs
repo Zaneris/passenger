@@ -129,10 +129,7 @@ public sealed class TestsView : DockPanel
         });
         ListMenus.Attach(tree, () => tree.SelectedItem is not TestNode chosen || ActionItem is not { } item ? [] :
         [
-            item(AppActions.RunTests),
-            item(AppActions.DebugTests),
-            item(AppActions.RunTestsUntilFailure),
-            item(AppActions.CoverTests),
+            .. TestActs.Actions.Select(item),
             new Separator(),
             item(AppActions.NewTestSession),
             item(AppActions.AppendToTestSession),
