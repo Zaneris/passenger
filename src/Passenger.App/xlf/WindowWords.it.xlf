@@ -628,6 +628,16 @@ Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {al
         <target state="translated" state-qualifier="leveraged-mt">Nuova finestra</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
+      <trans-unit id="NewWindowTip">
+        <source>A Passenger window with nothing open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una finestra di Passenger senza nulla di aperto</target>
+        <note>The tip of New Window in the taskbar's list of Passenger on Windows.</note>
+      </trans-unit>
+      <trans-unit id="MiscellaneousFiles">
+        <source>Miscellaneous Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">File esterni</target>
+        <note>The group of files in no project, in Problems and Find's results.</note>
+      </trans-unit>
       <trans-unit id="FrameworkForEditorAlone">
         <source>for the editor only, runs on Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">solo per l’editor, viene eseguito su Windows</target>

@@ -1,4 +1,6 @@
 using System.Globalization;
+using Passenger.Core;
+using Passenger.Workspace.GDScript;
 using Passenger.Workspace.GodotShader;
 
 namespace Passenger.Workspace;
@@ -7,9 +9,13 @@ namespace Passenger.Workspace;
 /// else an include's res:// path), its line (from one) and Godot's words.</summary>
 public sealed record GodotShaderMessage(bool Error, string File, int Line, string Text, bool Note = false);
 
-/// <summary>A mark a compile's messages put on a file's text: where, whether an error, its words, and whether a note of
-/// Passenger's own reading, which says nothing is wrong with the shader.</summary>
-public sealed record GodotShaderMark(int Start, int End, bool Error, string Message, bool Note = false);
+/// <summary>A mark a compile's messages put on a file's text: where, whether an error, its words, and for a note of
+/// Passenger's own reading, which says nothing is wrong with the shader, the same in each reader's language.</summary>
+public sealed record GodotShaderMark(int Start, int End, bool Error, string Message, Words? Said = null)
+{
+    /// <summary>Whether it is a note of Passenger's own reading.</summary>
+    public bool Note => Said is not null;
+}
 
 /// <summary>A shader as Godot is given it to compile: its res:// path (a scene's own Shader by its file's path and the
 /// section's id, <c>res://level.tscn::Shader_x</c>, as Godot names it), its code, and the text of every file its
@@ -80,14 +86,18 @@ public sealed record GodotShaderUnit(string Res, string Code, IReadOnlyDictionar
             else if (here)
             {
                 (int start, int end) = OnLine(text, message.Line, message.Text);
-                marks.Add(new GodotShaderMark(start, end, message.Error, message.Text, message.Note));
+                marks.Add(Marked(start, end, message, message.Text, GDScriptWords.ShaderTooDeep));
             }
             else if (message.File.Length > 0 && code.Includes.FirstOrDefault(i => Reaches(GodotResPaths.Resolved(i.Path, res), message.File, 0)) is { } leading)
             {
-                marks.Add(new GodotShaderMark(leading.Start, leading.End, message.Error, string.Create(CultureInfo.InvariantCulture, $"{message.File}:{message.Line}: {message.Text}"), message.Note));
+                string place = string.Create(CultureInfo.InvariantCulture, $"{message.File}:{message.Line}");
+                marks.Add(Marked(leading.Start, leading.End, message, $"{place}: {message.Text}", GDScriptWords.ShaderTooDeepAt(place)));
             }
         }
         return marks;
+
+        static GodotShaderMark Marked(int start, int end, GodotShaderMessage message, string text, Words note) =>
+            message.Note ? new GodotShaderMark(start, end, message.Error, note.English, note) : new GodotShaderMark(start, end, message.Error, text);
     }
 
     /// <summary>Whether a file of the unit is, or includes through its own includes, another.</summary>

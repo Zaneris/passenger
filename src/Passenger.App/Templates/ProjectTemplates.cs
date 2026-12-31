@@ -33,7 +33,7 @@ public sealed record TemplateCatalog(string Sdk, IReadOnlyList<TemplateFamily> F
 
 /// <summary>A template group as <c>dotnet new list</c> shows it, by the name and short name of its newest template, made
 /// of a template per language and framework band (<see cref="Variants"/>, newest first).</summary>
-public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNames, string Author, IReadOnlyList<string> Classifications,
+public sealed record ProjectTemplate([VerbatimWords("a template's name, by which it is known; Shown and Titled are what a person reads")] string Name, IReadOnlyList<string> ShortNames, string Author, IReadOnlyList<string> Classifications,
     string DefaultName, IReadOnlyList<TemplateVariant> Variants)
 {
     /// <summary>The name it is created by.</summary>

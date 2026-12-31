@@ -1222,6 +1222,7 @@ public sealed class ExplorerTree
     public const string DependenciesName = "Dependencies";
 
     /// <summary>The Source Generators row's name, which its words show in the person's language.</summary>
+    [VerbatimWords("the name the row is known by, which its words say in the person's language")]
     public const string GeneratorsName = "Source Generators";
 
     /// <summary>A project's Source Generators, of one target framework's build where it has several: each generator by its

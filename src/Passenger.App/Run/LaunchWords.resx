@@ -1476,6 +1476,10 @@
     <value>Install the templates {preset} takes first</value>
     <comment>The Godot export dialog where the preset's templates are missing.</comment>
   </data>
+  <data name="InstallTemplatesButton" xml:space="preserve">
+    <value>Install Templates…</value>
+    <comment>The Godot export dialog's button that installs Godot's export templates from an archive the person picks.</comment>
+  </data>
   <data name="NothingPublishedYet" xml:space="preserve">
     <value>Nothing has been published here yet: {action} first</value>
     <comment>Publish Again refused: nothing was published in this folder; {action} is the Publish action's title.</comment>

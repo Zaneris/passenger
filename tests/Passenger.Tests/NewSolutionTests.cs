@@ -596,7 +596,7 @@ public sealed class NewSolutionTests : IDisposable
         {
             OpenProjectDialog asked = window.Asking ?? throw new InvalidOperationException($"New Solution over {old} did not ask where to open it");
             Assert.False(window.IsBuilding || File.Exists(oldBuilt), "The solution open built while Open Solution asked where the new one goes");
-            Ui.Click(asked.GetVisualDescendants().OfType<Button>().Single(b => (string?)b.Content == OpenProjectDialog.ThisWindow));
+            Ui.Click(asked.GetVisualDescendants().OfType<Button>().Single(b => (string?)b.Content == WindowWords.ThisWindow.English));
         }
         else if (openIn == OpenProjectIn.NewWindow)
         {

@@ -1307,6 +1307,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Gözcüyü Kaldır</target>
         <note>The Variables list's menu: removes a watch.</note>
       </trans-unit>
+      <trans-unit id="SetDataBreakpoint">
+        <source>Set Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Veri Kesme Noktası Ayarla</target>
+        <note>The Variables list's menu: stops the program where the value changes.</note>
+      </trans-unit>
+      <trans-unit id="RemoveDataBreakpoint">
+        <source>Remove Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Veri Kesme Noktasını Kaldır</target>
+        <note>The Variables list's menu: removes the data breakpoint set on the value.</note>
+      </trans-unit>
       <trans-unit id="ScopeNoValue">
         <source>A scope groups the frame's values and is no value of its own</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir kapsam çerçevenin değerlerini gruplar ve kendine ait bir değer değildir</target>

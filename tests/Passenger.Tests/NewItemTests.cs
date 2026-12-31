@@ -76,7 +76,7 @@ public sealed class NewItemTests : IDisposable
         try
         {
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
             Ui.Run(window, AppActions.NewItem);
             NewItemDialog dialog = Opened(window);
             (bool greyed, string tip) = Listed(dialog, "mstest-class");

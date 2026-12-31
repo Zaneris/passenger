@@ -126,7 +126,7 @@ public static unsafe partial class WindowsJumpList
                 {
                     return Failed("the recent ones' links were not made", done);
                 }
-                fixed (char* name = MainMenu.RecentSolutions)
+                fixed (char* name = MenuTitles.RecentSolutions.Shown)
                 {
                     done = ((delegate* unmanaged[Stdcall]<nint, char*, nint, int>)ComCalls.Slot(list, AppendCategory))(list, name, category);
                 }

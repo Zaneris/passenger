@@ -628,6 +628,16 @@ Arrêter les éteint {leaving, select, quit {quand Passenger se ferme} window {q
         <target state="translated" state-qualifier="leveraged-mt">Nouvelle fenêtre</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
+      <trans-unit id="NewWindowTip">
+        <source>A Passenger window with nothing open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Une fenêtre Passenger où rien n’est ouvert</target>
+        <note>The tip of New Window in the taskbar's list of Passenger on Windows.</note>
+      </trans-unit>
+      <trans-unit id="MiscellaneousFiles">
+        <source>Miscellaneous Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fichiers divers</target>
+        <note>The group of files in no project, in Problems and Find's results.</note>
+      </trans-unit>
       <trans-unit id="FrameworkForEditorAlone">
         <source>for the editor only, runs on Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">pour l’éditeur uniquement, s’exécute sous Windows</target>

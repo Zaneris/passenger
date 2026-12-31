@@ -21,8 +21,8 @@ public static class RecentShortcuts
 
     private static Debounce? following;
 
-    /// <summary>The task starting a window with nothing open, from the Passenger running or a new one.</summary>
-    public static RecentShortcut NewWindow { get; } = new(OpenProjectDialog.NewWindow, "A Passenger window with nothing open", [LaunchOptions.NewWindowFlag]);
+    /// <summary>The task starting a window with nothing open, from the Passenger running or a new one, in the language in force.</summary>
+    public static RecentShortcut NewWindow => new(WindowWords.NewWindow.Shown, WindowWords.NewWindowTip.Shown, [LaunchOptions.NewWindowFlag]);
 
     /// <summary>The window whose recent list the system's lists follow next.</summary>
     private static MainWindow? from;

@@ -16,6 +16,10 @@
     <value>{renamed}, leaving {places, plural, one {# place it can't see as it is} other {# places it can't see as they are}} ({where})</value>
     <comment>A GDScript rename made, and the places in scripts it could not read that may name what it renamed, listed in brackets.</comment>
   </data>
+  <data name="CSharpTooDeep" xml:space="preserve">
+    <value>Passenger read no deeper than this, so the file is read as text: it has no colors, folds or C# language server, and what it declares reads as missing</value>
+    <comment>A note in a C# file nested too deeply, where reading stopped, and what the Syntax Tree window says of it.</comment>
+  </data>
   <data name="FillOf" xml:space="preserve">
     <value>{fill} of {library}</value>
     <comment>A fix filling a call's missing arguments with one of several mocking libraries' doubles; {fill} is the action's title, {library} the library's name.</comment>

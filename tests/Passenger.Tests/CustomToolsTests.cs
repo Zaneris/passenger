@@ -258,7 +258,7 @@ public sealed class CustomToolsTests : FileColoursFolder
         try
         {
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             foreach ((string file, string end) in new[] { (Path.Combine(top, "Staff.xsd"), "</xs:schema>"), (Path.Combine(top, "Rows.tt"), "// made"), (Path.Combine(top, "Properties", "Settings.settings"), "</SettingsFile>") })
             {

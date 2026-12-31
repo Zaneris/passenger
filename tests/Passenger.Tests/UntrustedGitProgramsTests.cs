@@ -164,7 +164,7 @@ public sealed class UntrustedGitProgramsTests
                     Assert.False(File.Exists(mark), $"With the question still open, git ran {way.Name}");
                     // Whether git runs but for a rebase, or, by a name that can't be given back to it, not at all.
                     Assert.Equal(Refusals.Untrusted.Shown, window.Vcs.WhyNotInteractiveRebase?.Shown);
-                    Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Trust);
+                    Ui.ClickButton(window.AskingTrust!, WindowWords.Trust.English);
                     Ui.WaitFor(() => window.Vcs.WhyNotInteractiveRebase is null, "a rebase offered once the folder is trusted");
                     Ui.WaitFor(() => File.Exists(mark), "the filter to run once the folder is trusted");
                 }

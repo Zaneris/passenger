@@ -707,7 +707,7 @@ public sealed class FindView : DockPanel
     /// <paramref name="counted"/> says of its rows.</summary>
     private static List<FindRow> Projects(IReadOnlyList<Usage> usages, int depth, Func<IReadOnlyCollection<Usage>, Words> counted) =>
         [.. usages.GroupBy(u => u.Project).OrderBy(g => g.Key, StringComparer.Ordinal).Select(project =>
-            new FindRow(Words.Verbatim(project.Key), counted([.. project]), depth, null, [.. project.GroupBy(u => u.Path).OrderBy(g => g.Key, StringComparer.Ordinal).Select(file =>
+            new FindRow(ProjectSession.ProjectGroup(project.Key), counted([.. project]), depth, null, [.. project.GroupBy(u => u.Path).OrderBy(g => g.Key, StringComparer.Ordinal).Select(file =>
                 new FindRow(Words.Verbatim(Path.GetFileName(file.Key)), counted([.. file]), depth + 1, null, [.. file.OrderBy(u => u.Line).ThenBy(u => u.Column).Select(u =>
                     new FindRow(Words.Verbatim(u.LineText.Trim()), Words.Verbatim((u.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)), depth + 2, u, []))]))]))];
 

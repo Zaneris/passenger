@@ -295,7 +295,7 @@ public sealed class McpWorktreesTests : McpRig
                 MainWindow declined = Ui.OpenFolder(Path.Combine(beside, "sub"), languageServer: false);
                 WaitFor(() => declined.AskingTrust is { IsVisible: true }, "the question whether to trust the worktree");
                 Assert.Equal(beside, declined.AskingTrust!.Trusting);
-                Ui.ClickButton(declined.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+                Ui.ClickButton(declined.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
                 declined.Close();
                 Ui.Settle();
                 Unanswered(UnaskedResult(window, client, McpTools.EditorText, new() { ["path"] = inB }), "a worktree the person said not to trust");

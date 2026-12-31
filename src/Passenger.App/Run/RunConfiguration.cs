@@ -667,12 +667,15 @@ public sealed record RunConfiguration
     }
 
     /// <summary>What a Godot project's configuration that starts Godot's editor on it is called after the project's name.</summary>
+    [VerbatimWords("a run configuration's name, by which it is chosen and kept")]
     public const string GodotEditorName = "Godot Editor";
 
     /// <summary>The name of a Unity project's configuration that plays it in the Unity Editor ("Probe: Unity Editor").</summary>
+    [VerbatimWords("a run configuration's name, by which it is chosen and kept")]
     public const string UnityEditorName = "Unity Editor";
 
     /// <summary>The name of a Unity project's configuration that builds and runs its player ("Probe: Unity Player").</summary>
+    [VerbatimWords("a run configuration's name, by which it is chosen and kept")]
     public const string UnityPlayerName = "Unity Player";
 
     /// <summary>The name of the configuration generated for a project itself, which those of its launch profiles begin with

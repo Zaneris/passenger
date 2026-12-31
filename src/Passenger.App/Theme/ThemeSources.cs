@@ -113,6 +113,7 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
 
     /// <summary>The carried theme of high contrast, its words at WCAG AAA's 7:1, which Passenger takes while the system asks
     /// for high contrast, as the window reads it of the system.</summary>
+    [VerbatimWords("a theme's name")]
     public const string HighContrast = "High Contrast";
 
     /// <summary>The themes Passenger carried before they moved to its themes repository, which the command line's

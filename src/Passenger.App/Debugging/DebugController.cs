@@ -4827,13 +4827,13 @@ public sealed partial class DebugController : IDisposable
         UiThread.Check();
         if (node.Captured)
         {
-            return new DataWatchOffer(DataWatchOffer.Set, Refusals.SnapshotValue);
+            return new DataWatchOffer(DebuggingWords.SetDataBreakpoint, Refusals.SnapshotValue);
         }
         DebugSession? session = Session;
         (DataBreakpointInfoResponse? info, Words? whyNot) = await DataInfoAsync(node);
         return info?.DataId is { } dataId && session is not null && Breakpoints.FindData(dataId, session) is not null
-            ? new DataWatchOffer(DataWatchOffer.Remove, null)
-            : new DataWatchOffer(DataWatchOffer.Set, whyNot);
+            ? new DataWatchOffer(DebuggingWords.RemoveDataBreakpoint, null)
+            : new DataWatchOffer(DebuggingWords.SetDataBreakpoint, whyNot);
     }
 
     /// <summary>Sets a data breakpoint on a row of Variables, or removes the one set on it (Set Data Breakpoint, Remove Data
@@ -5135,11 +5135,7 @@ public sealed record DebugLaunch(DebugTab Tab, int ProcessId);
 
 /// <summary>What Set Data Breakpoint offers on a row of Variables: its title (Set Data Breakpoint, or Remove Data
 /// Breakpoint on a member watched), and why it cannot be chosen when it cannot.</summary>
-public sealed record DataWatchOffer(string Title, Words? WhyNot)
-{
-    public const string Set = "Set Data Breakpoint";
-    public const string Remove = "Remove Data Breakpoint";
-}
+public sealed record DataWatchOffer(Words Title, Words? WhyNot);
 
 /// <summary>An exception a tab's program stopped at, as the debugger describes it.</summary>
 public sealed record ThrownStop(DebugTab Tab, ExceptionInfoResponse Exception);

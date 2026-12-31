@@ -192,7 +192,7 @@ public abstract class CommitBranch(string key, string name, int depth, IReadOnly
 }
 
 /// <summary>A group of the Commit window's files: Changes, Unversioned Files, Held Back or Merge Conflicts.</summary>
-public sealed class CommitGroup(string name, IReadOnlyList<CommitRow> rows, IReadOnlyList<ITreeRow> children) : CommitBranch(name, name, 0, rows, children);
+public sealed class CommitGroup([VerbatimWords("the name a group is known by, which the Commit window says by its words")] string name, IReadOnlyList<CommitRow> rows, IReadOnlyList<ITreeRow> children) : CommitBranch(name, name, 0, rows, children);
 
 /// <summary>A folder of a group's files as Group by Directory lists them, by its path from the repository's top; a folder
 /// holding only one folder is one row with it ("src/App").</summary>

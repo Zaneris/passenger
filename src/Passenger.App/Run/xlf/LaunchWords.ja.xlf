@@ -1832,6 +1832,11 @@
         <target state="translated" state-qualifier="leveraged-mt">先に {preset} が使用するテンプレートをインストールしてください</target>
         <note>The Godot export dialog where the preset's templates are missing.</note>
       </trans-unit>
+      <trans-unit id="InstallTemplatesButton">
+        <source>Install Templates…</source>
+        <target state="translated" state-qualifier="leveraged-mt">テンプレートのインストール…</target>
+        <note>The Godot export dialog's button that installs Godot's export templates from an archive the person picks.</note>
+      </trans-unit>
       <trans-unit id="NothingPublishedYet">
         <source>Nothing has been published here yet: {action} first</source>
         <target state="translated" state-qualifier="leveraged-mt">ここではまだ何も発行されていません: 先に {action} を実行してください</target>

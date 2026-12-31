@@ -6,7 +6,7 @@ namespace Passenger.App.Run.Devices;
 /// a target framework gives it after its dash, the name people know it by, the words a launch profile's name may say it
 /// in, and where its apps run: only through a target of it (a device, an emulator, a simulator), on this machine, or
 /// both. Its targets are listed by its own workload's code (<c>AndroidDevices</c>, <c>AppleSimulators</c>).</summary>
-public sealed record DevicePlatform(TargetPlatform Platform, string Name)
+public sealed record DevicePlatform(TargetPlatform Platform, [VerbatimWords("a platform's name")] string Name)
 {
     /// <summary>The platform a target framework names after its dash (<see cref="FrameworkNames"/>); null for a head of
     /// no platform.</summary>

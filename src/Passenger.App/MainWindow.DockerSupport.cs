@@ -273,21 +273,24 @@ public partial class MainWindow
         return DockerSaid(null, ignoring == IgnoreWritten.NuGetConfigLeftOut ? ContainerWords.AddedToTheIgnore(joined, ContainerWords.NuGetConfigLine) : joined);
     }
 
+    /// <summary>The solution folder Visual Studio and dotnet sln list a solution's own files in.</summary>
+    [VerbatimWords("a solution folder's name, as the solution's file has it")]
+    private const string SolutionItems = "Solution Items";
+
     /// <summary>A file listed in the solution's Solution Items, the folder made when the solution has none.</summary>
     private static Words? SolutionItem(SolutionModel solution, string path)
     {
-        const string Items = "Solution Items";
-        string? folder = solution.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == Items)?.Path;
+        string? folder = solution.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == SolutionItems)?.Path;
         if (folder is null)
         {
-            if (SolutionEdits.AddFolder(solution.Path, null, Items) is { } refused)
+            if (SolutionEdits.AddFolder(solution.Path, null, SolutionItems) is { } refused)
             {
                 return refused;
             }
-            folder = SolutionModel.Load(solution.Path)?.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == Items)?.Path;
+            folder = SolutionModel.Load(solution.Path)?.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == SolutionItems)?.Path;
             if (folder is null)
             {
-                return ContainerWords.NoItemsFolder(solution.Name, Items);
+                return ContainerWords.NoItemsFolder(solution.Name, SolutionItems);
             }
         }
         return SolutionEdits.AddFile(solution.Path, folder, path);

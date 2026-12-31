@@ -790,7 +790,7 @@ public sealed class ProblemsModel
     private const string SolutionGroup = "Solution";
 
     /// <summary>A group's words: its project's name, or for problems of no project the solution's group.</summary>
-    private static Words GroupWords(string group) => group == SolutionGroup ? ToolWindowWords.SolutionGroup : Words.Verbatim(group);
+    private static Words GroupWords(string group) => group == SolutionGroup ? ToolWindowWords.SolutionGroup : ProjectSession.ProjectGroup(group);
 
     /// <summary>Where a file's row is in the Solution tab; -1 where its project's row is closed, or it has none.</summary>
     private int FileRowOf(string path)

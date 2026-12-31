@@ -1307,6 +1307,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ウォッチの削除</target>
         <note>The Variables list's menu: removes a watch.</note>
       </trans-unit>
+      <trans-unit id="SetDataBreakpoint">
+        <source>Set Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">データ ブレークポイントの設定</target>
+        <note>The Variables list's menu: stops the program where the value changes.</note>
+      </trans-unit>
+      <trans-unit id="RemoveDataBreakpoint">
+        <source>Remove Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">データ ブレークポイントの削除</target>
+        <note>The Variables list's menu: removes the data breakpoint set on the value.</note>
+      </trans-unit>
       <trans-unit id="ScopeNoValue">
         <source>A scope groups the frame's values and is no value of its own</source>
         <target state="translated" state-qualifier="leveraged-mt">スコープはフレームの値をまとめるもので、それ自体は値ではありません</target>

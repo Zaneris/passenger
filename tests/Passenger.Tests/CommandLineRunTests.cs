@@ -160,7 +160,7 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
             {
                 Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
                 Assert.True(!window.StartedRun.IsCompleted, "--run gave its answer while the person was still asked whether the folder is trusted");
-                Ui.ClickButton(window.AskingTrust!, trusted ? WorkspaceTrustDialog.Trust : WorkspaceTrustDialog.Untrusted);
+                Ui.ClickButton(window.AskingTrust!, trusted ? WindowWords.Trust.English : WindowWords.OpenWithoutTrusting.English);
                 Words? refused = Ui.Await(window.StartedRun, "--run's answer, once the folder's trust was answered", TimeSpan.FromMinutes(2));
                 Assert.True(refused is null, $"--run ended Passenger on the person who had just answered whether the folder is trusted: {refused?.English}");
                 if (trusted)

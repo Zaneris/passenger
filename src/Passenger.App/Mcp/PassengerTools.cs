@@ -520,7 +520,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             // Read as nothing, a file is never the server's: its note is all there is to say of it.
             TextPosition place = deep.Text.Snapshot.GetPosition(Math.Min(at, deep.Text.Snapshot.Length));
-            return (IReadOnlyList<Finding>)[new Finding("info", null, Languages.CSharp.CSharpParsing.TooDeep, Relative(deep.Path), place.Line + 1, place.Column + 1)];
+            return (IReadOnlyList<Finding>)[new Finding("info", null, CSharp.AssistWords.CSharpTooDeep.English, Relative(deep.Path), place.Line + 1, place.Column + 1)];
         }
         (OpenDocument document, LspDocument lsp) = await Code(path, cancel);
         (IReadOnlyList<Diagnostic> found, _) = await lsp.LastDiagnosticsAsync(Session.CSharp?.SolutionWide == true, cancel);

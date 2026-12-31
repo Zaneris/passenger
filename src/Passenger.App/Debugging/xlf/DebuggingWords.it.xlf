@@ -1307,6 +1307,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Rimuovi espressione di controllo</target>
         <note>The Variables list's menu: removes a watch.</note>
       </trans-unit>
+      <trans-unit id="SetDataBreakpoint">
+        <source>Set Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Imposta punto di interruzione dati</target>
+        <note>The Variables list's menu: stops the program where the value changes.</note>
+      </trans-unit>
+      <trans-unit id="RemoveDataBreakpoint">
+        <source>Remove Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rimuovi punto di interruzione dati</target>
+        <note>The Variables list's menu: removes the data breakpoint set on the value.</note>
+      </trans-unit>
       <trans-unit id="ScopeNoValue">
         <source>A scope groups the frame's values and is no value of its own</source>
         <target state="translated" state-qualifier="leveraged-mt">Un ambito raggruppa i valori del frame e non è un valore a sé</target>

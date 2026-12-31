@@ -765,7 +765,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Assert.Equal(cloned, window.RecentSolutions[0].Path);
         Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the clone's trust asked for");
         Assert.False(WorkspaceTrust.Trusts(cloned), "A clone was trusted with nobody asked");
-        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Trust);
+        Ui.ClickButton(window.AskingTrust!, WindowWords.Trust.English);
         Ui.WaitFor(() => WorkspaceTrust.Trusts(cloned), "the clone trusted once the person says so");
         window.Close();
     }
@@ -984,7 +984,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
     private static void InThisWindow(MainWindow window)
     {
         OpenProjectDialog asked = window.Asking ?? throw new InvalidOperationException("Opening another folder over one open did not ask where");
-        Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(asked).OfType<Button>().First(b => (string?)b.Content == OpenProjectDialog.ThisWindow));
+        Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(asked).OfType<Button>().First(b => (string?)b.Content == WindowWords.ThisWindow.English));
     }
 
     /// <summary>The class's folder named A holding A.sln (AppA), B.slnx (AppB) and, beside them, the project Tool.csproj.</summary>

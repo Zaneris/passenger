@@ -1832,6 +1832,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Сначала установите шаблоны, необходимые предустановке {preset}</target>
         <note>The Godot export dialog where the preset's templates are missing.</note>
       </trans-unit>
+      <trans-unit id="InstallTemplatesButton">
+        <source>Install Templates…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установить шаблоны…</target>
+        <note>The Godot export dialog's button that installs Godot's export templates from an archive the person picks.</note>
+      </trans-unit>
       <trans-unit id="NothingPublishedYet">
         <source>Nothing has been published here yet: {action} first</source>
         <target state="translated" state-qualifier="leveraged-mt">Здесь ещё ничего не опубликовано: сначала выполните действие «{action}»</target>

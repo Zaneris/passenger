@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Passenger.Analyzers;
 
 /// <summary>PSG0012: words a person reads written in the code rather than a resource's: a literal or interpolated string with
-/// a letter in it made Words (a Settings row's label, an action's title, a refusal, whatever takes Words), given to a
+/// a letter in it, or a constant that reads as words, made Words (a Settings row's label, an action's title, a refusal, whatever takes Words), given to a
 /// control's words (its Text, Content, Header, Title or PlaceholderText, its tip, its accessible name or help), listed by
 /// one or answered to a screen reader by a peer (its GetNameCore); English written for agents and logs (a member marked [EnglishOnly]: Numbers.Said, Plural.Of) or an enum's value
 /// named, there or given to Words.Verbatim; Words made a string by an interpolation, a + or ToString, which says them in one
@@ -232,14 +232,17 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
         _ => null,
     }) is { } name && (name == "name" || name.EndsWith("Name", StringComparison.Ordinal));
 
-    /// <summary>Whether an operation is words written in the code: a literal, or an interpolation, with a letter in its text,
+    /// <summary>Whether an operation is words written in the code: a constant or an interpolation with a letter in its text,
     /// or a choice among values (?:, ??, a switch) one of which is.</summary>
     private static bool Written(IOperation operation) => Text(operation) is { } text && text.Any(char.IsLetter);
 
-    /// <summary>The text of a literal or an interpolation, its holes as {}; of a choice, its first written value's.</summary>
+    /// <summary>The text of a literal, of a constant kept elsewhere or joined where it reads as words (<see cref="Symbols.IsTitled"/>)
+    /// and is not marked [VerbatimWords], or of an interpolation, its holes as {}; of a choice, its first written value's.</summary>
     private static string? Text(IOperation operation) => operation switch
     {
         ILiteralOperation { ConstantValue: { HasValue: true, Value: string text } } => text,
+        IFieldReferenceOperation { Field: { IsConst: true } name } when WordsAttributes.InVerbatim(name) => null,
+        { ConstantValue: { HasValue: true, Value: string text } } => Symbols.IsTitled(text) ? text : null,
         IInterpolatedStringOperation interpolated => string.Concat(interpolated.Parts.Select(p => p is IInterpolatedStringTextOperation t ? Text(t.Text) : "{}")),
         IConversionOperation { IsImplicit: true } conversion => Text(conversion.Operand),
         IConditionalOperation chosen => Lettered(chosen.WhenTrue) ?? (chosen.WhenFalse is { } otherwise ? Lettered(otherwise) : null),

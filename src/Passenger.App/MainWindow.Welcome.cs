@@ -264,7 +264,7 @@ public partial class MainWindow
             items.Add(new Separator());
             if (windows.Count > 1)
             {
-                items.Add(ToolWindows.ListMenus.Heading(MainMenu.RecentSolutions));
+                items.Add(ToolWindows.ListMenus.Heading(MenuTitles.RecentSolutions));
             }
             items.AddRange(recent.Select(row => WidgetItem(menu, row)));
         }

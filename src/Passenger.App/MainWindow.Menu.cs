@@ -38,13 +38,17 @@ public partial class MainWindow
         Closed += (_, _) => UiLanguage.Changed -= follow;
     }
 
-    /// <summary>The menu bar, the action buttons' tips, the signposts and Git's annotations said again in the language put in
-    /// force, as Settings previews or applies it.</summary>
+    /// <summary>The menu bar, the system's lists of Passenger, the action buttons' tips, the signposts and Git's annotations said
+    /// again in the language put in force, as Settings previews or applies it.</summary>
     private void FollowLanguage()
     {
         if (menuBar is not null)
         {
             BuildMenuBar();
+        }
+        if (keepsWorkspace)
+        {
+            Passenger.App.Welcome.RecentShortcuts.Follow(this);
         }
         signposts?.FollowLanguage();
         session.Vcs.FollowLanguage();

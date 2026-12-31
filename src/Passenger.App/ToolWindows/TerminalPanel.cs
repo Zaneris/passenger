@@ -425,6 +425,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     private const string ShellName = "Shell";
 
     /// <summary>The name of the tab agents' commands run in.</summary>
+    [VerbatimWords("the name the tab is known by, its title said in the person's language")]
     public const string AgentShellName = "Agent Shell";
 
     /// <summary>How long the agents' shell is given to prompt as it starts.</summary>

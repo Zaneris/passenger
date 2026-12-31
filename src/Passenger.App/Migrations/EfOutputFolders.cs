@@ -14,6 +14,7 @@ public sealed record EfFolderUnfit(string Typed, string? Problem);
 public static class EfOutputFolders
 {
     /// <summary>Where dotnet ef puts a context's first migration when no folder is given.</summary>
+    [VerbatimWords("a folder's name")]
     public const string Default = "Migrations";
 
     /// <summary>The folders kept as the state file has them, those that name no folder of a project left out.</summary>

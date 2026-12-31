@@ -235,7 +235,7 @@ public sealed class ShellCommandTests : IDisposable
         try
         {
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
             Ui.Settle();
             window.SetConfigurations([new() { Name = "Marks", Kind = RunKind.Shell, TypedInPlace = true, Commands = "echo ran > ran" }], "Marks");
             Assert.Equal(Refusals.Untrusted.English, window.Listed(window.Configuration!).WhyNot?.English);

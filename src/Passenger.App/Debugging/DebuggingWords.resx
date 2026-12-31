@@ -1056,6 +1056,14 @@
     <value>Remove Watch</value>
     <comment>The Variables list's menu: removes a watch.</comment>
   </data>
+  <data name="SetDataBreakpoint" xml:space="preserve">
+    <value>Set Data Breakpoint</value>
+    <comment>The Variables list's menu: stops the program where the value changes.</comment>
+  </data>
+  <data name="RemoveDataBreakpoint" xml:space="preserve">
+    <value>Remove Data Breakpoint</value>
+    <comment>The Variables list's menu: removes the data breakpoint set on the value.</comment>
+  </data>
   <data name="ScopeNoValue" xml:space="preserve">
     <value>A scope groups the frame's values and is no value of its own</value>
     <comment>The Variables list: why a scope's row cannot be set, watched or inspected.</comment>

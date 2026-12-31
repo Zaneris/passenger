@@ -14,10 +14,6 @@ namespace Passenger.App;
 /// Cancel, which leaves it closed and has the first keys and Escape.</summary>
 public sealed class WorkspaceTrustDialog : IdeWindow
 {
-    public const string Trust = "Trust";
-    public const string TrustParent = "Trust Parent Folder";
-    public const string Untrusted = "Open Without Trusting";
-
     public WorkspaceTrustDialog(string folder, IReadOnlyList<LinkAway>? away = null)
     {
         Folder = folder;

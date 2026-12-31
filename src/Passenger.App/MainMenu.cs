@@ -134,7 +134,7 @@ public static class MainMenu
         PlacePath.Of(TitleOf(path.Split('/')[0]), [.. path.Split('/').Skip(1).Select(TitleOf), item.TrimmedEnd('…')]);
 
     /// <summary>A menu's or submenu's name, as <see cref="MenuEntry.Title"/> and the actions' places name it, in the words
-    /// the person reads (MenuTitles); a name of none of the menus as written.</summary>
+    /// the person reads (MenuTitles).</summary>
     public static Words TitleOf(string name) => name switch
     {
         "File" => MenuTitles.File,
@@ -172,6 +172,6 @@ public static class MainMenu
         "Add" => MenuTitles.Add,
         "Open In" => MenuTitles.OpenIn,
         TargetFrameworks => ActionTitles.TargetFramework,
-        _ => name,
+        _ => throw new System.Diagnostics.UnreachableException($"The menu {name} has no words"),
     };
 }

@@ -41,7 +41,7 @@ public sealed partial class NativeMenusTests
             Assert.True(window.Folder is null, $"File, Close Solution left {window.Folder} open");
             Follows(["Shop"], "File, Close Solution");
 
-            MacDock.Choose("New Window");
+            MacDock.Choose(RecentShortcuts.NewWindow.Title);
             Ui.Settle();
             Assert.True(PassengerApp.Windows.Count == 2 && PassengerApp.Front is { } front && front != window,
                 $"The Dock's New Window left {PassengerApp.Windows.Count} windows, so its item did nothing once its menu followed a change");
@@ -61,16 +61,21 @@ public sealed partial class NativeMenusTests
             second.ForgetRecent(game);
             Ui.Settle();
             Follows(["Shop"], "the second window forgot the folder");
+
+            UiLanguage.Put(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
+            Assert.NotEqual(WindowWords.NewWindow.English, RecentShortcuts.NewWindow.Title);
+            Follows(["Shop"], "German was put in force");
         }
         finally
         {
+            UiLanguage.Put(UiLanguage.English);
             RecentShortcuts.DockFollowsUnseen = false;
         }
 
         // The Dock's menu, once what the exporter queued has run, lists the recent ones, then New Window.
         static void Follows(string[] recent, string after)
         {
-            string[] expected = [.. recent, "-", "New Window"];
+            string[] expected = [.. recent, "-", RecentShortcuts.NewWindow.Title];
             Ui.WaitFor(() => IdeErrors.Errors.Count > 0 || MacDock.Titles().SequenceEqual(expected),
                 () => $"the Dock's menu to list {string.Join(", ", expected)} after {after}; it lists {string.Join(", ", MacDock.Titles())}");
             Assert.True(IdeErrors.Errors.Count == 0,

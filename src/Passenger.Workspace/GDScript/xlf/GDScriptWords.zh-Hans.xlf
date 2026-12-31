@@ -12,6 +12,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} 嵌套过深，Passenger 无法完整读取，因此此更改所涉及内容的某个用法可能被遗漏</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {file} the script's file name.</note>
       </trans-unit>
+      <trans-unit id="TooDeep">
+        <source>Passenger read no deeper than this, so the rest of the script is unread and unmarked and the script's types and warnings aren't checked.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 未读取比此处更深的内容，因此脚本的其余部分未读取也未标记，并且不会检查脚本的类型和警告。</target>
+        <note>A note in a GDScript nested too deeply, where reading stopped.</note>
+      </trans-unit>
+      <trans-unit id="ShaderTooDeep">
+        <source>Passenger read no deeper than this, so the rest of the shader is unread and unmarked and its warnings aren't checked.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 未读取比此处更深的内容，因此着色器的其余部分未读取也未标记，并且不会检查其警告。</target>
+        <note>A note in a Godot shader nested too deeply, where reading stopped.</note>
+      </trans-unit>
+      <trans-unit id="ShaderTooDeepAt">
+        <source>{place}: Passenger read no deeper than this, so the rest of the shader is unread and unmarked and its warnings aren't checked.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place}：Passenger 未读取比此处更深的内容，因此着色器的其余部分未读取也未标记，并且不会检查其警告。</target>
+        <note>As ShaderTooDeep, on the #include of the file it is said of; {place} that file and its line, as Godot writes them.</note>
+      </trans-unit>
       <trans-unit id="NotAName">
         <source>''{name}'' is not a GDScript name</source>
         <target state="translated" state-qualifier="leveraged-mt">“{name}”不是 GDScript 名称</target>

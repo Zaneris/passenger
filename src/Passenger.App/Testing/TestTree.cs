@@ -1635,7 +1635,7 @@ public sealed class TestTree
 
     /// <summary>A group a method is under: its kind, its name, its place among its kind's (a project's among the test
     /// projects), what tells it apart where its name does not (a project's file), and the words of a group Passenger names.</summary>
-    private readonly record struct Segment(TestNodeKind Kind, string Name, int Rank, string? Id = null, Words? Said = null);
+    private readonly record struct Segment(TestNodeKind Kind, [VerbatimWords("a test's or a group's name, a group's said by its words")] string Name, int Rank, string? Id = null, Words? Said = null);
 
     private sealed record Placed(Entry Entry, List<Segment> Path, (string Label, string Full) Class);
 }

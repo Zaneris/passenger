@@ -66,7 +66,7 @@ internal sealed class SyntaxTreeView : Panel
     {
         if (parsed.DeepAt is not null)
         {
-            Say(CSharpParsing.TooDeep);
+            Say(CSharp.AssistWords.CSharpTooDeep);
             return;
         }
         if (shown?.Tree != parsed.Tree)

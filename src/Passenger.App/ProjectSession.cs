@@ -1162,7 +1162,14 @@ public sealed class ProjectSession : IAsyncDisposable
     public string ProjectNameOf(string path) => ProjectOf(path) is { } owner ? Path.GetFileNameWithoutExtension(owner.Path)
         : SharedProjectOf(path) is { } shared ? Path.GetFileNameWithoutExtension(shared)
         : GeneratedCopies.ProjectNameOf(GeneratedCode.Folder, path)
-            ?? Workspace?.WebSites.Where(site => PathNames.Within(path, site.Folder)).MaxBy(site => site.Folder.Length)?.Name ?? "Miscellaneous Files";
+            ?? Workspace?.WebSites.Where(site => PathNames.Within(path, site.Folder)).MaxBy(site => site.Folder.Length)?.Name ?? OfNoProject;
+
+    /// <summary>What <see cref="ProjectNameOf"/> names files outside every project by.</summary>
+    [VerbatimWords("the name such files are grouped by, which ProjectGroup says in the person's language")]
+    public const string OfNoProject = "Miscellaneous Files";
+
+    /// <summary>A group of files as Find and Problems say it, by the name <see cref="ProjectNameOf"/> gives them.</summary>
+    public static Words ProjectGroup(string name) => name == OfNoProject ? WindowWords.MiscellaneousFiles : Words.Verbatim(name);
 
     /// <summary>The solution's shared project (its .shproj) whose folder holds a path, the nearest, where no project of the
     /// folder's own holds it nearer: the home of the files it shares; null for a path in none.</summary>

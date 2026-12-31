@@ -10,9 +10,6 @@ namespace Passenger.App;
 /// Cancel, in that order, and Don't ask again, which makes the answer Settings' Open project in. Escape cancels.</summary>
 public sealed class OpenProjectDialog : IdeWindow
 {
-    public const string ThisWindow = "This Window";
-    public const string NewWindow = "New Window";
-
     private readonly CheckBox remember = DialogFooter.DontAskAgain();
 
     /// <param name="full">The solution, project or folder opened, its path canonical.</param>

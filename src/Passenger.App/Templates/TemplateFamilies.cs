@@ -218,5 +218,5 @@ public static class TemplateFamilies
     /// <summary>A project type: its name, as the person reads it where that is no product's (null), the classifications
     /// that make a template one, the words cut from a template's name for its Type's, and the short names whose templates
     /// lead its Types.</summary>
-    private sealed record Kind(string Name, Words? Said, Func<IReadOnlySet<string>, bool> Takes, string[] Cut, string[] Lead);
+    private sealed record Kind([VerbatimWords("a product's name, or the name a type is known by, said by its words")] string Name, Words? Said, Func<IReadOnlySet<string>, bool> Takes, string[] Cut, string[] Lead);
 }

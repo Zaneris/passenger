@@ -169,14 +169,14 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<CallToolResult> answering = Waiting.Apart(() => Result(client, McpTools.AppClick,
-                new() { ["app"] = "ide", ["window"] = nameof(WorkspaceTrustDialog), ["control"] = $"Button \"{WorkspaceTrustDialog.Trust}\"" }));
+                new() { ["app"] = "ide", ["window"] = nameof(WorkspaceTrustDialog), ["control"] = $"Button \"{WindowWords.Trust.English}\"" }));
             Press(Question(window, "the question for the agent's click in Passenger's windows"), McpWords.AllowUntilClose.English);
             CallToolResult answered = Await(answering, "the agent's click on the trust question's Trust");
             Assert.True(answered.IsError == true && Text(answered).Contains(Refusals.TrustAnsweredByThePerson.English, StringComparison.Ordinal),
                 $"The agent's click on the trust question's Trust was answered: {Text(answered)}{Said()}");
             Assert.True(question.IsVisible && !window.Session.Trusted, "The agent's click answered the trust question the person is asked");
 
-            Ui.ClickButton(question, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(question, WindowWords.OpenWithoutTrusting.English);
             Ui.WaitFor(() => window.TrustSaid == Refusals.Untrusted.English, "the banner over the folder opened without trusting it");
             string title = window.Actions[AppActions.TrustFolder]!.Title.English;
             Avalonia.Controls.Button link = window.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => (b.Content as string) == title && b.IsEffectivelyVisible);
@@ -260,7 +260,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         using IDisposable asked = WorkspaceTrust.Ask(folder);
         MainWindow window = AgentsWindow(folder, languageServer: false);
         Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId, folder])), "the agent attaching");
         try
         {

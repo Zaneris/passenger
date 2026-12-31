@@ -173,7 +173,7 @@ public sealed record DeletedBranch(string Name, string Hash, IReadOnlyList<(stri
 
 /// <summary>A line as Git blame has it: the commit that last changed it (all zeros for a change not committed yet),
 /// who made it and when, and its subject.</summary>
-public sealed record BlameLine(string Hash, string Author, DateTimeOffset Time, string Summary)
+public sealed record BlameLine(string Hash, [property: VerbatimWords("a person's name as Git has it, or what it writes of a line not committed, which BlameAuthors says")] string Author, DateTimeOffset Time, string Summary)
 {
     public bool IsCommitted => Hash.AsSpan().ContainsAnyExcept('0');
 

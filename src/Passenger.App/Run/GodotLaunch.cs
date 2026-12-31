@@ -39,6 +39,7 @@ public static class GodotLaunch
 
     /// <summary>The configuration whose build Godot's editor and a game it runs load, whatever another build made: ExportDebug
     /// and ExportRelease are an export's.</summary>
+    [VerbatimWords("a build configuration's name")]
     public const string RunsConfiguration = "Debug";
 
     /// <summary>Why no Godot runs a Godot project's game, in words for the person.</summary>

@@ -139,12 +139,12 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         CodeEditor editor = window.EditorArea.CodeEditor;
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         VariableNode count = Member(view, "counter", "count");
-        Assert.Equal(DataWatchOffer.Set, Offered(window, view, count).Item.Header as string);
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Assert.Equal(DebuggingWords.SetDataBreakpoint.Shown, Offered(window, view, count).Item.Header as string);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
         Assert.StartsWith("count on counter", watched.Location, StringComparison.Ordinal);
         Ui.WaitFor(() => watched.Status == BreakpointStatus.Bound, $"the debugger to take the data breakpoint, not to say {watched.Message}");
-        Assert.Equal(DataWatchOffer.Remove, Offered(window, view, Member(view, "counter", "count")).Item.Header as string);
+        Assert.Equal(DebuggingWords.RemoveDataBreakpoint.Shown, Offered(window, view, Member(view, "counter", "count")).Item.Header as string);
 
         // Set(0) writes the value the field has, which does not stop it; Set(2) changes it, after the collection.
         Ui.Run(window, AppActions.Resume);
@@ -180,7 +180,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         CodeEditor editor = window.EditorArea.CodeEditor;
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", "count");
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
         Ui.WaitFor(() => watched.Status == BreakpointStatus.Bound, $"the debugger to take the data breakpoint, not to say {watched.Message}");
         Ui.Run(window, AppActions.Resume);
@@ -206,7 +206,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         MainWindow window = Open();
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", "count");
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
 
         Ui.Run(window, AppActions.ViewBreakpoints);
@@ -237,7 +237,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         MainWindow window = Open();
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", "count");
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
 
         Ui.Run(window, AppActions.ViewBreakpoints);
@@ -265,7 +265,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         MainWindow window = Open();
         Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
         window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", "count");
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DataWatchOffer.Set);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
         DataBreakpoint watched = Assert.Single(window.Debugger.Breakpoints.Data);
 
         Ui.Run(window, AppActions.ViewBreakpoints);
@@ -316,7 +316,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         ContextMenu menu = window.DebugWindow.VariablesList.ContextMenu ?? throw new InvalidOperationException("The row has no menu");
         window.DebugWindow.VariablesList.RaiseEvent(new ContextRequestedEventArgs());
         Ui.Settle();
-        MenuItem item = menu.Items.OfType<MenuItem>().Single(i => i.Header as string == DataWatchOffer.Set || i.Header as string == DataWatchOffer.Remove);
+        MenuItem item = menu.Items.OfType<MenuItem>().Single(i => i.Header as string == DebuggingWords.SetDataBreakpoint.Shown || i.Header as string == DebuggingWords.RemoveDataBreakpoint.Shown);
         menu.Close();
         Ui.Settle();
         return (item, ToolTip.GetTip(item) as string);

@@ -1307,6 +1307,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Убрать из отслеживаемых</target>
         <note>The Variables list's menu: removes a watch.</note>
       </trans-unit>
+      <trans-unit id="SetDataBreakpoint">
+        <source>Set Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Задать точку останова по данным</target>
+        <note>The Variables list's menu: stops the program where the value changes.</note>
+      </trans-unit>
+      <trans-unit id="RemoveDataBreakpoint">
+        <source>Remove Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить точку останова по данным</target>
+        <note>The Variables list's menu: removes the data breakpoint set on the value.</note>
+      </trans-unit>
       <trans-unit id="ScopeNoValue">
         <source>A scope groups the frame's values and is no value of its own</source>
         <target state="translated" state-qualifier="leveraged-mt">Область видимости группирует значения кадра и не является самостоятельным значением</target>

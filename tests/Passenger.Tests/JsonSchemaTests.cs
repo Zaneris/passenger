@@ -72,7 +72,7 @@ public sealed class JsonSchemaTests
         {
             window.ApplySettings(window.Settings with { DownloadStylesheets = true });
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
             OpenDocument json = Withheld("before.json", Address("before-json")), yaml = Withheld("before.yaml", Address("before-yaml"));
             Assert.Equal([WebWords.NotDownloadedUntrusted($"{web.Root}/before.css")], Styles("before.html").Unread);
             Assert.True(fetched.IsEmpty, $"Before the folder was trusted, {string.Join(", ", fetched)} were asked of the web");

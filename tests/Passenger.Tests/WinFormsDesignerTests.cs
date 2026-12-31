@@ -303,7 +303,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         using IDisposable asked = WorkspaceTrust.Ask(PathNames.Canonical(app.Folder));
         MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
         Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
         FormDesignPane pane = Assert.IsType<FormDesignPane>(window.EditorArea.ActiveGroup.Side);
         Assert.True(pane.Design is { Running: false, Frame: null } && pane.Design.Status.English == Refusals.Untrusted.English && Said(pane) == Refusals.Untrusted.English,
             $"The design of a folder not trusted {(pane.Design.Running ? "runs a designer" : "runs none")}, saying \"{pane.Design.Status}\" in its place, not that the folder is not trusted");

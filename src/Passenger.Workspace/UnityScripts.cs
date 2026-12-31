@@ -39,6 +39,7 @@ public static class UnityScripts
     public const string TemplatesFolder = "ScriptTemplates";
 
     /// <summary>The name of a folder whose scripts Unity compiles for its editor alone, which a player build leaves out.</summary>
+    [VerbatimWords("a folder's name")]
     public const string EditorFolder = "Editor";
 
     /// <summary>Whether a kind's script uses the editor's own code, which only an <see cref="EditorFolder"/> keeps out of a

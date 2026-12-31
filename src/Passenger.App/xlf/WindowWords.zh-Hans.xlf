@@ -628,6 +628,16 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">新窗口</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
+      <trans-unit id="NewWindowTip">
+        <source>A Passenger window with nothing open</source>
+        <target state="translated" state-qualifier="leveraged-mt">未打开任何内容的 Passenger 窗口</target>
+        <note>The tip of New Window in the taskbar's list of Passenger on Windows.</note>
+      </trans-unit>
+      <trans-unit id="MiscellaneousFiles">
+        <source>Miscellaneous Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">杂项文件</target>
+        <note>The group of files in no project, in Problems and Find's results.</note>
+      </trans-unit>
       <trans-unit id="FrameworkForEditorAlone">
         <source>for the editor only, runs on Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">仅用于编辑器，在 Windows 上运行</target>

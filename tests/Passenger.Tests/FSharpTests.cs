@@ -27,7 +27,7 @@ public sealed class FSharpTests
         using IDisposable asked = WorkspaceTrust.Ask(folder);
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
         Flow.Step(nameof(An_FSharp_file_of_a_folder_not_trusted_is_coloured_and_says_why_no_server_answers),
             () => An_FSharp_file_of_a_folder_not_trusted_is_coloured_and_says_why_no_server_answers(window, folder));
         Flow.Step(nameof(Once_trusted_a_type_error_shows_as_it_is_typed_and_a_member_completes),

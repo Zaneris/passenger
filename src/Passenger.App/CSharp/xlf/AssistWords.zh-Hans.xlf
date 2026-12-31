@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{renamed}，另有 {places, plural, other {# 处无法读取的位置}}保持原样（{where}）</target>
         <note>A GDScript rename made, and the places in scripts it could not read that may name what it renamed, listed in brackets.</note>
       </trans-unit>
+      <trans-unit id="CSharpTooDeep">
+        <source>Passenger read no deeper than this, so the file is read as text: it has no colors, folds or C# language server, and what it declares reads as missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 未读取比此处更深的内容，因此该文件按文本读取：没有颜色、折叠或 C# 语言服务器，其中声明的内容显示为缺失</target>
+        <note>A note in a C# file nested too deeply, where reading stopped, and what the Syntax Tree window says of it.</note>
+      </trans-unit>
       <trans-unit id="FillOf">
         <source>{fill} of {library}</source>
         <target state="translated" state-qualifier="leveraged-mt">{fill}（{library}）</target>

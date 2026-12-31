@@ -266,7 +266,7 @@ public sealed class VariablesList : TreeList
         if (DataWatch is { } offer)
         {
             // Greyed until the debugger answers what can be done with the row.
-            MenuItem watch = ListMenus.Item(DataWatchOffer.Set, () => DataBreakpointRequested?.Invoke(this, node), Refusals.AskingDebugger);
+            MenuItem watch = ListMenus.Item(DebuggingWords.SetDataBreakpoint, () => DataBreakpointRequested?.Invoke(this, node), Refusals.AskingDebugger);
             items.Add(new Separator());
             items.Add(watch);
             IdeErrors.Observe(Offer(watch, offer(node)));
@@ -295,7 +295,7 @@ public sealed class VariablesList : TreeList
     {
         using IDisposable held = BackgroundWork.Scope();
         DataWatchOffer offered = await asked;
-        item.Header = offered.Title;
+        ShownWords.Set(item, MenuItem.HeaderProperty, offered.Title);
         ListMenus.Grey(item, offered.WhyNot);
     }
 

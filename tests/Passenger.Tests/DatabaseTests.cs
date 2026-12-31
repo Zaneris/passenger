@@ -2433,7 +2433,7 @@ public sealed partial class DatabaseTests
                 try
                 {
                     Ui.WaitFor(() => held.AskingTrust is { IsVisible: true }, "the trust question");
-                    Ui.ClickButton(held.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+                    Ui.ClickButton(held.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
                     held.ShowToolWindow(ToolWindowIds.Database);
                     Ui.WaitFor(() => held.Database.Discovered && !held.Database.Busy && held.Database.Sources.Any(s => s.Name == "weather.db"),
                         () => $"weather.db among DB Deck's connections in a folder not trusted: {held.Database.Said}");

@@ -415,7 +415,7 @@ public sealed class FolderGoneTests : IDisposable
             Ui.Click(window.Welcome.MovedButton);
             if (asks)
             {
-                Ui.ClickButton(Asking(window), WorkspaceTrustDialog.Untrusted);
+                Ui.ClickButton(Asking(window), WindowWords.OpenWithoutTrusting.English);
             }
             Ui.WaitFor(() => window.Folder is { } shown && PathNames.Same(shown, now), () => $"the folder open at {now}: the window shows {window.Folder ?? "nothing"}");
         }
@@ -452,7 +452,7 @@ public sealed class FolderGoneTests : IDisposable
             Ui.Settle();
             Assert.True(window.Folder is null && window.Welcome.MovedButton.IsEffectivelyVisible, "The question closed unanswered opened the folder, or left it offered no more");
             Ui.Click(window.Welcome.MovedButton);
-            Ui.ClickButton(Asking(window), WorkspaceTrustDialog.Trust);
+            Ui.ClickButton(Asking(window), WindowWords.Trust.English);
             Ui.WaitFor(() => window.Folder is { } shown && PathNames.Same(shown, renamed) && window.EditorArea.Documents.Count == 2,
                 () => $"the folder open on the files it had: the window shows {window.Folder ?? "nothing"} with {string.Join(", ", window.EditorArea.Documents.Select(d => d.Path))}");
             Assert.All(window.EditorArea.Documents, d => Assert.True(PathNames.Within(d.Path, renamed), $"{d.Path} came back where the folder was"));

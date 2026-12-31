@@ -1307,6 +1307,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਵਾਚ ਹਟਾਓ</target>
         <note>The Variables list's menu: removes a watch.</note>
       </trans-unit>
+      <trans-unit id="SetDataBreakpoint">
+        <source>Set Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾ ਬ੍ਰੇਕਪੁਆਇੰਟ ਸੈੱਟ ਕਰੋ</target>
+        <note>The Variables list's menu: stops the program where the value changes.</note>
+      </trans-unit>
+      <trans-unit id="RemoveDataBreakpoint">
+        <source>Remove Data Breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾ ਬ੍ਰੇਕਪੁਆਇੰਟ ਹਟਾਓ</target>
+        <note>The Variables list's menu: removes the data breakpoint set on the value.</note>
+      </trans-unit>
       <trans-unit id="ScopeNoValue">
         <source>A scope groups the frame's values and is no value of its own</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਕੋਪ ਫਰੇਮ ਦੇ ਮੁੱਲਾਂ ਨੂੰ ਸਮੂਹ ਵਿੱਚ ਰੱਖਦਾ ਹੈ ਅਤੇ ਖੁਦ ਕੋਈ ਮੁੱਲ ਨਹੀਂ ਹੈ</target>

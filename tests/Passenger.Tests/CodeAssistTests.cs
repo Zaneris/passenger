@@ -4064,13 +4064,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "\"text\";");
         window.KeyTextInput(" int deep = " + new string('(', 2_000) + "1" + new string(')', 2_000) + ";");
         Ui.WaitFor(() => document.Markers is [{ Kind: MarkerKind.Info }], "the note where the paste goes too deep");
-        Assert.Equal(Languages.CSharp.CSharpParsing.TooDeep, document.Markers[0].Message);
+        Assert.Equal(Passenger.App.CSharp.AssistWords.CSharpTooDeep.English, document.Markers[0].Message);
         Assert.Equal('(', editor.Document.Snapshot[document.Markers[0].Range.Start]);
         Assert.Null(server.For(document)?.Lsp);
 
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => server.For(document)?.Lsp is not null && document.Markers.Any(m => m.Kind == MarkerKind.Error), "the file back at the server, its error marked");
-        Assert.DoesNotContain(document.Markers, m => m.Message == Languages.CSharp.CSharpParsing.TooDeep);
+        Assert.DoesNotContain(document.Markers, m => m.Message == Passenger.App.CSharp.AssistWords.CSharpTooDeep.English);
     }
 
     private void Code_typed_below_a_comment_holding_line_breaks_only_roslyn_counts_is_squiggled_coloured_and_reformatted_in_place(MainWindow window)

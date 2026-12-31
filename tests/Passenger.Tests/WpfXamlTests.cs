@@ -108,7 +108,7 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         using IDisposable asked = WorkspaceTrust.Ask(app.Folder);
         MainWindow window = app.Open(app.PathOf("MainWindow.xaml"), languageServer: false);
         Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-        Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+        Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
         OpenDocument document = window.EditorArea.Active!;
         Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview was refused: {window.Status}");
         string why = (OperatingSystem.IsWindows() ? Refusals.Untrusted : Passenger.App.Xaml.XamlWords.WpfOnWindows).Shown;

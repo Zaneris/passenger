@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{renamed}, lasciando {places, plural, one {# punto che non può vedere com’è} many {# di punti che non può vedere come sono} other {# punti che non può vedere come sono}} ({where})</target>
         <note>A GDScript rename made, and the places in scripts it could not read that may name what it renamed, listed in brackets.</note>
       </trans-unit>
+      <trans-unit id="CSharpTooDeep">
+        <source>Passenger read no deeper than this, so the file is read as text: it has no colors, folds or C# language server, and what it declares reads as missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger non ha letto oltre questo punto, quindi il file è letto come testo: non ha colori, riduzioni né server di linguaggio C#, e ciò che dichiara risulta mancante</target>
+        <note>A note in a C# file nested too deeply, where reading stopped, and what the Syntax Tree window says of it.</note>
+      </trans-unit>
       <trans-unit id="FillOf">
         <source>{fill} of {library}</source>
         <target state="translated" state-qualifier="leveraged-mt">{fill} di {library}</target>

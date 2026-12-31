@@ -628,6 +628,16 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">नई विंडो</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
+      <trans-unit id="NewWindowTip">
+        <source>A Passenger window with nothing open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger की एक विंडो जिसमें कुछ खुला नहीं है</target>
+        <note>The tip of New Window in the taskbar's list of Passenger on Windows.</note>
+      </trans-unit>
+      <trans-unit id="MiscellaneousFiles">
+        <source>Miscellaneous Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">विविध फ़ाइलें</target>
+        <note>The group of files in no project, in Problems and Find's results.</note>
+      </trans-unit>
       <trans-unit id="FrameworkForEditorAlone">
         <source>for the editor only, runs on Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">केवल एडिटर के लिए, Windows पर चलता है</target>

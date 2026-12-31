@@ -72,6 +72,7 @@ internal static class RoslynNames
     public const string RenameFile = "Rename file to {0}";
 
     /// <summary>Sort Usings' action, the whole title.</summary>
+    [VerbatimWords("Roslyn's own code action title, by which its action is found")]
     public const string SortUsings = "Sort Usings";
 
     /// <summary>How the actions that write code for a type begin, which Generate lists: constructors, equality, members,

@@ -49,7 +49,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
     }
 
-    /// <summary>Whether the file's text goes too deep to read (<see cref="CSharpParsing.TooDeep"/>), as its note says: the
+    /// <summary>Whether the file's text goes too deep to read (<see cref="AssistWords.CSharpTooDeep"/>), as its note says: the
     /// server is never given it, as its parser has no such bound and its process would end.</summary>
     public bool TooDeep { get; private set; }
 
@@ -357,7 +357,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
             Range = new LspRange(lines.PositionOf(at), lines.PositionOf(Math.Min(at + 1, lines.Text.Length))),
             Severity = DiagnosticSeverity.Information,
             Source = "Passenger",
-            Message = CSharpParsing.TooDeep,
+            Message = AssistWords.CSharpTooDeep.English,
+            Worded = AssistWords.CSharpTooDeep,
         };
         Show(diagnostics.Take([note], DiagnosticMarks.Marker));
         service.FileProblemsChanged(document);

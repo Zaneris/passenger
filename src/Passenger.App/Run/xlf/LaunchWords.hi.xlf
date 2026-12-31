@@ -1832,6 +1832,11 @@
         <target state="translated" state-qualifier="leveraged-mt">पहले वे टेम्पलेट इंस्टॉल करें जो {preset} लेता है</target>
         <note>The Godot export dialog where the preset's templates are missing.</note>
       </trans-unit>
+      <trans-unit id="InstallTemplatesButton">
+        <source>Install Templates…</source>
+        <target state="translated" state-qualifier="leveraged-mt">टेम्पलेट इंस्टॉल करें…</target>
+        <note>The Godot export dialog's button that installs Godot's export templates from an archive the person picks.</note>
+      </trans-unit>
       <trans-unit id="NothingPublishedYet">
         <source>Nothing has been published here yet: {action} first</source>
         <target state="translated" state-qualifier="leveraged-mt">यहाँ अभी कुछ पब्लिश नहीं हुआ: पहले {action}</target>

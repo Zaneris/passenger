@@ -336,7 +336,7 @@ public sealed class GDScriptAnalysis
         List<GDScriptFinding> found = [.. Tree.Errors.Select(e => new GDScriptFinding(e.Start, e.End, null, e.Message))];
         if (Tree.Stopped is { } stopped)
         {
-            found.Add(new GDScriptFinding(stopped.Start, stopped.End, null, GDScriptParser.TooDeep, IsNote: true));
+            found.Add(new GDScriptFinding(stopped.Start, stopped.End, null, GDScriptParser.TooDeep.English, GDScriptParser.TooDeep));
             return found;
         }
         if (found.Count > 0)

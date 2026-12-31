@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Workspace.GDScript;
 
 /// <summary>What a project makes of a GDScript warning: passed over, a warning, or an error.</summary>
@@ -11,8 +13,11 @@ public enum GDScriptWarnLevel
 /// <summary>One of Godot's findings in a script, where Passenger's reading gives it: its range in the text, Godot's name for
 /// it where it is a warning (<c>UNUSED_VARIABLE</c>; null for an error), and its words as Godot's own; or, a note, Passenger's
 /// word of its own reading, which says nothing is wrong with the script.</summary>
-public readonly record struct GDScriptFinding(int Start, int End, string? Code, string Message, bool IsNote = false)
+public readonly record struct GDScriptFinding(int Start, int End, string? Code, string Message, Words? Note = null)
 {
+    /// <summary>Whether it is Passenger's word of its own reading, <see cref="Note"/> in each reader's language, <see cref="Message"/> its English.</summary>
+    public bool IsNote => Note is not null;
+
     /// <summary>Whether it is an error: one of Godot's, or a warning the project treats as one.</summary>
     public bool IsError => !IsNote && (Code is null || Message.EndsWith(GDScriptWarnings.TreatedAsError, StringComparison.Ordinal));
 }

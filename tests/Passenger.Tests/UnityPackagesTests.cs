@@ -322,7 +322,7 @@ public sealed class UnityPackagesTests
         try
         {
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
             Ui.WaitFor(() => window.Session.Workspace?.Unity is not null, () => $"the folder to be read as a Unity project: {Ui.Said(window)}");
             Assert.True(window.Perform(AppActions.ShowUnityPackages));
             UnityPackagesView view = window.UnityPackages;

@@ -294,7 +294,7 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         {
             MainWindow window = Ui.OpenFolder(root, languageServer: false);
             Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
-            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.ClickButton(window.AskingTrust!, WindowWords.OpenWithoutTrusting.English);
             window.Perform(AppActions.ShowNuGet);
             NuGetView nuget = window.NuGet;
             Ui.Landed(() => nuget.PackageSources.Feeds.Count == 3, "the folder's package sources read");

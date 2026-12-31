@@ -458,7 +458,7 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         Ui.WaitFor(() => came[0], $"the window to hear Two.cs come into {first}");
         WeakReference<ProjectSession> opened = new(window.Session);
         Assert.Null(window.Open(then));
-        Ui.ClickButton(Asked(window), OpenProjectDialog.ThisWindow);
+        Ui.ClickButton(Asked(window), WindowWords.ThisWindow.English);
         Ui.WaitFor(() => window.Folder == PathNames.Canonical(then), $"{then} to open in the window over {first}");
         return [empty, opened];
     }
@@ -489,19 +489,19 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         Assert.True((asked.Title, asked.Question) == ("Open Folder", $"Where would you like to open the folder '{Path.GetFileName(beta)}'?"),
             $"Opening a folder over another asks \"{asked.Question}\" under {asked.Title}, naming no folder but a solution that is not there");
         // This Window (the default), New Window, Cancel, the row reversed on macOS.
-        string[] order = [OpenProjectDialog.ThisWindow, OpenProjectDialog.NewWindow, "Cancel"];
+        string[] order = [WindowWords.ThisWindow.English, WindowWords.NewWindow.English, "Cancel"];
         Assert.Equal(OperatingSystem.IsMacOS() ? order.Reverse() : order, Buttons(asked).Select(b => (string?)b.Content));
-        Assert.Equal(OpenProjectDialog.ThisWindow, (string?)Assert.Single(Buttons(asked), b => b.IsDefault).Content);
+        Assert.Equal(WindowWords.ThisWindow.English, (string?)Assert.Single(Buttons(asked), b => b.IsDefault).Content);
         Ui.ClickButton(asked, "Cancel");
         Assert.True(window.Folder == PathNames.Canonical(alpha) && PassengerApp.Windows.Count == 1, "Cancel opened the folder anyway");
 
         window.Open(beta);
-        Ui.ClickButton(Asked(window), OpenProjectDialog.ThisWindow);
+        Ui.ClickButton(Asked(window), WindowWords.ThisWindow.English);
         Assert.Equal(PathNames.Canonical(beta), window.Folder);
         Assert.Equal([window], PassengerApp.Windows);
 
         window.Open(alpha);
-        Ui.ClickButton(Asked(window), OpenProjectDialog.NewWindow);
+        Ui.ClickButton(Asked(window), WindowWords.NewWindow.English);
         MainWindow other = Assert.Single(PassengerApp.Windows, w => w != window);
         Assert.Equal((PathNames.Canonical(beta), PathNames.Canonical(alpha)), (window.Folder, other.Folder));
         Assert.Equal(other, PassengerApp.Front);
@@ -515,7 +515,7 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         window.Open(gamma);
         OpenProjectDialog again = Asked(window);
         again.GetVisualDescendants().OfType<CheckBox>().Single(c => (string?)c.Content == "Don't ask again").IsChecked = true;
-        Ui.ClickButton(again, OpenProjectDialog.ThisWindow);
+        Ui.ClickButton(again, WindowWords.ThisWindow.English);
         Assert.Equal(PathNames.Canonical(gamma), window.Folder);
         Assert.Equal((OpenProjectIn.CurrentWindow, OpenProjectIn.CurrentWindow), (window.Settings.OpenProjectIn, other.Settings.OpenProjectIn));
         Assert.Null(other.Open(beta));
@@ -630,7 +630,7 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         Assert.Equal(PathNames.Canonical(beta), handed.Folder);
 
         PassengerApp.OpenFromSystem([alpha]);
-        Ui.ClickButton(Asked(handed), OpenProjectDialog.NewWindow);
+        Ui.ClickButton(Asked(handed), WindowWords.NewWindow.English);
         Assert.Equal(PathNames.Canonical(alpha), PassengerApp.Front?.Folder);
         Assert.Equal(2, PassengerApp.Windows.Count);
         PassengerApp.Quit();
@@ -879,7 +879,7 @@ public sealed class ProjectWindowDebuggingTests : ProjectWindowsFolders
                 "the debugged program to stop at its breakpoint", TimeSpan.FromMinutes(2));
 
             Assert.Null(window.Open(beta));
-            Ui.ClickButton(Asked(window), OpenProjectDialog.ThisWindow);
+            Ui.ClickButton(Asked(window), WindowWords.ThisWindow.English);
             Ui.WaitFor(() => window.Folder == PathNames.Canonical(beta), "the second folder to open in the window");
             Assert.True(Processes.Gone(running.Id), "The first folder's program still runs after the second folder opened in its window");
             Assert.True(Processes.Gone(debugged.Id), "The first folder's debugged program still runs after the second folder opened in its window");
@@ -976,7 +976,7 @@ public sealed class ProjectWindowDebuggingTests : ProjectWindowsFolders
                 Assert.Null(window.Open(then));
                 // Not settled: the start under way holds the window's background work until leaving the folder stops it.
                 Ui.PumpUntil(() => window.Asking is not null, "the window to ask where the other folder opens", TimeSpan.FromSeconds(30));
-                Ui.Click(window.Asking!.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == OpenProjectDialog.ThisWindow), settle: false);
+                Ui.Click(window.Asking!.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == WindowWords.ThisWindow.English), settle: false);
                 Ui.WaitFor(() => window.Folder == PathNames.Canonical(then), "the other folder to open in the window");
                 Assert.True(Processes.Gone(program.Id), "The program debugged in the first folder still runs after another folder opened in its window");
             }
@@ -1025,7 +1025,7 @@ public abstract class ProjectWindowsFolders : IDisposable
     protected static MainWindow InNewWindow(MainWindow from, string folder)
     {
         Assert.Null(from.Open(folder));
-        Ui.ClickButton(Asked(from), OpenProjectDialog.NewWindow);
+        Ui.ClickButton(Asked(from), WindowWords.NewWindow.English);
         return PassengerApp.Windows.Single(w => w.Folder == PathNames.Canonical(folder));
     }
 
