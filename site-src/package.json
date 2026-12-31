@@ -8,7 +8,7 @@
   "dependencies": {
     "@astrojs/svelte": "9.1.7",
     "astro": "7.5.5",
-    "svelte": "5.63.1",
+    "svelte": "5.64.0",
     "sharp": "file:stubs/sharp"
   },
   "overrides": {
