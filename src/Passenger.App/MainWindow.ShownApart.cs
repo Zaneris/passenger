@@ -1,6 +1,7 @@
 using Passenger.App.CSharp;
 using Passenger.App.DependencyMap;
 using Passenger.App.Editors;
+using Passenger.App.Run;
 using Passenger.App.Showing;
 using Passenger.App.WinForms;
 using Passenger.App.Workspace;
@@ -32,6 +33,7 @@ public partial class MainWindow
         new(path => AssetPreview.KindOf(path) == AssetKind.Font, ShownFont.DrawAsync) { Themed = true, Sized = true },
         new(path => Languages.Language.ForPath(path) is { } language && (language == Languages.Language.Markdown || language == Languages.Language.Mermaid),
             async (path, how, cancel) => await ShownMarkdown.DrawAsync(path, await TextDrawnAsync(path, cancel), Editors.Root(), how, cancel)) { Themed = true, Sized = true },
+        new(path => Languages.Language.ForPath(path) == Languages.Language.Html, DrawHtmlAsync) { Themed = true, Sized = true, Spoken = true },
         new(ClassDiagramFile.Is, DrawClassesAsync) { Themed = true, AsksCode = true },
         new(Passenger.Workspace.WorkspaceModel.IsSolution, DrawProjectsAsync) { Themed = true, AsksCode = true },
     ];
@@ -110,6 +112,37 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>A page drawn by the Chromium browser Settings names, else the first found here; by its text alone where there is none.</summary>
+    private async Task<ShownPicture> DrawHtmlAsync(string path, ShownAs how, CancellationToken cancel)
+    {
+        PageBrowser? chosen = PageBrowsers.Of(settings.Browser);
+        ChromiumFound? browser = await BackgroundWork.Run(() => PageBrowsers.Named(chosen?.Line) is ({ } program, _) named && !ChromiumBrowsers.NotChromium(program)
+            ? ChromiumBrowsers.Find(named) : ChromiumBrowsers.Find(null), cancel);
+        if (browser is null)
+        {
+            string html = await TextDrawnAsync(path, cancel);
+            string why = ChromiumBrowsers.NoneFound(chosen?.Line, PageBrowsers.SettingPlace).English;
+            return await BackgroundWork.Run(() => ShownHtml.OfText(path, html, why), cancel);
+        }
+        (OpenDocument document, IDisposable hold) = Editors.Lend(path);
+        bool taken = false;
+        try
+        {
+            return await apart.DrawAsync((document, how), () =>
+            {
+                taken = true;
+                return (new ShownHtml(path, () => document.Text.Snapshot.ToString(), () => Editors.LeftOutUnder(Path.GetDirectoryName(path)!), browser, how), hold);
+            }, cancel);
+        }
+        finally
+        {
+            if (!taken)
+            {
+                hold.Dispose();
+            }
+        }
+    }
+
     private async Task<ShownPicture> DrawFormAsync(string path, ShownAs how, CancellationToken cancel)
     {
         OpenTexts texts = Editors.Texts();
@@ -164,7 +197,7 @@ public partial class MainWindow
     private static InvalidOperationException NotOpen(string name) => new($"{name} is not the solution open here, and the picture is of the open one's projects: open opens it");
 
     [VerbatimWords(ShownViews.AgentsWords)]
-    private static InvalidOperationException NotDrawn(string name) => new($"{name} is no kind of file that is drawn: a XAML page, a Windows Forms form, Markdown, Mermaid, an SVG, an image, a font, a class diagram, a database file and the solution are");
+    private static InvalidOperationException NotDrawn(string name) => new($"{name} is no kind of file that is drawn: a XAML page, a Windows Forms form, HTML, Markdown, Mermaid, an SVG, an image, a font, a class diagram, a database file and the solution are");
 
     /// <summary>What holds no file open: a form's are read as they stand each time it is drawn.</summary>
     private sealed class Nothing : IDisposable

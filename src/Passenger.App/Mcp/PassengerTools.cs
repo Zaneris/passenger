@@ -4030,6 +4030,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new InvalidOperationException(CoveredBy(action, tool));
         }
+        if (action == AppActions.HtmlPreview && !Beside)
+        {
+            // Its pane makes no web view where nobody sees it.
+            throw new InvalidOperationException(CoveredBy(action, McpTools.UiShow));
+        }
         if (action.StartsWith("app.migrations.", StringComparison.Ordinal) && window.Actions[action] is not null)
         {
             return await window.MigrationsForAgentAsync(action, input, cancel);

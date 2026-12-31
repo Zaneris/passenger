@@ -100,6 +100,9 @@ public static partial class UserTemporary
     /// <summary>The kind of a state's own folder holding the keys that sign a build under way, a process's own each.</summary>
     public const string SigningKeys = "keys";
 
+    /// <summary>The kind of a state's own folder holding the profile of each browser that draws a page unseen, a process's own each.</summary>
+    public const string PageBrowsers = "pages";
+
     /// <summary>What an app is built into to see whether it builds for each system (<see cref="OfThisProcess"/>).</summary>
     public const string Proofs = "proofs";
 

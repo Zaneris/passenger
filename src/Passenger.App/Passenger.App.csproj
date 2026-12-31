@@ -38,6 +38,8 @@
     <!-- Passenger's readings of the Godot found, run headless once per version into the state's cache (Godot/GodotEngineApis.cs). -->
     <EmbeddedResource Include="Godot/PassengerShaderProbes.gd" LogicalName="Godot/PassengerShaderProbes.gd" />
     <EmbeddedResource Include="Godot/PassengerClasses.gd" LogicalName="Godot/PassengerClasses.gd" />
+    <!-- What tells an agent where a page's elements stand, run in the browser that draws it unseen (Showing/ShownHtml.cs). -->
+    <EmbeddedResource Include="Showing/ShownHtml.js" LogicalName="Showing/ShownHtml.js" />
     <!-- Passenger's own addon for Godot's editor, written into a Godot project when the person asks (Godot/GodotAddonFiles.cs). -->
     <EmbeddedResource Include="Godot/Addon/**" LogicalName="Godot/Addon/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- Passenger's own package for Unity's editor, written into a Unity project's Packages folder when the person asks

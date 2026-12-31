@@ -30,7 +30,7 @@ public sealed partial class PassengerTools
     private const double Around = 12;
 
     [McpServerTool(Name = McpTools.UiShow, Title = "How a file looks", ReadOnly = true), Description(
-        "Shows how a file looks as it stands, the app not running: a XAML page, a Windows Forms form (any of its files), Markdown, Mermaid, " +
+        "Shows how a file looks as it stands, the app not running: a XAML page, a Windows Forms form (any of its files), HTML, Markdown, Mermaid, " +
         "an SVG, image, font, class diagram (.cd), solution (its projects) or database (its file or connection). A picture, and in words each " +
         "element's name, type, text, place and line, and what is cut off, overlaps, lacks room for its words or reads too faintly; or the " +
         "mistake that keeps it from being drawn, with its line. element: one part, by name, text or control's query. theme: light, dark. " +
@@ -41,6 +41,10 @@ public sealed partial class PassengerTools
         ShownAs how = new(ThemeAsked(theme), SizeAsked(size), scale is null or (>= 0.25 and <= 4) ? scale ?? 2 : throw new ArgumentException("scale is pixels a unit, from 0.25 to 4"), LanguageAsked(language));
         ShownPicture shown = await DrawnAsync(path, how, cancel);
         Func<string, string> masking = Masking();
+        if (shown.Pixels is null && shown.Parts.Count > 0)
+        {
+            return Answer(null, Told(shown, element, masking));
+        }
         if (shown.Pixels is not { } drawn)
         {
             return Answer(null, $"{Titled(shown)} can't be drawn as it stands:\n{string.Join('\n', shown.Mistakes.Select(m => $"- {masking(m)}"))}");
@@ -68,6 +72,17 @@ public sealed partial class PassengerTools
         }
         return Answer(picture ? cut.Png : null, said.ToString());
     });
+
+    /// <summary>What nothing here draws, told by its parts alone, which have a line and no place.</summary>
+    private string Told(ShownPicture shown, string? element, Func<string, string> masking)
+    {
+        (List<ShownPart> parts, _) = MaskedParts(shown.Parts, masking);
+        StringBuilder said = new($"{Titled(shown)} as it stands{(shown.Unsaved ? ", unsaved changes too" : string.Empty)}, by its text alone; :n is each line.");
+        int? chosen = element is { Length: > 0 } query ? PartNamed(parts, query, Titled(shown)) : null;
+        Listed(said, parts, chosen, origin: null);
+        Pointed(said, shown, parts, [], chosen, masking);
+        return said.ToString();
+    }
 
     /// <summary>What a path names, drawn: a file, or a database's schema by its file or its connection's name.</summary>
     private async Task<ShownPicture> DrawnAsync(string path, ShownAs how, CancellationToken cancel)
@@ -228,7 +243,7 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>The parts, a line each, what one holds indented under it: all of them, or the one chosen and what it holds.</summary>
-    private void Listed(StringBuilder said, IReadOnlyList<ShownPart> parts, int? chosen, (double X, double Y) origin)
+    private void Listed(StringBuilder said, IReadOnlyList<ShownPart> parts, int? chosen, (double X, double Y)? origin)
     {
         int first = chosen is { } root ? DepthOf(parts, root) : 0;
         int listed = 0;
@@ -251,8 +266,12 @@ public sealed partial class PassengerTools
             {
                 said.Append(" \"").Append(TextCuts.To(text.ReplaceLineEndings("\\n"), AppSecrets.LongestShown)).Append('"');
             }
-            said.Append(' ').Append(ShownFacts.Number(part.Box.X - origin.X)).Append(',').Append(ShownFacts.Number(part.Box.Y - origin.Y)).Append(' ')
-                .Append(ShownFacts.Number(part.Box.Width)).Append('x').Append(ShownFacts.Number(part.Box.Height)).Append(LineOf(part));
+            if (origin is var (x, y))
+            {
+                said.Append(' ').Append(ShownFacts.Number(part.Box.X - x)).Append(',').Append(ShownFacts.Number(part.Box.Y - y)).Append(' ')
+                    .Append(ShownFacts.Number(part.Box.Width)).Append('x').Append(ShownFacts.Number(part.Box.Height));
+            }
+            said.Append(LineOf(part));
             if (part.Look.Disabled == true)
             {
                 said.Append(" [disabled]");
