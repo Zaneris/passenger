@@ -131,6 +131,11 @@ public sealed class FormsWindowsTests
             await app.AskAsync("size 380 300");
             await app.SaysAsync("sized 380,300");
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Forms app" && window.Place.Size == new SKSizeI(380, 300)), "the window is not the size the form was given");
+            if (hands is UnseenHands system && OperatingSystem.IsLinux())
+            {
+                // With no frame in between, in which GNOME may tell of a size of its own that the app's would be lost to.
+                Assert.Equal("set 380,300 asked 380,300", await system.OfDeskAsync("sized"));
+            }
             await app.AskAsync("title Renamed");
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Renamed"), "the window keeps the form's old title");
         });

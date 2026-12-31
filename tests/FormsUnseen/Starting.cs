@@ -32,6 +32,7 @@ public static class Starting
         // Avalonia's dispatcher is of the first thread that asks for it, never the pipe's: that is followed once the windows' own has it.
         TaskCompletionSource stands = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
+        Window.HeightProperty.Changed.AddClassHandler<Window>((window, _) => Hands.Sizes(window));
         Window.WindowStateProperty.Changed.AddClassHandler<Window>((window, changed) => Dispatcher.UIThread.Post(() => Desktop.Stood(window, changed.GetNewValue<WindowState>())));
         ReaderWatch.It = Listener.Watch;
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AfterSetup(_ => stands.SetResult()), hasPopups: false);
@@ -108,6 +109,7 @@ internal static class Hands
             return words[0] switch
             {
                 "stands" => await StandsAsync(),
+                "sized" => await Dispatcher.UIThread.InvokeAsync(() => sized),
                 "called" => await Dispatcher.UIThread.InvokeAsync(() => Avalonia.Application.Current!.Name ?? string.Empty),
                 "clip" => await ClipAsync(null),
                 "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
@@ -126,6 +128,14 @@ internal static class Hands
             return Failed(e);
         }
     }
+
+    /// <summary>The size a window was given last, and the one the system had been asked for right after.</summary>
+    private static string sized = "nothing";
+
+    /// <summary>A window is given a size. The system does what it is asked for in turn, as X11 does: looked at right behind that, and before the next frame, which asks for any size set by
+    /// then, it has this one only where it was asked for at once.</summary>
+    public static void Sizes(Window window) => Dispatcher.UIThread.Post(() => Dispatcher.UIThread.Post(
+        () => sized = $"set {Whole(window.Width)},{Whole(window.Height)} asked {Whole(window.ClientSize.Width)},{Whole(window.ClientSize.Height)}", DispatcherPriority.Send), DispatcherPriority.Send);
 
     private static string Failed(Exception why) => $"failed: {why}".ReplaceLineEndings(" ");
 

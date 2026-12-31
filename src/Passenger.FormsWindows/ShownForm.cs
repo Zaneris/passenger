@@ -343,6 +343,11 @@ internal sealed class WindowForm : ShownForm
         guessed = now.Frame == ShownFrame.None ? default : inFrame;
         shell.Position = asked = corner - guessed;
         (shell.Width, shell.Height) = (place.Width, place.Height);
+        if (OperatingSystem.IsLinux() && shell.IsVisible)
+        {
+            // Sent now and not with the next frame: GNOME enlarges a window whose least size grows, and says so in between, which the program's own size would be lost to.
+            shell.UpdateLayout();
+        }
     }
 
     /// <summary>The program changed the window: until it stands still, where it is on the way there is nobody's doing.</summary>
