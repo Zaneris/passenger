@@ -55,10 +55,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private int comparing;
     private int wording;
     private int separating;
-    private bool following;
-
-    /// <summary>The side the other is levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
-    private CodeEditor leader;
+    private readonly LevelPanes level;
     private bool softWrap;
     private Words? separators;
     private readonly Func<Task<bool>>? breaksAlike;
@@ -89,7 +86,6 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Left.Show(head, SelectionSet.Single(0), default);
         Right = new CodeEditor { IsReadOnly = !editable, ChangeBackgrounds = true };
         Right.Show(mine, SelectionSet.Single(0), default);
-        leader = Right;
         DiffSigns.Give(Left);
         DiffSigns.Give(Right);
         named = (titles?.Left ?? Core.Words.Verbatim("HEAD"), titles?.Right ?? (editable ? VcsWords.YourVersion : VcsWords.YourVersionReadOnly));
@@ -138,8 +134,11 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Left.GotFocus += (_, _) => FollowFind(Left, opened: false);
         Right.GotFocus += (_, _) => FollowFind(Right, opened: false);
 
-        Left.ScrollChanged += (_, _) => Follow(Left);
-        Right.ScrollChanged += (_, _) => Follow(Right);
+        level = new LevelPanes([Left, Right], Right, (_, to, line) => MapLine(line, toLeft: to == Left), () =>
+        {
+            bands.Refresh();
+            PlaceHunkBoxes();
+        });
         Right.SizeChanged += (_, _) => BringWords();
         rediff = new Debounce(RediffDelay, CompareAsync);
         mine.Changed += OnMineChanged;
@@ -823,6 +822,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
             : new ChangeMark(h.OldStart, h.OldCount, ChangeMarkKind.Modified))]);
         Right.SetChangeMarks(off ? [] : diff.Marks);
         Count();
+        level.EndsMoved();
         bands.Refresh();
         IdeErrors.Observe(ShowWordsAsync(diff));
         IdeErrors.Observe(ShowSeparatorsAsync(diff));
@@ -972,23 +972,6 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     /// <summary>Opens Settings' menu: how differences are highlighted, and whether lines wrap.</summary>
     public void ShowSettings() => settings.ContextMenu?.Open(settings);
-
-    /// <summary>Scrolls one side to stand level with the other: the line at the top of the one leading maps through the
-    /// differences above it to the other's.</summary>
-    private void Follow(CodeEditor from)
-    {
-        bands.Refresh();
-        PlaceHunkBoxes();
-        if (following)
-        {
-            return;
-        }
-        following = true;
-        CodeEditor source = DiffLines.Leads(ref leader, from);
-        bool toLeft = source == Right;
-        DiffLines.ScrollTo(toLeft ? Left : Right, MapLine(DiffLines.Top(source), toLeft), source);
-        following = false;
-    }
 
     /// <summary>Where a line of one side (fractional, from zero) stands on the other.</summary>
     public double MapLine(double line, bool toLeft) => DiffLines.Map(line, Hunks.Count, i =>

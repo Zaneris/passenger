@@ -60,10 +60,7 @@ public sealed class MergeView : DockPanel
     private readonly Button applyNonConflicting;
     private readonly Button resolveSimple;
     private readonly Button settings;
-    private bool following;
-
-    /// <summary>The pane the others are levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
-    private CodeEditor leader;
+    private readonly LevelPanes level;
     private bool softWrap;
     private bool closed;
 
@@ -88,7 +85,6 @@ public sealed class MergeView : DockPanel
         Result.Show(result, SelectionSet.Single(0), default);
         Right = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.MergeSideReadOnly, ChangeBackgrounds = true };
         Right.Show(new TextDocument(texts.Right), SelectionSet.Single(0), default);
-        leader = Result;
         string language = Languages.Language.ForPath(name).Id;
         foreach (CodeEditor pane in (CodeEditor[])[Left, Result, Right])
         {
@@ -125,9 +121,11 @@ public sealed class MergeView : DockPanel
         Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()], settings));
         Children.Add(sides);
 
-        Left.ScrollChanged += (_, _) => Follow(Left);
-        Result.ScrollChanged += (_, _) => Follow(Result);
-        Right.ScrollChanged += (_, _) => Follow(Right);
+        level = new LevelPanes([Left, Result, Right], Result, Map, () =>
+        {
+            leftStrip.Refresh();
+            rightStrip.Refresh();
+        });
         Result.SizeChanged += (_, _) => BringWords();
         result.Changed += OnResultChanged;
         // Closed, the editors let go of their documents and colours.
@@ -536,6 +534,7 @@ public sealed class MergeView : DockPanel
         status[ShownWords.TextProperty] = changes + conflicts == 0 ? VcsWords.AllConflictsResolved : VcsWords.MergeLeft(changes, conflicts);
         applyNonConflicting.IsEnabled = changes > 0;
         resolveSimple.IsEnabled = changes > 0 || Enumerable.Range(0, chunks.Count).Any(i => chunks[i].IsConflict && !Done(i) && !state[i].Taken && simple[i] is not null);
+        level.EndsMoved();
         leftStrip.Refresh();
         rightStrip.Refresh();
 
@@ -675,32 +674,11 @@ public sealed class MergeView : DockPanel
         : chunk.Start(side) == chunk.End(side) ? ChangeMarkKind.Deleted
         : ChangeMarkKind.Modified;
 
-    /// <summary>Keeps the three sides level as any of them scrolls, and as far across: a line maps through the changes above it.</summary>
-    private void Follow(CodeEditor from)
+    /// <summary>Where a line of a pane (fractional, from zero) stands on another: a side's through the result.</summary>
+    private double Map(CodeEditor from, CodeEditor to, double line)
     {
-        leftStrip.Refresh();
-        rightStrip.Refresh();
-        if (following)
-        {
-            return;
-        }
-        following = true;
-        from = DiffLines.Leads(ref leader, from);
-        double top = DiffLines.Top(from);
-        double middle = from == Result ? top : Map(top, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
-        if (from != Result)
-        {
-            DiffLines.ScrollTo(Result, middle, from);
-        }
-        if (from != Left)
-        {
-            DiffLines.ScrollTo(Left, Map(middle, MergeSide.Left, toResult: false), from);
-        }
-        if (from != Right)
-        {
-            DiffLines.ScrollTo(Right, Map(middle, MergeSide.Right, toResult: false), from);
-        }
-        following = false;
+        double middle = from == Result ? line : Map(line, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
+        return to == Result ? middle : Map(middle, to == Left ? MergeSide.Left : MergeSide.Right, toResult: false);
     }
 
     /// <summary>Where a line of a side (fractional, from zero) stands in the result, or a line of the result on a side.</summary>

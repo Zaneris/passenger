@@ -63,10 +63,6 @@ public static class DiffLines
     /// <summary>The line at the top of a pane, fractional, from zero.</summary>
     public static double Top(CodeEditor pane) => pane.LineAtHeight(pane.ScrollOffset.Y);
 
-    /// <summary>Scrolls a pane so that a line (fractional) stands at its top, across as far as another pane is.</summary>
-    public static void ScrollTo(CodeEditor pane, double line, CodeEditor across) =>
-        pane.ScrollTo(new Vector(across.ScrollOffset.X, pane.HeightOf(line)));
-
     /// <summary>Brings the first words a change's lines differ by into view across, the panes together as they follow one
     /// another: the first marked in any pane (<see cref="CodeEditor.InlineChanges"/>), nearest the change's top, then its
     /// left; with none marked, where the first of its lines that differ part. Nothing moves where they are in sight.</summary>
@@ -141,11 +137,6 @@ public static class DiffLines
         double scrolled = pane.ScrollOffset.Y;
         return (pane.HeightOf(start) - scrolled, pane.HeightOf(start + count) - scrolled);
     }
-
-    /// <summary>The pane the others are levelled with as <paramref name="from"/> tells of a scroll: itself, leading from
-    /// then on, where it was scrolled; the one leading already where only its rows moved under it (wraps landed, a new
-    /// width), so rows landing in one pane never pull the others.</summary>
-    public static CodeEditor Leads(ref CodeEditor leader, CodeEditor from) => from.RowsMoved ? leader : leader = from;
 
     /// <summary>Soft-Wrap in a diff's or a merge's Settings menu, ticked while its panes wrap, with the action's keys.</summary>
     public static MenuItem SoftWrapItem(bool on, Action<bool> turn) =>
