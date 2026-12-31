@@ -18,11 +18,22 @@ namespace Passenger.Inspector;
 public static class Wire
 {
     /// <summary>Bumped by a change either end must know of: a hello of another version is refused, saying so.</summary>
-    public const int Version = 13;
+    public const int Version = 14;
 
-    /// <summary>The app's environment: the socket's path, where it connects.</summary>
+    /// <summary>The app's environment: the launch's token and the socket's path, where it connects (<see cref="Connects"/>).</summary>
     [IdentifierHome]
     public const string SocketVariable = "PASSENGER_INSPECTOR";
+
+    /// <summary>Where an app connects, as <see cref="SocketVariable"/> holds it: the token of its launch, which only the app
+    /// started knows and says as its first line, then the socket's path.</summary>
+    public static string Connects(string token, string path) => $"{token} {path}";
+
+    /// <summary>The token and the path of <see cref="Connects"/>.</summary>
+    public static (string Token, string Path) Parted(string place)
+    {
+        int at = place.IndexOf(' ');
+        return (place.Substring(0, Math.Max(0, at)), place.Substring(at + 1));
+    }
 
     /// <summary>What begins <see cref="SocketVariable"/>'s value where the app listens rather than connects: an app on a
     /// device, whose abstract socket of this name Passenger reaches through adb's forward, on an iOS simulator, whose

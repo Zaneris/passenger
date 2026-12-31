@@ -71,12 +71,22 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
 
     /// <summary>The designer code's files found of the app's classes, by each class's full name.</summary>
     private readonly Dictionary<string, string> designerFiles = new(StringComparer.Ordinal);
+
+    /// <summary>The connection of the app that said hello, the one asked and listened to from then on.</summary>
     private NetworkStream? stream;
+
+    /// <summary>What the app says first on its socket, which only this launch's own environment holds: whoever connects and
+    /// can't say it is turned away, the place still free for the app.</summary>
+    private readonly string token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+
+    /// <summary>Ended once the app has said hello, or won't: nothing else may connect from then on.</summary>
+    private readonly CancellationTokenSource found;
 
     private LiveApp(Words name, string socket, Socket? listener, LaunchPlan? plan, IReadOnlyList<string> overlays, LiveAppKind kind = LiveAppKind.Avalonia,
         Words? uninspected = null, Run.Devices.DeviceInspector? device = null)
     {
         this.listener = listener;
+        found = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
         SocketPath = socket;
         Named = name;
         Overlays = overlays;
@@ -98,7 +108,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             };
             // An Avalonia app nobody is to see may be started by its inspector, after every other hook, in place of its Main.
             bool unseen = plan.Unseen && kind == LiveAppKind.Avalonia;
-            Dictionary<string, string> environment = new(plan.Environment) { [Wire.SocketVariable] = socket };
+            Dictionary<string, string> environment = new(plan.Environment) { [Wire.SocketVariable] = Wire.Connects(token, socket) };
             if (plan.OnNetFramework is null)
             {
                 environment[RuntimeVariables.StartupHooks] = unseen ? StartupHooks.Last(plan.Environment, inspector) : StartupHooks.First(plan.Environment, inspector);
@@ -261,7 +271,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
                 agent.GetMethod("Guard", BindingFlags.Public | BindingFlags.Static)!
                     .Invoke(null, [(Func<object, string?>)MainWindow.KeptFromAgents, (Func<Action, string?>)AgentAsks.Input]);
                 agent.GetMethod("Start", BindingFlags.Public | BindingFlags.Static)!
-                    .Invoke(null, [socket, Thread.CurrentThread, typeof(Avalonia.AvaloniaObject).Assembly.GetName().Version!.ToString(), null, false, false]);
+                    .Invoke(null, [Wire.Connects(app.token, socket), Thread.CurrentThread, typeof(Avalonia.AvaloniaObject).Assembly.GetName().Version!.ToString(), null, false, false]);
             }
             catch (Exception error) when (error is IOException or BadImageFormatException or TypeLoadException or MissingMethodException or TargetInvocationException)
             {
@@ -324,6 +334,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     /// <summary>An app no inspector goes into: refused from the start, saying why, its plan as it was.</summary>
     private LiveApp(LaunchPlan plan, LiveAppKind kind, Words why)
     {
+        found = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
         Named = plan.Name;
         SocketPath = string.Empty;
         Overlays = [];
@@ -523,13 +534,14 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
         {
             return null;
         }
+        LiveApp live = new(name, socket, listener, null, []);
         Dictionary<string, string> added = new(StringComparer.Ordinal)
         {
-            [Wire.SocketVariable] = socket,
+            [Wire.SocketVariable] = Wire.Connects(live.token, socket),
             [RuntimeVariables.StartupHooks] = StartupHooks.First(environment, InspectorPath),
             [Wire.PreviewVariable] = file,
         };
-        return (new LiveApp(name, socket, listener, null, []), added);
+        return (live, added);
     }
 
     /// <summary>Whether an assembly is a WPF app's: it runs on the WindowsDesktop framework (its runtimeconfig.json names it)
@@ -595,7 +607,8 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             // Only a dead Passenger that had this process's number leaves one by this name.
             File.Delete(socket);
             listener.Bind(new UnixDomainSocketEndPoint(socket));
-            listener.Listen(1);
+            // Room for strangers to wait beside the app: with none, macOS and Windows refuse the app itself.
+            listener.Listen(16);
         }
         catch (Exception error) when (error is SocketException or IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -850,42 +863,70 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     /// <summary>What a question the app left unanswered past <see cref="AnswerLimit"/> fails with.</summary>
     public static Words NotAnswered(string app) => LiveTreeWords.NotAnswered(app, Durations.Words(AnswerLimit));
 
-    /// <summary>Takes the app's one connection, then reads what it says until it goes.</summary>
+    /// <summary>How long whoever connects may take to say the launch's token.</summary>
+    private static readonly TimeSpan TokenLimit = TimeSpan.FromSeconds(5);
+
+    /// <summary>How long an app whose connection went before it said hello may take to connect again and say why: its hook
+    /// connects anew to say what failed after its first connection was made.</summary>
+    private static readonly TimeSpan AgainLimit = TimeSpan.FromSeconds(2);
+
+    /// <summary>Takes who connects to the socket until the app has said hello, or reaches the inspector on a device, then
+    /// reads what the app says until it goes.</summary>
     private async Task ServeAsync()
     {
-        Socket client;
         if (Device is { } device)
         {
-            if (await ReachAsync(device, closing.Token) is not { } reached)
+            if (await ReachAsync(device, closing.Token) is { } reached)
             {
-                return;
+                await HearAsync(new NetworkStream(reached, ownsSocket: true));
             }
-            client = reached;
+            return;
         }
-        else
+        await Accepting.EachAsync(stop => listener!.AcceptAsync(stop), client => IdeErrors.Observe(ComeAsync(client)), listener!.Dispose,
+            $"The socket {Named.English}'s inspector connects to", found.Token);
+        listener!.Dispose();
+        Forget(SocketPath);
+    }
+
+    /// <summary>Someone connected: heard where the launch's token is its first line, else turned away.</summary>
+    private async Task ComeAsync(Socket client)
+    {
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(found.Token);
+        limit.CancelAfter(Waits.Of(TokenLimit));
+        bool says;
+        try
         {
-            try
-            {
-                client = await listener!.AcceptAsync(closing.Token);
-            }
-            catch (Exception error) when (error is OperationCanceledException or SocketException or ObjectDisposedException)
-            {
-                return;
-            }
-            finally
-            {
-                // The one app it was made for has come (or will not): nothing else may connect.
-                listener!.Dispose();
-                Forget(SocketPath);
-            }
+            says = await SaidBackAsync(client, System.Text.Encoding.UTF8.GetBytes(token + "\n"), limit.Token);
         }
-        NetworkStream network = new(client, ownsSocket: true);
-        stream = network;
+        catch (Exception error) when (error is OperationCanceledException or SocketException or ObjectDisposedException)
+        {
+            says = false;
+        }
+        if (says)
+        {
+            await HearAsync(new NetworkStream(client, ownsSocket: true));
+            return;
+        }
+        client.Dispose();
+        if (!found.IsCancellationRequested)
+        {
+            IdeErrors.Write($"Something that is not {Named.English} connected to the socket its inspector is to connect to ({SocketPath}), and was turned away: the socket still waits for the app");
+        }
+    }
+
+    /// <summary>Reads what the app says on a connection until it goes, the first to say hello the one the app is asked over.
+    /// One gone before that leaves the place a while for the app to come again.</summary>
+    private async Task HearAsync(NetworkStream network)
+    {
         try
         {
             await foreach (Reply reply in JsonLines.ReadAsync(network, WireJson.Default.Reply,
                 (_, error) => IdeErrors.Write($"The Live Visual Tree could not read what {Name} said: {error.Message}"), closing.Token))
             {
+                if (reply.Event == Wire.Hello && !Takes(network))
+                {
+                    return;
+                }
                 if (reply.Id is int id)
                 {
                     asked.Answer(id, reply);
@@ -909,8 +950,51 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
         finally
         {
             await network.DisposeAsync();
-            FailAll();
-            UiThread.Post(() => Become(LiveAppState.Ended));
+            await GoneAsync(network);
+        }
+    }
+
+    /// <summary>The place taken by a connection that said hello, where none has it yet; whether it has it.</summary>
+    private bool Takes(NetworkStream network)
+    {
+        NetworkStream? has = Interlocked.CompareExchange(ref stream, network, null);
+        found.Cancel();
+        return has is null || has == network;
+    }
+
+    /// <summary>A connection of the app's went: the app has ended where it is the one it was asked over, or where it said no
+    /// hello and none that does comes after it.</summary>
+    private async Task GoneAsync(NetworkStream network)
+    {
+        if (Volatile.Read(ref stream) is null && !closing.IsCancellationRequested)
+        {
+            IdeErrors.Write($"The inspector in {Named.English} connected and went before it said hello, so the app is not inspected unless it connects again");
+            if (Device is null)
+            {
+                try
+                {
+                    await Task.Delay(Waits.Of(AgainLimit), found.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }
+        }
+        if (Volatile.Read(ref stream) is { } has && has != network)
+        {
+            return;
+        }
+        found.Cancel();
+        FailAll();
+        UiThread.Post(Went);
+    }
+
+    /// <summary>The app's connection is gone: it has ended, but one refused, which runs on uninspected, for the reason it gave.</summary>
+    private void Went()
+    {
+        if (State != LiveAppState.Refused)
+        {
+            Become(LiveAppState.Ended);
         }
     }
 
@@ -1042,6 +1126,10 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
                 {
                     Problem = hello.Problem is { } said ? Words.Verbatim(said) : null;
                 }
+                if (Problem is { } unserved)
+                {
+                    IdeErrors.Write($"{Named.English} runs on without its inspector: {unserved.English}");
+                }
                 Become(Problem is null ? LiveAppState.Connected : LiveAppState.Refused);
                 break;
             case Wire.TreeChanged:
@@ -1105,6 +1193,10 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
         if (closing.IsCancellationRequested)
         {
             return;
+        }
+        if (State == LiveAppState.Waiting && listener is not null && Volatile.Read(ref stream) is null)
+        {
+            IdeErrors.Write($"{Named.English} was let go before its inspector said hello");
         }
         closing.Cancel();
         listener?.Dispose();
