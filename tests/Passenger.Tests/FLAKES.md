@@ -3938,3 +3938,9 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   status bar still said "Sum: running". **A race in the test**: the status bar is told a stop once it is read whole
   (`DebugController.ShowStop`), its values show as they come, before that, and the step waited for the value, then read the
   status. It waits for the status now. Three runs of the class alone passed.
+- `FormsWindowsTests`' `A_windows_forms_app_is_used_the_same_at_every_scale_of_a_screen`, once on 2026-12-30, Ubuntu VM, among
+  49 tests: at 1.75 a press on the title of a window behind another, and the app never said "active one"; the pointer was over
+  the right window. It took 84 s there, 21 to 25 alone. **Cause unknown**: green since in six runs alone and four whole ones.
+- `Win32AnswersTests`' `counters`, once on 2026-12-30, a Mac at full load: `Process: % Processor Time` came to more than all
+  processors have. `PerformanceData` takes one moment for all programs and then reads them one after another, so a slow read
+  counts work past that moment. **Ours, not mended yet.**
