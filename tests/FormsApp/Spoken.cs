@@ -40,6 +40,14 @@ internal sealed class Spoken : Form
         name.TextChanged += (_, _) => Program.Say($"name [{name.Text}]");
         color.SelectedIndexChanged += (_, _) => Program.Say($"color {color.Text}");
         fruits.SelectedIndexChanged += (_, _) => Program.Say($"fruit {fruits.Text}");
+        fruits.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.F5)
+            {
+                fruits.Items.Insert(0, "Fruit 0");
+                Program.Say("fruit put in");
+            }
+        };
         open.Click += (_, _) => Program.Say("opened");
         TabControl tabs = new() { Bounds = new Rectangle(10, 205, 340, 50) };
         TabPage unseen = new("Unseen");

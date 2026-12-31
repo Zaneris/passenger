@@ -76,6 +76,13 @@ public sealed class FormsReadersTests
             await app.SaysAsync("fruit Fruit 2");
             await HearsAsync("keys at ListItem 'Fruit 2'");
         });
+        await Flow.StepAsync("the keys stay at the row chosen as one is put in above it, though Windows' own caret doesn't go along", async () =>
+        {
+            await KeyAsync("F5", "-");
+            await app.SaysAsync("fruit put in");
+            Assert.DoesNotContain("keys at ListItem 'Fruit 1'", await FormsReadersTests.HearsAsync(hands, "keys at ListItem 'Fruit 2'"), StringComparison.Ordinal);
+            Assert.Contains("ListItem 'Fruit 2' chosen 3 of 1001 with the keys", await hands.OfDeskAsync("listens"), StringComparison.Ordinal);
+        });
         await Flow.StepAsync("a menu opened is heard, and each of its rows as the keys come to it", async () =>
         {
             Assert.Equal("done", await hands.OfDeskAsync("reader press Things"));

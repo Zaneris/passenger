@@ -145,6 +145,15 @@ internal static class ScreenReader
         }
         nint focus = Desk.Of(Desk.Focus) is { Parent: { } holder } && IsWhole(holder) ? holder.Handle : Desk.Focus;
         Said? holds = tops.SelectMany(top => top.All()).FirstOrDefault(each => each.Key.Window == focus);
+        if (Desk.Of(focus) is { State: ListBox } list)
+        {
+            // As a row is put in above, Windows has the choice go along and the caret stay: a reader sent to that row would choose it. Of one with many chosen this is the caret.
+            int at = (int)Desk.Send(list, Lb.GetCurSel) + 1;
+            if (at > 0 && holds?.Inside.FirstOrDefault(each => each.Among.At == at) is { } chosen)
+            {
+                return chosen.Key;
+            }
+        }
         return holds?.All().LastOrDefault(each => each.Key.Window == focus && each.Is(SaidStates.Focused) && each.Key.Way.Length > 0)?.Key ?? holds?.Key;
     }
 
