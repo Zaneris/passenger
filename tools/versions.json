@@ -304,73 +304,87 @@
     },
     {
       "pin": "nuget:Microsoft.Diagnostics.NETCore.Client",
-      "why": "0.2.756701, published on 2026-12-22 as 0.5.9 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: the debugger's attach and the profiler's recording keep the 0.2.750501 their tests ran on; held below 0.3.0, so a later 0.2 build waits with it",
+      "why": "0.2.756701, published on 2026-12-22 as 0.5.9 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the debugger's attach and the profiler's recording keep the 0.2.750501 their tests ran on; held below 0.3.0, so a later 0.2 build waits with it",
       "reasoned": "2026-12-22",
       "below": "0.3.0",
-      "after": "0.5.12"
+      "after": "0.5.13"
     },
     {
       "pin": "npm:svelte [site-src/package.json]",
-      "why": "5.63.1, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: the site keeps the version its pages were built with",
+      "why": "5.63.1, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the site keeps the version its pages were built with",
       "reasoned": "2026-12-29",
       "below": "6.0.0",
-      "after": "0.5.12"
+      "after": "0.5.13"
     },
     {
       "pin": "npm:astro [site-src/package.json]",
-      "why": "7.5.4, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: the site keeps the version its pages were built with",
+      "why": "7.5.4, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the site keeps the version its pages were built with",
       "reasoned": "2026-12-29",
       "below": "8.0.0",
-      "after": "0.5.12"
+      "after": "0.5.13"
     },
     {
       "pin": "npm:oxfmt [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "0.85.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: the tests' formatter alone",
+      "why": "0.85.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the tests' formatter alone",
       "reasoned": "2026-12-29",
       "below": "1.0.0",
-      "after": "0.5.12"
+      "after": "0.5.13"
     },
     {
       "pin": "npm:oxlint [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "1.100.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: the tests' linter alone",
+      "why": "1.100.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the tests' linter alone",
       "reasoned": "2026-12-29",
       "below": "2.0.0",
-      "after": "0.5.12"
+      "after": "0.5.13"
     },
     {
       "pin": "npm:tsx [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "4.23.18, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: the tests' runner alone",
+      "why": "4.23.18, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the tests' runner alone",
       "reasoned": "2026-12-29",
       "below": "5.0.0",
-      "after": "0.5.12"
+      "after": "0.5.13"
     },
     {
       "pin": "nuget:JustyBase.NetezzaDriver",
-      "why": "2.1.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: a new driver goes in only with its proof on every system (NetezzaTransfersTests)",
+      "why": "2.1.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: a new driver goes in only with its proof on every system (NetezzaTransfersTests)",
       "reasoned": "2026-12-29",
       "below": "3.0.0",
-      "after": "0.5.12"
-    },
-    {
-      "pin": "nuget:MySqlConnector",
-      "why": "3.1.0, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: a new driver goes in only with its proof that a text is sent as one statement (HeldReads.Drivers)",
-      "reasoned": "2026-12-29",
-      "below": "4.0.0",
-      "after": "0.5.12"
+      "after": "0.5.13"
     },
     {
       "pin": "nuget:Porta.Pty",
-      "why": "2.2.7, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: the terminal keeps the version its tests ran on",
+      "why": "2.2.7, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the terminal keeps the version its tests ran on",
       "reasoned": "2026-12-29",
       "below": "3.0.0",
-      "after": "0.5.12"
+      "after": "0.5.13"
     },
     {
       "pin": "vim:VimTests' Vim",
-      "why": "9.2.1629, out as 0.5.11 was being prepared, waits for the move right after 0.5.12, a security release as 0.5.11 before it, which needs nothing of it: the Vim that Vim mode's tests are held to",
+      "why": "9.2.1629, out as 0.5.11 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the Vim that Vim mode's tests are held to",
       "reasoned": "2026-12-29",
       "below": "9.3",
-      "after": "0.5.12"
+      "after": "0.5.13"
+    },
+    {
+      "pin": "nuget:NUnit (NUnitVersion)",
+      "why": "5.1.0, out as 0.5.13 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the tests' own projects alone",
+      "reasoned": "2026-12-31",
+      "below": "6.0.0",
+      "after": "0.5.13"
+    },
+    {
+      "pin": "nuget:ReactiveUI (ReactiveUiVersion)",
+      "why": "29.0.0, out as 0.5.13 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the tests' own projects alone",
+      "reasoned": "2026-12-31",
+      "below": "30.0.0",
+      "after": "0.5.13"
+    },
+    {
+      "pin": "nuget:ReactiveUI.SourceGenerators (ReactiveUiGeneratorsVersion)",
+      "why": "8.0.0, out as 0.5.13 was being prepared, waits for the move right after 0.5.13, a security release as 0.5.12 before it, which needs nothing of it: the tests' own projects alone",
+      "reasoned": "2026-12-31",
+      "below": "9.0.0",
+      "after": "0.5.13"
     },
     {
       "pin": "nuget:Microsoft.Build",
