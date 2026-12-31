@@ -673,10 +673,17 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     public async Task<XamlValues> MadeAsync(XamlRead read) =>
         (await AskAsync(new Request(0, Wire.Made) { Xaml = read })).Values ?? throw new LiveAppException(LiveTreeWords.SaidNotMade(Name));
 
-    /// <summary>Where the app shows each element it made from a XAML file of this name, in the newest window showing any; with
-    /// <paramref name="looks"/>, how each is drawn too.</summary>
-    public async Task<IReadOnlyList<PlacedBox>> PlacedAsync(string file, bool looks = false) =>
-        (await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null), Looks = looks })).Placed ?? [];
+    /// <summary>Where the app shows each element it made from a XAML file of this name, in the newest window showing any.</summary>
+    public async Task<IReadOnlyList<PlacedBox>> PlacedAsync(string file) =>
+        (await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null) })).Placed ?? [];
+
+    /// <summary>Where that window shows them and how each is drawn, with its picture at so many pixels a unit, places and
+    /// picture of one moment; no picture where it shows none of them.</summary>
+    public async Task<(IReadOnlyList<PlacedBox> Placed, Picture? Drawn)> LooksAsync(string file, double scale)
+    {
+        Reply told = await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null), Looks = true, Scale = scale });
+        return (told.Placed ?? [], told.Picture);
+    }
 
     /// <summary>The parts of the previewed page chosen, and the one a press on its frame is on, shown from now: what it then shows.</summary>
     public async Task<PreviewShown> ShowAsync(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) =>

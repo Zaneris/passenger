@@ -73,9 +73,12 @@ public sealed class ShownFactsTests
         Assert.Empty(Said(0x949494, 19, bold: true));
         Assert.Equal(ShownFault.Faint, Assert.Single(Said(0xDDDDDD, 24)).Fault);
         Assert.Empty(Said(0xDDDDDD, 14, disabled: true));
+        // In the color of their ground they can't be seen at all, unless a sliver of them alone is in view.
+        Assert.Equal(ShownFault.Faint, Assert.Single(Said(0xFFFFFF, 14)).Fault);
+        Assert.Empty(Said(0xFFFFFF, 14, inView: new LookBox(0, 0, 40, 4)));
 
-        static IReadOnlyList<ShownFact> Said(uint ink, double size, bool bold = false, bool disabled = false) => ShownFacts.Of(
-            [Part("TextBlock", 0, 0, 100, 20, look: new ElementLook { Used = true, Disabled = disabled ? true : null, Words = [new LookWords("Total", new LookBox(0, 0, 40, 20), size) { Bold = bold ? true : null }] })],
+        static IReadOnlyList<ShownFact> Said(uint ink, double size, bool bold = false, bool disabled = false, LookBox? inView = null) => ShownFacts.Of(
+            [Part("TextBlock", 0, 0, 100, 20, look: new ElementLook { Used = true, InView = inView, Disabled = disabled ? true : null, Words = [new LookWords("Total", new LookBox(0, 0, 40, 20), size) { Bold = bold ? true : null }] })],
             (_, _) => (0xFF000000 | ink, 0xFFFFFFFF));
     }
 

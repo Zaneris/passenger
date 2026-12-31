@@ -61,7 +61,8 @@ public sealed partial class PassengerTools
         {
             byte[] covered = secrets.Count == 0 ? png : AppSecrets.Cover(png, 0, 0, shown.Scale, [.. secrets.Select(s => new Box(s.X, s.Y, s.Width, s.Height))]);
             using ShownPixels pixels = new(covered, shown.Scale);
-            return (ShownFacts.Of(parts, pixels.Inks), pixels.Cut(part, scale is null ? LongestSide : int.MaxValue));
+            // Painted over, a secret's words have no color of their own left to judge.
+            return (ShownFacts.Of(parts, (at, size) => secrets.Any(s => s.Shared(at) is { Width: > 0, Height: > 0 }) ? null : pixels.Inks(at, size)), pixels.Cut(part, scale is null ? LongestSide : int.MaxValue));
         }, cancel);
         StringBuilder said = new(Headed(shown, cut.Scale, cut.Part, picture));
         Listed(said, parts, chosen, shown.Origin);

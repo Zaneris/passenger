@@ -144,7 +144,7 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
     /// <summary>With Tree: each element's place in its window, its text, and whether it is disabled, focused or out of view.</summary>
     public bool? Layout { get; init; }
 
-    /// <summary>With Placed: how each element is drawn too.</summary>
+    /// <summary>With Placed: how each element is drawn too, and the window's picture with them (<see cref="Reply.Picture"/>).</summary>
     public bool? Looks { get; init; }
 
     /// <summary>With Tree or Input: each text as long as <see cref="Element.LongestText"/>, for Passenger to look through before it cuts it.</summary>
@@ -154,7 +154,7 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
     /// element that has them.</summary>
     public IReadOnlyList<string>? Properties { get; init; }
 
-    /// <summary>With Capture: pixels a unit; else the window's own scaling, less for a large picture.</summary>
+    /// <summary>With Capture, or Placed with looks: pixels a unit; else the window's own scaling, less for a large picture.</summary>
     public double? Scale { get; init; }
 
     /// <summary>With Capture: the part of the window to draw, in its units; else the element's part, or all of it.</summary>

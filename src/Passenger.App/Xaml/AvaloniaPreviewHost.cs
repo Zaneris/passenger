@@ -192,6 +192,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         // The load's first frame lets the hold go, at whatever scale its window takes.
         preview.Hold();
         preview.Answered = settled = null;
+        preview.Drawn = null;
         loads++;
         TextSnapshot text = preview.Document.Document.Text.Snapshot;
         string written = text.ToString();
@@ -476,6 +477,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         using IDisposable held = BackgroundWork.Scope();
         await before.Ended();
         IReadOnlyList<Passenger.Inspector.PlacedBox> boxes;
+        Passenger.Inspector.Picture? picture = null;
         PreviewShown? shown = null;
         try
         {
@@ -492,7 +494,14 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
         try
         {
-            boxes = await live.PlacedAsync(preview.Document.Document.Path, preview.Looks);
+            if (preview.Looks)
+            {
+                (boxes, picture) = await live.LooksAsync(preview.Document.Document.Path, preview.Scaling);
+            }
+            else
+            {
+                boxes = await live.PlacedAsync(preview.Document.Document.Path);
+            }
         }
         catch (LiveTree.LiveAppException)
         {
@@ -510,6 +519,11 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         if (tree.Root is { } root && !placed.Any(p => p.Whole.Start == root.Start))
         {
             placed.Insert(0, new PreviewElement(TextRange.FromBounds(root.Start, root.StartTagEnd), TextRange.FromBounds(root.Start, root.End), new Rect(preview.FrameSize)));
+        }
+        if (picture is not null && load == loads)
+        {
+            using MemoryStream png = new(picture.Png);
+            preview.Drawn = (new Bitmap(png), new Size(picture.Width / picture.Scale, picture.Height / picture.Scale));
         }
         placedText = drawn;
         settled = load == loads ? drawn : settled;

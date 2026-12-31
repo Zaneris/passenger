@@ -105,6 +105,11 @@ public sealed class McpShowTests(AgentAppFolder app) : McpRig, IClassFixture<Age
             uint dark = Corner(Shown("MainWindow.axaml", ("theme", "dark")));
             Assert.True(ThemeColours.Luminance(light) > 0.8 && ThemeColours.Luminance(dark) < 0.2, $"The page asked for light has a ground of {light:x8}, asked for dark one of {dark:x8}");
 
+            // Words in the very color of their ground, the faintest there are.
+            Write("Order.axaml", Page.Replace("Foreground=\"#DDDDDD\"", "Foreground=\"White\"", StringComparison.Ordinal));
+            string unseen = Text(Shown("Order.axaml", ("element", "Faint")));
+            Assert.True(unseen.Split('\n').Any(line => line.StartsWith("- Faint", StringComparison.Ordinal) && line.Contains("#ffffff", StringComparison.Ordinal)), $"White words on white are told as: {unseen}");
+
             // A mistake is told at its line, with no picture.
             Write("Order.axaml", Page.Replace("Foreground=\"#DDDDDD\"", "Foregroung=\"#DDDDDD\"", StringComparison.Ordinal));
             CallToolResult mistaken = Shown("Order.axaml");

@@ -1,3 +1,4 @@
+using Avalonia.Media.Imaging;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
 using Passenger.Core;
@@ -81,10 +82,12 @@ internal sealed class ShownPage : IShownView
         {
             return picture with { Mistakes = [error.English] };
         }
-        if (preview.Frame is not { } frame)
+        if (preview.Frame is not { } shown)
         {
             return picture with { Mistakes = [preview.Status.English] };
         }
+        // Of one moment with the places told, where the previewer draws it with them; its frame may lack what they tell of.
+        (Bitmap frame, Avalonia.Size drawn) = preview.Drawn ?? (shown, preview.FrameSize);
         if (how.Size is not null && !preview.TakesSizes && !preview.TakesLooks)
         {
             throw new ArgumentException($"{document.Name} is drawn at its own size: size is for a page of Avalonia or .NET MAUI");
@@ -109,9 +112,9 @@ internal sealed class ShownPage : IShownView
         return picture with
         {
             Frame = frame,
-            Width = preview.FrameSize.Width,
-            Height = preview.FrameSize.Height,
-            Scale = frame.PixelSize.Width / preview.FrameSize.Width,
+            Width = drawn.Width,
+            Height = drawn.Height,
+            Scale = frame.PixelSize.Width / drawn.Width,
             Parts = Parts(text, preview.Elements),
             Notes = notes,
         };

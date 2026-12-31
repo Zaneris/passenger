@@ -141,13 +141,17 @@ internal sealed class Inspector : Inspecting<Visual>
 
     /// <summary>Each shown element Avalonia recorded a place of in this XAML file (<see cref="XamlPlaces.FileOf"/>), with its box
     /// in its window (transforms aside): in a designer's design view, else in the newest window of the app's that shows any.</summary>
-    protected override List<PlacedBox> PlacedIn(string file, bool looks)
+    protected override (List<PlacedBox> Placed, Picture? Drawn) PlacedIn(string file, double? looks)
     {
         // A designer's last load is what its frame shows, whatever earlier ones it keeps.
         IEnumerable<TopLevel> tops = DesignLoads.Last is Visual designed && (designed as TopLevel ?? TopLevel.GetTopLevel(designed)) is { } shown
             ? [shown] : TopLevels().Reverse();
         foreach (TopLevel top in tops)
         {
+            if (looks is not null)
+            {
+                top.UpdateLayout();
+            }
             List<(Visual Visual, SourcePlace Place)> recorded = [];
             foreach (Visual visual in Below(top).Prepend(top))
             {
@@ -165,17 +169,17 @@ internal sealed class Inspector : Inspecting<Visual>
                 {
                     placed.Add(new PlacedBox(place.Line, place.Column, new Box(at.X, at.Y, visual.Bounds.Width, visual.Bounds.Height))
                     {
-                        Look = looks ? Looks.Of(visual, top, ours.Contains) : null,
+                        Look = looks is null ? null : Looks.Of(visual, top, ours.Contains),
                     });
                 }
             }
             if (placed.Count > 0)
             {
-                return placed;
+                return (placed, looks is { } scale && top.ClientSize is { Width: >= 1, Height: >= 1 } ? Pictures.Take(top, new Request(0, Wire.Capture) { Scale = scale }) : null);
             }
         }
         InspectorTrace.Step($"no element shown was made from {Path.GetFileName(file)}, among {TopLevels().Count} top levels");
-        return [];
+        return ([], null);
     }
 
     protected override PreviewShown Show(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed)

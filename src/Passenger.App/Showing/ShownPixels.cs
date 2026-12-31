@@ -40,8 +40,9 @@ internal sealed class ShownPixels : IDisposable
     }
 
     /// <summary>The colour of the words at a place and of what is behind them: the colour that fills most of it, and of the
-    /// rest the one standing out from that the most, as every pixel between the two is a mix of them. Null where the words
-    /// are too small to hold a colour, or no one colour is behind them.</summary>
+    /// rest the one standing out from that the most, as every pixel between the two is a mix of them; that one colour for
+    /// both where there is no other, as of words in the colour of their ground. Null where the words are too small to hold a
+    /// colour, or no one colour is behind them.</summary>
     public (uint Words, uint Ground)? Inks(LookBox place, double size)
     {
         if (size * scale < Readable)
@@ -72,7 +73,7 @@ internal sealed class ShownPixels : IDisposable
         {
             return null;
         }
-        return colours.Where(c => c.Key != ground && c.Value >= 2).Select(c => ((uint, uint)?)(c.Key, ground)).MaxBy(c => ThemeColours.Ratio(c!.Value.Item1, ground));
+        return colours.Where(c => c.Key != ground && c.Value >= 2).Select(c => ((uint, uint)?)(c.Key, ground)).MaxBy(c => ThemeColours.Ratio(c!.Value.Item1, ground)) ?? (ground, ground);
     }
 
     /// <summary>The picture, or the part at a place, no side longer than <paramref name="longest"/> pixels, as a PNG with the

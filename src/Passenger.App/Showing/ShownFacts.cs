@@ -32,15 +32,38 @@ public static class ShownFacts
                     string asks = Numbered(words.AsksWidth, words.AsksHeight);
                     facts.Add(new ShownFact(ShownFault.WordsCut, i, $"{part.Called}: its words {Quoted(words)} are cut, asking for {asks} where they have {Number(words.Box.Width)}x{Number(words.Box.Height)}"));
                 }
-                if (part.Look.Disabled != true && inks(part.Look.InView is { } view ? words.Box.Shared(view) : words.Box, words.Size) is var (ink, ground) && ThemeColours.Ratio(ink, ground) is var ratio && ratio < Asked(words))
+                if (Faint(part, i, words, inks) is { } faint)
                 {
-                    facts.Add(new ShownFact(ShownFault.Faint, i, string.Create(CultureInfo.InvariantCulture,
-                        $"{part.Called}: its words {Quoted(words)} read faintly, {Hex(ink)} on {Hex(ground)}, a contrast of {Math.Floor(ratio * 10) / 10:0.0}:1 where {Asked(words):0.#}:1 is asked")));
+                    facts.Add(faint);
                 }
             }
         }
         facts.AddRange(Overlaps(parts));
         return [.. facts.OrderBy(f => f.Part)];
+    }
+
+    /// <summary>Whether a part's words stand out too little from what is behind them, or not at all; null where they stand out
+    /// enough, can't be judged, or are disabled, which may be faint on purpose.</summary>
+    private static ShownFact? Faint(ShownPart part, int at, LookWords words, Func<LookBox, double, (uint Words, uint Ground)?> inks)
+    {
+        LookBox place = part.Look.InView is { } view ? words.Box.Shared(view) : words.Box;
+        if (part.Look.Disabled == true || inks(place, words.Size) is not var (ink, ground))
+        {
+            return null;
+        }
+        double ratio = ThemeColours.Ratio(ink, ground);
+        if (ratio >= Asked(words))
+        {
+            return null;
+        }
+        if (ink != ground)
+        {
+            return new ShownFact(ShownFault.Faint, at, string.Create(CultureInfo.InvariantCulture,
+                $"{part.Called}: its words {Quoted(words)} read faintly, {Hex(ink)} on {Hex(ground)}, a contrast of {Math.Floor(ratio * 10) / 10:0.0}:1 where {Asked(words):0.#}:1 is asked"));
+        }
+        // A sliver of them in view may be the ground above or beside their letters.
+        return place.Width * place.Height * 2 < words.Box.Width * words.Box.Height ? null
+            : new ShownFact(ShownFault.Faint, at, $"{part.Called}: its words {Quoted(words)} can't be seen, all of their place being {Hex(ground)}");
     }
 
     /// <summary>The contrast WCAG AA asks of words: less of large ones, 24 units high or 18.66 bold.</summary>

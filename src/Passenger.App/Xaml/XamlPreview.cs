@@ -130,6 +130,11 @@ public sealed partial class XamlPreview : Editors.IRestingView, IDisposable
     /// preview in place of seeing it.</summary>
     public bool Looks { get; init; }
 
+    /// <summary>With <see cref="Looks"/>, the page's picture made with its elements' places, and its size in units; null where
+    /// the previewer gives its frame alone. A frame may be sent before the page is laid out whole, so it can lack what the
+    /// places tell of.</summary>
+    public (Bitmap Picture, Size Size)? Drawn { get; internal set; }
+
     /// <summary>The language the page is drawn in, by its culture's name; null for the system's.</summary>
     public string? Language { get; init; }
 
