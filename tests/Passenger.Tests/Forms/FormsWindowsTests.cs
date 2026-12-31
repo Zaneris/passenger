@@ -1261,21 +1261,21 @@ public sealed class FormsWindowsTests
             await hands.ButtonAsync("Left", down: false, gives.MidX, gives.Bottom + 40);
             await app.SaysAsync("dragged None");
         });
-        await Flow.StepAsync("a file another program drags over the panel and off again is told of, and dropped it is given", async () =>
+        await Flow.StepAsync("a file another program drags over the panel and off again is told of, and dropped it is given; what may be done with it is answered at the first place told, as there may be no other", async () =>
         {
-            await DragAsync("DragEnter", takes.MidX, takes.MidY, $"file {file}");
+            await DragAsync("DragEnter", takes.MidX, takes.MidY, $"file {file}", "Copy");
             await app.SaysAsync($"entered with files {file}");
-            await DragAsync("DragLeave", takes.MidX, takes.MidY, $"file {file}");
+            await DragAsync("DragLeave", takes.MidX, takes.MidY, $"file {file}", "None");
             await app.SaysAsync("left");
-            await DragAsync("DragEnter", takes.MidX, takes.MidY, $"file {file}");
+            await DragAsync("DragEnter", takes.MidX, takes.MidY, $"file {file}", "Copy");
             await app.SaysAsync($"entered with files {file}");
-            await DragAsync("Drop", takes.MidX, takes.MidY, $"file {file}");
+            await DragAsync("Drop", takes.MidX, takes.MidY, $"file {file}", "Copy");
             await app.SaysAsync($"given files {file}");
         });
         await app.AskAsync("close");
         Assert.Equal(0, await app.EndsAsync());
 
-        async Task DragAsync(string what, int x, int y, string given) => Assert.Equal("done", await hands.OfDeskAsync($"drag {what} {x} {y} {given}"));
+        async Task DragAsync(string what, int x, int y, string given, string does) => Assert.Equal($"done {does}", await hands.OfDeskAsync($"drag {what} {x} {y} {given}"));
     }
 
     /// <summary>A program that lives by its icon in the notification area: it hears each press, its own menu comes up there and closes by a press

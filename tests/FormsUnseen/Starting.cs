@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
 using Avalonia.Input.TextInput;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
@@ -217,8 +218,15 @@ internal static class Hands
         Window over = Under(now) ?? throw new InvalidOperationException($"no window is at {now}");
         DataTransfer given = new();
         given.Add(asked[4] == "file" ? DataTransferItem.CreateFile((await over.StorageProvider.TryGetFileFromPathAsync(asked[5]))!) : DataTransferItem.CreateText(asked[5]));
+        // What the app would do with it, as the program it comes from is told at just that place.
+        DragDropEffects does = DragDropEffects.None;
+        EventHandler<DragEventArgs> hears = (_, e) => does = e.DragEffects;
+        over.AddHandler(DragDrop.DragEnterEvent, hears, RoutingStrategies.Bubble, handledEventsToo: true);
+        over.AddHandler(DragDrop.DropEvent, hears, RoutingStrategies.Bubble, handledEventsToo: true);
         over.DragDrop(new Point(now.X - over.Position.X, now.Y - over.Position.Y), Enum.Parse<RawDragEventType>(asked[1]), given, DragDropEffects.Copy | DragDropEffects.Move);
-        return "done";
+        over.RemoveHandler(DragDrop.DragEnterEvent, hears);
+        over.RemoveHandler(DragDrop.DropEvent, hears);
+        return $"done {does}";
     });
 
     /// <summary>How each window and its thread stand, for a test that has waited in vain: a press lost and a program that hangs look alike.</summary>
