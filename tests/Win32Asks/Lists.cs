@@ -200,6 +200,8 @@ internal static unsafe class Lists
         Step("the row chosen removed", () => one.Items.RemoveAt(one.SelectedIndex));
         Step("Down after its row went", Down);
         Step("a row put before it", () => one.Items.Insert(0, "Aardvark"));
+        Step("Down after that", Down);
+        Step("Up after that", Up);
         ListBox fresh = new() { Name = "fresh", Bounds = new Rectangle(0, 0, 40, 40) };
         fresh.Items.AddRange(["One", "Two", "Three"]);
         one.Parent!.Controls.Add(fresh);
@@ -207,6 +209,7 @@ internal static unsafe class Lists
         On(fresh, () => Chosen(fresh));
         Step("Left in one never chosen in", Left);
         one.Parent.Controls.Remove(fresh);
+        PutAbove(one.Parent);
         On(one, () => Chosen(one));
         foreach ((string key, ushort number) in new[] { ("Up", Up), ("Left", Left), ("Right", Right), ("PageUp", PageUp), ("PageDown", PageDown), ("End", End), ("Home", Home) })
         {
@@ -217,6 +220,34 @@ internal static unsafe class Lists
         Step("a row added by its letters among those put anywhere", () => Log.Add(Letters(sorted, 0x181, 0x180, 0x189)));
         nint handle = one.Handle;
         Alone("held below its foot for long, while its thread only waits", () => { one.TopIndex = 0; Clicks.Hand(() => { Typing.MoveOver(handle, 30, 20); Typing.Button(LeftDown); Typing.MoveOver(handle, 30, 120); Typing.Pump(Long); Typing.Button(LeftUp); }); });
+    }
+
+    /// <summary>Where a key goes from a chosen row that others were put in above, by which its caret stays behind: as many each time as tells one rule from another.</summary>
+    private static void PutAbove(Control holder)
+    {
+        foreach (SelectionMode mode in new[] { SelectionMode.One, SelectionMode.MultiExtended })
+        {
+            using ListBox gains = new() { Name = $"gains-{mode}", Bounds = new Rectangle(0, 0, 40, 40), SelectionMode = mode };
+            holder.Controls.Add(gains);
+            gains.SelectedIndexChanged += (_, _) => Log.Add($"index:{gains.SelectedIndex}");
+            foreach (int above in new[] { 1, 2, 3 })
+            {
+                foreach ((string key, ushort number) in new[] { ("Down", Down), ("Up", Up), ("Right", Right), ("PageDown", PageDown) })
+                {
+                    gains.Items.Clear();
+                    gains.Items.AddRange([.. Enumerable.Range(0, 12).Select(i => $"Row {i}")]);
+                    gains.SelectedIndex = 5;
+                    for (int i = 0; i < above; i++)
+                    {
+                        gains.Items.Insert(0, "Above");
+                    }
+                    On(gains, () => Chosen(gains));
+                    Step($"{key} after {above} put above", number);
+                    Step($"{key} once more", number);
+                }
+            }
+            holder.Controls.Remove(gains);
+        }
     }
 
     /// <summary>Rows put first whatever their words, and then one that goes by its letters (LB_INSERTSTRING, LB_ADDSTRING): what stands before and behind it.</summary>

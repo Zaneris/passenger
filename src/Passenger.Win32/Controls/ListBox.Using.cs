@@ -189,9 +189,10 @@ internal sealed unsafe partial class ListBox
         {
             return;
         }
-        // With none chosen the first key chooses the row it is at.
-        bool stays = !ChoosesMany && current < 0 && key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right;
-        Go(stays ? caret : Math.Clamp(to, 0, rows.Count - 1), ranges: IsHeldDown(VirtualKey.Shift));
+        to = Math.Clamp(to, 0, rows.Count - 1);
+        // Where the row it is at isn't the one chosen, as with none, or once rows were put in above, the first key chooses that row, unless it would go to the chosen one.
+        bool stays = !ChoosesMany && current != caret && to != current && key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right;
+        Go(stays ? caret : to, ranges: IsHeldDown(VirtualKey.Shift));
     }
 
     /// <summary>The keys go to a row, which is chosen in the way its style has it; its holder hears of it where that changes anything, or may.</summary>
