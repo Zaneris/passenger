@@ -140,14 +140,14 @@
     <Style Selector="MenuItem:checked:radio /template/ ContentControl#PART_ToggleIconPresenter">
         <Setter Property="Content">
             <Template>
-                <PathIcon Data="{DynamicResource Icon.Check}" Foreground="{Binding $parent[MenuItem].Foreground}" Width="14" Height="14" />
+                <PathIcon Data="{DynamicResource Icon.Check}" Width="14" Height="14" />
             </Template>
         </Setter>
     </Style>
     <Style Selector="MenuItem:checked:toggle /template/ ContentControl#PART_ToggleIconPresenter">
         <Setter Property="Content">
             <Template>
-                <PathIcon Data="{DynamicResource Icon.Check}" Foreground="{Binding $parent[MenuItem].Foreground}" Width="14" Height="14" />
+                <PathIcon Data="{DynamicResource Icon.Check}" Width="14" Height="14" />
             </Template>
         </Setter>
     </Style>
@@ -1062,6 +1062,24 @@
          the chosen item's band, as its keys are: after the muted style, which it overrides. -->
     <Style Selector="MenuItem:selected > app|ShrinkingRow > TextBlock.muted, MenuItem:pointerover > app|ShrinkingRow > TextBlock.muted">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Menu.SelectedKeys}" />
+    </Style>
+    <!-- What stands before a menu item's words: its icon in the menu's icon colour, its tick in the words' own, and both as
+         the words are on the chosen item's band and where the item is greyed. The title bar's own icons' style reaches the
+         menus opened from it, and ranks above one naming no class or state, so theirs are given apart. -->
+    <Style Selector="Border.titleBar MenuItem > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Icon}" />
+    </Style>
+    <Style Selector="MenuItem /template/ ContentControl#PART_ToggleIconPresenter > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="Border.titleBar MenuItem /template/ ContentControl#PART_ToggleIconPresenter > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="MenuItem:selected > PathIcon, MenuItem:selected /template/ ContentControl#PART_ToggleIconPresenter > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Menu.SelectedText}" />
+    </Style>
+    <Style Selector="MenuItem:disabled > PathIcon, MenuItem:disabled /template/ ContentControl#PART_ToggleIconPresenter > PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TextDisabled}" />
     </Style>
     <Style Selector="Border.titleBar Button.widget:disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TitleBar.TextMuted}" />

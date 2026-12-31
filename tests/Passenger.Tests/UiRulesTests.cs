@@ -368,6 +368,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     A_submenus_chevron_is_every_chevrons_shape_and_size_on_its_items_middle(window);
                     ResetWindow(window, 1200, 800);
                 });
+                Flow.Step("A menu rows icon and tick take the colour of its words", () =>
+                {
+                    A_menu_rows_icon_and_tick_take_the_colour_of_its_words(window);
+                    ResetWindow(window, 1200, 800);
+                });
                 Flow.Step("A menus heading is muted words its values are ticked and every greyed item says why", () =>
                 {
                     A_menus_heading_is_muted_words_its_values_are_ticked_and_every_greyed_item_says_why(window);
@@ -500,6 +505,55 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         window.OpenContextMenu.Close();
         Ui.Settle();
     }
+
+    /// <summary>What stands before a menu row's words, its icon and its tick, is in their colour on the chosen row and where
+    /// the row is greyed, dark and light, whether the menu opened over the code or from the title bar, whose own icons are
+    /// drawn for its ground; at rest an icon is in the menus' icon colour and a tick in its words'.</summary>
+    private static void A_menu_rows_icon_and_tick_take_the_colour_of_its_words(MainWindow window) => UnderEachVariant(window, variant =>
+    {
+        foreach (Control from in (Control[])[window.EditorArea, Named<Button>(window, "BranchButton")])
+        {
+            Passenger.Core.Words name = Passenger.Core.Words.Verbatim("Row");
+            ContextMenu menu = new()
+            {
+                ItemsSource = (MenuItem[])
+                [
+                    Passenger.App.ToolWindows.ListMenus.Item(name, () => { }, icon: IconKeys.Save),
+                    Passenger.App.ToolWindows.ListMenus.Toggle(name, on: true, _ => { }, icon: IconKeys.Save),
+                    MenuChoice.Of(name, current: true, () => { }),
+                    Passenger.App.ToolWindows.ListMenus.Toggle(name, on: true, _ => { }, whyNot: name, icon: IconKeys.Save),
+                ],
+            };
+            menu.Open(from);
+            Ui.Settle();
+            string where = $"In a menu opened from {(from is Button ? "the title bar" : "the code")}, {variant}";
+            foreach (MenuItem item in menu.Items.OfType<MenuItem>())
+            {
+                Color words = Ink(item.GetVisualDescendants().OfType<ContentPresenter>().Single(p => p.Name == "PART_HeaderPresenter").GetVisualDescendants().OfType<TextBlock>().First().Foreground);
+                PathIcon[] marks = [.. item.GetVisualDescendants().OfType<PathIcon>().Where(i => i.IsEffectivelyVisible)];
+                Assert.Equal((item.Icon is null ? 0 : 1) + (item.IsChecked ? 1 : 0), marks.Length);
+                foreach (PathIcon mark in marks)
+                {
+                    Color rest = item.IsEnabled && mark == item.Icon ? Brush(window, TokenKeys.Icon) : words;
+                    Assert.True(Ink(mark.Foreground) == rest, $"{where}, the {Kind(mark)} of {(item.IsEnabled ? "a row" : "a greyed row")} is {Ink(mark.Foreground)}, not {rest}");
+                }
+                if (item.IsEnabled)
+                {
+                    Ui.Hover(item);
+                    Assert.True(item.IsSelected, $"{where}, the pointer over a row chose nothing");
+                    words = Ink(item.GetVisualDescendants().OfType<ContentPresenter>().Single(p => p.Name == "PART_HeaderPresenter").GetVisualDescendants().OfType<TextBlock>().First().Foreground);
+                    Assert.Equal(Brush(window, TokenKeys.Menu_SelectedText), words);
+                    Assert.All(marks, mark => Assert.True(Ink(mark.Foreground) == words, $"{where}, the {Kind(mark)} of the chosen row is {Ink(mark.Foreground)} beside words in {words}"));
+                }
+
+                string Kind(PathIcon mark) => mark == item.Icon ? "icon" : "tick";
+            }
+            menu.Close();
+            Ui.Settle();
+        }
+
+        static Color Ink(IBrush? brush) => (brush as ISolidColorBrush)?.Color ?? default;
+    });
 
     /// <summary>A menu's words that are no command (the heading over the branch menu's branches) stand at the caption's step
     /// in the muted colour under each look, greyed for the keys and the pointer but never drawn as a greyed command; a value
