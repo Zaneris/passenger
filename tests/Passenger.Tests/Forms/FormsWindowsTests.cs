@@ -1363,6 +1363,7 @@ public sealed class FormsWindowsTests
             await hands.OfIconsAsync("away");
         }
         await hands.OfIconsAsync("mac-notes on");
+        await hands.OfDeskAsync("listens");
         // Told as the icon is shown, before macOS has given it its place: the note waits for that.
         await hands.OfIconsAsync("mac-bar not-yet");
         await app.AskAsync("tray-note Warning Low Little is left");
@@ -1370,6 +1371,8 @@ public sealed class FormsWindowsTests
         Assert.Equal("no note", await hands.OfIconsAsync("mac-note said"));
         await hands.OfIconsAsync("mac-bar there");
         await app.SaysAsync("tray note shown");
+        // By the form the person is in: a reader passes over what a window without the keys says.
+        await UntilAsync(async () => (await hands.OfDeskAsync("heard")).Contains("Low. Little is left", StringComparison.Ordinal), "who reads the screen isn't told what the note says");
         SKRectI low = FormsAppRun.Place(await hands.OfIconsAsync("mac-note said"));
         Assert.True(Math.Abs(low.MidX - 1515) <= 1 && low.Top is > 0 and < 30, $"the note is at {low}, not below its icon");
         // macOS moves an icon it has just put into the bar, and the others as one comes or goes.

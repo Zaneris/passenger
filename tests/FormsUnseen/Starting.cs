@@ -372,6 +372,8 @@ internal static class Hands
                 return $"at {Whole(at.X)},{Whole(at.Y)},{Whole(at.Width)},{Whole(at.Height)}";
             case "listens":
                 return Listener.Listen(Windows);
+            case "listens-up":
+                return Listener.Up(Windows, asked[1]);
             case "reader-goes":
                 return Listener.Go();
             case "read":

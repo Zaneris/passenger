@@ -37,6 +37,22 @@ internal static class Listener
         return string.Join(" / ", windows.Where(window => window.IsVisible).Select(window => Meet(ControlAutomationPeer.CreatePeerForElement(window))));
     }
 
+    /// <summary>The way from what has the keys in a window up to the window, as VoiceOver goes it, which asks for no more: its last is the window where all is well.</summary>
+    public static string Up(IEnumerable<Window> windows, string name)
+    {
+        AutomationPeer? at = windows.Where(window => window.IsVisible).Select(window => (ControlAutomationPeer.CreatePeerForElement(window) as ShellPeer)?.KeysAt).FirstOrDefault(keys => keys?.GetName() == name);
+        if (at is null)
+        {
+            return "nothing yet";
+        }
+        List<AutomationPeer> way = [at];
+        while (way[^1].GetParent() is { } holds)
+        {
+            way.Add(holds);
+        }
+        return string.Join(" in ", way.Select(each => each is ShellPeer ? "the window" : Named(each)));
+    }
+
     private static string Meet(AutomationPeer peer)
     {
         if (Met.Add(peer))

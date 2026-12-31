@@ -36,6 +36,10 @@ internal sealed class FacePeer : ControlAutomationPeer
     /// <summary>What has the keys in it, as the program said last.</summary>
     public ThingPeer? Keys { get; private set; }
 
+    /// <summary>The window, whose peer takes this one for all there is in it. Asked for before it does, Avalonia has it in the panel between, which is in nothing: a message box's button was
+    /// in no window then, so VoiceOver neither found it nor heard what the box says.</summary>
+    protected override AutomationPeer? GetParentCore() => TopLevel.GetTopLevel(Owner) is Window window ? CreatePeerForElement(window) : base.GetParentCore();
+
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
 
     /// <summary>A part of the window that says nothing of its own: a reader goes past it to what is in it.</summary>

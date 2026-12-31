@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Controls.Templates;
@@ -24,7 +23,6 @@ internal sealed class NoteWindow : Window
 
     private readonly ShownNote note;
     private readonly DispatcherTimer leaves;
-    private readonly TextBlock said;
     private PixelPoint? stands;
     private bool isOver;
 
@@ -35,7 +33,7 @@ internal sealed class NoteWindow : Window
         leaves.Stop();
         bool isDark = ActualThemeVariant == ThemeVariant.Dark;
         IBrush ink = new SolidColorBrush(isDark ? Colors.White : Colors.Black);
-        said = new TextBlock { Text = note.Text, TextWrapping = TextWrapping.Wrap, Foreground = ink, FontSize = 12, IsVisible = note.Text.Length > 0 };
+        TextBlock said = new() { Text = note.Text, TextWrapping = TextWrapping.Wrap, Foreground = ink, FontSize = 12, IsVisible = note.Text.Length > 0 };
         StackPanel words = new() { Spacing = 2, Children = { new TextBlock { Text = note.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = ink, FontSize = 13, IsVisible = note.Title.Length > 0 }, said } };
         DockPanel all = new() { Children = { words } };
         if (Picture(note.Kind) is { } picture)
@@ -54,7 +52,6 @@ internal sealed class NoteWindow : Window
         (Background, TransparencyLevelHint) = (Brushes.Transparent, [WindowTransparencyLevel.Transparent]);
         box.Measure(new Avalonia.Size(Widest + (2 * Shadow), double.PositiveInfinity));
         (Width, Height) = (box.DesiredSize.Width, box.DesiredSize.Height);
-        AutomationProperties.SetLiveSetting(said, AutomationLiveSetting.Polite);
         box.PointerEntered += (_, _) => leaves.Stop();
         box.PointerExited += (_, _) => Wait();
         box.PointerReleased += (_, released) =>
@@ -89,8 +86,8 @@ internal sealed class NoteWindow : Window
         Show();
         MacFront.Overlie(TryGetPlatformHandle());
         Heard.OfNote(note.From, NoteEvent.Shown);
-        // Heard as it changes, so it is said once it is there.
-        AutomationProperties.SetName(said, string.Join(". ", new[] { note.Title, note.Text }.Where(each => each.Length > 0)));
+        // By the form the person is in: VoiceOver passes over what a window without the keys says, and what a program says that isn't in front.
+        (WindowSystem.It as AvaloniaWindows)?.Forms.FirstOrDefault(form => form.IsActive)?.Face.Peer.Announce(string.Join(". ", new[] { note.Title, note.Text }.Where(each => each.Length > 0)), isUrgent: false);
         Wait();
     }
 

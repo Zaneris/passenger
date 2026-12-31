@@ -90,6 +90,9 @@ public sealed class FormsReadersTests
         {
             await hands.OfDeskAsync("heard");
             Assert.Equal("done", await hands.OfDeskAsync("reader press Asks"));
+            string way = string.Empty;
+            await FormsWindowsTests.UntilAsync(async () => (way = await hands.OfDeskAsync("listens-up Yes")) != "nothing yet", "the box has no button with the keys");
+            Assert.EndsWith(" in the window", way, StringComparison.Ordinal);
             string box = await ListensUntilAsync("help 'Keep the changes?'");
             Assert.Contains("Text 'Keep the changes?'", box, StringComparison.Ordinal);
             await KeyAsync("Enter", "-");
