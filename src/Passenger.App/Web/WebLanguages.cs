@@ -695,15 +695,15 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>What the status bar says of a file's server while it cannot answer (starting, no Node.js); null once it can.</summary>
-    public string? StateOf(OpenDocument document) => ServerOf(document) is { Session: null } server ? server.State.Shown : null;
+    public Words? StateOf(OpenDocument document) => ServerOf(document) is { Session: null } server ? server.State : null;
 
     /// <summary>What the status bar says of a file's running server worth saying: for a script, the TypeScript it runs,
     /// the project's own or, marked so, the one Passenger carries; null otherwise.</summary>
-    public string? DetailOf(OpenDocument document) =>
+    public Words? DetailOf(OpenDocument document) =>
         LanguageOf(document.Path) is not { Kind: WebServerKind.TypeScript } || ServerOf(document)?.Session is not { } running ? null
-        : trusted && ownTypeScript is { Native: true, Unserved: null } native ? $"TypeScript {native.Version}"
+        : trusted && ownTypeScript is { Native: true, Unserved: null } native ? Words.Verbatim($"TypeScript {native.Version}")
         : running.Server.TypeScript is { } typescript
-            ? typescript.Source == "bundled" || !trusted || ownTypeScript is not { Unserved: null } ? WebWords.TypeScriptCarried(typescript.Version).Shown : $"TypeScript {typescript.Version}"
+            ? typescript.Source == "bundled" || !trusted || ownTypeScript is not { Unserved: null } ? WebWords.TypeScriptCarried(typescript.Version) : Words.Verbatim($"TypeScript {typescript.Version}")
             : null;
 
     /// <summary>Whether a file's server cannot start (no Node.js, one too old, a server missing), so none will answer for it.</summary>

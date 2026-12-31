@@ -242,7 +242,7 @@ public sealed class StatusBar
     /// (<paramref name="named"/>, its solution's name), or says there is no solution; with one, its path names it, so the
     /// message line is left for messages. Only another file or name shown changes the message line: the same one shown again
     /// leaves what was said.</summary>
-    public void ShowFile(OpenDocument? active, string? named, CodeEditor editor, string languageLabel)
+    public void ShowFile(OpenDocument? active, string? named, CodeEditor editor, Words languageLabel)
     {
         if (shownFile != (active, named))
         {
@@ -300,7 +300,7 @@ public sealed class StatusBar
     public string? Context => framework.IsVisible ? frameworkText.Text : null;
 
     /// <summary>The file's language, with the language server's state or work beside it as the window words it.</summary>
-    public void ShowLanguage(string label) => language.Text = label;
+    public void ShowLanguage(Words label) => ShownWords.SetText(language, label);
 
     /// <summary>The caret's line and column, the carets there are, or what is selected, with Vim's mode before it while Vim
     /// mode is on; nothing with no file shown.</summary>

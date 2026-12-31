@@ -1870,11 +1870,11 @@ public partial class MainWindow : IdeWindow
     /// <summary>The file's language, with the language server's state beside it while it is not ready, or the work it
     /// reports under way (its projects loading, and how far) whenever there is some; a file no server can check says its
     /// language alone, the status bar's hollow mark saying why (<see cref="WhyFileUnchecked"/>).</summary>
-    private string LanguageLabel()
+    private Words LanguageLabel()
     {
-        if (Editors.Active?.DatabaseTab is not null) { return ToolWindowTitles.Database.Shown; }
+        if (Editors.Active?.DatabaseTab is not null) { return ToolWindowTitles.Database; }
         // A tab of no file names no language of its own.
-        string language = Editors.ActiveFile is { } file ? file.Language.Name : string.Empty;
+        Words language = Words.Verbatim(Editors.ActiveFile is { } file ? file.Language.Name : string.Empty);
         if (Editors.ActiveFile is { } active && Web.WebLanguages.LanguageOf(active.Path) is not null)
         {
             if (session.Web?.CannotStart(active) == true)
@@ -1882,17 +1882,13 @@ public partial class MainWindow : IdeWindow
                 return language;
             }
             // A web file's server, not C#'s, is what it waits on; one named as its language is said once (TypeScript's TypeScript).
-            return (session.Web?.StateOf(active) ?? session.Web?.DetailOf(active)) is { Length: > 0 } said
-                ? said.StartsWith(language + " ", StringComparison.Ordinal) ? said : WindowWords.LanguageSaying(language, said).Shown
+            return (session.Web?.StateOf(active) ?? session.Web?.DetailOf(active)) is { IsEmpty: false } said
+                ? said.English.StartsWith(language.English + " ", StringComparison.Ordinal) ? said : WindowWords.LanguageSaying(language, said)
                 : language;
         }
         CSharpService? csharp = session.CSharp;
-        string? shown = (csharp?.Progress ?? (csharp is { IsReady: false, State: { IsEmpty: false } state } ? state : null))?.Shown;
-        if (shown is not null)
-        {
-            return language.Length > 0 ? WindowWords.LanguageSaying(language, shown).Shown : shown;
-        }
-        return language;
+        Words? work = csharp?.Progress ?? (csharp is { IsReady: false, State: { IsEmpty: false } state } ? state : null);
+        return work is null ? language : language.IsEmpty ? work : WindowWords.LanguageSaying(language, work);
     }
 
     /// <summary>The status bar's caret and Vim mode words worded again, as <see cref="caretWords"/> runs it.</summary>

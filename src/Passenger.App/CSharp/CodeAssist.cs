@@ -1276,7 +1276,7 @@ public sealed class CodeAssist
     private static readonly HashSet<string> WholeFile = [AppActions.OptimizeUsings];
 
     /// <summary>A web file's server as the status bar names it (TypeScript 7.0.2), else by its language (HTML).</summary>
-    private string ServerShown(OpenDocument file, WebDocument web) => context.Web?.Invoke()?.DetailOf(file) ?? WebLanguages.Name(web.Kind);
+    private Words ServerShown(OpenDocument file, WebDocument web) => context.Web?.Invoke()?.DetailOf(file) ?? Words.Verbatim(WebLanguages.Name(web.Kind));
 
     /// <summary>Passenger's own refactorings that Refactor This may list: the Refactor menu's, in its order, each that can run
     /// where Refactor This was asked, as its item there would, run there when chosen. Refactor This lists of them only those

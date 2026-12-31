@@ -21,6 +21,9 @@ namespace Passenger.Tests;
 public sealed class LiveChangesTests : IDisposable
 {
     private readonly string folder = TestFolders.Create("live-changes-");
+    private readonly string game = TestFolders.Create("live-changes-game-");
+    private readonly string tools = TestFolders.Create("live-changes-tools-");
+    private readonly string godot;
 
     public LiveChangesTests()
     {
@@ -28,12 +31,20 @@ public sealed class LiveChangesTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "Bench.cs"), "namespace Greenhouse;\n\n/// <summary>A bench.</summary>\npublic sealed class Bench\n{\n    public int Days { get; init; } = 2;\n\n    public bool Due(int since) => since >= Days;\n}\n");
         File.WriteAllText(Path.Combine(folder, "Greenhouse.csproj"), TestProjects.Console());
         File.WriteAllText(Path.Combine(folder, ".editorconfig"), "root = true\n\n[*.md]\nindent_style = space\n");
+        godot = StandInGodot(Path.Combine(tools, "godot"));
+        TestFolders.Write(game, "project.godot", "config_version=5\n\n[application]\n\nconfig/name=\"Spinner\"\n");
+        TestFolders.Write(game, "spin.gd", "extends Node\n\nfunc _ready() -> void:\n\tpass\n");
         TestGit.Init(folder);
         // A moment told by its date, whenever the pictures are taken.
         TestGit.Run(folder, "commit", "-q", "--amend", "--no-edit", "--date", "2026-10-05T09:12:00+00:00");
     }
 
-    public void Dispose() => TestFolders.Delete(folder);
+    public void Dispose()
+    {
+        TestFolders.Delete(folder);
+        TestFolders.Delete(game);
+        TestFolders.Delete(tools);
+    }
 
     /// <summary>What a person changes a window to: each put in force and its place given back by the first.</summary>
     private static readonly (string What, Action Put)[] Changes =
@@ -245,6 +256,7 @@ public sealed class LiveChangesTests : IDisposable
             settings.Close();
             Ui.Settle();
             ShowTable(at);
+            ShowScript(at);
         }
         finally
         {
@@ -267,6 +279,35 @@ public sealed class LiveChangesTests : IDisposable
         at("a table", window, (() => window.Content = null, () => window.Content = table));
         window.Close();
         Ui.Settle();
+    }
+
+    /// <summary>A Godot that says its version and that its API holds nothing, whatever else it is asked.</summary>
+    private static string StandInGodot(string path)
+    {
+        const string Version = "4.90.0.stable.mono.official.standin";
+        const string Api = """{ "header": { "version_major": 4, "version_minor": 90 }, "classes": [] }""";
+        return OperatingSystem.IsWindows()
+            ? StandInProgram.Write(path + ".cmd", $"@echo off\r\nif \"%~2\"==\"--version\" (\r\n  echo {Version}\r\n  exit /b 0\r\n)\r\necho {Api}>extension_api.json\r\n")
+            : StandInProgram.Write(path, $"#!/bin/sh\ncase \" $* \" in *\" --version \"*) echo {Version}; exit 0;; esac\nprintf '%s' '{Api}' > extension_api.json\n");
+    }
+
+    /// <summary>A script no Godot serves, whose language the status bar says with what reads it beside it.</summary>
+    private void ShowScript(Action<string, Window, (Action Hide, Action Show)?> at)
+    {
+        MainWindow window = Ui.OpenFolder(game, width: 1100, height: 720, languageServer: false, autosaves: false);
+        try
+        {
+            window.ApplySettings(window.Settings with { GodotExecutable = godot });
+            window.OpenFile(Path.Combine(game, "spin.gd"));
+            Ui.WaitFor(() => window.LanguageShown?.Contains(Passenger.App.Web.WebWords.OwnReading.Shown, StringComparison.Ordinal) == true,
+                () => $"the status bar to say what reads the script, where it says {window.LanguageShown}");
+            at("a script with the status bar's words of its server", window, null);
+        }
+        finally
+        {
+            window.Close();
+            Ui.Settle();
+        }
     }
 
     /// <summary>The most pixels a picture differs in from another of the same window, a few of an edge drawn again.</summary>

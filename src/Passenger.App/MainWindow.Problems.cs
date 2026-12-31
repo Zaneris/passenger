@@ -588,18 +588,18 @@ public partial class MainWindow
         {
             ActionButtons.Ring(ProblemsWindow.Refresh, analysing);
         }
-        (string brush, string text, Words tip) = !settings.SolutionWideAnalysis
-            ? (TokenKeys.StatusBar_Icon, string.Empty, SetByRepository(nameof(AppSettings.SolutionWideAnalysis)) ?? WindowWords.AnalysisOffTip)
+        (string brush, Words? text, Words tip) = !settings.SolutionWideAnalysis
+            ? (TokenKeys.StatusBar_Icon, null, SetByRepository(nameof(AppSettings.SolutionWideAnalysis)) ?? WindowWords.AnalysisOffTip)
             : analysing
-                ? (TokenKeys.StatusBar_Passed, errors > 0 ? Numbers.Said(errors) : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
+                ? (TokenKeys.StatusBar_Passed, errors > 0 ? Numbers.Words(errors) : null, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
             : errors == 0
-                ? (TokenKeys.StatusBar_Passed, string.Empty, WindowWords.AnalysisNoErrorsTip)
-                : (TokenKeys.StatusBar_Error, Numbers.Said(errors), WindowWords.AnalysisErrorsTip(errors));
+                ? (TokenKeys.StatusBar_Passed, null, WindowWords.AnalysisNoErrorsTip)
+                : (TokenKeys.StatusBar_Error, Numbers.Words(errors), WindowWords.AnalysisErrorsTip(errors));
         AnalysisIcon.Bind(PathIcon.ForegroundProperty, AnalysisIcon.GetResourceObservable(brush));
         AnalysisIcon.IsVisible = !analysing;
         AnalysisWorking.IsVisible = analysing;
-        AnalysisText.Text = text;
-        AnalysisText.IsVisible = text.Length > 0;
+        ShownWords.SetText(AnalysisText, text);
+        AnalysisText.IsVisible = text is not null;
         ToolButtons.Tip(AnalysisButton, tip);
         AnalysisButton.IsVisible = session.CSharp is not null;
         ProblemsWidget.IsVisible = AnalysisButton.IsVisible || FileProblemsButton.IsVisible;
