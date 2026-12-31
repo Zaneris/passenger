@@ -66,7 +66,7 @@ public sealed record SymbolKey(string Name, Guid Id, uint Stamp, IReadOnlyList<s
             PdbChecksumDebugDirectoryData checksum = assembly.ReadPdbChecksumDebugDirectoryData(entry);
             checksums.Add($"{checksum.AlgorithmName}:{Convert.ToHexString(checksum.Checksum.AsSpan())}");
         }
-        string name = Path.GetFileName(named.Path.Replace('\\', '/'));
+        string name = PortablePdbs.FileNamed(named.Path);
         return name.Length == 0 ? null : new SymbolKey(name, named.Guid, codeView.Stamp, checksums);
     }
 

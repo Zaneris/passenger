@@ -650,10 +650,9 @@ public partial class ModuleMetadataReader : IDisposable
         : pathsFrom is null ? null
         : FoldersUp.Found(pathsFrom, named.Replace('\\', '/'));
 
-    /// <summary>Where the PDB an image names is looked for: beside the module's file, else as <see cref="NamedSymbols"/> says.
-    /// The name is a path of the machine that built it, Windows' or not.</summary>
+    /// <summary>Where the PDB an image names is looked for: beside the module's file, else as <see cref="NamedSymbols"/> says.</summary>
     private static string? SymbolsBeside(string named, string? assemblyPath, string? pathsFrom) => Path.GetDirectoryName(assemblyPath) is { } folder
-        ? Path.Combine(folder, Path.GetFileName(named))
+        ? Path.Combine(folder, PortablePdbs.FileNamed(named))
         : NamedSymbols(named, pathsFrom);
 
     /// <summary>Takes the symbols of a Windows PDB the image names, its own by its id, as a portable one made of them

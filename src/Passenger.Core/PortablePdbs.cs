@@ -118,6 +118,10 @@ public static class PortablePdbs
     public static MetadataReaderProvider? Embedded(PEReader module, DebugDirectoryEntry entry) =>
         UnpacksPast(module, entry) ? null : module.ReadEmbeddedPortablePdbDebugDirectoryData(entry);
 
+    /// <summary>The file name of the PDB an image names, <paramref name="named"/> being a path of the system that built it, whose separators
+    /// may be neither of this one's.</summary>
+    public static string FileNamed(string named) => named[(named.LastIndexOfAny(['/', '\\']) + 1)..];
+
     /// <summary>A module's portable PDB as System.Reflection.Metadata finds it, the file beside it its CodeView entry names,
     /// else the one embedded; where that says it unpacks past <see cref="MostEmbeddedPdb"/>, the file beside it alone, of the
     /// module's id. <paramref name="open"/> gives a file's stream, null where it is not there.</summary>
@@ -132,8 +136,7 @@ public static class PortablePdbs
         foreach (DebugDirectoryEntry entry in entries.Where(e => e.IsPortableCodeView))
         {
             CodeViewDebugDirectoryData named = module.ReadCodeViewDebugDirectoryData(entry);
-            // The path is the building system's, either separator its own.
-            string beside = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, named.Path[(named.Path.LastIndexOfAny(['/', '\\']) + 1)..]);
+            string beside = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, FileNamed(named.Path));
             if (open(beside) is not { } stream)
             {
                 continue;
