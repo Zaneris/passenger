@@ -220,6 +220,12 @@ jobs:
           $found = (Get-Command passenger-ide -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
           if ($found -ne (Join-Path $bin 'passenger-ide.exe')) { throw "A new terminal finds passenger-ide at '$found', not in $bin" }
           if (($env:Path -split ';') -like "$root\current*") { throw "The Path names a folder inside $root\current, which an update renames" }
+          # The command gives the terminal Passenger's own words and exit code.
+          $said = passenger-ide --version
+          if ($LASTEXITCODE -ne 0 -or $said -notlike 'Passenger *') { throw "passenger-ide --version said '$said', exit code $LASTEXITCODE" }
+          $refused = passenger-ide --no-such-flag 2>&1
+          if ($LASTEXITCODE -ne 2 -or "$refused" -notlike '*--no-such-flag*') { throw "passenger-ide --no-such-flag said '$refused', exit code $LASTEXITCODE" }
+          $global:LASTEXITCODE = 0
           "PASSENGER_EXECUTABLE=$exe" >> $env:GITHUB_ENV
 
       - name: Build the tests
