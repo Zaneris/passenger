@@ -882,6 +882,7 @@
     <Compile Include="../../src/Passenger.App/Agents/TomlTables.cs" Link="App/TomlTables.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentConfigs.cs" Link="App/AgentConfigs.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentPlans.cs" Link="App/AgentPlans.cs" />
+    <Compile Include="../../src/Passenger.App/Agents/AgentOffers.cs" Link="App/AgentOffers.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Agents/AgentWords.resx" WordsNamespace="Passenger.App.Agents" />
     <EmbeddedResource Include="../../src/Passenger.App/Agents/AgentWords.resx" LogicalName="Passenger.App.Agents.AgentWords.resources" WordsNamespace="Passenger.App.Agents" />
     <!-- Each agent's entry names its Settings › Agents setup's note and search words. -->

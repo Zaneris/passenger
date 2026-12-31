@@ -28,6 +28,13 @@ public sealed class AgentStatesTests : IDisposable
         return path;
     }
 
+    /// <summary>Antigravity found by its app's folder alone, and with its command there too.</summary>
+    private (AgentState Folder, AgentState Command) Antigravity()
+    {
+        Directory.CreateDirectory(Path.Combine(home, ".gemini", "antigravity"));
+        return (AgentStates.Of(Agent("antigravity"), Machine(), null), AgentStates.Of(Agent("antigravity"), Machine(AgentSystem.Linux, null, "agy"), null));
+    }
+
     /// <summary>A Passenger that is there to run, and the setup Settings › Agents gives for it.</summary>
     private AgentSetup Setup(string? folder = null) => new(StandInProgram.Write(Path.Combine(home, "apps", "Passenger")), folder, ShellKind.Posix);
 
@@ -96,6 +103,35 @@ public sealed class AgentStatesTests : IDisposable
         {
             StandInProgram.Write(Path.Combine(test.home, ".local", "bin", "claude" + (OperatingSystem.IsWindows() ? ".exe" : string.Empty)));
             Assert.Equal(Path.Combine(test.home, "bin", "claude"), AgentStates.Of(Agent("claude-code"), test.Machine(AgentSystem.MacOS, null, "claude"), null).Program);
+        }),
+        ("an agent offered while only its app's folder was there is offered once more as its command comes, and never again", test =>
+        {
+            (AgentState folder, AgentState command) = test.Antigravity();
+            string[] offered = [AgentOffers.KeyOf(folder)];
+            Assert.True(AgentOffers.Asks([], folder) && !AgentOffers.Asks(offered, folder), "Antigravity's app alone is offered not once");
+            Assert.True(AgentOffers.Asks(offered, command), "agy just installed is not offered, as an offer named Antigravity's app before");
+            offered = [.. offered, AgentOffers.KeyOf(command)];
+            Assert.False(AgentOffers.Asks(offered, command) || AgentOffers.Asks(offered, folder), "agy, offered with its command, is offered again");
+        }),
+        ("an agent offered with its command from the start is not offered again, its command there or gone", test =>
+        {
+            (AgentState folder, AgentState command) = test.Antigravity();
+            string[] offered = [AgentOffers.KeyOf(command)];
+            Assert.True(!AgentOffers.Asks(offered, command) && !AgentOffers.Asks(offered, folder) && AgentOffers.Missing(offered, [folder]).Count == 0,
+                "agy is offered again though its offer was answered");
+        }),
+        ("an offer kept by 0.5.12, by the id alone, stands where the command is there, and gives way to one that comes after a look without it", test =>
+        {
+            (AgentState folder, AgentState command) = test.Antigravity();
+            string[] old = ["antigravity", "copilot"];
+            Assert.True(!AgentOffers.Asks(old, command) && !AgentOffers.Asks(old, folder) && AgentOffers.Missing(old, [command]).Count == 0,
+                "An update asks again of an agent the person has answered for");
+            string[] looked = [.. old, .. AgentOffers.Missing(old, [folder])];
+            Assert.True(AgentOffers.Asks(looked, command) && !AgentOffers.Asks(looked, folder), "agy, which came after a start that found Antigravity's app alone, is not offered");
+            looked = [.. looked, AgentOffers.KeyOf(command)];
+            Assert.True(!AgentOffers.Asks(looked, command) && AgentOffers.Missing(looked, [folder]).Count == 0, "agy, offered with its command, is offered again");
+            test.Write(Path.Combine(test.home, ".copilot", "mcp-config.json"), new AgentSetup(Path.Combine(test.home, "old", "Passenger"), null, ShellKind.Posix).Copilot);
+            Assert.True(AgentOffers.Asks(old, AgentStates.Of(Agent("copilot"), test.Machine(), null)), "An agent that starts a Passenger no longer there is not offered to be mended");
         }),
         ("the entry Settings › Agents gives each agent reads back as connected to this Passenger, for every folder", test =>
         {

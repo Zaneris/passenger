@@ -70,8 +70,8 @@ public partial class MainWindow
         IdeErrors.Observe(AgentsLooked);
     }
 
-    /// <summary>Offers the agents installed and not connected, where the state has not named each of them already or
-    /// <paramref name="anew"/> asks whatever it named.</summary>
+    /// <summary>Offers the agents installed and not connected that no offer has named as they are now
+    /// (<see cref="AgentOffers.Asks"/>), or each of them where <paramref name="anew"/> asks whatever was named.</summary>
     private async Task OfferAgentsAsync(string? folder, bool anew)
     {
         // A window keeping no state makes the offer alone (a screenshot's), keeping nothing of what it came to.
@@ -81,9 +81,13 @@ public partial class MainWindow
         {
             return;
         }
-        AgentOffer[] offers = [.. (await Connector.ReadAsync()).Where(offer => offer.Offered)];
-        if (Folder != folder || UnpromptedQuestion.IsInTheWay || offers.Length == 0
-            || (!anew && (!settings.OfferAgents || offers.All(offer => kept.Offered.Contains(AgentOffersState.KeyOf(offer.State), StringComparer.Ordinal)))))
+        IReadOnlyList<AgentOffer> found = await Connector.ReadAsync();
+        if (state is not null && AgentOffers.Missing(kept.Offered, found.Select(offer => offer.State)) is { Count: > 0 } missing)
+        {
+            state.Set(state.Value with { Offered = [.. state.Value.Offered.Union(missing, StringComparer.Ordinal)] });
+        }
+        AgentOffer[] offers = [.. found.Where(offer => offer.Offered && (anew || AgentOffers.Asks(kept.Offered, offer.State)))];
+        if (Folder != folder || UnpromptedQuestion.IsInTheWay || offers.Length == 0 || (!anew && !settings.OfferAgents))
         {
             return;
         }
@@ -108,7 +112,7 @@ public partial class MainWindow
         };
         shown = UnpromptedQuestion.Show(asking, this, () => state?.Set(state.Value with
         {
-            Offered = [.. state.Value.Offered.Union(offers.Select(offer => AgentOffersState.KeyOf(offer.State)), StringComparer.Ordinal)],
+            Offered = [.. state.Value.Offered.Union(offers.Select(offer => AgentOffers.KeyOf(offer.State)), StringComparer.Ordinal)],
         }));
     }
 

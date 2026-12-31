@@ -184,11 +184,33 @@ public sealed class AgentsConnectTests
         Assert.True(second.AgentsOffered is null, "Pi, offered once and left, was offered again as another folder opened");
         second.Close();
 
+        // Copilot by its editor's folder, then its command installed: offered at each, alone, as Pi was answered for.
+        Directory.CreateDirectory(Path.Combine(home, ".copilot"));
+        foreach (string found in new[] { "its folder come", "its command installed since" })
+        {
+            MainWindow later = Kept(state, Project());
+            AgentsFoundDialog named = Offered(later);
+            Assert.True(named.Offered.SequenceEqual(["copilot"]), $"With {found}, Copilot is to be offered alone, where the offer names [{string.Join(", ", named.Offered)}]");
+            named.Close();
+            Ui.Settle();
+            later.Close();
+            StandIn(home, "copilot");
+        }
+        MainWindow settled = Kept(state, Project());
+        Assert.True(settled.AgentsOffered is null, "Copilot, offered with its command, was offered again");
+        settled.Close();
+        Directory.Delete(Path.Combine(home, ".copilot"), recursive: true);
+        foreach (string command in Directory.EnumerateFiles(Path.Combine(home, AgentMachine.StandInCommands), "copilot*").ToArray())
+        {
+            File.Delete(command);
+        }
+
         string other = TestFolders.Create("agents-state-");
         MainWindow third = Kept(other, Project());
         Ui.Click(Offered(third).Never);
         third.Close();
         Directory.CreateDirectory(Path.Combine(home, ".copilot"));
+        StandIn(home, "copilot");
         MainWindow fourth = Kept(other, Project());
         Assert.True(fourth.AgentsOffered is null, "After Don't Ask Again, an agent installed since was offered");
         fourth.Close();
