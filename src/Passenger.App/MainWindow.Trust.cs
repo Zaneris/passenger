@@ -1,3 +1,4 @@
+using Passenger.App.Workspace;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -39,7 +40,7 @@ public partial class MainWindow
         });
         Editors.ActiveChanged += (_, _) => SayTrust();
         Editors.Opened += (_, document) => document.Saved += (_, _) => SayTrust();
-        EventHandler changed = (_, _) => UiThread.Post(FollowTrust);
+        EventHandler changed = (_, _) => UiThread.Post(() => IdeErrors.Observe(FollowTrustAsync()));
         WorkspaceTrust.Changed += changed;
         Closed += (_, _) => WorkspaceTrust.Changed -= changed;
     }
@@ -83,6 +84,28 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>The window follows the trust of its folder (<see cref="FollowTrust"/>), one just trusted once its documents are in
+    /// its .passenger (<see cref="State.StateStore.PlaceAsync"/>): the projects it keeps unloaded and the configurations it
+    /// brings are there before anything of its code begins.</summary>
+    private async Task FollowTrustAsync()
+    {
+        if (keepsWorkspace && session is { Folder: { } folder, Trusted: false } && WorkspaceTrust.Trusts(folder) && heldFolder?.Documents.InFolder == false)
+        {
+            using IDisposable held = BackgroundWork.Scope();
+            foreach (OpenDocument edited in Editors.Documents.Where(d => d.IsModified && session.State is { } state && PathNames.IsUnder(d.Path, state.Folder)).ToList())
+            {
+                Editors.Save(edited);
+            }
+            KeepWorkspace();
+            await Store().PlaceAsync(folder);
+            if (Ended is not null)
+            {
+                return;
+            }
+        }
+        FollowTrust();
+    }
+
     /// <summary>A folder trusted since its session began (here, in another window, or a folder above it) has the session
     /// begin what it held back, and its XAML previews start; one whose trust was taken back has the session hold back what
     /// trusting began, and its previews end; the banner says what stands.</summary>
@@ -110,6 +133,7 @@ public partial class MainWindow
             // DB Deck's connections the folder's files name wait for its trust, their rows greyed meanwhile.
             databaseExplorer?.FollowTrust();
             IdeErrors.Observe(FollowRepositorySettingsAsync());
+            IdeErrors.Observe(TeamFilesInAsync(folder));
             UpdateStatus();
         }
         // An open project file from outside the folder waits for its own folder's trust.
@@ -285,7 +309,7 @@ public partial class MainWindow
         TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         asking.Closed += (_, _) => answered.TrySetResult();
         await answered.Task;
-        FollowTrust();
+        await FollowTrustAsync();
         return true;
     }
 

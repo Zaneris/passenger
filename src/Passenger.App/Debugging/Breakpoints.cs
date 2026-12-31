@@ -370,6 +370,25 @@ public sealed record BreakpointsState : IStateDocument<BreakpointsState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    /// <summary>A folder's breakpoints as it starts with none set, those every folder has as they are then.</summary>
+    private static BreakpointsState Started { get; } = new BreakpointStore().Capture();
+
+    /// <summary>By file and line, a line both have the person's; exceptions by type, methods by name.</summary>
+    public static BreakpointsState Joined(BreakpointsState own, BreakpointsState shared, BreakpointsState last, Joining joining) => new()
+    {
+        Breakpoints = Joining.Entries(own.Breakpoints, shared.Breakpoints, last.Breakpoints, b => (b.Path, b.Line, b.Attribute, b.Column),
+            both: (mine, theirs) => joining.Stays(Told(LinePlaces.WithLine(System.IO.Path.GetFileName(mine.Path), mine.Line), theirs.Condition ?? theirs.HitCondition ?? theirs.LogMessage))),
+        Exceptions = Joining.Entries(own.Exceptions ?? Started.Exceptions!, shared.Exceptions ?? Started.Exceptions!, last.Exceptions ?? Started.Exceptions!, e => e.Type ?? string.Empty),
+        BindingErrors = Joining.Value(own.BindingErrors ?? Started.BindingErrors, shared.BindingErrors ?? Started.BindingErrors, last.BindingErrors ?? Started.BindingErrors),
+        ScriptErrors = Joining.Value(own.ScriptErrors ?? Started.ScriptErrors, shared.ScriptErrors ?? Started.ScriptErrors, last.ScriptErrors ?? Started.ScriptErrors),
+        Methods = Joining.Entries(own.Methods ?? [], shared.Methods ?? [], last.Methods ?? [], m => m.Name.Trim(), both: (mine, theirs) => joining.Stays(Told(mine.Name, theirs.Condition ?? theirs.HitCondition ?? theirs.LogMessage))),
+        Pins = Joining.Entries(own.Pins ?? [], shared.Pins ?? [], last.Pins ?? [], p => (p.Path, p.Line, p.Expression)),
+    };
+
+    /// <summary>A breakpoint both have, with the condition or log message the folder's has.</summary>
+    private static Words Told(string place, string? theirs) => theirs is { Length: > 0 }
+        ? StateWords.BreakpointWith(place: Words.Verbatim(place), text: Words.Code(theirs)) : StateWords.BreakpointAt(Words.Verbatim(place));
+
     /// <summary>One without a file is left out, and a line before the first is the first; an exception type kept twice is
     /// kept once.</summary>
     public BreakpointsState Clamped() => this with

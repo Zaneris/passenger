@@ -844,6 +844,35 @@ public sealed record RunConfigurationsState : IStateDocument<RunConfigurationsSt
     /// (their copies among them) stay as they are.</summary>
     private static void Edited(JsonObject document) => document["edits"] ??= new JsonObject();
 
+    /// <summary>By name: of one both have, the person's stays as it was and the folder's is put beside it, named so, the
+    /// folder's others that run it before or after them following; a change to a generated one both made is the person's.</summary>
+    public static RunConfigurationsState Joined(RunConfigurationsState own, RunConfigurationsState shared, RunConfigurationsState last, Joining joining)
+    {
+        HashSet<string> taken = new(own.Configurations.Concat(shared.Configurations).Select(c => c.Name).Concat(own.Edits.Keys).Concat(shared.Edits.Keys), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> mine = new(own.Configurations.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
+        List<RunConfiguration> beside = [];
+        List<RunConfiguration> joined = Joining.Entries(own.Configurations, shared.Configurations, last.Configurations, c => c.Name, StringComparer.OrdinalIgnoreCase,
+            (_, theirs) =>
+            {
+                string put = joining.PutBeside(theirs.Name, taken);
+                joining.Renamed[theirs.Name] = put;
+                beside.Add(theirs with { Name = put });
+            });
+        return new RunConfigurationsState
+        {
+            Configurations = [.. joined.Select(c => mine.Contains(c.Name) ? c : Following(c)), .. beside.Select(Following)],
+            Edits = Joining.Entries(own.Edits, shared.Edits, last.Edits, (name, _, _) => joining.Stays(StateWords.ChangesTo(Words.Verbatim(name)))),
+            Selected = Joining.Value(own.Selected, shared.Selected is { } chosen ? joining.Renamed.GetValueOrDefault(chosen, chosen) : null, last.Selected),
+            RecentCommands = Joining.Members(own.RecentCommands, shared.RecentCommands, last.RecentCommands),
+        };
+
+        RunConfiguration Following(RunConfiguration configuration) => joining.Renamed.Count == 0 ? configuration : configuration with
+        {
+            Before = [.. configuration.Before.Select(b => joining.Renamed.GetValueOrDefault(b, b))],
+            After = [.. configuration.After.Select(a => joining.Renamed.GetValueOrDefault(a, a))],
+        };
+    }
+
     /// <summary>One without a name is left out, as is a second of the same name, a project, Dockerfile or SDK container
     /// configuration without its project, a Compose one without its files, a shell command naming nothing to run and a run of several parts without parts; a kind, console, mode or service action this
     /// build does not know is the default. A change to a generated one that is no object of fields is left out, as is an

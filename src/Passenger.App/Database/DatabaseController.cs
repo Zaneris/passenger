@@ -608,6 +608,21 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// <summary>The console a .sql file is, where a connection was chosen for it.</summary>
     public SqlConsole? ConsoleOf(string path) => consoles.GetValueOrDefault(path);
 
+    /// <summary>The consoles whose files are others now, each <paramref name="moved"/> to one: what each ran, its connection and
+    /// its transaction stay with it.</summary>
+    public void Follow(IReadOnlyDictionary<string, string> moved)
+    {
+        UiThread.Check();
+        foreach ((string from, string to) in moved)
+        {
+            if (consoles.Remove(from, out SqlConsole? console))
+            {
+                console.Path = to;
+                consoles[to] = console;
+            }
+        }
+    }
+
     private SqlConsole ConsoleAt(string path) => ConsoleOf(path) ?? (consoles[path] = new SqlConsole(path));
 
     /// <summary>Gives the consoles of connections found again their new ids. A file in the project itself is never

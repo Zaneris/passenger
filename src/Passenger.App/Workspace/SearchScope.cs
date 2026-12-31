@@ -260,6 +260,13 @@ public sealed record FindScopeState : IStateDocument<FindScopeState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    /// <summary>The scope whole, as its project, directory and name go with it, and the directories searched lately.</summary>
+    public static FindScopeState Joined(FindScopeState own, FindScopeState shared, FindScopeState last, Joining joining) =>
+        Joining.Value(own with { RecentDirectories = [] }, shared with { RecentDirectories = [] }, last with { RecentDirectories = [] }) with
+        {
+            RecentDirectories = Joining.Members(own.RecentDirectories, shared.RecentDirectories, last.RecentDirectories),
+        };
+
     /// <summary>The state in two, where the folder keeps its scope in its .passenger: the scope for there, and for the state
     /// folder what the person looked for, and the directory where it is on a share.</summary>
     public (FindScopeState Shared, FindScopeState Apart) Split()

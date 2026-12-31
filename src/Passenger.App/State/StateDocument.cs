@@ -36,6 +36,10 @@ public interface IStateDocument<TSelf> where TSelf : class, IStateDocument<TSelf
     {
     }
 
+    /// <summary>What the person arranged in the state folder (<paramref name="own"/>) joined with what the folder's .passenger
+    /// holds (<paramref name="shared"/>), <paramref name="last"/> the person's as it last moved in (<see cref="Joining"/>).</summary>
+    static virtual TSelf Joined(TSelf own, TSelf shared, TSelf last, Joining joining) => Joining.Whole(own, shared, last);
+
     /// <summary>The value with whatever this build cannot use brought into range, or back to its default.</summary>
     TSelf Clamped();
 }
@@ -268,8 +272,9 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
 
     /// <summary>Changes the value as the file holds it now, with this side's change still waiting (one whose write was
     /// refused) over it, and writes the change at once, merged over the file as a <see cref="Set"/>'s is, on any thread:
-    /// for a document no window keeps. A document a window keeps is changed through <see cref="Set"/>.</summary>
-    public void ChangeNow(Func<T, T> change)
+    /// for a document no window keeps. A document a window keeps is changed through <see cref="Set"/>. Whether the file holds
+    /// it now.</summary>
+    public bool ChangeNow(Func<T, T> change)
     {
         lock (writing)
         {
@@ -300,10 +305,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                 pending = mine == text ? null : new Lazy<string>(mine);
                 failed = 0;
             }
-            if (mine != text)
-            {
-                Write();
-            }
+            return mine == text || (!readOnly && Write());
         }
     }
 
@@ -954,7 +956,7 @@ internal static class StateFile
     }
 
     /// <summary>Something for a window keeping its state where a file is to say, a click there showing <paramref name="kept"/>.</summary>
-    private static void Tell(string file, Words said, string kept)
+    public static void Tell(string file, Words said, string kept)
     {
         lock (Unsaid)
         {

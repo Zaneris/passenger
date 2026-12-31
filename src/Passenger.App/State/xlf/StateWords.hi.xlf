@@ -77,6 +77,46 @@
         <target state="translated" state-qualifier="leveraged-mt">{files} फ़ोल्डर के शीर्ष पर {count, plural, one {रहती है} other {रहती हैं}} जब तक Git {count, plural, one {उसे} other {उन्हें}} ट्रैक करता है: {action} {count, plural, one {उसे} other {उन्हें}} .passenger में ले जाता है</target>
         <note>The status bar as a folder opens whose team files ({files}, listed; {count} of them) an earlier Passenger kept at its top and Git tracks, so Passenger leaves them there; {action} is Move Team Files into .passenger, which the status bar offers.</note>
       </trans-unit>
+      <trans-unit id="SharedName">
+        <source>{name} (shared)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (साझा)</target>
+        <note>The name a run configuration or a database connection that came with the folder, in its .passenger, goes by beside the person's own of the same name ({name}).</note>
+      </trans-unit>
+      <trans-unit id="PutBeside">
+        <source>{names} {count, plural, one {is in this folder''s .passenger too, set otherwise: yours stays as it was, and the folder''s is beside it as {put}} other {are in this folder''s .passenger too, set otherwise: yours stay as they were, and the folder''s are beside them as {put}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names} {count, plural, one {इस फ़ोल्डर के .passenger में भी है, पर अलग सेटिंग के साथ: आपका वाला जैसा था वैसा ही रहता है, और फ़ोल्डर वाला उसके साथ {put} नाम से है} other {इस फ़ोल्डर के .passenger में भी हैं, पर अलग सेटिंग के साथ: आपके वाले जैसे थे वैसे ही रहते हैं, और फ़ोल्डर वाले उनके साथ {put} नाम से हैं}}</target>
+        <note>The status bar once a folder is trusted, or opens, whose .passenger holds run configurations or database connections ({names}, listed; {count} of them) of the names of the person's own; {put} lists the names the folder's go by beside them.</note>
+      </trans-unit>
+      <trans-unit id="StaysYours">
+        <source>This folder''s .passenger has another version of {what}: yours stays as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस फ़ोल्डर के .passenger में इसका दूसरा रूप है: {what}। आपका वाला वैसा ही रहता है</target>
+        <note>The status bar once a folder is trusted, or opens, whose .passenger holds something the person set otherwise and which cannot stand beside it; {what} lists it (the breakpoint at Program.cs:12, the changes to Web).</note>
+      </trans-unit>
+      <trans-unit id="BreakpointAt">
+        <source>the breakpoint at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर ब्रेकपॉइंट</target>
+        <note>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method.</note>
+      </trans-unit>
+      <trans-unit id="BookmarkNumbered">
+        <source>bookmark {digit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">बुकमार्क {digit}</target>
+        <note>A numbered bookmark whose digit the folder's .passenger uses for another line, in the list of what stays as the person has it.</note>
+      </trans-unit>
+      <trans-unit id="ChangesTo">
+        <source>the changes to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} में किए गए बदलाव</target>
+        <note>The changes to a generated run configuration, or a test session, the folder's .passenger has otherwise than the person, in the list of what stays as the person has it.</note>
+      </trans-unit>
+      <trans-unit id="NotTakenIn">
+        <source>{file} does not read, so what it keeps of this folder is not shown: it stays as {kept}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} पढ़ी नहीं जा सकती, इसलिए इस फ़ोल्डर के बारे में उसमें रखी बातें नहीं दिखतीं: फ़ाइल {kept} पर बनी रहती है</target>
+        <note>The status bar once a folder is trusted, or opens, where a file of Passenger's own state folder with what the person set for the folder ({file}, breakpoints.json) does not read; {kept} is its path, which a click shows.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointWith">
+        <source>the breakpoint at {place} (the folder''s has {text})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर ब्रेकपॉइंट (फ़ोल्डर वाले में {text} है)</target>
+        <note>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method, {text} the condition or log message the folder's has (count &gt; 3).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

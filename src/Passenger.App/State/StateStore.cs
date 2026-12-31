@@ -265,6 +265,70 @@ public sealed class StateStore
         return documents;
     }
 
+    /// <summary>A folder's documents, held in the state folder while it was untrusted, are in its .passenger from now on, joined
+    /// with what that held: on the window's thread, for each window holding them to take before anything else changes them.</summary>
+    public event Action<string, ProjectState, PassengerPlace>? Placed;
+
+    /// <summary>The moves of folders just trusted under way, by folder.</summary>
+    private readonly Dictionary<string, Task> placing = new(StringComparer.Ordinal);
+
+    /// <summary>Has a folder held here, trusted since, keep its documents in its .passenger as one opened trusted does
+    /// (<see cref="HoldAsync"/>), told as <see cref="Placed"/>. Done at once where they are there already, or stay in the
+    /// state folder.</summary>
+    public Task PlaceAsync(string folder)
+    {
+        UiThread.Check();
+        if (placing.TryGetValue(folder, out Task? under))
+        {
+            return under;
+        }
+        if (!projects.TryGetValue(folder, out (ProjectState Documents, int Holds) held) || held.Documents.InFolder || !KeepsInFoldersAt(Root) || !WorkspaceTrust.Trusts(folder))
+        {
+            return Task.CompletedTask;
+        }
+        Task moving = MoveAsync(folder, held.Documents);
+        if (!moving.IsCompleted)
+        {
+            placing[folder] = moving;
+        }
+        return moving;
+    }
+
+    private async Task MoveAsync(string folder, ProjectState was)
+    {
+        try
+        {
+            string root = Root;
+            while (true)
+            {
+                was.Flush();
+                object[] moved = was.Arranged;
+                if (await BackgroundWork.Run(() => PassengerFolder.Placed(root, folder)) is not { } place)
+                {
+                    return;
+                }
+                ProjectState now = new(root, folder, place);
+                await now.ReadAsync();
+                if (!projects.TryGetValue(folder, out (ProjectState Documents, int Holds) held) || held.Documents != was || !WorkspaceTrust.Trusts(folder))
+                {
+                    return;
+                }
+                // What was set while they were read goes in too, told from what did by what moved.
+                if (moved.SequenceEqual(was.Arranged, ReferenceEqualityComparer.Instance))
+                {
+                    projects[folder] = (now, held.Holds);
+                    was.Leave();
+                    Placed?.Invoke(folder, now, place);
+                    return;
+                }
+            }
+        }
+        finally
+        {
+            placing.Remove(folder);
+        }
+    }
+
     /// <summary>The state folders taken as the person's own by a test (<see cref="TakeAsPersons"/>), canonical, with how many
     /// holds each has and how many of those take the Passenger for one nobody sees.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Holds, int Unseen)> TakenAsPersons = new(PathNames.Comparer);
@@ -386,6 +450,9 @@ public sealed class ProjectState : IDisposable
     private readonly KeptDocuments? placed;
     private readonly KeptPaths? paths;
 
+    /// <summary>Whether the folder's documents are others' now (<see cref="Leave"/>).</summary>
+    private volatile bool left;
+
     /// <summary>A folder's documents, those it keeps in its .passenger at <paramref name="place"/> (null for none, all in the
     /// state folder at <paramref name="root"/>), their paths written from its top.</summary>
     internal ProjectState(string root, string folder, PassengerPlace? place = null)
@@ -393,7 +460,7 @@ public sealed class ProjectState : IDisposable
         Folder = FolderOf(root, folder);
         Place = place?.Documents ?? Folder;
         paths = place?.Paths;
-        documents = new(Folder);
+        documents = new(Folder, gone: () => left);
         placed = place is null ? null : new(place.Documents, place.Paths);
         KeptDocuments arranged = placed ?? documents;
         ProjectModels = documents.Of<ProjectModelCache>(ModelsFile);
@@ -525,7 +592,9 @@ public sealed class ProjectState : IDisposable
         }
         (FindScopeState shared, FindScopeState apart) = scope.Split();
         Find.Set(shared);
-        FindApart.Set(apart);
+        // The scope the state folder keeps from before stays as it is, for an earlier Passenger opened again.
+        FindScopeState before = FindApart.Value;
+        FindApart.Set(before with { Query = apart.Query, Directory = apart.Directory ?? (before.Directory is { } was && FoundPaths.IsShares(was) ? null : before.Directory) });
     }
 
     /// <summary>How the Unit Tests window groups the folder's tests and which outcomes it shows.</summary>
@@ -582,6 +651,15 @@ public sealed class ProjectState : IDisposable
     /// <summary>Looks again whether a file others write too moved since it was last read, as a window comes in front.</summary>
     public void LookAgain() => databaseFollowed?.LookAgain();
 
+    /// <summary>Writes what waits and is done with the documents, which others hold from now on: what is set in these after
+    /// is written nowhere.</summary>
+    public void Leave()
+    {
+        Flush();
+        left = true;
+        Dispose();
+    }
+
     /// <summary>Lets go of the files followed, as the last window holding the folder's documents lets them go.</summary>
     public void Dispose()
     {
@@ -604,6 +682,10 @@ public sealed class ProjectState : IDisposable
     /// <summary>The folder's projects' design-time builds, which Roslyn's server loads them from.</summary>
     public StateDocument<ProjectBuildCache> ProjectBuilds { get; }
 
+    /// <summary>The values of the documents kept where <see cref="Place"/> is, a new one of each after a change.</summary>
+    internal object[] Arranged => [Workspace.Value, Breakpoints.Value, Bookmarks.Value, RunConfigurations.Value, Find.Value, UnitTests.Value, FirstTimeAnswers.Value,
+        GitBranches.Value, Commit.Value, Godot.Value, EndpointDocuments.Value, Database.Value, Publish.Value];
+
     /// <summary>Reads, off the UI thread and at once, the documents a folder's open restores, so the restore takes them in
     /// with no read of its own. Done at once for those read already.</summary>
     public Task ReadAsync() => Task.WhenAll(Workspace.ValueAsync(), Breakpoints.ValueAsync(), Bookmarks.ValueAsync(),
@@ -621,14 +703,14 @@ public sealed class ProjectState : IDisposable
 
 /// <summary>The documents a store keeps in one folder, each made at its file there and written with the rest by
 /// <see cref="Flush"/>, in the order made.</summary>
-internal sealed class KeptDocuments(string folder, KeptPaths? paths = null, bool unwritten = false)
+internal sealed class KeptDocuments(string folder, KeptPaths? paths = null, bool unwritten = false, Func<bool>? gone = null)
 {
     private readonly List<Action> flushes = [];
 
     /// <summary>The document kept in the folder's file of that name (once in <paramref name="formerly"/>).</summary>
     public StateDocument<T> Of<T>(string file, string? formerly = null) where T : class, IStateDocument<T>, new()
     {
-        StateDocument<T> made = new(Path.Combine(folder, file), formerly, paths, unwritten: unwritten);
+        StateDocument<T> made = new(Path.Combine(folder, file), formerly, paths, gone, unwritten);
         flushes.Add(made.Flush);
         return made;
     }

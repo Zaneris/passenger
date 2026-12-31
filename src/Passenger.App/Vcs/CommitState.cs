@@ -38,6 +38,16 @@ public sealed record CommitState : IStateDocument<CommitState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    /// <summary>By repository: its messages, the person's first, and the files held back by path.</summary>
+    public static CommitState Joined(CommitState own, CommitState shared, CommitState last, Joining joining) => Joining.Whole(own, shared, last) with
+    {
+        Messages = own.Messages.Keys.Union(shared.Messages.Keys).ToDictionary(r => r, r => Joining.Members(Of(own.Messages, r), Of(shared.Messages, r), Of(last.Messages, r))),
+        Held = own.Held.Keys.Union(shared.Held.Keys).ToDictionary(r => r, r => Joining.Entries(Of(own.Held, r), Of(shared.Held, r), Of(last.Held, r), f => f.Path, StringComparer.Ordinal)),
+        Returning = Joining.Entries(own.Returning, shared.Returning, last.Returning, r => r),
+    };
+
+    private static List<T> Of<T>(Dictionary<string, List<T>> kept, string repository) => kept.GetValueOrDefault(repository) ?? [];
+
     public CommitState Clamped() => this with
     {
         Returning = [.. (Returning ?? []).Where(r => r is { Repository.Length: > 0, Branch.Length: > 0, Stash.Length: > 0 }).TakeLast(MostRepositories)],

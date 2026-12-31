@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Passenger.App.Editors;
 using Passenger.App.State;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Workspace;
@@ -85,6 +86,25 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     /// New Worktree… carries into the worktree it makes (<see cref="PassengerFolder.CarryOver"/>).</summary>
     public static IReadOnlyList<string> Configuring { get; } = [.. new[] { nameof(UnloadedProjects), nameof(TargetFrameworks), nameof(Build), nameof(MigrationEnvironments), nameof(MigrationChoices) }
         .Select(StateFile.Options.PropertyNamingPolicy!.ConvertName)];
+
+    /// <summary>The files open are the person's with those the folder brings after them, never one twice; the recent files,
+    /// projects unloaded and folds by path, every other choice by itself.</summary>
+    public static WorkspaceState Joined(WorkspaceState own, WorkspaceState shared, WorkspaceState last, Joining joining)
+    {
+        HashSet<string> open = new((own.Editors?.AllTabs ?? []).Concat(own.EditorWindows.SelectMany(w => w.Editors?.AllTabs ?? [])).Select(t => t.Path), PathNames.Comparer);
+        bool kept = !Joining.Same(own.Editors, last.Editors) && !Joining.Same(shared.Editors, last.Editors) && own.Editors?.AllTabs.Any() == true;
+        List<KeptTab> more = kept ? [.. (shared.Editors?.AllTabs ?? []).Where(t => open.Add(t.Path))] : [];
+        return Joining.Whole(own, shared, last) with
+        {
+            Editors = kept ? more.Count == 0 ? own.Editors : own.Editors!.With(more)
+                : own.Editors?.AllTabs.Any() == true ? Joining.Value(own.Editors, shared.Editors, last.Editors) : shared.Editors ?? own.Editors,
+            EditorWindows = Joining.Same(own.EditorWindows, last.EditorWindows) ? shared.EditorWindows
+                : [.. own.EditorWindows, .. shared.EditorWindows.Where(w => !(w.Editors?.AllTabs ?? []).Any(t => open.Contains(t.Path)))],
+            RecentFiles = Joining.Entries(own.RecentFiles, shared.RecentFiles, last.RecentFiles, f => f, PathNames.Comparer),
+            UnloadedProjects = Joining.Entries(own.UnloadedProjects, shared.UnloadedProjects, last.UnloadedProjects, p => p, PathNames.Comparer),
+            Folds = [.. Joining.Entries(own.Folds, shared.Folds, last.Folds, f => f.Path, PathNames.Comparer).Take(FoldMemory.Kept)],
+        };
+    }
 
     /// <summary>A tab or a path without its file is left out, and a window without editors; the editors bring the rest (a
     /// caret, a split's share, a window with no room, which opens over the IDE, or off every screen) into range as they

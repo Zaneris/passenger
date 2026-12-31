@@ -92,8 +92,17 @@ Passenger's state folder keeps two kinds of thing, never `.passenger`:
 
 - **Only once trusted.** Passenger reads nothing from `.passenger` and writes nothing into it until you trust the folder.
   Until then, its state stays in Passenger's state folder.
-- **Moving in.** As you open a trusted folder, what an earlier Passenger kept for it moves in once. The old files are
-  marked as moved and left in place, so an earlier Passenger still opens on them.
+- **As you trust it.** Trusting a folder takes in what its `.passenger` holds at once, in the open window, beside what you
+  set there before.
+- **Moving in.** What an earlier Passenger kept for a folder, and what you set in one before you trusted it, is joined with
+  what its `.passenger` holds, as you trust it or open it trusted:
+  - breakpoints and bookmarks by file and line, run configurations by name, connections and consoles each by itself, and
+    the folder's open files after yours;
+  - where both have one of the same name, yours stays as it was, and the folder's is beside it as `Shop (shared)`;
+  - where two can't stand beside each other, as two breakpoints on one line, yours stays. The status bar says so.
+
+  The old files are left in place, so an earlier Passenger still opens on them. What changes there later moves in the same
+  way the next time, and what has moved in once doesn't come back after you remove it.
 - **Where it can't be made.** A disk's root, your home folder, a package's folder, or a folder Passenger cannot write
   keeps its state in the state folder.
 - **Only on your own state.** An agent's `--mcp` Passenger, a test's, or a Passenger launched from Passenger keeps its own

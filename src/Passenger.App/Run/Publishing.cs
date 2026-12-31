@@ -563,6 +563,8 @@ public sealed record PublishState : IStateDocument<PublishState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    public static IReadOnlyList<string> Sets { get; } = [nameof(WithoutAotLinker)];
+
     public PublishState Clamped() => this with
     {
         Profiles = (Profiles ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),

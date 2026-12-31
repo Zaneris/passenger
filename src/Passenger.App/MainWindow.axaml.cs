@@ -1230,9 +1230,11 @@ public partial class MainWindow : IdeWindow
             };
             Action news = () => UiThread.Post(SayStateNews);
             State.StateFile.NewsNow += news;
+            state.Placed += TakePlaced;
             Closed += (_, _) =>
             {
                 State.StateFile.NewsNow -= news;
+                state.Placed -= TakePlaced;
                 LetGoFolder();
                 questions?.Dispose();
                 state.Release();
@@ -1299,9 +1301,14 @@ public partial class MainWindow : IdeWindow
 
     /// <summary>A file of the window's state that did not read (its settings, a folder's breakpoints), set aside, read
     /// again or a value of it passed over, is said in the status bar, so the person knows what stands and where what they
-    /// kept went.</summary>
+    /// kept went; and what of a folder's documents could not be joined, all of it once the folder being opened is there, as
+    /// its opening says its own words over any before.</summary>
     private void SayStateNews()
     {
+        if (opening is not null)
+        {
+            return;
+        }
         List<(Words Said, string Kept)> said = [.. State.StateFile.TakeUnsaid(StateFolder),
             .. repository is { } set ? State.StateFile.TakeUnsaid(Path.GetDirectoryName(set.File)!) : [],
             .. heldFolder is { Documents.InFolder: true } held ? State.StateFile.TakeUnsaid(held.Documents.Place) : []];
@@ -1429,10 +1436,30 @@ public partial class MainWindow : IdeWindow
         State.ProjectState opening = Hold(folder);
         TakePersonsLayout();
         // Before the folder's documents are this window's, so what restoring them changes is not written back.
-        RestoreUnitTests(opening.UnitTests.Value);
         session.Tests.Keep(opening.UnitTestResults.Value.Methods);
         session.Tests.KeepFound(opening.RunnerFound.Value.Assemblies);
         session.Continuous.Open(folder, opening.TestReach.Value);
+        WorkspaceState kept = TakeArranged(opening);
+        restoring = true;
+        Editors.Restore(kept.Editors, kept.EditorWindows, sharesOpened.Contains);
+        restoring = false;
+        if (Editors.ActiveFile is { } shown)
+        {
+            session.Opened(shown.Path);
+        }
+        OfferGodotEditor();
+        OfferAgents();
+        ListenForGodotEditors();
+        ListenForUnityEditors();
+        // Once the folder's window is laid out.
+        UiThread.Post(PointOutMoreOnce);
+    }
+
+    /// <summary>What the person arranged or chose for the folder, but for the files open, taken from its documents over what the
+    /// window has, the documents the window's from now on.</summary>
+    private WorkspaceState TakeArranged(State.ProjectState opening)
+    {
+        RestoreUnitTests(opening.UnitTests.Value);
         branchFavorites = opening.GitBranches.Value;
         session.Vcs.SignOff = opening.Commit.Value.SignOff;
         session.Vcs.GroupsByDirectory = opening.Commit.Value.GroupsByDirectory;
@@ -1458,20 +1485,43 @@ public partial class MainWindow : IdeWindow
         nugetKept = kept.NuGet;
         nuget?.Take(nugetKept);
         TakeShares(opening, kept);
-        restoring = true;
-        Editors.Restore(kept.Editors, kept.EditorWindows, sharesOpened.Contains);
-        restoring = false;
-        if (Editors.ActiveFile is { } shown)
-        {
-            session.Opened(shown.Path);
-        }
         godotTemplatesStyle = kept.GodotTemplatesStyle;
-        OfferGodotEditor();
-        OfferAgents();
-        ListenForGodotEditors();
-        ListenForUnityEditors();
-        // Once the folder's window is laid out.
-        UiThread.Post(PointOutMoreOnce);
+        return kept;
+    }
+
+    /// <summary>The open folder, trusted since, has its documents in its .passenger from now on: what that holds comes in beside
+    /// what the window has, the files it brings behind those open, and a console of DB Deck's open here goes on as the
+    /// .passenger's.</summary>
+    private void TakePlaced(string folder, State.ProjectState documents, State.PassengerPlace place)
+    {
+        if (heldFolder is not { } held || held.Folder != folder)
+        {
+            return;
+        }
+        heldFolder = (folder, documents);
+        if (session.Folder != folder)
+        {
+            // Still opening: it takes them as it begins.
+            return;
+        }
+        database?.Follow(place.ConsolesMoved);
+        foreach (OpenDocument console in Editors.Documents.Where(d => place.ConsolesMoved.ContainsKey(d.Path)).ToList())
+        {
+            Editors.FollowSpelling(console, place.ConsolesMoved[console.Path]);
+        }
+        WorkspaceState kept = TakeArranged(documents);
+        HashSet<string> open = new(Editors.Documents.Select(d => d.Path), PathNames.Comparer);
+        if ((kept.Editors?.AllTabs ?? []).Any(t => !open.Contains(t.Path)) || kept.EditorWindows.Any(Comes))
+        {
+            restoring = true;
+            Editors.Restore(kept.Editors, [.. kept.EditorWindows.Where(Comes)], sharesOpened.Contains);
+            restoring = false;
+        }
+        SayStateNews();
+        // The answers of its repository were read as those of the state folder.
+        IdeErrors.Observe(FollowRepositoryAsync(session));
+
+        bool Comes(KeptEditorWindow window) => (window.Editors?.AllTabs ?? []).Any() && !window.Editors!.AllTabs.Any(t => open.Contains(t.Path));
     }
 
     /// <summary>The Structure tool window, built as it is first shown or asked for.</summary>

@@ -87,6 +87,8 @@ public sealed record GitBranchesState : IStateDocument<GitBranchesState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    public static IReadOnlyList<string> Sets { get; } = [nameof(Favorites), nameof(NotFavorites)];
+
     public GitBranchesState Clamped() => this with
     {
         Favorites = [.. (Favorites ?? []).Where(f => f is not null).Distinct()],

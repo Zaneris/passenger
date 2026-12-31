@@ -22,7 +22,7 @@ public sealed class SqlConsole(string path)
 
     private Working? running;
 
-    public string Path { get; } = path;
+    public string Path { get; internal set; } = path;
 
     /// <summary>The connection it runs against, by id.</summary>
     public Guid? Connection { get; internal set; }

@@ -50,7 +50,8 @@ What the window, its actions, its state and its words keep to.
   `Width`; a number box comes from `NumberBoxes`; a setting a theme may default is a `ThemedChoiceSetting`
   (UiRulesTests). What a person arranged in a trusted folder is in its `.passenger` (`ProjectState.Place`,
   `PassengerFolder`, paths through `KeptPaths`), written only by a window on the person's own state
-  (`StateStore.KeepsInFoldersAt`), made and moved into only by one the person sees (`StateStore.MovesIntoFoldersAt`);
+  (`StateStore.KeepsInFoldersAt`), made and moved into only by one the person sees (`StateStore.MovesIntoFoldersAt`), as it opens trusted or is
+  trusted open (`StateStore.PlaceAsync`), each document joined by its own `IStateDocument.Joined`, never passed over;
   consent, secrets, caches and what a program made stay in the state folder (`RunSecretsState`, `DatabaseState.Split`,
   `EndpointDocuments`; the Commit window's holds wherever `ProjectState.CommitOf` says). Every new setting is
   classified in `AppSettings.ByRepository` or `NotByRepository`, one saying what Passenger keeps, sends or fetches

@@ -49,6 +49,28 @@ public sealed record RunSecretsState : IStateDocument<RunSecretsState>
         Edits = shared.Edits.ToDictionary(e => e.Key, e => EditIn(e.Value, EditKey(e.Key)), StringComparer.OrdinalIgnoreCase),
     };
 
+    /// <summary>The values with those of each configuration <paramref name="renamed"/> (its name, then its new one) kept under
+    /// its new name too.</summary>
+    public RunSecretsState Following(IReadOnlyDictionary<string, string> renamed)
+    {
+        Dictionary<string, Dictionary<string, string>> values = new(Values, StringComparer.Ordinal);
+        foreach ((string key, Dictionary<string, string> kept) in Values)
+        {
+            foreach ((string from, string to) in renamed)
+            {
+                if (key == OwnKey(from))
+                {
+                    values[OwnKey(to)] = kept;
+                }
+                else if (key.StartsWith("part:", StringComparison.Ordinal) && key.EndsWith(":" + from, StringComparison.Ordinal))
+                {
+                    values[key[..^from.Length] + to] = kept;
+                }
+            }
+        }
+        return this with { Values = values };
+    }
+
     private static string OwnKey(string name) => "configuration:" + name;
 
     private static string PartKey(string name, int at) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"part:{at}:{name}");

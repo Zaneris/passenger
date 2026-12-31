@@ -23,6 +23,20 @@ public sealed record BookmarksState : IStateDocument<BookmarksState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    /// <summary>By file and line; a digit both use is the person's, the folder's bookmark kept without it.</summary>
+    public static BookmarksState Joined(BookmarksState own, BookmarksState shared, BookmarksState last, Joining joining)
+    {
+        List<KeptBookmark> joined = Joining.Entries(own.Bookmarks, shared.Bookmarks, last.Bookmarks, b => (b.Path, b.Line));
+        HashSet<char> digits = [];
+        return new BookmarksState { Bookmarks = [.. joined.Select(b => b.Mnemonic is { } digit && !digits.Add(digit) ? Undigited(b, digit) : b)] };
+
+        KeptBookmark Undigited(KeptBookmark bookmark, char digit)
+        {
+            joining.Stays(StateWords.BookmarkNumbered(Words.Verbatim(digit.ToString())));
+            return bookmark with { Mnemonic = null };
+        }
+    }
+
     /// <summary>One without a file is left out, and a line before the first is the first.</summary>
     public BookmarksState Clamped() => this with
     {

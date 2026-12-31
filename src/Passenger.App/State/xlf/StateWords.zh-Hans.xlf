@@ -77,6 +77,46 @@
         <target state="translated" state-qualifier="leveraged-mt">{files} {count, plural, other {在 Git 跟踪期间保留在文件夹顶层}}：{action} 会将其移入 .passenger</target>
         <note>The status bar as a folder opens whose team files ({files}, listed; {count} of them) an earlier Passenger kept at its top and Git tracks, so Passenger leaves them there; {action} is Move Team Files into .passenger, which the status bar offers.</note>
       </trans-unit>
+      <trans-unit id="SharedName">
+        <source>{name} (shared)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}（共享）</target>
+        <note>The name a run configuration or a database connection that came with the folder, in its .passenger, goes by beside the person's own of the same name ({name}).</note>
+      </trans-unit>
+      <trans-unit id="PutBeside">
+        <source>{names} {count, plural, one {is in this folder''s .passenger too, set otherwise: yours stays as it was, and the folder''s is beside it as {put}} other {are in this folder''s .passenger too, set otherwise: yours stay as they were, and the folder''s are beside them as {put}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names} {count, plural, other {在此文件夹的 .passenger 中也有，但设置不同：你的保持原样，文件夹中的以 {put} 之名列在旁边}}</target>
+        <note>The status bar once a folder is trusted, or opens, whose .passenger holds run configurations or database connections ({names}, listed; {count} of them) of the names of the person's own; {put} lists the names the folder's go by beside them.</note>
+      </trans-unit>
+      <trans-unit id="StaysYours">
+        <source>This folder''s .passenger has another version of {what}: yours stays as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件夹的 .passenger 中有以下内容的另一个版本：{what}。你的保持原样</target>
+        <note>The status bar once a folder is trusted, or opens, whose .passenger holds something the person set otherwise and which cannot stand beside it; {what} lists it (the breakpoint at Program.cs:12, the changes to Web).</note>
+      </trans-unit>
+      <trans-unit id="BreakpointAt">
+        <source>the breakpoint at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的断点</target>
+        <note>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method.</note>
+      </trans-unit>
+      <trans-unit id="BookmarkNumbered">
+        <source>bookmark {digit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">书签 {digit}</target>
+        <note>A numbered bookmark whose digit the folder's .passenger uses for another line, in the list of what stays as the person has it.</note>
+      </trans-unit>
+      <trans-unit id="ChangesTo">
+        <source>the changes to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">对 {name} 的更改</target>
+        <note>The changes to a generated run configuration, or a test session, the folder's .passenger has otherwise than the person, in the list of what stays as the person has it.</note>
+      </trans-unit>
+      <trans-unit id="NotTakenIn">
+        <source>{file} does not read, so what it keeps of this folder is not shown: it stays as {kept}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 无法读取，因此其中为此文件夹保存的内容不会显示：文件仍保留在 {kept}</target>
+        <note>The status bar once a folder is trusted, or opens, where a file of Passenger's own state folder with what the person set for the folder ({file}, breakpoints.json) does not read; {kept} is its path, which a click shows.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointWith">
+        <source>the breakpoint at {place} (the folder''s has {text})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的断点（文件夹中的为 {text}）</target>
+        <note>A breakpoint the folder's .passenger has otherwise than the person, in the list of what stays as the person has it; {place} is its file and line (Program.cs:12) or its method, {text} the condition or log message the folder's has (count &gt; 3).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

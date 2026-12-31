@@ -114,6 +114,12 @@ public sealed record UnitTestsState : IStateDocument<UnitTestsState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    /// <summary>Its test sessions by name, its other choices each by itself.</summary>
+    public static UnitTestsState Joined(UnitTestsState own, UnitTestsState shared, UnitTestsState last, Joining joining) => Joining.Whole(own, shared, last) with
+    {
+        Sessions = Joining.Entries(own.Sessions, shared.Sessions, last.Sessions, s => s.Name, StringComparer.Ordinal, (mine, _) => joining.Stays(StateWords.ChangesTo(Words.Verbatim(mine.Name)))),
+    };
+
     /// <summary>A level or outcome this build does not have is left out, and each is kept once, levels in their order; a
     /// session without a name or a project, or with the name of one before it, is left out, and the one shown is one kept.</summary>
     public UnitTestsState Clamped()

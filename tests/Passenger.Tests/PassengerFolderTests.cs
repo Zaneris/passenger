@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Database;
@@ -55,6 +56,10 @@ public sealed class PassengerFolderTests : IDisposable
             t => t.What_the_commit_window_holds_back_is_kept_there_where_an_agents_own_Passenger_reads_it_and_what_the_person_allows_agents_stays_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a folder opened below the top keeps its documents under folders in the tops passenger folder", t => t.A_folder_opened_below_the_top_keeps_its_documents_under_folders_in_the_tops_passenger_folder());
         Flow.StepApart<PassengerFolderTests>("an untrusted folders passenger folder is read for nothing and its documents stay in the state folder", t => t.An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder());
+        Flow.StepApart<PassengerFolderTests>("trusting a folder takes in what its passenger folder holds in the open window beside what was set before", t => t.Trusting_a_folder_takes_in_what_its_passenger_folder_holds_in_the_open_window_beside_what_was_set_before());
+        Flow.StepApart<PassengerFolderTests>("what was set before a folder was trusted is there as it opens trusted", t => t.What_was_set_before_a_folder_was_trusted_is_there_as_it_opens_trusted());
+        Flow.StepApart<PassengerFolderTests>("connections and consoles of before a folder was trusted stand beside those it brings", t => t.Connections_and_consoles_of_before_a_folder_was_trusted_stand_beside_those_it_brings());
+        Flow.StepApart<PassengerFolderTests>("a document of before that does not read is told and left where it is", t => t.A_document_of_before_that_does_not_read_is_told_and_left_where_it_is());
         Flow.StepApart<PassengerFolderTests>("a connection that came in the passenger folder sends its cloud sign in nowhere until the person agrees to its server", t => t.A_connection_that_came_in_the_passenger_folder_sends_its_cloud_sign_in_nowhere_until_the_person_agrees_to_its_server());
         Flow.StepApart<PassengerFolderTests>("what the passenger folder names on a share is asked of the disk only as the person opens it", t => t.What_the_passenger_folder_names_on_a_share_is_asked_of_the_disk_only_as_the_person_opens_it());
         Flow.StepApart<PassengerFolderTests>("a file on a share the person opened comes back once its host answers and stays kept while it does not", t => t.A_file_on_a_share_the_person_opened_comes_back_once_its_host_answers_and_stays_kept_while_it_does_not());
@@ -668,6 +673,175 @@ public sealed class PassengerFolderTests : IDisposable
         window.Close();
         Assert.False(File.Exists(Path.Combine(Kept, ProjectState.WorkspaceFile)), "A window wrote into an untrusted folder's .passenger");
         Assert.True(File.Exists(Path.Combine(StatePlace, ProjectState.WorkspaceFile)), "An untrusted folder's editors were not kept in the state folder");
+    }
+
+    /// <summary>What a folder brings in its .passenger, as a clone of a repository sharing it does: a breakpoint, a numbered
+    /// bookmark, two run configurations and a file open.</summary>
+    private void Brings()
+    {
+        File.WriteAllText(Path.Combine(folder, "One.cs"), "class One\n{\n    void M()\n    {\n        int x = 1;\n        int y = 2;\n    }\n}\n");
+        File.WriteAllText(Path.Combine(folder, "Two.cs"), "class Two\n{\n}\n");
+        TestFolders.Write(Kept, ProjectState.BreakpointsFile, new JsonObject
+        {
+            ["version"] = 1, ["breakpoints"] = new JsonArray(new JsonObject { ["path"] = "./One.cs", ["line"] = 4, ["condition"] = "theirs" }),
+        }.ToJsonString());
+        TestFolders.Write(Kept, ProjectState.BookmarksFile, new JsonObject
+        {
+            ["version"] = 1, ["bookmarks"] = new JsonArray(new JsonObject { ["path"] = "./Two.cs", ["line"] = 1, ["mnemonic"] = "1" }),
+        }.ToJsonString());
+        TestFolders.Write(Kept, ProjectState.RunConfigurationsFile, new JsonObject
+        {
+            ["version"] = 3, ["configurations"] = new JsonArray(Command("Shop", "echo theirs"), Command("Web", "echo web")),
+        }.ToJsonString());
+        TestFolders.Write(Kept, ProjectState.WorkspaceFile, Tabs(0, "./Two.cs").ToJsonString());
+
+        static JsonObject Command(string name, string line) => new() { ["name"] = name, ["kind"] = nameof(RunKind.Shell), ["typedInPlace"] = true, ["commands"] = line };
+    }
+
+    /// <summary>What the person sets in a window on the folder before they trust it.</summary>
+    private void SetsBeforeTrusting(MainWindow window)
+    {
+        Assert.False(window.Session.Trusted, "The folder was trusted as it opened");
+        Assert.True(!window.Debugger.Breakpoints.All.Any() && window.Session.Configurations.Own.Count == 0, "An untrusted folder's .passenger was read");
+        window.OpenFile(Path.Combine(folder, "One.cs"));
+        Ui.Settle();
+        // As the gutter's press does: the question whether to trust the folder has the keys.
+        window.Debugger.Breakpoints.Toggle(Path.Combine(folder, "One.cs"), 5);
+        window.Session.Bookmarks.ToggleNumbered(Path.Combine(folder, "One.cs"), 0, '1');
+        window.Session.Configurations.Set([new RunConfiguration { Name = "Shop", Kind = RunKind.Shell, TypedInPlace = true, Commands = "echo mine" }], "Shop", window.Projects);
+        Ui.Settle();
+        Assert.Equal(5, Assert.Single(window.Debugger.Breakpoints.All).Line);
+        Assert.Equal("Shop", Assert.Single(window.Session.Configurations.Own).Name);
+        Assert.Equal("One.cs", window.Session.Bookmarks.Numbered('1')?.Name);
+    }
+
+    /// <summary>Both the person's own and what the folder brought are in the window, each by its own rule.</summary>
+    private static void HoldsBoth(MainWindow window, string when)
+    {
+        Dictionary<string, string> own = window.Session.Configurations.Own.ToDictionary(c => c.Name, c => c.Commands);
+        Assert.Multiple(
+            () => Assert.True(window.Debugger.Breakpoints.All.Select(b => b.Line).Order().SequenceEqual([4, 5]),
+                $"{when}, the breakpoints are at {string.Join(", ", window.Debugger.Breakpoints.All.Select(b => b.Location))}, not the folder's One.cs:5 and the person's One.cs:6"),
+            () => Assert.True(own.GetValueOrDefault("Shop") == "echo mine" && own.GetValueOrDefault("Web") == "echo web" && own.Count == 3 && own.ContainsValue("echo theirs"),
+                $"{when}, the run configurations are {string.Join(", ", own.Select(c => $"{c.Key}: {c.Value}"))}, not the person's Shop as it was, the folder's beside it, and Web"),
+            () => Assert.True(window.EditorArea.Documents.Select(d => d.Name).Order(StringComparer.Ordinal).SequenceEqual(["One.cs", "Two.cs"]),
+                $"{when}, the files open are {string.Join(", ", window.EditorArea.Documents.Select(d => d.Name))}"),
+            () => Assert.True(window.Session.Bookmarks.All.Count == 2 && window.Session.Bookmarks.Numbered('1')?.Name == "One.cs",
+                $"{when}, the bookmarks are {string.Join(", ", window.Session.Bookmarks.All.Select(b => $"{b.Name}:{b.Line} {b.Mnemonic}"))}"));
+    }
+
+    private static void TellsOfShop(MainWindow window, string when)
+    {
+        string? status = window.FindControl<TextBlock>("StatusText")?.Text;
+        Assert.True(status?.Contains(StateWords.SharedName(Words.Verbatim("Shop")).Shown, StringComparison.Ordinal) == true,
+            $"{when}, the status bar says '{status}', not what the folder's Shop goes by beside the person's");
+    }
+
+    /// <summary>The documents of the state folder an earlier Passenger opens on, but for what only this one adds there.</summary>
+    private Dictionary<string, string> Earlier() => Directory.EnumerateFiles(StatePlace, "*.json")
+        .Where(f => ProjectState.PlacedFiles.Contains(Path.GetFileName(f))).ToDictionary(f => Path.GetFileName(f), File.ReadAllText);
+
+    private void Trusting_a_folder_takes_in_what_its_passenger_folder_holds_in_the_open_window_beside_what_was_set_before()
+    {
+        Brings();
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Keeping(folder);
+        SetsBeforeTrusting(window);
+        window.Perform(AppActions.TrustFolder);
+        Ui.Settle();
+        HoldsBoth(window, "Once the folder was trusted in the open window");
+        TellsOfShop(window, "Once the folder was trusted in the open window");
+        Dictionary<string, string> earlier = Earlier();
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 0));
+        window.Close();
+        Assert.Equal(earlier, Earlier());
+
+        window = Keeping(folder);
+        HoldsBoth(window, "Opened once more, joined already");
+        window.Close();
+    }
+
+    private void What_was_set_before_a_folder_was_trusted_is_there_as_it_opens_trusted()
+    {
+        Brings();
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Keeping(folder);
+        SetsBeforeTrusting(window);
+        window.Close();
+        WorkspaceTrust.Trust(folder);
+        window = Keeping(folder);
+        HoldsBoth(window, "Opened again, trusted meanwhile");
+        TellsOfShop(window, "Opened again, trusted meanwhile");
+        window.Close();
+
+        // Its trust taken back, the person changes and removes what the state folder keeps, and the .passenger is left as it is.
+        WorkspaceTrust.TakeBack(folder);
+        Dictionary<string, string> brought = Directory.EnumerateFiles(Kept, "*.json").ToDictionary(f => f, File.ReadAllText);
+        window = Keeping(folder);
+        Assert.Equal(5, Assert.Single(window.Debugger.Breakpoints.All).Line);
+        window.Session.Bookmarks.ToggleNumbered(Path.Combine(folder, "One.cs"), 0, '1');
+        window.Session.Configurations.Set([new RunConfiguration { Name = "Shop", Kind = RunKind.Shell, TypedInPlace = true, Commands = "echo later" }], "Shop", window.Projects);
+        Ui.Settle();
+        window.Close();
+        Assert.Equal(brought, Directory.EnumerateFiles(Kept, "*.json").ToDictionary(f => f, File.ReadAllText));
+
+        WorkspaceTrust.Trust(folder);
+        window = Keeping(folder);
+        Assert.Equal([4, 5], window.Debugger.Breakpoints.All.Select(b => b.Line).Order());
+        Assert.Equal(["echo later", "echo theirs", "echo web"], window.Session.Configurations.Own.Select(c => c.Commands).Order(StringComparer.Ordinal));
+        Assert.Equal("Two.cs", Assert.Single(window.Session.Bookmarks.All).Name);
+        window.Close();
+    }
+
+    private void A_document_of_before_that_does_not_read_is_told_and_left_where_it_is()
+    {
+        string unread = TestFolders.Write(StatePlace, ProjectState.BreakpointsFile, "{ \"breakpoints\": [");
+        Brings();
+        MainWindow window = Keeping(folder);
+        string? status = window.FindControl<TextBlock>("StatusText")?.Text;
+        Assert.True(status?.Contains(unread, StringComparison.Ordinal) == true, $"The status bar says '{status}', not that {unread} does not read, so nobody knows the breakpoints it keeps are missing");
+        Assert.Equal(4, Assert.Single(window.Debugger.Breakpoints.All).Line);
+        Assert.Equal("{ \"breakpoints\": [", File.ReadAllText(unread));
+        window.Close();
+    }
+
+    private void Connections_and_consoles_of_before_a_folder_was_trusted_stand_beside_those_it_brings()
+    {
+        const string Mine = "6f1c2d3e-0000-4000-8000-000000000001", Theirs = "6f1c2d3e-0000-4000-8000-000000000002";
+        string mine = TestFolders.Write(Path.Combine(StatePlace, Passenger.App.Database.DatabaseState.ConsolesFolder), "Shop.sql", "SELECT 'mine';\n");
+        TestFolders.Write(Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder), "Shop.sql", "SELECT 'theirs';\n");
+        JsonObject state = Database(Mine, "Shop", mine);
+        state["manualCommit"] = new JsonArray(mine);
+        TestFolders.Write(StatePlace, ProjectState.DatabaseFile, state.ToJsonString());
+        TestFolders.Write(Kept, ProjectState.DatabaseFile, Database(Theirs, "Stock", "./.passenger/consoles/Shop.sql").ToJsonString());
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Keeping(folder);
+        window.OpenFile(mine);
+        Ui.Settle();
+        window.Perform(AppActions.TrustFolder);
+        Ui.Settle();
+        Assert.Equal(["Shop", "Stock"], window.Database.Sources.Select(s => s.Name).Order(StringComparer.Ordinal));
+        OpenDocument console = Assert.Single(window.EditorArea.Documents);
+        Assert.True(PathNames.IsUnder(console.Path, Kept) && console.Text.Snapshot.ToString().Contains("mine", StringComparison.Ordinal),
+            $"The console open as the folder was trusted is at {console.Path}, so what is typed there is not in the folder's");
+        Assert.True(window.Database.ConsoleOf(console.Path) is { Manual: true, Connection: { } connection } && connection == Guid.Parse(Mine), "The open console lost its connection or its manual commit");
+        Assert.Equal(["SELECT 'mine';\n", "SELECT 'theirs';\n"],
+            Directory.EnumerateFiles(Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder), "*.sql").Select(File.ReadAllText).Order(StringComparer.Ordinal));
+        window.Close();
+
+        // An earlier Passenger lists its connections and the consoles bound to them: the ones it had, each once.
+        JsonNode earlier = JsonNode.Parse(File.ReadAllText(Path.Combine(StatePlace, ProjectState.DatabaseFile)))!;
+        Assert.Equal(Mine, Assert.Single(earlier["connections"]!.AsArray())!["id"]!.GetValue<string>());
+        Assert.Equal(mine, Assert.Single(earlier["consoles"]!.AsObject()).Key);
+        Assert.Equal(1, earlier["version"]!.GetValue<int>());
+        Assert.Equal("SELECT 'mine';\n", File.ReadAllText(mine));
+
+        static JsonObject Database(string id, string name, string console) => new()
+        {
+            ["version"] = 1,
+            ["connections"] = new JsonArray(new JsonObject { ["id"] = id, ["name"] = name, ["kind"] = "Postgres", ["connectionString"] = "Host=db;Database=shop" }),
+            ["consoles"] = new JsonObject { [console] = id },
+        };
     }
 
     private void A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder()

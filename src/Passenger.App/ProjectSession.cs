@@ -2837,11 +2837,13 @@ public sealed class ProjectSession : IAsyncDisposable
     public bool IsEnded => closing || ending is not null;
 
     /// <summary>The folder's documents from now on: what the store kept of the folder's own (its breakpoints, bookmarks,
-    /// configurations, Find in Files' scope, unloaded projects, folds and recent files) taken first, so restoring them writes
-    /// nothing back.</summary>
+    /// configurations, Find in Files' scope, unloaded projects, folds and recent files) taken first, beside what the session
+    /// has, so restoring them writes nothing back.</summary>
     public void Keep(ProjectState kept)
     {
         UiThread.Check();
+        // Those of the state folder, which a folder just trusted leaves, are not written what the .passenger's bring.
+        State = null;
         Debug.Breakpoints.Restore(kept.Breakpoints.Value);
         Bookmarks.Restore(kept.Bookmarks.Value);
         EndpointGrants.Keep(kept.Endpoints);

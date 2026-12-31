@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Passenger.Core;
 using Passenger.Text;
@@ -26,8 +29,13 @@ public static class PassengerFolder
     /// <summary>What it is made with as its <see cref="Ignore"/>: the whole folder left out.</summary>
     public const string Ignored = "*\n";
 
-    /// <summary>The file an earlier Passenger's place in the state folder is marked with once its documents moved in.</summary>
+    /// <summary>The file a folder's place in the state folder is marked with once its documents moved in, which says what became of
+    /// its consoles.</summary>
     public const string MovedFile = "moved.json";
+
+    /// <summary>The folder beside it holding each document as it last moved in, so what changes there after (the folder opened
+    /// untrusted, or by an earlier Passenger) is told from what was moved.</summary>
+    public const string MovedFolder = "moved";
 
     /// <summary>The top a folder's .passenger is at: the innermost Git work tree's holding it, else the folder. A canonical
     /// path, on any thread.</summary>
@@ -38,7 +46,7 @@ public static class PassengerFolder
         PathNames.Relative(folder, top) is { } below and not "." ? Path.GetFullPath(Path.Join(top, Name, Below, below)) : Path.Join(top, Name);
 
     /// <summary>The place a folder's documents are kept in its .passenger as a window on the store at <paramref name="root"/>
-    /// keeps them, made with its <see cref="Ignore"/>, an earlier Passenger's documents moved in once (<see cref="MoveIn"/>);
+    /// keeps them, made with its <see cref="Ignore"/>, what the state folder keeps of it joined in (<see cref="MoveIn"/>);
     /// null where the folder keeps them in the state folder: the store keeps none in folders, the folder is not trusted, its
     /// top may not or cannot have one, or none is made yet and nobody sees this Passenger, which makes none. Off the window's
     /// thread.</summary>
@@ -62,8 +70,7 @@ public static class PassengerFolder
             StateFile.Log($"{Path.Join(place.Top, Name)} could not be made ({refused.Message}): the folder's documents stay in the state folder");
             return null;
         }
-        MoveIn(root, folder, place);
-        return place;
+        return place with { ConsolesMoved = MoveIn(root, folder, place) };
     }
 
     /// <summary>The place a folder's documents are kept in its .passenger as a window on the store at <paramref name="root"/>
@@ -145,57 +152,6 @@ public static class PassengerFolder
         }
     }
 
-    /// <summary>The run configurations an earlier Passenger kept whole in <paramref name="from"/>, their secret values written to
-    /// <paramref name="secrets"/> in the state folder (<see cref="Run.RunSecretsState"/>); null where they do not read.</summary>
-    private static JsonObject? WithoutSecrets(string from, string secrets)
-    {
-        if (StateDocument<Run.RunConfigurationsState>.KeptUnwritten(from) is not { } configurations)
-        {
-            return null;
-        }
-        (Run.RunConfigurationsState shared, Run.RunSecretsState apart) = Run.RunSecretsState.Split(configurations);
-        if (apart.Values.Count > 0 && !File.Exists(secrets))
-        {
-            AtomicFile.Write(secrets, Encoding.UTF8.GetBytes(Versioned(apart, Run.RunSecretsState.Upgrades.Count).ToJsonString(StateFile.Options) + "\n"));
-        }
-        return Versioned(shared, Run.RunConfigurationsState.Upgrades.Count);
-    }
-
-    /// <summary>DB Deck's connections, consoles, marks and diagrams an earlier Passenger kept in <paramref name="from"/>, their
-    /// consoles copied from <paramref name="consoles"/> into <paramref name="moved"/>, without what stays in the state folder
-    /// (what ran, the values given the consoles' parameters, those in manual commit, the person's trust), which the file
-    /// there keeps, those values and that kept there under the consoles' new places too; null where they do not read.</summary>
-    private static JsonObject? DatabaseMoved(string from, string consoles, string moved)
-    {
-        if (StateDocument<Database.DatabaseState>.KeptUnwritten(from) is not { } database)
-        {
-            return null;
-        }
-        if (Directory.Exists(consoles))
-        {
-            Directory.CreateDirectory(moved);
-            foreach (string console in Directory.EnumerateFiles(consoles))
-            {
-                Copied(console, Path.Join(moved, Path.GetFileName(console)));
-            }
-        }
-        string Placed(string console) => PathNames.Moved(console, consoles, moved);
-        if (database.Parameters.Keys.Concat(database.ManualCommit).Any(k => PathNames.IsUnder(k, consoles)))
-        {
-            new StateDocument<Database.DatabaseState>(from).ChangeNow(kept => kept with
-            {
-                Parameters = new(kept.Parameters.Concat(kept.Parameters.Where(p => PathNames.IsUnder(p.Key, consoles)).Select(p => KeyValuePair.Create(Placed(p.Key), p.Value)))
-                    .DistinctBy(p => p.Key)),
-                ManualCommit = [.. kept.ManualCommit.Union(kept.ManualCommit.Where(p => PathNames.IsUnder(p, consoles)).Select(Placed))],
-            });
-        }
-        Database.DatabaseState shared = database.Split().Shared;
-        return Versioned(shared with
-        {
-            Consoles = shared.Consoles.ToDictionary(c => Placed(c.Key), c => c.Value),
-        }, Database.DatabaseState.Upgrades.Count);
-    }
-
     /// <summary>Keeps in the state folder's <paramref name="place"/>, where none are yet, the files on a share the person's tabs
     /// and breakpoints there name, before those move in beside what others write (<see cref="Workspace.ShareFilesState"/>).</summary>
     private static void KeepShares(string place)
@@ -206,19 +162,19 @@ public static class PassengerFolder
             StateDocument<Debugging.BreakpointsState>.KeptUnwritten(Path.Join(place, ProjectState.BreakpointsFile)));
         if (shares.Files.Count > 0 && !File.Exists(to))
         {
-            AtomicFile.Write(to, Encoding.UTF8.GetBytes(Versioned(shares, Workspace.ShareFilesState.Upgrades.Count).ToJsonString(StateFile.Options) + "\n"));
+            AtomicFile.Write(to, Written(shares));
         }
     }
 
-    /// <summary>A document's value as its file keeps it at a version.</summary>
-    private static JsonObject Versioned<T>(T value, int version)
+    /// <summary>A document's value as its file keeps it.</summary>
+    private static byte[] Written<T>(T value) where T : class, IStateDocument<T>, new()
     {
-        JsonObject written = new() { ["version"] = version };
-        foreach ((string name, JsonNode? member) in (JsonObject)System.Text.Json.JsonSerializer.SerializeToNode(value, StateFile.Options)!)
+        JsonObject written = new() { ["version"] = T.Upgrades.Count };
+        foreach ((string name, JsonNode? member) in (JsonObject)JsonSerializer.SerializeToNode(value, StateFile.Options)!)
         {
             written[name] = member?.DeepClone();
         }
-        return written;
+        return Encoding.UTF8.GetBytes(written.ToJsonString(StateFile.Options) + "\n");
     }
 
     /// <summary>Whether a folder is a <c>.git</c> folder or lies inside one.</summary>
@@ -234,78 +190,206 @@ public static class PassengerFolder
         return false;
     }
 
-    /// <summary>Copies an earlier Passenger's documents of a folder from its place in the state folder into its .passenger,
-    /// once: each the place has not yet, its paths written from the top, the person's consent (what its requests may send)
-    /// and what they last looked for left out, and the state folder's place then marked moved (<see cref="MovedFile"/>), nothing there deleted, so an
-    /// earlier Passenger still opens on what it kept. A document that does not read is left where it is. A Passenger nobody
-    /// sees moves nothing (<see cref="StateStore.MovesIntoFoldersAt"/>).</summary>
-    public static void MoveIn(string root, string folder, PassengerPlace place)
+    /// <summary>Joins what the state folder keeps of a folder (an earlier Passenger's documents, or what was set while the folder
+    /// was untrusted) into its .passenger, each document by its own rule (<see cref="Joining"/>) and only what changed there
+    /// since it last moved in; nothing there is changed, so an earlier Passenger still opens on what it kept. The person's
+    /// consent (what its requests may send) and what they last looked for stay there. What could not be joined, and a
+    /// document that does not read, a window says. Where each of its consoles went; a Passenger nobody sees moves nothing.</summary>
+    public static IReadOnlyDictionary<string, string> MoveIn(string root, string folder, PassengerPlace place)
     {
-        if (!StateStore.MovesIntoFoldersAt(root))
-        {
-            return;
-        }
         string kept = ProjectState.FolderOf(root, folder);
-        string moved = Path.Join(kept, MovedFile);
-        if (!Directory.Exists(kept) && !File.Exists(kept + ".json") || File.Exists(moved))
+        if (!StateStore.MovesIntoFoldersAt(root) || (!Directory.Exists(kept) && !File.Exists(kept + ".json")))
         {
-            return;
+            return new Dictionary<string, string>();
         }
-        KeepShares(kept);
-        string consoles = Path.Join(kept, Database.DatabaseState.ConsolesFolder);
-        string consolesMoved = Path.Join(place.Documents, Database.DatabaseState.ConsolesFolder);
-        // DB Deck's first, which copies its consoles: a tab, a bookmark or a recent file that is one follows it there.
-        foreach (string file in ProjectState.PlacedFiles.OrderByDescending(f => f == ProjectState.DatabaseFile))
+        Move move = new(kept, place);
+        move.All();
+        return move.Consoles;
+    }
+
+    /// <summary>One move of a folder's documents from its place in the state folder.</summary>
+    private sealed class Move(string kept, PassengerPlace place)
+    {
+        private readonly string moved = Path.Join(kept, MovedFolder);
+        private readonly Joining joining = new();
+
+        /// <summary>Moved by a build that kept nothing of what it moved: what is there counts as moved, as it cannot be told from
+        /// what the person has changed in the .passenger since.</summary>
+        private readonly bool untold = File.Exists(Path.Join(kept, MovedFile)) && !Directory.Exists(Path.Join(kept, MovedFolder));
+
+        /// <summary>Each console's file in the state folder, and the one it is in the .passenger.</summary>
+        public Dictionary<string, string> Consoles { get; } = new(PathNames.Comparer);
+
+        /// <summary>Those that came for the first time.</summary>
+        private readonly HashSet<string> came = new(PathNames.Comparer);
+
+        public void All()
+        {
+            KeepShares(kept);
+            // First, as a tab, a bookmark or a recent file that is one of DB Deck's consoles follows it.
+            Attempt(kept, MoveConsoles);
+            Document<Database.DatabaseState>(ProjectState.DatabaseFile, database => database.Split().Shared);
+            Attempt(ProjectState.DatabaseFile, FollowConsoles);
+            Document<Workspace.WorkspaceState>(ProjectState.WorkspaceFile);
+            Document<Debugging.BreakpointsState>(ProjectState.BreakpointsFile);
+            Document<Navigation.BookmarksState>(ProjectState.BookmarksFile);
+            Document<Run.RunConfigurationsState>(ProjectState.RunConfigurationsFile, configurations => Run.RunSecretsState.Split(configurations).Shared);
+            Join<Run.RunConfigurationsState, Run.RunSecretsState>(ProjectState.RunConfigurationsFile, ProjectState.RunSecretsFile, new(Path.Join(kept, ProjectState.RunSecretsFile)),
+                configurations => Run.RunSecretsState.Split(configurations).Secrets, shared => shared.Following(joining.Renamed));
+            Document<Workspace.FindScopeState>(ProjectState.FindFile, scope => scope.Split().Shared);
+            Document<Testing.UnitTestsState>(ProjectState.UnitTestsFile);
+            Document<Settings.FirstTimeAnswersState>(ProjectState.FirstTimeAnswersFile);
+            Document<ToolWindows.GitBranchesState>(ProjectState.GitBranchesFile);
+            Document<Vcs.CommitState>(ProjectState.CommitFile);
+            Document<Passenger.App.Godot.GodotState>(ProjectState.GodotFile);
+            Document<Endpoints.EndpointsState>(ProjectState.EndpointsFile, endpoints => endpoints with { Allowed = [] });
+            Document<Run.PublishState>(ProjectState.PublishFile);
+            foreach (Words said in joining.Said)
+            {
+                StateFile.Tell(Path.Join(place.Documents, ProjectState.WorkspaceFile), said, place.Documents);
+            }
+        }
+
+        private void Document<T>(string file, Func<T, T>? arranged = null) where T : class, IStateDocument<T>, new() =>
+            Join<T, T>(file, file, new(Path.Join(place.Documents, file), paths: place.Paths), arranged ?? (value => value));
+
+        /// <summary>What <paramref name="arranged"/> takes of a file of the state folder joined into a document, where it is not as
+        /// it last moved in, and kept as moved now.</summary>
+        private void Join<TKept, T>(string file, string name, StateDocument<T> into, Func<TKept, T> arranged, Func<T, T>? before = null)
+            where TKept : class, IStateDocument<TKept>, new()
+            where T : class, IStateDocument<T>, new() => Attempt(file, () =>
         {
             string from = Path.Join(kept, file);
-            string to = Path.Join(place.Documents, file);
             if (file == ProjectState.WorkspaceFile && !File.Exists(from))
             {
                 from = kept + ".json";
             }
-            if (!File.Exists(from) || File.Exists(to))
+            if (!File.Exists(from))
             {
-                continue;
+                return;
             }
+            string at = Path.Join(moved, name);
+            if (StateDocument<TKept>.KeptUnwritten(from) is not { } read)
+            {
+                TellUnread(from);
+                return;
+            }
+            T own = Followed(arranged(read).Clamped());
+            T? last = StateDocument<T>.KeptUnwritten(at);
+            if (last is not null && Joining.Same(own, last) && (before is null || joining.Renamed.Count == 0))
+            {
+                return;
+            }
+            if (!untold && !into.ChangeNow(shared => T.Joined(own, before?.Invoke(shared) ?? shared, last ?? new T().Clamped(), joining)))
+            {
+                StateFile.Log($"{into.Path} could not be written: {file} of {kept} is joined at the folder's next opening");
+                return;
+            }
+            AtomicFile.Write(at, Written(own));
+        });
+
+        /// <summary>A document with each path that is one of DB Deck's consoles the one it has in the .passenger.</summary>
+        private T Followed<T>(T value) where T : class, IStateDocument<T>, new() => Consoles.Count == 0 ? value
+            : KeptPaths.Mapped(JsonSerializer.SerializeToNode(value, StateFile.Options), text => Consoles.GetValueOrDefault(text, text)).Deserialize<T>(StateFile.Options)!;
+
+        /// <summary>A document of the state folder that does not read, said once for what it holds.</summary>
+        private void TellUnread(string from)
+        {
+            byte[] held = File.ReadAllBytes(from);
+            string told = Path.Join(moved, Path.GetFileName(from) + ".unread");
+            if (File.Exists(told) && File.ReadAllBytes(told).AsSpan().SequenceEqual(held))
+            {
+                return;
+            }
+            StateFile.Tell(from, StateWords.NotTakenIn(Words.Verbatim(Path.GetFileName(from)), Words.Verbatim(from)), from);
+            AtomicFile.Write(told, held);
+        }
+
+        /// <summary>Copies DB Deck's consoles into the .passenger: one changed since it was over its copy there, unless that one
+        /// changed too; one of another's name beside it, numbered.</summary>
+        private void MoveConsoles()
+        {
+            string from = Path.Join(kept, Database.DatabaseState.ConsolesFolder);
+            string to = Path.Join(place.Documents, Database.DatabaseState.ConsolesFolder);
+            string mark = Path.Join(kept, MovedFile);
+            Dictionary<string, MovedConsole> known = File.Exists(mark) ? ConsolesOf(File.ReadAllText(mark)) : [];
+            Dictionary<string, MovedConsole> now = [];
+            foreach (string console in Directory.Exists(from) ? Directory.EnumerateFiles(from) : [])
+            {
+                string name = Path.GetFileName(console);
+                byte[] text = File.ReadAllBytes(console);
+                string hash = Convert.ToHexStringLower(SHA256.HashData(text));
+                MovedConsole? was = known.GetValueOrDefault(name) ?? (untold ? new MovedConsole(name, hash) : null);
+                string put = was?.As ?? name;
+                if (was is null)
+                {
+                    came.UnionWith([console, PathNames.Canonical(console)]);
+                }
+                if (was?.Hash != hash)
+                {
+                    put = Free(to, put, there => there.AsSpan().SequenceEqual(text) || Convert.ToHexStringLower(SHA256.HashData(there)) == was?.Hash);
+                    Directory.CreateDirectory(to);
+                    AtomicFile.Write(Path.Join(to, put), text);
+                }
+                now[name] = new MovedConsole(put, hash);
+                // As the state folder names it and as an open tab does, which a link above it tells apart.
+                Consoles[console] = Consoles[PathNames.Canonical(console)] = Path.Join(to, put);
+            }
+            JsonObject marked = new() { ["to"] = place.Documents, ["consoles"] = JsonSerializer.SerializeToNode(now, StateFile.Options) };
+            Directory.CreateDirectory(moved);
+            AtomicFile.Write(mark, Encoding.UTF8.GetBytes(marked.ToJsonString(StateFile.Options) + "\n"));
+        }
+
+        /// <summary>The first of a name, numbered from 2, with no file there or one <paramref name="replaced"/> lets go.</summary>
+        private static string Free(string folder, string name, Func<byte[], bool> replaced)
+        {
+            string put = name;
+            for (int number = 2; File.Exists(Path.Join(folder, put)) && !replaced(File.ReadAllBytes(Path.Join(folder, put))); number++)
+            {
+                put = string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileNameWithoutExtension(name)} {number}{Path.GetExtension(name)}");
+            }
+            return put;
+        }
+
+        private static Dictionary<string, MovedConsole> ConsolesOf(string mark) =>
+            (JsonNode.Parse(mark, documentOptions: LenientJson.Document) as JsonObject)?["consoles"].Deserialize<Dictionary<string, MovedConsole>>(StateFile.Options) ?? [];
+
+        /// <summary>What the state folder keeps for good of the consoles that came (the values given their parameters, their
+        /// databases, those in manual commit) kept under their new places too.</summary>
+        private void FollowConsoles()
+        {
+            string from = Path.Join(kept, ProjectState.DatabaseFile);
+            if (came.Count == 0 || StateDocument<Database.DatabaseState>.KeptUnwritten(from) is not { } database
+                || !database.Parameters.Keys.Concat(database.ManualCommit).Concat(database.ConsoleDatabases.Keys).Any(came.Contains))
+            {
+                return;
+            }
+            new StateDocument<Database.DatabaseState>(from).ChangeNow(now => now with
+            {
+                Parameters = Following(now.Parameters),
+                ConsoleDatabases = Following(now.ConsoleDatabases),
+                ManualCommit = [.. now.ManualCommit.Union(now.ManualCommit.Where(came.Contains).Select(p => Consoles[p]))],
+            });
+
+            Dictionary<string, TKept> Following<TKept>(Dictionary<string, TKept> byConsole) =>
+                new(byConsole.Concat(byConsole.Where(c => came.Contains(c.Key)).Select(c => KeyValuePair.Create(Consoles[c.Key], c.Value))).DistinctBy(c => c.Key));
+        }
+
+        private void Attempt(string file, Action move)
+        {
             try
             {
-                JsonObject? document = file == ProjectState.RunConfigurationsFile ? WithoutSecrets(from, Path.Join(kept, ProjectState.RunSecretsFile))
-                    : file == ProjectState.DatabaseFile ? DatabaseMoved(from, consoles, consolesMoved)
-                    : JsonNode.Parse(StateFile.ReadHeld(from, File.ReadAllText, makesLock: false), documentOptions: LenientJson.Document) as JsonObject;
-                if (document is null)
-                {
-                    continue;
-                }
-                if (file == ProjectState.EndpointsFile)
-                {
-                    document.Remove(StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(Endpoints.EndpointsState.Allowed)));
-                }
-                if (file == ProjectState.FindFile)
-                {
-                    document.Remove(StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(Workspace.FindScopeState.Query)));
-                }
-                document = (JsonObject)KeptPaths.Mapped(document, FollowConsole)!;
-                AtomicFile.Write(to, Encoding.UTF8.GetBytes(place.Paths.ToDisk(document).ToJsonString(StateFile.Options) + "\n"));
+                move();
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException || StateFile.DoesNotRead(unread))
             {
-                StateFile.Log($"{from} was not moved into {place.Documents} ({unread.Message}): it stays where it is");
+                StateFile.Log($"{file} of {kept} was not joined into {place.Documents} ({unread.Message}): it stays where it is until the folder's next opening");
             }
         }
-        try
-        {
-            Directory.CreateDirectory(kept);
-            AtomicFile.Write(moved, Encoding.UTF8.GetBytes(new JsonObject { ["to"] = place.Documents }.ToJsonString(StateFile.Options) + "\n"));
-            StateFile.Log($"The documents kept for {folder} moved into {place.Documents}");
-        }
-        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
-        {
-            StateFile.Log($"{moved} could not be written ({refused.Message}): the move is tried again at the folder's next opening, taking only what is not there yet");
-        }
-
-        string FollowConsole(string text) => Path.IsPathFullyQualified(text) && PathNames.IsUnder(text, consoles)
-            && PathNames.Moved(text, consoles, consolesMoved) is var followed && File.Exists(followed) ? followed : text;
     }
+
+    /// <summary>A console of the state folder as it last moved in: the file it is in the .passenger and what it held.</summary>
+    private sealed record MovedConsole(string As, string Hash);
 }
 
 /// <summary>A folder's .passenger: its work tree's top, and where the folder's documents are in it. Made off the window's
@@ -314,4 +398,7 @@ public sealed record PassengerPlace(string Top, string Documents)
 {
     /// <summary>How the documents there write their paths, and whether the top is gone.</summary>
     public KeptPaths Paths { get; } = new(Top);
+
+    /// <summary>Each of DB Deck's consoles the state folder keeps, and the file it is in the .passenger.</summary>
+    public IReadOnlyDictionary<string, string> ConsolesMoved { get; init; } = new Dictionary<string, string>();
 }

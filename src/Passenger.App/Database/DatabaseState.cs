@@ -123,6 +123,21 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>Whether something is kept by a key another connection of <paramref name="source"/>'s name may have.</summary>
     public static bool Shares(string key, DatabaseSource source) => key == source.SharedKey || key.StartsWith(source.SharedKey + "|", StringComparison.Ordinal);
 
+    /// <summary>The connections, consoles, marks and diagrams joined: a connection both changed is the person's, the folder's
+    /// put beside it as one of its own.</summary>
+    public static DatabaseState Joined(DatabaseState own, DatabaseState shared, DatabaseState last, Joining joining)
+    {
+        HashSet<string> taken = new(own.Connections.Concat(shared.Connections).Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
+        Dictionary<Guid, KeptConnection> beside = [];
+        List<KeptConnection> connections = Joining.Entries(own.Connections, shared.Connections, last.Connections, c => c.Id,
+            both: (_, theirs) => beside[theirs.Id] = theirs with { Id = Guid.NewGuid(), Name = joining.PutBeside(theirs.Name, taken) });
+        return Joining.Whole(own, shared, last) with
+        {
+            Connections = [.. connections, .. beside.Values],
+            Consoles = Joining.Entries(own.Consoles, shared.Consoles.ToDictionary(c => c.Key, c => beside.TryGetValue(c.Value, out KeptConnection? put) ? put.Id : c.Value), last.Consoles),
+        };
+    }
+
     /// <summary>What is kept of a connection by its key, else what an earlier Passenger kept of it; null for nothing.</summary>
     public static T? KeptOf<T>(Dictionary<string, T> kept, DatabaseSource source, string after = "")
         where T : class => kept.GetValueOrDefault(source.HistoryKey + after) ?? (source.Found is null ? null : kept.GetValueOrDefault(source.SharedKey + after));

@@ -306,6 +306,7 @@ public partial class MainWindow
         ShowWorkspaceName();
         UpdateStatus();
         ShowUnreadSolution();
+        SayStateNews();
         Remember(openAsked);
         IdeErrors.Observe(KeepSnapshotsAsync());
         // Untrusted, the folder is asked of once the window has it, nothing of its code begun meanwhile.
