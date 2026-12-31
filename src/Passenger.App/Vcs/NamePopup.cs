@@ -27,6 +27,13 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
     private readonly Func<string, Words>? working;
     private bool trying;
 
+    /// <summary>What an empty name comes to, said in the box, which is then tried as typed; none where a name is needed.</summary>
+    public Words? Blank
+    {
+        get => ShownWords.Of(name, TextBox.PlaceholderTextProperty);
+        init => name[ShownWords.PlaceholderTextProperty] = value;
+    }
+
     /// <param name="attempt">Tries the name: null when it worked, else why not.</param>
     /// <param name="kinds">What can be made, by name, words and icon, the first chosen; none to ask for the name alone.</param>
     /// <param name="option">A check box's words and whether it starts checked; none for no option.</param>
@@ -127,7 +134,7 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
         Words? failed;
         try
         {
-            Task<Words?> tried = typed.Length == 0 ? Task.FromResult<Words?>(VcsWords.NameNeeded) : attempt(typed);
+            Task<Words?> tried = typed.Length == 0 && Blank is null ? Task.FromResult<Words?>(VcsWords.NameNeeded) : attempt(typed);
             if (!tried.IsCompleted && working is not null)
             {
                 problem[ShownWords.TextProperty] = working(typed);

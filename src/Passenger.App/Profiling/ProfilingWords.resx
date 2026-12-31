@@ -257,6 +257,14 @@
     <value>Remove Snapshot</value>
     <comment>The menu item that removes a memory snapshot from the Memory tab's list.</comment>
   </data>
+  <data name="DeleteSnapshots" xml:space="preserve">
+    <value>{count, plural, one {Delete Snapshot} other {Delete # Snapshots}}</value>
+    <comment>The menu item of recordings chosen on the Snapshots page, which moves their files to the Trash.</comment>
+  </data>
+  <data name="SnapshotNotDeleted" xml:space="preserve">
+    <value>{name} was not deleted: {why}</value>
+    <comment>The status bar after Delete of a recording that could not go to the Trash: its file's name and why.</comment>
+  </data>
   <data name="FilterTypes" xml:space="preserve">
     <value>Filter types</value>
     <comment>The name of the Memory tab's filter over a snapshot's or a comparison's types.</comment>

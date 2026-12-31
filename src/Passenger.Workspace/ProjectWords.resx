@@ -68,6 +68,14 @@
     <value>{file} is already in {folder}</value>
     <comment>Why a file was not put in a solution folder: it is in it.</comment>
   </data>
+  <data name="FileNeedsFolder" xml:space="preserve">
+    <value>{file} needs a solution folder: a solution lists no file at its top</value>
+    <comment>Why a file of a solution folder was not moved out of every folder.</comment>
+  </data>
+  <data name="FolderIntoItself" xml:space="preserve">
+    <value>{folder} cannot go into itself</value>
+    <comment>Why a solution folder was not moved: it would go into itself or a folder it holds.</comment>
+  </data>
   <data name="NotInFolder" xml:space="preserve">
     <value>{file} is not in {folder}</value>
     <comment>Why a file was not taken out of a solution folder: it is not in it.</comment>

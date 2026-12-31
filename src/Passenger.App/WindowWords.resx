@@ -1674,6 +1674,10 @@ Make them writable?</value>
     <value>Renamed solution folder {old} to {name}</value>
     <comment>The status bar once a solution folder was renamed.</comment>
   </data>
+  <data name="SolutionPlacesMoved" xml:space="preserve">
+    <value>Moved {names} to {folder} in the solution, their files staying where they are</value>
+    <comment>The status bar once projects, solution folders or listed files went to another solution folder ({folder}), or to the solution's top, its name.</comment>
+  </data>
   <data name="RemoveSolutionFolderTitle" xml:space="preserve">
     <value>Remove Solution Folder</value>
     <comment>The title of the question before a solution folder leaves the solution.</comment>

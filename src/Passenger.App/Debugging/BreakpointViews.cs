@@ -158,7 +158,7 @@ public sealed class BreakpointProperties : UserControl
         {
             temporary.IsChecked = code.Temporary;
             waitChoices = [null, .. store.All.Concat<CodeBreakpoint>(store.Methods).Where(b => b != code && BreakpointStore.CanWaitFor(code, b))];
-            waitFor.ItemsSource = (object[])[.. DropDown.Choices([WaitsForNone]), .. waitChoices.Skip(1).Select(b => b!.Location)];
+            waitFor.ItemsSource = (object[])[.. DropDown.Choices([WaitsForNone]), .. waitChoices.Skip(1).Select(b => BreakpointStates.NameOf(b!, store).Shown)];
             waitFor.SelectedIndex = Math.Max(0, waitChoices.IndexOf(code.WaitsFor));
         }
         condition.Text = breakpoint.Condition ?? string.Empty;
@@ -797,7 +797,7 @@ public sealed class BreakpointsWindow : UserControl
         chosenPane.IsVisible = true;
         if (Chosen is { } breakpoint)
         {
-            ShownWords.Set(title, TextBlock.TextProperty, breakpoint.Named);
+            ShownWords.Set(title, TextBlock.TextProperty, BreakpointStates.NameOf(breakpoint, store));
             properties.Show(breakpoint, store);
             properties.IsVisible = true;
         }
@@ -939,7 +939,7 @@ public sealed class BreakpointsWindow : UserControl
         TextBlock why = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
         TextBlock place = new() { VerticalAlignment = VerticalAlignment.Center };
         // An exception's type as C# writes it, its full name in its tip.
-        ShownWords.Set(place, TextBlock.TextProperty, breakpoint is ExceptionBreakpoint { Type: { } type } ? Words.Verbatim(TypeNames.Short(type)) : breakpoint.Named);
+        ShownWords.Set(place, TextBlock.TextProperty, breakpoint is ExceptionBreakpoint { Type: { } type } ? Words.Verbatim(TypeNames.Short(type)) : BreakpointStates.NameOf(breakpoint, store));
         if (breakpoint is ExceptionBreakpoint { Type: { } full })
         {
             ShownWords.Set(place, ToolTip.TipProperty, Words.Verbatim(full));

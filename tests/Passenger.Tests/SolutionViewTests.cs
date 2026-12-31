@@ -256,6 +256,7 @@ public sealed class SolutionViewTests : IDisposable
             Flow.Step("the explorer keeps its keys on the file chosen however rows come above it and takes none it did not have", () => Make().The_explorer_keeps_its_keys_on_the_file_chosen_however_rows_come_above_it_and_takes_none_it_did_not_have(ref shared));
             Flow.Step("the explorers keys go on from the files chosen however rows came above or among them", () => Make().The_explorers_keys_go_on_from_the_files_chosen_however_rows_came_above_or_among_them(ref shared));
             Flow.Step("a folder cut and pasted into a folder just made keeps that folders row", () => Make().A_folder_cut_and_pasted_into_a_folder_just_made_keeps_that_folders_row(ref shared));
+            Flow.Step("a project cut and pasted or dragged into a solution folder moves in the solution alone one command of Undo", () => Make().A_project_cut_and_pasted_or_dragged_into_a_solution_folder_moves_in_the_solution_alone_one_command_of_Undo(ref shared));
             Flow.Step("a project moved into a folder and back by Undo Redo and a move again is loaded where it went each time", () => Make().A_project_moved_into_a_folder_and_back_by_Undo_Redo_and_a_move_again_is_loaded_where_it_went_each_time(ref shared));
         }
         finally
@@ -2388,6 +2389,46 @@ public sealed class SolutionViewTests : IDisposable
         });
         Assert.Equal("Moved Lines to Archive", window.Status);
         Assert.True(File.Exists(Path.Combine(archive, "Lines", "Line.cs")), $"Paste left Lines where it was: {window.Status}");
+    }
+
+    /// <summary>A project goes into a solution folder by Cut and Paste, and by a drag, and out of it onto the solution's own row: the solution
+    /// says so and its files stay where they are, each move one command Undo takes back; nothing on disk is pasted into a solution folder.</summary>
+    private void A_project_cut_and_pasted_or_dragged_into_a_solution_folder_moves_in_the_solution_alone_one_command_of_Undo(ref MainWindow? shared)
+    {
+        MainWindow window = OpenOrSwitch(ref shared);
+        string solution = window.Solution!.Path;
+        string home = PathNames.Canonical(Path.Combine(folder, "Shop.App", "Shop.App.csproj"));
+        List<string> asked = Answer(window);
+        Assert.Null(Ui.Await(window.AddSolutionFolderAsync(null, "apps"), "the solution folder added"));
+        string before = File.ReadAllText(solution);
+
+        Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.App"));
+        Ui.Run(window, EditorActions.Cut);
+        Ui.ClickRow(window, Row(window, NodeKind.SolutionFolder, "apps"));
+        Ui.Run(window, EditorActions.Paste);
+        Ui.WaitFor(() => Holder() == "apps", () => $"Shop.App pasted into apps, {window.Status}");
+        Assert.True(File.Exists(home), "A project moved to a solution folder was moved on disk too");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => Holder() != "apps" && File.ReadAllText(solution) == before, () => $"Undo to take the project out of apps again, {window.Status}");
+
+        Ui.Drag(window, At(Row(window, NodeKind.Project, "Shop.App")), At(Row(window, NodeKind.SolutionFolder, "apps")));
+        Ui.WaitFor(() => Holder() == "apps", () => $"Shop.App dragged into apps, {window.Status}");
+        Ui.Drag(window, At(Row(window, NodeKind.Project, "Shop.App")), At(window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Solution)));
+        Ui.WaitFor(() => Holder() != "apps", () => $"Shop.App dragged back onto the solution, {window.Status}");
+        Assert.True(File.Exists(home) && asked.All(a => a == "Undo"), $"Moves within the solution asked [{string.Join(", ", asked)}]");
+
+        Ui.ClickRow(window, Show(window, Path.Combine(folder, "Shop.App", "Program.cs")));
+        Ui.Run(window, EditorActions.Cut);
+        Ui.ClickRow(window, Row(window, NodeKind.SolutionFolder, "apps"));
+        Assert.Equal(WindowWords.NothingPastedInto("apps"), window.Actions.WhyNot(EditorActions.Paste, window.Actions.Context()));
+
+        string? Holder() => window.ExplorerView.Tree.Rows.FirstOrDefault(r => r is { Kind: NodeKind.Project, Name: "Shop.App" }) is { } row ? window.ExplorerView.Tree.Rows.Holder(row)?.Name : null;
+
+        Point At(ExplorerNode row)
+        {
+            Control shown = Ui.Row(window.ExplorerView, row);
+            return shown.TranslatePoint(new Point(60, shown.Bounds.Height / 2), window)!.Value;
+        }
     }
 
     /// <summary>A project moved into a folder, its move taken back and made again, then taken back and the project moved

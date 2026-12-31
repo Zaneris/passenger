@@ -196,17 +196,27 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
         Said = Words.Verbatim(now.Trim());
     }
 
-    /// <summary>Its file moved: a usage's row is in the file where it went, and a file's row takes its usages' file's
-    /// name.</summary>
+    /// <summary>Its file moved: a usage's row is in the file where it went, and a project's row names its files as they are then.</summary>
     internal void Moved(string from, string to)
     {
         if (usage is not null)
         {
             usage = usage with { Path = PathNames.Moved(usage.Path, from, to) };
         }
-        else if (Children is [{ Usage: { } first }, ..] && Words.Verbatim(Path.GetFileName(first.Path)) is var name && name != said)
+        else if (Children is [{ Usage: null }, ..])
         {
-            Said = name;
+            NameFiles();
+        }
+    }
+
+    /// <summary>Names each file's row under a project's by where its usages are now, apart from another of its name there.</summary>
+    private void NameFiles()
+    {
+        List<(FindRow Row, string Path)> files = [.. Children.SelectMany(c => c.Children is [{ Usage: { } first }, ..] ? new[] { (c, first.Path) } : [])];
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(files.Select(f => f.Path), null);
+        foreach ((FindRow row, string path) in files)
+        {
+            row.Said = Navigation.FilePlace.Name(path, apart);
         }
     }
 
@@ -711,9 +721,17 @@ public sealed class FindView : DockPanel
     /// <paramref name="counted"/> says of its rows.</summary>
     private static List<FindRow> Projects(IReadOnlyList<Usage> usages, int depth, Func<IReadOnlyCollection<Usage>, Words> counted) =>
         [.. usages.GroupBy(u => u.Project).OrderBy(g => g.Key, StringComparer.Ordinal).Select(project =>
-            new FindRow(ProjectSession.ProjectGroup(project.Key), counted([.. project]), depth, null, [.. project.GroupBy(u => u.Path).OrderBy(g => g.Key, StringComparer.Ordinal).Select(file =>
-                new FindRow(Words.Verbatim(Path.GetFileName(file.Key)), counted([.. file]), depth + 1, null, [.. file.OrderBy(u => u.Line).ThenBy(u => u.Column).Select(u =>
+            new FindRow(ProjectSession.ProjectGroup(project.Key), counted([.. project]), depth, null, [.. Files(project).Select(file =>
+                new FindRow(file.Name, counted([.. file.Usages]), depth + 1, null, [.. file.Usages.OrderBy(u => u.Line).ThenBy(u => u.Column).Select(u =>
                     new FindRow(Words.Verbatim(u.LineText.Trim()), Words.Verbatim((u.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)), depth + 2, u, []))]))]))];
+
+    /// <summary>A project's usages by file, each named apart from another of its name there.</summary>
+    private static IEnumerable<(Words Name, IGrouping<string, Usage> Usages)> Files(IEnumerable<Usage> usages)
+    {
+        List<IGrouping<string, Usage>> files = [.. usages.GroupBy(u => u.Path).OrderBy(g => g.Key, StringComparer.Ordinal)];
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(files.Select(f => f.Key), null);
+        return files.Select(f => (Navigation.FilePlace.Name(f.Key, apart), f));
+    }
 
     /// <summary>Shows a kept search again, as a click on its tab does, by its title in English.</summary>
     public void ShowSearch(string title)

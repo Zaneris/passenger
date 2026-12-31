@@ -763,15 +763,16 @@ public sealed class NewItemTests : IDisposable
             string[] kinds = [.. NewKinds(window)];
             Assert.True(kinds.SequenceEqual([.. MainWindow.TypeKinds, TemplateWords.DesktopItemName("Form").Shown, TemplateWords.DesktopItemName("FormsUserControl").Shown]),
                 $"A Windows Forms project's Add offers [{string.Join(", ", kinds)}], not the C# types, then its form and user control");
-            string invoice = Path.Combine(forms, "InvoiceForm.cs");
-            string invoiceDesign = Path.Combine(forms, "InvoiceForm.Designer.cs");
+            // Named with the folder it goes in, as a class is.
+            string invoice = Path.Combine(forms, "Sales", "InvoiceForm.cs");
+            string invoiceDesign = Path.Combine(forms, "Sales", "InvoiceForm.Designer.cs");
             Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Shop.Forms"), "Add", WindowWords.KindInMenu(TemplateWords.DesktopItemName("Form")).Shown);
-            window.KeyTextInput("InvoiceForm");
+            window.KeyTextInput("Sales/InvoiceForm");
             Ui.Press(window, "ENTER");
             Ui.WaitFor(() => File.Exists(invoice) && window.ItemAdded is { IsCompleted: true }, () => $"Add's form to be added: {window.Status}");
             Assert.Null(Ui.Await(window.ItemAdded!, "Add's form to be added"));
             Assert.True(File.Exists(invoice) && File.Exists(invoiceDesign) && File.ReadAllText(invoiceDesign).Contains("partial class InvoiceForm", StringComparison.Ordinal),
-                $"Add's form is not its code with its designer file: [{string.Join(", ", Directory.EnumerateFiles(forms, "Invoice*").Select(Path.GetFileName))}]");
+                $"Add's form is not its code with its designer file: [{string.Join(", ", Directory.EnumerateFiles(forms, "Invoice*", SearchOption.AllDirectories).Select(Path.GetFileName))}]");
             Undone(window, invoice);
             Assert.False(File.Exists(invoiceDesign), "One Undo left Add's form's designer file behind");
 

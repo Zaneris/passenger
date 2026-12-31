@@ -14,7 +14,8 @@ namespace Passenger.App;
 /// <summary>Files dropped on the window from the system's file manager (Files, Finder, Explorer): a folder, solution or
 /// project opens as Open Solution and Open Folder open one, the first of several with the rest named, any other file in the
 /// editor of the window it was dropped on; on a folder's row in the Explorer all are copied into it, as Paste copies them, and
-/// on the terminal each path is typed for the shell.</summary>
+/// on the terminal each path is typed for the shell. Files dragged out of the Explorer onto the editors or the terminal do the
+/// same there.</summary>
 public partial class MainWindow
 {
     private void AcceptDrops(Window window)
@@ -51,13 +52,33 @@ public partial class MainWindow
             IdeErrors.Observe(PutAsync(Outermost(paths), into, copy: true));
             return;
         }
-        if ((e.Source as Visual)?.FindAncestorOfType<TerminalView>(includeSelf: true) is { Session: { } shell } terminal)
+        Editors.Front(window);
+        TakeFiles(e.Source as Visual, paths);
+    }
+
+    /// <summary>The paths of rows dragged out of the Explorer, each once.</summary>
+    private static IReadOnlyList<string> FilesOf(IReadOnlyList<Passenger.App.Explorer.ExplorerNode> items) => [.. items.Select(i => i.Path).OfType<string>().Distinct(PathNames.Comparer)];
+
+    /// <summary>Where files dragged out of the Explorer would go at a point of the window: the terminal's shell, or a group of editors,
+    /// lit up; null anywhere else, and over the editors for folders alone.</summary>
+    private Docking.DropZone? OutsideZone(IReadOnlyList<string> paths, Point at)
+    {
+        Visual? over = this.InputHitTest(at) as Visual;
+        return paths.Count == 0 ? null
+            : over?.FindAncestorOfType<TerminalView>(includeSelf: true) is { Session: not null } ? new Docking.DropZone(null)
+            : paths.Any(File.Exists) ? Editors.ZoneOver(this, at) : null;
+    }
+
+    /// <summary>Files let go of over a part of the window: typed for the shell of a terminal, else opened, a folder, solution or project
+    /// as Open opens one.</summary>
+    private void TakeFiles(Visual? over, IReadOnlyList<string> paths)
+    {
+        if (over?.FindAncestorOfType<TerminalView>(includeSelf: true) is { Session: { } shell } terminal)
         {
             terminal.Focus();
             shell.Paste(string.Join(' ', paths.Select(path => ShellWords.Quoted(path, shell.Shell))) + " ");
             return;
         }
-        Editors.Front(window);
         List<string> workspaces = [];
         foreach (string path in paths)
         {

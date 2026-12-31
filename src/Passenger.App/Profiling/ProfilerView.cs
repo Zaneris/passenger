@@ -209,6 +209,14 @@ public sealed class ProfilerView : DockPanel
         kept.RowActed += (_, row) => OpenKept(row);
         kept.CaretMoved += (_, _) => ShowPair();
         kept.RowMenu = KeptMenu;
+        kept.KeyDown += (_, e) =>
+        {
+            if (ListKeys.Removes(e) && ChosenKept is { Count: > 0 } chosen)
+            {
+                RemoveRequested?.Invoke(this, chosen);
+                e.Handled = true;
+            }
+        };
         kept.RowEdited += (_, _) => Renames?.Run();
         compare = new Button { Name = "ProfilerCompare", [ShownWords.ContentProperty] = ProfilingWords.Compare, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
         compare.Click += (_, _) => ComparePair();
@@ -414,6 +422,9 @@ public sealed class ProfilerView : DockPanel
     /// <summary>A snapshot's row asked for another name.</summary>
     public event EventHandler<SnapshotFile>? RenameRequested;
 
+    /// <summary>Snapshots asked to go to the Trash.</summary>
+    public event EventHandler<IReadOnlyList<SnapshotFile>>? RemoveRequested;
+
     /// <summary>Two snapshots asked to be compared, the earlier first.</summary>
     public event EventHandler<(SnapshotFile Before, SnapshotFile After)>? CompareRequested;
 
@@ -483,10 +494,14 @@ public sealed class ProfilerView : DockPanel
             ListMenus.Edit(ActionTitles.Rename, () => RenameRequested?.Invoke(this, one)),
             .. Kept.Count > 1 ? (Control[])[ListMenus.Sub(ProfilingWords.CompareWithKept, Kept.Where(other => other.Path != one.Path).Select(other =>
                 ListMenus.Item(Told(other), () => CompareRequested?.Invoke(this, other.Written < one.Written ? (other, one) : (one, other)))))] : [],
+            RemoveItem([one]),
         ],
-        [_, _] => [ListMenus.Item(ProfilingWords.Compare, ComparePair)],
-        _ => [],
+        [_, _] pair => [ListMenus.Item(ProfilingWords.Compare, ComparePair), RemoveItem(pair)],
+        [] => [],
+        var several => [RemoveItem(several)],
     };
+
+    private MenuItem RemoveItem(IReadOnlyList<SnapshotFile> chosen) => ListMenus.Remove(ProfilingWords.DeleteSnapshots(chosen.Count), () => RemoveRequested?.Invoke(this, chosen));
 
     /// <summary>Shows two recordings compared on the Comparison page, each by its name (<see cref="NamedApart"/>),
     /// the keys going to its table where they were in this window.</summary>

@@ -2087,6 +2087,11 @@ Vuoi renderli scrivibili?</target>
         <target state="translated" state-qualifier="leveraged-mt">Rinominata la cartella della soluzione {old} in {name}</target>
         <note>The status bar once a solution folder was renamed.</note>
       </trans-unit>
+      <trans-unit id="SolutionPlacesMoved">
+        <source>Moved {names} to {folder} in the solution, their files staying where they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names} spostato in {folder} nella soluzione; i file restano dove sono</target>
+        <note>The status bar once projects, solution folders or listed files went to another solution folder ({folder}), or to the solution's top, its name.</note>
+      </trans-unit>
       <trans-unit id="RemoveSolutionFolderTitle">
         <source>Remove Solution Folder</source>
         <target state="translated" state-qualifier="leveraged-mt">Rimuovi cartella della soluzione</target>

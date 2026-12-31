@@ -20,7 +20,7 @@ public partial class MainWindow
 {
     /// <summary>What Cut or Copy last put on the clipboard, whose text is their paths: a Paste finds them only while the
     /// clipboard still holds that text, so text copied since is never taken for them.</summary>
-    private (IReadOnlyList<string> Paths, bool Cut, string Text)? held;
+    private (IReadOnlyList<string> Paths, bool Cut, string Text, IReadOnlyList<SolutionPlace>? Places)? held;
 
     private static Words NothingHeld => WindowWords.NothingToPaste;
 
@@ -31,6 +31,46 @@ public partial class MainWindow
         return (chosen.Contains(node) ? chosen : [node]).Where(n => n.IsMovable);
     }
 
+    /// <summary>Cut of parts of the solution (<see cref="ExplorerNode.Place"/>), to paste in another of its folders.</summary>
+    private Task HoldPlacesAsync(ExplorerNode node)
+    {
+        IReadOnlyList<ExplorerNode> rows = Outermost(Explorer.SelectedNodes.Contains(node) ? Explorer.SelectedNodes : [node]);
+        return HeldAsync([.. rows.Select(r => r.Path ?? r.SolutionPath!)], cut: true, [.. rows.Select(r => r.Place!)], Plural.Listed(Words.Names(rows.Select(r => r.Name))));
+    }
+
+    /// <summary>Those of some rows that are parts of the solution, but those under a solution folder among them.</summary>
+    private IReadOnlyList<ExplorerNode> Outermost(IReadOnlyList<ExplorerNode> rows)
+    {
+        HashSet<ExplorerNode> chosen = [.. rows.Where(r => r.Place is not null)];
+        return [.. chosen.Where(row =>
+        {
+            ExplorerNode? holder = Explorer.Tree.Rows.Holder(row);
+            while (holder is not null && !chosen.Contains(holder))
+            {
+                holder = Explorer.Tree.Rows.Holder(holder);
+            }
+            return holder is null;
+        })];
+    }
+
+    /// <summary>Moves parts of the solution into one of its folders, by its path in the solution, or to its top with none, their files
+    /// staying where they are, as one command of Undo. Null once moved, else why not, which the status bar says.</summary>
+    public async Task<Words?> MoveInSolutionAsync(IReadOnlyList<SolutionPlace> places, Words names, string? into)
+    {
+        if (Solution is not { } solution)
+        {
+            return Refusals.NoSolution;
+        }
+        string folder = into is null ? solution.Name : FolderName(into);
+        Words? problem = await EditSolutionAsync(file => SolutionEdits.MoveInto(file, into, places), WindowWords.SolutionPlacesMoved(names: names, folder: folder),
+            WindowWords.MoveCommand(names: names, folder: folder));
+        if (problem is null)
+        {
+            Explorer.RevealMoved(into, places);
+        }
+        return problem;
+    }
+
     /// <summary>Cut or Copy on a row: it, or every file and folder chosen with it, but those inside another of them.</summary>
     private async Task HoldAsync(ExplorerNode node, bool cut)
     {
@@ -39,19 +79,23 @@ public partial class MainWindow
         {
             return;
         }
+        await HeldAsync(paths, cut, null, Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>())));
+    }
+
+    private async Task HeldAsync(IReadOnlyList<string> paths, bool cut, IReadOnlyList<SolutionPlace>? places, Words names)
+    {
         string text = string.Join(Environment.NewLine, paths);
-        held = (paths, cut, text);
+        held = (paths, cut, text, places);
         // What is nested under a file cut goes with it, so it dims with it.
         Explorer.Tree.SetCut(cut ? [.. paths, .. DependentsOf(paths).Values.SelectMany(d => d)] : []);
         await ClipboardText.CopyAsync(this, text);
-        Words names = Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>()));
         status.Text = (cut ? WindowWords.FilesCut(names) : WindowWords.FilesCopied(names));
     }
 
     /// <summary>Paste on a row: what was cut or copied goes into the folder the row stands for (<see cref="ExplorerNode.Into"/>).</summary>
     private async Task PasteAsync(ExplorerNode node)
     {
-        if (node.Into is not { } into)
+        if (node.Into is null && !node.HoldsPlaces)
         {
             return;
         }
@@ -67,7 +111,14 @@ public partial class MainWindow
             // A cut is pasted once.
             Forget();
         }
-        await PutAsync(what.Paths, into, copy: !what.Cut);
+        if (what.Places is { } places)
+        {
+            await MoveInSolutionAsync(places, Plural.Listed(Words.Names(places.Select(p => Path.GetFileNameWithoutExtension(p.Path.TrimEnd('/'))))), node.SolutionPath);
+        }
+        else if (node.Into is { } into)
+        {
+            await PutAsync(what.Paths, into, copy: !what.Cut);
+        }
     }
 
     private void Forget()
@@ -78,6 +129,10 @@ public partial class MainWindow
 
     private Task DropAsync(ExplorerDrop drop)
     {
+        if (Outermost(drop.Items) is { Count: > 0 } parts)
+        {
+            return MoveInSolutionAsync([.. parts.Select(p => p.Place!)], Plural.Listed(Words.Names(parts.Select(p => p.Name))), drop.Target.SolutionPath);
+        }
         return drop.Target.Into is { } into ? PutAsync(Outermost([.. drop.Items.Select(i => i.Path!)]), into, drop.Copy) : Task.CompletedTask;
     }
 
@@ -524,9 +579,10 @@ public partial class MainWindow
     /// <summary>Why one of the editor's actions cannot run on the Explorer's row; null when it can.</summary>
     private Words? WhyNotOnRow(string action, ActionContext context) => RowOf(context) is not { } row ? null : action switch
     {
+        E.Cut when row.Place is not null => null,
         E.Cut or E.Copy when !row.IsMovable => WindowWords.CannotBeMoved(row.Name),
         E.Cut when RowsHeld(row).FirstOrDefault(n => n.Kept is not null) is { Kept: { } kept } => kept,
-        E.Paste when row.Into is null => WindowWords.NothingPastedInto(row.Name),
+        E.Paste when (row.HoldsPlaces ? held is { Places: null } : row.Into is null || held is { Places: not null }) => WindowWords.NothingPastedInto(row.Name),
         E.Paste when row.Into is { } into && row.KeptOutOf(into) is { } kept => kept,
         E.Paste when held is null => NothingHeld,
         E.Delete or E.Backspace => WhyNotDeleted(row),
@@ -553,7 +609,7 @@ public partial class MainWindow
         }
         IdeErrors.Observe(action switch
         {
-            E.Cut => HoldAsync(row, cut: true),
+            E.Cut => row.Place is null ? HoldAsync(row, cut: true) : HoldPlacesAsync(row),
             E.Copy => HoldAsync(row, cut: false),
             E.Paste => PasteAsync(row),
             _ => DeleteRowAsync(row),

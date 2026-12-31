@@ -2087,6 +2087,11 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ {old} ਦਾ ਨਾਂ ਬਦਲ ਕੇ {name} ਕੀਤਾ</target>
         <note>The status bar once a solution folder was renamed.</note>
       </trans-unit>
+      <trans-unit id="SolutionPlacesMoved">
+        <source>Moved {names} to {folder} in the solution, their files staying where they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ {names} ਨੂੰ {folder} ਵਿੱਚ ਭੇਜਿਆ, ਉਨ੍ਹਾਂ ਦੀਆਂ ਫਾਈਲਾਂ ਆਪਣੀ ਥਾਂ ਹੀ ਹਨ</target>
+        <note>The status bar once projects, solution folders or listed files went to another solution folder ({folder}), or to the solution's top, its name.</note>
+      </trans-unit>
       <trans-unit id="RemoveSolutionFolderTitle">
         <source>Remove Solution Folder</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ ਹਟਾਓ</target>

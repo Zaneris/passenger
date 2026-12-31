@@ -11,8 +11,15 @@ public static class FilePlace
     public static Words Of(string path, int line) =>
         Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{line + 1}"));
 
+    /// <summary>A file by its name, told apart from the list's others of it ("Program.cs (Shop.Web)").</summary>
+    public static Words Name(string path, IReadOnlyDictionary<string, string> apart) => Told(Words.Verbatim(Path.GetFileName(path)), path, apart);
+
+    /// <summary>What a list calls something in a file by its name, told apart from what is in another file of that name.</summary>
+    public static Words Told(Words named, string path, IReadOnlyDictionary<string, string> apart) =>
+        apart.TryGetValue(path, out string? told) ? Editors.EditorWords.FileToldApart(named, Words.Verbatim(told)) : named;
+
     /// <param name="line">The line, counted from 0.</param>
     /// <param name="apart">What tells each of the list's files apart from another of its name, by its path.</param>
     public static Words Of(string path, int line, IReadOnlyDictionary<string, string> apart) =>
-        apart.TryGetValue(path, out string? told) ? Editors.EditorWords.FileToldApart(Of(path, line), Words.Verbatim(told)) : Of(path, line);
+        Told(Of(path, line), path, apart);
 }

@@ -15,7 +15,8 @@ using Passenger.Workspace;
 namespace Passenger.App.Explorer;
 
 /// <summary>Files and folders dragged onto a row: moved into the folder it stands for, or copied with the platform's
-/// copy key held (Option on the Mac, Ctrl elsewhere).</summary>
+/// copy key held (Option on the Mac, Ctrl elsewhere); parts of the solution (<see cref="ExplorerNode.Place"/>), into a solution
+/// folder or to its top.</summary>
 public sealed record ExplorerDrop(IReadOnlyList<ExplorerNode> Items, ExplorerNode Target, bool Copy);
 
 /// <summary>The Explorer's views: the solution's projects (or the project opened alone), or the folder as it is on disk.</summary>
@@ -83,7 +84,11 @@ public partial class ExplorerView : UserControl
         Surface.Children.Add(drop);
         drag = new DragGesture<IReadOnlyList<ExplorerNode>>(Surface, drop, DropZoneAt, (items, at) =>
         {
-            if (TargetAt(items, at) is { } target)
+            if (OutsideAt(at) is { } outside)
+            {
+                DroppedOutside?.Invoke(this, (items, outside));
+            }
+            else if (TargetAt(items, at) is { } target)
             {
                 Dropped?.Invoke(this, new ExplorerDrop(items, target, copyHeld));
             }
@@ -257,6 +262,27 @@ public partial class ExplorerView : UserControl
             if (Selected is { } chosen && chosen.Path == path)
             {
                 Tree.OpenAsFirstLook(chosen);
+            }
+        }
+    }
+
+    /// <summary>Shows what just moved in the solution where it is now, in a solution folder (by its path in the solution) or at the
+    /// solution's top, the last chosen.</summary>
+    public void RevealMoved(string? into, IReadOnlyList<SolutionPlace> moved)
+    {
+        foreach (SolutionPlace place in moved)
+        {
+            if (place.Kind == SolutionPlaceKind.Folder)
+            {
+                RevealSolutionFolder($"{into ?? "/"}{Path.GetFileName(place.Path.TrimEnd('/'))}/");
+            }
+            else if (into is null)
+            {
+                Reveal(place.Path);
+            }
+            else
+            {
+                RevealSolutionFolder(into, child: place.Path);
             }
         }
     }
@@ -798,11 +824,11 @@ public partial class ExplorerView : UserControl
         clicked = (OpensOnClick && pressed is { IsFile: true, Path: not null } or { Kind: NodeKind.GeneratedFile } || pressed is { Kind: NodeKind.TrustOffer })
             && point.Properties.IsLeftButtonPressed
             && e.KeyModifiers == KeyModifiers.None && e.ClickCount == 1 ? (pressed, point.Position) : null;
-        if (pressed is { IsMovable: true } row)
+        if (pressed is { IsMovable: true } or { Place: not null })
         {
             // The rows chosen as it was pressed: the list then chooses the row alone.
             IReadOnlyList<ExplorerNode> chosen = SelectedNodes;
-            drag.Begin(chosen.Contains(row) ? [.. chosen.Where(n => n.IsMovable)] : [row], e);
+            drag.Begin(chosen.Contains(pressed) ? [.. chosen.Where(n => n.IsMovable == pressed.IsMovable && (n.Place is null) == (pressed.Place is null))] : [pressed], e);
         }
     }
 
@@ -884,6 +910,10 @@ public partial class ExplorerView : UserControl
         {
             return null;
         }
+        if (items[0].Place is not null)
+        {
+            return PlaceAt(items, row);
+        }
         // A file's folder holds what is dropped on it, past the file a nested one is shown under.
         ExplorerNode? target = row;
         while (target is { Kind: NodeKind.File })
@@ -902,10 +932,34 @@ public partial class ExplorerView : UserControl
         return target;
     }
 
+    /// <summary>The solution folder, or the solution's own row, parts of the solution would go into over a row: it, or what holds it; none
+    /// where all of them are there already, a folder would go inside itself, or a file to the solution's top.</summary>
+    private ExplorerNode? PlaceAt(IReadOnlyList<ExplorerNode> items, ExplorerNode row)
+    {
+        ExplorerNode? target = row;
+        while (target is { HoldsPlaces: false })
+        {
+            target = Tree.Rows.Holder(target);
+        }
+        return target is null || items.All(i => Tree.Rows.Holder(i) == target)
+            || items.Any(i => i.Kind == NodeKind.SolutionFolder && target.SolutionPath?.StartsWith(i.SolutionPath!, StringComparison.Ordinal) == true)
+            || target.Kind == NodeKind.Solution && items.Any(i => i.IsSolutionItem) ? null : target;
+    }
+
+    /// <summary>What a drag past the Explorer's own rows is over, by the point in the window: where it would open or be typed; null for
+    /// where nothing takes files. The window's.</summary>
+    public Func<IReadOnlyList<ExplorerNode>, Point, DropZone?>? Outside { get; set; }
+
+    /// <summary>Files dragged out of the Explorer, dropped at a point of the window.</summary>
+    public event EventHandler<(IReadOnlyList<ExplorerNode> Items, Point At)>? DroppedOutside;
+
+    /// <summary>Where a point of the surface past its edge is in the window; null within it.</summary>
+    private Point? OutsideAt(Point at) => new Rect(Surface.Bounds.Size).Contains(at) || TopLevel.GetTopLevel(this) is not { } window ? null : Surface.TranslatePoint(at, window);
+
     /// <summary>Where a drop lights up: the folder's row with the rows under it that show, as one place.</summary>
     private DropZone? DropZoneAt(IReadOnlyList<ExplorerNode> items, Point at)
     {
-        return TargetAt(items, at) is { } target ? ZoneOf(target) : null;
+        return OutsideAt(at) is { } outside ? Outside?.Invoke(items, outside) : TargetAt(items, at) is { } target ? ZoneOf(target) : null;
     }
 
     /// <summary>The folder or project whose row files from outside the window (the file manager's) are over, which they are copied

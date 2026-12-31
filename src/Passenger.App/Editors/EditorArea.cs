@@ -443,6 +443,23 @@ public sealed partial class EditorArea : UserControl
 
     private EditorFrame? FrameOf(EditorGroup group) => frames.FirstOrDefault(f => f.Groups.Contains(group));
 
+    /// <summary>Where a file let go of at a point of <paramref name="window"/> would open, lit up: the group there, or with no file open
+    /// the whole of the editors' place; null anywhere else.</summary>
+    internal DropZone? ZoneOver(TopLevel window, Point at)
+    {
+        foreach (EditorFrame frame in frames.Where(f => TopLevel.GetTopLevel(f.Surface) == window))
+        {
+            Rect whole = new(frame.Surface.Bounds.Size);
+            if (window.TranslatePoint(at, frame.Surface) is { } there && whole.Contains(there))
+            {
+                Rect? group = frame.Groups.Where(g => g.IsEffectivelyVisible && g.TranslatePoint(default, frame.Surface) is not null)
+                    .Select(g => (Rect?)new Rect(g.TranslatePoint(default, frame.Surface)!.Value, g.Bounds.Size)).FirstOrDefault(r => r!.Value.Contains(there));
+                return new DropZone(group ?? whole, Overlay: frame.Drop);
+            }
+        }
+        return null;
+    }
+
     /// <summary>The drag of a group's tabs, which its frame's surface measures.</summary>
     internal DragGesture<(EditorGroup Group, OpenDocument Document)>? TabDragOf(EditorGroup group) => FrameOf(group)?.TabDrag;
 

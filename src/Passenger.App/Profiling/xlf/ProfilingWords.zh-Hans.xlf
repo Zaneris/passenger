@@ -309,6 +309,16 @@
         <target state="translated" state-qualifier="leveraged-mt">移除快照</target>
         <note>The menu item that removes a memory snapshot from the Memory tab's list.</note>
       </trans-unit>
+      <trans-unit id="DeleteSnapshots">
+        <source>{count, plural, one {Delete Snapshot} other {Delete # Snapshots}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {删除 # 个快照}}</target>
+        <note>The menu item of recordings chosen on the Snapshots page, which moves their files to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotNotDeleted">
+        <source>{name} was not deleted: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未删除 {name}：{why}</target>
+        <note>The status bar after Delete of a recording that could not go to the Trash: its file's name and why.</note>
+      </trans-unit>
       <trans-unit id="FilterTypes">
         <source>Filter types</source>
         <target state="translated" state-qualifier="leveraged-mt">筛选类型</target>

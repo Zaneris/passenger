@@ -22,12 +22,12 @@ public partial class MainWindow
     {
         if (terminal?.ActiveTab is { } tab)
         {
-            Func<string, Words?> renamed = name =>
+            // Left empty, it has its own name back, which the empty box says.
+            popups.Show(new Vcs.NamePopup(ActionTitles.RenameTerminalTab.TrimmedEnd('…'), tab.Title.Shown, name =>
             {
                 terminal.Rename(tab, name.Trim());
-                return null;
-            };
-            AskName(ActionTitles.RenameTerminalTab.TrimmedEnd('…'), tab.Title.Shown, renamed);
+                return Task.FromResult<Words?>(null);
+            }) { Blank = tab.Own }, _ => { });
         }
     }
 

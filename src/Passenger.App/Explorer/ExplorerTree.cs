@@ -1801,6 +1801,19 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>A file or folder on disk that can be cut, copied or dragged, rather than a part of the solution.</summary>
     public bool IsMovable => Kind is NodeKind.Folder || Kind == NodeKind.File && !IsSolutionItem;
 
+    /// <summary>A part of the solution, a project, a solution folder or a file one lists, by where it stands among the solution's own
+    /// folders, which moves from one of them to another, its files staying where they are; null for every other row.</summary>
+    public Passenger.Workspace.SolutionPlace? Place => Kind switch
+    {
+        NodeKind.SolutionFolder => new(Passenger.Workspace.SolutionPlaceKind.Folder, SolutionPath!),
+        NodeKind.File when IsSolutionItem => new(Passenger.Workspace.SolutionPlaceKind.File, Path!, SolutionPath),
+        NodeKind.Project when Path is not null && !IsProgram => new(Passenger.Workspace.SolutionPlaceKind.Project, Path),
+        _ => null,
+    };
+
+    /// <summary>Whether parts of the solution go in it: a solution folder, or the solution's own row, its top.</summary>
+    public bool HoldsPlaces => Kind is NodeKind.SolutionFolder or NodeKind.Solution;
+
     /// <summary>A file-based program beside the solution, which is no solution's to rename or take out: its C# file is,
     /// as the row under it.</summary>
     public bool IsProgram => Kind == NodeKind.Project && Path is { } program && ProgramFiles.IsProgram(program);

@@ -130,6 +130,16 @@ public partial class MainWindow
         return kinds;
     }
 
+    /// <summary>A name given with the folders it goes in before it ("Models/Order"), taken apart: what those folders take, the folder a
+    /// kind chosen puts it in below them, and the name; refused as any file's of such a name is.</summary>
+    private (ItemTarget Target, string Name, Words? Problem) Placed(ItemTarget target, string name)
+    {
+        string[] parts = [.. name.Trim().Split('/', '\\').Where(p => p.Length > 0)];
+        return parts.Length < 2 ? (target, name.Trim(), null)
+            : Invalid(name) is { } problem ? (target, name, problem)
+            : (ItemTargetOf(Path.Combine([target.Folder, .. parts[..^1]])), parts[^1], null);
+    }
+
     /// <summary>A kind at the top of Add chosen: its name asked alone, then made as New Type makes Passenger's own (<see
     /// cref="CreateOwn"/>), else by dotnet new as New Item runs it, with the template's defaults and the folder's
     /// namespace where it takes one, what it made added as New Item adds it.</summary>
@@ -146,20 +156,21 @@ public partial class MainWindow
             return;
         }
         TemplateVariant variant = kind.Variant(target.Language, null);
-        string? space = ItemKinds.TakesNamespace(variant) ? target.Namespace : null;
         // Closed while dotnet new runs, what it made meanwhile goes.
         CancellationTokenSource closed = new();
-        Vcs.NamePopup popup = new(WindowWords.NewItemTitle(kind: kind.Titled, folder: Path.GetFileName(target.Folder)), string.Empty, async name =>
+        Vcs.NamePopup popup = new(WindowWords.NewItemTitle(kind: kind.Titled, folder: Path.GetFileName(target.Folder)), string.Empty, async typed =>
         {
-            if (ProjectNames.Problem(name, "Item", namesCode: false) is { } problem)
+            (ItemTarget into, string name, Words? misplaced) = Placed(target, typed);
+            if ((misplaced ?? ProjectNames.Problem(name, "Item", namesCode: false)) is { } problem)
             {
                 return problem;
             }
+            string? space = ItemKinds.TakesNamespace(variant) ? into.Namespace : null;
             MadeItem? made;
             Words? whyNot;
             try
             {
-                (made, whyNot, _) = await ItemKinds.RunAsync(kind, target.Folder, name, ItemKinds.Arguments(kind, variant, name, target.Folder, space, []), closed.Token);
+                (made, whyNot, _) = await ItemKinds.RunAsync(kind, into.Folder, name, ItemKinds.Arguments(kind, variant, name, into.Folder, space, []), closed.Token);
             }
             catch (OperationCanceledException)
             {
@@ -182,8 +193,9 @@ public partial class MainWindow
     /// as New Item makes it (<see cref="AddItemAsync"/>), one command Undo takes back whole. Null once made, else why not.</summary>
     private async Task<Words?> CreateOwnFilesAsync(ItemTarget target, Words titled, string name, OwnTemplate own)
     {
-        string bare = own.Bare(name.Trim());
-        if (ProjectNames.Problem(bare, "Item", namesCode: false) is { } problem)
+        (target, name, Words? misplaced) = Placed(target, name);
+        string bare = own.Bare(name);
+        if ((misplaced ?? ProjectNames.Problem(bare, "Item", namesCode: false)) is { } problem)
         {
             return problem;
         }

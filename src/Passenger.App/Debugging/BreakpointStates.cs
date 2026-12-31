@@ -29,6 +29,10 @@ public static class BreakpointStates
         _ => "pending",
     };
 
+    /// <summary>What a list of the breakpoints calls one: its name, a line's told apart from one in another file of that name.</summary>
+    public static Words NameOf(Breakpoint breakpoint, BreakpointStore store) =>
+        breakpoint is LineBreakpoint { Path: { } path } ? Navigation.FilePlace.Told(breakpoint.Named, path, NamesApart.OfEach(store.Files, null)) : breakpoint.Named;
+
     /// <summary>A breakpoint's mark as its state has it, muted grey whatever the debugger said, tinting <paramref name="range"/> where
     /// it is on part of its line.</summary>
     public static LineMark MarkOf(Breakpoint breakpoint, bool debugging, bool muted, TextRange? range = null)

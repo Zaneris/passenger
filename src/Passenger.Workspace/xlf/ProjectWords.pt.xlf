@@ -72,6 +72,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} já está em {folder}</target>
         <note>Why a file was not put in a solution folder: it is in it.</note>
       </trans-unit>
+      <trans-unit id="FileNeedsFolder">
+        <source>{file} needs a solution folder: a solution lists no file at its top</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} precisa de uma pasta de solução: uma solução não lista arquivos no nível superior</target>
+        <note>Why a file of a solution folder was not moved out of every folder.</note>
+      </trans-unit>
+      <trans-unit id="FolderIntoItself">
+        <source>{folder} cannot go into itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} não pode ir para dentro de si mesma</target>
+        <note>Why a solution folder was not moved: it would go into itself or a folder it holds.</note>
+      </trans-unit>
       <trans-unit id="NotInFolder">
         <source>{file} is not in {folder}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} não está em {folder}</target>

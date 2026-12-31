@@ -304,6 +304,36 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.Settle();
         Assert.Same(snapshot, view.Snapshot);
         The_timeline_takes_keys_zooms_names_the_pointers_lane_and_is_heard(window, view, snapshot);
+        A_snapshot_deleted_goes_to_the_Trash_and_leaves_the_list(window, view, kept);
+    }
+
+    /// <summary>Delete on a recording of the Snapshots page takes it to the Trash, off the list, the others kept.</summary>
+    private static void A_snapshot_deleted_goes_to_the_Trash_and_leaves_the_list(MainWindow window, Passenger.App.Profiling.ProfilerView view, string kept)
+    {
+        string trash = TestFolders.Create("profile-trash-");
+        Trash.Folder = trash;
+        Passenger.App.Profiling.ProfilerPage shown = view.Page;
+        try
+        {
+            view.ShowPage(Passenger.App.Profiling.ProfilerPage.Snapshots);
+            Ui.Settle();
+            int listed = view.Kept.Count;
+            string last = view.Kept[^1].Path;
+            Passenger.App.Tables.CellGrid grid = view.GetVisualDescendants().OfType<Passenger.App.Tables.CellGrid>().First(g => g.IsEffectivelyVisible);
+            grid.Focus();
+            grid.Choose((listed - 1, 0), (listed - 1, 0));
+            Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Delete));
+            Ui.WaitFor(() => !File.Exists(last) && view.Kept.Count == listed - 1, () => $"{Path.GetFileName(last)} to be deleted: {window.Status}");
+            Assert.True(File.Exists(Path.Combine(trash, Path.GetFileName(last))), "A recording deleted did not go to the Trash");
+            Assert.DoesNotContain(view.Kept, k => k.Path == last);
+            Assert.Equal(listed - 1, Directory.GetFiles(kept, "*.nettrace").Length);
+        }
+        finally
+        {
+            view.ShowPage(shown);
+            Trash.Folder = null;
+            TestFolders.Delete(trash);
+        }
     }
 
     /// <summary>The profiler's timeline by its keys, its zoom, its tip and a screen reader (#3363): Right moves where the keys

@@ -248,6 +248,13 @@ internal sealed class XmlText
         return Text[start..(open - (Text[open - 2] == '/' ? 2 : 1))].TrimEnd();
     }
 
+    /// <summary>An element as written, its tags and all between them.</summary>
+    public string OuterOf(XElement element)
+    {
+        (int start, int end) = Span(element);
+        return Text[start..end];
+    }
+
     public string Written((int Start, int Length) span) => Text.Substring(span.Start, span.Length);
 
     /// <summary>Where each part of a value is as written (an item's list of paths), split where MSBuild splits it once XML

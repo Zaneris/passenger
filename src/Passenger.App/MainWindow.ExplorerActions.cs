@@ -555,12 +555,12 @@ public partial class MainWindow
             entries.AddRange([Sub("Add", add), separator]);
         }
         // A solution folder is in no folder on disk, so it has no path to copy or show.
-        List<MenuEntry> clipboard = node.IsMovable ? [Item(E.Cut), Item(E.Copy)] : [];
+        List<MenuEntry> clipboard = node.IsMovable ? [Item(E.Cut), Item(E.Copy)] : node.Place is not null ? [Item(E.Cut)] : [];
         if (!solutionFolder)
         {
             clipboard.Add(Item(A.CopyPath));
         }
-        if (node.Into is not null)
+        if (node.Into is not null || node.HoldsPlaces)
         {
             clipboard.Add(Item(E.Paste));
         }

@@ -2087,6 +2087,11 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">已将解决方案文件夹 {old} 重命名为 {name}</target>
         <note>The status bar once a solution folder was renamed.</note>
       </trans-unit>
+      <trans-unit id="SolutionPlacesMoved">
+        <source>Moved {names} to {folder} in the solution, their files staying where they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">已在解决方案中将 {names} 移动到 {folder}，其文件仍在原处</target>
+        <note>The status bar once projects, solution folders or listed files went to another solution folder ({folder}), or to the solution's top, its name.</note>
+      </trans-unit>
       <trans-unit id="RemoveSolutionFolderTitle">
         <source>Remove Solution Folder</source>
         <target state="translated" state-qualifier="leveraged-mt">移除解决方案文件夹</target>

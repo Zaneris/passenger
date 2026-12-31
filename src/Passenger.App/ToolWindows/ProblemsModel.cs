@@ -67,7 +67,17 @@ public sealed class ProblemRow(int depth, Words said, Words? detail, Problem? pr
     public bool IsExpanded => Group is not null && opened;
 
     /// <summary>What the row says: a problem's message, a group's name, what a run came to.</summary>
-    public Words Said { get; } = said;
+    public Words Said { get; private set; } = said;
+
+    /// <summary>Says a file's name anew, as another of its name comes beside it.</summary>
+    internal void Rename(Words named)
+    {
+        if (Said != named)
+        {
+            Said = named;
+            Raise(nameof(Label));
+        }
+    }
 
     /// <summary>What the row says in the language in force.</summary>
     public string Label => Said.Shown;
@@ -857,6 +867,30 @@ public sealed class ProblemsModel
         Recount(projectAt, -count);
     }
 
+    /// <summary>A file's name among those listed under a project's row, those of its name there told apart from it too.</summary>
+    private Words NamedBeside(string path, int projectAt)
+    {
+        string name = System.IO.Path.GetFileName(path);
+        List<ProblemRow> alike = [];
+        for (int at = projectAt + 1; at < rows.Count && rows[at].Depth > 0; at++)
+        {
+            if (rows[at] is { Depth: 1, Group: { File: true, Key: { } other } } && other != path && System.IO.Path.GetFileName(other.AsSpan()).Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                alike.Add(rows[at]);
+            }
+        }
+        if (alike.Count == 0)
+        {
+            return Words.Verbatim(name);
+        }
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach([path, .. alike.Select(r => r.Group!.Key)], null);
+        foreach (ProblemRow row in alike)
+        {
+            row.Rename(Navigation.FilePlace.Name(row.Group!.Key, apart));
+        }
+        return Navigation.FilePlace.Name(path, apart);
+    }
+
     /// <summary>A file's problems put in the Solution tab under its project's row, made for it if need be: its rows in their
     /// place where its project's are shown, its problems' where it is open itself.</summary>
     private void RowsIn(string path, string project, Problem[] problems)
@@ -869,7 +903,7 @@ public sealed class ProblemsModel
         if (rows[projectAt].IsExpanded)
         {
             (int fileAt, _) = FileRow(path, projectAt);
-            ProblemRow file = GroupRow(1, Words.Verbatim(System.IO.Path.GetFileName(path)), new ProblemGroup(true, path), problems.Length);
+            ProblemRow file = GroupRow(1, NamedBeside(path, projectAt), new ProblemGroup(true, path), problems.Length);
             List<ProblemRow> made = new(problems.Length + 1) { file };
             foreach (Problem problem in file.IsExpanded ? problems : [])
             {
@@ -1163,10 +1197,11 @@ public sealed class ProblemsModel
                 EmptyText = toolsetUnchecked ?? ToolWindowWords.ProjectsLoadedWell;
                 break;
             case ProblemsTab.Bindings:
+                IReadOnlyDictionary<string, string> bound = NamesApart.OfEach(bindings.Select(b => b.Problem.Path).OfType<string>(), null);
                 foreach (IGrouping<string, BindingProblem> file in bindings.Where(b => Filter.Passes(b.Problem)).GroupBy(b => b.Problem.Path ?? string.Empty)
                     .OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    ProblemRow fileRow = GroupRow(0, file.Key.Length > 0 ? Words.Verbatim(System.IO.Path.GetFileName(file.Key)) : ToolWindowWords.NotFromXaml,
+                    ProblemRow fileRow = GroupRow(0, file.Key.Length > 0 ? Navigation.FilePlace.Name(file.Key, bound) : ToolWindowWords.NotFromXaml,
                         new ProblemGroup(true, file.Key), file.Count());
                     made.Add(fileRow);
                     foreach (BindingProblem binding in fileRow.IsExpanded ? file : Enumerable.Empty<BindingProblem>())
@@ -1190,9 +1225,10 @@ public sealed class ProblemsModel
                 {
                     made.Add(new ProblemRow(0, Told(problem), null, problem));
                 }
+                IReadOnlyDictionary<string, string> built = NamesApart.OfEach(containerFiles.Select(p => p.Path).OfType<string>(), null);
                 foreach (IGrouping<string, Problem> path in containerFiles.Where(Filter.Passes).GroupBy(p => p.Path ?? string.Empty).OrderBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    ProblemRow pathRow = GroupRow(0, Words.Verbatim(System.IO.Path.GetFileName(path.Key)), new ProblemGroup(true, path.Key), path.Count());
+                    ProblemRow pathRow = GroupRow(0, Navigation.FilePlace.Name(path.Key, built), new ProblemGroup(true, path.Key), path.Count());
                     made.Add(pathRow);
                     foreach (Problem problem in pathRow.IsExpanded ? path : Enumerable.Empty<Problem>())
                     {
@@ -1301,6 +1337,7 @@ public sealed class ProblemsModel
             {
                 projectEnd++;
             }
+            IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(keyed[at..projectEnd].Select(k => k.Problem.Path).OfType<string>().Distinct(StringComparer.Ordinal), null);
             ProblemRow group = GroupRow(0, GroupWords(project), new ProblemGroup(false, project), projectEnd - at);
             made.Add(group);
             while (at < projectEnd)
@@ -1314,7 +1351,7 @@ public sealed class ProblemsModel
                 bool shown = group.IsExpanded;
                 if (shown && path.Length > 0)
                 {
-                    ProblemRow file = GroupRow(1, Words.Verbatim(System.IO.Path.GetFileName(path)), new ProblemGroup(true, path), pathEnd - at);
+                    ProblemRow file = GroupRow(1, Navigation.FilePlace.Name(path, apart), new ProblemGroup(true, path), pathEnd - at);
                     made.Add(file);
                     shown = file.IsExpanded;
                 }

@@ -191,6 +191,7 @@ public sealed class ProfilerCommands
         made.OpenSnapshotRequested += (_, _) => IdeErrors.Observe(PickSnapshotAsync());
         made.OpenKeptRequested += (_, path) => IdeErrors.Observe(OpenSnapshotAsync(path));
         made.RenameRequested += (_, file) => Rename(file);
+        made.RemoveRequested += (_, files) => IdeErrors.Observe(RemoveAsync(files));
         made.CompareRequested += (_, two) => IdeErrors.Observe(CompareAsync(two.Before, two.After));
         made.RevealSnapshotsRequested += (_, _) =>
         {
@@ -233,6 +234,39 @@ public sealed class ProfilerCommands
         if (removed.Any(file => Facts.Runs.ContainsKey(file.Name)))
         {
             Keep(removed.Aggregate(Facts, (facts, file) => facts.With(file.Name, null)));
+        }
+    }
+
+    /// <summary>Delete on the Snapshots page: the recordings go to the Trash, a game's frames beside a trace with it, and what was kept
+    /// of each goes; one that can't is said, and stays listed.</summary>
+    private async Task RemoveAsync(IReadOnlyList<SnapshotFile> files)
+    {
+        List<SnapshotFile> gone = [];
+        Words? kept = null;
+        foreach (SnapshotFile file in files)
+        {
+            try
+            {
+                await Trash.MoveAsync(file.Path, () => null);
+                gone.Add(file);
+                if (File.Exists(GameProfile.PathOf(file.Path)))
+                {
+                    await Trash.MoveAsync(GameProfile.PathOf(file.Path), () => null);
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                kept = ProfilingWords.SnapshotNotDeleted(name: View.NameOf(file), why: RefusedException.Of(error));
+            }
+        }
+        LetGo(gone);
+        if (kept is not null)
+        {
+            parts.Say(kept);
+        }
+        if (listed is ({ } folder, { } shown))
+        {
+            ShowKept(folder, [.. shown.Except(gone)]);
         }
     }
 

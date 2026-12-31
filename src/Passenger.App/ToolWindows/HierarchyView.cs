@@ -194,6 +194,7 @@ public sealed class HierarchyView : DockPanel
             ItemsSource = rows,
         };
         ReusedRows.Use(list, Row);
+        rows.CollectionChanged += (_, _) => NameAgain();
         TreeKeys.Attach<HierarchyRow>(list, Toggle, row =>
         {
             GoToRequested?.Invoke(this, row.Node);
@@ -522,6 +523,22 @@ public sealed class HierarchyView : DockPanel
     /// <summary>A row opened or closed is the one chosen.</summary>
     private void Choose(HierarchyRow row) => list.SelectedItem = row;
 
+    /// <summary>What tells the files listed apart from others of their names, worked out again once rows have come.</summary>
+    private IReadOnlyDictionary<string, string>? apart;
+
+    private IReadOnlyDictionary<string, string> Apart() => apart ??= NamesApart.OfEach(rows.Select(r => r.Node.Path).Distinct(StringComparer.Ordinal), null);
+
+    /// <summary>Rows came or went: those in view are named by what stands beside them now.</summary>
+    private void NameAgain()
+    {
+        IReadOnlyDictionary<string, string>? was = apart;
+        apart = null;
+        if (was is not null && !(was.Count == Apart().Count && was.All(told => apart!.GetValueOrDefault(told.Key) == told.Value)))
+        {
+            ReusedRows.ShowAgain(list);
+        }
+    }
+
     /// <summary>A row for whichever symbol the list hands its container: its chevron, name, where it is (its file and line,
     /// which tell two calls from one caller apart) and what it is in; narrowed, what it is in gives way first, then the name,
     /// its place kept whole.</summary>
@@ -542,7 +559,7 @@ public sealed class HierarchyView : DockPanel
             badge.Show(KindBadges.Of(row.Node.Item.Kind));
             ShownWords.Set(name, TextBlock.TextProperty, row.Node.Name);
             name.Classes.Set(StyleClasses.Strong, row.Depth == 0);
-            ShownWords.Set(place, TextBlock.TextProperty, Navigation.FilePlace.Of(row.Node.Path, row.Node.Where.Line));
+            ShownWords.Set(place, TextBlock.TextProperty, Navigation.FilePlace.Of(row.Node.Path, row.Node.Where.Line, Apart()));
             detail.Text = row.Node.Item.Detail;
             detail.IsVisible = !string.IsNullOrEmpty(row.Node.Item.Detail);
         });

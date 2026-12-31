@@ -1,4 +1,6 @@
 using System.Text;
+using Avalonia;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
@@ -24,6 +26,14 @@ public partial class MainWindow
         AddExplorerActions();
         AddConfiguration();
         Explorer.Dropped += (_, dropped) => IdeErrors.Observe(DropAsync(dropped));
+        Explorer.Outside = (items, at) => OutsideZone(FilesOf(items), at);
+        Explorer.DroppedOutside += (_, dropped) =>
+        {
+            if (OutsideZone(FilesOf(dropped.Items), dropped.At) is not null)
+            {
+                TakeFiles(this.InputHitTest(dropped.At) as Visual, FilesOf(dropped.Items));
+            }
+        };
         Explorer.NestingAsked += (_, _) => IdeErrors.Observe(AskNestingAsync());
         Editors.Moved += (_, move) => OnFileMoved(move);
         // The watcher that saw the move reads the Explorer, the index and Git again itself.
@@ -86,13 +96,13 @@ public partial class MainWindow
     private static Avalonia.Controls.Control TypeBadge(string kind)
     {
         (string letter, string brush) = Navigation.SymbolPopup.Badge(kind switch { "Interface" => Lsp.SymbolKind.Interface, "Struct" => Lsp.SymbolKind.Struct, "Enum" => Lsp.SymbolKind.Enum, _ => Lsp.SymbolKind.Class });
-        return Navigation.SymbolPopup.KindBadge(kind == "Record" ? "R" : letter, brush);
+        return Navigation.SymbolPopup.KindBadge(letter, brush);
     }
 
     /// <summary>Makes a file in a folder (folders in its name made too) and opens it; null when it worked, else why not. One
     /// made in a project that names its files is given its item, a shared project's in its items file, and one made in a
     /// folder its project keeps empty takes the folder's item out (<see cref="KeepFolders"/>), and a Unity script's .meta
-    /// (<paramref name="meta"/>) is made beside it, each with the file one command Undo takes back whole. The caret stands at
+    /// (<paramref name="meta"/>) is made beside it, all with the file one command Undo takes back whole. The caret stands at
     /// <paramref name="caret"/> in it, its start where none is given.</summary>
     public Words? CreateFile(string into, string name, string text, string? meta = null, TextPosition? caret = null)
     {
@@ -101,11 +111,10 @@ public partial class MainWindow
             return problem;
         }
         string[] made = meta is null ? [path] : [path, path + UnityMeta];
-        using CommandHistory.Recording? recording = meta is not null || InShared([path]) || NeedsItems([path]) || KeepsFolders([], [path], [])
-            ? Editors.Commands.Record(WindowWords.NewFileCommand(Path.GetFileName(path))) : null;
+        using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.NewFileCommand(Path.GetFileName(path)));
         foreach (string each in made)
         {
-            recording?.Made(each);
+            recording.Made(each);
         }
         Words? unshared = null;
         try
@@ -118,14 +127,14 @@ public partial class MainWindow
                     FileText.SaveNew(path + UnityMeta, meta);
                 }
                 string made = PathNames.Canonical(path);
-                unshared = recording is null ? null : IntoProjects([made], recording) ?? KeepFolders([], [made], [], recording);
+                unshared = IntoProjects([made], recording) ?? KeepFolders([], [made], [], recording);
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             foreach (string each in made)
             {
-                recording?.Unwritten(each);
+                recording.Unwritten(each);
             }
             return NotMade(name, error);
         }
@@ -167,7 +176,7 @@ public partial class MainWindow
             first = above;
         }
         // Its stamps are read off the window's thread, so of the open files it takes only what it writes.
-        using CommandHistory.Recording? recording = KeepsFolders([path], [path], []) ? Editors.Commands.RecordWrites(WindowWords.NewFolderCommand(name)) : null;
+        using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.NewFolderCommand(name));
         Words? unkept = null;
         try
         {
@@ -175,17 +184,14 @@ public partial class MainWindow
             {
                 Directory.CreateDirectory(path);
                 string made = PathNames.Canonical(path);
-                unkept = recording is null ? null : KeepFolders([made], [made], [], recording);
+                unkept = KeepFolders([made], [made], [], recording);
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return NotMade(name, error);
         }
-        if (recording is not null)
-        {
-            recording.Also(await MadeFolderAsync(PathNames.Canonical(first)));
-        }
+        recording.Also(await MadeFolderAsync(PathNames.Canonical(first)));
         if (unkept is not null)
         {
             status.Text = unkept;

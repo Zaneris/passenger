@@ -111,6 +111,13 @@ public sealed class ExplorerFilesTests : ExplorerRig
         Assert.Contains(window.ExplorerView.Tree.Rows, r => r.Name == "Order.cs");
         Assert.Equal("Order.cs is already there", window.CreateFile(models, "Order.cs", string.Empty)?.English);
 
+        // Made by Add as by New Item, it is taken back by Undo, and never what was done before it.
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        window.ExplorerView.FocusRows();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => !File.Exists(order), () => $"Undo to take back the class Add made: {window.Status}");
+        Assert.Null(window.CreateClass(models, "Order"));
+
         Assert.Null(Ui.Await(window.RenameAsync(order, "Purchase.cs"), "the rename"));
         string purchase = Path.Combine(models, "Purchase.cs");
         Assert.True(File.Exists(purchase));
@@ -524,8 +531,15 @@ public sealed class ExplorerFilesTests : ExplorerRig
             Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
             Ui.WaitFor(() => !copies.Any(File.Exists), () => $"one Undo to take both copies back: {window.Status}");
 
+            // Dragged out of the Explorer onto the editors, a file opens as one dragged from outside does.
+            Point from = Middle(Ui.Row(window.ExplorerView, Row(window, "beside.txt")));
+            Ui.Drag(window, from, Middle(window.EditorArea));
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "beside.txt", () => $"the file dragged onto the editors to open, where {window.EditorArea.Active?.Name ?? "nothing"} is shown");
+
             Drop(Row(window, "beside.txt"));
             Ui.WaitFor(() => dropped.All(path => window.EditorArea.Documents.Any(d => d.Path == path)), "the files dropped on a file's row to open");
+
+            Point Middle(Control of) => of.TranslatePoint(new Point(of.Bounds.Width / 2, of.Bounds.Height / 2), window)!.Value;
 
             void Drop(ExplorerNode row) => Ui.Drop(window, Ui.Row(window.ExplorerView, row), dropped);
         }

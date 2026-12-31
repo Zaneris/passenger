@@ -2087,6 +2087,11 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">Папка решения {old} переименована в {name}</target>
         <note>The status bar once a solution folder was renamed.</note>
       </trans-unit>
+      <trans-unit id="SolutionPlacesMoved">
+        <source>Moved {names} to {folder} in the solution, their files staying where they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names}: перемещено в {folder} в решении, файлы остались на своих местах</target>
+        <note>The status bar once projects, solution folders or listed files went to another solution folder ({folder}), or to the solution's top, its name.</note>
+      </trans-unit>
       <trans-unit id="RemoveSolutionFolderTitle">
         <source>Remove Solution Folder</source>
         <target state="translated" state-qualifier="leveraged-mt">Убрать папку решения</target>

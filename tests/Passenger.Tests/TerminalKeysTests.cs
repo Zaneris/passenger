@@ -558,6 +558,14 @@ public sealed class TerminalKeysTests
                     Ui.Press(window, "control C");
                     Ui.WaitFor(() => window.TerminalPanel.Programs.Count == 0, $"{name} to end");
 
+                    // Its name taken out, it has its own back.
+                    window.Perform(AppActions.RenameTerminalTab);
+                    Ui.WaitFor(() => window.IsPopupOpen, "the name to be asked for again");
+                    Ui.Press(window, "BACK");
+                    Ui.Press(window, "ENTER");
+                    Assert.True(!window.IsPopupOpen && window.TerminalPanel.Tabs[0].Given is null, "A terminal tab's name left empty did not give it its own back");
+                    window.TerminalPanel.Rename(window.TerminalPanel.Tabs[0], "api server");
+
                     Ui.AwaitPumped(window.TerminalPanel.NewSessionAsync(), "a shell to close from another's menu");
                     ToggleButton own = window.TerminalPanel.HeaderTools.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.DataContext is TerminalTab { Given: "api server" });
                     Ui.ChooseFromMenu(own, ActionTitles.CloseOtherTabs.Shown);
