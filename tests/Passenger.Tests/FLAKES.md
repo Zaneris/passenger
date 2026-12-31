@@ -28,6 +28,16 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-31
+
+- `ProjectEvaluationTests`' `The_gates_project_evaluations_hold_as_one_flow`, its step "an evaluation waiting to land gives way to input",
+  on `main`'s code on the Mac under other agents' load, and on CI's Mac before (51789159265): "Work at input's priority waited behind 1
+  landing of evaluations queued before it". **A race in the IDE**, #3740: as the host ended a round, what still waited to land was taken
+  in at once by the round's own continuation, which the window's thread runs before a key, so a busy machine, on which the round's end
+  comes before the key does, had the key wait for it. **Proven** by holding the round's end just before the input (`HoldRoundEnd`), a
+  run of each: the old landing failed with these words, passed without the end put there, and the new one passed with it. Mended on `1.0.0`
+  (64393d5c4), whose step holds the end on either side; `main` has the old landing and its step still, and can fail so again.
+
 ## 2026-12-30
 
 - `MovedCodeTests`' `Debugging_goes_as_it_does_with_no_methods_code_moved` on the Mac under other agents' load at 0125cb466: ".NET 9.0.7,
