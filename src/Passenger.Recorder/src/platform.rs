@@ -11,9 +11,9 @@ pub fn map_region(name: &str, runtime: usize) -> Option<(*mut u8, usize)> {
 /// Past what an x64 instruction reaches from anywhere the runtime puts code, twice over.
 const APART: usize = 4 << 30;
 
-/// Whether the `size` bytes at `base` lie apart from the code at `runtime`. What moved code reads by its address has to: nearer, the
-/// x64 JIT writes the address as a distance, and one too long for that has it compile the method anew, after which the runtime's
-/// debugger places its breakpoints by the code it first made, in the midst of an instruction.
+/// Whether the `size` bytes at `base` lie apart from the code at `runtime`. What moved code reads by its address has to: on x64 Windows
+/// a breakpoint in such code ended the program, or didn't bind, where a byte it read lay about 1 GB above the runtime's, and none did
+/// further off. As far as seen, for the JIT compiles the method twice there, by one distance and by another.
 pub fn apart(base: *const u8, size: usize, runtime: usize) -> bool {
     (base as usize).saturating_sub(runtime) >= APART || runtime.saturating_sub(base as usize + size) >= APART
 }

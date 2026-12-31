@@ -192,6 +192,7 @@ public sealed partial class MovedCodeTests(ITestOutputHelper output)
             (StoppedEvent? stop, _) = await session.WaitForStopOrEnd();
             if (stop is null)
             {
+                Assert.True(session.ExitCode == 0, $"{loop}'s program did not run to its end but ended with exit code {session.ExitCode}, a breakpoint having stopped at turns {string.Join(", ", turns)}");
                 return [.. turns];
             }
             turns.Add(int.Parse((await session.LocalsAsync(stop)).Single(l => l.Name == "i").Value, CultureInfo.InvariantCulture));
@@ -389,7 +390,7 @@ public sealed partial class MovedCodeTests(ITestOutputHelper output)
             Program = app.Program,
             Args = [what],
             Cwd = app.Folder,
-            Env = reads is null ? [] : new Dictionary<string, string> { [RecorderLayout.ReadsVariable] = reads },
+            Env = Debuggees.Recorded(app.Program, reads is null ? null : new Dictionary<string, string> { [RecorderLayout.ReadsVariable] = reads }),
             Console = ConsoleKinds.InternalConsole,
             JustMyCode = true,
             HotReload = hotReload,

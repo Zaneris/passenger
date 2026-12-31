@@ -110,7 +110,8 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
     private async Task A_recording_keeps_each_calls_arguments_and_each_returns_value_and_shows_either_as_a_past_stop()
     {
         await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
-        await host.InitializeAsync().LaunchAsync(Debuggees.Program("DebuggableConsoleApp"), stopAtEntry: false, justMyCode: true).WaitForInitializedEvent();
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program("DebuggableConsoleApp"), stopAtEntry: false, justMyCode: true,
+            environment: Debuggees.Recorded(Debuggees.Program("DebuggableConsoleApp"))).WaitForInitializedEvent();
         await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
         await host
             .BreakpointsAsync(Debuggees.Source("DebuggableConsoleApp", "HitConditionClass.cs"), [new DapSourceBreakpoint(AfterCount, HitCondition: "==2")])

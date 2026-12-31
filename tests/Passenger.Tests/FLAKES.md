@@ -28,6 +28,16 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-30
+
+- `MovedCodeTests`' `Debugging_goes_as_it_does_with_no_methods_code_moved` on the Mac under other agents' load at 0125cb466: ".NET 9.0.7,
+  breakpoints in either copy of a loop: Awaiting: a breakpoint stopped at turns 0". No stop was missed: the program died of the fault
+  .NET 9's and 10's own debugger has as a thread starts (SIGBUS in `PrecodeStubManager::DoTraceStub`, its crash report within the run),
+  where the entry each thread starts through lies first in a page. **The test's**: the App starts every program it records with the guard
+  against it (`UpdateHandlerHook.Placing`), the test did not. **Proven** by EdgeThread, which puts the entry there: it dies every time
+  without the guard, recorded or not and by the engine before the change too, and runs with it. The debugger's tests that record give it
+  now (`Debuggees.Recorded`), and this one says how its program ended.
+
 ## 2026-12-28
 
 - `TerminalResponsivenessTests`' flood of output, GitHub's Linux, every run of it (four of four): "seq ran to the end of its

@@ -369,7 +369,7 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
 
         static async Task<(int Adapter, int Program)> RecordedAsync(DebugSession host, string started, StartHold hold)
         {
-            await host.InitializeAsync().LaunchAsync(started, stopAtEntry: false, justMyCode: true, environment: hold.Environment).WaitForInitializedEvent();
+            await host.InitializeAsync().LaunchAsync(started, stopAtEntry: false, justMyCode: true, environment: Debuggees.Recorded(started, hold.Environment)).WaitForInitializedEvent();
             await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
             _ = host.Send(DapCommands.ConfigurationDone);
             int held = await hold.Held();

@@ -168,7 +168,7 @@ public class HiddenFramesTests(ITestOutputHelper testOutputHelper)
         bool crashes = false)
     {
         await host.InitializeAsync()
-            .LaunchAsync(Debuggees.Program(Cases), stopAtEntry: false, justMyCode, crashes ? ["hidden frames", "crash"] : ["hidden frames"], environment: newestRuntime ? Debuggees.NewestRuntime : null)
+            .LaunchAsync(Debuggees.Program(Cases), stopAtEntry: false, justMyCode, crashes ? ["hidden frames", "crash"] : ["hidden frames"], environment: Debuggees.Recorded(Debuggees.Program(Cases), newestRuntime ? Debuggees.NewestRuntime : null))
             .WaitForInitializedEvent();
         if (exceptions is not null)
         {

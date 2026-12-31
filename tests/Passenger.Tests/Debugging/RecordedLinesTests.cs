@@ -86,6 +86,7 @@ public sealed partial class RecordedLinesTests(ITestOutputHelper output)
         {
             Program = Path.Combine(folder, "Runs.dll"),
             Cwd = folder,
+            Env = Debuggees.Recorded(Path.Combine(folder, "Runs.dll")),
             Console = ConsoleKinds.InternalConsole,
             JustMyCode = true,
             Own = [folder],

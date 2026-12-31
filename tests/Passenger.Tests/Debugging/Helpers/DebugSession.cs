@@ -583,6 +583,9 @@ public sealed class DebugSession : IAsyncDisposable
 
 
 
+    /// <summary>What <see cref="WaitForStopOrEnd"/> heard the program ended with; null until then.</summary>
+    public int? ExitCode { get; private set; }
+
     /// <summary>The next stop, or null where the session ends first, with what the program wrote to its standard output
     /// meanwhile: for a step after which the program is to run on to its end.</summary>
     public async Task<(StoppedEvent? Stop, string Output)> WaitForStopOrEnd()
@@ -600,6 +603,10 @@ public sealed class DebugSession : IAsyncDisposable
             if (next.Name == DapEvents.Stopped)
             {
                 return (next.Body.Deserialize<StoppedEvent>(DapConnection.Options)!, output.ToString());
+            }
+            if (next.Name == DapEvents.Exited)
+            {
+                ExitCode = next.Body.Deserialize<ExitedEvent>(DapConnection.Options)!.ExitCode;
             }
             if (next.Name == DapEvents.Output && next.Body.Deserialize<OutputEvent>(DapConnection.Options) is { Category: DapOutputCategories.Stdout } written)
             {
@@ -912,6 +919,11 @@ public static class Debuggees
     /// <summary>What runs a debuggee on the newest .NET installed rather than the one it targets: from .NET 11 on, the
     /// runtime leaves its own exception dispatch among a stop's frames for the debugger to hide.</summary>
     public static IReadOnlyDictionary<string, string> NewestRuntime { get; } = new Dictionary<string, string> { [Passenger.Core.RuntimeVariables.RollForward] = "LatestMajor" };
+
+    /// <summary>The environment of a program recorded through the adapter alone, the App's guard in it (UpdateHandlerHook.Placing): without
+    /// it .NET 9's and 10's own debugger ends one, now and then, as it starts a thread.</summary>
+    public static IReadOnlyDictionary<string, string> Recorded(string program, IReadOnlyDictionary<string, string>? environment = null) =>
+        Passenger.App.Debugging.UpdateHandlerHook.Placing(Passenger.Core.RuntimeConfig.Read(program)?.TargetFramework, environment ?? new Dictionary<string, string>());
 
     /// <summary>What a debuggee asked to run on the newest .NET evaluates in a frame to show it does: true on .NET 11 or later.</summary>
     public const string RunsOnNewestRuntime = "System.Environment.Version.Major >= 11";

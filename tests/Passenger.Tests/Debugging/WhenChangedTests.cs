@@ -121,7 +121,7 @@ public sealed class WhenChangedTests(ITestOutputHelper output)
     {
         DebugSession host = DebugSession.ForLaunch(output);
         await host.InitializeAsync().LaunchAsync(Debuggees.Program(Program), stopAtEntry: false, justMyCode: true, arguments: arguments,
-            environment: new Dictionary<string, string> { [RecorderLayout.ReadsVariable] = RecorderLayout.ReadsNone }).WaitForInitializedEvent();
+            environment: Debuggees.Recorded(Debuggees.Program(Program), new Dictionary<string, string> { [RecorderLayout.ReadsVariable] = RecorderLayout.ReadsNone })).WaitForInitializedEvent();
         await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
         await host.BreakpointsAsync([.. lines.Select(line => Debuggees.Line(Program, File, line))], Debuggees.Source(Program, File)).ConfigurationDoneAsync();
         return host;

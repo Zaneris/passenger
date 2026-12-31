@@ -45,7 +45,7 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         const string Read = "Recording read: ";
         int written = Debuggees.Line("PassengerCases", "Throws.cs", "Console.WriteLine($\"threw {sum}\");");
         await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
-        await host.InitializeAsync().LaunchAsync(Debuggees.Program("PassengerCases"), stopAtEntry: false, justMyCode: true, arguments: ["throws"]).WaitForInitializedEvent();
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program("PassengerCases"), stopAtEntry: false, justMyCode: true, arguments: ["throws"], environment: Debuggees.Recorded(Debuggees.Program("PassengerCases"))).WaitForInitializedEvent();
         await host.RequestAsync(DapCommands.Record, new RecordArguments(true, 0));
         await host.BreakpointsAsync(written, Debuggees.Source("PassengerCases", "Throws.cs")).ConfigurationDoneAsync();
         StoppedEvent stop = await host.WaitForStoppedEvent();

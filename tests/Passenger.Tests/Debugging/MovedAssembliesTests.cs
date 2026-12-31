@@ -163,7 +163,7 @@ public sealed class MovedAssembliesTests(ITestOutputHelper output)
         }
         await using DebugSession session = DebugSession.ForLaunch(output);
         await session.InitializeAsync();
-        await session.RequestAsync(DapCommands.Launch, new LaunchArguments { Program = program, Args = arguments, Cwd = folder, Env = new Dictionary<string, string> { [Precompiled] = "0" }, Console = ConsoleKinds.InternalConsole, JustMyCode = true, Own = [pile] });
+        await session.RequestAsync(DapCommands.Launch, new LaunchArguments { Program = program, Args = arguments, Cwd = folder, Env = Debuggees.Recorded(program, new Dictionary<string, string> { [Precompiled] = "0" }), Console = ConsoleKinds.InternalConsole, JustMyCode = true, Own = [pile] });
         await session.WaitForInitializedEvent();
         await session.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
         await session.ConfigurationDoneAsync();
