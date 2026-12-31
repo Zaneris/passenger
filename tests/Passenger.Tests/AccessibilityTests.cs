@@ -93,6 +93,15 @@ public sealed class AccessibilityTests : IDisposable
                 $"A walk of the question never reads what it asks, only: {Heard(met)}");
             Assert.True(Button(asked, "Delete") is not null, $"A walk of the question finds no button named Delete, only: {Heard(met)}");
 
+            if (OperatingSystem.IsMacOS())
+            {
+                // VoiceOver passes over a window's help: it is told the words, and each answer has them for whoever wants them once more.
+                Control region = Announcer.Of(question)!.Region;
+                Ui.WaitFor(() => ControlAutomationPeer.CreatePeerForElement(region).GetName() == asked.GetHelpText(), "what the question asks told to VoiceOver");
+                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(region));
+                Assert.All(new[] { "Delete", "Cancel" }, answer => Assert.Equal(asked.GetHelpText(), Button(asked, answer)!.GetHelpText()));
+            }
+
             AutomationPeer cancel = Button(asked, "Cancel") ?? throw new Xunit.Sdk.XunitException($"A walk of the question finds no button named Cancel, only: {Heard(met)}");
             IInvokeProvider press = cancel.GetProvider<IInvokeProvider>() ?? throw new Xunit.Sdk.XunitException("Cancel can be found but not pressed by what reads the window");
             press.Invoke();
