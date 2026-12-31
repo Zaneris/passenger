@@ -29,14 +29,16 @@ internal sealed record OwnSignature(string Code, Languages.Language? Language, i
 internal interface IServedSignatures
 {
     /// <summary>The C# signatures of the call an offset of a file is in, as the server answers them; null where the file is
-    /// none this answers for, a null answer where the offset is in no code it serves or no call.</summary>
-    Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, CancellationToken cancel);
+    /// none this answers for, a null answer where the offset is in no code it serves or no call, or unless
+    /// <paramref name="asked"/> for by the person, among the statements of a lambda in the call's arguments.</summary>
+    Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, bool asked, CancellationToken cancel);
 }
 
 /// <summary>Parameter Info: the card over or under the caret's line, never on it (<see cref="SignatureCard"/>), of the
 /// signature of the call it is in, the parameter the caret's argument fills strong in it, and that parameter's
 /// documentation (else the signature's first paragraph), shown after an opening bracket or a comma, following the caret moved through the
-/// call or out of a call closed inside it, and gone after the closing bracket or once the caret leaves it; a language's own (<see cref="Own"/>) first where
+/// call or out of a call closed inside it, and gone after the closing bracket or once the caret leaves it, or in C# is among the statements of
+/// a lambda in its arguments, where only the person's own ask shows it; a language's own (<see cref="Own"/>) first where
 /// it has one, and C# a server answers in another language's file (<see cref="Served"/>) before that file's own server. Where the server says which overloads the arguments so far still fit (C#'s), every overload shows, the
 /// parameter strong in each that fits, the rest set back; beside the completion list the chosen one alone (<see cref="ListShown"/>). A screen reader is told the
 /// signature as it shows, then the parameter the caret is at as it moves to another.</summary>
@@ -46,6 +48,12 @@ internal sealed class ParameterInfo
     private readonly PopupPlacement popups;
     private readonly SignatureCard card;
     private CancellationTokenSource? signing;
+
+    /// <summary>Whether the person asked for the card by its action, not by a bracket or a comma they typed.</summary>
+    private bool asked;
+
+    /// <summary>The place last asked about, in the text it was asked in, so a caret come to rest there asks nothing twice.</summary>
+    private (TextSnapshot Text, int Caret)? asking;
 
     /// <summary>The signature and the parameter a screen reader was last told, until the card goes; a language's own card's
     /// words in place of the signature.</summary>
@@ -76,7 +84,7 @@ internal sealed class ParameterInfo
         card = new SignatureCard(ActionTitles.ParameterInfo, context.Browse);
         popups.Add(card, () => Hide(cancel: false));
         popups.GivesWayAtLine(card);
-        following = new Debounce(TimeSpan.FromMilliseconds(100), () => card.IsVisible ? Show() : Task.CompletedTask);
+        following = new Debounce(TimeSpan.FromMilliseconds(100), () => card.IsVisible && asking != (context.Editor.Document.Snapshot, context.Caret) ? Show(asked) : Task.CompletedTask);
         widening = new Debounce(Editors.TypingPauses.Overloads, () =>
         {
             Redraw();
@@ -143,7 +151,7 @@ internal sealed class ParameterInfo
     {
         if (last is '(' or ',' || (last == ')' && card.IsVisible))
         {
-            IdeErrors.Observe(Show());
+            IdeErrors.Observe(Show(asked: false));
         }
         else if (last is ')' or ';')
         {
@@ -165,37 +173,41 @@ internal sealed class ParameterInfo
         card.MinWidth = 0;
         told = null;
         answer = null;
+        asking = null;
         chosen = -1;
         stepped = false;
     }
 
-    public async Task Show()
+    /// <summary>The card of the call the caret is in, <paramref name="asked"/> for by the person or as they type.</summary>
+    public async Task Show(bool asked)
     {
+        this.asked = asked;
         using (BackgroundWork.Scope())
         {
-            await ShowCore();
+            await ShowCore(asked);
         }
     }
 
-    private async Task ShowCore()
+    private async Task ShowCore(bool asked)
     {
         int caret = context.Caret;
         TextDocument document = context.Editor.Document;
+        asking = (document.Snapshot, caret);
         if (Own is { } own && context.Editors.Active is { } shown)
         {
             signing?.Cancel();
-            CancellationTokenSource asked = new();
-            signing = asked;
+            CancellationTokenSource waiting = new();
+            signing = waiting;
             OwnSignature? signed;
             try
             {
-                signed = await own.SignAsync(shown, caret, asked.Token);
+                signed = await own.SignAsync(shown, caret, waiting.Token);
             }
             catch (OperationCanceledException)
             {
                 return;
             }
-            if (asked.IsCancellationRequested || context.Editor.Document != document)
+            if (waiting.IsCancellationRequested || context.Editor.Document != document)
             {
                 return;
             }
@@ -234,7 +246,7 @@ internal sealed class ParameterInfo
             }
         }
         CancellationTokenSource cancel = new();
-        Task<SignatureHelp?>? served = context.Editors.Active is { } active ? Served.Select(s => s.SignaturesAsync(active, caret, cancel.Token)).FirstOrDefault(s => s is not null) : null;
+        Task<SignatureHelp?>? served = context.Editors.Active is { } active ? Served.Select(s => s.SignaturesAsync(active, caret, asked, cancel.Token)).FirstOrDefault(s => s is not null) : null;
         LspDocument? lsp = context.Current?.Lsp;
         if (served is null && lsp is null)
         {
@@ -244,7 +256,7 @@ internal sealed class ParameterInfo
         signing = cancel;
         try
         {
-            SignatureHelp? help = await (served ?? lsp!.SignatureHelpAsync(caret, cancel.Token));
+            SignatureHelp? help = await (served ?? lsp!.SignatureHelpAsync(caret, asked, cancel.Token));
             // A late answer is for a call the caret has left, or a file no longer shown.
             if (cancel.IsCancellationRequested || context.Editor.Document != document)
             {

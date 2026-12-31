@@ -60,6 +60,10 @@ public sealed record TextDocumentPositionParams(TextDocumentIdentifier TextDocum
 public sealed record WholeHoverParams(TextDocumentIdentifier TextDocument, LspPosition Position,
     [property: JsonPropertyName(Roslyn.Extension.CodeParts.Whole)] bool Whole);
 
+/// <summary>C#'s signatures asked of Passenger's extension, and whether by the person or as they type (<see cref="Roslyn.Extension.CodeParts.Asked"/>).</summary>
+public sealed record SignaturesParams(TextDocumentIdentifier TextDocument, LspPosition Position,
+    [property: JsonPropertyName(Roslyn.Extension.CodeParts.Asked)] bool Asked);
+
 public sealed record LspTextEdit(LspRange Range, string NewText);
 
 public sealed record WorkspaceFolder(string Uri, string Name);

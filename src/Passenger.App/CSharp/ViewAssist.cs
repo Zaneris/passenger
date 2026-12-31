@@ -85,10 +85,10 @@ internal sealed partial class ViewAssist(AssistContext context, CodeCompletion c
     public override void Commit(CompletionItem item, int start) =>
         WriteOver(context, completion, TextRange.FromBounds(start, Math.Max(start, context.Caret)), item.InsertText ?? item.Label, snippet: false, reopen: false);
 
-    public Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, CancellationToken cancel) => IsInCode(document, offset) ? CodeSignaturesAsync(document, offset, cancel) : null;
+    public Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, bool asked, CancellationToken cancel) => IsInCode(document, offset) ? CodeSignaturesAsync(document, offset, asked, cancel) : null;
 
-    private async Task<SignatureHelp?> CodeSignaturesAsync(OpenDocument document, int offset, CancellationToken cancel) =>
-        ChecksOf(document) is { } checks && await checks.ReadAsync(document) is { } code ? await code.SignaturesAsync(context, offset, cancel) : null;
+    private async Task<SignatureHelp?> CodeSignaturesAsync(OpenDocument document, int offset, bool asked, CancellationToken cancel) =>
+        ChecksOf(document) is { } checks && await checks.ReadAsync(document) is { } code ? await code.SignaturesAsync(context, offset, asked, cancel) : null;
 
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
     {

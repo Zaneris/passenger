@@ -293,6 +293,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("parameter info of a call stays away from the statements of a lambda in it", () =>
+            {
+                Parameter_info_of_a_call_stays_away_from_the_statements_of_a_lambda_in_it(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("parameter info typed mid-editor stands off the line typed, its parameter strong", () =>
             {
                 Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong(window);
@@ -1838,6 +1843,59 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         List<(string Code, bool Fits, string? Strong)> Overloads() =>
             window.Assist.SignatureCard?.GetVisualDescendants().OfType<ColouredCode>()
                 .Select(c => (c.Code, !c.Classes.Contains(StyleClasses.Unfit), c.Marked is { } m ? c.Code.Substring(m.Start, m.Length) : null)).ToList() ?? [];
+    }
+
+    /// <summary>Among the statements of a lambda in a call's arguments (a minimal API's endpoint, #3870), the brackets and
+    /// commas typed never bring that call's Parameter Info: a call closed there leaves no card, and a comma in no call shows
+    /// none. The person's own ask shows it there still, and an expression a lambda gives hands the card on as any argument.</summary>
+    private void Parameter_info_of_a_call_stays_away_from_the_statements_of_a_lambda_in_it(MainWindow window)
+    {
+        const string Outer = "Task.Run(";
+        Open(window, "Kinds.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "_ = label;");
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("System.Threading.Tasks.Task.Run(() => System.Math.Abs());");
+        Ui.PlaceAfter(editor, "() => System.Math.Abs(");
+        Ui.Run(window, AppActions.ParameterInfo);
+        Ui.WaitFor(() => Shown().Contains(".Abs(", StringComparison.Ordinal), () => $"Math.Abs's overloads in the lambda's expression, not {Shown()}");
+        window.KeyTextInput("1");
+        window.KeyTextInput(")");
+        Ui.WaitFor(() => Shown().Contains(Outer, StringComparison.Ordinal), () => $"Task.Run's overloads again once the call its lambda gives closed, not {Shown()}");
+        Ui.Press(window, "ESCAPE");
+
+        Ui.Press(window, "END");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("System.Threading.Tasks.Task.Run(() => { });");
+        Ui.PlaceAfter(editor, "Task.Run(() => {");
+        window.KeyTextInput(" _ = System.Math.Abs(");
+        window.KeyTextInput("1");
+        Ui.WaitFor(() => Shown().Contains(".Abs(", StringComparison.Ordinal), () => $"Math.Abs's overloads inside the lambda, not {Shown()}");
+        window.KeyTextInput(")");
+        Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"the card gone once the call among the lambda's statements closed, not {Shown()}");
+        window.KeyTextInput(";");
+        window.KeyTextInput(" if ");
+        window.KeyTextInput("(");
+        Ui.Settle();
+        Assert.True(window.Assist.SignatureCard is null, $"The bracket of an if, among the statements of a lambda, shows {Shown()}");
+        window.KeyTextInput("true");
+        window.KeyTextInput(")");
+        window.KeyTextInput(" _ = new { label };");
+        for (int i = 0; i < " };".Length; i++)
+        {
+            Ui.Press(window, "LEFT");
+        }
+        window.KeyTextInput(",");
+        Ui.Settle();
+        Assert.Equal("System.Threading.Tasks.Task.Run(() => { _ = System.Math.Abs(1); if (true) _ = new { label, }; });", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Trim());
+        Assert.True(window.Assist.SignatureCard is null, $"A comma in no call, among the statements of a lambda, shows {Shown()}");
+
+        Ui.Run(window, AppActions.ParameterInfo);
+        Ui.WaitFor(() => Shown().Contains(Outer, StringComparison.Ordinal), () => $"Task.Run's overloads where the person asks for them inside its lambda, not {Shown()}");
+        Ui.Press(window, "ESCAPE");
+
+        string Shown() => window.Assist.SignatureText ?? "no card";
     }
 
     /// <summary>Parameter Info typed mid-editor at a call documented at length stands over or under the line typed, never

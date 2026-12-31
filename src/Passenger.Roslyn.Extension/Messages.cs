@@ -231,6 +231,10 @@ public static class CodeParts
     /// <summary>A hover request's member asking for the symbol's whole documentation, true for Quick Documentation's.</summary>
     public const string Whole = "passengerWhole";
 
+    /// <summary>A signature request's member saying that the person asked for Parameter Info, true for its action's: a call
+    /// is then answered from inside a body of statements in its arguments too.</summary>
+    public const string Asked = "passengerAsked";
+
     /// <summary>A hover's member giving the symbol's whole documentation where it was asked for and the symbol has some.</summary>
     public const string Documentation = "passengerDocumentation";
 
@@ -826,7 +830,12 @@ public sealed record XamlCodeAsked(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("code")] XamlCode Code,
-    [property: JsonPropertyName("at")] int At);
+    [property: JsonPropertyName("at")] int At)
+{
+    /// <summary>For the signatures at the place: whether the person asked for them (<see cref="CodeParts.Asked"/>).</summary>
+    [JsonPropertyName("asked")]
+    public bool Asked { get; init; }
+}
 
 /// <summary>A XAML file's x:Code, in which the uses of a C# symbol, by its documentation id, are asked for, and with
 /// <paramref name="Elsewhere"/> those in the solution's own files too; or those of what is named at a place in it, one of its own variables

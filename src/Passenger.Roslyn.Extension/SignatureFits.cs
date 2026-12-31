@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.SignatureHelp;
 
 namespace Passenger.Roslyn.Extension;
@@ -16,6 +17,27 @@ namespace Passenger.Roslyn.Extension;
 /// help gives, in its order, each keeping its symbol's key.</summary>
 internal static class SignatureFits
 {
+    /// <summary>Where the innermost body of statements a place is in begins, of those a call's arguments can hold (a lambda's,
+    /// an anonymous method's), and whether anything with signatures to show may be open round the place inside it; null in
+    /// none. The signature of a call whose arguments hold the body says nothing of the statements written in it.</summary>
+    public static (int Start, bool Opens)? BodyAt(SyntaxNode root, int position)
+    {
+        bool opens = false;
+        for (SyntaxNode? node = root.FindTokenOnLeftOfPosition(position).Parent; node is not null; node = node.Parent)
+        {
+            if (node is BlockSyntax { Parent: AnonymousFunctionExpressionSyntax } && Holds(node))
+            {
+                return (node.SpanStart, opens);
+            }
+            opens |= node is BaseArgumentListSyntax or AttributeArgumentListSyntax or TypeArgumentListSyntax or TupleExpressionSyntax
+                or ParenthesizedExpressionSyntax or InitializerExpressionSyntax && Holds(node);
+        }
+        return null;
+
+        bool Holds(SyntaxNode bracketed) => position > bracketed.SpanStart
+            && bracketed.GetLastToken(includeZeroWidth: true) is var close && (close.IsMissing || position <= close.SpanStart);
+    }
+
     /// <summary>Each signature's fit, the parameter the caret's argument fills there (-1 for none) and whether the call as
     /// written binds to it, in the order the server lists them; null where the call or a signature's parameters can't be read.</summary>
     public static async Task<(bool Fits, int Parameter, bool Bound)[]?> OfAsync(Document document, int position, SignatureHelpItems items, CancellationToken cancellationToken)

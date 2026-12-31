@@ -255,34 +255,46 @@ internal sealed class CodedCompletionItem : LspCompletionItem
 /// client with Visual Studio's extensions so each label comes classified, answered as for one without them with each
 /// label's parts, whether the signature still fits the call's arguments and the parameter the caret's fills there
 /// (<see cref="SignatureFits"/>), the overload chosen one they still fit where any is, and its documentation and each
-/// parameter's as Markdown where the client reads it.</summary>
+/// parameter's as Markdown where the client reads it. Unless asked for by the person, none from inside a body of
+/// statements in the call's arguments (<see cref="SignatureFits.BodyAt"/>).</summary>
 [Method(ExtensionMethods.SignatureHelp)]
-internal sealed class CodedSignatureHelpHandler(SignatureHelpService signatures) : ILspServiceDocumentRequestHandler<TextDocumentPositionParams, LspSignatureHelp?>
+internal sealed class CodedSignatureHelpHandler(SignatureHelpService signatures) : ILspServiceDocumentRequestHandler<CodedSignaturesAsked, LspSignatureHelp?>
 {
     public bool MutatesSolutionState => false;
 
     public bool RequiresLSPSolution => true;
 
-    public TextDocumentIdentifier GetTextDocumentIdentifier(TextDocumentPositionParams request) => request.TextDocument;
+    public TextDocumentIdentifier GetTextDocumentIdentifier(CodedSignaturesAsked request) => request.TextDocument;
 
-    public async Task<LspSignatureHelp?> HandleRequestAsync(TextDocumentPositionParams request, RequestContext context, CancellationToken cancellationToken)
+    public async Task<LspSignatureHelp?> HandleRequestAsync(CodedSignaturesAsked request, RequestContext context, CancellationToken cancellationToken)
     {
         Document document = await context.GetRequiredDocumentAsync(cancellationToken).ConfigureAwait(false);
         bool markdown = context.GetRequiredClientCapabilities().TextDocument?.SignatureHelp?.SignatureInformation?.DocumentationFormat?.Contains(MarkupKind.Markdown) == true;
-        return await SignaturesAsync(signatures, document, ProtocolConversions.PositionToLinePosition(request.Position), markdown, cancellationToken).ConfigureAwait(false);
+        return await SignaturesAsync(signatures, document, ProtocolConversions.PositionToLinePosition(request.Position), request.Asked, markdown, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The signatures of the call at a place in a document as this handler answers them, their documentation in
-    /// Markdown where <paramref name="markdown"/> asks it; null where the place is in no call.</summary>
-    internal static async Task<LspSignatureHelp?> SignaturesAsync(SignatureHelpService signatures, Document document, LinePosition at, bool markdown, CancellationToken cancellationToken)
+    /// Markdown where <paramref name="markdown"/> asks it; null where the place is in no call, or unless
+    /// <paramref name="asked"/> for, in a body of statements in its arguments.</summary>
+    internal static async Task<LspSignatureHelp?> SignaturesAsync(SignatureHelpService signatures, Document document, LinePosition at, bool asked, bool markdown,
+        CancellationToken cancellationToken)
     {
+        int position = await document.GetPositionFromLinePositionAsync(at, cancellationToken).ConfigureAwait(false);
+        (int Start, bool Opens)? body = !asked && await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is { } root ? SignatureFits.BodyAt(root, position) : null;
+        if (body is { Opens: false })
+        {
+            return null;
+        }
         if (await SignatureHelpHandler.GetSignatureHelpAsync(signatures, document, at, supportsVisualStudioExtensions: true, cancellationToken).ConfigureAwait(false) is not { } help)
         {
             return null;
         }
-        int position = await document.GetPositionFromLinePositionAsync(at, cancellationToken).ConfigureAwait(false);
         (_, SignatureHelpItems? items) = await signatures.GetSignatureHelpAsync(document, position,
             new SignatureHelpTriggerInfo(SignatureHelpTriggerReason.InvokeSignatureHelpCommand), cancellationToken).ConfigureAwait(false);
+        if (body is { } within && items?.ApplicableSpan.Start < within.Start)
+        {
+            return null;
+        }
         if (items?.Items.Count != help.Signatures.Length)
         {
             items = null;
@@ -320,6 +332,13 @@ internal sealed class CodedSignatureHelpHandler(SignatureHelpService signatures)
         MarkupContent Documentation(IEnumerable<TaggedText> tags) =>
             ProtocolConversions.GetDocumentationMarkupContent([.. tags], document.Project.Language, featureSupportsMarkdown: true);
     }
+}
+
+/// <summary>The signatures asked for at a place, and whether by the person rather than as they type.</summary>
+internal sealed class CodedSignaturesAsked : TextDocumentPositionParams
+{
+    [JsonPropertyName(CodeParts.Asked)]
+    public bool Asked { get; init; }
 }
 
 /// <summary>A signature with its label's parts, and whether it still fits the call's arguments.</summary>

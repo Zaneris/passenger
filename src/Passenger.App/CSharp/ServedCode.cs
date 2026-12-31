@@ -34,8 +34,8 @@ internal sealed record ServedCode(string Path, string Text, Roslyn.Extension.Xam
             ? new CodeCompletion.Completion([.. found.Items.Select(i => new CompletionItem { Label = i.Label, Kind = XamlAssist.KindOfTag(i.Kind), Said = i.Detail, SortText = i.Sort, InsertText = i.Insert })],
                 found.Start, [], false) { Own = owner } : null;
 
-    public async Task<SignatureHelp?> SignaturesAsync(AssistContext context, int offset, CancellationToken cancel) =>
-        Holds(offset) && Server(context) is { } server ? await AskedAsync(() => server.XamlCodeSignaturesAsync(Path, Text, Code, offset, cancel)) : null;
+    public async Task<SignatureHelp?> SignaturesAsync(AssistContext context, int offset, bool asked, CancellationToken cancel) =>
+        Holds(offset) && Server(context) is { } server ? await AskedAsync(() => server.XamlCodeSignaturesAsync(Path, Text, Code, offset, asked, cancel)) : null;
 
     public async Task<Hover?> CardAsync(AssistContext context, int offset) =>
         Holds(offset) && Server(context) is { } server && await AskedAsync(() => server.XamlCodeHoverAsync(Path, Text, Code, offset)) is { } card

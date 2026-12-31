@@ -95,7 +95,7 @@ public sealed class XamlCodeSignatures : IExtensionWorkspaceMessageHandler<XamlC
             return new XamlCodeSignaturesFound(null);
         }
         SourceText text = await made.Document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        LspSignatureHelp? help = await CodedSignatureHelpHandler.SignaturesAsync(signatures, made.Document, text.Lines.GetLinePosition(position), markdown: true, cancellationToken).ConfigureAwait(false);
+        LspSignatureHelp? help = await CodedSignatureHelpHandler.SignaturesAsync(signatures, made.Document, text.Lines.GetLinePosition(position), message.Asked, markdown: true, cancellationToken).ConfigureAwait(false);
         return new XamlCodeSignaturesFound(help is null ? null : JsonSerializer.SerializeToElement(help, Written));
     }
 

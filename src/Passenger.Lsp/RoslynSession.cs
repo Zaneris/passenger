@@ -701,10 +701,11 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             : null;
 
     /// <summary>The signatures of the call a place in a XAML page's x:Code is in, as a C# file's are given (Passenger's
-    /// extension's <see cref="Roslyn.Extension.XamlCodeSignatures"/>); null for none, or when the server has no extension to ask.</summary>
-    public async Task<SignatureHelp?> XamlCodeSignaturesAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
+    /// extension's <see cref="Roslyn.Extension.XamlCodeSignatures"/>), <paramref name="asked"/> for by the person or not; null for
+    /// none, or when the server has no extension to ask.</summary>
+    public async Task<SignatureHelp?> XamlCodeSignaturesAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, bool asked, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
-            ? (await ExtensionAsync<Roslyn.Extension.XamlCodeSignaturesFound>(Roslyn.Extension.Handlers.XamlCodeSignatures, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel)
+            ? (await ExtensionAsync<Roslyn.Extension.XamlCodeSignaturesFound>(Roslyn.Extension.Handlers.XamlCodeSignatures, new Roslyn.Extension.XamlCodeAsked(path, text, code, at) { Asked = asked }, cancel)
                 .ConfigureAwait(false)).Help?.Deserialize<SignatureHelp>(Json.Options)
             : null;
 
@@ -1118,9 +1119,11 @@ public sealed class LspDocument : IDisposable
         Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(ExtensionMethods.HoverDeclaration,
             new { textDocument = Identifier, symbolKey }, default)));
 
-    /// <summary>The signatures of the call at a place (<see cref="SignatureHelpMethod"/>).</summary>
-    public async Task<SignatureHelp?> SignatureHelpAsync(int offset, CancellationToken cancel = default) =>
-        await Server.RequestAsync<SignatureHelp>(SignatureHelpMethod, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel);
+    /// <summary>The signatures of the call at a place (<see cref="SignatureHelpMethod"/>), <paramref name="asked"/> for by the
+    /// person, or as they type: then none of a C# call whose lambda's statements the place is among.</summary>
+    public async Task<SignatureHelp?> SignatureHelpAsync(int offset, bool asked, CancellationToken cancel = default) =>
+        await Server.RequestAsync<SignatureHelp>(SignatureHelpMethod, CodedCards ? new SignaturesParams(Identifier, PositionOf(offset), asked)
+            : new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel);
 
     /// <summary>How a completion item is resolved: of a C# file, through Passenger's extension once it is up, its
     /// documentation's code in parts (<see cref="CompletionItem.Code"/>); else as the protocol asks it.</summary>

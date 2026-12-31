@@ -54,11 +54,11 @@ internal sealed partial class PageAssist : IServedSignatures
         return true;
     }
 
-    public Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, CancellationToken cancel) =>
-        PageChecks.IsPage(document) && IsInCode(document, document.Text.Snapshot, offset) ? CodeSignaturesAsync(document, offset, cancel) : null;
+    public Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, bool asked, CancellationToken cancel) =>
+        PageChecks.IsPage(document) && IsInCode(document, document.Text.Snapshot, offset) ? CodeSignaturesAsync(document, offset, asked, cancel) : null;
 
-    private async Task<SignatureHelp?> CodeSignaturesAsync(OpenDocument document, int offset, CancellationToken cancel) =>
-        Checks?.Invoke() is { } checks && await checks.ReadAsync(document) is { Code: { } code } ? await code.SignaturesAsync(context, offset, cancel) : null;
+    private async Task<SignatureHelp?> CodeSignaturesAsync(OpenDocument document, int offset, bool asked, CancellationToken cancel) =>
+        Checks?.Invoke() is { } checks && await checks.ReadAsync(document) is { Code: { } code } ? await code.SignaturesAsync(context, offset, asked, cancel) : null;
 
     /// <summary>Where a symbol a page's code names is declared, a library's by the page's types.</summary>
     private Task<Declared> DeclaredInCodeAsync(OpenDocument document, PageRead read, Roslyn.Extension.NamedSymbol named) =>

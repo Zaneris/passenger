@@ -168,7 +168,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         if (back > 0)
         {
             // The call's parentheses put in hold the caret: its signature over them.
-            IdeErrors.Observe(parameters.Show());
+            IdeErrors.Observe(parameters.Show(asked: false));
         }
     }
 
