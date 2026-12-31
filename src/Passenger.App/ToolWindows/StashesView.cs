@@ -23,7 +23,7 @@ public sealed class StashNode(StashInfo stash, FileChange? file = null) : Observ
     public FileChange? File { get; } = file;
 
     /// <summary>What the stash's subject says: its message and the branch it was made on.</summary>
-    public StashSaid Said { get; } = StashSaid.Of(stash.Message);
+    public StashSaid Said { get; } = stash.Said;
 
     /// <summary>The files a stash holds, once read; null until then.</summary>
     public IReadOnlyList<StashNode>? Files { get; set; }
@@ -185,7 +185,7 @@ public sealed class StashesView : DockPanel
         if (list.SelectedItem is StashNode { File: { } file })
         {
             items.Add(new Separator());
-            items.Add(ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (stash, file))));
+            items.Add(ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (stash, file)), action: AppActions.ShowDiff));
         }
         return items;
     }
@@ -423,7 +423,10 @@ public sealed class StashesView : DockPanel
             chevron.Expands = true;
             chevron.IsOpen = node.IsExpanded;
             message.Text = node.Said.Message;
-            ShownWords.Set(detail, TextBlock.TextProperty, node.Said.Branch is { } branch ? ToolWindowWords.StashedOn(branch, Moments.Words(node.Stash.Time, MomentParts.Recent)) : Moments.Words(node.Stash.Time, MomentParts.Recent));
+            ShownWords.Set(detail, TextBlock.TextProperty, Made(node.Stash));
         });
     }
+
+    /// <summary>What a stash's row says after its message: the branch it was made on, where it was on one, and when.</summary>
+    internal static Words Made(StashInfo stash) => Moments.Words(stash.Time, MomentParts.Recent) is var when && stash.Said.Branch is { } branch ? ToolWindowWords.StashedOn(branch, when) : when;
 }

@@ -7526,6 +7526,19 @@ public sealed class UiRulesTestsSource
             + $"while it is hidden: take ShownWords.Follow:\n{string.Join('\n', found)}");
     }
 
+    /// <summary>What can be done with a file is offered from one place (MainWindow.FileMenu.cs), which every list whose rows name
+    /// files takes by saying which (ListActs.Files): an item for one of its actions made elsewhere is a menu that differs again.</summary>
+    [Fact]
+    public void A_files_menu_is_made_in_one_place()
+    {
+        List<string> found = SourceFiles.Lines(@"\b(Item|Items|Keyed|MenuEntry|new)\([^;]*\bA(ppActions)?\.(RevealInFileManager|OpenInTerminal|ShowLocalHistory|CompareWithRevision|CompareWithBranch|GetFromBranch|ShowHistory)\b",
+            under: ["src/Passenger.App/"], homes: ["src/Passenger.App/MainWindow.FileMenu.cs"]);
+        found.RemoveAll(line => line.Contains("new IdeAction(", StringComparison.Ordinal));
+        found.AddRange(SourceFiles.Lines(@"\(SharedWords\.CopyPath\b", under: ["src/Passenger.App/"],
+            homes: ["src/Passenger.App/ToolWindows/ModulesView.cs", "src/Passenger.App/Welcome/RecentMenu.cs"]));
+        Assert.True(found.Count == 0, $"A file's menu made apart from MainWindow.FileMenu.cs offers other things than the rest: give the list its files (ListActs.Files):\n{string.Join('\n', found)}");
+    }
+
     /// <summary>A banner is put away by one word wherever it stands, Hide (WindowWords.HideBanner).</summary>
     [Fact]
     public void A_banner_is_put_away_by_Hide()

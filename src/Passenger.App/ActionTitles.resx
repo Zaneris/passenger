@@ -2340,6 +2340,10 @@
     <value>Rollback Lines</value>
     <comment>The title of the action app.vcs.rollbackLines, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="Rollback" xml:space="preserve">
+    <value>Rollback…</value>
+    <comment>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</comment>
+  </data>
   <data name="Stage" xml:space="preserve">
     <value>Stage</value>
     <comment>The title of the action app.vcs.stage, as the menus, Find Action and its tips show it.</comment>

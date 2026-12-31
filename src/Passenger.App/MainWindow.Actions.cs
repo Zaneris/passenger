@@ -149,9 +149,10 @@ public partial class MainWindow
     }
 
     /// <summary>Where an action runs with <paramref name="focused"/> taken as having the keys, in <paramref name="tool"/> (none:
-    /// outside every tool window): the file shown and its caret, and the debugger's state.</summary>
-    private ActionContext ContextAt(object? focused, Docking.ToolWindow? tool) =>
-        new(Editors.Active, Editors.CodeEditor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null);
+    /// outside every tool window): the file shown and its caret, and the debugger's state; in a file's own menu
+    /// (<paramref name="fileMenu"/>), on the files it is about where they are given.</summary>
+    private ActionContext ContextAt(object? focused, Docking.ToolWindow? tool, bool fileMenu = false, IReadOnlyList<string>? files = null) =>
+        new(Editors.Active, Editors.CodeEditor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null) { InFileMenu = fileMenu, Files = files };
 
     /// <summary>Where a tool window's buttons, row menu and keys ask for an action: on what is chosen in its <paramref
     /// name="view"/>, wherever the keys are, as a menu holds them while it runs one.</summary>

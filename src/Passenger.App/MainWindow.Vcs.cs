@@ -552,7 +552,7 @@ public partial class MainWindow
             return null;
         }
         UnstashPopup popup = new(await session.Vcs.StashesAsync(), async (stash, pop) => (await session.Vcs.UnstashAsync(stash, pop)).Succeeded,
-            async stash => (await DropStashAsync(stash)).Succeeded, (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
+            AskDropStashAsync, stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
         popup.Done += (_, _) =>
         {
             // Escape may have closed it while a pop ran, and another popup taken its place since.
@@ -1211,6 +1211,12 @@ public partial class MainWindow
         {
             WhyNot = context => DiffWithKeys(context) is { } diff ? diff.WhyNotRollBack : NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : Refusals.NeedsFile(context)),
             Menus = [new MenuPlace("Git", 2, 2)],
+        });
+        // Whole files: those chosen where the keys are, else the one shown.
+        actions.Add(new IdeAction(AppActions.Rollback, ActionTitles.Rollback, ActionGroups.Git, context => IdeErrors.Observe(RollbackAsync(ChangesAt(context))))
+        {
+            WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNotRollback(context)),
+            Menus = [new MenuPlace("Git", 2, 12)],
         });
         // In a diff, the changes at its carets; in the Commit window, the files chosen there.
         actions!.Add(new IdeAction(AppActions.Stage, ActionTitles.Stage, ActionGroups.Git, context => Staging(context, stage: true))

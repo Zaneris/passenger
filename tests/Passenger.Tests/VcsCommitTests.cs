@@ -39,6 +39,7 @@ public sealed class VcsCommitTests : VcsRig
         scope.Step("a file name with brackets is that file alone to roll back and to commit", t => t.A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit(scope));
         scope.Step("a file chosen in the commit window stays chosen through a refresh and rollback names and rolls back it alone", t => t.A_file_chosen_in_the_commit_window_stays_chosen_through_a_refresh_and_rollback_names_and_rolls_back_it_alone(scope));
         scope.Step("go to ignoring line says of a tracked file a line matches that it is not ignored", t => t.Go_to_Ignoring_Line_says_of_a_tracked_file_a_line_matches_that_it_is_not_ignored(scope));
+        scope.Step("a changed files row has what every file has and a files keys act on the rows chosen", t => t.A_changed_files_row_has_what_every_file_has_and_a_files_keys_act_on_the_rows_chosen(scope));
         scope.Step("a file saved as git reads the folder is listed as changed and its saves temporary file never is", t => t.A_file_saved_as_git_reads_the_folder_is_listed_as_changed_and_its_saves_temporary_file_never_is(scope));
     }
 
@@ -91,6 +92,45 @@ public sealed class VcsCommitTests : VcsRig
     {
         Flow.Step("a commit made while a held files save lands waits for it and commits the saved text", A_commit_made_while_a_held_files_save_lands_waits_for_it_and_commits_the_saved_text);
         Flow.StepApart<VcsCommitTests>("add to gitignore into a gitignore another program holds says it waits and added once the file is let go", t => t.Add_to_gitignore_into_a_gitignore_another_program_holds_says_it_waits_and_added_once_the_file_is_let_go());
+    }
+
+    /// <summary>A changed file's menu in the Commit window ends in what every file's has: its path, where else it opens, its Local
+    /// History and its Git; and with rows chosen the keys of Copy Path are about them, one or several, never the file shown,
+    /// what takes one file alone greyed for several, and Rollback asking of just those.</summary>
+    private void A_changed_files_row_has_what_every_file_has_and_a_files_keys_act_on_the_rows_chosen(SharedScope scope)
+    {
+        string root = PathNames.Canonical(folder);
+        string shop = Path.Combine(root, "Shop.cs"), notes = Path.Combine(root, "notes.txt"), shown = Path.Combine(root, "shown.txt");
+        File.AppendAllText(shop, "// changed\n");
+        File.WriteAllText(notes, "new\n");
+        File.WriteAllText(shown, "new too\n");
+        MainWindow window = OpenOrSwitch(scope);
+        window.OpenFile(shown);
+        window.Perform(AppActions.ShowCommit);
+        ListBox list = Find(window.CommitView, window.CommitView.Rows);
+        Ui.Landed(() => window.CommitView.Rows.OfType<CommitRow>().Count() == 3, "the three files listed as changed");
+        Ui.Click(Ui.Row(list, Listed(shop)));
+        string[] offered = [.. list.ContextMenu!.Items.OfType<MenuItem>().Select(i => Ui.WordsOf(i))];
+        Assert.Equal([ActionTitles.CopyPath.English, MenuTitles.OpenIn.English, MenuTitles.LocalHistory.English, MenuTitles.Git.English], offered[^4..]);
+        Ui.Press(window, Ui.Shortcut(AppActions.CopyPath));
+        Ui.WaitFor(() => Ui.Clipboard(window) == shop, () => $"the row's path on the clipboard, which holds {Ui.Clipboard(window)}");
+
+        Ui.Click(Ui.Row(list, Listed(notes)), modifiers: OperatingSystem.IsMacOS() ? Avalonia.Input.RawInputModifiers.Meta : Avalonia.Input.RawInputModifiers.Control);
+        Assert.Equal(2, list.SelectedItems!.Count);
+        Ui.Press(window, Ui.Shortcut(AppActions.CopyPath));
+        Ui.WaitFor(() => Ui.Clipboard(window)?.Split(Environment.NewLine) is { Length: 2 } both && both.Contains(shop) && both.Contains(notes), () => $"both rows' paths on the clipboard, which holds {Ui.Clipboard(window)}");
+        Assert.Equal(Refusals.OneRowAlone, window.Actions.WhyNot(AppActions.CompareWithRevision, window.Actions.Context()));
+        string? asked = null;
+        window.Confirm = (_, text, _) =>
+        {
+            asked = text;
+            return Task.FromResult(false);
+        };
+        Assert.Null(window.Actions.Run(AppActions.Rollback));
+        Ui.Landed(() => asked is not null, "Rollback's question");
+        Assert.Contains(VcsWords.RollbackAsked(2, "Shop.cs").Shown, asked, StringComparison.Ordinal);
+
+        object Listed(string path) => window.CommitView.Rows.OfType<CommitRow>().First(r => PathNames.Same(r.Change.Path, path));
     }
 
     /// <summary>Git's commands start off the window's thread, since a fork costs a large process tens of milliseconds: the

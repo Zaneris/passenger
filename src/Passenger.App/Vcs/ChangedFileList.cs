@@ -47,6 +47,7 @@ public sealed class ChangedFileList
             return row is FileRow;
         }, new ListActs
         {
+            Files = row => (row as FileRow)?.Change.Path,
             Copied = row => (row as FileRow)?.Change.Path,
             CopyTitle = SharedWords.CopyPath,
             Source = () =>
@@ -68,7 +69,7 @@ public sealed class ChangedFileList
         });
         ListMenus.Attach(List, () => Chosen is not { } change ? [] :
         [
-            ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, change)),
+            ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, change), action: AppActions.ShowDiff),
             .. beside?.Invoke(change) ?? [],
             ListMenus.Source(() => OpenRequested?.Invoke(this, change.Path), change.Kind is ChangeKind.Deleted ? Refusals.FileDeleted : null),
         ]);

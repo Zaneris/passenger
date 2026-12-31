@@ -14,8 +14,11 @@ namespace Passenger.App.Navigation;
 /// <summary>A place a symbol popup offers: a type, a member, a file. <see cref="Depth"/> indents it under its
 /// container (File Structure's members under their type); its detail (": int", a scene's part) said in each reader's
 /// language.</summary>
-public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolKind Kind, string Path, TextPosition Position, int Depth = 0, int? EndLine = null)
+public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolKind Kind, string Path, TextPosition Position, int Depth = 0, int? EndLine = null) : INamesFile
 {
+    /// <summary>The file of a file's row (Recent Files', Go to Everything's); a symbol's names none.</summary>
+    public string? NamedFile => Kind == FileKind && Generated is null && Path.Length > 0 ? Path : null;
+
     /// <summary>Whether a line (from zero) is inside the declaration: the caret's member is chosen when File
     /// Structure opens.</summary>
     public bool Spans(int line) => Position.Line <= line && line <= (EndLine ?? Position.Line);

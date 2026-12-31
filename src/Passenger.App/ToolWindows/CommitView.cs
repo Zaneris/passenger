@@ -328,15 +328,15 @@ public sealed class CommitView : DockPanel, IOwnKeys
             ListMenus.Source(() => OpenRequested?.Invoke(this, chosen.Change.Path), OneAlone),
         ] :
         [
-            ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, chosen.Change.Path), OneAlone),
+            ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, chosen.Change.Path), OneAlone, AppActions.ShowDiff),
             ListMenus.Source(() => OpenRequested?.Invoke(this, chosen.Change.Path), OneAlone ?? Deleted([chosen.Change])),
             .. vcs.SolvedConflicts.Any(path => PathNames.Same(path, chosen.Change.Path)) ? [ListMenus.Item(ActionTitles.ReopenConflict, () => ReopenRequested?.Invoke(this, chosen.Change.Path))] : Array.Empty<Control>(),
             new Separator(),
-            ListMenus.Item(ToolWindowWords.RollbackEllipsis, () => RollbackRequested?.Invoke(this, [.. ChosenChanges(chosen)]), vcs.WhyNotRollback([.. ChosenChanges(chosen)])),
+            ListMenus.Keyed(ActionTitles.Rollback, AppActions.Rollback, () => RollbackRequested?.Invoke(this, [.. ChosenChanges(chosen)]), vcs.WhyNotRollback([.. ChosenChanges(chosen)])),
             ListMenus.Keyed(ActionTitles.Stage, AppActions.Stage, () => StageRequested?.Invoke(this, ([.. ChosenChanges(chosen)], true)), WhyNotStage([.. ChosenChanges(chosen)], stage: true)),
             ListMenus.Keyed(ActionTitles.Unstage, AppActions.Unstage, () => StageRequested?.Invoke(this, ([.. ChosenChanges(chosen)], false)), WhyNotStage([.. ChosenChanges(chosen)], stage: false)),
             ListMenus.Remove(ToolWindowWords.DeleteFile, DeleteChosen, Deleted([.. ChosenChanges(chosen)])),
-            ListMenus.Item(ActionTitles.AddToGitIgnore, () => IgnoreRequested?.Invoke(this, [.. ChosenChanges(chosen).Select(c => c.Path)]),
+            ListMenus.Keyed(ActionTitles.AddToGitIgnore, AppActions.AddToGitIgnore, () => IgnoreRequested?.Invoke(this, [.. ChosenChanges(chosen).Select(c => c.Path)]),
                 ChosenChanges(chosen).All(c => c.Kind is ChangeKind.Unversioned) ? null : Refusals.Tracked),
         ]);
         list.SelectionChanged += (_, _) =>
@@ -350,6 +350,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         // A double click and Enter show the diff, F4 the file, Space flips the boxes of the files selected and under them.
         TreeKeys.Attach<ITreeRow>(list, Toggle, acts: new ListActs
         {
+            Files = row => (row as CommitRow)?.Change.Path,
             Copied = row => (row as CommitRow)?.Change.Path,
             CopyTitle = SharedWords.CopyPath,
             Open = OpenChosen,

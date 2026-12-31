@@ -27,8 +27,8 @@ public partial class MainWindow
     }
 
     /// <summary>The editor's menu: fixes and refactorings and the clipboard, Find Usages, Refactor, Go To, Generate and
-    /// Folding, Reformat and Cleanup, an HTML page's Open in Browser, the test at the caret, the paused program's actions,
-    /// breakpoints, Local History and Git.</summary>
+    /// Folding, Reformat and Cleanup, the test at the caret, the paused program's actions, breakpoints, and what every file has
+    /// (<see cref="FileEntries"/>).</summary>
     private void ShowEditorMenu(CodeEditor editor, Point? at)
     {
         if (Editors.Groups.FirstOrDefault(g => g.Editor == editor) is { } group)
@@ -40,7 +40,7 @@ public partial class MainWindow
             return;
         }
         // The items read what can run in the code, which the menu opened from, whatever has the keys.
-        ActionContext context = ContextAt(editor, null);
+        ActionContext context = ContextAt(editor, null, fileMenu: true);
         List<Control> items = [];
         void Add(params MenuEntry[] entries) => items.AddRange(entries.Select(entry => FlyoutEntry(entry, context)));
         MenuEntry separator = new(null);
@@ -61,10 +61,6 @@ public partial class MainWindow
         if (Web.WebLanguages.LanguageOf(active.Path) is not null || session.Web?.Prettier.PackageFor(active.Path) is not null)
         {
             Add(Item(A.ReformatWithPrettier), Item(A.FixEslintProblems));
-        }
-        if (Languages.Language.ForPath(active.Path) == Languages.Language.Html)
-        {
-            Add(separator, Item(A.OpenInBrowser));
         }
         if (TestAt(active, editor.CaretPosition.Line) is { } test)
         {
@@ -89,12 +85,8 @@ public partial class MainWindow
             Add(separator);
         }
         Add(Item(A.ToggleBreakpoint));
-        Add(separator, Sub("Local History", Item(A.ShowLocalHistory), separator, Item(A.ShowProjectHistory), Item(A.RecentChanges), Item(A.PutLabel)));
-        if (session.Vcs.Repository is not null)
-        {
-            Add(Sub("Git", Item(A.Annotate), Item(A.ShowDiff), Item(A.CompareWithRevision), Item(A.CompareWithBranch), Item(A.GetFromBranch), separator,
-                Item(A.ShowHistory), Item(A.ShowHistoryForSelection), separator, Item(A.RollbackLines)));
-        }
+        Add([separator, OpenIn(active.Path), LocalHistoryOf(null, A.ShowProjectHistory, A.RecentChanges, A.PutLabel),
+            .. GitOf(active.Path, first: [A.Annotate], history: [A.ShowHistoryForSelection], rollback: [A.RollbackLines])]);
         OpenInEditor(new ContextMenu { ItemsSource = items }, editor, atPointer: at is not null);
 
         static MenuEntry Item(string action) => new(action);

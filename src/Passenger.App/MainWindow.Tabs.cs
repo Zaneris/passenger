@@ -47,9 +47,9 @@ public partial class MainWindow
 
     private const string TabsMenu = "Window/Editor Tabs";
 
-    /// <summary>A tab's menu items, in their order: the file's path and Open In as the Explorer's row has them, an HTML
-    /// page's browser too.</summary>
-    private static MenuEntry[] TabMenuItems(OpenDocument file) => file.Tool is not null
+    /// <summary>A tab's menu items, in their order: the file's as every place has them
+    /// (<see cref="FileEntries"/>).</summary>
+    private MenuEntry[] TabMenuItems(OpenDocument file) => file.Tool is not null
         ? Items(A.CloseTab, A.CloseOtherTabs, A.CloseAllTabs, null, A.MoveToOppositeGroup, null, A.DockToolWindow)
         :
     [
@@ -57,9 +57,7 @@ public partial class MainWindow
             A.SplitRight, A.SplitDown, A.MoveToOppositeGroup, A.Unsplit, A.UnsplitAll, null,
             A.PinTab, A.OpenInNewWindow, null,
             A.CopyPath),
-        new MenuEntry(null, "Open In", Languages.Language.ForPath(file.Path) == Languages.Language.Html
-            ? Items(A.RevealInFileManager, A.OpenInTerminal, A.OpenInBrowser)
-            : Items(A.RevealInFileManager, A.OpenInTerminal)),
+        OpenIn(file.Path), .. file.OfNoFile ? [] : (MenuEntry[])[LocalHistoryOf(), .. GitOf(file.Path)],
         .. Items(null, A.ReopenClosedTab),
     ];
 
@@ -231,7 +229,7 @@ public partial class MainWindow
 
     /// <summary>Where a tab action runs on one tab of a group, whatever is shown or has the keys when it runs.</summary>
     private ActionContext TabContext(EditorGroup group, OpenDocument file) =>
-        new(file, group.Editor, null, null, session.Debug.IsDebugging ? session.Debug.Session?.State : null) { Tab = (group, file) };
+        new(file, group.Editor, null, null, session.Debug.IsDebugging ? session.Debug.Session?.State : null) { Tab = (group, file), InFileMenu = true };
 
     private static MenuEntry[] Items(params string?[] ids) => [.. ids.Select(id => new MenuEntry(id))];
 }

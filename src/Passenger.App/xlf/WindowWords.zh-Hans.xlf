@@ -628,6 +628,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">新窗口</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
+      <trans-unit id="OpenedAlone">
+        <source>Only {opened} opens: a window opens one folder at a time, so not {others}</source>
+        <target state="translated" state-qualifier="leveraged-mt">仅打开 {opened}：一个窗口一次只能打开一个文件夹，因此未打开 {others}</target>
+        <note>The status bar once several folders, solutions or projects were dropped on the window together; {opened} the first, {others} the rest, by name.</note>
+      </trans-unit>
       <trans-unit id="NewWindowTip">
         <source>A Passenger window with nothing open</source>
         <target state="translated" state-qualifier="leveraged-mt">未打开任何内容的 Passenger 窗口</target>

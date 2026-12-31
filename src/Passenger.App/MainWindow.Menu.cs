@@ -608,7 +608,7 @@ public partial class MainWindow
             return menu;
         }
         IdeAction action = actions![entry.Action!]!;
-        MenuItem actionItem = new() { [ShownWords.HeaderProperty] = action.TitleWhere(context) };
+        MenuItem actionItem = ToolWindows.ListMenus.Does(new MenuItem { [ShownWords.HeaderProperty] = action.TitleWhere(context) }, action.Id);
         // Greyed, it says why on hover, as running it would (a library's Publish..., a project's tests).
         ToolWindows.ListMenus.Grey(actionItem, action.WhyNot(context));
         actions.ShowKeys(actionItem, action.Id);
@@ -680,6 +680,11 @@ public partial class MainWindow
     {
         bool byKeys = context is null && !NativeMenus.ChosenByHand();
         context ??= actions!.Context();
+        if (context is { InFileMenu: true, Focused: Visual at } && action != AppActions.CopyPath && Popups.Open is { } popup && popup.IsVisualAncestorOf(at))
+        {
+            // A file's menu in a popup's list: what it opens takes the popup's place.
+            Popups.Close();
+        }
         bool shows = !byKeys && Dock.Windows.Any(window => window.Action == action);
         if (!shows && context.Focused is Terminal.TerminalView terminal && actions!.MenuBarGesture(action) is { } keys
             && (!keys.KeyModifiers.HasFlag(KeyModifiers.Meta) || actions[action] is { InEditor: true }))

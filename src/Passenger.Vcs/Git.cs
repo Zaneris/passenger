@@ -206,7 +206,11 @@ public sealed record GitConflict(string Path, bool HasBase, bool HasOurs, bool H
 
 /// <summary>A stash: its place in the list (stash@{Index}) when the list was read, its commit, what it says, and when it
 /// was made.</summary>
-public sealed record StashInfo(int Index, string Commit, string Message, DateTimeOffset Time);
+public sealed record StashInfo(int Index, string Commit, string Message, DateTimeOffset Time)
+{
+    /// <summary>Its message and the branch it was made on, as every place names it: <see cref="Message"/> is git's own subject for both.</summary>
+    public StashSaid Said => StashSaid.Of(Message);
+}
 
 /// <summary>Why git would refuse to carry the uncommitted changes to another commit: the changed and new files it would
 /// write over there (full paths), and its own words, which say why where it named none of them.</summary>
@@ -3067,7 +3071,7 @@ public sealed partial class Git
     private static string Place(StashInfo stash) => string.Create(CultureInfo.InvariantCulture, $"stash@{{{stash.Index}}}");
 
     private static GitResult Gone(StashInfo stash) =>
-        GitResult.Refusal(GitWords.StashGone(Words.Verbatim(stash.Message)));
+        GitResult.Refusal(GitWords.StashGone(Words.Verbatim(stash.Said.Message)));
 
     /// <summary>A new branch from the head, checked out. -c takes the next word as the name, whatever it is, and git
     /// refuses a name that starts with a dash.</summary>

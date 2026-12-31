@@ -1096,6 +1096,7 @@ public static class AppActions
     public const string NextChange = "app.vcs.nextChange";
     public const string PreviousChange = "app.vcs.previousChange";
     public const string RollbackLines = "app.vcs.rollbackLines";
+    public const string Rollback = "app.vcs.rollback";
     // Rider's Git.Stage.Add, which takes ChangesView.AddUnversioned's keys ($default's Ctrl+Alt+A); Unstage takes them
     // where what they act on is staged whole, as the change's own button turns.
     public const string Stage = "app.vcs.stage";

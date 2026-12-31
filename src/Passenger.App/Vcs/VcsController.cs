@@ -2842,7 +2842,7 @@ public sealed class VcsController : IDisposable
         }
         GitResult stored = await repository.StoreStashAsync(stash.Commit, stash.Message);
         await RefreshAsync();
-        return stored.Succeeded ? null : VcsWords.StashNotPutBack(Words.Verbatim(stash.Message), stored.Said);
+        return stored.Succeeded ? null : VcsWords.StashNotPutBack(Words.Verbatim(stash.Said.Message), stored.Said);
     }
 
     public async Task<IReadOnlyList<StashInfo>> StashesAsync() => git is { } repository ? await repository.StashesAsync() : [];
@@ -2865,11 +2865,11 @@ public sealed class VcsController : IDisposable
         {
             readsBeforeUnstash = readsBegun;
         }
-    }, pop ? VcsWords.Unstashed(Words.Verbatim(stash.Message)) : VcsWords.AppliedStash(Words.Verbatim(stash.Message)), VcsWords.GitUnstash, VcsWords.UnstashedWithConflicts);
+    }, pop ? VcsWords.Unstashed(Words.Verbatim(stash.Said.Message)) : VcsWords.AppliedStash(Words.Verbatim(stash.Said.Message)), VcsWords.GitUnstash, VcsWords.UnstashedWithConflicts);
 
     /// <summary>Drops a stash, the one of its commit wherever the list now has it.</summary>
     public Task<VcsOutcome> DropStashAsync(StashInfo stash) =>
-        SwitchAsync(repository => repository.DropStashAsync(stash), VcsWords.DroppedStash(Words.Verbatim(stash.Message)), VcsWords.GitStash);
+        SwitchAsync(repository => repository.DropStashAsync(stash), VcsWords.DroppedStash(Words.Verbatim(stash.Said.Message)), VcsWords.GitStash);
 
     /// <summary>Why files cannot be staged or unstaged: none chosen, one in conflict (resolved first), or a folder of no
     /// repository.</summary>

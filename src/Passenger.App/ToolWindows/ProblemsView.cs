@@ -73,7 +73,7 @@ public sealed class ProblemsView : DockPanel
             }
             model.GoTo(problem);
             return true;
-        }, new ListActs { Copied = row => (row as ProblemRow)?.Problem?.Shown, CopyTitle = ToolWindowWords.CopyMessage });
+        }, new ListActs { Files = row => (row as ProblemRow)?.File, Copied = row => (row as ProblemRow)?.Problem?.Shown, CopyTitle = ToolWindowWords.CopyMessage });
         list.SelectionChanged += (_, _) =>
         {
             if (!following)

@@ -1450,11 +1450,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Reverter</target>
         <note>The tip of the Commit window's button putting the chosen files back as the last commit has them.</note>
       </trans-unit>
-      <trans-unit id="RollbackEllipsis">
-        <source>Rollback…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Reverter…</target>
-        <note>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</note>
-      </trans-unit>
       <trans-unit id="GroupBy">
         <source>Group By</source>
         <target state="translated" state-qualifier="leveraged-mt">Agrupar Por</target>

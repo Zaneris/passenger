@@ -32,6 +32,7 @@ public sealed class MenuTests : MenuRig
         Flow.StepApart<MenuTests>("the menus show each actions shortcut disable what cannot run and run what is chosen", t => t.The_menus_show_each_actions_shortcut_disable_what_cannot_run_and_run_what_is_chosen());
         Flow.StepApart<MenuTests>("the editors menu shows a chord for an action whose keys are all chords", t => t.The_editors_menu_shows_a_chord_for_an_action_whose_keys_are_all_chords());
         Flow.StepApart<MenuTests>("an editor tabs menu copies its files path and opens it in the file manager or a terminal", t => t.An_editor_tabs_menu_copies_its_files_path_and_opens_it_in_the_file_manager_or_a_terminal());
+        Flow.StepApart<MenuTests>("no command stands twice in a files menu wherever the file is listed", t => t.No_command_stands_twice_in_a_files_menu_wherever_the_file_is_listed());
         Flow.StepApart<MenuTests>("a toolbar menu opened by a click takes the keys so escape closes it and the arrows and enter choose", t => t.A_toolbar_menu_opened_by_a_click_takes_the_keys_so_escape_closes_it_and_the_arrows_and_enter_choose());
         Flow.StepApart<MenuTests>("the main menu bar takes the keys as a menu bar does and gives them back to the editor", t => t.The_main_menu_bar_takes_the_keys_as_a_menu_bar_does_and_gives_them_back_to_the_editor());
         Flow.StepApart<MenuTests>("the main menu as a bar shows the menus the toolbar has room for and the rest behind its button", t => t.The_main_menu_as_a_bar_shows_the_menus_the_toolbar_has_room_for_and_the_rest_behind_its_button());
@@ -112,6 +113,110 @@ public sealed class MenuTests : MenuRig
         window.Close();
     }
 
+    /// <summary>A file's menu holds each action once, its submenus counted, in every place a file is listed: what a list has of its own
+    /// (the Commit window's Show Diff, Rollback and Add to .gitignore) is left out of the part every file's menu shares.</summary>
+    private void No_command_stands_twice_in_a_files_menu_wherever_the_file_is_listed()
+    {
+        string shop = Path.Combine(PathNames.Canonical(folder), "Shop.cs");
+        File.WriteAllText(shop, "class Shop { }\n");
+        File.WriteAllText(Path.Combine(folder, "Other.cs"), "class Other { }\n");
+        TestGit.Init(folder);
+        File.AppendAllText(shop, "// changed\n");
+        List<string> faults = [];
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile("Other.cs");
+            window.OpenFile(shop);
+            Ui.Settle();
+            Once("a tab", TabOf(window, "Shop.cs"), () => TabOf(window, "Shop.cs").ContextMenu);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.RightClick(editor, new Point(200, editor.LineHeight / 2));
+            Once("the code", null, () => window.OpenContextMenu);
+            Once("the Explorer", Ui.Row(window.ExplorerView, window.ExplorerView.Tree.Rows.First(r => r.Name == "Shop.cs")), () => window.ExplorerView.OpenMenu);
+
+            window.Perform(AppActions.ShowCommit);
+            Ui.Landed(() => window.CommitView.Rows.OfType<Passenger.App.ToolWindows.CommitRow>().Any(), "the changed file");
+            IReadOnlyList<string> commit = OfList("the Commit window", window.CommitView, window.CommitView.Rows.OfType<Passenger.App.ToolWindows.CommitRow>().First());
+            Assert.All((string[])[AppActions.ShowDiff, AppActions.Rollback, AppActions.AddToGitIgnore, AppActions.ShowHistory, AppActions.ShowLocalHistory, AppActions.CopyPath],
+                action => Assert.Contains(action, commit));
+
+            window.BottomPanel.Problems.ShowInspection(Words.Verbatim("read"), [new Problem(ProblemSeverity.Warning, "made up", "XX1", shop, new Passenger.Text.TextPosition(0, 0), null)]);
+            window.BottomPanel.Problems.Shown = Passenger.App.ToolWindows.ProblemsTab.Inspection;
+            window.ShowToolWindow(ToolWindowIds.Problems);
+            Ui.Settle();
+            OfList("Problems", window.ProblemsWindow, null);
+
+            Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+            Passenger.App.Navigation.FindInFilesPopup popup = Assert.IsType<Passenger.App.Navigation.FindInFilesPopup>(window.Popup);
+            Ui.Search(popup, "Shop");
+            Ui.Press(window, Ui.Command("ENTER"));
+            Ui.Landed(() => window.Find.Rows.Any(r => r.Usage is not null), "the results in the Find window");
+            OfList("Find's results", window.Find, window.Find.Rows.First(r => r.Usage is not null));
+
+            window.OpenFile(shop);
+            Ui.Run(window, AppActions.ToggleBookmark);
+            Ui.Run(window, AppActions.ShowBookmarks);
+            OfList("Bookmarks", window, Assert.Single(window.Bookmarks.All));
+
+            Passenger.App.Navigation.SymbolPopup recent = window.ShowRecentFiles();
+            Ui.WaitFor(() => recent.IsSettled && recent.Rows.Count > 0, "the recent files");
+            OfList("Recent Files", recent, null);
+            Assert.True(faults.Count == 0, $"The menu of a file reads otherwise in one place than in another:\n{string.Join("\n", faults)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        IReadOnlyList<string> OfList(string place, Visual within, object? row)
+        {
+            ListBox list = within.GetVisualDescendants().OfType<ListBox>().First(l => l.IsEffectivelyVisible && (row is null ? l.ItemCount > 0 : l.Items.Contains(row)));
+            object shown = row ?? list.Items.First(i => i is not Passenger.App.ToolWindows.ProblemRow { Problem: null })!;
+            return Once(place, Ui.Row(list, shown), () => list.ContextMenu);
+        }
+
+        IReadOnlyList<string> Once(string place, Control? row, Func<ContextMenu?> opened)
+        {
+            if (row is not null)
+            {
+                Ui.RightClick(row);
+            }
+            ContextMenu menu = opened() is { IsOpen: true } open ? open : throw new Xunit.Sdk.XunitException($"A right click in {place} opened no menu");
+            // A submenu's items are made as it opens.
+            foreach (MenuItem sub in menu.Items.OfType<MenuItem>().Where(i => i.ItemCount > 0))
+            {
+                sub.IsSubMenuOpen = true;
+                Ui.Settle();
+            }
+            IReadOnlyList<string> actions = Passenger.App.ToolWindows.ListMenus.ActionsOf(menu.Items);
+            // In two submenus the same words are told apart by the submenus' names (Local History's Show History and Git's).
+            string[] top = Named(menu.Items);
+            string[][] under = [.. menu.Items.OfType<MenuItem>().Where(i => i.ItemCount > 0).Select(i => Named(i.Items))];
+            menu.Close();
+            Ui.Settle();
+            string[] twice = [.. Twice(actions), .. Twice(top), .. under.SelectMany(Twice), .. under.SelectMany(u => u).Intersect(top)];
+            if (twice.Length > 0)
+            {
+                faults.Add($"in {place} [{string.Join(", ", twice.Distinct())}] stand twice");
+            }
+            string[] lacking = [.. ((string[])[AppActions.ShowLocalHistory, AppActions.ShowHistory]).Except(actions)];
+            if (lacking.Length > 0)
+            {
+                faults.Add($"in {place} [{string.Join(", ", lacking)}] are not there, but [{string.Join(", ", top)}]");
+            }
+            return actions;
+        }
+
+        static string[] Named(IEnumerable<object?> items) => [.. items.OfType<MenuItem>().Where(i => i.ItemCount == 0).Select(i => Ui.WordsOf(i))];
+
+        static IEnumerable<string> Twice(IEnumerable<string> named) => named.GroupBy(n => n).Where(n => n.Count() > 1).Select(n => n.Key);
+    }
+
+    /// <summary>A tab of the editors shown, by its file's name.</summary>
+    private static Control TabOf(MainWindow window, string name) => window.EditorArea.ActiveGroup.GetVisualDescendants().OfType<TextBlock>()
+        .First(t => t.Text == name && t.Classes.Contains(StyleClasses.TabName)).FindAncestorOfType<Border>()!;
+
     /// <summary>An editor tab's menu offers what the Explorer's row offers for its file: Copy Path, and Open In's file
     /// manager and terminal, an HTML page's browser too.</summary>
     private void An_editor_tabs_menu_copies_its_files_path_and_opens_it_in_the_file_manager_or_a_terminal()
@@ -129,7 +234,7 @@ public sealed class MenuTests : MenuRig
         Ui.Settle();
         MenuItem openIn = tab.ContextMenu!.Items.OfType<MenuItem>().FirstOrDefault(i => (string?)i.Header == "Open In")
             ?? throw new Xunit.Sdk.XunitException("The tab's menu has no Open In");
-        Assert.Equal([window.Actions[AppActions.RevealInFileManager]!.Title.English, "Open in Terminal"], openIn.Items.OfType<MenuItem>().Select(i => i.Header as string));
+        Assert.Equal([FileManager.Name.English, ActionTitles.OpenInTerminalInMenu.English], openIn.Items.OfType<MenuItem>().Select(i => i.Header as string));
         Assert.True(openIn.Items.OfType<MenuItem>().All(i => i.IsEnabled), "Open In's items are greyed on a file shown in a tab");
         tab.ContextMenu.Close();
 
@@ -139,7 +244,7 @@ public sealed class MenuTests : MenuRig
         Ui.Settle();
         Control pageTab = window.EditorArea.ActiveGroup.GetVisualDescendants().OfType<TextBlock>()
             .First(t => t.Text == "page.html" && t.Classes.Contains(StyleClasses.TabName)).FindAncestorOfType<Border>()!;
-        Ui.ChooseFromMenu(pageTab, "Open In", "Open in Browser");
+        Ui.ChooseFromMenu(pageTab, "Open In", ActionTitles.OpenInBrowserInMenu.English);
         Assert.Contains(window.Browsed, uri => uri.IsFile && uri.LocalPath.EndsWith("page.html", StringComparison.Ordinal));
         window.Close();
     }

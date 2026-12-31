@@ -29,6 +29,6 @@ public sealed record WorkingTreeComparison(string Name, string Revision, StashIn
 
     /// <summary>What the tab says above its files.</summary>
     public Words Explanation => Stash is { } stash
-        ? VcsWords.StashFilesTitle(Words.Verbatim(Name), Words.Verbatim(stash.Message))
+        ? VcsWords.StashFilesTitle(Words.Verbatim(Name), Words.Verbatim(stash.Said.Message))
         : VcsWords.DifferFilesTitle(Words.Verbatim(Name));
 }

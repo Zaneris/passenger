@@ -64,7 +64,7 @@ public sealed class ClonesView : DockPanel
                 GoToRequested?.Invoke(this, clone);
             }
             return row.Clone is not null;
-        }, new ListActs { Copied = row => (row as CloneRow)?.Clone?.Path, CopyTitle = SharedWords.CopyPath });
+        }, new ListActs { Files = row => (row as CloneRow)?.Clone?.Path, Copied = row => (row as CloneRow)?.Clone?.Path, CopyTitle = SharedWords.CopyPath });
         ListMenus.Attach(list, () => list.SelectedItem is not CloneRow chosen ? [] : chosen.Clone is { } clone
             ?
             [

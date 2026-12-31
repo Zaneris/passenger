@@ -16,8 +16,10 @@ namespace Passenger.App.ToolWindows;
 
 /// <summary>One usage as the Find window lists it: where it is (lines and columns from 0), its line's text, what it
 /// does there, and the project it is in; or every usage of its line (<see cref="ByLine"/>).</summary>
-public sealed record Usage(string Path, int Line, int Column, int Length, string LineText, UsageKind Kind, string Project)
+public sealed record Usage(string Path, int Line, int Column, int Length, string LineText, UsageKind Kind, string Project) : INamesFile
 {
+    public string? NamedFile => Path;
+
     private readonly int? declarations;
 
     /// <summary>Whether it is in generated code: a source generator's, or a file Roslyn takes for one a tool wrote.</summary>
@@ -105,6 +107,9 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
 
     /// <summary>What the row says in the language in force.</summary>
     public string Label => said.Shown;
+
+    /// <summary>The file a usage is in, or the one whose usages the row holds; null for a group of several.</summary>
+    public string? File => usage?.Path ?? (Children is [{ usage: { } first }, ..] ? first.Path : null);
 
     /// <summary>What it says after: a group's count, a usage's line number.</summary>
     public Words? DetailSaid
@@ -314,11 +319,10 @@ public sealed class FindView : DockPanel
             }
             GoToRequested?.Invoke(this, usage);
             return true;
-        }, new ListActs { Copied = row => (row as FindRow)?.Usage?.LineText.Trim(), CopyTitle = ToolWindowWords.CopyLine });
+        }, new ListActs { Files = row => (row as FindRow)?.File, Copied = row => (row as FindRow)?.Usage?.LineText.Trim(), CopyTitle = ToolWindowWords.CopyLine });
         ListMenus.Attach(list, () => Selected is not { Usage: { } chosen } ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen)),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
         ]);
         preview = new CodeEditor { FontSize = TypeRamp.Code, IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, LineCommentPrefix = null, Document = new TextDocument() };
         noneShown = new EmptyState(ToolWindowWords.NoUsagesInYourCode) { IsVisible = false };

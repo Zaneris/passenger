@@ -35,6 +35,7 @@ public sealed class BookmarksView : DockPanel
         ReusedRows.Use(list, Row);
         ListKeys.Act(list, new ListActs
         {
+            Files = row => (row as Bookmark)?.Path,
             Copied = row => row is Bookmark marked ? placeOf(marked.Path, marked.Line) : null,
             Open = Go,
             Source = Go,

@@ -2912,6 +2912,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Restaurer les lignes</target>
         <note>The title of the action app.vcs.rollbackLines, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="Rollback">
+        <source>Rollback…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Restaurer…</target>
+        <note>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</note>
+      </trans-unit>
       <trans-unit id="Stage">
         <source>Stage</source>
         <target state="translated" state-qualifier="leveraged-mt">Indexer</target>

@@ -5,25 +5,34 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Terminal;
 using Passenger.Workspace;
 
 namespace Passenger.App;
 
 /// <summary>Files dropped on the window from the system's file manager (Files, Finder, Explorer): a folder, solution or
-/// project opens as Open Solution and Open Folder open one, any other file in the editor of the window it was dropped
-/// on, and on the terminal each path is typed for the shell.</summary>
+/// project opens as Open Solution and Open Folder open one, the first of several with the rest named, any other file in the
+/// editor of the window it was dropped on; on a folder's row in the Explorer all are copied into it, as Paste copies them, and
+/// on the terminal each path is typed for the shell.</summary>
 public partial class MainWindow
 {
     private void AcceptDrops(Window window)
     {
         DragDrop.SetAllowDrop(window, true);
         window.AddHandler(DragDrop.DragOverEvent, OnDragOver, RoutingStrategies.Bubble);
+        window.AddHandler(DragDrop.DragLeaveEvent, (_, _) => Explorer.Light(null), RoutingStrategies.Bubble);
         window.AddHandler(DragDrop.DropEvent, (sender, e) => OnDrop(window, e), RoutingStrategies.Bubble);
     }
 
-    private static void OnDragOver(object? sender, DragEventArgs e) =>
-        e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        bool files = e.DataTransfer.Contains(DataFormat.File);
+        e.DragEffects = files ? DragDropEffects.Copy : DragDropEffects.None;
+        Explorer.Light(files && OverExplorer(e) ? Explorer.TakesFiles(e) : null);
+    }
+
+    private bool OverExplorer(DragEventArgs e) => e.Source is Visual over && (over == Explorer || Explorer.IsVisualAncestorOf(over));
 
     private void OnDrop(Window window, DragEventArgs e)
     {
@@ -34,6 +43,14 @@ public partial class MainWindow
         }
         e.Handled = true;
         e.DragEffects = DragDropEffects.Copy;
+        Explorer.Light(null);
+        if (OverExplorer(e) && Explorer.TakesFiles(e)?.Into is { } into)
+        {
+            // The keys come with what was dropped, so Undo takes it back.
+            Explorer.FocusRows();
+            IdeErrors.Observe(PutAsync(Outermost(paths), into, copy: true));
+            return;
+        }
         if ((e.Source as Visual)?.FindAncestorOfType<TerminalView>(includeSelf: true) is { Session: { } shell } terminal)
         {
             terminal.Focus();
@@ -41,7 +58,7 @@ public partial class MainWindow
             return;
         }
         Editors.Front(window);
-        string? workspace = null;
+        List<string> workspaces = [];
         foreach (string path in paths)
         {
             if (ShareFiles.Is(path))
@@ -50,16 +67,22 @@ public partial class MainWindow
             }
             else if (Directory.Exists(path) || WorkspaceModel.Opens(path))
             {
-                workspace ??= path;
+                workspaces.Add(path);
             }
             else if (File.Exists(path))
             {
                 OpenFile(path, Navigation.OpenedAs.Whole);
             }
         }
-        if (workspace is not null)
+        if (workspaces is [{ } first, .. { } others])
         {
-            Open(workspace);
+            Open(first);
+            if (others.Count > 0)
+            {
+                Say(WindowWords.OpenedAlone(opened: Name(first), others: Plural.Listed(Words.Names(others.Select(Name)))));
+            }
         }
+
+        static string Name(string path) => Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
     }
 }

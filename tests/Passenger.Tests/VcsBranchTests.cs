@@ -202,7 +202,8 @@ public sealed class VcsBranchTests : VcsRig
         Ui.Landed(() => !window.Vcs.IsBusy, "the end of whatever Delete began");
         Assert.Equal(2, Stashes().Length);
         string question = Assert.Single(asked);
-        Assert.True(question.Contains("stash@{0}", StringComparison.Ordinal) && question.Contains("Newer", StringComparison.Ordinal), $"Drop asked \"{question}\"");
+        StashInfo newest = unstash.Stashes[0];
+        Assert.Equal($"{VcsWords.DropStashTitle.Shown} {VcsWords.DropStashAsked("Newer", GitHashes.Short(newest.Commit)).Shown}", question);
         Assert.True(window.IsPopupOpen, "Answering no to the drop closed Unstash Changes");
 
         agree = true;
@@ -306,7 +307,7 @@ public sealed class VcsBranchTests : VcsRig
         Task dropped = dropping.DropAsync();
         Ui.Landed(() => dropped.IsCompleted, "the drop");
         Assert.True(Stashes() is ["On main: Newer"], $"Drop of Older, after another program stashed Newer, left [{string.Join(", ", Stashes())}]");
-        Assert.Equal("Dropped On main: Older", window.Status);
+        Assert.Equal(VcsWords.DroppedStash("Older").Shown, window.Status);
 
         UnstashPopup popping = Ui.Landed(window.ShowUnstashAsync(), "the stashes again")!;
         Assert.Equal("On main: Newer", Assert.Single(popping.Stashes).Message);
@@ -322,7 +323,7 @@ public sealed class VcsBranchTests : VcsRig
         Task refused = gone.DropAsync();
         Ui.Landed(() => refused.IsCompleted, "the drop's refusal");
         Assert.Empty(Stashes());
-        Assert.Equal("The stash \"On main: Newest\" is no longer in the list: it was popped or dropped since the list was read", window.Status);
+        Assert.Equal(GitWords.StashGone("Newest").Shown, window.Status);
     }
 
     /// <summary>Stash Changes leaves new files in place once its box for them is unticked and puts them away with it ticked;

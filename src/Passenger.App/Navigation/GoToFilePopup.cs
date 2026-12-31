@@ -70,8 +70,10 @@ public sealed partial class GoToFilePopup : SearchPopup<FileHit>
 }
 
 /// <summary>One result: the file's name, the folder it is in, and its icon.</summary>
-public sealed record FileHit(string FullPath, string RelativePath)
+public sealed record FileHit(string FullPath, string RelativePath) : INamesFile
 {
+    public string? NamedFile => FullPath;
+
     public string Name => Path.GetFileName(RelativePath);
     public string Folder => Path.GetDirectoryName(RelativePath) is { Length: > 0 } folder ? folder : string.Empty;
 

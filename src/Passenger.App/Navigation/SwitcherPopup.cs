@@ -14,8 +14,10 @@ namespace Passenger.App.Navigation;
 
 /// <summary>A row of the Switcher: an open tab (a file's or a diff's) by its icon, its title and its file's folder, or a
 /// tool window by its icon, its name and its keys.</summary>
-public sealed record SwitcherRow(string Name, string After, OpenDocument? Document, ToolWindow? Window)
+public sealed record SwitcherRow(string Name, string After, OpenDocument? Document, ToolWindow? Window) : INamesFile
 {
+    public string? NamedFile => Document?.FilePath;
+
     /// <summary>The theme's key of its icon: its tab's, or its tool window's.</summary>
     public string? IconKey => Document?.IconKey ?? Window?.Icon;
 

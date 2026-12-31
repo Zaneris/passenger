@@ -1247,25 +1247,6 @@
         <target state="translated" state-qualifier="leveraged-mt">No hay nada en el stash</target>
         <note>The Unstash popup with no stash.</note>
       </trans-unit>
-      <trans-unit id="RemoveStashTitle">
-        <source>Remove Stash stash@'{'{index, number}'}'?</source>
-        <target state="translated" state-qualifier="leveraged-mt">¿Quitar el stash stash@'{'{index, number}'}'?</target>
-        <note>The question's title before a stash is dropped; {index} is its place in git's list.</note>
-      </trans-unit>
-      <trans-unit id="RemoveStashQuestion">
-        <source>Do you want to remove stash@'{'{index, number}'}'?
-"{message}"
-Undo brings it back while git keeps its commit.</source>
-        <target state="translated" state-qualifier="leveraged-mt">¿Desea quitar stash@'{'{index, number}'}'?
-"{message}"
-Deshacer lo recupera mientras git conserve su confirmación.</target>
-        <note>The question before a stash is dropped; {message} is the stash's message.</note>
-      </trans-unit>
-      <trans-unit id="RemoveStashYes">
-        <source>Remove</source>
-        <target state="translated" state-qualifier="leveraged-mt">Quitar</target>
-        <note>The button that drops a stash.</note>
-      </trans-unit>
       <trans-unit id="YourVersion">
         <source>Your version</source>
         <target state="translated" state-qualifier="leveraged-mt">Su versión</target>

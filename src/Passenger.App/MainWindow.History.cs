@@ -42,7 +42,7 @@ public partial class MainWindow
     }
 
     /// <summary>What a file action runs on: the Explorer's row its menu opened on, or its one chosen row while the Explorer
-    /// has the keys (a project's or the solution's folder for theirs), else the file shown.</summary>
+    /// has the keys (a project's or the solution's folder for theirs), the one file the rows of another list with them name, else the file shown.</summary>
     private static string? Target(ActionContext context, bool fileOnly)
     {
         if (context.ExplorerRow is { } row)
@@ -51,7 +51,7 @@ public partial class MainWindow
         }
         if (context.ToolWindow?.Id != ToolWindowIds.Explorer)
         {
-            return context.File?.Path;
+            return context.Files is { } named ? named.Count == 1 ? named[0] : null : context.File?.Path;
         }
         return context.Row is IReadOnlyList<ExplorerNode> { Count: 1 } chosen ? Target(chosen[0], fileOnly) : null;
     }
@@ -64,9 +64,13 @@ public partial class MainWindow
         _ => null,
     };
 
+    /// <summary>Why an action on one file has none of those its list's rows name: no row naming one is chosen, or several are;
+    /// null where no such list has the keys.</summary>
+    private static Words? NoneNamed(ActionContext context) => context.Files is not { } named ? null : named.Count > 1 ? Refusals.OneRowAlone : Refusals.NoRowChosen;
+
     private static Words? WhyNoTarget(ActionContext context, bool fileOnly) =>
         Target(context, fileOnly) is not null ? null
-        : context.ToolWindow?.Id != ToolWindowIds.Explorer ? Refusals.NoFile
+        : context.ToolWindow?.Id != ToolWindowIds.Explorer ? NoneNamed(context) ?? Refusals.NoFile
         : fileOnly ? VcsWords.ChooseFileInExplorer : VcsWords.ChooseFileOrFolderInExplorer;
 
     /// <summary>The lines a selection covers (the caret's alone with none), less the line it ends at the start of.</summary>

@@ -56,6 +56,9 @@ public sealed class ProblemRow(int depth, Words said, Words? detail, Problem? pr
     /// <summary>The group the row heads, whose rows it opens and closes; null for a problem's row or one of words alone.</summary>
     public ProblemGroup? Group { get; } = group;
 
+    /// <summary>The file its problem is in, or whose problems it groups; null for one of no file, and a project's group.</summary>
+    public string? File => Problem?.Path ?? (Group is { File: true, Key.Length: > 0 } ? Group.Key : null);
+
     /// <summary>How many problems a group's row counts, open or closed.</summary>
     internal int Count { get; private set; } = count;
 

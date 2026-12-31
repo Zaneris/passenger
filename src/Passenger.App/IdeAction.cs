@@ -153,6 +153,16 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     /// <summary>What is chosen in the tool window with the keys (its rows, as that window gives them), or null.</summary>
     public object? Row => toolWindow?.Chosen?.Invoke();
 
+    private readonly IReadOnlyList<string>? files;
+
+    /// <summary>The files the rows with the keys name (<see cref="ListActs.Files"/>), or whose menu this is, which an action on a
+    /// file acts on in place of the file shown: none where a row naming none is chosen; null where no such list has the keys.</summary>
+    public IReadOnlyList<string>? Files
+    {
+        get => files ?? ListKeys.FilesNamed(focused);
+        init => files = value;
+    }
+
     /// <summary>The debugged program's state, or null while nothing is debugged.</summary>
     public DebugState? Debugging => debugging;
 
@@ -162,6 +172,9 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     /// <summary>The Explorer's row whose own menu this is, which the Explorer's actions act on in place of the one chosen
     /// there.</summary>
     public Explorer.ExplorerNode? ExplorerRow { get; init; }
+
+    /// <summary>Asked in a file's own menu, whose submenus name what their items leave out (Terminal under Open In).</summary>
+    public bool InFileMenu { get; init; }
 
     /// <summary>The .NET service of a run whose gutter menu this is, which the service actions act on in place of the one
     /// chosen in the Containers or Aspire window.</summary>
@@ -197,6 +210,8 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     {
         Tab = Tab,
         ExplorerRow = ExplorerRow,
+        Files = files,
+        InFileMenu = InFileMenu,
         Service = Service,
         Configuration = Configuration,
         Request = Request,

@@ -22,7 +22,7 @@ public partial class MainWindow
         }
         bool untracked = file.Kind is ChangeKind.Unversioned;
         string from = file.From ?? file.Path;
-        StashSaid said = StashSaid.Of(stash.Message);
+        StashSaid said = stash.Said;
         Words title = VcsWords.StashDiffTitle(file.Name, said.Message);
         DiffContent waiting = DiffContent.Waiting(title, DiffKey(stash.Commit, from, file.Path), file.Path, () => ShowStashDiffAsync(stash, file));
         return await ReadDiffAsync(waiting, follows: false, async show =>
@@ -45,14 +45,16 @@ public partial class MainWindow
         });
     }
 
-    /// <summary>Drop… of a stash in the Commit window: dropped once the person agrees (<see cref="DropStashAsync"/>).</summary>
-    public async Task AskDropStashAsync(StashInfo stash)
+    /// <summary>Drop of a stash wherever they are listed, the one place that asks: dropped once the person agrees
+    /// (<see cref="DropStashAsync"/>), what it came to said in the status bar. Whether they agreed.</summary>
+    public async Task<bool> AskDropStashAsync(StashInfo stash)
     {
-        StashSaid said = StashSaid.Of(stash.Message);
-        if (await ConfirmAsync(VcsWords.DropStashTitle, VcsWords.DropStashAsked(said.Message, GitHashes.Short(stash.Commit)), VcsWords.DropAnswer, null, lasting: false))
+        if (await ConfirmAsync(VcsWords.DropStashTitle, VcsWords.DropStashAsked(stash.Said.Message, GitHashes.Short(stash.Commit)), VcsWords.DropAnswer, null, lasting: false))
         {
             await DropStashAsync(stash);
+            return true;
         }
+        return false;
     }
 
     /// <summary>A stash dropped, kept as one command of global Undo, whose Undo stores its commit back at the top of the list
@@ -65,7 +67,7 @@ public partial class MainWindow
         {
             return dropped;
         }
-        string name = StashSaid.Of(stash.Message).Message;
+        string name = stash.Said.Message;
         using CommandHistory.Recording made = Editors.Commands.Record(VcsWords.DropStashNamed(name));
         made.Also(new CommandHistory.Part(VcsWords.TheStash(name), _ => null, async redo => redo
             ? (await vcs.StashNowAsync(stash) is { } now ? (await vcs.DropStashAsync(now)).Problem : null)

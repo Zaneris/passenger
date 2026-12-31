@@ -150,7 +150,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             .. ActionItem?.Invoke(AppActions.GitLogOtherEnd) is { } follow ? new Control[] { follow, new Separator() } : [],
             .. FileChangeOf(commit) is { } change ? new Control[]
             {
-                ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (commit, change))),
+                ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (commit, change)), action: AppActions.ShowDiff),
                 ListMenus.Item(ToolWindowWords.CompareWithLocal, () => CompareRequested?.Invoke(this, (Scope!.Path, commit, change))),
                 new Separator(),
             } : [],

@@ -508,6 +508,10 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>New Window</value>
     <comment>The answer that opens a solution, project or folder in a new window.</comment>
   </data>
+  <data name="OpenedAlone" xml:space="preserve">
+    <value>Only {opened} opens: a window opens one folder at a time, so not {others}</value>
+    <comment>The status bar once several folders, solutions or projects were dropped on the window together; {opened} the first, {others} the rest, by name.</comment>
+  </data>
   <data name="NewWindowTip" xml:space="preserve">
     <value>A Passenger window with nothing open</value>
     <comment>The tip of New Window in the taskbar's list of Passenger on Windows.</comment>

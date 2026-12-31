@@ -628,6 +628,11 @@ Arrêter les éteint {leaving, select, quit {quand Passenger se ferme} window {q
         <target state="translated" state-qualifier="leveraged-mt">Nouvelle fenêtre</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
+      <trans-unit id="OpenedAlone">
+        <source>Only {opened} opens: a window opens one folder at a time, so not {others}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seul {opened} s’ouvre : une fenêtre ouvre un dossier à la fois, donc pas {others}</target>
+        <note>The status bar once several folders, solutions or projects were dropped on the window together; {opened} the first, {others} the rest, by name.</note>
+      </trans-unit>
       <trans-unit id="NewWindowTip">
         <source>A Passenger window with nothing open</source>
         <target state="translated" state-qualifier="leveraged-mt">Une fenêtre Passenger où rien n’est ouvert</target>

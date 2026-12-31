@@ -1168,10 +1168,6 @@
     <value>Rollback</value>
     <comment>The tip of the Commit window's button putting the chosen files back as the last commit has them.</comment>
   </data>
-  <data name="RollbackEllipsis" xml:space="preserve">
-    <value>Rollback…</value>
-    <comment>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</comment>
-  </data>
   <data name="GroupBy" xml:space="preserve">
     <value>Group By</value>
     <comment>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Git window's, the Tests window's).</comment>

@@ -1008,20 +1008,6 @@
     <value>Nothing is stashed</value>
     <comment>The Unstash popup with no stash.</comment>
   </data>
-  <data name="RemoveStashTitle" xml:space="preserve">
-    <value>Remove Stash stash@'{'{index, number}'}'?</value>
-    <comment>The question's title before a stash is dropped; {index} is its place in git's list.</comment>
-  </data>
-  <data name="RemoveStashQuestion" xml:space="preserve">
-    <value>Do you want to remove stash@'{'{index, number}'}'?
-"{message}"
-Undo brings it back while git keeps its commit.</value>
-    <comment>The question before a stash is dropped; {message} is the stash's message.</comment>
-  </data>
-  <data name="RemoveStashYes" xml:space="preserve">
-    <value>Remove</value>
-    <comment>The button that drops a stash.</comment>
-  </data>
   <data name="YourVersion" xml:space="preserve">
     <value>Your version</value>
     <comment>A diff's right side: the file as it is.</comment>

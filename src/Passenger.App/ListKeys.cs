@@ -146,6 +146,14 @@ public static class ListKeys
         return rows.Length == 0 ? null : string.Join(Environment.NewLine, rows);
     }
 
+    /// <summary>The files the chosen rows of the list with the keys name (<see cref="ListActs.Files"/>), each once; null where no
+    /// list naming files has them.</summary>
+    public static IReadOnlyList<string>? FilesNamed(object? focused) => WithKeys(focused) is { } list ? FilesOf(list) : null;
+
+    /// <summary>The files a list's chosen rows name; null for a list whose rows name none.</summary>
+    public static IReadOnlyList<string>? FilesOf(ListBox list) => given.TryGetValue(list, out ListActs? acts) && acts.Files is { } file
+        ? [.. list.Selection.SelectedItems.OfType<object>().Select(file).OfType<string>().Distinct(PathNames.Comparer)] : null;
+
     private static string? Shown(Control? row) => row?.GetVisualDescendants().OfType<TextBlock>().Where(words => words.IsEffectivelyVisible)
         .Select(words => words.Inlines is { Count: > 0 } inlines ? inlines.Text : words.Text).FirstOrDefault(words => !string.IsNullOrWhiteSpace(words));
 
@@ -346,6 +354,13 @@ public sealed record RowWithKeys(ListBox List, Control Row, object? Item)
     public int? Index => Row.IsEffectivelyVisible && List.IndexFromContainer(Row) is int at and >= 0 && Equals(List.ItemFromContainer(Row), Item) ? at : null;
 }
 
+/// <summary>A row found that names a file, whose popup's menu then has what can be done with it (<see cref="ListActs.Files"/>).</summary>
+public interface INamesFile
+{
+    /// <summary>The file's path; null for a row of none (a tool window's).</summary>
+    string? NamedFile { get; }
+}
+
 /// <summary>What a list's chosen row does by the keys and a double click (<see cref="ListKeys.Act"/>), each null where its
 /// rows do nothing by it; each runs on the list's chosen row.</summary>
 public sealed record ListActs
@@ -372,6 +387,10 @@ public sealed record ListActs
     /// <summary>What Copy writes of a row (a file's path, a commit's hash, a problem's message), null for one the list has no
     /// words of its own for; a list choosing several rows gives it, as those out of sight show none.</summary>
     public Func<object, string?>? Copied { get; init; }
+
+    /// <summary>The file a row names, null for a row of none (a group's): where given, the list's menu has what can be done with
+    /// a file (<see cref="MainWindow.FileItems"/>), and the keys of an action on a file act on the rows chosen.</summary>
+    public Func<object, string?>? Files { get; init; }
 
     /// <summary>What the menu calls Copy where its words say what it copies (Copy Path); Copy where none.</summary>
     public Words? CopyTitle { get; init; }

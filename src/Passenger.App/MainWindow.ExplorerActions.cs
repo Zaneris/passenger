@@ -106,7 +106,10 @@ public partial class MainWindow
             KeysOf = () => AppActions.KeysIn(A.CompareFiles) is var keys && keys != A.CompareFiles ? keys : null,
         });
         // The path of what is chosen in the Explorer, else of the file shown.
-        OnDisk(A.CopyPath, ActionTitles.CopyPath, path => IdeErrors.Observe(CopyAsync(path)));
+        actions.Add(new IdeAction(A.CopyPath, ActionTitles.CopyPath, ActionGroups.Explorer, c => IdeErrors.Observe(CopyAsync(string.Join(Environment.NewLine, PathsOnDisk(c)))))
+        {
+            WhyNot = c => PathsOnDisk(c).Count > 0 ? null : RowOf(c) is { } row ? WindowWords.InNoFolderOnDisk(row.Name) : c.Files is null ? Refusals.NoFile : Refusals.NoRowChosen,
+        });
         OnDisk(A.RevealInFileManager, OperatingSystem.IsMacOS() ? ActionTitles.RevealInFinder : ActionTitles.RevealInFileManager(FileManager.Name), ShowInFileManager, FileManager.Name);
         OnDisk(A.OpenInTerminal, ActionTitles.OpenInTerminal, path => IdeErrors.Observe(OpenTerminalAt(Directory.Exists(path) ? path : Path.GetDirectoryName(path)!)), ActionTitles.OpenInTerminalInMenu);
         OnDisk(A.OpenInBrowser, ActionTitles.OpenInBrowser, path => Browse(new Uri(path)), ActionTitles.OpenInBrowserInMenu,
@@ -277,14 +280,20 @@ public partial class MainWindow
     private void OnDisk(string id, Words title, Action<string> run, Words? titleInMenu = null, Func<string, Words?>? whyNot = null) =>
         actions!.Add(new IdeAction(id, title, ActionGroups.Explorer, c => run(PathOnDisk(c)!))
         {
-            WhyNot = c => PathOnDisk(c) is { } path ? whyNot?.Invoke(path) : RowOf(c) is { } row ? WindowWords.InNoFolderOnDisk(row.Name) : Refusals.NoFile,
-            TitleIn = titleInMenu is null ? null : c => c.ExplorerRow is null ? title : titleInMenu,
+            WhyNot = c => PathOnDisk(c) is { } path ? whyNot?.Invoke(path) : RowOf(c) is { } row ? WindowWords.InNoFolderOnDisk(row.Name) : NoneNamed(c) ?? Refusals.NoFile,
+            TitleIn = titleInMenu is null ? null : c => c.InFileMenu ? titleInMenu : title,
             KeysOf = () => AppActions.KeysIn(id) is var keys && keys != id ? keys : null,
         });
 
-    private string? PathOnDisk(ActionContext context) => RowOf(context) is { } row
-        ? row.Kind is NodeKind.SolutionFolder or NodeKind.Dependencies or NodeKind.ProjectReference or NodeKind.AssemblyReference ? null : row.Path
-        : context.File?.Path;
+    private string? PathOnDisk(ActionContext context) => RowOf(context) is { } row ? PathOf(row) : context.Files is { } named ? named.Count == 1 ? named[0] : null : context.File?.Path;
+
+    /// <summary>The paths of all that is chosen where the keys are, the Explorer's rows or another list's, else the file shown's.</summary>
+    private IReadOnlyList<string> PathsOnDisk(ActionContext context) => RowOf(context) is { } row
+        ? [.. (Explorer.SelectedNodes.Contains(row) ? Explorer.SelectedNodes : [row]).Select(PathOf).OfType<string>()]
+        : context.Files ?? (context.File is { } file ? [file.Path] : []);
+
+    private static string? PathOf(ExplorerNode row) =>
+        row.Kind is NodeKind.SolutionFolder or NodeKind.Dependencies or NodeKind.ProjectReference or NodeKind.AssemblyReference ? null : row.Path;
 
     /// <summary>The Explorer's row an action acts on: the one whose menu it was chosen from, else the one chosen while the
     /// Explorer has the keys (not its search field's).</summary>
@@ -581,12 +590,7 @@ public partial class MainWindow
         }
         if (!solutionFolder)
         {
-            List<MenuEntry> openIn = [Item(A.RevealInFileManager), Item(A.OpenInTerminal)];
-            if (node is { Kind: NodeKind.File, Path: { } page } && Languages.Language.ForPath(page) == Languages.Language.Html)
-            {
-                openIn.Add(Item(A.OpenInBrowser));
-            }
-            entries.Add(Sub("Open In", openIn));
+            entries.Add(OpenIn(node.Kind == NodeKind.File ? node.Path : null));
         }
         if (node.Kind == NodeKind.File && !node.IsSolutionItem)
         {
@@ -602,18 +606,12 @@ public partial class MainWindow
         bool histories = node.Kind is NodeKind.File or NodeKind.Folder or NodeKind.Project or NodeKind.Solution && node.Path is not null && !node.IsSolutionItem;
         if (histories)
         {
-            entries.AddRange([separator, Sub("Local History", [Item(A.ShowLocalHistory)])]);
+            entries.AddRange([separator, LocalHistoryOf()]);
         }
         if (node.Kind is NodeKind.File or NodeKind.Folder or NodeKind.Project or NodeKind.Solution && node.Path is { } versioned
-            && session.Vcs.Repository?.IsInside(versioned) == true)
+            && GitOf(versioned, node.Kind == NodeKind.File).ToList() is { Count: > 0 } git)
         {
-            List<MenuEntry> git = node.Kind == NodeKind.File ? [Item(A.ShowDiff), Item(A.CompareWithRevision), Item(A.CompareWithBranch), Item(A.GetFromBranch)] : [];
-            git.AddRange([Item(A.ShowHistory), separator, Item(A.AddToGitIgnore), Item(A.GoToIgnoringLine)]);
-            if (!histories)
-            {
-                entries.Add(separator);
-            }
-            entries.Add(Sub("Git", git));
+            entries.AddRange([.. histories ? (MenuEntry[])[] : [separator], .. git]);
         }
         return Made(entries);
 
@@ -623,6 +621,7 @@ public partial class MainWindow
                 session.Debug.IsDebugging ? session.Debug.Session?.State : null)
             {
                 ExplorerRow = node,
+                InFileMenu = true,
             };
             return [.. made.Select(entry => FlyoutEntry(entry, context))];
         }

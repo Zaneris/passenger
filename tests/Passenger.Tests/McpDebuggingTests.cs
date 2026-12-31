@@ -260,6 +260,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 t => t.An_agent_going_on_from_a_stop_in_a_debugged_test_run_gets_its_tally_as_it_ends()),
             ("an async programs unhandled exception stops at its throw with its locals once and a caught one stops nothing",
                 t => t.An_async_programs_unhandled_exception_stops_at_its_throw_with_its_locals_once_and_a_caught_one_stops_nothing()),
+            ("an agent paused at a deadlock reads which threads wait and where", t => t.An_agent_paused_at_a_deadlock_reads_which_threads_wait_and_where()),
             ("an agents run whose recorder did not load says so at its stop and a step back",
                 t => t.An_agents_run_whose_recorder_did_not_load_says_so_at_its_stop_and_a_step_back()));
     }
@@ -283,6 +284,66 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             await Call(client, McpTools.BreakpointSet, remove);
         }
         await Result(client, McpTools.IdeAction, new() { ["action"] = Passenger.App.AppActions.CloseAllTabs });
+    }
+
+    /// <summary>Two threads each holding the lock the other waits for: debug_state's threads name both, each at its own line in the
+    /// wait, beside the one stopped; one asked for by its id answers its frames, and an id that is none is refused with those there are.</summary>
+    private async Task An_agent_paused_at_a_deadlock_reads_which_threads_wait_and_where()
+    {
+        await TakeFolderAsync();
+        Write("Program.cs", """
+            using System.Threading;
+            object one = new(), two = new();
+            CountdownEvent held = new(2);
+            Thread first = new(First) { Name = "First" }, second = new(Second) { Name = "Second" };
+            first.Start();
+            second.Start();
+            first.Join();
+
+            void First()
+            {
+                lock (one)
+                {
+                    held.Signal();
+                    held.Wait();
+                    lock (two) { }
+                }
+            }
+
+            void Second()
+            {
+                lock (two)
+                {
+                    held.Signal();
+                    held.Wait();
+                    lock (one) { }
+                }
+            }
+            """.ReplaceLineEndings("\n"));
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 1 });
+        JsonElement[] threads = [];
+        Deadline until = Deadline.In(TimeSpan.FromMinutes(1).Scaled());
+        while (!until.Passed && !(Waits("First", 15) && Waits("Second", 25)))
+        {
+            JsonElement stop = await Call(client, McpTools.DebugPause);
+            Assert.Equal("paused", stop.GetProperty("state").GetString());
+            threads = [.. (await Call(client, McpTools.DebugState, new() { ["of"] = "threads" })).EnumerateArray()];
+            if (!(Waits("First", 15) && Waits("Second", 25)))
+            {
+                await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 1 });
+            }
+        }
+        Assert.True(Waits("First", 15) && Waits("Second", 25), $"Paused at two threads waiting for each other's lock, debug_state's threads were [{string.Join("; ", threads)}]");
+        Assert.Single(threads, t => t.TryGetProperty("stopped", out JsonElement stopped) && stopped.ValueKind == JsonValueKind.True);
+        int id = threads.Single(t => t.GetProperty("name").GetString() == "Second").GetProperty("id").GetInt32();
+        JsonElement second = await Call(client, McpTools.DebugState, new() { ["of"] = $"threads {id}" });
+        Assert.True(second.GetProperty("frames").EnumerateArray().Any(f => f.GetString()!.Contains("Program.cs:25", StringComparison.Ordinal)), $"The second thread's own frames were {second}");
+        CallToolResult none = await Result(client, McpTools.DebugState, new() { ["of"] = "threads 0" });
+        Assert.True(none.IsError == true && Text(none).Contains(id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal), $"A thread that isn't there was answered {Text(none)}");
+
+        bool Waits(string name, int line) => threads.Any(t => t.GetProperty("name").GetString() == name && t.TryGetProperty("at", out JsonElement at)
+            && at.GetString()?.Contains($"Program.cs:{line}", StringComparison.Ordinal) == true && t.TryGetProperty("in", out JsonElement inside) && inside.ValueKind == JsonValueKind.String);
     }
 
     /// <summary>An agent's run stopped after a loop: debug_step back goes to the lines before it one at a time, the loop's last turn with

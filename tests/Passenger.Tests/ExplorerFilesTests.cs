@@ -60,6 +60,7 @@ public sealed class ExplorerFilesTests : ExplorerRig
             Flow.Step("a file or folder pasted where its name is the folder holding it is refused before any question and nothing moves", () => Make().A_file_or_folder_pasted_where_its_name_is_the_folder_holding_it_is_refused_before_any_question_and_nothing_moves(ref shared));
             Flow.Step("the explorers keys open and close a folder go up from its file and open a file on enter", () => Make().The_explorers_keys_open_and_close_a_folder_go_up_from_its_file_and_open_a_file_on_enter(ref shared));
             Flow.Step("a folder with nothing in it shows no chevron and gets one as a file comes and loses it as the file goes", () => Make().A_folder_with_nothing_in_it_shows_no_chevron_and_gets_one_as_a_file_comes_and_loses_it_as_the_file_goes(ref shared));
+            Flow.Step("files dropped from outside on a folders row are copied into it as one command and elsewhere they open", () => Make().Files_dropped_from_outside_on_a_folders_row_are_copied_into_it_as_one_command_and_elsewhere_they_open(ref shared));
             Flow.Step("an HTML page opens in the browser from the explorer its editors menu and the keys", () => Make().An_HTML_page_opens_in_the_browser_from_the_explorer_its_editors_menu_and_the_keys(ref shared));
             Flow.Step("a file renamed in the explorer keeps its tab in both splits its undo its bookmark and its breakpoint", () => Make().A_file_renamed_in_the_explorer_keeps_its_tab_in_both_splits_its_undo_its_bookmark_and_its_breakpoint(ref shared));
             Flow.Step("Delete of a file a folder or several is one command Undo brings back from the Trash and Redo sends again", () => Make().Delete_of_a_file_a_folder_or_several_is_one_command_Undo_brings_back_from_the_Trash_and_Redo_sends_again(ref shared));
@@ -502,6 +503,38 @@ public sealed class ExplorerFilesTests : ExplorerRig
         }
     }
 
+    /// <summary>Files dragged in from the system's file manager: on a folder's row, lit while they are over it, they are copied into
+    /// it, one command of Undo; on a file's row, as anywhere else, they open where they are.</summary>
+    private void Files_dropped_from_outside_on_a_folders_row_are_copied_into_it_as_one_command_and_elsewhere_they_open(ref MainWindow? shared)
+    {
+        Directory.CreateDirectory(Path.Combine(folder, "into"));
+        File.WriteAllText(Path.Combine(folder, "beside.txt"), "beside\n");
+        string outside = PathNames.Canonical(TestFolders.Create("dropped-"));
+        string[] dropped = [TestFolders.Write(outside, "one.txt", "one\n"), TestFolders.Write(outside, "two.txt", "two\n")];
+        try
+        {
+            MainWindow window = OpenOrSwitch(ref shared);
+            // Undo of more than one file asks first.
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            Drop(Row(window, "into"));
+            string[] copies = [Path.Combine(folder, "into", "one.txt"), Path.Combine(folder, "into", "two.txt")];
+            Ui.WaitFor(() => copies.All(File.Exists), () => $"both files copied into the folder they were dropped on: {window.Status}");
+            Assert.True(dropped.All(File.Exists), "A drop from the file manager moved the files rather than copy them");
+            Assert.DoesNotContain(window.EditorArea.Documents, d => dropped.Contains(d.Path));
+            Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+            Ui.WaitFor(() => !copies.Any(File.Exists), () => $"one Undo to take both copies back: {window.Status}");
+
+            Drop(Row(window, "beside.txt"));
+            Ui.WaitFor(() => dropped.All(path => window.EditorArea.Documents.Any(d => d.Path == path)), "the files dropped on a file's row to open");
+
+            void Drop(ExplorerNode row) => Ui.Drop(window, Ui.Row(window.ExplorerView, row), dropped);
+        }
+        finally
+        {
+            TestFolders.Delete(outside);
+        }
+    }
+
     /// <summary>An HTML page opens in the person's browser from the Explorer's Open In, from its editor's menu and from the
     /// keys Rider gives Open in Browser, the window handing the browser the file's address (headless, recorded and opened
     /// nowhere); a file that is no page is refused, saying why.</summary>
@@ -517,7 +550,7 @@ public sealed class ExplorerFilesTests : ExplorerRig
 
         window.OpenFile(page);
         Ui.Settle();
-        Ui.ChooseFromEditorMenu(window, "Open in Browser");
+        Ui.ChooseFromEditorMenu(window, "Open In", "Browser");
         Assert.Equal([address, address], window.Browsed);
         window.EditorArea.CodeEditor.Focus();
         Ui.Press(window, Ui.Shortcut(AppActions.OpenInBrowser));

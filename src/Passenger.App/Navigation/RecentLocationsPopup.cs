@@ -12,8 +12,10 @@ namespace Passenger.App.Navigation;
 /// <summary>A place Recent Locations shows: where it is, its file's name, the type and member it is in when known, and its
 /// line with those either side as the file has them (the first of them <see cref="FirstLine"/>, from zero), coloured as
 /// the file is.</summary>
-public sealed record RecentLocation(HistoryPlace Place, string Name, string? Member, int FirstLine, string Lines, IHighlighter? Colours)
+public sealed record RecentLocation(HistoryPlace Place, string Name, string? Member, int FirstLine, string Lines, IHighlighter? Colours) : INamesFile
 {
+    public string? NamedFile => Place.Path;
+
     /// <summary>What tells its file apart from another of its name among the places shown (<see cref="NamesApart"/>);
     /// null where none shares its name.</summary>
     public string? Told { get; init; }

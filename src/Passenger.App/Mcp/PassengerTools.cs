@@ -2473,7 +2473,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.Stop, Title = "Stop", Destructive = false), Description("Stops what runs or is debugged, containers a run " +
         "brought up too; with session or resource, that one alone. A program is asked to end, then ended after 35 s or at a second " +
-        "stop. With detach, the program the debugger attached to runs on, let go of.")]
+        "stop, one the debugger attached to too: with detach, that one is let go and runs on.")]
     public Task<string> Stop(string? session = null, string? resource = null, bool detach = false, CancellationToken cancel = default) => detach
         ? resource is null ? DebugDetach(session, cancel) : throw new ModelContextProtocol.McpException("Detach lets go of a debugged program: name its session, not a resource")
         : OnUi(cancel, async () =>
@@ -3531,6 +3531,32 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             m.IsUserCode == true, m.IsOwn == true ? true : null, m.IsOptimized == true, m.Path))], "module", "the program's own modules are listed first");
     });
 
+    /// <summary>A paused program's threads and where each is: the one stopped first, then those in the person's own code, which a
+    /// deadlock's are, each by its topmost frame and, where that is a library's (a lock waited for), the frame of theirs under it.</summary>
+    private Task<object> DebugThreads(string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
+    {
+        DebugSession debugged = await Paused(session);
+        List<ThreadListing> listed = [];
+        foreach (DapThread thread in await debugged.ThreadsAsync())
+        {
+            IReadOnlyList<LiveFrame> frames = await debugged.StackTraceAsync(thread.Id);
+            LiveFrame? own = frames.FirstOrDefault(ToolWindows.FrameRow.IsOwn);
+            listed.Add(new ThreadListing(thread.Id, ThreadNames.Of(thread).English, thread.Id == debugged.StoppedThread ? true : null,
+                frames is [{ } top, ..] && top != own ? NameAndPlace(top, debugged) : null, own is null ? null : NameAndPlace(own, debugged)));
+        }
+        return Held([.. listed.OrderBy(t => t.Stopped != true).ThenBy(t => t.At is null)], "thread", "those in the program's own code are listed first");
+    });
+
+    /// <summary>One thread's frames, as a stop's are read, by its id as the list of them gives it.</summary>
+    private Task<object> DebugThread(string id, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
+    {
+        DebugSession debugged = await Paused(session);
+        IReadOnlyList<DapThread> threads = await debugged.ThreadsAsync();
+        DapThread thread = threads.FirstOrDefault(t => t.Id.ToString(CultureInfo.InvariantCulture) == id)
+            ?? throw new ArgumentException($"No thread {id}; there are: {string.Join(", ", threads.Select(t => t.Id))}");
+        return new ThreadFrames(thread.Id, ThreadNames.Of(thread).English, Frames(await debugged.StackTraceAsync(thread.Id), debugged));
+    });
+
     /// <summary>The programs the debugger can attach to, each command line's secrets masked as Attach to Process shows them.</summary>
     private Task<IReadOnlyList<ProcessInfo>> DebugProcesses(CancellationToken cancel) => OnUi(cancel, async () =>
     {
@@ -3542,7 +3568,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.DebugAttach, Title = "Attach to a running program", Destructive = true), Description(
         "Attaches the debugger to a running .NET program: processId, or program when one has that " +
         "name, in container when it runs in one (debug_state of processes lists them), or resource. Waits for a stop or its end and " +
-        "returns where it is; stop with detach lets it go on, stop ends it.")]
+        "returns where it is. stop with detach lets the program run on; stop alone ends it.")]
     public Task<DebugSnapshot> DebugAttach(int? processId = null, string? program = null,
         string? container = null, int waitSeconds = 10, string? resource = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -3656,18 +3682,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // session's list more.
     [McpServerTool(Name = McpTools.DebugState, Title = "Where the debugger is", ReadOnly = true), Description(
         "The debugger's state and, while paused, the stop: its reason, the thread's frames and the chosen frame's variables, " +
-        "and in an Avalonia app the binding values of the .axaml files open in the editor. With several programs debugged, " +
+        "and in an Avalonia app the binding values of the open .axaml files. With several debugged, " +
         "sessions names them. With reference (from any answer), the members, elements " +
-        "or locals behind it. of breakpoints: every breakpoint, each with whether the debugger took it (none stops while " +
+        "or locals behind it. of threads: every thread and where it is; threads 5: that one's frames. " +
+        "of breakpoints: each with whether the debugger took it (none stops while " +
         "ide_action app.debug.muteBreakpoints is on). of modules: each one's version, symbols and Just My " +
-        "Code's verdict (userCode). of processes: the .NET programs here and in running containers the " +
-        "debugger can attach to, program the .dll dotnet runs (a container's id 0 until attached). of snapshots: the snapshot points' " +
+        "Code's verdict (userCode). of processes: the .NET programs to attach to, here " +
+        "and in running containers, program the .dll dotnet runs (a container's id 0 until attached). of snapshots: snapshot points' " +
         "captures, newest first: frames, the top one's " +
-        "locals, how long it held the program. of timeline: what the stopped run recorded (debug_start's), oldest first: " +
-        "calls with their arguments, returns with their values, exceptions thrown and caught, breakpoints gone on. " +
+        "locals. of timeline: what the stopped run recorded (debug_start's), oldest first: " +
+        "calls with arguments, returns with values, exceptions, breakpoints gone on. " +
         "of calls: the recorded calls of the stop's method, or of the one at a line (calls Helper.cs:3), oldest first: " +
-        "each one's moment, caller, arguments, end (returned, threw, running), result and time, " +
-        "less what the debugger held it (held).")]
+        "each one's moment, caller, arguments, end, result and time, less what the debugger held it (held).")]
     public async Task<object> GetDebugState(string? session = null, string? of = null, int? reference = null, CancellationToken cancel = default) => (of, reference) switch
     {
         (null or "stop", int members) => await DebugVariables(members, session, cancel),
@@ -3675,16 +3701,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         ("breakpoints", null) => await ListBreakpoints(cancel),
         ("processes", null) => await DebugProcesses(cancel),
         ("modules", null) => await DebugModules(session, cancel),
+        ("threads", null) => await DebugThreads(session, cancel),
+        ({ } one, null) when one.StartsWith("threads ", StringComparison.Ordinal) => await DebugThread(one[8..].Trim(), session, cancel),
         ("snapshots", null) => await DebugSnapshots(cancel),
         ("timeline", null) => await DebugTimeline(session, cancel),
         ({ } calls, null) when calls == "calls" || calls.StartsWith("calls ", StringComparison.Ordinal) => await DebugCalls(session, calls[5..].Trim(), cancel),
-        (_, null) => throw new ModelContextProtocol.McpException($"No '{of}' to give; of takes stop (the default), breakpoints, modules, processes, snapshots, timeline or calls"),
+        (_, null) => throw new ModelContextProtocol.McpException($"No '{of}' to give; of takes stop (the default), threads, breakpoints, modules, processes, snapshots, timeline or calls"),
         _ => throw new ModelContextProtocol.McpException("A reference's members are the stop's: give reference or of, not both"),
     };
 
     [McpServerTool(Name = McpTools.DebugContinue, Title = "Resume", Destructive = false), Description(
-        "Resumes the program; with path and line, runs to that line as Run to Cursor " +
-        "does, stopping sooner at a breakpoint. A debugged test run that ends answers its tally and failures too (tests).")]
+        "Resumes the program; with path and line, runs to that line, " +
+        "stopping sooner at a breakpoint. A debugged test run that ends answers its tally and failures too (tests).")]
     public async Task<object> DebugContinue(int waitSeconds = 30, string? session = null, string? path = null, int? line = null, CancellationToken cancel = default) =>
         (path, line) switch
         {
@@ -3698,7 +3726,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
         "Steps (kind) over, into or out of the line; back and forward through what ran before the stop, line by line in " +
-        "the shown method (or saying why it can't), locals as they were, then to the live stop; there over, into and " +
+        "the shown method, locals as they were, then to the live stop; there over, into and " +
         "out go on through it. moment, from debug_state of timeline, goes to one; changed (this.total, a local, " +
         "$ReturnValue) to where it last changed.")]
     public async Task<object> DebugStep(string kind = "over", int waitSeconds = 30, string? session = null, int? moment = null,
@@ -3835,7 +3863,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.DebugSetNextStatement, Title = "Set Next Statement", Destructive = false), Description(
         "Moves where the paused program goes on to another line of its method, skipping or " +
-        "repeating the lines between; nothing runs. Returns the new stop.")]
+        "repeating the lines between; nothing runs.")]
     public Task<DebugSnapshot> DebugSetNextStatement(string path, int line, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: true);
@@ -3882,8 +3910,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.DebugEvaluate, Title = "Evaluate an expression", Destructive = true), Description(
         "Evaluates a C# expression, which may call the program's methods, in a frame of the stopped thread (by default the " +
         "stop's, whose locals debug_state lists); a result with members has a " +
-        "reference debug_state opens. With value, a C# expression, assigns it to expression (a local, member or element), " +
-        "answering what it now is. With letThreadsRun, one that said it probably needs another thread runs " +
+        "reference debug_state opens. With value, another, assigns it to expression (a local, member or element). " +
+        "With letThreadsRun, one that said it probably needs another thread runs " +
         "with every thread let go, what they meet meanwhile passed over. With mark, " +
         "marks the object its value is ($1), which any expression names at every stop after.")]
     public Task<VariableInfo> DebugEvaluate(string expression, int? frame = null, string? session = null,
@@ -5940,6 +5968,13 @@ public sealed record ProcessInfo(int ProcessId, string Executable, string Progra
 /// whether it is the program's own (none where it is not) and whether the runtime compiles it optimized; no path for one
 /// made as the program runs.</summary>
 public sealed record ModuleListing(string Name, string? Version, string Symbols, bool UserCode, bool? Own, bool Optimized, string? Path);
+
+/// <summary>A paused program's thread, as debug_state's threads lists it: whether it is the one stopped, the frame it is in where that
+/// is no code of the program's own, and the nearest that is.</summary>
+public sealed record ThreadListing(int Id, string Name, bool? Stopped, string? In, string? At);
+
+/// <summary>One thread's frames, from the top.</summary>
+public sealed record ThreadFrames(int Id, string Name, IReadOnlyList<string> Frames);
 
 /// <summary>Where the debugger is in a program, as the debug tools answer: its session's state (<see cref="Debugged"/>, null
 /// with none debugged or once it ended), said as <see cref="State"/>, and while paused the stop.</summary>

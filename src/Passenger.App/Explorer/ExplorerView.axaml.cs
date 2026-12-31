@@ -905,10 +905,29 @@ public partial class ExplorerView : UserControl
     /// <summary>Where a drop lights up: the folder's row with the rows under it that show, as one place.</summary>
     private DropZone? DropZoneAt(IReadOnlyList<ExplorerNode> items, Point at)
     {
-        if (TargetAt(items, at) is not { } target)
+        return TargetAt(items, at) is { } target ? ZoneOf(target) : null;
+    }
+
+    /// <summary>The folder or project whose row files from outside the window (the file manager's) are over, which they are copied
+    /// into; null over anything else, a file's row too, and where nothing may go in.</summary>
+    public ExplorerNode? TakesFiles(DragEventArgs e) =>
+        RowAt(e.GetPosition(Rows)) is { Kind: NodeKind.Folder or NodeKind.Project, Into: { } into } row && row.KeptOutOf(into) is null ? row : null;
+
+    /// <summary>Lights the row files from outside would go into, or none.</summary>
+    public void Light(ExplorerNode? target)
+    {
+        if (target is not null && ZoneOf(target) is { Place: { } place })
         {
-            return null;
+            drop.Show(place);
         }
+        else
+        {
+            drop.Hide();
+        }
+    }
+
+    private DropZone? ZoneOf(ExplorerNode target)
+    {
         int first = Tree.Rows.IndexOf(target);
         int last = first;
         while (last + 1 < Tree.Rows.Count && Tree.Rows[last + 1].Depth > target.Depth)
