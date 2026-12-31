@@ -1164,10 +1164,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Optional: overrides the fields above</value>
     <comment>The connection dialog's connection string box, its placeholder.</comment>
   </data>
-  <data name="NetezzaFileOnMac" xml:space="preserve">
-    <value>On a Mac, IBM Netezza's driver can't connect while a certificate file is named. Have macOS trust the authority, and leave the file out.</value>
-    <comment>Said in a connection's SSL settings, and as why it wasn't opened: IBM Netezza, its server's certificate to be verified by the file of the certificate's authority. &quot;Authority&quot; is the certificate authority.</comment>
-  </data>
   <data name="PemToVerify" xml:space="preserve">
     <value>A PEM file, to verify by</value>
     <comment>The connection dialog's SSL certificate authority box, its placeholder.</comment>
