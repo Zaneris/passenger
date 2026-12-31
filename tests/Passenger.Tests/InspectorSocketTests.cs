@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Text;
 using Avalonia.Headless.XUnit;
+using Passenger.App.Debugging;
 using Passenger.App.LiveTree;
 using Passenger.App.Run;
 using Passenger.Core;
@@ -22,6 +23,7 @@ public sealed class InspectorSocketTests : IDisposable
     {
         Flow.Step("whoever connects before the app and can't say its launch's token leaves the place free for it", Whoever_connects_before_the_app_leaves_the_place_free_for_it);
         Flow.Step("an inspector that fails after it connected says why, and the app is refused for that and not said to have ended", An_inspector_that_fails_after_it_connected_says_why);
+        Flow.Step("the update handlers' hook is waited for though somebody else connects before it", The_update_handlers_hook_is_waited_for_though_somebody_else_connects_first);
     }
 
     private void Whoever_connects_before_the_app_leaves_the_place_free_for_it()
@@ -63,14 +65,34 @@ public sealed class InspectorSocketTests : IDisposable
             $"An app whose inspector failed, and which runs on, is {app.State} ({app.Problem?.English}), so nobody learns why it has no tree");
     }
 
+    private void The_update_handlers_hook_is_waited_for_though_somebody_else_connects_first()
+    {
+        (UpdateHandlerHook hook, LaunchPlan plan) = UpdateHandlerHook.For(Plan() with { RunsOn = "net10.0" }) ?? throw new InvalidOperationException("The program takes no update handlers' hook");
+        using UpdateHandlerHook open = hook;
+        string path = plan.Environment[UpdateHandlers.Wire.SocketVariable];
+        using Socket silent = Connected(path);
+        Connected(path).Dispose();
+        using Socket real = Connected(path);
+        Assert.False(open.Connected, "Somebody who said nothing has the hook's place, so the program's update handlers are never called");
+        real.Send(Encoding.UTF8.GetBytes(plan.Environment[UpdateHandlers.Wire.TokenVariable] + "\n"));
+        Ui.WaitFor(() => open.Connected, "the hook to be taken once it says the start's token, others standing there before it");
+        Ui.WaitFor(() => !File.Exists(path), "the socket gone once the hook has come");
+    }
+
     /// <summary>An Avalonia app's start as a window would make it, never run.</summary>
-    private LiveApp Launched()
+    private LaunchPlan Plan()
     {
         string assembly = Path.Combine(folder, "App.dll");
         File.WriteAllText(assembly, "");
         File.WriteAllText(Path.Combine(folder, "Avalonia.Controls.dll"), "");
-        LaunchPlan plan = new() { Name = "App", Program = Dotnet.Host(), WorkingDirectory = folder, Arguments = [assembly] };
-        LiveApp app = LiveApp.For(plan) ?? throw new InvalidOperationException("The app is no Avalonia app to the window");
+        File.WriteAllText(RuntimeConfig.FileOf(assembly), "{ \"runtimeOptions\": { \"tfm\": \"net10.0\", \"framework\": { \"name\": \"Microsoft.NETCore.App\", \"version\": \"10.0.0\" } } }");
+        return new() { Name = "App", Program = Dotnet.Host(), WorkingDirectory = folder, Arguments = [assembly] };
+    }
+
+    /// <summary>Its Live Visual Tree's end, waiting for its inspector.</summary>
+    private LiveApp Launched()
+    {
+        LiveApp app = LiveApp.For(Plan()) ?? throw new InvalidOperationException("The app is no Avalonia app to the window");
         Assert.True(app.State == LiveAppState.Waiting, $"The app has no socket to connect to: {app.State} ({app.Problem?.English})");
         return app;
     }

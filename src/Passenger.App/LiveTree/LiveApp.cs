@@ -77,7 +77,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
 
     /// <summary>What the app says first on its socket, which only this launch's own environment holds: whoever connects and
     /// can't say it is turned away, the place still free for the app.</summary>
-    private readonly string token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+    private readonly string token = LaunchDoor.Token();
 
     /// <summary>Ended once the app has said hello, or won't: nothing else may connect from then on.</summary>
     private readonly CancellationTokenSource found;
@@ -607,8 +607,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             // Only a dead Passenger that had this process's number leaves one by this name.
             File.Delete(socket);
             listener.Bind(new UnixDomainSocketEndPoint(socket));
-            // Room for strangers to wait beside the app: with none, macOS and Windows refuse the app itself.
-            listener.Listen(16);
+            listener.Listen(LaunchDoor.Waiting);
         }
         catch (Exception error) when (error is SocketException or IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -863,9 +862,6 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     /// <summary>What a question the app left unanswered past <see cref="AnswerLimit"/> fails with.</summary>
     public static Words NotAnswered(string app) => LiveTreeWords.NotAnswered(app, Durations.Words(AnswerLimit));
 
-    /// <summary>How long whoever connects may take to say the launch's token.</summary>
-    private static readonly TimeSpan TokenLimit = TimeSpan.FromSeconds(5);
-
     /// <summary>How long an app whose connection went before it said hello may take to connect again and say why: its hook
     /// connects anew to say what failed after its first connection was made.</summary>
     private static readonly TimeSpan AgainLimit = TimeSpan.FromSeconds(2);
@@ -882,36 +878,8 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             }
             return;
         }
-        await Accepting.EachAsync(stop => listener!.AcceptAsync(stop), client => IdeErrors.Observe(ComeAsync(client)), listener!.Dispose,
-            $"The socket {Named.English}'s inspector connects to", found.Token);
-        listener!.Dispose();
+        await LaunchDoor.OpenAsync(listener!, token, $"{Named.English}'s inspector", client => IdeErrors.Observe(HearAsync(new NetworkStream(client, ownsSocket: true))), found.Token);
         Forget(SocketPath);
-    }
-
-    /// <summary>Someone connected: heard where the launch's token is its first line, else turned away.</summary>
-    private async Task ComeAsync(Socket client)
-    {
-        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(found.Token);
-        limit.CancelAfter(Waits.Of(TokenLimit));
-        bool says;
-        try
-        {
-            says = await SaidBackAsync(client, System.Text.Encoding.UTF8.GetBytes(token + "\n"), limit.Token);
-        }
-        catch (Exception error) when (error is OperationCanceledException or SocketException or ObjectDisposedException)
-        {
-            says = false;
-        }
-        if (says)
-        {
-            await HearAsync(new NetworkStream(client, ownsSocket: true));
-            return;
-        }
-        client.Dispose();
-        if (!found.IsCancellationRequested)
-        {
-            IdeErrors.Write($"Something that is not {Named.English} connected to the socket its inspector is to connect to ({SocketPath}), and was turned away: the socket still waits for the app");
-        }
     }
 
     /// <summary>Reads what the app says on a connection until it goes, the first to say hello the one the app is asked over.
@@ -1039,7 +1007,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             {
                 await socket.ConnectAsync(at, stop);
                 await socket.SendAsync(token, SocketFlags.None, stop);
-                if (await SaidBackAsync(socket, token, stop))
+                if (await LaunchDoor.SaidAsync(socket, token, stop))
                 {
                     return socket;
                 }
@@ -1064,23 +1032,6 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
             }
         }
         return null;
-    }
-
-    /// <summary>Whether the token came back whole before the connection ended, read to its last byte and no further, so what
-    /// the inspector says next is the stream's.</summary>
-    private static async Task<bool> SaidBackAsync(Socket socket, byte[] token, CancellationToken stop)
-    {
-        byte[] back = new byte[token.Length];
-        for (int read = 0; read < back.Length;)
-        {
-            int more = await socket.ReceiveAsync(back.AsMemory(read), SocketFlags.None, stop);
-            if (more == 0)
-            {
-                return false;
-            }
-            read += more;
-        }
-        return back.AsSpan().SequenceEqual(token);
     }
 
     /// <summary>Everything the app has told unasked since the UI thread last heard it, in the order told.</summary>

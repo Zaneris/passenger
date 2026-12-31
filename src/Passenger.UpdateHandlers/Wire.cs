@@ -1,8 +1,8 @@
 namespace Passenger.UpdateHandlers;
 
 /// <summary>What Passenger and its hook in a program debugged with Hot Reload say to each other, compiled into both ends:
-/// the variable naming Passenger's socket, which the hook connects to as the program starts (on a device, saying its token
-/// first); then a line from Passenger after each update the debugger applied, and the hook's answer once the handlers ran,
+/// the variable naming Passenger's socket, which the hook connects to as the program starts, saying the start's token
+/// first; then a line from Passenger after each update the debugger applied, and the hook's answer once the handlers ran,
 /// a line of each handler's failure then the end.</summary>
 internal static class Wire
 {
@@ -14,8 +14,8 @@ internal static class Wire
     /// it, which adb's reverse there carries to Passenger.</summary>
     public const char Abstract = '@';
 
-    /// <summary>The line the hook first writes where its socket is an abstract one (<see cref="Abstract"/>), by which Passenger
-    /// takes it: the reverse ends at a port of this machine that any program here may reach.</summary>
+    /// <summary>The line the hook first writes, by which Passenger takes it: any program of the person's may reach the socket,
+    /// and any program here the port a device's reverse ends at.</summary>
     [IdentifierHome]
     public const string TokenVariable = "PASSENGER_UPDATE_HANDLERS_TOKEN";
 
