@@ -228,8 +228,14 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
     private void The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it()
     {
         Git("push", "-q", "origin", "team/login:refs/heads/review");
+        Git("tag", "shelved-2");
         MainWindow window = Open();
         ContextMenu menu = OpenBranchWidget(window);
+        Assert.DoesNotContain("shelved-2", menu.Items.OfType<MenuItem>().Select(MenuChoice.NameOf));
+        window.KeyTextInput("shelv");
+        Ui.Settle();
+        Assert.Equal(["shelved-2"], menu.Items.OfType<MenuItem>().Select(MenuChoice.NameOf).Skip(2));
+        Ui.Press(window, "ESCAPE");
         string[] listed = Said(menu);
         string[] branches = [.. listed.SkipWhile(i => i != "Local")];
         Assert.True(branches.Length == 6 && branches[1] == "main [origin/main]" && branches[4..] is ["Remote", "origin"]
@@ -999,7 +1005,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Assert.Equal(
             [
                 "Checkout", "New Branch from 'feature'…", "New Tag at 'feature'…", "New Worktree from 'feature'…", "Checkout and Rebase onto 'main'", "Compare with 'main'", "Show Diff with Working Tree",
-                "Rebase 'main' onto 'feature'", "Merge 'feature' into 'main'", "Update", "Push…", "Push to…", "Rename…", "Delete",
+                "Rebase 'main' onto 'feature'", "Merge 'feature' into 'main'", "Update", "Push…", "Push to…", "Rename…", ToolWindowWords.ToggleFavorite.English, "Delete",
             ], feature.Items.OfType<MenuItem>().Select(i => i.Header as string));
 
         Reach(window, feature.Items.OfType<MenuItem>(), "Merge 'feature' into 'main'");

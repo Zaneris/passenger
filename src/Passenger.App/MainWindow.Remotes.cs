@@ -128,7 +128,9 @@ public partial class MainWindow
             start = new PushStart(pushed.Name, pushed.UpstreamRemote, tracked, await vcs.RemotesAsync(), elsewhere) { IsCurrent = pushed.IsCurrent };
             first = start.Remote is { } remote && RefNames.WhyNot(start.RemoteBranch, "branch") is null ? await vcs.PushPreviewAsync(start.Branch, remote, start.RemoteBranch) : null;
         }
-        PushDialog dialog = new(start, vcs.PushPreviewAsync, first);
+        PushDialog dialog = null!;
+        dialog = new PushDialog(start, vcs.PushPreviewAsync, new PushedCommits(() => vcs, async commit => vcs.Repository is { } repository ? await repository.CommitFilesAsync(commit) : [],
+            (commit, file) => ObserveGit(ShowCommitDiffAsync(commit, file, over: dialog)), path => OpenFile(path), action => Request(action)), first);
         pushDialog = dialog;
         dialog.Closed += (_, _) => pushDialog = pushDialog == dialog ? null : pushDialog;
         if (await dialog.ShowDialog<PushPlan?>(Frontmost) is not { } plan || (vcs != session.Vcs && !session.Others.Contains(vcs)))

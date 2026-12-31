@@ -31,9 +31,9 @@ public partial class MainWindow
             {
                 return;
             }
-            (IReadOnlyList<BranchInfo> branches, _) = await vcs.BranchTreeAsync();
+            (IReadOnlyList<BranchInfo> branches, _) = await vcs.RecentBranchesAsync();
             IReadOnlyList<WorktreeInfo> worktrees = await vcs.WorktreesAsync();
-            start = new WorktreeStart(from, branches, worktrees.FirstOrDefault(w => w.IsMain)?.Folder ?? vcs.Repository!.Root);
+            start = new WorktreeStart(from, BranchLists.Ordered(branches, BranchFavorites), worktrees.FirstOrDefault(w => w.IsMain)?.Folder ?? vcs.Repository!.Root);
         }
         WorktreeDialog dialog = new(start, vcs.CommitAtAsync);
         worktreeDialog = dialog;

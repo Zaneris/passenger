@@ -1926,7 +1926,7 @@ public sealed class VcsController : IDisposable
     public async Task<(IReadOnlyList<BranchInfo> Branches, IReadOnlyList<string> Remotes)> BranchTreeAsync() =>
         git is { } repository ? await repository.BranchTreeAsync() : ([], []);
 
-    /// <summary>The local branches and the remotes' branches, the one committed to last first, with the remotes; none outside a
+    /// <summary>The local branches, the remotes' and the tags, the one committed to last first, with the remotes; none outside a
     /// working tree.</summary>
     public async Task<(IReadOnlyList<BranchInfo> Branches, IReadOnlyList<string> Remotes)> RecentBranchesAsync() =>
         git is { } repository ? await repository.RecentBranchesAsync() : ([], []);

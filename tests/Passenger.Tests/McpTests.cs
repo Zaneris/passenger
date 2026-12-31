@@ -432,7 +432,26 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             await TestGit.RunAsync(repository, "switch", "-q", "-c", "feature");
             File.WriteAllText(notes, "one\nTWO\nthree\n");
             await TestGit.RunAsync(repository, "commit", "-q", "-am", "Two in capitals");
+            await TestGit.RunAsync(repository, "tag", "capitals");
             await TestGit.RunAsync(repository, "switch", "-q", "main");
+
+            // One branch's commits, or a tag's, each with its files where asked; and the branches themselves.
+            string[] mains = [.. (await Call(client, McpTools.VcsLog, new() { ["branch"] = "main" })).EnumerateArray().Select(c => c.GetProperty("subject").GetString()!)];
+            Assert.DoesNotContain("Two in capitals", mains);
+            JsonElement capitals = (await Call(client, McpTools.VcsLog, new() { ["branch"] = "capitals", ["files"] = true, ["count"] = 1 })).EnumerateArray().Single();
+            Assert.Equal(("Two in capitals", "Notes.txt"), (capitals.GetProperty("subject").GetString(), capitals.GetProperty("changes").EnumerateArray().Single().GetProperty("path").GetString()));
+            Assert.True((await Result(client, McpTools.VcsLog, new() { ["branch"] = "no-such" })).IsError, "vcs_log of a branch there is not was answered with commits");
+            Assert.Equal(["main local", "feature local", "capitals tag"], (await Call(client, McpTools.VcsStatus, new() { ["branches"] = true })).GetProperty("branches").EnumerateArray()
+                .Select(b => $"{b.GetProperty("name").GetString()} {b.GetProperty("kind").GetString()}"));
+
+            // A tag, as a remote's branch, is checked out as the window checks one out, where git switch refuses its name.
+            await Call(client, McpTools.VcsCheckout, new() { ["branch"] = "capitals", ["changes"] = "stash" });
+            Assert.Equal((await TestGit.RunAsync(repository, "rev-parse", "feature")).Trim(), (await TestGit.RunAsync(repository, "rev-parse", "HEAD")).Trim());
+            await Call(client, McpTools.VcsCheckout, new() { ["branch"] = "main" });
+            if ((await Call(client, McpTools.VcsStash)).GetArrayLength() > 0)
+            {
+                await Call(client, McpTools.VcsStash, new() { ["action"] = "pop", ["index"] = 0 });
+            }
             File.WriteAllText(notes, "one\nII\nthree\n");
             await TestGit.RunAsync(repository, "commit", "-q", "-am", "Two in Roman");
             ChildResult merging = await ChildProcesses.RunAsync(ChildProcesses.Command("git", ["merge", "feature"], repository), limit: TimeSpan.FromMinutes(1), cancel: Cancel);

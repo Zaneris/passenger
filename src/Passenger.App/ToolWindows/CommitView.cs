@@ -585,6 +585,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         StashesView made = new(vcs) { IsVisible = false };
         made.Tools.IsVisible = false;
         made.DiffRequested += (_, asked) => StashDiffRequested?.Invoke(this, asked);
+        made.OpenRequested += (_, path) => OpenRequested?.Invoke(this, path);
         made.Drop = stash => DropStash?.Invoke(stash) ?? Task.CompletedTask;
         made.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         bar.Children.Add(made.Tools);

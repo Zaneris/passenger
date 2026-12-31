@@ -924,6 +924,10 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.Landed(() => history.Files.Count == 2, "A.cs and B.cs changed since");
         Assert.Equal([(PathNames.Canonical(a), ChangeKind.Modified), (PathNames.Canonical(b), ChangeKind.Modified)], history.Files.Select(f => (f.Path, f.Kind)));
         Ui.Landed(() => history.Diff?.Right.Document.Snapshot.ToString() == "sealed class A\n{\n}\n", "A.cs's diff");
+        // Its files are the changed files of every list: their paths copied, one opened as it is now, its diff asked for.
+        Ui.ChooseFromMenu(history.FileList!.List, ActionTitles.ShowDiff.Shown);
+        IDiffHost asked = OpenDiffs.Landed(window, "the diff of the folder's file as it was");
+        asked.Close();
         history.SelectFile(history.Files[1]);
         Ui.Landed(() => history.Diff?.Right.Document.Snapshot.ToString() == savedB, "B.cs's diff as it is chosen after A.cs, not A.cs's going taken for B.cs's");
     }

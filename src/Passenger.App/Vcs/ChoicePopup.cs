@@ -29,16 +29,20 @@ public sealed class ChoicePopup : SearchPopup<Choice>
 {
     private readonly IReadOnlyList<Choice> choices;
     private readonly Words nothing;
+    private readonly Func<IReadOnlyList<Choice>, string, IReadOnlyList<Choice>>? narrowed;
 
-    public ChoicePopup(Words title, Words placeholder, IReadOnlyList<Choice> choices, Words nothing)
+    /// <param name="narrowed">What a query leaves of the choices, where they are found as another list finds them (the branches');
+    /// null for every choice popup's own way.</param>
+    public ChoicePopup(Words title, Words placeholder, IReadOnlyList<Choice> choices, Words nothing, Func<IReadOnlyList<Choice>, string, IReadOnlyList<Choice>>? narrowed = null)
         : base(title, placeholder, PopupFrame.Medium)
     {
         this.choices = choices;
         this.nothing = nothing;
+        this.narrowed = narrowed;
         QueryChanged();
     }
 
-    protected override void QueryChanged() => Show(Narrowed(choices, Query, c => c.Label, c => c.Detail), nothing);
+    protected override void QueryChanged() => Show(narrowed?.Invoke(choices, Query) ?? Narrowed(choices, Query, c => c.Label, c => c.Detail), nothing);
 
     /// <summary>A choice's row: its label, and what it says beside that at the right, muted.</summary>
     protected override Control Row() => RowOf<Choice>(c => c.Label, c => c.Detail, code: c => c.IsCode);

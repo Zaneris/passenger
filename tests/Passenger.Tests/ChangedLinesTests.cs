@@ -168,8 +168,8 @@ public sealed class ChangedLinesTests : IDisposable
             Ui.Await(stashes.ChooseAsync(0, "Shop.cs"), "the stash opened");
             Ui.Settle();
             ListBox list = stashes.GetVisualDescendants().OfType<ListBox>().First();
-            Assert.Equal(new LinesChanged(0, 6), Said(list, stashes.Rows.First(r => r.File?.Name == "Shop.cs"))?.Lines);
-            Assert.Equal(new LinesChanged(1, 0), Said(list, stashes.Rows.First(r => r.File?.Name == "Made.txt"))?.Lines);
+            Assert.Equal(new LinesChanged(0, 6), Said(list, stashes.Rows.OfType<ChangedFile>().First(r => r.Change.Name == "Shop.cs"))?.Lines);
+            Assert.Equal(new LinesChanged(1, 0), Said(list, stashes.Rows.OfType<ChangedFile>().First(r => r.Change.Name == "Made.txt"))?.Lines);
         }
         finally
         {

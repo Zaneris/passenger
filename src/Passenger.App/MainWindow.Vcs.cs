@@ -173,6 +173,7 @@ public partial class MainWindow
         view.WorkingTreeDiffRequested += (_, chosen) => ObserveGit(CompareWithWorkingTreeAsync(chosen.Compared, chosen.File));
         view.GetFromRequested += (_, chosen) =>
             ObserveGit(GetFromAsync(chosen.Compared.Revision, chosen.Compared.Name, [(chosen.File.Path, chosen.File.From ?? chosen.File.Path, null)]));
+        view.GetFromCommitRequested += (_, chosen) => ObserveGit(GetFromAsync(chosen.Commit.Hash, chosen.Commit.Short, [(chosen.File.Path, chosen.File.Path, null)]));
         view.OpenRequested += (_, path) => OpenFile(path);
         view.ActionRequested += (_, action) => Request(action);
         view.NewBranchRequested += (_, commit) =>
@@ -327,23 +328,24 @@ public partial class MainWindow
         menu.Items.Add(Action(AppActions.Unstash));
         Control[] acts = [.. menu.Items.OfType<Control>()];
         (IReadOnlyList<BranchInfo> all, IReadOnlyList<string> remotes) = await session.Vcs.RecentBranchesAsync();
-        ToolWindows.GitBranchesState favorites = gitView?.Log.Branches?.Favorites ?? branchFavorites;
-        BranchMenus branches = new(this, all, remotes, favorites);
+        IReadOnlyList<WorktreeInfo> worktrees = all.Any(b => b.CheckedOutElsewhere is not null) ? await session.Vcs.WorktreesAsync() : [];
+        BranchMenus branches = new(this, all, remotes, BranchFavorites, worktrees);
         MenuSearch.Attach(menu, typed => typed.Length == 0 ? [.. acts, .. branches.Whole()] : branches.Found(typed));
         Open(menu, widget);
     }
 
     /// <summary>The branch popup's branches, as read as it opened: each opens its own menu (Checkout, Merge into Current and
     /// the rest), so only Checkout checks one out.</summary>
-    private sealed class BranchMenus(MainWindow window, IReadOnlyList<BranchInfo> all, IReadOnlyList<string> remotes, ToolWindows.GitBranchesState favorites)
+    private sealed class BranchMenus(MainWindow window, IReadOnlyList<BranchInfo> all, IReadOnlyList<string> remotes, ToolWindows.GitBranchesState favorites, IReadOnlyList<WorktreeInfo> worktrees)
     {
-        private readonly List<BranchInfo> local = [.. all.Where(b => b.Kind == RefKind.Local)];
+        private readonly IReadOnlyList<BranchInfo> ordered = BranchLists.Ordered(all, favorites);
+        private readonly List<BranchInfo> local = [.. BranchLists.Ordered(all, favorites).Where(b => b.Kind == RefKind.Local)];
 
         /// <summary>The branches as the popup lists them before any search: the locals, More Branches… for the rest, and a
         /// menu of each remote's.</summary>
         public List<Control> Whole()
         {
-            List<Control> items = [new Separator(), ToolWindows.ListMenus.Heading(VcsWords.LocalHeading), .. Listed(local, favorites).Select(b => Item(b, b.Name))];
+            List<Control> items = [new Separator(), ToolWindows.ListMenus.Heading(VcsWords.LocalHeading), .. local.Take(BranchesListed).Select(b => Item(b, b.Name))];
             if (local.Count > BranchesListed)
             {
                 items.Add(ToolWindows.ListMenus.Item(VcsWords.MoreBranches, () => window.ShowAllBranches()));
@@ -358,22 +360,24 @@ public partial class MainWindow
             return items;
         }
 
-        /// <summary>The locals and the remotes' branches whose names hold <paramref name="typed"/>, said above them, each at most
-        /// <see cref="BranchesListed"/>, with More Branches… searching the rest in the Git window.</summary>
+        /// <summary>The locals, the remotes' branches and the tags a typed name finds (<see cref="BranchLists.Found"/>), said above them,
+        /// each at most <see cref="BranchesListed"/>, with More Branches… searching the rest in the Git window.</summary>
         public List<Control> Found(string typed)
         {
-            List<BranchInfo> locals = [.. local.Where(b => TypedWords.Of(typed).Fit(b.Name))];
-            List<BranchInfo> remote = [.. all.Where(b => b.Kind == RefKind.Remote && TypedWords.Of(typed).Fit(b.Name))];
-            List<Control> items = [ToolWindows.ListMenus.Notice(DropDownSearch.Said(typed, locals.Count + remote.Count))];
-            foreach ((Words heading, List<BranchInfo> found) in (ReadOnlySpan<(Words, List<BranchInfo>)>)[(VcsWords.LocalHeading, locals), (VcsWords.RemoteHeading, remote)])
+            IReadOnlyList<BranchInfo> matched = BranchLists.Found(ordered, typed, b => b.Name);
+            List<Control> items = [ToolWindows.ListMenus.Notice(DropDownSearch.Said(typed, matched.Count))];
+            bool more = false;
+            foreach ((Words heading, RefKind kind) in (ReadOnlySpan<(Words, RefKind)>)[(VcsWords.LocalHeading, RefKind.Local), (VcsWords.RemoteHeading, RefKind.Remote), (ToolWindows.ToolWindowWords.TagsGroup, RefKind.Tag)])
             {
+                List<BranchInfo> found = [.. matched.Where(b => b.Kind == kind)];
+                more |= found.Count > BranchesListed;
                 if (found.Count > 0)
                 {
                     items.Add(ToolWindows.ListMenus.Heading(heading));
-                    items.AddRange(Listed(found, favorites).Select(b => Item(b, b.Name)));
+                    items.AddRange(found.Take(BranchesListed).Select(b => Item(b, b.Name)));
                 }
             }
-            if (locals.Count > BranchesListed || remote.Count > BranchesListed)
+            if (more)
             {
                 items.Add(ToolWindows.ListMenus.Item(VcsWords.MoreBranches, () => window.ShowAllBranches(typed)));
             }
@@ -384,8 +388,8 @@ public partial class MainWindow
         /// the rest; where none is fetched, words saying Fetch reads them.</summary>
         private List<Control> Remote(string remote)
         {
-            List<BranchInfo> its = [.. all.Where(b => b.Kind == RefKind.Remote && VcsController.RemoteOf(b, remotes) == remote)];
-            List<Control> items = [.. Listed(its, favorites).Select(b => Item(b, b.Name[(remote.Length + 1)..]))];
+            List<BranchInfo> its = [.. ordered.Where(b => b.Kind == RefKind.Remote && VcsController.RemoteOf(b, remotes) == remote)];
+            List<Control> items = [.. its.Take(BranchesListed).Select(b => Item(b, b.Name[(remote.Length + 1)..]))];
             if (its.Count > BranchesListed)
             {
                 items.Add(ToolWindows.ListMenus.Item(VcsWords.MoreBranches, () => window.ShowAllBranches(remote + "/")));
@@ -393,33 +397,26 @@ public partial class MainWindow
             return items.Count > 0 ? items : [ToolWindows.ListMenus.Notice(Refusals.NothingFetched(remote))];
         }
 
-        /// <summary>A branch, shown as <paramref name="shown"/>, opening its own menu; a local one saying what it tracks.</summary>
-        private MenuItem Item(BranchInfo branch, string shown) =>
-            MenuChoice.Holding(shown, branch.IsCurrent, () => window.GitBranches.Menu(branch, all), branch is not { Kind: RefKind.Local, Upstream: { } tracked } ? null
-                : branch.UpstreamGone ? ToolWindows.ToolWindowWords.UpstreamGoneBeside(tracked) : Words.Verbatim(tracked));
+        /// <summary>A branch, shown as <paramref name="shown"/>, opening its own menu, a favourite starred; a local one saying what it
+        /// tracks and the other worktree that has it.</summary>
+        private MenuItem Item(BranchInfo branch, string shown)
+        {
+            MenuItem item = MenuChoice.Holding(shown, branch.IsCurrent, () => window.GitBranches.Menu(branch, all), branch is { UpstreamGone: true, Upstream: { } tracked }
+                ? ToolWindows.ToolWindowWords.UpstreamGoneBeside(tracked) : BranchLists.Beside(branch, worktrees));
+            if (!branch.IsCurrent && favorites.Holds(branch))
+            {
+                item.Icon = new RowIcon { DataKey = IconKeys.StarFilled, ForegroundKey = TokenKeys.Vcs_Favorite };
+            }
+            return item;
+        }
     }
+
+    /// <summary>The favourites marked and unmarked, as the branches panel has them once there is one.</summary>
+    internal ToolWindows.GitBranchesState BranchFavorites => gitView?.Log.Branches?.Favorites ?? branchFavorites;
 
     /// <summary>How many local branches the branch popup lists at most, whatever the repository holds, and how many of a
     /// remote's or of a search's.</summary>
     private const int BranchesListed = 10;
-
-    /// <summary>The branches the branch popup lists, of those read with the one committed to last first: the current one,
-    /// then the favourites, then the rest, at most <see cref="BranchesListed"/>.</summary>
-    private static List<BranchInfo> Listed(IReadOnlyList<BranchInfo> local, ToolWindows.GitBranchesState favorites)
-    {
-        List<BranchInfo> listed = [];
-        for (int rank = 0; rank < 3 && listed.Count < BranchesListed; rank++)
-        {
-            for (int i = 0; i < local.Count && listed.Count < BranchesListed; i++)
-            {
-                if ((local[i].IsCurrent ? 0 : favorites.Holds(local[i]) ? 1 : 2) == rank)
-                {
-                    listed.Add(local[i]);
-                }
-            }
-        }
-        return listed;
-    }
 
     /// <summary>More Branches… of the branch popup: the Git window's branches panel, its search box given the keys, holding
     /// what the popup searched for (<paramref name="search"/>) chosen, so what is typed searches afresh.</summary>
@@ -649,9 +646,9 @@ public partial class MainWindow
     /// <summary>A diff whose versions are read first, its place answering at once: a tab or window opens on
     /// <paramref name="waiting"/>, a tab showing it already comes to the front as it is, one showing another file's gives way
     /// after a <see cref="DiffNotice.Moment"/>. What <paramref name="read"/> shows, or why it failed, lands there while its
-    /// place waits for it; asked for again meanwhile, it is the same read. Where it was shown, null for nowhere.</summary>
+    /// place waits for it; asked for again meanwhile, it is the same read. Over a dialog, it has a window. Null for nowhere.</summary>
     /// <param name="following">The tab to show it in, left where it is; none to bring it to the front.</param>
-    private async Task<IDiffHost?> ReadDiffAsync(DiffContent waiting, bool follows, Func<Action<DiffContent>, Task> read, DiffTab? following = null)
+    private async Task<IDiffHost?> ReadDiffAsync(DiffContent waiting, bool follows, Func<Action<DiffContent>, Task> read, DiffTab? following = null, Window? over = null)
     {
         UiThread.Check();
         if ((following is null ? DiffHosts : [following]).FirstOrDefault(h => h.Coming?.Waiting.Key == waiting.Key) is { Coming: { } asked } waits)
@@ -662,10 +659,10 @@ public partial class MainWindow
             }
             return await asked.Landed;
         }
-        IDiffHost? host = following ?? DiffTabFor(waiting.Key, follows);
+        IDiffHost? host = following ?? (over is null ? DiffTabFor(waiting.Key, follows) : null);
         if (host is null)
         {
-            host = OpenDiff(waiting, follows);
+            host = OpenDiff(waiting, follows, over);
         }
         else if (following is null)
         {
@@ -722,7 +719,7 @@ public partial class MainWindow
     }
 
     /// <summary>Every diff open, in a tab of the editors or in a window of its own.</summary>
-    private IEnumerable<IDiffHost> DiffHosts => [.. Editors.Diffs.Select(d => d.Diff!), .. OwnedWindows.OfType<DiffWindow>()];
+    private IEnumerable<IDiffHost> DiffHosts => [.. Editors.Diffs.Select(d => d.Diff!), .. OwnedWindows.OfType<DiffWindow>(), .. pushDialog?.OwnedWindows.OfType<DiffWindow>() ?? []];
 
     private void BringForward(IDiffHost host)
     {
@@ -827,8 +824,9 @@ public partial class MainWindow
     /// <summary>A version of a file as Copy Path with Line names its lines, as git writes it; none outside a repository.</summary>
     private string? VersionPlace(string revision, string path) => session.Vcs.Repository is { } repository ? LinePlaces.OfVersion(revision, repository.Relative(path)) : null;
 
-    /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only.</summary>
-    public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file)
+    /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only; in a window over the dialog that
+    /// asks, where one does (<paramref name="over"/>), which holds the window's tabs back.</summary>
+    public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file, Window? over = null)
     {
         if (session.Vcs.Repository is null)
         {
@@ -838,12 +836,12 @@ public partial class MainWindow
         if (file.Moved is { } moved)
         {
             return ShowDiff(SubmoduleDiff(file.Path, moved, commit.Hash, VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject),
-                (parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent), commit.Short)));
+                (parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent), commit.Short)), over: over);
         }
         VcsController vcs = session.Vcs;
         string from = file.From ?? file.Path;
         Words title = VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject);
-        DiffContent waiting = DiffContent.Waiting(title, DiffKey(commit.Hash, from, file.Path), file.Path, () => ShowCommitDiffAsync(commit, file));
+        DiffContent waiting = DiffContent.Waiting(title, DiffKey(commit.Hash, from, file.Path), file.Path, () => ShowCommitDiffAsync(commit, file, over));
         return await ReadDiffAsync(waiting, follows: false, async show =>
         {
             Task<FileVersion?> was = parent is null || file.Kind is ChangeKind.Added ? Task.FromResult<FileVersion?>(null) : vcs.VersionAsync(parent, from, file.Path);
@@ -862,16 +860,16 @@ public partial class MainWindow
                 () => Diffs.ForFile(file.Name, diff, mine, null, (leftTitle, commit.Short), from, file.Path,
                     (noFile == MergeSide.Left ? null : VersionPlace(GitHashes.Short(parent)!, from), noFile == MergeSide.Right ? null : VersionPlace(commit.Short, file.Path)),
                     noFile)));
-        });
+        }, over: over);
     }
 
     /// <summary>Shows a diff where Settings opens them (Open diffs in): in a window of its own over this one, or in a tab of
     /// the active group, the tab open for the same versions taking it afresh (<see cref="DiffTabFor"/>).</summary>
-    private IDiffHost ShowDiff(DiffContent shown, bool follows = false)
+    private IDiffHost ShowDiff(DiffContent shown, bool follows = false, Window? over = null)
     {
-        if (DiffTabFor(shown.Key, follows) is not { } open)
+        if (over is not null || DiffTabFor(shown.Key, follows) is not { } open)
         {
-            return OpenDiff(shown, follows);
+            return OpenDiff(shown, follows, over);
         }
         open.Take(shown);
         Editors.Activate(open.Document);
@@ -884,17 +882,25 @@ public partial class MainWindow
     private DiffTab? DiffTabFor(string key, bool follows) => settings.OpenDiffsIn != DiffPlace.Tab ? null
         : Editors.Diffs.Select(d => d.Diff!).Where(d => d.Shown.Key == key).OrderBy(d => d.Follows).FirstOrDefault() ?? (follows ? FollowingDiff : null);
 
-    /// <summary>A diff in a tab or a window made for it, as Settings opens them.</summary>
-    private IDiffHost OpenDiff(DiffContent shown, bool follows)
+    /// <summary>A diff in a tab or a window made for it, as Settings opens them; <paramref name="over"/> a dialog, in a window.</summary>
+    private IDiffHost OpenDiff(DiffContent shown, bool follows, Window? over = null)
     {
-        if (settings.OpenDiffsIn == DiffPlace.Tab)
+        if (over is null && settings.OpenDiffsIn == DiffPlace.Tab)
         {
             DiffTab tab = new(Editors, shown, WireDiff, follows);
             Editors.Activate(tab.Document);
             return tab;
         }
         DiffWindow window = new(Editors, shown, WireDiff);
-        ShowOwn(window);
+        if (over is null)
+        {
+            ShowOwn(window);
+        }
+        else
+        {
+            windowKeys.Attach(window);
+            window.Show(over);
+        }
         return window;
     }
 

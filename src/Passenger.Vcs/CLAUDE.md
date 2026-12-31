@@ -15,7 +15,8 @@ Passenger.Workspace and Passenger.Packages are here too.
   plain `read-tree`; Git's index moves no Commit window file nor box, and a box never stages: a staged file is tagged
   (`ChangedFileRow.ShowStaged`) and goes in as staged (`VcsController.GoesInAsStaged`, through
   `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach the index through `VcsController.Moved`,
-  never one git per file; an agent's commit lines `PartialCommit`; what the Commit window holds back `HeldBack` (a
+  never one git per file; an agent's commit lines `PartialCommit`; branches ordered and found `BranchLists`; changed files listed
+  `ChangedFileTree`, under stashes too; what the Commit window holds back `HeldBack` (a
   change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for the window,
   `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); changes in the
   way of a checkout, merge, rebase, cherry-pick, revert or update are asked of by one question,

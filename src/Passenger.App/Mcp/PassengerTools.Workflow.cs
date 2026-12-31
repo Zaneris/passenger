@@ -24,22 +24,22 @@ public sealed partial class PassengerTools
     // Version control
 
     [McpServerTool(Name = McpTools.VcsStatus, Title = "Changed files", ReadOnly = true), Description(
-        "The branch (its upstream, and the commits it is ahead and behind as last fetched) and the files changed since the last commit (modified, added, deleted, renamed, unversioned, conflicted), " +
-        "a folder of untracked files as one entry with how many it holds (files); at most 200, more saying the rest. " +
+        "The branch (its upstream, and the commits it is ahead and behind as last fetched) and the files changed since the last commit, " +
+        "a folder of untracked files as one entry with how many it holds (files); at most 200, more saying the rest; branches lists the branches and tags too. " +
         "Where Git is stopped for conflicts, conflicts says what is under way, which branches yours and theirs are (in a rebase yours is " +
         "the branch being rebased) and whether each side modified or deleted each file. underWay names a merge, rebase, cherry-pick or " +
         "revert still " +
         "in progress, its conflicts resolved or not, or a rebase stopped at an edit, break or exec, where vcs_commit commits " +
         "and amends. staged and held say how much of a change git's index holds (what vcs_commit takes of it) and the Commit window holds back (left out): part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff (its own repository's, named where another): the editor's " +
         "text when it is open (unsaved changes included), else the file on disk, then what the index holds apart.")]
-    public Task<object> VcsStatus(string? path = null, CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
+    public Task<object> VcsStatus(string? path = null, bool branches = false, CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
     {
         if (path is null)
         {
             VcsController own = Session.Vcs;
             await own.Opened;
             await own.RefreshAsync();
-            return await VcsChangesAsync(own, own.Repository ?? throw new InvalidOperationException(own.NoRepository.English), null);
+            return await VcsChangesAsync(own, own.Repository ?? throw new InvalidOperationException(own.NoRepository.English), null, branches);
         }
         string full = Resolve(path);
         using FoundRepository found = await Session.RepositoryAtAsync(full);
@@ -52,7 +52,7 @@ public sealed partial class PassengerTools
             && vcs.Changes.Any(c => PathNames.IsUnder(c.Path, full) || c.From is { } from && PathNames.IsUnder(from, full));
         if (folder)
         {
-            return await VcsChangesAsync(vcs, repository, full);
+            return await VcsChangesAsync(vcs, repository, full, branches);
         }
         return File.Exists(full) || named ? await VcsDiffAsync(vcs, repository, full, cancel)
             : throw new ArgumentException($"No file or folder {Relative(full)} is here, and no change names it");
@@ -78,7 +78,7 @@ public sealed partial class PassengerTools
 
     /// <summary>vcs_status's changes in a folder of the repository, or all of them: a folder of untracked files as one entry,
     /// at most <see cref="AgentAnswers.MostFiles"/>, then how many more there are.</summary>
-    private async Task<VcsStatus> VcsChangesAsync(VcsController vcs, Git repository, string? folder)
+    private async Task<VcsStatus> VcsChangesAsync(VcsController vcs, Git repository, string? folder, bool branches)
     {
         string scope = folder is null || PathNames.IsUnder(repository.Root, folder) ? repository.Root : folder;
         IReadOnlyList<FileChange> changes = vcs.Changes;
@@ -104,6 +104,8 @@ public sealed partial class PassengerTools
                 held[c.Change] = $"not known: {unread.Message}";
             }
         }
+        (IReadOnlyList<BranchInfo> named, string? moreNamed) = branches
+            ? AgentAnswers.Listed(BranchLists.Ordered((await repository.RecentBranchesAsync()).Branches, window.BranchFavorites), AgentAnswers.MostFiles, "branch", "vcs_log takes any by its name") : ([], null);
         return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay?.English)
         {
             Repository = vcs == Session.Vcs ? null : repository.Root,
@@ -111,6 +113,8 @@ public sealed partial class PassengerTools
             Upstream = vcs.Upstream,
             Ahead = vcs.Divergence?.Ahead,
             Behind = vcs.Divergence?.Behind,
+            Branches = branches ? [.. named.Select(b => new VcsBranch(b.Name, b.Kind.ToString().ToLowerInvariant(), b.IsCurrent ? true : null, b.Upstream, b.UpstreamGone ? true : null, b.CheckedOutElsewhere))] : null,
+            MoreBranches = moreNamed,
         };
 
         VcsChange Listed(ListedChange c) => c.Files is { } files
@@ -385,12 +389,12 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.VcsLog, Title = "The history", ReadOnly = true), Description(
-        "The newest commits (count of them, at most 500) of every branch, with their branches and tags and a signed one's signature (good, unverified, bad or " +
-        "expired, by whom and with which key). With a path, the commits from HEAD " +
+        "The newest commits (count of them, at most 500) of every branch, or of branch (or a tag), with their branches and tags and a signed one's signature, " +
+        "and with files the files each changed. With a path, the commits from HEAD (or branch) " +
         "that changed that file (followed through renames) or folder, each with what it did there; with startLine and endLine " +
-        "too, those that changed those lines. before, a commit an answer listed, reads on: the commits after it, in the same order.")]
+        "too, those that changed those lines. before, a commit listed, reads on from it.")]
     public Task<ModelContextProtocol.Protocol.CallToolResult> VcsLog(int count = 20, string? path = null, int? startLine = null, int? endLine = null,
-        string? before = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+        string? before = null, string? branch = null, bool files = false, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         await Session.Vcs.Opened;
         string? full = path is null ? null : Resolve(path);
@@ -408,12 +412,23 @@ public sealed partial class PassengerTools
             (int first, int last) when path is not null && first >= 1 && last >= first => (first - 1, last - 1),
             _ => throw new ArgumentException("startLine and endLine come together, with a path, from 1 and the last at or after the first"),
         };
+        if (branch is not null && lines is not null)
+        {
+            throw new ArgumentException("startLine and endLine number the checked out branch's file: leave branch out with them", nameof(branch));
+        }
+        IReadOnlyList<string>? revisions = branch is null ? null : [(await RefNamedAsync(repository, branch)).Ref.FullName];
         string? after = before is null ? null : await repository.CommitNamedAsync(before)
             ?? throw new ArgumentException($"before names {before}, which is no commit here: it takes the hash of a commit vcs_log listed", nameof(before));
         IReadOnlyDictionary<string, CommitSignature?> signatures;
         if (full is null)
         {
-            IReadOnlyList<CommitInfo> commits = After(await repository.LogAsync(await ReadingAsync(null)), c => c.Hash);
+            if (files)
+            {
+                IReadOnlyList<HistoryCommit> changed = After(await repository.LogWithFilesAsync(await ReadingAsync(revisions), revisions), h => h.Commit.Hash);
+                signatures = await vcs.Signatures.ReadAsync(repository, [.. changed.Select(h => h.Commit.Hash)]);
+                return Held([.. changed.Select(h => Commit(h.Commit, h.Changes))], "commit", "a path narrows them to a file's or folder's", readOn: ReadOn);
+            }
+            IReadOnlyList<CommitInfo> commits = After(await repository.LogAsync(await ReadingAsync(revisions), revisions), c => c.Hash);
             signatures = await vcs.Signatures.ReadAsync(repository, [.. commits.Select(c => c.Hash)]);
             return Held([.. commits.Select(c => Commit(c, null))], "commit", "a path narrows them to a file's or folder's", readOn: ReadOn);
         }
@@ -427,13 +442,13 @@ public sealed partial class PassengerTools
         // Read now, so a rename made a moment ago is followed to where the last commit has the file.
         await vcs.RefreshAsync();
         HistoryScope scope = await window.HistoryScopeAsync(vcs, full, lines);
-        IReadOnlyList<HistoryCommit> history = After(await repository.HistoryAsync(scope, await ReadingAsync(["HEAD"])), h => h.Commit.Hash);
+        IReadOnlyList<HistoryCommit> history = After(await repository.HistoryAsync(scope, await ReadingAsync(revisions ?? ["HEAD"]), revisions), h => h.Commit.Hash);
         signatures = await vcs.Signatures.ReadAsync(repository, [.. history.Select(h => h.Commit.Hash)]);
         return Held([.. history.Select(h => Commit(h.Commit, h.Changes))], "commit", "a path within narrows them to its own", readOn: ReadOn);
 
         // How many commits to read: count's, and with before every one that may come before it in the log of those revisions.
-        async Task<int> ReadingAsync(IReadOnlyList<string>? revisions) => after is null ? most
-            : await repository.LogDepthAsync(after, revisions) is int depth ? depth + most
+        async Task<int> ReadingAsync(IReadOnlyList<string>? of) => after is null ? most
+            : await repository.LogDepthAsync(after, of) is int depth ? depth + most
             : throw new ArgumentException($"before names {before}, which is no commit here", nameof(before));
 
         // The commits after before's, at most count of them; those read where none is asked.
@@ -470,7 +485,18 @@ public sealed partial class PassengerTools
         }
     });
 
-    /// <summary>How many of a commit's files vcs_log names with a path.</summary>
+    /// <summary>The branch or tag an agent names, as git lists them: a local branch before a remote's and a tag of its name; refused,
+    /// naming the local branches, where there is none.</summary>
+    private static async Task<BranchInfo> RefNamedAsync(Git repository, string name)
+    {
+        IReadOnlyList<BranchInfo> all = (await repository.RecentBranchesAsync()).Branches;
+        return all.Where(b => b.Name == name || b.Ref.FullName == name).OrderBy(b => b.Kind).FirstOrDefault() ?? throw NoBranch(name, all);
+    }
+
+    private static InvalidOperationException NoBranch(string name, IReadOnlyList<BranchInfo> all, string then = "") =>
+        new($"No branch {name} is here{then}; the local branches are {AgentAnswers.Named([.. all.Where(b => b.Kind == RefKind.Local).Select(b => b.Name)], "branch", "vcs_status with branches lists them")}");
+
+    /// <summary>How many of a commit's files vcs_log names.</summary>
     private const int MostCommitFiles = 20;
 
     [McpServerTool(Name = McpTools.VcsCheckout, Title = "Check out a branch", Destructive = true), Description(
@@ -485,19 +511,21 @@ public sealed partial class PassengerTools
         VcsController vcs = Session.Vcs;
         await vcs.Opened;
         // A branch named that git has not, nor a remote's of that name it would track, is said in words an agent goes on from.
-        if (!create && vcs.Repository is { } repository && await repository.RefNamesAsync() is { Count: > 0 } refs
-            && !refs.Any(r => r.Name == branch || r.Kind == RefKind.Remote && r.Name.EndsWith($"/{branch}", StringComparison.Ordinal)))
+        IReadOnlyList<BranchInfo> all = create ? [] : (await vcs.RecentBranchesAsync()).Branches;
+        BranchInfo? named = all.Where(b => b.Name == branch).OrderBy(b => b.Kind).FirstOrDefault();
+        if (all.Count > 0 && named is null && !all.Any(b => b.Kind == RefKind.Remote && b.Name.EndsWith($"/{branch}", StringComparison.Ordinal)))
         {
-            string[] locals = [.. refs.Where(r => r.Kind == RefKind.Local).Select(r => r.Name)];
-            throw new InvalidOperationException($"No branch {branch} is here: create true makes it from the head; the local branches are {AgentAnswers.Named(locals, "branch", "vcs_log lists every branch's commits")}");
+            throw NoBranch(branch, all, ": create true makes it from the head");
         }
         // Refused before anything is saved: a checkout writing out a file git stores through a filter that cannot run here.
-        if (!create && await vcs.WhyNotCheckoutAsync(branch) is { } refused)
+        if (!create && await (named is null ? vcs.WhyNotCheckoutAsync(branch) : vcs.WhyNotCheckoutRefAsync(named, all)) is { } refused)
         {
             throw new InvalidOperationException(refused.English);
         }
         AgentCall.Say($"Checking out {branch}");
-        Func<Task<VcsOutcome>> checkout = create ? () => vcs.NewBranchAsync(branch) : () => vcs.CheckoutAsync(branch);
+        Func<Task<VcsOutcome>> checkout = create ? () => vcs.NewBranchAsync(branch)
+            // A remote's branch or a tag as the window checks one out: the local branch tracking it, or the tag's commit.
+            : () => named is null ? vcs.CheckoutAsync(branch) : vcs.CheckoutRefAsync(named, all);
         StashInfo? stashed = null;
         VcsOutcome switched;
         if (changes == "stash" && (await vcs.ChangesSavedAsync()).Changes.Count > 0)
@@ -1514,6 +1542,10 @@ public sealed partial class PassengerTools
     }
 }
 
+/// <summary>A branch or tag as vcs_status lists one: its name, what it is (local, remote, tag), what a local one tracks, whether that is
+/// gone from its remote, and the other worktree's folder that has it checked out.</summary>
+public sealed record VcsBranch(string Name, string Kind, bool? Current = null, string? Upstream = null, bool? UpstreamGone = null, string? Worktree = null);
+
 /// <summary>The branch, the changed files, what stopped for conflicts and what is under way, conflicts or none.</summary>
 public sealed record VcsStatus(string? Branch, IReadOnlyList<VcsChange> Changes, VcsConflicts? Conflicts = null, string? UnderWay = null)
 {
@@ -1522,6 +1554,13 @@ public sealed record VcsStatus(string? Branch, IReadOnlyList<VcsChange> Changes,
 
     /// <summary>How many changes past the first ones listed were left out, and how to read them.</summary>
     public string? More { get; init; }
+
+    /// <summary>The branches and tags where asked for, in every list's order: the one checked out, the favourites, those committed to
+    /// last, the rest by name.</summary>
+    public IReadOnlyList<VcsBranch>? Branches { get; init; }
+
+    /// <summary>How many more branches and tags there are, left out.</summary>
+    public string? MoreBranches { get; init; }
 
     /// <summary>The upstream the branch tracks (origin/main), if any.</summary>
     public string? Upstream { get; init; }

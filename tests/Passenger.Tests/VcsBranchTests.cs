@@ -361,8 +361,8 @@ public sealed class VcsBranchTests : VcsRig
         Assert.True(view.ShowsStashes, "The Stashes tab's click left the changes shown");
         StashesView stashes = view.Stashes;
         Ui.Landed(() => stashes.Stashes.Count == 2, "the stashes listed");
-        Assert.Equal(["Notes too", "Count only"], stashes.Rows.Select(r => r.Said.Message));
-        Assert.Equal("main", stashes.Rows[0].Said.Branch);
+        Assert.Equal(["Notes too", "Count only"], stashes.Rows.OfType<StashNode>().Select(r => r.Said.Message));
+        Assert.Equal("main", stashes.Rows.OfType<StashNode>().First().Said.Branch);
         Ui.Await(stashes.ChooseAsync(1, "Shop.cs"), "Count only's files");
         Assert.Equal(
             [
@@ -371,6 +371,15 @@ public sealed class VcsBranchTests : VcsRig
                 "Drop deletes it without putting anything back; Undo brings it back while git keeps its commit.",
             ], stashes.WhatItDoes);
         Assert.Equal("git stash pop stash@{1}\ngit stash apply stash@{1}\ngit stash drop stash@{1}", stashes.GitWords);
+        // A stash's file has what every changed file has, and stands under its folder where the changes are grouped so.
+        stashes.FocusRows();
+        Ui.Press(window, Ui.Shortcut(AppActions.CopyPath));
+        Ui.WaitFor(() => Ui.Clipboard(window) == Path.Combine(PathNames.Canonical(folder), "Shop.cs"), () => $"the stashed file's path on the clipboard, which holds {Ui.Clipboard(window)}");
+        window.Vcs.GroupsByDirectory = true;
+        Ui.Settle();
+        Assert.True(stashes.Chosen is { } still && still.Said.Message == "Count only" && stashes.Rows.OfType<ChangedFile>().Single().Change.Name == "Shop.cs", "Group by Directory let go of the stash's file chosen");
+        window.Vcs.GroupsByDirectory = false;
+        Ui.Settle();
         stashes.FocusRows();
         Ui.Press(window, "ENTER");
         IDiffHost diff = OpenDiffs.Landed(window, "the stashed file's diff");

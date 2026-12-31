@@ -503,6 +503,15 @@ public sealed class VcsLogTests : VcsRig
         Assert.True(first.GetVisualDescendants().OfType<TextBlock>().Single(words => words.Text == first.Sends[0].Short).Classes.Contains(StyleClasses.Code),
             "A commit a push sends shows its hash otherwise than every list of commits, in the code's font");
         Assert.False(first.ForceButton.IsEnabled, "Force Push is offered where upstream has no branch feature to replace");
+        // A commit it sends is reached by the keys, and Enter lists its files, the keys going on to them; Enter there shows a file's diff.
+        ListBox sent = first.GetVisualDescendants().OfType<ListBox>().First(l => l.IsEffectivelyVisible);
+        Ui.Click(Ui.Row(sent, first.Sends[^1]));
+        Ui.Press(first, "ENTER");
+        Ui.Landed(() => first.Files.Files.Count > 0 && first.Files.List.IsKeyboardFocusWithin, "the files of the commit opened, with the keys");
+        Assert.True(first.IsVisible, "Enter on a commit pushed in place of opening it");
+        Ui.Press(first, "ENTER");
+        Ui.Landed(() => first.OwnedWindows.OfType<DiffWindow>().Any(d => d.View is not null), "the file's diff in a window over the dialog");
+        first.OwnedWindows.OfType<DiffWindow>().Single().Close();
         Ui.ClickButton(first, "Push");
         Ui.Landed(() => window.Status == "Pushed feature to upstream/feature, which it tracks from now on", "the push to the only remote, upstream");
         Assert.Equal(Git("rev-parse", "feature").Trim(), TestGit.Run(upstream, "rev-parse", "feature").Trim());

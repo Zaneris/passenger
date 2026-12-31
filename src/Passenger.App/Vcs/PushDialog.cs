@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Editors;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Vcs;
@@ -31,10 +32,15 @@ public sealed record PushStart(string Branch, string? UpstreamRemote, string? Up
     public string RemoteBranch => !Elsewhere && Remote == UpstreamRemote && UpstreamBranch is { } tracked ? tracked : Branch;
 }
 
+/// <summary>What the Push dialog asks of the window for a commit it lists: the folder's Git, the files the commit changed, a file's
+/// diff over the dialog, a file as it is now, and an IDE action by its id.</summary>
+public sealed record PushedCommits(Func<VcsController> Vcs, Func<CommitInfo, Task<IReadOnlyList<FileChange>>> Files, Action<CommitInfo, FileChange> Diff, Action<string> Open, Action<string> Request);
+
 /// <summary>The Push dialog, of Push… and Push to…: a local branch pushed to any remote, under its own name or another, and
 /// whether it tracks that branch from then on; under them what it will do before anything runs, read from the remote as
 /// last fetched: the commits it sends, listed, a branch it makes there, commits the remote has that git would refuse to
-/// push over, listed with who made them, others' first, and what the branch tracks after, in words and in git's. Push
+/// push over, listed with who made them, others' first, and what the branch tracks after, in words and in git's; a commit chosen opens to its files, each
+/// to its diff. Push
 /// closes it with the plan; where git would refuse it, it is Update and Push for the branch checked out and what it tracks,
 /// the default where others' commits come in, else greyed with why; Force Push, apart at the footer's left, closes it with the plan forced under a lease, greyed
 /// with why while there is nothing of the remote's to replace.</summary>
@@ -46,17 +52,27 @@ public sealed class PushDialog : IdeWindow
     /// <summary>How many of those a force push would replace.</summary>
     private const int ReplacedShown = 4;
 
+    /// <summary>How many of the opened commit's files show at once.</summary>
+    private const int FilesShown = 6;
+
     private readonly PushStart start;
     private readonly Func<string, string, string, Task<PushPreview?>> previewOf;
     private readonly FormDropDown remote;
     private readonly TextBox remoteBranch;
     private readonly CheckBox track;
     private readonly TextBlock sendsTitle = new() { Classes = { StyleClasses.PaneTitle } };
-    private readonly ListBox sends = new() { Classes = { StyleClasses.Tree }, Focusable = false, MaxHeight = ListRow.Height * RowsShown };
+    private readonly ListBox sends = new() { Classes = { StyleClasses.Tree }, MaxHeight = ListRow.Height * RowsShown };
     private readonly StackPanel sendsPane;
     private readonly TextBlock replacesTitle = new() { Classes = { StyleClasses.PaneTitle } };
-    private readonly ListBox replaces = new() { Classes = { StyleClasses.Tree }, Focusable = false, MaxHeight = ListRow.Height * ReplacedShown };
+    private readonly ListBox replaces = new() { Classes = { StyleClasses.Tree }, MaxHeight = ListRow.Height * ReplacedShown };
     private readonly StackPanel replacesPane;
+
+    /// <summary>The files of the commit opened, under the commits.</summary>
+    private readonly PushedCommits commits;
+    private readonly TextBlock filesTitle = new() { Classes = { StyleClasses.PaneTitle } };
+    private readonly ChangedFileList files;
+    private readonly StackPanel filesPane;
+    private CommitInfo? opened;
     private readonly Button cancel;
     private readonly GitPreview whatItDoes = new();
 
@@ -70,18 +86,20 @@ public sealed class PushDialog : IdeWindow
     private (string Remote, string Branch, PushPreview? Preview) looked = (string.Empty, string.Empty, null);
 
     /// <param name="previewOf">What pushing the branch to a remote's branch would send, as last fetched.</param>
+    /// <param name="commits">What it asks of the window for a commit listed.</param>
     /// <param name="first">What a push to the remote and branch it opens on sends, read before it opened; null to read it
     /// as it opens.</param>
-    public PushDialog(PushStart start, Func<string, string, string, Task<PushPreview?>> previewOf, PushPreview? first = null)
+    public PushDialog(PushStart start, Func<string, string, string, Task<PushPreview?>> previewOf, PushedCommits commits, PushPreview? first = null)
     {
         this.start = start;
+        this.commits = commits;
         this.previewOf = previewOf;
         FormRows.Scope(this);
         Words title = VcsWords.PushTitle(Words.Verbatim(start.Branch));
         this[ShownWords.TitleProperty] = title;
         DialogWidths.Fix(this, DialogWidths.Form);
         looking = new Debounce(TypingPauses.GitNames, LookAsync);
-        remote = new FormDropDown { ItemsSource = start.Remotes, SelectedIndex = start.Remote is { } opened ? start.Remotes.ToList().IndexOf(opened) : -1 };
+        remote = new FormDropDown { ItemsSource = start.Remotes, SelectedIndex = start.Remote is { } named ? start.Remotes.ToList().IndexOf(named) : -1 };
         remoteBranch = new TextBox { Text = start.RemoteBranch };
         track = new CheckBox { [ShownWords.ContentProperty] = VcsWords.TrackFromNow, IsChecked = start.UpstreamRemote is null };
         if (first is not null && start.Remote is { } read)
@@ -108,6 +126,20 @@ public sealed class PushDialog : IdeWindow
         };
         sendsPane = Commits(sendsTitle, sends);
         replacesPane = Commits(replacesTitle, replaces);
+        files = new ChangedFileList(commits.Vcs) { List = { MaxHeight = ListRow.Height * FilesShown } };
+        files.DiffRequested += (_, file) => commits.Diff(opened!, file);
+        files.ActionRequested += (_, action) => commits.Request(action);
+        files.OpenRequested += (_, path) =>
+        {
+            Close(null);
+            commits.Open(path);
+        };
+        filesPane = new StackPanel
+        {
+            Spacing = Gaps.Tight,
+            IsVisible = false,
+            Children = { ToolBars.Flow(filesTitle, ToolFlow.Spring(), files.GroupBy.Button), new Border { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = files.List } },
+        };
         cancel = DialogFooter.Cancel(() => Close(null));
         PushButton = DialogFooter.Default(VcsWords.PushButton);
         PushButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
@@ -123,7 +155,7 @@ public sealed class PushDialog : IdeWindow
                 Classes = { StyleClasses.Muted },
                 [ShownWords.TextProperty] = start.Upstream is { } upstream ? VcsWords.PushAboutTracks(pushed, Words.Verbatim(upstream)) : VcsWords.PushAboutUntracked(pushed),
             },
-            new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, replacesPane, whatItDoes.Framed() } },
+            new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, replacesPane, filesPane, whatItDoes.Framed() } },
             DialogFooter.Bar(DialogFooter.Of(PushButton, cancel), left));
         Lay();
         // Where it pushes is filled in and seldom changed: the keys on Push, so Enter is seen to push, where it is the default.
@@ -155,6 +187,9 @@ public sealed class PushDialog : IdeWindow
 
     /// <summary>The remote's commits a force push would replace as listed, others' first.</summary>
     public IReadOnlyList<CommitInfo> Replaces => Current && looked.Preview is { } preview ? preview.Replaces : [];
+
+    /// <summary>The files of the commit opened, as listed; none while none is.</summary>
+    public ChangedFileList Files => files;
 
     /// <summary>Whether the plan it closed with is for once the branch has been updated from what it tracks (Update and Push).</summary>
     public bool UpdatesFirst { get; private set; }
@@ -265,6 +300,8 @@ public sealed class PushDialog : IdeWindow
         track[ShownWords.ContentProperty] = trackedAlready ? VcsWords.TracksAlready(Words.Verbatim(start.Branch), there) : VcsWords.TrackThere(there);
         PushPlan? plan = Planned();
         PushPreview? preview = plan is null ? null : looked.Preview;
+        // The files listed are of a commit of the push looked up before.
+        filesPane.IsVisible = filesPane.IsVisible && opened is not null && preview is not null && (preview.Sends.Contains(opened) || preview.Replaces.Contains(opened));
         sends.ItemsSource = preview?.Sends ?? [];
         sendsPane.IsVisible = preview is { Sends.Count: > 0 };
         sendsTitle[ShownWords.TextProperty] = preview is null ? null : preview.Sends.Count < preview.SendsCount
@@ -307,12 +344,47 @@ public sealed class PushDialog : IdeWindow
     private static string GitSaid(PushPlan plan) =>
         $"git push{(plan.Track ? " -u" : string.Empty)} {plan.Remote} {(plan.RemoteBranch == plan.Branch ? plan.Branch : $"{plan.Branch}:{plan.RemoteBranch}")}";
 
-    /// <summary>A list of commits under its title.</summary>
-    private static StackPanel Commits(TextBlock title, ListBox list)
+    /// <summary>Lists a commit's files under the commits, the keys going on to them.</summary>
+    public async Task OpenCommitAsync(CommitInfo commit)
+    {
+        opened = commit;
+        IReadOnlyList<FileChange> changed;
+        try
+        {
+            changed = await commits.Files(commit);
+        }
+        catch (GitUnreadException unreadFiles)
+        {
+            ShownWords.Set(problem, TextBlock.TextProperty, unreadFiles.Why);
+            return;
+        }
+        if (opened != commit)
+        {
+            return;
+        }
+        ShownWords.Set(filesTitle, TextBlock.TextProperty, VcsWords.FilesOfCommit(commit.Short));
+        files.Show(changed, file => FileVersions.In(commit, file));
+        files.Choose(files.First);
+        filesPane.IsVisible = true;
+        ListKeys.Hold(files.List);
+    }
+
+    /// <summary>A list of commits under its title, one opened to its files by Enter or a double click.</summary>
+    private StackPanel Commits(TextBlock title, ListBox list)
     {
         ReusedRows.Use(list, Row);
+        ListKeys.Act(list, new ListActs { Open = Open, Copied = row => (row as CommitInfo)?.Hash, CopyTitle = ToolWindowWords.CopyRevisionNumber });
+        ListMenus.Attach(list, () => list.SelectedItem is CommitInfo ? [ListMenus.Open(VcsWords.ShowCommitFiles, Open)] : []);
         Grid.SetIsSharedSizeScope(list, true);
         return new StackPanel { Spacing = Gaps.Tight, Children = { title, new Border { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = list } } };
+
+        void Open()
+        {
+            if (list.SelectedItem is CommitInfo chosen)
+            {
+                IdeErrors.Observe(OpenCommitAsync(chosen));
+            }
+        }
     }
 
     /// <summary>A commit it sends or replaces: its short hash, subject and author (<see cref="ShownCommit"/>), the hashes and authors lined up

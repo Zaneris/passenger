@@ -65,6 +65,9 @@ public sealed class GitView : DockPanel
     /// <summary>A file of Show Diff with Working Tree to take the branch's version of, whole.</summary>
     public event EventHandler<(WorkingTreeComparison Compared, FileChange File)>? GetFromRequested;
 
+    /// <summary>A file to take a commit's version of, whole.</summary>
+    public event EventHandler<(CommitInfo Commit, FileChange File)>? GetFromCommitRequested;
+
     /// <summary>A commit's file to open as it is now, from any tab.</summary>
     public event EventHandler<string>? OpenRequested;
 
@@ -220,6 +223,7 @@ public sealed class GitView : DockPanel
         view.ActionItem = id => LogActionItem?.Invoke(view, id);
         view.DiffRequested += (_, chosen) => DiffRequested?.Invoke(this, chosen);
         view.CompareRequested += (_, chosen) => CompareRequested?.Invoke(this, chosen);
+        view.GetRequested += (_, chosen) => GetFromCommitRequested?.Invoke(this, chosen);
         view.OpenRequested += (_, path) => OpenRequested?.Invoke(this, path);
         view.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         view.NewBranchRequested += (_, commit) => NewBranchRequested?.Invoke(this, commit);

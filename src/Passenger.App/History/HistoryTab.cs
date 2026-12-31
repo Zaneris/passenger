@@ -19,7 +19,20 @@ namespace Passenger.App.History;
 /// when the file is not open, so a change put back there is the file's), the revert of files to versions, made under
 /// an activity's name, and how its diffs are made.</summary>
 public sealed record HistoryHost(EditorArea Editors, Func<IReadOnlyList<(string Path, string? Version)>, Words, Task> Revert, DiffPanes Diffs,
-    Action<DiffView, OpenDocument?> Wire);
+    Action<DiffView, OpenDocument?> Wire)
+{
+    /// <summary>The folder's Git, whose Group by Directory a folder's changed files follow.</summary>
+    public required Func<VcsController> Vcs { get; init; }
+
+    /// <summary>Opens a file as it is now.</summary>
+    public required Action<string> Open { get; init; }
+
+    /// <summary>Shows a file as it was, named so, beside the file now, where Settings opens diffs.</summary>
+    public required Action<HistoryDifference, Words> ShowDiff { get; init; }
+
+    /// <summary>Asks for an IDE action by its id.</summary>
+    public required Action<string> Request { get; init; }
+}
 
 /// <summary>One of the Local History window's tabs: what a file or folder went through, newest first, each change set
 /// with its name and time and the labels among them, narrowed by content (a file's) or by file name (a folder's). A
@@ -37,7 +50,7 @@ public sealed class HistoryTab : DockPanel
     private readonly TextBox filter;
     private readonly ContentControl diffHost = new();
     private readonly EmptyState diffPlaceholder;
-    private readonly ListBox? fileList;
+    private readonly ChangedFileList? fileList;
     private readonly Button revert;
     private readonly Button? revertSelection;
     private readonly ConcurrentDictionary<string, string> texts = new(StringComparer.Ordinal);
@@ -90,30 +103,33 @@ public sealed class HistoryTab : DockPanel
         Control right = diffHost;
         if (isFolder)
         {
-            fileList = new ListBox
+            fileList = new ChangedFileList(host.Vcs, _ => [ListMenus.Item(HistoryWords.RevertSelection, () => IdeErrors.Observe(RevertSelectionAsync()))], several: true,
+                relative: file => PathNames.Shown(file, Path));
+            fileList.DiffRequested += (_, change) =>
             {
-                Classes = { StyleClasses.Tree },
-                SelectionMode = SelectionMode.Multiple,
+                if (Selected is { } row && files.FirstOrDefault(f => f.Path == change.Path) is { } file)
+                {
+                    host.ShowDiff(file, Before(row));
+                }
             };
-            ReusedRows.Use(fileList, FileRow);
-            ListKeys.Act(fileList, new ListActs { Copied = row => (row as HistoryDifference)?.Path });
-            LinesText.Follow(fileList, () => IdeErrors.Observe(CountLinesAsync()));
-            fileList.SelectionChanged += (_, _) =>
+            fileList.OpenRequested += (_, file) => host.Open(file);
+            fileList.ActionRequested += (_, action) => host.Request(action);
+            LinesText.Follow(fileList.List, () => IdeErrors.Observe(CountLinesAsync()));
+            fileList.List.SelectionChanged += (_, _) =>
             {
                 Grey();
                 IdeErrors.Observe(ShowFileAsync());
             };
-            ListMenus.Attach(fileList, () => fileList.SelectedItems?.Count > 0 ? [ListMenus.Item(HistoryWords.RevertSelection, () => IdeErrors.Observe(RevertSelectionAsync()))] : []);
             revertSelection = ToolButtons.Of(IconKeys.Rollback, HistoryWords.RevertSelection, () => IdeErrors.Observe(RevertSelectionAsync()));
             Border fileBar = ToolBars.Top(new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(Gaps.Tight, 0),
-                Children = { revertSelection },
+                Children = { revertSelection, fileList.GroupBy.Button },
             });
             Grid split = new() { RowDefinitions = new RowDefinitions("*,1,2*") };
-            DockPanel changes = new() { Children = { fileBar, fileList } };
+            DockPanel changes = new() { Children = { fileBar, fileList.List } };
             HairlineDivider between = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 };
             Grid.SetRow(diffHost, 2);
             split.Children.Add(changes);
@@ -179,7 +195,13 @@ public sealed class HistoryTab : DockPanel
     }
 
     /// <summary>Chooses a file of a folder's chosen change set, as a click on it does.</summary>
-    public void SelectFile(HistoryDifference file) => fileList!.SelectedItem = file;
+    public void SelectFile(HistoryDifference file) => fileList!.Choose(fileList.Files.FirstOrDefault(f => f.Path == file.Path));
+
+    /// <summary>A folder's changed files as listed, for a test to act on; null for a file's history.</summary>
+    public ChangedFileList? FileList => fileList;
+
+    /// <summary>The differences of the files chosen.</summary>
+    private IReadOnlyList<HistoryDifference> ChosenFiles => fileList?.ChosenAll is { Count: > 0 } chosen ? [.. files.Where(f => chosen.Any(c => c.Path == f.Path))] : [];
 
     /// <summary>The tab closed: it stops following the history, and lets go of the file it borrowed.</summary>
     public void Close()
@@ -232,7 +254,7 @@ public sealed class HistoryTab : DockPanel
         : null;
 
     /// <summary>Why Revert Selection has nothing to put back: none of the chosen change's files chosen; null where it does.</summary>
-    public Words? WhyNotRevertSelection => fileList?.SelectedItems is not { Count: > 0 } ? Refusals.NoRowChosen : null;
+    public Words? WhyNotRevertSelection => ChosenFiles.Count == 0 ? Refusals.NoRowChosen : null;
 
     /// <summary>The revert buttons greyed, their tips saying why, while they would put nothing back.</summary>
     private void Grey()
@@ -251,13 +273,13 @@ public sealed class HistoryTab : DockPanel
     /// <summary>Revert Selection: only the folder's files chosen, back as they were before the chosen row.</summary>
     public Task RevertSelectionAsync()
     {
-        if (Selected is not { } row || fileList?.SelectedItems is not { Count: > 0 } chosen)
+        if (Selected is not { } row || ChosenFiles is not { Count: > 0 } chosen)
         {
             return Task.CompletedTask;
         }
         Words when = Moments.Words(row.Time, MomentParts.Recent);
         Words name = row.Name is not null ? HistoryWords.RevertNamed(row.Title, when) : HistoryWords.RevertAt(when);
-        return host.Revert([.. chosen.OfType<HistoryDifference>().Select(f => (f.Path, f.Then))], name);
+        return host.Revert([.. chosen.Select(f => (f.Path, f.Then))], name);
     }
 
     /// <summary>Lists the rows the search keeps: a file's whose version holds the text, a folder's that touched a file
@@ -295,10 +317,7 @@ public sealed class HistoryTab : DockPanel
         if (Selected is not { } row)
         {
             files = [];
-            if (fileList is not null)
-            {
-                fileList.ItemsSource = files;
-            }
+            fileList?.Show([], _ => (true, null));
             Grey();
             ShowNothing(HistoryWords.SelectActivity);
             return;
@@ -317,9 +336,8 @@ public sealed class HistoryTab : DockPanel
         {
             return;
         }
-        string? chosen = (fileList!.SelectedItem as HistoryDifference)?.Path;
         files = found;
-        fileList.ItemsSource = files;
+        fileList!.Show([.. files.Select(f => new FileChange(f.Path, f.Kind))], LinesOf);
         Grey();
         if (files.Count == 0)
         {
@@ -327,13 +345,16 @@ public sealed class HistoryTab : DockPanel
             return;
         }
         IdeErrors.Observe(CountLinesAsync());
-        fileList.SelectedItem = files.FirstOrDefault(f => chosen is not null && PathNames.Same(f.Path, chosen)) ?? files[0];
+        if (fileList.Chosen is null)
+        {
+            fileList.Choose(fileList.First);
+        }
         await ShowFileAsync();
     }
 
     private async Task ShowFileAsync()
     {
-        if (Selected is { } row && fileList?.SelectedItem is HistoryDifference file)
+        if (Selected is { } row && ChosenFiles is [{ } file, ..])
         {
             await ShowDiffAsync(row.Set, file.Path, file.Then, Before(row));
         }
@@ -459,13 +480,9 @@ public sealed class HistoryTab : DockPanel
         });
     }
 
-    /// <summary>A changed file's row (<see cref="ChangedFileRow"/>), its folder under the folder whose history this is.</summary>
-    private Control FileRow()
-    {
-        ChangedFileRow row = new();
-        return row.Line.Showing<HistoryDifference>(file =>
-            row.Show(file.Path, file.Kind, ChangedFileRow.Folder(PathNames.Shown(file.Path, Path)), lines.GetValueOrDefault((file.Then, file.Now))));
-    }
+    /// <summary>A changed file's lines, and whether they are counted yet.</summary>
+    private (bool Known, LinesChanged? Lines) LinesOf(FileChange change) =>
+        files.FirstOrDefault(f => f.Path == change.Path) is { } file && lines.TryGetValue((file.Then, file.Now), out LinesChanged? counted) ? (true, counted) : (false, null);
 
     /// <summary>Counts the lines of the files listed between what each held then and now, both as Local History kept them,
     /// each pair of versions once; the rows show theirs once all are.</summary>
@@ -489,7 +506,7 @@ public sealed class HistoryTab : DockPanel
         });
         if (listed == files && !closed)
         {
-            ReusedRows.ShowAgain(fileList!);
+            fileList!.CountAgain();
         }
 
         // Read past the texts a shown diff keeps, so a folder of thousands holds none of them.

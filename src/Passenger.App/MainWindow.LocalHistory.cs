@@ -6,6 +6,7 @@ using Passenger.App.Vcs;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Text;
+using Passenger.Vcs;
 
 namespace Passenger.App;
 
@@ -184,7 +185,35 @@ public partial class MainWindow
         show();
         return LocalHistoryWindow.Show(full, Path.GetFileName(Path.TrimEndingDirectorySeparator(full)),
             () => new HistoryTab(history, new HistoryHost(Editors, RevertAsync, Diffs, (view, file) =>
-                WireDiff(view, file, () => { }, () => TopLevel.GetTopLevel(view) == this, null)), full, isFolder));
+                WireDiff(view, file, () => { }, () => TopLevel.GetTopLevel(view) == this, null))
+            {
+                Vcs = () => session.Vcs,
+                Open = file => OpenFile(file),
+                ShowDiff = (file, then) => ObserveGit(ShowHistoryDiffAsync(history, file, then)),
+                Request = action => Request(action),
+            }, full, isFolder));
+    }
+
+    /// <summary>A file as Local History has it before a change set, named <paramref name="then"/>, beside the file now, the right side
+    /// the open file's own text; an empty side where there was, or is, no file.</summary>
+    private async Task<IDiffHost?> ShowHistoryDiffAsync(LocalHistory history, HistoryDifference file, Words then)
+    {
+        string path = file.Path;
+        string name = Path.GetFileName(path);
+        Func<Task<IDiffHost?>> again = () => ShowHistoryDiffAsync(history, file, then);
+        DiffContent waiting = DiffContent.Waiting(VcsWords.VersionAndYours(name, then), DiffKey(file.Then ?? "none", path, path), path, again);
+        return await ReadDiffAsync(waiting, follows: false, async show =>
+        {
+            string before = await BackgroundWork.Run(() => file.Then is { } hash && history.Content(hash) is { } bytes ? FileText.FromBytes(bytes)?.Text ?? string.Empty : string.Empty);
+            (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
+            using IDisposable? lending = lent;
+            TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
+            FileDiff diff = await ComparedAsync(before, mine.Snapshot);
+            MergeSide? noFile = file.Then is null ? MergeSide.Left : open is null && !File.Exists(path) ? MergeSide.Right : null;
+            show(new DiffContent(waiting.Title, waiting.Key, path, open, () => Diffs.ForFile(name, diff, mine, open,
+                (file.Then is null ? HistoryWords.FileGone : then, noFile == MergeSide.Right ? HistoryWords.FileGone : HistoryWords.Current), path, path,
+                (null, noFile == MergeSide.Right ? null : FilePlace(path)), noFile)) { Again = again });
+        });
     }
 
     /// <summary>The longest Recent Changes waits for the changes made elsewhere it has yet to read.</summary>

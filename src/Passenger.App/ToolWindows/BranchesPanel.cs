@@ -352,6 +352,10 @@ public sealed class BranchesPanel : DockPanel
             Separate();
             Add(ToolWindowWords.RenameBranch, () => RenameRequested?.Invoke(this, branch));
         }
+        if (WhyNotFavorite(branch) is null)
+        {
+            Add(ToolWindowWords.ToggleFavorite, () => ToggleFavorite(branch));
+        }
         if (branch.Kind == RefKind.Tag)
         {
             Add(ToolWindowWords.MoveTag, () => MoveTagRequested?.Invoke(this, branch));
@@ -641,7 +645,7 @@ public sealed class BranchesPanel : DockPanel
     {
         string? chosen = Selected?.Key;
         TypedWords text = TypedWords.Of(SearchText);
-        bool Keep(BranchInfo b) => text.Fit(b.Name);
+        bool Keep(BranchInfo b) => BranchLists.Finds(SearchText, b.Name);
         if (vcs.Repository is null)
         {
             roots = [];
@@ -670,7 +674,7 @@ public sealed class BranchesPanel : DockPanel
         Fill(tags, [.. Branches.Where(b => b.Kind == RefKind.Tag && Keep(b)).Select(b => (b, b.Name))], 1);
         BranchNode worktrees = Group(BranchNodeKind.Group, "Worktrees", "worktrees", 0, Worktrees.Count > 1, ToolWindowWords.WorktreesGroup);
         worktrees.Children.AddRange(Worktrees
-            .Where(w => text.Fit(w.Name, w.BranchName))
+            .Where(w => text.Fit(w.Name, w.BranchName) || BranchLists.Finds(SearchText, w.Name) || (w.BranchName is { } checkedOut && BranchLists.Finds(SearchText, checkedOut)))
             .Select(w => new BranchNode(BranchNodeKind.Worktree, w.Name, $"worktree/{w.Folder}", 1, worktree: w, said: Named(w, Worktrees)) { Removal = vcs.RemovalOf(w) }));
         foreach (BranchNode group in (BranchNode[])[local, remote, tags, worktrees])
         {
@@ -882,16 +886,7 @@ public sealed class BranchesPanel : DockPanel
             return ((Words?[])[CheckedOut(worktree), vcs.Shows(worktree) ? ToolWindowWords.ThisWindow : null, worktree.Locked is not null ? ToolWindowWords.Locked : null,
                 worktree.Gone is not null ? ToolWindowWords.FolderGone : null, WorktreesPopup.Removing(node.Removal)]).OfType<Words>().Aggregate(Clauses.Beside);
         }
-        if (node.Branch is { Kind: RefKind.Local } branch)
-        {
-            Words? elsewhere = branch.CheckedOutElsewhere is { } at
-                ? ToolWindowWords.InWorktree(Worktrees.FirstOrDefault(w => PathNames.Same(w.Folder, at)) is { } its ? Named(its, Worktrees)
-                    : Words.Verbatim(System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(at))))
-                : null;
-            Words[] said = [.. ((Words?[])[branch.Upstream is { } upstream ? Words.Verbatim(upstream) : null, elsewhere]).OfType<Words>()];
-            return said.Length > 0 ? said.Aggregate(Clauses.Beside) : null;
-        }
-        return null;
+        return node.Branch is { } branch ? BranchLists.Beside(branch, Worktrees) : null;
     }
 
     /// <summary>A row for whichever group, branch or tag the list hands its container: a group's chevron, a branch's or

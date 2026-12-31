@@ -182,7 +182,7 @@ public partial class MainWindow
         return new HistoryScope(path, FirstLine: range.First, LastLine: range.Last, From: from);
     }
 
-    /// <summary>Compare with Branch or Tag: the branches and tags to choose from, the current branch first; the one chosen
+    /// <summary>Compare with Branch or Tag: the branches and tags to choose from, in every list's order (<see cref="BranchLists"/>); the one chosen
     /// opens its text of the file beside the file's.</summary>
     public Task<ChoicePopup?> ShowCompareWithBranchAsync(string path) =>
         ShowBranchesAndTagsAsync(path, AppActions.CompareWithBranch, VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), current: true,
@@ -216,17 +216,16 @@ public partial class MainWindow
             reading.Tell(false, elsewhere);
             return null;
         }
-        IReadOnlyList<GitRef> refs = await repository.RefNamesAsync();
-        string? branch = session.Vcs.Branch;
+        IReadOnlyList<BranchInfo> branches = BranchLists.Ordered((await repository.RecentBranchesAsync()).Branches, BranchFavorites);
         ChoicePopup popup = new(title, VcsWords.SearchBranchesAndTags,
-            [.. refs.Where(r => current || r.Name != branch).Select(r => new Choice(r.Name, r.Kind switch
+            [.. branches.Where(b => current || !b.IsCurrent).Select(b => new Choice(b.Name, b.Kind switch
             {
-                RefKind.Local when r.Name == branch => VcsWords.CurrentBranch,
+                RefKind.Local when b.IsCurrent => VcsWords.CurrentBranch,
                 RefKind.Local => VcsWords.LocalBranch,
                 RefKind.Remote => VcsWords.RemoteBranch,
                 _ => VcsWords.TagKind,
-            }, r))],
-            VcsWords.NoBranchOrTagMatches);
+            }, b.Ref))],
+            VcsWords.NoBranchOrTagMatches, (choices, typed) => BranchLists.Found(choices, typed, c => c.Label.Shown));
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is GitRef named)

@@ -1664,6 +1664,14 @@
     <value>{commit}, {subject}, {author}</value>
     <comment>A commit's row as a screen reader names it.</comment>
   </data>
+  <data name="FilesOfCommit" xml:space="preserve">
+    <value>Files of {commit}</value>
+    <comment>The Push dialog's title over the files of the commit chosen in its list, {commit} its short hash.</comment>
+  </data>
+  <data name="ShowCommitFiles" xml:space="preserve">
+    <value>Show Files</value>
+    <comment>A menu item of a commit in the Push dialog, listing the files it changed under the commits.</comment>
+  </data>
   <data name="OpenInNewWindow" xml:space="preserve">
     <value>Open it in a new window</value>
     <comment>New Worktree's check box.</comment>

@@ -2067,6 +2067,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{commit}, {subject}, {author}</target>
         <note>A commit's row as a screen reader names it.</note>
       </trans-unit>
+      <trans-unit id="FilesOfCommit">
+        <source>Files of {commit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dateien von {commit}</target>
+        <note>The Push dialog's title over the files of the commit chosen in its list, {commit} its short hash.</note>
+      </trans-unit>
+      <trans-unit id="ShowCommitFiles">
+        <source>Show Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dateien anzeigen</target>
+        <note>A menu item of a commit in the Push dialog, listing the files it changed under the commits.</note>
+      </trans-unit>
       <trans-unit id="OpenInNewWindow">
         <source>Open it in a new window</source>
         <target state="translated" state-qualifier="leveraged-mt">In neuem Fenster öffnen</target>

@@ -1399,12 +1399,12 @@ public sealed partial class Git
         return BranchesOf(refs.Output);
     });
 
-    /// <summary>The local branches and the remotes' branches, the one committed to last first, each as
+    /// <summary>The local branches, the remotes' branches and the tags, the one committed to last first, each as
     /// <see cref="BranchTreeAsync"/> reads it, with the remotes' names. Read and parsed off the caller's thread.</summary>
     public Task<(IReadOnlyList<BranchInfo> Branches, IReadOnlyList<string> Remotes)> RecentBranchesAsync() =>
         BackgroundWork.Run<(IReadOnlyList<BranchInfo>, IReadOnlyList<string>)>(async () =>
         {
-            GitResult refs = Sure(await RunAsync(Root, ["for-each-ref", "--sort=-committerdate", BranchFormat, "refs/heads", "refs/remotes"]));
+            GitResult refs = Sure(await RunAsync(Root, ["for-each-ref", "--sort=-committerdate", BranchFormat, "refs/heads", "refs/remotes", "refs/tags"]));
             return (BranchesOf(refs.Output), await RemotesAsync());
         });
 
@@ -1618,23 +1618,29 @@ public sealed partial class Git
         }
     }
 
-    /// <summary>Show History's commits from HEAD, newest first, at most this many, each with what it did there: a file's
-    /// followed through its renames (--follow), a folder's, or those that changed a file's lines (-L), renames followed
-    /// too. Empty where git has none: a file it does not track, lines past the end of the last commit's.</summary>
-    public async Task<IReadOnlyList<HistoryCommit>> HistoryAsync(HistoryScope scope, int most = 2000)
+    /// <summary>Show History's commits from HEAD (or from <paramref name="revisions"/>), newest first, at most this many, each with
+    /// what it did there: a file's followed through its renames (--follow), a folder's, or those that changed a file's lines (-L),
+    /// renames followed too. Empty where git has none: a file it does not track, lines past the end of the last commit's.</summary>
+    public async Task<IReadOnlyList<HistoryCommit>> HistoryAsync(HistoryScope scope, int most = 2000, IReadOnlyList<string>? revisions = null)
     {
+        string[] from = revisions is null ? ["HEAD"] : LogRevisions(revisions);
         string relative = Relative(scope.From ?? scope.Path);
         string count = string.Create(CultureInfo.InvariantCulture, $"--max-count={most}");
         if (scope.IsLines)
         {
             // -L takes no pathspec: its file is whatever follows the range. The prefixes are set, whatever diff.noprefix says.
             return await HistoriesAsync(scope, ["-c", "core.quotePath=false", "log", string.Create(CultureInfo.InvariantCulture, $"-L{scope.FirstLine + 1},{scope.LastLine + 1}:{relative}"),
-                "--no-color", "--src-prefix=a/", "--dst-prefix=b/", HistoryFormat, count, "HEAD"], PatchFile);
+                "--no-color", "--src-prefix=a/", "--dst-prefix=b/", HistoryFormat, count, .. from], PatchFile);
         }
         // Literal: a name with brackets or a star is that file alone, never a pattern.
         return await HistoriesAsync(scope, ["--literal-pathspecs", "log", .. scope.IsFolder ? Array.Empty<string>() : ["--follow"],
-            "--name-status", "-z", "-M", HistoryFormat, count, "HEAD", "--", relative], NameStatus);
+            "--name-status", "-z", "-M", HistoryFormat, count, .. from, "--", relative], NameStatus);
     }
+
+    /// <summary><see cref="LogAsync"/>'s commits, each with the files it changed (a merge's none, as git log lists them).</summary>
+    public Task<IReadOnlyList<HistoryCommit>> LogWithFilesAsync(int most = LogLength, IReadOnlyList<string>? revisions = null) =>
+        HistoriesAsync(new HistoryScope(Root, IsFolder: true), ["log", "--date-order", "--name-status", "-z", "-M", HistoryFormat,
+            string.Create(CultureInfo.InvariantCulture, $"--max-count={most}"), .. LogRevisions(revisions), "--"], NameStatus);
 
     /// <summary>A history's commits as git lists them, read and parsed off the caller's thread.</summary>
     private Task<IReadOnlyList<HistoryCommit>> HistoriesAsync(HistoryScope scope, string[] arguments, Func<string, List<FileChange>> changes) =>

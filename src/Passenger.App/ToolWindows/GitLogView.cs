@@ -171,6 +171,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         files = new ChangedFileList(() => vcs, change => Selected is not { } commit ? [] :
         [
             ListMenus.Item(ToolWindowWords.CompareWithLocal, () => CompareRequested?.Invoke(this, (change.Path, commit, change)), change.Kind is ChangeKind.Deleted ? Refusals.DeletedByCommit : null),
+            ListMenus.Item(ToolWindowWords.GetFrom(commit.Short), () => GetRequested?.Invoke(this, (commit, change)), change.Kind is ChangeKind.Deleted ? Refusals.DeletedByCommit : null),
         ]);
         files.DiffRequested += (_, change) =>
         {
@@ -315,6 +316,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
     /// <summary>A commit's file to open as it is now.</summary>
     public event EventHandler<string>? OpenRequested;
+
+    /// <summary>A file to take a commit's version of, whole, as a comparison's takes a branch's.</summary>
+    public event EventHandler<(CommitInfo Commit, FileChange File)>? GetRequested;
 
     /// <summary>One of the window's actions asked for by its button.</summary>
     public event EventHandler<string>? ActionRequested;

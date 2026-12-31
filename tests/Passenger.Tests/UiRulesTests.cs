@@ -7547,6 +7547,19 @@ public sealed class UiRulesTestsSource
         Assert.True(found.Count == 0, $"A banner whose link says Close where every other says Hide: take WindowWords.HideBanner:\n{string.Join('\n', found)}");
     }
 
+    /// <summary>Branches stand in one order and are found one way in every list of them (BranchLists), and changed files are listed by one
+    /// tree (ChangedFileTree) with one menu: a list ordering, narrowing or drawing its own differs from the rest again.</summary>
+    [Fact]
+    public void Branches_and_changed_files_are_each_listed_from_one_place()
+    {
+        List<string> found = SourceFiles.Lines(@"\b[Ff]avorites\.Holds\(|\bFit\((b|branch|ref)\.Name\)|\bRefNamesAsync\(", under: ["src/Passenger.App/"],
+            // The order; a row's star and its button; the popup's star.
+            homes: ["src/Passenger.App/Vcs/BranchLists.cs", "src/Passenger.App/ToolWindows/BranchesPanel.cs", "src/Passenger.App/MainWindow.Vcs.cs"]);
+        found.AddRange(SourceFiles.Lines(@"\bChangedFileRow \w+ = new\(|\bnew ChangedFileRow\(|\bFolderTree<FileChange>\.Of\(", under: ["src/Passenger.App/"],
+            homes: ["src/Passenger.App/Vcs/ChangedFileTree.cs", "src/Passenger.App/ToolWindows/CommitView.cs"]));
+        Assert.True(found.Count == 0, $"A list of branches or of changed files made apart from BranchLists and ChangedFileTree:\n{string.Join('\n', found)}");
+    }
+
     /// <summary>The recent files are one list (RecentFiles.Listed, PlaceOf), whichever popup shows them, and an open tab is named in one
     /// place (ListedTab.Of) for every list of the tabs: one made by itself lists, names or marks them otherwise.</summary>
     [Fact]
