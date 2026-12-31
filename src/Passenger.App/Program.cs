@@ -142,6 +142,11 @@ internal static class Program
         }
 
         Options = options;
+        // A window's start is accepted here, a --language's once its letters are known to be drawn (App).
+        if (options is { Mcp: McpMode.None, Headless: false, Screenshot: null, Language: null })
+        {
+            LetCommandGo();
+        }
         if (options.Mcp != McpMode.Attach)
         {
             LeaveStartingFolder();
@@ -206,6 +211,17 @@ internal static class Program
         // What the windows ended (debuggers, Roslyn's servers) has a moment; then an update made ready installs, last of all.
         PassengerApp.End();
         return code;
+    }
+
+    /// <summary>Lets the passenger-ide command that waits in a terminal go (<see cref="Launcher.CommandWait"/>). Its output,
+    /// which ends with it, is Passenger's no longer: a shell in the Terminal would write there in place of its own.</summary>
+    public static void LetCommandGo()
+    {
+        if (OperatingSystem.IsWindows() && Launcher.CommandWait.LetGo())
+        {
+            Kernel32.SetStdHandle(Kernel32.StdOutputHandle, 0);
+            Kernel32.SetStdHandle(Kernel32.StdErrorHandle, 0);
+        }
     }
 
     /// <summary>Whether the start shows a person its window, as <see cref="Start"/> goes on to decide it: none for an agent

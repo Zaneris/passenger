@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- passenger-ide on Windows (Program.cs): a Windows program of no console, so a terminal is not held and the Run box
-       opens no console window. Carried as its assembly, .deps.json and runtimeconfig.json beside Passenger.exe, and as its
+  <!-- passenger-ide on Windows (Program.cs): a console program, so a terminal waits for its words and its exit code, which
+       come as soon as Passenger accepted the command line; app.manifest keeps the Run box from opening a console. Carried as its assembly, .deps.json and runtimeconfig.json beside Passenger.exe, and as its
        apphost twice, each alone in its folder: under bin\, naming the assembly above it, and under install\, naming
        ..\current\'s, which Windows' install puts in bin\ in its root beside current\, the folder it puts on the person's
        Path (PassengerCommand.cs). Built for a publish's system it is self-contained on the same runtime pack, so its apphost
        finds the runtime Passenger carries beside the assembly. macOS's command is the script beside this (passenger-ide). -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Exe</OutputType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>passenger-ide</AssemblyName>
     <RootNamespace>Passenger.Launcher</RootNamespace>
     <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>

@@ -216,6 +216,8 @@
          command on Windows (IncludeLauncher). -->
     <ProjectReference Include="../Passenger.Launcher/Passenger.Launcher.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="PublishReadyToRun" Condition="'$(CommandFor)' == 'windows'" />
+    <!-- What the command waits for, one definition for both ends. -->
+    <Compile Include="../Passenger.Launcher/CommandWait.cs" Link="CommandWait.cs" />
     <!-- Built first and carried under inspector/, never linked: an Avalonia app Passenger debugs loads it (LiveTree/LiveApp.cs).
          It is built once for every platform, as Avalonia's assemblies it is compiled against are the same on each. -->
     <ProjectReference Include="../Passenger.Inspector/Passenger.Inspector.csproj" ReferenceOutputAssembly="false" Private="false"

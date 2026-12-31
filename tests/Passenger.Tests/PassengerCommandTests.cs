@@ -64,6 +64,7 @@ public sealed partial class PassengerCommandTests : IDisposable
     {
         Flow.StepApart<PassengerCommandTests>("on Windows the installers hooks put the command beside current and its folder on the users Path once moving an earlier versions over and take them away", t => t.On_Windows_the_installers_hooks_put_the_command_beside_current_and_its_folder_on_the_users_Path_once_moving_an_earlier_versions_over_and_take_them_away());
         Flow.StepApart<PassengerCommandTests>("on Windows a new process finds the command on its Path after an install and an update and it hands a relative folder file and caret to the running Passenger", t => t.On_Windows_a_new_process_finds_the_command_on_its_Path_after_an_install_and_an_update_and_it_hands_a_relative_folder_file_and_caret_to_the_running_Passenger());
+        Flow.StepApart<PassengerCommandTests>("on Windows a shell waits for the command and gets Passengers words and exit code", t => t.On_Windows_a_shell_waits_for_the_command_and_gets_Passengers_words_and_exit_code());
     }
 
     /// <summary>Velopack's own Update.exe replaces an install's current\ while a program watching the Path's folders holds
@@ -257,6 +258,26 @@ public sealed partial class PassengerCommandTests : IDisposable
             // The link alone, never the build it leads to.
             Directory.Delete(Path.Combine(root, "current"));
         }
+    }
+
+    /// <summary>What Passenger answers and ends on, its version and then a flag it refuses, asked by PowerShell, which waits
+    /// for no program of no console and has no exit code of one.</summary>
+    private void On_Windows_a_shell_waits_for_the_command_and_gets_Passengers_words_and_exit_code()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("macOS's and Linux's command is a script Passenger takes the place of, its words and exit code its own");
+            return;
+        }
+        const string Unknown = "--no-such-flag";
+        string command = Path.Combine(AppContext.BaseDirectory, "bin", PassengerCommand.Name + ".exe");
+        ProcessStartInfo shell = ChildProcesses.Command(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+            ["-NoProfile", "-NonInteractive", "-Command", $"& '{command}' --version; & '{command}' {Unknown}; exit $LASTEXITCODE"]);
+        TimeSpan limit = TimeSpan.FromMinutes(2);
+        ChildResult ran = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(shell, limit: limit.Scaled())), "PowerShell to run the command twice", limit + TimeSpan.FromSeconds(30));
+        Assert.True(ran.Output.Contains($"Passenger {Product.Named}", StringComparison.Ordinal), $"PowerShell got '{ran.Output}' of the command asked for the version: {ran.Error}");
+        Assert.True(ran.ExitCode == 2 && ran.Error.Contains(Unknown, StringComparison.Ordinal),
+            $"PowerShell has exit code {ran.ExitCode} and '{ran.Error}' of the command given a flag Passenger refuses");
     }
 
     [SupportedOSPlatform("windows")]
