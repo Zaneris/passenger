@@ -3966,5 +3966,8 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   49 tests: at 1.75 a press on the title of a window behind another, and the app never said "active one"; the pointer was over
   the right window. It took 84 s there, 21 to 25 alone. **Cause unknown**: green since in six runs alone and four whole ones.
 - `Win32AnswersTests`' `counters`, once on 2026-12-30, a Mac at full load: `Process: % Processor Time` came to more than all
-  processors have. `PerformanceData` takes one moment for all programs and then reads them one after another, so a slow read
-  counts work past that moment. **Ours, not mended yet.**
+  processors have. **The test's fault**: it asked for its own program by its name alone, which is the first of all `dotnet`
+  there, and that becomes another as they come and go: one's whole past then counts as the other's growth (16,740 % once, 11 of
+  120 readings impossible while short `dotnet` ran beside it, none of 120 by its number). It finds itself by its number now, and
+  asks again where its name went to another meanwhile. That `PerformanceData` reads one program after another, first held for
+  the cause, makes no difference that can be measured.
