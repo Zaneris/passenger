@@ -65,6 +65,8 @@ public partial class MainWindow
         };
         Dock.Add(shown);
         Editors.ConsoleOf = document => controller.ConsoleOf(document.Path);
+        Editors.Moved += (_, move) => FollowConsoles(move);
+        Editors.Followed += (_, move) => FollowConsoles(move);
         Editors.ActiveChanged += (_, _) =>
         {
             if (!Editors.ClosingAll && Editors.ActiveFile is { } file && SqlConsole.Speaks(file.Language))
@@ -442,6 +444,15 @@ public partial class MainWindow
         assist.Sql.Connection = SqlSource;
         assist.Sql.ShowDefinition = ShowSqlDefinitionAsync;
         assist.SqlLive = ConsoleCatalog;
+    }
+
+    private void FollowConsoles(Editors.FileMove move)
+    {
+        if (Database.Follow(move))
+        {
+            // Its tab looked for it by its new path before it was there.
+            Editors.FollowSidePanes();
+        }
     }
 
     private DatabaseSource? ConsoleSource(OpenDocument document) =>
@@ -1207,7 +1218,7 @@ public partial class MainWindow
             return null;
         }
         SqlConsole? console = controller.ConsoleOf(file.Path);
-        if (console?.Connection is not { } id || controller.Find(id) is null)
+        if (console?.Connection is not { } id || controller.Find(id) is not { } bound || WhyNotConsoleOf(file.Path, bound) is not null)
         {
             IReadOnlyList<DatabaseSource> sources = [.. controller.Sources.Where(s => WhyNotConsoleOf(file.Path, s) is null)];
             if (sources.Count == 0)
@@ -1607,7 +1618,8 @@ public partial class MainWindow
             IdeErrors.Observe(CloseTableAsync(group, document, table));
             return true;
         }
-        if (SqlConsole.Speaks(document.Language) && controller.ConsoleOf(document.Path) is { } console)
+        // One renamed to a file that is no console's holds its transaction still.
+        if (controller.ConsoleOf(document.Path) is { } console)
         {
             if (asks && console.InTransaction)
             {

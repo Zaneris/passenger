@@ -615,19 +615,70 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     public void Follow(IReadOnlyDictionary<string, string> moved)
     {
         UiThread.Check();
-        foreach ((string from, string to) in moved)
+        Carry(path => moved.GetValueOrDefault(path, path));
+    }
+
+    /// <summary>A file or folder moved with the consoles that are it or under it, open or not: each keeps its connection, commit mode, database,
+    /// parameters and open transaction under its new path, and its place among the consoles last used while it stays in their folder; whether any moved.</summary>
+    public bool Follow(Editors.FileMove move)
+    {
+        UiThread.Check();
+        if (session is null)
         {
-            if (consoles.Remove(from, out SqlConsole? console))
+            return false;
+        }
+        if (ConsoleFolder is { } folder && Now(folder) == folder)
+        {
+            ConsoleUse[] uses = [.. State.RecentConsoles.Select(use => (Use: use, Was: Path.Combine(folder, use.File)))
+                .Where(u => Now(u.Was) == u.Was ? !PathNames.Same(u.Was, move.To) : PathNames.Same(Path.GetDirectoryName(Now(u.Was)) ?? string.Empty, folder))
+                .Select(u => u.Use with { File = Path.GetFileName(Now(u.Was)) })];
+            if (!uses.SequenceEqual(State.RecentConsoles))
             {
-                console.Path = to;
-                consoles[to] = console;
+                SetState(State with { RecentConsoles = [.. uses] });
             }
         }
-        if (moved.Keys.Any(State.ConsoleDatabases.ContainsKey))
+        if (State.Parameters.Keys.Any(path => Now(path) != path))
         {
-            SetState(State with { ConsoleDatabases = State.ConsoleDatabases.DistinctBy(c => moved.GetValueOrDefault(c.Key, c.Key), PathNames.Comparer).ToDictionary(c => moved.GetValueOrDefault(c.Key, c.Key), c => c.Value, PathNames.Comparer) });
+            SetState(State with { Parameters = Carried(State.Parameters, Now) });
         }
+        bool carried = Carry(Now);
+        if (carried)
+        {
+            Keep();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+        return carried;
+
+        string Now(string path) => PathNames.Moved(path, move.From, move.To);
     }
+
+    /// <summary>Carries the consoles to where their files are <paramref name="now"/>, with the databases they chose; whether any moved.</summary>
+    private bool Carry(Func<string, string> now)
+    {
+        SqlConsole[] moving = [.. consoles.Values.Where(c => now(c.Path) != c.Path)];
+        foreach (SqlConsole console in moving)
+        {
+            consoles.Remove(console.Path);
+        }
+        foreach (SqlConsole console in moving)
+        {
+            console.Path = now(console.Path);
+            if (consoles.Remove(console.Path, out SqlConsole? gone))
+            {
+                LetGo(gone, "another console's file took the place of its own");
+            }
+            consoles[console.Path] = console;
+        }
+        if (State.ConsoleDatabases.Keys.Any(path => now(path) != path))
+        {
+            SetState(State with { ConsoleDatabases = Carried(State.ConsoleDatabases, now) });
+        }
+        return moving.Length > 0;
+    }
+
+    /// <summary>What is kept by consoles' paths, by where they are now: a moved one's in place of what its new path had before.</summary>
+    private static Dictionary<string, T> Carried<T>(Dictionary<string, T> kept, Func<string, string> now) =>
+        kept.OrderByDescending(c => now(c.Key) != c.Key).DistinctBy(c => now(c.Key), PathNames.Comparer).ToDictionary(c => now(c.Key), c => c.Value, PathNames.Comparer);
 
     private SqlConsole ConsoleAt(string path) => ConsoleOf(path) ?? (consoles[path] = new SqlConsole(path));
 
