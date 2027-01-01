@@ -391,6 +391,47 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
+    /// <summary>A project read before its restore landed, whose reading ends after it, is read again: taken for read after it, the project would
+    /// say for good that .NET Framework's reference assemblies aren't there. It reads a pipe here as its last property, so its reading waits
+    /// for the restore's files.</summary>
+    [AvaloniaFact]
+    public void An_older_project_whose_restore_lands_as_it_is_read_is_read_again()
+    {
+        // Windows has no such pipe among its files, and on macOS one of two readers may miss its writer and wait for good.
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux's pipes surely let go of every reader once written");
+        string folder = PathNames.Canonical(TestFolders.Create("old-landing-")), held = Path.Combine(folder, "held"), landed = TestFolders.Create("old-landed-");
+        string project = TestFolders.Write(folder, "App/App.csproj", Project("App", "Exe", ["System"], "<Compile Include=\"Program.cs\" />")
+            .Replace("</Project>", "<PropertyGroup Condition=\"Exists('..\\held')\"><Held>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../held'))</Held></PropertyGroup></Project>", StringComparison.Ordinal));
+        TestFolders.Write(folder, "App/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n    }\n}\n");
+        ChildResult restore = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", project], folder), limit: Restore.Limit), "the project's restore");
+        Assert.True(restore.Succeeded, restore.Output + restore.Error);
+        string apart = Path.Combine(folder, "App", "obj", MSBuildNames.RestoredApart);
+        string[] files = [.. Directory.GetFiles(apart).OrderBy(f => Path.GetFileName(f) == "project.assets.json")];
+        Array.ForEach(files, f => File.Move(f, Path.Combine(landed, Path.GetFileName(f))));
+        Assert.Equal(0, Libc.MakePipe(held, 0b110_000_000));
+        // Opened once the project's reading has come to it, past where the restore's files would have been imported.
+        Task<FileStream> read = Waiting.Apart(() => Task.FromResult(new FileStream(held, FileMode.Open, FileAccess.Write)));
+        MainWindow window = new() { Width = 1200, Height = 800 };
+        try
+        {
+            window.Show();
+            window.OpenFolder(folder);
+            Ui.PumpUntil(() => read.IsCompleted, "the project's reading to come to the pipe", Within(2));
+            Array.ForEach(files, f => File.Move(Path.Combine(landed, Path.GetFileName(f)), f));
+            File.Delete(held);
+            Ui.Await(read, "the pipe opened").Dispose();
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true && window.Projects is [{ Evaluated.IsClassic: true }], "the project read", Within(3));
+            Ui.WaitFor(() => window.CSharpService!.ProjectProblems.Count == 0,
+                () => $"the project to be known with its references, where it says {string.Join("; ", window.CSharpService!.ProjectProblems.Select(p => $"{p.Code} {p.Message}"))}", Within(1));
+            string written = Path.Combine(apart, "App.csproj.nuget.g.props");
+            Assert.Contains(window.Projects[0].Evaluated!.Inputs, i => PathNames.Same(i.Path, written) && i.Length >= 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>What only .NET Framework itself makes of a project is made on Windows, by Passenger's own program, and the project's
     /// runs with it; anywhere else its build says that it needs Windows.</summary>
     [AvaloniaFact]

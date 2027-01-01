@@ -541,9 +541,8 @@ internal static class Evaluation
             ? written
             : Path.Combine(folder, "obj");
         string file = evaluated?.GetPropertyValue("MSBuildProjectFile") is { Length: > 0 } projectFile ? projectFile : Path.GetFileName(path);
-        foreach (string kind in (string[])[".nuget.g.props", ".nuget.g.targets"])
+        foreach (string generated in RestoredIn(restored, file))
         {
-            string generated = Path.Combine(restored, file + kind);
             yield return Stamps.File(generated);
             foreach (string gone in Gone(generated, evaluated))
             {
@@ -551,6 +550,11 @@ internal static class Evaluation
             }
         }
     }
+
+    /// <summary>The props and targets a restore writes for a project to import, by the folder it keeps them in and its file's name: an older
+    /// project's may go to a folder of their own there (<see cref="MSBuildNames.RestoredApart"/>).</summary>
+    internal static IEnumerable<string> RestoredIn(string extensions, string file) =>
+        ((string[])[extensions, Path.Combine(extensions, MSBuildNames.RestoredApart)]).SelectMany(at => (string[])[Path.Combine(at, file + ".nuget.g.props"), Path.Combine(at, file + ".nuget.g.targets")]);
 
     /// <summary>The packages' build files that the props or targets a restore <paramref name="generated"/> import and that are
     /// not there, their packages gone from the package folders: a restore brings them again with the generated file as it was.</summary>

@@ -609,6 +609,10 @@ public sealed class FolderWatchTests : IDisposable
         restored.Clear();
         Ui.WaitFor(() => restored.Count > 0, "the restore written again in artifacts/obj/Late");
 
+        restored.Clear();
+        Write("src/Older/obj/passenger/project.assets.json", "{}\n");
+        Ui.WaitFor(() => restored.Contains(Path.Combine(PathNames.Canonical(folder), "src", "Older", "obj", "passenger", "project.assets.json")), "the restore an older project keeps in a folder of its own in obj");
+
         // Windows moves or deletes a watched folder only once its watch lets go; there one watch covers the tree anyway.
         if (!OperatingSystem.IsWindows())
         {

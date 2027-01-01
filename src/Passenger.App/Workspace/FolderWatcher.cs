@@ -187,8 +187,8 @@ public sealed class FolderWatcher : WatchedTree
     }
 
     /// <summary>Whether a folder of build output is where a restore writes its assets, or above it to see that made: a
-    /// project's obj itself, UseArtifactsOutput's artifacts, artifacts/obj and artifacts/obj/Project, and a Godot project's
-    /// .godot/mono/temp/obj (<see cref="HoldsGodotRestores"/>).</summary>
+    /// project's obj itself, an older one's folder there (<see cref="MSBuildNames.RestoredApart"/>), UseArtifactsOutput's artifacts,
+    /// artifacts/obj and artifacts/obj/Project, and a Godot project's .godot/mono/temp/obj (<see cref="HoldsGodotRestores"/>).</summary>
     private bool HoldsRestores(ReadOnlySpan<char> parts)
     {
         if (HoldsGodotRestores(parts))
@@ -200,6 +200,7 @@ public sealed class FolderWatcher : WatchedTree
         Last(aboveSecond, out ReadOnlySpan<char> aboveThird, out ReadOnlySpan<char> third);
         int output = three && Is(second, "obj", aboveSecond) && Is(third, "artifacts", aboveThird) ? 3
             : two && Is(last, "obj", above) && Is(second, "artifacts", aboveSecond) ? 2
+            : two && Is(last, MSBuildNames.RestoredApart, above) && Is(second, "obj", aboveSecond) ? 2
             : Is(last, "artifacts", above) || Is(last, "obj", above) ? 1
             : 0;
         return output > 0 && !IgnoredFolders.AnyIn(folder, output switch { 3 => aboveThird, 2 => aboveSecond, _ => above });

@@ -277,7 +277,7 @@ internal static class BuildReads
         restored.Add(assets);
         string extensions = PathOf(project, "MSBuildProjectExtensionsPath");
         string named = Path.GetFileName(project.FullPath);
-        restored.UnionWith([Path.Combine(extensions, named + ".nuget.g.props"), Path.Combine(extensions, named + ".nuget.g.targets"), PathOf(project, CarriedProperties.NuGetLockFilePath)]);
+        restored.UnionWith([.. Evaluation.RestoredIn(extensions, named), PathOf(project, CarriedProperties.NuGetLockFilePath)]);
         foreach (string property in FileProperties)
         {
             Read(PathOf(project, property));

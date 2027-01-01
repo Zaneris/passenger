@@ -39,6 +39,9 @@ public static class MSBuildNames
     /// <summary>The folder beside the app that holds the files a build of .NET Framework's older projects is given by those.</summary>
     public const string NetFrameworkFolder = "netframework";
 
+    /// <summary>The folder in an older project's obj its restore goes to where it names no PackageReference, by those files.</summary>
+    public const string RestoredApart = "passenger";
+
     /// <summary>"true" lets a project that references a framework the SDK marks Windows-only restore and build off Windows
     /// (NETSDK1100).</summary>
     public const string EnableWindowsTargeting = "EnableWindowsTargeting";
