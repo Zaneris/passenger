@@ -39,6 +39,11 @@ public sealed class ConfigurationKeysTests
             Assert.Equal(["SEED__NAME=amy b", "EMPTY=", "Port=5"], read.Select(k => $"{k.Key}={k.Value}"));
             Assert.All(read, k => Assert.Equal(k.Key, Text[k.Start..k.End]));
         }),
+        ("a quoted value ends at its closing quote, whatever follows it", () => Cases.Each<(string Written, string Read)>(
+        [
+            ("\"blue # green\"", "blue # green"), ("\"blue\" # kept", "blue"), ("'blue' # kept", "blue"), ("\"blue\" # \"green\"", "blue"),
+            ("\"a\\\"b\\\\\" # kept", "a\"b\\"), ("'a\\' # kept", "a\\"), ("\"\" # kept", string.Empty), ("\"blue", "\"blue"), ("\"", "\""),
+        ], row => Assert.Equal(row.Read, Assert.Single(DotEnvFiles.Of($"NAME={row.Written}\n")).Value))),
         ("a file is one by its name", () => Cases.Each<(string Name, bool Is)>(
         [
             (".env", true), (".env.local", true), (".env.example", false), (".env.sample", false), (".environment", false), ("shop.env", false),
