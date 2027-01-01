@@ -64,13 +64,14 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         documentationPage = new MarkdownPage(link => Follow(link, browse)) { SymbolLinks = () => OpenDeclaration is not null, WrapsAtEverySpace = true };
         Classes.Add(StyleClasses.Popup);
         Padding = PopupFrame.CardInset;
-        MaxWidth = PopupFrame.Medium;
+        MaxWidth = PopupFrame.ForCode(PopupFrame.Medium);
         Child = parts;
         Into = parts;
     }
 
-    /// <summary>The most the card is wide: a value's rows the widest of the popups, words and code a width they read at.</summary>
-    private double Widest => Values is null ? PopupFrame.Medium : PopupFrame.Wide;
+    /// <summary>The most the card is wide: a value's rows the widest of the popups, code a width it reads at in its size
+    /// (<see cref="PopupFrame.ForCode"/>), its words held to theirs (<see cref="AddWords"/>).</summary>
+    private double Widest => Values is null ? PopupFrame.ForCode(PopupFrame.Medium) : PopupFrame.Wide;
 
     public AutomationControlType Role => AutomationControlType.ToolTip;
 
@@ -78,7 +79,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 
     public bool IsEmpty => parts.Children.Count == 0;
 
-    /// <summary>How many more lines its code shows, as last laid out, than it lays out (<see cref="ColouredCode.LinesBroken"/>).</summary>
+    /// <summary>How often its width, as last laid out, broke its code inside a part (<see cref="ColouredCode.LinesBroken"/>).</summary>
     public int CodeLinesBroken => parts.GetVisualDescendants().OfType<ColouredCode>().Where(code => code.IsEffectivelyVisible).Sum(code => code.LinesBroken);
 
     /// <summary>Plays a sound a preview offers; nothing without it.</summary>
@@ -167,7 +168,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         pictures.Clear();
         Values = null;
         fitted = 0;
-        MaxWidth = PopupFrame.Medium;
+        MaxWidth = PopupFrame.ForCode(PopupFrame.Medium);
         lowered?.MaxHeight = double.PositiveInfinity;
     }
 
@@ -434,6 +435,14 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         return code;
     }
 
+    /// <summary>A part of words, as wide as words read well beside code of any size.</summary>
+    private void AddWords(Control words)
+    {
+        words.MaxWidth = PopupFrame.CardWords;
+        words.HorizontalAlignment = HorizontalAlignment.Left;
+        Into.Children.Add(words);
+    }
+
     /// <summary>Words at the caption's step, muted, or in a problem's colour where they say one (an error's, a warning's).</summary>
     public void AddText(string text, MarkerKind? problem = null) => AddText(Words.Verbatim(text), problem);
 
@@ -441,7 +450,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     public void AddText(Words text, MarkerKind? problem = null)
     {
         problems += problem is null ? 0 : 1;
-        Into.Children.Add(new SelectableWords
+        AddWords(new SelectableWords
         {
             [ShownWords.TextProperty] = text,
             TextWrapping = TextWrapping.Wrap,
@@ -511,7 +520,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 
     void IHoverCard.AddCode(Words code, Languages.Language? language) => AddCode(code.Shown, language);
 
-    public void AddChart(Control chart) => Into.Children.Add(chart);
+    public void AddChart(Control chart) => AddWords(chart);
 
     /// <summary>A file's preview: a picture drawn small (decoded off the window's thread), a sound with a button that plays
     /// it, a scene's top nodes in the code's font, each over its words.</summary>
@@ -676,7 +685,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     {
         SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong, StyleClasses.Muted } };
         ShownWords.Set(headed, TextBlock.TextProperty, heading);
-        Into.Children.Add(headed);
+        AddWords(headed);
     }
 
     /// <summary>What a language server documents, a hover's, a completion item's, a signature's or an inlay hint's alike,
@@ -748,7 +757,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 if (words.Shown.Length > 0)
                 {
                     words.Classes.Add(StyleClasses.Muted);
-                    Into.Children.Add(words);
+                    AddWords(words);
                 }
             }
             else
@@ -1008,7 +1017,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     {
         Classes.Add(StyleClasses.Popup);
         MinWidth = PopupFrame.Narrow;
-        MaxWidth = PopupFrame.Wide;
+        MaxWidth = PopupFrame.ForCode(PopupFrame.Wide);
         Padding = ListRow.PopupList;
         // Its places stand in a plain panel, which lets go of none it hides; its own scrolling never moves them.
         List = new ListBox
@@ -1069,14 +1078,14 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     public Words Called => AssistWords.Completion;
 
     /// <summary>Held to a room narrower than it would be, even than its least width, its names and details ending in an
-    /// ellipsis rather than past the editor's edge; as wide as its rows make it, from the popups' Narrow to their Wide
-    /// (<see cref="PopupFrame"/>), in a wider one: it hugs its rows rather than taking a width of the scale, measured once
+    /// ellipsis rather than past the editor's edge; as wide as its rows make it, from the popups' Narrow to their Wide, grown
+    /// as its names are (<see cref="PopupFrame.ForCode"/>), in a wider one: it hugs its rows rather than taking a width of the scale, measured once
     /// as a key changes them. Its least gives way in a room too narrow for it and a card beside it, so the list against
     /// either edge of the editor leaves its item's card room on the other side (<see cref="PopupPlacement.BesideRoom"/>).</summary>
     public void Within(double room)
     {
         MinWidth = Math.Clamp(room - PopupPlacement.BesideRoom, 0, PopupFrame.Narrow);
-        MaxWidth = Math.Min(PopupFrame.Wide, Math.Max(0, room));
+        MaxWidth = Math.Min(PopupFrame.ForCode(PopupFrame.Wide), Math.Max(0, room));
     }
 
     /// <summary>How many rows the list shows at once, as it is held.</summary>

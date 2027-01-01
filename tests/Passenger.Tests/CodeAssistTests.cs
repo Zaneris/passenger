@@ -233,6 +233,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_where_it_shows_most_of_itself_clear_of_the_line_and_list_and_escape_closes_it(window, defaults);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("an item's card stands beside the list where only the parts of its signature stand apart, and elsewhere where it shows most of itself", () =>
+            {
+                An_items_card_stands_beside_the_list_where_only_the_parts_of_its_signature_stand_apart_and_else_where_it_shows_most_of_itself(window, defaults);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("a statement's first rows show before the types of namespaces not imported, which join them leaving the choice", () =>
             {
                 A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice(window);
@@ -2255,11 +2260,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         static Control Head(Border card) => card.GetVisualDescendants().OfType<ColouredCode>().First();
     }
 
-    /// <summary>The code the completion list and its cards show takes the code's size in force as the editor's does, and the
-    /// display scale as the window does (#3317): at 18 and 125%, each row's name stands at the editor's size, whole, its row
-    /// as tall as it takes and taller than a list's least, its detail at the caption's step; the item's card and Parameter
-    /// Info draw their code at it, their words at the caption's step; the list and both cards are scaled as the editor is;
-    /// and at 960 the list's card is never narrowed past where its code reads.</summary>
+    /// <summary>The completion list and its cards show code at the code's size in force and take the display scale, as the
+    /// editor does (#3317): at 18 and 125% each row's name stands whole at the editor's size, its row as tall as it takes,
+    /// its detail at the caption's step; the cards' code at it, their words at the caption's step; at 960 the list's card is
+    /// never narrowed past where its code reads; and a card with the room holds a line of code at twice the size as well.</summary>
     private void The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale(MainWindow window, AppSettings defaults)
     {
         window.Width = 1400;
@@ -2341,6 +2345,34 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             ResetWindow(window, defaults);
         }
 
+        // A card with the room holds as much code to a line however large the code is, its words as wide as ever (#4314).
+        window.Width = 1400;
+        window.Height = 880;
+        Open(window, "Captures.cs");
+        try
+        {
+            foreach (double size in new[] { AppSettings.OwnCodeSize, AppSettings.OwnCodeSize * 2 })
+            {
+                window.ApplySettings(window.Settings with { EditorFontSize = size });
+                Ui.Settle();
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "Counts.Cou");
+                window.EditorArea.CodeEditor.Focus();
+                Ui.Run(window, AppActions.QuickDocumentation);
+                Ui.WaitFor(() => window.Assist.HoverCard is not null, () => $"Counted's card at {size}");
+                Ui.Settle();
+                Border card = window.Assist.HoverCard!;
+                ColouredCode signature = card.GetVisualDescendants().OfType<ColouredCode>().First();
+                Assert.True(signature.Shown == signature.Code && signature.LinesBroken == 0,
+                    $"At {size} the card, {card.Bounds.Width:0.#} wide, breaks a signature it holds on one line at {AppSettings.OwnCodeSize}:\n{signature.Shown}");
+                AssertCodeAtSize(card, $"Quick Documentation at {size}");
+                Ui.Press(window, "ESCAPE");
+            }
+        }
+        finally
+        {
+            ResetWindow(window, defaults);
+        }
+
         void AssertCodeAtSize(Border card, string what)
         {
             ColouredCode[] code = [.. card.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.IsEffectivelyVisible)];
@@ -2352,6 +2384,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             }
             TextBlock[] prose = [.. card.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Classes.Contains(StyleClasses.Caption))];
             Assert.True(prose.All(t => t.FontSize == TypeRamp.Caption), $"{what} has words at [{string.Join(", ", prose.Select(t => t.FontSize))}], not the caption's {TypeRamp.Caption}");
+            Assert.True(prose.All(t => t.Bounds.Width <= PopupFrame.CardWords + 0.5), $"{what} has words {prose.Max(t => t.Bounds.Width):0.#} wide, past the {PopupFrame.CardWords} they read at");
         }
 
         static double Scale(Visual shown) => shown.TransformToVisual(TopLevel.GetTopLevel(shown)!)!.Value.M11;
@@ -7979,6 +8012,49 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
+    /// <summary>A card of a long signature beside the completion list (#4314): at Passenger's own size it stands beside it, its
+    /// signature a part a line and none broken; at a size so large that no place holds each part whole, it stands where it
+    /// shows all of itself, its parts broken, rather than over the list, scrolled to a few lines.</summary>
+    private void An_items_card_stands_beside_the_list_where_only_the_parts_of_its_signature_stand_apart_and_else_where_it_shows_most_of_itself(MainWindow window, AppSettings defaults)
+    {
+        foreach (double size in new[] { AppSettings.OwnCodeSize, 30 })
+        {
+            window.Width = 1400;
+            window.Height = 880;
+            Open(window, "Captures.cs");
+            try
+            {
+                window.ApplySettings(window.Settings with { EditorFontSize = size });
+                Ui.Settle();
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                Ui.PlaceAfter(editor, "// Typed here.");
+                editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height * 0.75)));
+                editor.Focus();
+                Ui.Press(window, "ENTER");
+                window.KeyTextInput("Captures.");
+                Ui.WaitFor(() => window.Assist.CompletionChosen == "ReadEveryAsync<>" && window.Assist.ItemCard is not null,
+                    () => $"ReadEveryAsync chosen with its card, where the list holds [{string.Join(", ", window.Assist.CompletionLabels.Take(10))}]");
+                Ui.Settle();
+                Border card = window.Assist.ItemCard!;
+                int broken = card.GetVisualDescendants().OfType<ColouredCode>().Where(code => code.IsEffectivelyVisible).Sum(code => code.LinesBroken);
+                (Rect list, Rect at) = window.Assist.ItemCardPlace!.Value;
+                if (size == AppSettings.OwnCodeSize)
+                {
+                    Assert.True(at.X >= list.Right || at.Right <= list.X, $"At {size} the card at {at} stands over or under the list at {list}, over the code, though beside it each part of its signature stands whole");
+                    Assert.True(broken == 0, $"At {size} the card at {at} breaks {broken} parts of its signature");
+                    continue;
+                }
+                Assert.True(broken > 0, $"At {size} the card at {at} holds each part of its signature whole, so nothing here had to give way");
+                double shown = card.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.Content is StackPanel).Select(s => Math.Min(1, s.Viewport.Height / s.Extent.Height)).FirstOrDefault(1);
+                Assert.True(shown > 0.9, $"At {size} the card at {at} by the list at {list} shows {shown:P0} of itself, where beside the list it would show all but all of it");
+            }
+            finally
+            {
+                ResetWindow(window, defaults);
+            }
+        }
+    }
+
     /// <summary>The sizes a card placed beside the list is laid out at past which it is taken to be placed without end.</summary>
     private const int EndlessSizes = 40;
 
@@ -8612,6 +8688,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 + "    /// <summary>Keeps its logs under <c>C:\\temp</c>, in C:\\temp\\logs, &quot;never&quot; elsewhere.</summary>\n"
                 + "    public static int Keep() => 1;\n}\n");
             // A global alias the project's other files take, which only the server reads for a method breakpoint.
+            File.WriteAllText(PathOf("Captures.cs"), "using System;\nusing System.Collections.Generic;\nusing System.Threading;\nusing System.Threading.Tasks;\n\n"
+                + "static class Captures\n{\n    /// <summary>Reads every capture whose key is wanted and gives each under its key, in the order the keys were given; a key no capture has is left out.</summary>\n"
+                + "    public static Task<IReadOnlyDictionary<string, TCapture>> ReadEveryAsync<TCapture>(IEnumerable<string> keys, Func<string, bool> wanted, CancellationToken cancel = default) => null!;\n\n"
+                + "    public static void Use()\n    {\n        // Typed here.\n        Counts.Counted();\n    }\n}\n\n"
+                + "static class Counts\n{\n    /// <summary>How often each key was captured since the last time it was asked, those never captured left out, whoever asks and however often.</summary>\n"
+                + "    public static Dictionary<string, int> Counted() => [];\n}\n");
             File.WriteAllText(PathOf("LedgerKeys.cs"), "global using LedgerKey = System.Guid;\n");
             File.WriteAllText(PathOf("Ledger.cs"), "static class Ledger\n{\n    public static int Post(LedgerKey key, int count) => count;\n}\n");
             File.WriteAllText(PathOf("Worker.cs"), """
