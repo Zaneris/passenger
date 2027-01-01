@@ -45,7 +45,7 @@ public sealed partial class DatabaseServersTests
     };
 
     /// <summary>A value of every type of a server's, by each way one goes in, a cell written, a row added and a file imported, is what the server itself makes of the same text
-    /// as a literal; and a row is found again by a key of a type whose values its driver would send otherwise.</summary>
+    /// as a literal; a row is found again by a key of a type whose values its driver would send otherwise; and its indexes are made again by their scripts.</summary>
     [AvaloniaTheory]
     [InlineData(DatabaseKind.SqlServer, SqlServerImage)]
     [InlineData(DatabaseKind.Postgres, PostgresImage)]
@@ -171,6 +171,7 @@ public sealed partial class DatabaseServersTests
                     Assert.Equal("1", Said(kind, connection, "SELECT n FROM rounded"));
                     Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 }
+                MadeAgain(window, kind, connection, image == MariaDbImage, table => _ = Opened(table, 0));
                 if (kind == DatabaseKind.SqlServer)
                 {
                     // What a column can't hold is the server's to refuse, its row named, and nothing is written.

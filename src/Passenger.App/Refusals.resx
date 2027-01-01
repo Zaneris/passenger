@@ -2421,6 +2421,10 @@ The databases its files name</value>
     <value>The row {key} of {table} was deleted since it was read, so nothing was written: read the table again</value>
     <comment>A table's changes reaching a row deleted since it was read.</comment>
   </data>
+  <data name="IndexNotWritten" xml:space="preserve">
+    <value>{index} is an index of the kind {kind}, which DB Deck doesn't write a script of yet</value>
+    <comment>Why an index's definition isn't shown, changed or made again, and in a table's definition the comment in its place: SQL Server's XML or spatial index. {kind} is the kind as the database names it.</comment>
+  </data>
   <data name="RowNotToldApart" xml:space="preserve">
     <value>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</value>
     <comment>A table's changes reaching a row that isn't found by its key as it was read, where the key's type (MySQL's float) is shown rounded.</comment>

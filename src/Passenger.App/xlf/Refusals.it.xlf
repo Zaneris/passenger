@@ -3022,6 +3022,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">La riga {key} di {table} è stata eliminata dopo la lettura, quindi non è stato scritto nulla: rileggi la tabella</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
+      <trans-unit id="IndexNotWritten">
+        <source>{index} is an index of the kind {kind}, which DB Deck doesn't write a script of yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{index} è un indice di tipo {kind}, di cui DB Deck non scrive ancora lo script</target>
+        <note>Why an index's definition isn't shown, changed or made again, and in a table's definition the comment in its place: SQL Server's XML or spatial index. {kind} is the kind as the database names it.</note>
+      </trans-unit>
       <trans-unit id="RowNotToldApart">
         <source>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</source>
         <target state="translated" state-qualifier="leveraged-mt">La riga {key} di {table} non si distingue dalla sua chiave, perché il database la mostra con meno cifre di quante ne confronta: non è stato scritto nulla. Modificala con un’istruzione in una console di query.</target>

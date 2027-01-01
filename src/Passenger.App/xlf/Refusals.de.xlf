@@ -3022,6 +3022,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} wurde seit dem Lesen gelöscht, daher wurde nichts geschrieben: Lies die Tabelle erneut</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
+      <trans-unit id="IndexNotWritten">
+        <source>{index} is an index of the kind {kind}, which DB Deck doesn't write a script of yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{index} ist ein Index der Art {kind}, für die DB Deck noch kein Skript schreibt</target>
+        <note>Why an index's definition isn't shown, changed or made again, and in a table's definition the comment in its place: SQL Server's XML or spatial index. {kind} is the kind as the database names it.</note>
+      </trans-unit>
       <trans-unit id="RowNotToldApart">
         <source>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} lässt sich an ihrem Schlüssel nicht unterscheiden, da die Datenbank ihn mit weniger Stellen zeigt, als sie vergleicht: Es wurde nichts geschrieben. Ändere sie mit einer Anweisung in einer Abfragekonsole.</target>

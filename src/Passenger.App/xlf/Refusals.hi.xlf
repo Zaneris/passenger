@@ -3022,6 +3022,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{table} की पंक्ति {key} पढ़े जाने के बाद हटा दी गई, इसलिए कुछ नहीं लिखा गया: टेबल फिर से पढ़ें</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
+      <trans-unit id="IndexNotWritten">
+        <source>{index} is an index of the kind {kind}, which DB Deck doesn't write a script of yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{index} {kind} प्रकार का इंडेक्स है, जिसकी स्क्रिप्ट DB Deck अभी नहीं लिखता</target>
+        <note>Why an index's definition isn't shown, changed or made again, and in a table's definition the comment in its place: SQL Server's XML or spatial index. {kind} is the kind as the database names it.</note>
+      </trans-unit>
       <trans-unit id="RowNotToldApart">
         <source>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} की पंक्ति {key} को उसकी कुंजी से अलग नहीं पहचाना जा सकता, क्योंकि डेटाबेस उसे तुलना से कम अंकों में दिखाता है: कुछ नहीं लिखा गया। उसे क्वेरी कंसोल में किसी स्टेटमेंट से बदलें।</target>
