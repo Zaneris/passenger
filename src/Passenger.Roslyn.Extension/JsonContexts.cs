@@ -155,6 +155,10 @@ internal sealed class JsonContexts
     {
         Plan plan = Planned(call);
         string property = plan.PropertyOf(call.Type);
+        foreach (ITypeSymbol beside in call.Beside)
+        {
+            plan.PropertyOf(beside);
+        }
         spaces.Add(SpaceOf(call.Call));
         Edit(document, call.Call, (now, write) => call.Written((InvocationExpressionSyntax)now, write, Named(plan, call.Call, write), property));
         if (call is { Making: { } making, Resolves: null } && resolved.Add(making) && project.Solution.GetDocumentId(making.SyntaxTree) is { } holder)

@@ -96,6 +96,49 @@ public sealed class AotFixesTests
         Assert.EndsWith($"using System.Text.Json.Serialization;\n\nnamespace Shop;\n\n{web}[JsonSerializable(typeof({type}))]\ninternal partial class {name} : JsonSerializerContext\n{{\n}}\n", await TextAsync(made, added.Id), StringComparison.Ordinal);
     }, row => row.Written);
 
+    /// <summary>Options several calls share: what stands beside the one fixed, and the types the context is told of, null where
+    /// another use would build and then fail, so nothing is offered.</summary>
+    private static readonly (string Name, string Beside, string[]? Told)[] Shared =
+    [
+        ("another call's type is told too", "public static string B(Bought o) => JsonSerializer.Serialize(o, Pretty);", ["Person", "Bought"]),
+        ("one of the same type once", "public static string B(Person o) => JsonSerializer.Serialize(o, (Till.Pretty)!);", ["Person"]),
+        ("the options' own settings ask for none", "public static bool B() => Pretty.WriteIndented && nameof(Pretty).Length > 0;", ["Person"]),
+        ("another's options of the name are not these", "public static string B(JsonSerializerOptions Pretty) => JsonSerializer.Serialize(new { X = 1 }, Pretty);", ["Person"]),
+        ("a type with no name", "public static string B(Person p) => JsonSerializer.Serialize(new { p.Name }, Pretty);", null),
+        ("any type at all", "public static string B(object o) => JsonSerializer.Serialize(o, Pretty);", null),
+        ("a type parameter", "public static string B<T>(T o) => JsonSerializer.Serialize(o, Pretty);", null),
+        ("options handed on", "public static string B() => Given(Pretty); private static string Given(JsonSerializerOptions o) => \"\";", null),
+        ("options given away", "public static JsonSerializerOptions B() => Pretty;", null),
+        ("options copied", "public static JsonSerializerOptions B() => new(Pretty);", null),
+        ("options asked for a type", "public static object B() => Pretty.GetConverter(typeof(Bag));", null),
+    ];
+
+    [Fact]
+    public Task Options_shared_by_several_calls_get_a_context_only_where_it_knows_what_each_reads_and_writes() => Cases.EachAsync(Shared, async row =>
+    {
+        const string Call = "JsonSerializer.Serialize(ada, Pretty)";
+        using AdhocWorkspace workspace = Workspace(Code.Replace("CALL;", $"{Call};\n\n    {row.Beside}", StringComparison.Ordinal) + "\npublic record Bought(int Count);\n", out DocumentId till);
+        Solution? made = await FixedAsync(workspace.CurrentSolution, till, Call, "IL2026", new JsonFixes());
+        Assert.Equal(row.Told is null, made is null);
+        if (made is not null)
+        {
+            Document added = Assert.Single(made.Projects.Single().Documents, d => workspace.CurrentSolution.GetDocument(d.Id) is null);
+            string context = (await added.GetTextAsync(Cancel)).ToString();
+            Assert.Equal(row.Told!.Select(type => $"[JsonSerializable(typeof({type}))]"), context.ReplaceLineEndings("\n").Split('\n').Where(line => line.Contains("JsonSerializable(", StringComparison.Ordinal)));
+            Assert.Contains(row.Beside, await TextAsync(made, till), StringComparison.Ordinal);
+        }
+    }, row => row.Name);
+
+    /// <summary>Options others can see: in the project each use of them is looked for, beyond it none can be.</summary>
+    [Fact]
+    public Task Options_others_can_see_get_a_context_only_where_no_other_project_does() => Cases.EachAsync(
+        ((string Kept, bool Offered)[])[("internal static readonly", true), ("public static readonly", false)], async row =>
+    {
+        const string Call = "JsonSerializer.Serialize(ada, Pretty)";
+        using AdhocWorkspace workspace = Workspace(Code.Replace("CALL", Call, StringComparison.Ordinal).Replace("private static readonly", row.Kept, StringComparison.Ordinal), out DocumentId till);
+        Assert.Equal(row.Offered, await FixedAsync(workspace.CurrentSolution, till, Call, "IL2026", new JsonFixes()) is not null);
+    }, row => row.Kept);
+
     [Fact]
     public Task A_context_of_the_projects_own_is_told_of_the_type_it_lacks() => Cases.AllAsync(
         ("each on a line of its own after those before it, its name told apart from another type's of that name", async () =>

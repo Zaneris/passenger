@@ -21,7 +21,8 @@ internal enum JsonDefaults
 /// rely on, and the overload of it that takes what System.Text.Json's generator wrote for the type instead: found by its
 /// shape, the options' parameter giving way to a JsonTypeInfo or a context, so the serializer's own methods, HttpClient's
 /// and ASP.NET Core's are read alike. None is found where the types aren't known as it is built (object, dynamic, a type
-/// parameter), couldn't be named by a context, or its options can't be followed: the call would build and then fail.</summary>
+/// parameter), couldn't be named by a context, or its options can't be followed, or are used by what couldn't go by a
+/// context too: the call, or another, would build and then fail.</summary>
 internal sealed record JsonCall(InvocationExpressionSyntax Call, ITypeSymbol Type, JsonDefaults Defaults)
 {
     private const string Serializer = "System.Text.Json.JsonSerializer";
@@ -49,13 +50,20 @@ internal sealed record JsonCall(InvocationExpressionSyntax Call, ITypeSymbol Typ
     /// <summary>The context those options take their types from already.</summary>
     public INamedTypeSymbol? Resolves { get; init; }
 
+    /// <summary>The types other calls read and write by the same options, which know a type from their context alone once they
+    /// have one.</summary>
+    public IReadOnlyList<ITypeSymbol> Beside { get; init; } = [];
+
     /// <summary>JsonTypeInfo, open.</summary>
     private INamedTypeSymbol? InfoOf { get; init; }
 
     /// <summary>Options answer for a type by its name, as they do since .NET 11, in place of a value to be cast.</summary>
     private bool AnswersTyped { get; init; }
 
-    public static JsonCall? Of(SemanticModel model, InvocationExpressionSyntax call, CancellationToken cancel)
+    public static JsonCall? Of(SemanticModel model, InvocationExpressionSyntax call, CancellationToken cancel) => Of(model, call, alone: false, cancel);
+
+    /// <summary>The call, and, unless it is asked of <paramref name="alone"/>, those that share its options.</summary>
+    private static JsonCall? Of(SemanticModel model, InvocationExpressionSyntax call, bool alone, CancellationToken cancel)
     {
         Compilation compilation = model.Compilation;
         if (model.GetOperation(call, cancel) is not IInvocationOperation { TargetMethod: { IsStatic: true } method } invoked
@@ -106,7 +114,7 @@ internal sealed record JsonCall(InvocationExpressionSyntax Call, ITypeSymbol Typ
             AnswersTyped = options.GetMembers("GetTypeInfo").OfType<IMethodSymbol>().Any(m => m is { Arity: 1, Parameters: [] }),
         };
         return made is null || made.IsKind(SyntaxKind.NullLiteralExpression) || made.IsKind(SyntaxKind.DefaultLiteralExpression) ? found
-            : Followed(model, found with { OptionsAt = optionsAt }, made, options, cancel);
+            : Followed(model, found with { OptionsAt = optionsAt }, made, options, alone, cancel);
     }
 
     /// <summary>The overload that takes what was generated: its parameters the call's own in their order, the options left
@@ -158,7 +166,7 @@ internal sealed record JsonCall(InvocationExpressionSyntax Call, ITypeSymbol Typ
 
     /// <summary>A call's options read: the serializer's own two are its defaults, others are followed to where the project
     /// makes them once and for all, which is then given a context to take its types from.</summary>
-    private static JsonCall? Followed(SemanticModel model, JsonCall call, ExpressionSyntax written, INamedTypeSymbol options, CancellationToken cancel)
+    private static JsonCall? Followed(SemanticModel model, JsonCall call, ExpressionSyntax written, INamedTypeSymbol options, bool alone, CancellationToken cancel)
     {
         ExpressionSyntax expression = Bare(written);
         if (expression is BaseObjectCreationExpressionSyntax inline && inline.Initializer is null)
@@ -201,11 +209,69 @@ internal sealed record JsonCall(InvocationExpressionSyntax Call, ITypeSymbol Typ
         // One given another resolver, or another value, further on isn't what it was made as.
         SyntaxNode scope = symbol is ILocalSymbol ? making.FirstAncestorOrSelf<MemberDeclarationSyntax>()?.Parent is CompilationUnitSyntax unit ? unit : making.FirstAncestorOrSelf<MemberDeclarationSyntax>()!
             : making.FirstAncestorOrSelf<TypeDeclarationSyntax>()!;
-        return scope.DescendantNodes().OfType<AssignmentExpressionSyntax>().Any(a => SyntaxReads.NameOf(a.Left) is { } set
+        if (scope.DescendantNodes().OfType<AssignmentExpressionSyntax>().Any(a => SyntaxReads.NameOf(a.Left) is { } set
             && ((set == Resolver && a.Parent is not InitializerExpressionSyntax) || (set == symbol!.Name && a.Left is IdentifierNameSyntax && a.Parent is not InitializerExpressionSyntax)))
-            || scope.DescendantNodes().OfType<IdentifierNameSyntax>().Any(n => n.Identifier.ValueText == Resolver + "Chain")
-            ? null
-            : Made(model.SyntaxTree == making.SyntaxTree ? model : model.Compilation.GetSemanticModel(making.SyntaxTree), call, making, options, cancel);
+            || scope.DescendantNodes().OfType<IdentifierNameSyntax>().Any(n => n.Identifier.ValueText == Resolver + "Chain"))
+        {
+            return null;
+        }
+        JsonCall? found = Made(model.SyntaxTree == making.SyntaxTree ? model : model.Compilation.GetSemanticModel(making.SyntaxTree), call, making, options, cancel);
+        // Options with a context read and write nothing it isn't told of: each other use of them has to be seen, and be such a call.
+        return alone || found is not { Resolves: null } ? found : Sharing(model.Compilation, symbol!, making, scope, cancel) is { } beside ? found with { Beside = beside } : null;
+    }
+
+    /// <summary>The types the calls given the same options read and write; null where something else has them (a method they are
+    /// handed to, a call of a type no context can name), or may have them where nobody sees.</summary>
+    private static IReadOnlyList<ITypeSymbol>? Sharing(Compilation compilation, ISymbol options, BaseObjectCreationExpressionSyntax making, SyntaxNode scope, CancellationToken cancel)
+    {
+        bool isPrivate = options is ILocalSymbol || options.DeclaredAccessibility == Accessibility.Private;
+        for (ISymbol? at = options; !isPrivate && at is not null and not INamespaceSymbol; at = at.ContainingSymbol)
+        {
+            // Another project may have what no keyword keeps in this one.
+            if (at.DeclaredAccessibility is Accessibility.Internal or Accessibility.Private or Accessibility.ProtectedAndInternal)
+            {
+                break;
+            }
+            if (at.ContainingSymbol is null or INamespaceSymbol)
+            {
+                return null;
+            }
+        }
+        IEnumerable<SyntaxNode> places = options is ILocalSymbol ? [scope]
+            : isPrivate ? options.ContainingType.DeclaringSyntaxReferences.Select(part => part.GetSyntax(cancel)) : compilation.SyntaxTrees.Select(tree => tree.GetRoot(cancel));
+        List<ITypeSymbol> types = [];
+        foreach (IdentifierNameSyntax name in places.SelectMany(place => place.DescendantNodes()).OfType<IdentifierNameSyntax>().Where(n => n.Identifier.ValueText == options.Name))
+        {
+            SemanticModel model = compilation.GetSemanticModel(name.SyntaxTree);
+            if (!Same(model.GetSymbolInfo(name, cancel).Symbol?.OriginalDefinition, options.OriginalDefinition))
+            {
+                continue;
+            }
+            ExpressionSyntax used = name.Parent is MemberAccessExpressionSyntax qualified && qualified.Name == name ? qualified : name;
+            while (used.Parent is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
+            {
+                used = (ExpressionSyntax)used.Parent;
+            }
+            // What is set or read of the options themselves asks them for no type.
+            if (used.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: var member } read && read.Expression == used && !member.Contains("Get", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            if (used.Parent is not ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax call })
+            {
+                return null;
+            }
+            if (call.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" })
+            {
+                continue;
+            }
+            if (Of(model, call, alone: true, cancel) is not { Making: { } by } sharing || by.SyntaxTree != making.SyntaxTree || by.Span != making.Span)
+            {
+                return null;
+            }
+            types.Add(sharing.Type);
+        }
+        return types;
     }
 
     private static JsonCall? Made(SemanticModel model, JsonCall call, BaseObjectCreationExpressionSyntax making, INamedTypeSymbol options, CancellationToken cancel)
