@@ -1,3 +1,4 @@
+using System.Text;
 using Passenger.Core;
 
 namespace Passenger.Vcs;
@@ -174,6 +175,14 @@ public static class AllowedSigners
         }
         string before = file.Length == 0 || file.EndsWith('\n') ? file : file + "\n";
         return $"{before}{signer} namespaces=\"git\" {key[0]} {key[1]}\n";
+    }
+
+    /// <summary><see cref="With(string, string, string)"/> of the file's bytes, each of which stays: not all need be UTF-8.</summary>
+    public static byte[]? With(byte[] file, string signer, string publicKey)
+    {
+        // A character for each byte, so what is looked for in it is written as its bytes too.
+        Encoding bytes = Encoding.Latin1;
+        return With(bytes.GetString(file), bytes.GetString(Encoding.UTF8.GetBytes(signer)), publicKey) is { } written ? bytes.GetBytes(written) : null;
     }
 
     private static bool IsKeyType(string word) =>
@@ -353,10 +362,10 @@ public sealed partial class Git
             : choice.AllowedSigners ?? System.IO.Path.Combine(GitDir, "allowed_signers");
         GitResult email = await RunAsync(Root, ["config", "--get", GitConfigKeys.UserEmail], answers: [1]);
         string signer = email.Output.Trim() is { Length: > 0 } address ? address : "*";
-        if (AllowedSigners.With(File.Exists(file) ? await File.ReadAllTextAsync(file) : string.Empty, signer, publicKey) is { } written)
+        if (AllowedSigners.With(File.Exists(file) ? await File.ReadAllBytesAsync(file) : [], signer, publicKey) is { } written)
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
-            AtomicFile.Write(file, System.Text.Encoding.UTF8.GetBytes(written));
+            AtomicFile.Write(file, written);
         }
         return named.Succeeded ? named : await RunAsync(Root, ["config", scope, GitConfigKeys.GpgSshAllowedSignersFile, file]);
     }

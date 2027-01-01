@@ -91,6 +91,11 @@ public class SigningTests
     private void The_persons_key_is_listed_once_for_their_email_after_what_the_file_has()
     {
         const string Key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample me@laptop";
+        // A comment in another encoding keeps its bytes, and a signer beyond ASCII is found again (#4281).
+        byte[] latin = [(byte)'#', (byte)' ', 0xFC, (byte)'\n'];
+        byte[] added = AllowedSigners.With(latin, "jürgen@example.org", Key)!;
+        Assert.Equal([.. latin, .. System.Text.Encoding.UTF8.GetBytes("jürgen@example.org namespaces=\"git\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample\n")], added);
+        Assert.Null(AllowedSigners.With(added, "jürgen@example.org", Key));
         Assert.Equal("me@example.org namespaces=\"git\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample\n", AllowedSigners.With(string.Empty, "me@example.org", Key));
         Assert.Equal("# mine\nother@example.org ssh-rsa AAAB\nme@example.org namespaces=\"git\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample\n",
             AllowedSigners.With("# mine\nother@example.org ssh-rsa AAAB", "me@example.org", Key));

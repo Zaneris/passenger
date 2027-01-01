@@ -156,10 +156,11 @@ public sealed partial record ShellPath(string Root, string? File, string Lines, 
             }
             return;
         }
-        string had = System.IO.File.Exists(File) ? System.IO.File.ReadAllText(File) : string.Empty;
-        string written = had.Length == 0 ? Lines : had.EndsWith('\n') ? $"{had}\n{Lines}" : $"{had}\n\n{Lines}";
+        // Its bytes as they are: a line of theirs need not be UTF-8.
+        byte[] had = System.IO.File.Exists(File) ? System.IO.File.ReadAllBytes(File) : [];
+        string added = had.Length == 0 ? Lines : had[^1] == '\n' ? $"\n{Lines}" : $"\n\n{Lines}";
         Directory.CreateDirectory(Path.GetDirectoryName(File)!);
-        AtomicFile.Write(AtomicFile.Target(File), Encoding.UTF8.GetBytes(written));
+        AtomicFile.Write(AtomicFile.Target(File), [.. had, .. Encoding.UTF8.GetBytes(added)]);
     }
 
     private static int Count(string lines) => lines.Count(c => c == '\n');

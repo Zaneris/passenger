@@ -121,14 +121,16 @@ public class ShellPathTests
         try
         {
             string kept = Path.Combine(Directory.CreateDirectory(Path.Combine(home, "dotfiles")).FullName, "zshrc");
-            File.WriteAllText(kept, "alias ll='ls -l'\n");
+            // A comment typed in Latin-1, whose byte is no UTF-8 and stays (#4281).
+            byte[] had = [.. "alias ll='ls -l' # f"u8, 0xFC, .. "r mich\n"u8];
+            File.WriteAllBytes(kept, had);
             string link = Path.Combine(home, ".zshrc");
             File.CreateSymbolicLink(link, Path.Combine("dotfiles", "zshrc"));
             (string file, string lines) = ShellPath.Of(ShellKind.Zsh, home, Path.Combine(home, ".dotnet"), macOS: OperatingSystem.IsMacOS(), zdotdir: null, File.Exists);
             new ShellPath(Path.Combine(home, ".dotnet"), file, lines, string.Empty).Make();
             Assert.True(new FileInfo(link).LinkTarget == Path.Combine("dotfiles", "zshrc"),
                 $"~/.zshrc is no longer the link into the dotfiles folder (it links to {new FileInfo(link).LinkTarget ?? "nothing"}), so their later changes never reach the shell");
-            Assert.Equal("alias ll='ls -l'\n\n" + lines, File.ReadAllText(kept));
+            Assert.Equal([.. had, (byte)'\n', .. System.Text.Encoding.UTF8.GetBytes(lines)], File.ReadAllBytes(kept));
         }
         finally
         {
