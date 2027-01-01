@@ -129,7 +129,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : MigrationsRig
 
             // Only what the question was about is rolled back: its list forgotten while it stood (the context chosen again), nothing is.
             Tool(window, AppActions.RemoveLastMigration);
-            ConfirmDialog stale = Asked<ConfirmDialog>(window, "Remove Last's question, its list then forgotten");
+            ConfirmDialog stale = Asked<ConfirmDialog>(window, "Remove Last's question, its list then forgotten", Slow);
             window.Migrations.ChooseContext("AnotherContext");
             window.Migrations.ChooseContext("ShopContext");
             string? saidBefore = window.Status;
@@ -144,7 +144,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : MigrationsRig
             Assert.NotEmpty(Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_AddPrice*.cs"));
 
             Tool(window, AppActions.RemoveLastMigration);
-            ConfirmDialog remove = Asked<ConfirmDialog>(window, "Remove Last's question for an applied migration");
+            ConfirmDialog remove = Asked<ConfirmDialog>(window, "Remove Last's question for an applied migration", Slow);
             string question = string.Join(' ', remove.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
             Assert.True(question.Contains(MigrationsWords.RemoveAppliedQuestion.Shown, StringComparison.Ordinal) && question.Contains("AddPrice", StringComparison.Ordinal),
                 $"Remove Last's question for an applied migration does not say it is applied and which: {question}");
@@ -160,7 +160,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : MigrationsRig
             Assert.NotEqual(down, failing);
             File.WriteAllText(initial, failing);
             Tool(window, AppActions.RemoveLastMigration);
-            Ui.ClickButton(Asked<ConfirmDialog>(window, "Remove Last's question for Initial"), MigrationsWords.RollBackAndRemove.Shown);
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "Remove Last's question for Initial", Slow), MigrationsWords.RollBackAndRemove.Shown);
             Ui.PumpUntil(() => window.Migrations.Busy is null && window.Migrations.Failure is not null, $"the roll back of Initial to fail ({window.Status})", Slow);
             Assert.True(Rows(window) is [("Initial", true)] && Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_Initial.cs").Length == 1,
                 $"A roll back that failed left [{string.Join(", ", Rows(window))}] and Initial's files {(File.Exists(initial) ? "there" : "gone")}");

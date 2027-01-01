@@ -520,7 +520,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// what those read stands.</summary>
     public Task<EfDone> ListAsync(string action, CancellationToken cancel = default, bool build = true, bool rereads = true)
     {
-        Task<EfDone> listed = ListingAsync(action, cancel, build, rereads);
+        Task<EfDone> listed = ListingAsync(action, cancel, build, rereads, asks: false);
         if (!listed.IsCompleted)
         {
             listing = listed;
@@ -531,8 +531,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>The listing under way, which a command asked for meanwhile waits for.</summary>
     private Task? listing;
 
-    private Task<EfDone> ListingAsync(string action, CancellationToken cancel, bool build, bool rereads) =>
-        CommandAsync(action, MigrationsWords.ListingStage, asks: false, cancel, async (setting, work) =>
+    /// <summary>The listing as a command: one that <paramref name="asks"/> is the first part of another, which asks about what is missing.</summary>
+    private Task<EfDone> ListingAsync(string action, CancellationToken cancel, bool build, bool rereads, bool asks) =>
+        CommandAsync(action, MigrationsWords.ListingStage, asks, cancel, async (setting, work) =>
         {
             SweepAside();
             string? read = await BackgroundWork.Run(() => ReadOf(setting));
@@ -705,18 +706,29 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>The migration the last command was about, added or stopped at, which the window chooses in its list.</summary>
     public MigrationTold? Told { get; private set; }
 
-    /// <summary>Removes the chosen context's last migration (once the person agrees), then lists again: with EF Core 11's
-    /// tool, one the database was not read to have is removed offline, never reaching the database. One the database has is
-    /// rolled back first, in the same command, once the person agrees to that, as it is where dotnet ef finds it applied
-    /// though the database was not read; an agent is told it is applied and how to roll it back, never rolled back for it.</summary>
+    /// <summary>Removes the chosen context's last migration (once the person agrees), then lists again, listed first where it was
+    /// not, so what goes is asked about and set aside for Undo: with EF Core 11's tool, one the database was not read to have
+    /// is removed offline, never reaching the database. One the database has is rolled back first, in the same command, asked as any
+    /// roll back is, also where dotnet ef finds it applied though the database was not read; an agent is told how, never rolled back for it.</summary>
     public async Task<EfDone> RemoveLastAsync(string action, CancellationToken cancel = default)
     {
+        bool chosen = Context is not null;
+        if (!Listed && await ListingAsync(action, cancel, build: true, rereads: false, asks: true) is { Done: false } unlisted)
+        {
+            return unlisted;
+        }
+        if (!chosen && Contexts.Count > 1)
+        {
+            // Which of several was never chosen, so none is taken for the person.
+            Failure = EfGaps.Several;
+            return Said(new EfDone(false, MigrationsWords.FailedFix(Failure.Said, Failure.Fixes[0].Title)));
+        }
         bool asking = !parts.AsksNoOne() && Mcp.AgentCall.Current is null;
         if (Listed && Migrations.LastOrDefault() is { } last && asking)
         {
-            if (last.Applied == true && AskedNow() is { } asked)
+            if (last.Applied == true)
             {
-                return await RollBackAskedAsync(last) ? await RollBackAndRemoveAsync(action, asked, cancel) : new EfDone(false, MigrationsWords.RemoveCancelled);
+                return await RollBackAndRemoveAsync(action, cancel);
             }
             // Undo puts its files back.
             if (!(await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, RemoveQuestion(last.Name, unread: last.Applied is null),
@@ -726,8 +738,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             }
         }
         EfDone done = await CommandAsync(action, MigrationsWords.RemovingStage, asks: true, cancel, RemoveAsync, Relist.Built | Relist.Listed);
-        return !done.Done && asking && Failure?.Applied is { } found && AskedNow() is { } offered && Migrations[^1] is { } applied && (applied.Id == found || applied.Name == found)
-            && await RollBackAskedAsync(applied) ? await RollBackAndRemoveAsync(action, offered, cancel) : done;
+        return !done.Done && asking && Failure?.Applied is { } found && AskedNow() is not null && Migrations[^1] is { } applied && (applied.Id == found || applied.Name == found)
+            ? await RollBackAndRemoveAsync(action, cancel) : done;
     }
 
     /// <summary>Remove's question, saying what goes besides the migration's files: Entity Framework 6 keeps no snapshot beside them.</summary>
@@ -743,37 +755,29 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private RollBackOf? AskedNow() => Listed && Migrations is [.., { } last]
         ? new RollBackOf(last.Id, Migrations.Count > 1 ? Migrations[^2].Id : "0", Context, Project?.Path, Startup?.Path, Environment?.Name, Opened?.Named) : null;
 
-    /// <summary>Whether the person agrees to roll the database's last migration back and remove it: the migration, its
-    /// context, the database, and the environment as rows.</summary>
-    private async Task<bool> RollBackAskedAsync(MigrationRow last)
-    {
-        List<AskedRow> rows = [new(MigrationsWords.MigrationLabel, Words.Verbatim(last.Name))];
-        if (Context is { } context)
-        {
-            rows.Add(new(MigrationsWords.ContextLabel, Words.Verbatim(context)));
-        }
-        if (Opened is { } opened)
-        {
-            rows.Add(new(MigrationsWords.DatabaseLabel, opened.Named, StyleClasses.Strong));
-        }
-        if (Environment is { } environment)
-        {
-            rows.Add(new(MigrationsWords.EnvironmentLabel, Words.Verbatim(environment.Name)));
-        }
-        return (await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveAppliedQuestion, rows, MigrationsWords.RollBackAndRemove, Lasting: true))).Agreed;
-    }
-
-    /// <summary>The database updated to the migration before the last (none for the first), then the last removed, as one
-    /// command, of what the person was <paramref name="asked"/> about alone: where the list or a choice changed since, nothing
-    /// is rolled back. A roll back that fails removes nothing, and says why.</summary>
-    private Task<EfDone> RollBackAndRemoveAsync(string action, RollBackOf asked, CancellationToken cancel) =>
+    /// <summary>The database updated to the migration before the last (none for the first), then the last removed, as one command,
+    /// once the person agrees to it as to any roll back (<see cref="AgreedAsync"/>): of what they were asked about alone, so where the
+    /// list or a choice changed since, nothing is rolled back. A roll back that fails removes nothing, and says why.</summary>
+    private Task<EfDone> RollBackAndRemoveAsync(string action, CancellationToken cancel) =>
         CommandAsync(action, MigrationsWords.RemovingStage, asks: true, cancel, async (setting, work) =>
         {
-            // The build may lead the context to another database than the question named.
-            string? read = await BackgroundWork.Run(() => ReadOf(setting));
-            if (Opened is not null && openedRead != read)
+            string? last = Migrations.LastOrDefault()?.Id;
+            // The build may lead the context to another database than the one listed.
+            (setting, EfDone? unread) = await ListedNowAsync(setting, work);
+            if (unread is not null)
             {
-                await TakeOpenedAsync(setting, await RunAsync(setting, OpenedVerb, work), read);
+                return unread;
+            }
+            if (AskedNow() is not { } asked || asked.Last != last)
+            {
+                return new EfDone(false, MigrationsWords.ChangedSinceAsked);
+            }
+            // One dotnet ef found applied in a database not read before was applied after those before it.
+            (Words? stopped, string? copy) = await AgreedAsync(setting, Opened, ofContext: true, [.. Migrations.Select(m => m with { Applied = m.Applied ?? true })], asked.Before, null, work,
+                removing: Migrations[^1].Name);
+            if (stopped is not null)
+            {
+                return new EfDone(false, stopped);
             }
             if (AskedNow() != asked)
             {
@@ -784,7 +788,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             EfOutcome updated = await RunAsync(setting, ["database", "update", target], work);
             if (!updated.Succeeded)
             {
-                return Failed(setting, updated);
+                return await UpdateFailedAsync(setting, updated, copy, work);
             }
             if (setting.Context == Context && UpdatedTo(target) is { } rows)
             {
@@ -792,7 +796,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 reached = true;
             }
             work.Say(MigrationsWords.RemovingStage);
-            return await RemoveAsync(setting, work);
+            EfDone removed = await RemoveAsync(setting, work);
+            return copy is null ? removed : removed with { Said = Clauses.Then(removed.Said, MigrationsWords.CopyKept(Path.GetFileName(copy))) };
         }, Relist.Built | Relist.Listed);
 
     /// <summary>The last migration removed, the listing following what remove deleted.</summary>

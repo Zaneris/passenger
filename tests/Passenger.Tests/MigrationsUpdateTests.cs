@@ -25,6 +25,9 @@ public sealed class MigrationsUpdateTests(MigrationsFixture fixture) : Migration
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_factorys_database_is_named_beside_the_apps_own_which_is_updated_from_there),
             A_factorys_database_is_named_beside_the_apps_own_which_is_updated_from_there);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(Remove_Lasts_roll_back_says_the_mark_what_is_lost_and_offers_the_copy_as_an_update_does),
+            Remove_Lasts_roll_back_says_the_mark_what_is_lost_and_offers_the_copy_as_an_update_does);
     }
 
     /// <summary>A property taken out of the model makes a migration that is chosen in the list, marked with the column it
@@ -60,9 +63,14 @@ public sealed class MigrationsUpdateTests(MigrationsFixture fixture) : Migration
             // Its file goes by the migration's name in its tab and in the Explorer, the newest first, marked while it waits (#3660).
             Assert.Equal("DropName", window.EditorArea.ActiveFile!.Title);
             window.ExplorerView.Reveal(window.EditorArea.ActiveFile.Path);
-            Ui.Settle();
-            ExplorerNode[] files = [.. window.ExplorerView.Tree.Rows.Where(r => r.Path is { } path && Path.GetFileName(Path.GetDirectoryName(path)) == "Migrations")];
-            Assert.Equal(["DropName", "Initial", "ShopContextModelSnapshot.cs"], files.Where(f => f.Depth == files[0].Depth).Select(f => f.Shown.English));
+            ExplorerNode[] files = [];
+            string[] Named() => [.. files.Where(f => f.Depth == files[0].Depth).Select(f => f.Shown.English)];
+            // The folder's listing takes the new file in once its watcher has told of it.
+            Ui.WaitFor(() =>
+            {
+                files = [.. window.ExplorerView.Tree.Rows.Where(r => r.Path is { } path && Path.GetFileName(Path.GetDirectoryName(path)) == "Migrations")];
+                return Named() is ["DropName", "Initial", "ShopContextModelSnapshot.cs"];
+            }, () => $"the migrations in the Explorer, the newest first, where it lists [{string.Join(", ", Named())}]");
             Assert.Equal([true, false], files.Where(f => f.Migration is not null).Select(f => f.WaitsIn is not null));
             Assert.True(files.Single(f => f.Name.EndsWith("Snapshot.cs", StringComparison.Ordinal)).MadeBy is not null, "The snapshot stands in the Explorer as code to edit");
             window.ShowToolWindow(ToolWindowIds.Migrations);
@@ -195,6 +203,50 @@ public sealed class MigrationsUpdateTests(MigrationsFixture fixture) : Migration
                 && new[] { "DropName", "AddAge", "UniqueCode" }.All(name => Words(unread).Contains(name, StringComparison.Ordinal)), $"The question about a database that was not read says: {Words(unread)}");
             Ui.Press(unread, "ENTER");
             Ui.WaitFor(() => window.Migrations.Busy is null, () => $"the question answered by Enter ({window.Status})", Slow);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Remove Last Migration on a migration the database has asks what Update Database to the one before asks
+    /// (#3987): a database marked production by its mark, the rows that lose a value, and a copy of the file, which holds them
+    /// once it is rolled back. Enter rolls nothing back.</summary>
+    private void Remove_Lasts_roll_back_says_the_mark_what_is_lost_and_offers_the_copy_as_an_update_does()
+    {
+        string folder = fixture.Losing;
+        string database = Path.Combine(folder, "shop.db");
+        File.Delete(Path.Combine(folder, "DesignFactory.cs"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null && Rows(window) is [_, _, _, ("UniqueCode", true)],
+                () => $"the app's own migrations listed as applied ({Held(window)})", Slow);
+            Tool(window, AppActions.RemoveLastMigration);
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "the question before UniqueCode is rolled back", Slow), MigrationsWords.RollBackAndRemove.Shown);
+            Ui.WaitFor(() => Rows(window) is [_, _, ("AddAge", true)] && window.Migrations.Busy is null, () => $"UniqueCode rolled back and removed ({Held(window)})", Slow);
+
+            Sql(database, "UPDATE Products SET Age = 3");
+            Tool(window, AppActions.MigrationsDatabase);
+            Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "shop.db" || s.Name == "Shop"), () => $"the app's database among the connections ({window.Status})", Slow);
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.First(r => r.Kind == Passenger.App.Database.DatabaseNodeKind.Connection && r.Source.Name is "shop.db" or "Shop"));
+            Assert.True(window.Perform(AppActions.DatabaseProduction), $"Production Connection did not run ({window.Status})");
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Tool(window, AppActions.RemoveLastMigration);
+            ConfirmDialog asked = Asked<ConfirmDialog>(window, "the question before AddAge is rolled back", Slow);
+            string question = Words(asked);
+            Assert.True(question.Contains(MigrationsWords.MarkedProduction(window.Migrations.Opened!.Named).Shown, StringComparison.Ordinal), $"The question does not say the database is marked production: {question}");
+            Assert.True(question.Contains(MigrationsWords.ColumnHolds("Products.Age", 2).Shown, StringComparison.Ordinal), $"The question does not say what the roll back loses: {question}");
+            Ui.Press(asked, "ENTER");
+            Ui.WaitFor(() => !asked.IsVisible && window.Migrations.Busy is null, () => $"the question answered by Enter ({window.Status})", Slow);
+            Assert.Equal(2L, Sql(database, "SELECT COUNT(Age) FROM Products"));
+            Tool(window, AppActions.RemoveLastMigration);
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "the question, asked again", Slow), MigrationsWords.RollBackAndRemove.Shown);
+            Ui.WaitFor(() => Rows(window) is [_, ("DropName", true)] && window.Migrations.Busy is null, () => $"AddAge rolled back and removed ({Held(window)})", Slow);
+            string copy = Path.Combine(folder, "shop.before-AddAge.db");
+            Assert.True(File.Exists(copy) && Sql(copy, "SELECT COUNT(Age) FROM Products") is 2L, "No copy of the database holds the ages the roll back dropped");
         }
         finally
         {

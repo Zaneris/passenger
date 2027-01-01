@@ -107,21 +107,10 @@ public sealed partial class MigrationsController
         string to = Target(target);
         return CommandAsync(action, MigrationsWords.UpdatingStage(to, target ?? string.Empty), asks: true, cancel, async (setting, work) =>
         {
-            bool chosen = setting.Context is not null;
-            string? read = await BackgroundWork.Run(() => ReadOf(setting));
-            if (!Listed || setting.Context != Context || read is null || migrationsRead != read || openedRead != read)
+            (setting, EfDone? unread) = await ListedNowAsync(setting, work);
+            if (unread is not null)
             {
-                if (await ReadAsync(setting, read, work, contexts: !chosen, list: read is null || migrationsRead != read) is { } unread)
-                {
-                    return unread;
-                }
-                if (!chosen && Contexts.Count > 1)
-                {
-                    // Which of several was never chosen, so none is taken for the person.
-                    Failure = EfGaps.Several;
-                    return new EfDone(false, MigrationsWords.FailedFix(Failure.Said, Failure.Fixes[0].Title));
-                }
-                setting = setting with { Context = Context };
+                return unread;
             }
             (Words? stopped, string? copy) = await AgreedAsync(setting, Opened, ofContext: true, Migrations, target, agreed, work, taking);
             if (stopped is not null)
@@ -145,6 +134,29 @@ public sealed partial class MigrationsController
             Words said = MigrationsWords.Updated(to, Opened?.Named ?? MigrationsWords.ItsDatabase, setting.Context ?? setting.Project.Name, target ?? string.Empty);
             return Done(copy is null ? said : Clauses.Then(said, MigrationsWords.CopyKept(Path.GetFileName(copy))));
         }, Relist.Listed, build: !addingAgain);
+    }
+
+    /// <summary>The context's migrations and the database it opens as this build has them, read again where the list is of an earlier
+    /// one or there is none; with why a command can't go on, null where it can.</summary>
+    private async Task<(EfSetting Setting, EfDone? Unread)> ListedNowAsync(EfSetting setting, Working work)
+    {
+        bool chosen = setting.Context is not null;
+        string? read = await BackgroundWork.Run(() => ReadOf(setting));
+        if (Listed && setting.Context == Context && read is not null && migrationsRead == read && openedRead == read)
+        {
+            return (setting, null);
+        }
+        if (await ReadAsync(setting, read, work, contexts: !chosen, list: read is null || migrationsRead != read) is { } unread)
+        {
+            return (setting, unread);
+        }
+        if (!chosen && Contexts.Count > 1)
+        {
+            // Which of several was never chosen, so none is taken for the person.
+            Failure = EfGaps.Several;
+            return (setting, new EfDone(false, MigrationsWords.FailedFix(Failure.Said, Failure.Fixes[0].Title)));
+        }
+        return (setting with { Context = Context }, null);
     }
 
     /// <summary>Updates the database the app itself uses to the latest migration, where a factory has dotnet ef change another.</summary>
@@ -178,9 +190,10 @@ public sealed partial class MigrationsController
 
     /// <summary>What an update would do asked of the person where it is not theirs alone to lose: null once it may go on, with
     /// the copy kept of the database's file where they took it, else why not. An agent never updates a database the person
-    /// marked, whatever it names. <paramref name="ofContext"/>: the database is the one the context's migrations go to.</summary>
+    /// marked, whatever it names. <paramref name="ofContext"/>: the database is the one the context's migrations go to;
+    /// <paramref name="removing"/>: the migration removed once it is rolled back, which the question is of.</summary>
     private async Task<(Words? Stopped, string? Copy)> AgreedAsync(EfSetting setting, EfOpened? opened, bool ofContext, IReadOnlyList<MigrationRow> rows, string? target,
-        string? agreed, Working work, string? taking = null)
+        string? agreed, Working work, string? taking = null, string? removing = null)
     {
         MigrationRange range = MigrationRange.Of(rows, target);
         if (range.Empty)
@@ -202,7 +215,7 @@ public sealed partial class MigrationsController
         {
             return (null, null);
         }
-        EfQuestion question = QuestionOf(setting, opened, held.Mark, environment, range, lost, target, taking);
+        EfQuestion question = QuestionOf(setting, opened, held.Mark, environment, range, lost, target, taking, removing);
         if (asksNoOne)
         {
             string named = opened?.Database ?? environment;
@@ -213,7 +226,7 @@ public sealed partial class MigrationsController
         EfAnswer answer = await parts.Confirm(question);
         if (work.IsStopped || !answer.Agreed)
         {
-            return (MigrationsWords.UpdateCancelled, null);
+            return (removing is null ? MigrationsWords.UpdateCancelled : MigrationsWords.RemoveCancelled, null);
         }
         if (copy is null || !answer.Offered)
         {
@@ -351,7 +364,7 @@ public sealed partial class MigrationsController
 
     /// <summary>The question before an update: what goes to which database, in which environment, and what is lost.</summary>
     private EfQuestion QuestionOf(EfSetting setting, EfOpened? opened, DatabaseMark mark, string environment, MigrationRange range,
-        IReadOnlyList<EfAtStake> lost, string? target, string? taking)
+        IReadOnlyList<EfAtStake> lost, string? target, string? taking, string? removing)
     {
         (IReadOnlyList<MigrationRow> applying, IReadOnlyList<MigrationRow> undone) = range;
         Words database = opened?.Named ?? MigrationsWords.DatabaseUnknown;
@@ -366,6 +379,10 @@ public sealed partial class MigrationsController
             new(MigrationsWords.EnvironmentLabel, EnvironmentUnknown ? MigrationsWords.EnvironmentUnnamed(environment) : Words.Verbatim(environment)),
             new(MigrationsWords.ContextLabel, Words.Verbatim(setting.Context ?? setting.Project.Name)),
         ];
+        if (removing is not null)
+        {
+            rows.Insert(0, new(MigrationsWords.MigrationLabel, Words.Verbatim(removing)));
+        }
         if (applying.Count > 0)
         {
             rows.Add(new(MigrationsWords.AppliesLabel, FewNames.Of([.. applying.Select(m => m.Name)])));
@@ -374,7 +391,8 @@ public sealed partial class MigrationsController
         {
             rows.Add(new(MigrationsWords.LosesLabel, Words.Joined("\n", [.. lost.Select(l => l.Said)]), StyleClasses.Error));
         }
-        Words text = undone.Count > 0 && taking is not null ? MigrationsWords.TakingApplied(taking)
+        Words text = removing is not null ? MigrationsWords.RemoveAppliedQuestion
+            : undone.Count > 0 && taking is not null ? MigrationsWords.TakingApplied(taking)
             : undone.Count > 0
             ? MigrationsWords.RollBackQuestion(Target(target), string.Join(", ", undone.Select(m => m.Name)), target ?? string.Empty)
             : lost.Count > 0 ? MigrationsWords.UpdateLosesQuestion(applying.Count) : MigrationsWords.UpdateQuestion(applying.Count);
@@ -382,8 +400,9 @@ public sealed partial class MigrationsController
         {
             text = MigrationsWords.Sentences(text, MigrationsWords.UpdateUnread);
         }
-        return new EfQuestion(undone.Count > 0 ? MigrationsWords.RollBackTitle(undone.Count) : ActionTitles.UpdateDatabase, text, rows,
-            undone.Count > 0 ? MigrationsWords.RollBack : ActionTitles.UpdateDatabase, Lasting: true)
+        (Words title, Words goes) = removing is not null ? (ActionTitles.RemoveLastMigration, MigrationsWords.RollBackAndRemove)
+            : undone.Count > 0 ? (MigrationsWords.RollBackTitle(undone.Count), MigrationsWords.RollBack) : (ActionTitles.UpdateDatabase, ActionTitles.UpdateDatabase);
+        return new EfQuestion(title, text, rows, goes, Lasting: true)
         {
             Offer = (undone.Count > 0 || lost.Count > 0) && opened is { File: { } file, Kind.Engine.CopyFile: not null } && File.Exists(file)
                 ? MigrationsWords.KeepCopy(Path.GetFileName(EfStakes.CopyOf(file, (undone.Count > 0 ? undone : applying)[0].Name))) : null,

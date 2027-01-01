@@ -26,6 +26,7 @@ public sealed class McpMigrationsTests : McpRig
         await Flow.ApartAllAsync(3, () => new McpMigrationsTests(),
             ("an agent fixes what dotnet ef lacks through code actions then adds and applies a migration", t => t.An_agent_fixes_what_dotnet_ef_lacks_through_code_actions_then_adds_and_applies_a_migration()),
             ("an agents Add Migration takes its output folder after its name and keeps it for the context", t => t.An_agents_Add_Migration_takes_its_output_folder_after_its_name_and_keeps_it_for_the_context()),
+            ("an agents removal of a migration before any listing is taken back whole by Undo", t => t.An_agents_removal_of_a_migration_before_any_listing_is_taken_back_whole_by_Undo()),
             ("an agent chooses the environment dotnet ef runs in by name and one that names none is refused", t => t.An_agent_chooses_the_environment_dotnet_ef_runs_in_by_name_and_one_that_names_none_is_refused()),
             ("an agent giving up on a migrations call stops that call alone and the run under way goes on", t => t.An_agent_giving_up_on_a_migrations_call_stops_that_call_alone_and_the_run_under_way_goes_on()),
             ("an agents update of one of EF Cores packages moves the set and says which provider it left behind", t => t.An_agents_update_of_one_of_EF_Cores_packages_moves_the_set_and_says_which_provider_it_left_behind()));
@@ -110,6 +111,26 @@ public sealed class McpMigrationsTests : McpRig
         Assert.Empty(Directory.GetFiles(Path.Combine(folder, "Data", "Migrations"), "*_Second*.cs"));
         CallToolResult outside = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.AddMigration, ["input"] = "Third ../Elsewhere" });
         Assert.True(outside.IsError == true && Text(outside).Contains("../Elsewhere is outside Shop", StringComparison.Ordinal), $"Add Migration into ../Elsewhere answered: {Text(outside)}");
+    }
+
+    /// <summary>An agent's Remove Last Migration as the first thing asked of a Passenger deletes the migration's files, and Undo
+    /// brings them and the snapshot back (#3986).</summary>
+    private async Task An_agents_removal_of_a_migration_before_any_listing_is_taken_back_whole_by_Undo()
+    {
+        string folder = await ShopApp.MakeAsync(design: true, tool: ShopApp.Version);
+        await using (McpClient first = await Start(["--mcp", folder], languageServer: false))
+        {
+            await Call(first, McpTools.IdeAction, new() { ["action"] = AppActions.AddMigration, ["input"] = "Initial" });
+        }
+        Dictionary<string, string> Written() => Directory.GetFiles(Path.Combine(folder, "Migrations")).ToDictionary(f => Path.GetFileName(f), File.ReadAllText, StringComparer.Ordinal);
+        Dictionary<string, string> made = Written();
+        Assert.Equal(3, made.Count);
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+        await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.RemoveLastMigration });
+        Assert.True(!Directory.Exists(Path.Combine(folder, "Migrations")) || Written().Count == 0, "Remove Last Migration left the migration's files");
+        string undone = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = Passenger.Editor.EditorActions.Undo }));
+        Assert.True(Directory.Exists(Path.Combine(folder, "Migrations")) && Written().OrderBy(f => f.Key, StringComparer.Ordinal).SequenceEqual(made.OrderBy(f => f.Key, StringComparer.Ordinal)),
+            $"Undo of the removal did not bring the migration back as it was: {undone}");
     }
 
     /// <summary>An agent's choice of the environment dotnet ef runs in, by ide_action with its name as input: none answers

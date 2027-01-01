@@ -22,6 +22,9 @@ public sealed class MigrationsUndoTests(MigrationsFixture fixture) : MigrationsR
         Flow.Step(nameof(Undo_takes_back_an_added_or_removed_migration_in_one_step_rolling_the_database_back_first),
             Undo_takes_back_an_added_or_removed_migration_in_one_step_rolling_the_database_back_first);
         OpenWindows.CloseAll();
+        Flow.Step(nameof(Remove_Last_in_a_window_that_has_listed_nothing_asks_and_is_undone_as_from_a_list),
+            Remove_Last_in_a_window_that_has_listed_nothing_asks_and_is_undone_as_from_a_list);
+        OpenWindows.CloseAll();
         Flow.Step(nameof(With_a_project_per_provider_the_project_shown_is_the_one_whose_migrations_are_listed),
             With_a_project_per_provider_the_project_shown_is_the_one_whose_migrations_are_listed);
     }
@@ -117,6 +120,47 @@ public sealed class MigrationsUndoTests(MigrationsFixture fixture) : MigrationsR
             Trash.Folder = null;
             TestFolders.Delete(trash);
             TestFolders.Delete(aside);
+        }
+    }
+
+    /// <summary>Remove Last Migration run with the Migrations window never opened asks by the migration's name, as it does from
+    /// the list (#3986): Cancel leaves its files, and agreed to, Undo brings them and the snapshot back as they were.</summary>
+    private void Remove_Last_in_a_window_that_has_listed_nothing_asks_and_is_undone_as_from_a_list()
+    {
+        string folder = fixture.Undoing;
+        // Its migrations are in no database now, so nothing is rolled back.
+        File.Delete(Path.Combine(folder, "shop.db"));
+        string trash = TestFolders.Create("migrations-trash-");
+        Trash.Folder = trash;
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        string[] Written() => Files(folder, "Migrations");
+        string Held(string file) => File.ReadAllText(Path.Combine(folder, "Migrations", file));
+        try
+        {
+            string[] made = Written();
+            string[] held = [.. made.Select(Held)];
+            string last = made.Last(f => f.EndsWith("_Second.cs", StringComparison.Ordinal));
+            Assert.False(window.Migrations.Listed, "The Migrations window listed though it was never opened");
+            Tool(window, AppActions.RemoveLastMigration);
+            ConfirmDialog asked = Asked<ConfirmDialog>(window, "Remove Last's question with nothing listed", Slow);
+            Assert.True(Words(asked).Contains("Second", StringComparison.Ordinal), $"The question does not name the migration that goes: {Words(asked)}");
+            asked.Close();
+            Ui.WaitFor(() => window.Migrations.Busy is null, () => $"the question closed ({window.Status})", Slow);
+            Assert.Equal(made, Written());
+
+            Tool(window, AppActions.RemoveLastMigration);
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "Remove Last's question, asked again", Slow), MigrationsWords.Remove.Shown);
+            Ui.WaitFor(() => !Written().Contains(last) && window.Migrations.Busy is null, () => $"Second removed ({window.Status})", Slow);
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => Written().SequenceEqual(made) && made.Select(Held).SequenceEqual(held),
+                () => $"Undo to bring back the migration and the snapshot as they were, where there is {string.Join(", ", Written())} ({window.Status})", Slow);
+        }
+        finally
+        {
+            window.Close();
+            Trash.Folder = null;
+            TestFolders.Delete(trash);
         }
     }
 
