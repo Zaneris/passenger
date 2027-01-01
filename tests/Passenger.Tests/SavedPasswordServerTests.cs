@@ -250,6 +250,40 @@ public sealed class SavedPasswordServerTests : IDisposable
                 Reopen(ref window, connection => Written(connection, $"Host={Elsewhere}", "Host=127.0.0.1"));
             });
 
+            Flow.Step("a connection whose password the system's store gives no word of asks as one that has it, and an agent isn't let in", () =>
+            {
+                string? before = Environment.GetEnvironmentVariable(SystemCredentials.Variable);
+                try
+                {
+                    Environment.SetEnvironmentVariable(SystemCredentials.Variable, "refuses");
+                    Reopen(ref window, connection => connection["id"] = "6f1c2d3e-0000-4000-8000-0000000000a3");
+                    int came = second.Times;
+                    Assert.Equal(Refusals.SignInForNoServer(Words.Verbatim("Shop"), At(second)).English, Agents(window, "Shop"));
+                    ConfirmDialog question = Question(window, "Shop");
+                    Assert.Equal(DatabaseWords.SignInServerTitleFirst.English, Said(question)[0]);
+                    Ui.ClickButton(question, "Cancel");
+                    Answered(window);
+                    Assert.True(second.Times == came, "A server nobody chose was connected to while the store was locked, and would be taken for the login's own once it opens");
+
+                    const string Typed = "typed-while-locked";
+                    Ui.ClickButton(Question(window, "Shop"), DatabaseWords.SendSignIn.English);
+                    Answered(window);
+                    Assert.True(second.Times > came, $"The server the person agreed to was not connected to while the store was locked: {window.Database.Said.English}");
+                    Reopen(ref window, _ => { });
+                    Unasked(window, "Shop");
+                    Answered(window);
+                    DatabaseConnectionDialog dialog = Settings(window, "Shop");
+                    Field<TextBox>(dialog, "DatabasePassword").Text = Typed;
+                    Ui.Click(Field<Button>(dialog, "DatabaseConnectionConnect"));
+                    Answered(window);
+                    Assert.True(second.Given(Typed), $"With the store locked, the password the person typed was not sent: {window.Database.Said.English}");
+                }
+                finally
+                {
+                    Environment.SetEnvironmentVariable(SystemCredentials.Variable, before);
+                }
+            });
+
             Flow.Step("a database file moved to another host's share asks before anything reaches the host", () =>
             {
                 string local = Path.Combine(folder, "stock.db");

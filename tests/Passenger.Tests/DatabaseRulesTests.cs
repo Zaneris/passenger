@@ -109,8 +109,8 @@ public sealed class DatabaseRulesTests
     {
         CancellationToken cancel = TestContext.Current.CancellationToken;
         string read = $"{nameof(Passenger.Core.SystemCredentials)}.{nameof(Passenger.Core.SystemCredentials.Read)}(";
-        // Each asks whether one is kept, keeps one, or lays what is kept under what the person typed into the connection's own settings.
-        HashSet<string> keeping = ["LoginServers.IsKept", "DatabaseController.KeepSecret", "DatabaseController.AsGiven", "DatabaseController.WithStored", "DatabaseConnectionDialog.DatabaseConnectionDialog"];
+        // Each keeps one, or lays what is kept under what the person typed into the connection's own settings.
+        HashSet<string> keeping = ["DatabaseController.KeepSecret", "DatabaseController.AsGiven", "DatabaseController.WithStored", "DatabaseConnectionDialog.DatabaseConnectionDialog"];
         List<string> found = [];
         foreach ((string relative, string file) in SourceFiles.CSharp())
         {

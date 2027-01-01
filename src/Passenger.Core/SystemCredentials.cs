@@ -12,9 +12,12 @@ namespace Passenger.Core;
 /// is kept in memory for this session. Called on any thread.</summary>
 public static partial class SystemCredentials
 {
-    /// <summary>The variable that, set to <c>memory</c>, keeps every secret in this process alone, as a test run does.</summary>
+    /// <summary>The variable that, set to <c>memory</c>, keeps every secret in this process alone, as a test run does; set to
+    /// <c>refuses</c>, it stands in for a store that is there and gives and takes nothing, as a locked one.</summary>
     [IdentifierHome]
     public const string Variable = "PASSENGER_CREDENTIALS";
+
+    private const string InMemory = "memory", Refuses = "refuses";
 
     /// <summary>The secrets kept in memory: every one where no store is used, else those the store refused.</summary>
     private static readonly ConcurrentDictionary<(string Service, string Account), string> Held = new();
@@ -24,8 +27,9 @@ public static partial class SystemCredentials
     public static bool Kept => Environment.GetEnvironmentVariable(Variable) switch
     {
         null or "" => OperatingSystem.IsMacOS() || OperatingSystem.IsWindows() || OperatingSystem.IsLinux() && LinuxSecrets.Present,
-        "memory" => false,
-        string other => throw new InvalidOperationException($"{Variable} is \"{other}\": it takes only \"memory\""),
+        InMemory => false,
+        Refuses => true,
+        string other => throw new InvalidOperationException($"{Variable} is \"{other}\": it takes only \"{InMemory}\" or \"{Refuses}\""),
     };
 
     /// <summary>Keeps a secret, in place of any kept under the same service and account. False where the store refused it,
@@ -40,6 +44,7 @@ public static partial class SystemCredentials
         bool stored;
         try
         {
+            StandIn();
             stored = OperatingSystem.IsMacOS() ? MacKeychain.Store(service, account, secret)
                 : OperatingSystem.IsWindows() ? WindowsCredentials.Store(service, account, secret)
                 : LinuxSecrets.Store(service, account, secret);
@@ -70,6 +75,7 @@ public static partial class SystemCredentials
         }
         try
         {
+            StandIn();
             return OperatingSystem.IsMacOS() ? MacKeychain.Read(service, account)
                 : OperatingSystem.IsWindows() ? WindowsCredentials.Read(service, account)
                 : LinuxSecrets.Read(service, account);
@@ -78,6 +84,44 @@ public static partial class SystemCredentials
         {
             PassengerLog.Write($"Credentials: the system's store gave nothing for {service}: {failed.Message}");
             return null;
+        }
+    }
+
+    /// <summary>Whether a secret may be kept under the service and account: one is, or the store could not say, refusing or not
+    /// there this time. What is decided by there being none asks this, never <see cref="Read"/>'s null; the secret itself is
+    /// not asked for, so the system asks the person nothing, a locked store's password neither.</summary>
+    public static bool MayKeep(string service, string account)
+    {
+        if (Held.TryGetValue((service, account), out string? held))
+        {
+            return held.Length > 0;
+        }
+        if (!Kept)
+        {
+            // Memory alone knows all it keeps; where the system's store is missing, one it kept before may be back with it.
+            return Environment.GetEnvironmentVariable(Variable) != InMemory;
+        }
+        try
+        {
+            StandIn();
+            return OperatingSystem.IsMacOS() ? MacKeychain.Holds(service, account)
+                : OperatingSystem.IsWindows() ? WindowsCredentials.Read(service, account) is not null
+                : LinuxSecrets.Holds(service, account);
+        }
+        catch (Exception failed) when (failed is ExternalException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            PassengerLog.Write($"Credentials: the system's store doesn't say whether it keeps {service}: {failed.Message}");
+            return true;
+        }
+    }
+
+    /// <summary>Refuses in the system's store's place where <see cref="Variable"/> says so.</summary>
+    [VerbatimWords("a stand-in's refusal, which the log names as the system's store's own")]
+    private static void StandIn()
+    {
+        if (Environment.GetEnvironmentVariable(Variable) == Refuses)
+        {
+            throw new ExternalException("the stand-in gives and takes nothing");
         }
     }
 
@@ -92,6 +136,7 @@ public static partial class SystemCredentials
         }
         try
         {
+            StandIn();
             if (OperatingSystem.IsMacOS())
             {
                 MacKeychain.Forget(service, account);
@@ -154,6 +199,14 @@ public static partial class SystemCredentials
             byte[] bytes = new byte[CFDataGetLength(found)];
             Marshal.Copy(CFDataGetBytePtr(found), bytes, 0, bytes.Length);
             return Encoding.UTF8.GetString(bytes);
+        }
+
+        /// <summary>Whether there is one under the two, its secret not asked for.</summary>
+        public static bool Holds(string service, string account)
+        {
+            using Owned query = Query(service, account);
+            int status = SecItemCopyMatching(query.Handle, 0);
+            return status != NotFound && Check(status);
         }
 
         public static void Forget(string service, string account)
@@ -237,6 +290,9 @@ public static partial class SystemCredentials
 
         [LibraryImport(Security)]
         private static partial int SecItemCopyMatching(nint query, out nint result);
+
+        [LibraryImport(Security)]
+        private static partial int SecItemCopyMatching(nint query, nint result);
 
         [LibraryImport(Security)]
         private static partial int SecItemDelete(nint query);
@@ -349,14 +405,29 @@ public static partial class SystemCredentials
     {
         private const string Secret = "libsecret-1.so.0";
         private const string Glib = "libglib-2.0.so.0";
+        private const string Objects = "libgobject-2.0.so.0";
 
         private static readonly Lazy<bool> Loads = new(() => NativeLibrary.TryLoad(Secret, out _) && NativeLibrary.TryLoad(Glib, out _));
 
         /// <summary>Whether libsecret is there to ask; a session with no Secret Service running refuses each call.</summary>
         public static bool Present => Loads.Value;
 
+        /// <summary>A secret whose keyring the system asked the person to unlock and they left locked; null where they weren't
+        /// asked or unlocked it.</summary>
+        private static LeftLocked? leftLocked;
+
+        private sealed record LeftLocked(string Service, string Account);
+
+        /// <summary>Whether the person left the keyring locked this start and it still is, so nothing asks them of it again.</summary>
+        private static bool StaysLocked => leftLocked is var (service, account) && Unasked(service, account) is null && Holds(service, account);
+
+        [VerbatimWords("the system's store of secrets refusing, which the log names as Passenger keeps the secret otherwise")]
         public static bool Store(string service, string account, string secret)
         {
+            if (StaysLocked)
+            {
+                throw new ExternalException("its keyring was left locked");
+            }
             using Schema schema = new();
             nint attributes = Attributes(service, account);
             try
@@ -370,7 +441,19 @@ public static partial class SystemCredentials
             }
         }
 
+        /// <summary>The secret under the two, the system asking the person to unlock its keyring once a start at most.</summary>
         public static string? Read(string service, string account)
+        {
+            if (StaysLocked)
+            {
+                return Unasked(service, account);
+            }
+            string? read = LookUp(service, account);
+            leftLocked = read is null && Holds(service, account) ? new LeftLocked(service, account) : null;
+            return read;
+        }
+
+        private static string? LookUp(string service, string account)
         {
             using Schema schema = new();
             nint attributes = Attributes(service, account);
@@ -385,6 +468,58 @@ public static partial class SystemCredentials
                 string? read = Marshal.PtrToStringUTF8(found);
                 secret_password_free(found);
                 return read;
+            }
+            finally
+            {
+                g_hash_table_unref(attributes);
+            }
+        }
+
+        /// <summary>Whether the service has one under the two, locked or not: a lookup answers nothing of one whose keyring the
+        /// person left locked, as where there is none.</summary>
+        public static bool Holds(string service, string account) => Search(service, account, _ => true);
+
+        /// <summary>The secret under the two where its keyring is unlocked already, null where it is locked or there is none: the
+        /// person is never asked.</summary>
+        private static string? Unasked(string service, string account) => Search(service, account, item =>
+        {
+            nint value = secret_retrievable_retrieve_secret_sync(item, 0, out nint locked);
+            if (locked != 0)
+            {
+                g_error_free(locked);
+            }
+            if (value == 0)
+            {
+                return null;
+            }
+            string? text = Marshal.PtrToStringUTF8(secret_value_get_text(value));
+            secret_value_unref(value);
+            return text;
+        });
+
+        /// <summary>What <paramref name="read"/> makes of the item under the two, found without unlocking anything; the default
+        /// where there is none.</summary>
+        private static T? Search<T>(string service, string account, Func<nint, T?> read)
+        {
+            using Schema schema = new();
+            nint attributes = Attributes(service, account);
+            try
+            {
+                nint found = secret_password_searchv_sync(schema.Handle, attributes, 0, 0, out nint error);
+                Checked(error);
+                if (found == 0)
+                {
+                    return default;
+                }
+                try
+                {
+                    // A GList begins with its item.
+                    return read(Marshal.ReadIntPtr(found));
+                }
+                finally
+                {
+                    g_list_free_full(found, NativeLibrary.GetExport(NativeLibrary.Load(Objects), "g_object_unref"));
+                }
             }
             finally
             {
@@ -465,6 +600,21 @@ public static partial class SystemCredentials
 
         [LibraryImport(Secret)]
         private static partial nint secret_password_lookupv_sync(nint schema, nint attributes, nint cancellable, out nint error);
+
+        [LibraryImport(Secret)]
+        private static partial nint secret_password_searchv_sync(nint schema, nint attributes, int flags, nint cancellable, out nint error);
+
+        [LibraryImport(Secret)]
+        private static partial nint secret_retrievable_retrieve_secret_sync(nint item, nint cancellable, out nint error);
+
+        [LibraryImport(Secret)]
+        private static partial nint secret_value_get_text(nint value);
+
+        [LibraryImport(Secret)]
+        private static partial void secret_value_unref(nint value);
+
+        [LibraryImport(Glib)]
+        private static partial void g_list_free_full(nint list, nint free);
 
         [LibraryImport(Secret)]
         [return: MarshalAs(UnmanagedType.Bool)]

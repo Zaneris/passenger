@@ -76,11 +76,7 @@ public static class AwsSso
     /// to that session stays in its cache (which <c>aws sso logout</c> ends, never Passenger).</summary>
     public static (bool Forgot, bool CliStays) SignOut(string profile, AwsSsoProfile sso)
     {
-        bool kept = SystemCredentials.Read(CredentialService, sso.Key) is not null;
-        if (kept)
-        {
-            SystemCredentials.Forget(CredentialService, sso.Key);
-        }
+        bool kept = SystemCredentials.MayKeep(CredentialService, sso.Key) && SystemCredentials.Forget(CredentialService, sso.Key);
         AwsProfiles.Forget(profile);
         return (kept, CliCached(sso) is not null);
     }

@@ -298,10 +298,11 @@ public static class LoginServers
         return new LoginElsewhere(source, Of(source), shown, FirstOfItsOwn: was is null && !kept);
     }
 
-    /// <summary>Whether a connection has a secret of the person's: one the system's store keeps, or its found string's own.</summary>
+    /// <summary>Whether a connection has a secret of the person's: one the system's store keeps, or may, where it doesn't say
+    /// (<see cref="SystemCredentials.MayKeep"/>), or its found string's own.</summary>
     private static bool IsKept(DatabaseSource source) =>
-        (source.Found is null ? SystemCredentials.Read(DatabaseController.CredentialService, source.Account) : KeptConnection.Split(source.Kind, source.ConnectionString).Secret) is { Length: > 0 }
-        || source.Tunnel is not null && SystemCredentials.Read(DatabaseController.CredentialService, source.TunnelAccount) is { Length: > 0 };
+        (source.Found is null ? SystemCredentials.MayKeep(DatabaseController.CredentialService, source.Account) : KeptConnection.Split(source.Kind, source.ConnectionString).Secret.Length > 0)
+        || source.Tunnel is not null && SystemCredentials.MayKeep(DatabaseController.CredentialService, source.TunnelAccount);
 
     /// <summary>Whether another machine is given a login no one kept, in the person's name: its driver's or system's own, an
     /// SSH agent's or key's through a tunnel, or Windows' to the host of a share a file of the connection's lies on. One that
