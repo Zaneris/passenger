@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} ਵਿੱਚ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਖੁੱਲ੍ਹਾ ਹੈ। ਕੰਸੋਲ ਬੰਦ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਨੂੰ ਕਮਿਟ ਕਰਨਾ ਹੈ ਜਾਂ ਰੋਲਬੈਕ?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਹੁਣ ਡਿਸਕ ’ਤੇ ਨਹੀਂ ਹੈ: ਇਸਦਾ ਨਾਮ ਬਦਲਿਆ ਜਾਂ ਇਸਨੂੰ ਮਿਟਾਇਆ ਗਿਆ। ਇਸਦੀ ਲਿਖਤ, ਕਨੈਕਸ਼ਨ ਅਤੇ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਇਸ ਟੈਬ ਵਿੱਚ ਰਹਿਣਗੇ।</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ConsolesCameBack">
         <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} ਵਾਪਸ ਆ ਗਿਆ} other {{names} ਵਾਪਸ ਆ ਗਏ}}: .passenger ਵਿੱਚੋਂ ਮਿਟਾਇਆ ਗਿਆ ਸੀ, Passenger ਦੀ ਕਾਪੀ ਤੋਂ ਵਾਪਸ ਲਿਆਂਦਾ ਗਿਆ</target>

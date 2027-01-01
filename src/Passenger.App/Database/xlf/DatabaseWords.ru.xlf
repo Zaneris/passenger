@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">В {console} открыта транзакция. Зафиксировать её или откатить перед закрытием консоли?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} больше нет на диске: файл переименован или удалён. Его текст, подключение и транзакция остаются на этой вкладке.</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ConsolesCameBack">
         <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names}: консоль восстановлена} few {{names}: консоли восстановлены} many {{names}: консоли восстановлены} other {{names}: консоли восстановлены}} из копии Passenger: в .passenger файлов больше не было</target>

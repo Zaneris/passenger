@@ -630,10 +630,15 @@ public partial class MainWindow
     /// first, and again just before they go, so the Trash and Local History have what the editor showed, then closed. The
     /// builds of the projects in them are held off; a folder only another disk's Trash takes is carried off the window's
     /// thread as its work, Stop leaving it and the rest where they were. Each goes in the command given, else one of its
-    /// own. Each that stayed, with why; null where a file was not saved.</summary>
+    /// own. Each that stayed, with why; null where a file was not saved or a console's transaction stays open.</summary>
     private async Task<IReadOnlyList<(string Path, Words Why)>?> TrashAsync(IReadOnlyList<string> paths, CommandHistory.Recording? within)
     {
         List<string> names = [.. paths.Select(Path.GetFileName).OfType<string>()];
+        if (await TransactionsEndedAsync(paths) is { } open)
+        {
+            status.Text = WindowWords.NotDeleted(Plural.Listed(Words.Names(names)), open);
+            return null;
+        }
         if (SavedFirst() is null)
         {
             return null;

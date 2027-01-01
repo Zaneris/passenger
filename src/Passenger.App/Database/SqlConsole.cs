@@ -41,6 +41,9 @@ public sealed class SqlConsole(string path)
 
     public bool Running => running is not null;
 
+    /// <summary>Whether its file is gone from disk, renamed or deleted elsewhere, while its tab stays for what it holds.</summary>
+    public bool FileGone { get; internal set; }
+
     /// <summary>Whether a file of a language is run against a connection as a console is: SQL's, CQL's, MongoDB's shell and
     /// Redis's commands.</summary>
     public static bool Speaks(Languages.Language? language) => language is not null && DatabaseEngines.All.Any(engine => engine.ConsoleLanguage == language);
@@ -181,6 +184,7 @@ public sealed class SqlConsoleView : DockPanel
     private readonly Button rollback;
     private readonly Banner marked = new() { Name = "ConsoleMark" };
     private readonly MarkNotice markGone;
+    private readonly Banner fileGone = Banner.Wrapping();
     private readonly ToolTabs.Strip<int> tabs = new() { Name = "ConsoleTabs" };
     private readonly TextBox filter = SearchBox.Of(DatabaseWords.FilterRows, DatabaseWords.FilterRows);
     private readonly Button export;
@@ -212,6 +216,14 @@ public sealed class SqlConsoleView : DockPanel
     public SqlConsoleView(Func<IReadOnlyList<DatabaseSource>> sources, Func<SqlConsole, IReadOnlyList<SqlRan>> ran, Action<string> request, MarkNotice markGone)
     {
         this.markGone = markGone;
+        fileGone.Name = "ConsoleFileGone";
+        fileGone.Link(ActionTitles.Save, () =>
+        {
+            if (shown is { } console)
+            {
+                FileWanted?.Invoke(this, console);
+            }
+        });
         this.sources = sources;
         this.ran = ran;
         ReusedRows.Use(history, HistoryRow);
@@ -303,7 +315,7 @@ public sealed class SqlConsoleView : DockPanel
         results = new PaneSplit(grid, null, "3*,1,2*");
         grid.CaretMoved += (_, _) => FollowDocument();
         grid.TableChanged += (_, _) => FollowDocument();
-        Children.Add(TablePage.Of(new Panel { Children = { results, outputPlace, historyPlace, plan } }, bar, marked, markGone.Banner, strip));
+        Children.Add(TablePage.Of(new Panel { Children = { results, outputPlace, historyPlace, plan } }, bar, marked, markGone.Banner, fileGone, strip));
     }
 
     /// <summary>The result set shown sorted as its header asks, off the window's thread as a table file's is; dropped where
@@ -419,6 +431,9 @@ public sealed class SqlConsoleView : DockPanel
 
     /// <summary>A connection chosen for the console shown.</summary>
     public event EventHandler<(SqlConsole Console, DatabaseSource Source)>? ConnectionChosen;
+
+    /// <summary>Save in the line that says a console's file is gone: written again where it was.</summary>
+    public event EventHandler<SqlConsole>? FileWanted;
 
     /// <summary>A commit chosen for the console shown: true for manual.</summary>
     public event EventHandler<(SqlConsole Console, bool Manual)>? CommitChosen;
@@ -558,6 +573,7 @@ public sealed class SqlConsoleView : DockPanel
                 _ => null,
             });
             markGone.Show(source);
+            fileGone.Say(shown is { FileGone: true } gone ? DatabaseWords.ConsoleFileGone(Path.GetFileName(gone.Path)) : null);
             // What a run came to is the status bar's to say; before anything ran, the Output tab says what fills it.
             noOutput.Say(shown?.Running == true ? DatabaseWords.Running : DatabaseWords.ConsoleIdle);
             noOutput.IsVisible = shown is not { Results.Count: > 0 };

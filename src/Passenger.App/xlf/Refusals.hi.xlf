@@ -1557,6 +1557,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">पहले खुले ट्रांज़ैक्शन को कमिट या रोलबैक करें</target>
         <note>A change of a console's commit, or of its connection, while its transaction is open.</note>
       </trans-unit>
+      <trans-unit id="ConsoleInTransaction">
+        <source>A transaction is open in {console}. Commit it, roll it back or close the console first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} में एक ट्रांज़ैक्शन खुला है। पहले उसे कमिट करें, रोल बैक करें या कंसोल बंद करें</target>
+        <note>Why a query console's file, or a folder it is in, is not deleted: {console} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="NoInsertTable">
         <source>Only a database's rows are copied as SQL inserts</source>
         <target state="translated" state-qualifier="leveraged-mt">केवल किसी डेटाबेस की पंक्तियाँ SQL inserts के रूप में कॉपी होती हैं</target>

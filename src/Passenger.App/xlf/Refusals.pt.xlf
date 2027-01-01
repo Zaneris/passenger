@@ -1557,6 +1557,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Confirme ou reverta primeiro a transação aberta</target>
         <note>A change of a console's commit, or of its connection, while its transaction is open.</note>
       </trans-unit>
+      <trans-unit id="ConsoleInTransaction">
+        <source>A transaction is open in {console}. Commit it, roll it back or close the console first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Há uma transação aberta em {console}. Primeiro confirme-a, reverta-a ou feche a consola</target>
+        <note>Why a query console's file, or a folder it is in, is not deleted: {console} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="NoInsertTable">
         <source>Only a database's rows are copied as SQL inserts</source>
         <target state="translated" state-qualifier="leveraged-mt">Somente as linhas de um banco de dados são copiadas como INSERTs SQL</target>

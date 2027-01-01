@@ -680,6 +680,31 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     private static Dictionary<string, T> Carried<T>(Dictionary<string, T> kept, Func<string, string> now) =>
         kept.OrderByDescending(c => now(c.Key) != c.Key).DistinctBy(c => now(c.Key), PathNames.Comparer).ToDictionary(c => now(c.Key), c => c.Value, PathNames.Comparer);
 
+    /// <summary>Whether the console of a file gone from disk keeps its tab, saying so: a transaction is open in it, which nothing else could end, or
+    /// the statement it runs in manual commit may open one.</summary>
+    public bool StaysWithoutFile(string path)
+    {
+        UiThread.Check();
+        if (ConsoleOf(path) is not { } console || !console.InTransaction && !(console.Manual && console.Running))
+        {
+            return false;
+        }
+        console.FileGone = true;
+        console.Raise();
+        return true;
+    }
+
+    /// <summary>A console's file is there, written again or come back.</summary>
+    public void FileBack(string path)
+    {
+        UiThread.Check();
+        if (ConsoleOf(path) is { FileGone: true } console)
+        {
+            console.FileGone = false;
+            console.Raise();
+        }
+    }
+
     private SqlConsole ConsoleAt(string path) => ConsoleOf(path) ?? (consoles[path] = new SqlConsole(path));
 
     /// <summary>Gives the consoles of connections found again their new ids. A file in the project itself is never

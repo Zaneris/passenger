@@ -75,11 +75,22 @@ public partial class MainWindow
             }
         };
         SqlConsoleChecks checks = sqlChecks = new SqlConsoleChecks(ConsoleCatalog);
-        Editors.Opened += (_, document) => checks.Attach(document);
+        Editors.StaysWithoutFile = document => controller.StaysWithoutFile(document.Path);
+        Editors.Opened += (_, document) =>
+        {
+            checks.Attach(document);
+            controller.FileBack(document.Path);
+            document.Saved += (_, _) => controller.FileBack(document.Path);
+        };
         Editors.Closed += (_, document) =>
         {
             checks.Detach(document);
             definitions.Remove(document);
+            // One whose file was deleted closes unasked, its connection with it.
+            if (controller.ConsoleOf(document.Path) is { InTransaction: false } console && (console.Running || console.Session is not null))
+            {
+                controller.Close(console);
+            }
         };
         controller.Changed += (_, _) => checks.SchemaChanged();
         Editors.ConnectionOf = document => ConsoleNames(controller, document);
@@ -99,6 +110,14 @@ public partial class MainWindow
                 if (WhyNotOpened(source) is null)
                 {
                     IdeErrors.Observe(controller.LoadDatabasesAsync(source));
+                }
+            };
+            view.FileWanted += (_, console) =>
+            {
+                if (Editors.Find(console.Path) is { } document)
+                {
+                    TakeUnsavedOnceGone(document);
+                    Editors.SaveAsked(document);
                 }
             };
             view.DatabaseChosen += (_, chosen) =>
@@ -445,6 +464,18 @@ public partial class MainWindow
         assist.Sql.ShowDefinition = ShowSqlDefinitionAsync;
         assist.SqlLive = ConsoleCatalog;
     }
+
+    /// <summary>A console's text is unsaved once its file is gone, for the person's Save to write it, changed or not.</summary>
+    private void TakeUnsavedOnceGone(OpenDocument document)
+    {
+        if (SavesGone(document))
+        {
+            document.TakeUnsaved();
+        }
+    }
+
+    /// <summary>Whether Save writes a file with no changes, as the console it shows has lost it.</summary>
+    private bool SavesGone(OpenDocument? shown) => shown?.Saves is { IsModified: false } file && database?.ConsoleOf(file.Path) is { FileGone: true };
 
     private void FollowConsoles(Editors.FileMove move)
     {
@@ -1651,15 +1682,32 @@ public partial class MainWindow
 
     private async Task CloseConsoleAsync(Editors.EditorGroup group, Workspace.OpenDocument document, SqlConsole console)
     {
-        Words? chosen = await new ChoiceDialog(DatabaseWords.CloseConsole, DatabaseWords.CloseConsoleAsked(document.Name),
-            [ActionTitles.DatabaseCommit, ActionTitles.DatabaseRollback], null).ShowDialog<Words?>(this);
-        if (chosen is not null && database is { } controller)
+        if (await EndAskedAsync(console) && group.Has(document))
         {
-            if (await controller.EndTransactionAsync(console, commit: chosen == ActionTitles.DatabaseCommit) && !console.InTransaction && group.Has(document))
+            Editors.CloseTab(group, document);
+        }
+    }
+
+    /// <summary>Asks whether a console about to close commits its open transaction or rolls it back: true once it ended, false for Cancel or where it could not.</summary>
+    private async Task<bool> EndAskedAsync(SqlConsole console)
+    {
+        Words? chosen = await new ChoiceDialog(DatabaseWords.CloseConsole, DatabaseWords.CloseConsoleAsked(Path.GetFileName(console.Path)),
+            [ActionTitles.DatabaseCommit, ActionTitles.DatabaseRollback], null).ShowDialog<Words?>(this);
+        return chosen is not null && database is { } controller && await controller.EndTransactionAsync(console, commit: chosen == ActionTitles.DatabaseCommit) && !console.InTransaction;
+    }
+
+    /// <summary>Asks about each open transaction of the consoles at or under paths about to be deleted, as their tabs' close would: null once all ended, else
+    /// why the paths stay, one left open or nobody there to ask.</summary>
+    private async Task<Words?> TransactionsEndedAsync(IReadOnlyList<string> paths)
+    {
+        foreach (SqlConsole console in (database?.OpenTransactions ?? []).Where(c => paths.Any(path => PathNames.Within(c.Path, path))).ToList())
+        {
+            if (Unseen || AgentsOwn || !await EndAskedAsync(console))
             {
-                Editors.CloseTab(group, document);
+                return Refusals.ConsoleInTransaction(Path.GetFileName(console.Path));
             }
         }
+        return null;
     }
 
     /// <summary>Shows a connection another window uses in DB Deck, chosen, and opens its row as a click would, the folder's

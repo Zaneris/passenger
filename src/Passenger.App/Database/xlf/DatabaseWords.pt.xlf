@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Há uma transação aberta em {console}. Confirmá-la ou revertê-la antes de o console fechar?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} já não está no disco: mudou de nome ou foi eliminado. O texto, a ligação e a transação permanecem neste separador.</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ConsolesCameBack">
         <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} está de volta} other {{names} estão de volta}}: havia sumido de .passenger e veio da cópia do Passenger</target>

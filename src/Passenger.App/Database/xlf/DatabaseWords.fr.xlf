@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Une transaction est ouverte dans {console}. La valider ou l’annuler avant la fermeture de la console ?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} n’est plus sur le disque : le fichier a été renommé ou supprimé. Son texte, sa connexion et sa transaction restent dans cet onglet.</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ConsolesCameBack">
         <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} est de retour} many {{names} sont de retour} other {{names} sont de retour}} : supprimé de .passenger, repris de la copie de Passenger</target>

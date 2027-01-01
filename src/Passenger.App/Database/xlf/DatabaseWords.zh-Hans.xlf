@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} 中有一个打开的事务。在控制台关闭前提交还是回滚它？</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已不在磁盘上：它已被重命名或删除。其文本、连接和事务保留在此标签页中。</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ConsolesCameBack">
         <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{names} 已恢复}}：它已从 .passenger 中消失，现从 Passenger 的副本中取回</target>

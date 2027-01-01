@@ -374,6 +374,7 @@ public partial class MainWindow
                 || paths.Any(p => PathNames.Same(p, document.Path) || (PathNames.IsUnder(document.Path, p) && !RemoteVolume.FolderThere(p, unknown: true)));
             if (RemoteVolume.FileThere(document.Path, unknown: true))
             {
+                database?.FileBack(document.Path);
                 if (FollowSpelling(document, paths, every) || named)
                 {
                     FollowDisk(document);
@@ -549,7 +550,7 @@ public partial class MainWindow
                 {
                     FollowDisk(document);
                 }
-                else if (!document.IsModified && !WentWithSave(document))
+                else if (!document.IsModified && !WentWithSave(document) && database?.ConsoleOf(document.Path) is not { FileGone: true })
                 {
                     Editors.CloseDeleted(document);
                 }

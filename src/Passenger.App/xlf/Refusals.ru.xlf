@@ -1557,6 +1557,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Сначала зафиксируйте или откатите открытую транзакцию</target>
         <note>A change of a console's commit, or of its connection, while its transaction is open.</note>
       </trans-unit>
+      <trans-unit id="ConsoleInTransaction">
+        <source>A transaction is open in {console}. Commit it, roll it back or close the console first</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {console} открыта транзакция. Сначала зафиксируйте её, откатите или закройте консоль</target>
+        <note>Why a query console's file, or a folder it is in, is not deleted: {console} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="NoInsertTable">
         <source>Only a database's rows are copied as SQL inserts</source>
         <target state="translated" state-qualifier="leveraged-mt">В виде SQL-вставок копируются только строки базы данных</target>

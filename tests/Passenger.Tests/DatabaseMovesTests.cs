@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Database;
 using Passenger.App.Docking;
@@ -108,5 +109,100 @@ public sealed partial class DatabaseTests
         }
 
         string At(string file) => Path.Combine(folder, file.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    /// <summary>A console's open transaction always has a tab to end it, whoever takes its file away (#4290).</summary>
+    [AvaloniaFact]
+    public void A_console_whose_file_goes_keeps_its_tab_while_its_transaction_is_open_and_Delete_asks_first()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("database-gone-"));
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+        TestFolders.Write(folder, "appsettings.json", """{"ConnectionStrings":{"Shop":"Data Source=shop.db"}}""");
+        TestFolders.Write(folder, "tidy.sql", string.Empty);
+        string tidy = Path.Combine(folder, "tidy.sql");
+        const string Statement = "DELETE FROM Goods";
+        Sql(folder, "CREATE TABLE Goods (Id INTEGER); INSERT INTO Goods VALUES (1), (2)");
+        MainWindow window = Open(folder, TestFolders.Create("database-gone-settings-"));
+        Trash.Folder = TestFolders.Create("database-gone-trash-");
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Database);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
+            SqlConsole sql = window.Database.Bind(tidy, window.Database.Sources.Single(s => s.Name == "Shop"))!;
+            window.OpenFile(tidy);
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == sql, "the file's console under it");
+            Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+            Run(window, Statement);
+            Passenger.App.Workspace.OpenDocument document = window.EditorArea.Active!;
+            Assert.True(window.EditorArea.Save(document));
+            Ui.Settle();
+
+            foreach (string how in (string[])["deleted", "renamed"])
+            {
+                Flow.Step($"a file another program {how} leaves its console open, which says so and writes it again as asked", () =>
+                {
+                    if (how == "deleted")
+                    {
+                        File.Delete(tidy);
+                    }
+                    else
+                    {
+                        File.Move(tidy, Path.Combine(folder, "swept.sql"));
+                    }
+                    Ui.WaitFor(() => sql.FileGone, "the console to say that its file is gone");
+                    Assert.Same(document, window.EditorArea.Active);
+                    Assert.Equal((Statement, true, false), (document.Text.Snapshot.ToString(), sql.InTransaction, File.Exists(tidy)));
+                    Banner said = Tab<Banner>(window, "ConsoleFileGone");
+                    Assert.Equal(DatabaseWords.ConsoleFileGone("tidy.sql").Shown, said.Said);
+                    if (how == "deleted")
+                    {
+                        Ui.Click(said.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible));
+                    }
+                    else
+                    {
+                        Ui.Run(window, AppActions.Save);
+                    }
+                    Ui.WaitFor(() => File.Exists(tidy) && !sql.FileGone, () => $"the file written again ({window.Status})");
+                    Assert.Null(said.Said);
+                    Assert.Equal((Statement, true), (File.ReadAllText(tidy), sql.InTransaction));
+                });
+            }
+            Flow.Step("Delete where nobody is there to ask is refused, saying why, the file and the transaction left", () =>
+            {
+                Unseen(true);
+                try
+                {
+                    Assert.False(Ui.Await(window.DeleteAsync(tidy, asked: true), "the refused delete"));
+                }
+                finally
+                {
+                    Unseen(false);
+                }
+                Assert.Equal(WindowWords.NotDeleted(Words.Verbatim("tidy.sql"), Refusals.ConsoleInTransaction("tidy.sql")).Shown, window.Status);
+                Assert.Equal((true, true), (File.Exists(tidy), sql.InTransaction));
+
+                void Unseen(bool unseen) => typeof(MainWindow).GetProperty(nameof(MainWindow.Unseen))!.SetValue(window, unseen);
+            });
+            Flow.Step("Delete asks about the transaction first: Cancel leaves both, Rollback ends it and the file goes", () =>
+            {
+                foreach (string answer in (string[])["Cancel", ActionTitles.DatabaseRollback.Shown])
+                {
+                    Assert.True(sql.InTransaction, sql.Said.English);
+                    Task<bool> deleting = window.DeleteAsync(tidy, asked: true);
+                    Ui.ClickButton(Question(window), answer);
+                    bool went = Ui.Await(deleting, "the delete");
+                    Ui.Settle();
+                    Assert.Equal((went, !went, !went), (answer != "Cancel", File.Exists(tidy), sql.InTransaction));
+                }
+                Assert.Null(window.EditorArea.Find(tidy));
+                Assert.Equal(2, Count(folder, "Goods"));
+            });
+        }
+        finally
+        {
+            Trash.Folder = null;
+            window.Close();
+        }
     }
 }

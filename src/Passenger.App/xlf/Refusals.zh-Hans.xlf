@@ -1557,6 +1557,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">请先提交或回滚打开的事务</target>
         <note>A change of a console's commit, or of its connection, while its transaction is open.</note>
       </trans-unit>
+      <trans-unit id="ConsoleInTransaction">
+        <source>A transaction is open in {console}. Commit it, roll it back or close the console first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} 中有未结束的事务。请先提交、回滚该事务或关闭控制台</target>
+        <note>Why a query console's file, or a folder it is in, is not deleted: {console} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="NoInsertTable">
         <source>Only a database's rows are copied as SQL inserts</source>
         <target state="translated" state-qualifier="leveraged-mt">只有数据库的行才能复制为 SQL INSERT 语句</target>

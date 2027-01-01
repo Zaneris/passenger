@@ -1249,6 +1249,10 @@ The databases its files name</value>
     <value>Commit or roll back the open transaction first</value>
     <comment>A change of a console's commit, or of its connection, while its transaction is open.</comment>
   </data>
+  <data name="ConsoleInTransaction" xml:space="preserve">
+    <value>A transaction is open in {console}. Commit it, roll it back or close the console first</value>
+    <comment>Why a query console's file, or a folder it is in, is not deleted: {console} is the file's name.</comment>
+  </data>
   <data name="NoInsertTable" xml:space="preserve">
     <value>Only a database's rows are copied as SQL inserts</value>
     <comment>Copy as SQL Inserts of cells that are no database's (a CSV file's), whose table and SQL none says.</comment>

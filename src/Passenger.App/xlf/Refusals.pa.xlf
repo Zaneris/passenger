@@ -1557,6 +1557,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਖੁੱਲ੍ਹੀ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਨੂੰ ਕਮਿਟ ਜਾਂ ਰੋਲਬੈਕ ਕਰੋ</target>
         <note>A change of a console's commit, or of its connection, while its transaction is open.</note>
       </trans-unit>
+      <trans-unit id="ConsoleInTransaction">
+        <source>A transaction is open in {console}. Commit it, roll it back or close the console first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} ਵਿੱਚ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਖੁੱਲ੍ਹਾ ਹੈ। ਪਹਿਲਾਂ ਇਸਨੂੰ ਕਮਿਟ ਕਰੋ, ਰੋਲ ਬੈਕ ਕਰੋ ਜਾਂ ਕੰਸੋਲ ਬੰਦ ਕਰੋ</target>
+        <note>Why a query console's file, or a folder it is in, is not deleted: {console} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="NoInsertTable">
         <source>Only a database's rows are copied as SQL inserts</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕਿਸੇ ਡਾਟਾਬੇਸ ਦੀਆਂ ਕਤਾਰਾਂ SQL inserts ਵਜੋਂ ਕਾਪੀ ਹੁੰਦੀਆਂ ਹਨ</target>

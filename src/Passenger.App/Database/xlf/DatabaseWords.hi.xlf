@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} में एक ट्रांज़ैक्शन खुला है। कंसोल बंद होने से पहले इसे कमिट करें या रोलबैक करें?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} अब डिस्क पर नहीं है: उसका नाम बदला गया या उसे हटाया गया। उसका टेक्स्ट, कनेक्शन और ट्रांज़ैक्शन इस टैब में बने रहेंगे।</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ConsolesCameBack">
         <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} वापस आ गया} other {{names} वापस आ गए}}: .passenger से हटाया गया था, Passenger की कॉपी से वापस लाया गया</target>

@@ -181,6 +181,10 @@ public partial class MainWindow
         // An agent's ide_action saves too, whose C# waits for its hot_reload.
         bool persons = !AgentActs;
         OpenDocument? pressed = all ? null : Editors.Active?.Saves;
+        if (pressed is not null)
+        {
+            TakeUnsavedOnceGone(pressed);
+        }
         List<OpenDocument> saving = all ? [.. Editors.Documents.Where(d => d.IsModified)] : pressed is { IsModified: true } ? [pressed, .. FormUnsaved(pressed)] : FormUnsaved(pressed);
         Words? held = await Editors.ClearAsync([.. saving.Select(d => d.Path)]);
         if (held is not null)

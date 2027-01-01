@@ -634,9 +634,17 @@ public sealed partial class EditorArea : UserControl
         }
     }
 
-    /// <summary>Closes a file deleted from disk, its edits with it, even while held: what held it hears it closed.</summary>
+    /// <summary>Whether a file gone from disk stays open, as its tab alone can end what it holds (a console's open transaction).</summary>
+    public Func<OpenDocument, bool>? StaysWithoutFile { get; set; }
+
+    /// <summary>Closes a file deleted from disk, its edits with it, even while held: what held it hears it closed. One that
+    /// <see cref="StaysWithoutFile"/> keeps its tab.</summary>
     public void CloseDeleted(OpenDocument document)
     {
+        if (StaysWithoutFile?.Invoke(document) == true)
+        {
+            return;
+        }
         document.Text.MarkSaved();
         Close(document, forGood: true);
     }
@@ -1648,7 +1656,8 @@ public sealed partial class EditorArea : UserControl
         }
         (EditorGroup Group, int Index, bool Pinned, bool Shown)[] stood =
             [.. AllGroups.Where(g => g.Has(document)).Select(g => (g, g.Tabs.TakeWhile(t => t.Document != document).Count(), g.IsPinned(document), g.Active == document))];
-        CloseDeleted(document);
+        document.Text.MarkSaved();
+        Close(document, forGood: true);
         if (stood.Length == 0 || Load(document.Path) is not { } now)
         {
             return;

@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">In {console} ist eine Transaktion geöffnet. Vor dem Schließen der Konsole committen oder zurücksetzen (Rollback)?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsoleFileGone">
+        <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ist nicht mehr auf dem Datenträger: Die Datei wurde umbenannt oder gelöscht. Ihr Text, ihre Verbindung und ihre Transaktion bleiben in diesem Tab.</target>
+        <note>The line over a query console's results once another program renamed or deleted its file while a transaction is open in it; Save beside it writes the file again. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ConsolesCameBack">
         <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} ist wieder da} other {{names} sind wieder da}}: gelöscht aus .passenger, zurückgeholt aus der Kopie von Passenger</target>
