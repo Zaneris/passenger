@@ -81,3 +81,18 @@ CREATE PROCEDURE Old_one AS SELECT COUNT(*) FROM Noted
 GO
 EXEC sp_rename 'Old_one', 'New_one'
 GO
+-- Defaults made by themselves and bound to columns, or to a type, and indexes that hold nobody to anything any more.
+CREATE DEFAULT zero AS 0
+GO
+CREATE DEFAULT word AS 'it''s' + N' ž'
+GO
+CREATE TYPE priced FROM decimal(9,2) NOT NULL
+GO
+EXEC sp_bindefault 'zero', 'priced'
+GO
+CREATE TABLE Older (id int NOT NULL CONSTRAINT PK_Older PRIMARY KEY, a int NOT NULL, b nvarchar(10) NULL, c int NULL, own int CONSTRAINT DF_own DEFAULT 7, price priced, spare int CONSTRAINT UQ_off UNIQUE, spare2 int);
+CREATE UNIQUE INDEX UX_off ON Older(spare2); CREATE INDEX IX_off ON Older(a);
+ALTER INDEX UQ_off ON Older DISABLE; ALTER INDEX UX_off ON Older DISABLE; ALTER INDEX IX_off ON Older DISABLE;
+EXEC sp_bindefault 'zero', 'Older.a'; EXEC sp_bindefault 'zero', 'Older.c'; EXEC sp_bindefault 'word', 'Older.b';
+INSERT INTO Older(id, spare, spare2) VALUES (1, 5, 5), (2, 5, 5)
+GO

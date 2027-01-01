@@ -1,0 +1,4 @@
+Once
+  id int 4 10 255 not null, name varchar 10 255 255
+  | 1 | 'one'
+  | 2 | 'two'

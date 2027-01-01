@@ -1,4 +1,6 @@
 using System.Text;
+using Microsoft.SqlServer.TransactSql.ScriptDom;
+using Passenger.WindowsForms.SqlServer.Language;
 using Passenger.WindowsForms.SqlServer.Store;
 
 namespace Passenger.WindowsForms.SqlServer.DataFiles;
@@ -249,7 +251,21 @@ internal sealed class Contents
             Dictionary<int, string> names = theirs.ToDictionary(each => Whole(each[2]), each => (string)each[3]!);
             return new FileTable(id, name, [.. theirs.Select(Column)], [.. indexes.Where(each => Whole(each[0]) == id).OrderBy(each => Whole(each[1])).Select(Index).OfType<FileIndex>()],
                 [.. own.Where(each => (string)each[5]! == "F ").Select(Link)], [.. own.Where(each => (string)each[5]! == "C ").Select(each => new FileRule((string)each[1]!, Text(Whole(each[0]), 0), null, (Whole(each[4]) & Off) != 0))],
-                [.. own.Where(each => (string)each[5]! == "D ").Select(each => new FileRule((string)each[1]!, Text(Whole(each[0]), 0), names[Whole(each[8])], false))]);
+                [.. own.Where(each => (string)each[5]! == "D ").Select(each => new FileRule((string)each[1]!, Text(Whole(each[0]), 0), names[Whole(each[8])], false)), .. theirs.Select(Bound).OfType<FileRule>()]);
+
+            // A default that was made by itself (CREATE DEFAULT) and then bound to columns, or to the type they are of, is each column's own here.
+            FileRule? Bound(object?[] column)
+            {
+                if (named.GetValueOrDefault(Whole(column[13])) is not { } preset || Whole(preset[6]) != 0)
+                {
+                    return null;
+                }
+                string called = (string)column[3]!;
+                HoldTo(FileParts.Preset, true, (string)preset[1]!);
+                TSqlFragment read = new TSql160Parser(initialQuotedIdentifiers: true).Parse(new StringReader(Text(Whole(preset[0]), null)), out _);
+                return read is TSqlScript { Batches: [{ Statements: [CreateDefaultStatement made] }] } ? new FileRule(Catalog.MadeUp("DF", InSchema.Bare(name), called), Session.Words(made.Expression), called, false)
+                    : throw UnreadException.Holds($"{InSchema.Said(name)}.{called} DEFAULT {preset[1]}");
+            }
 
             FileColumn Column(object?[] each)
             {
@@ -271,7 +287,7 @@ internal sealed class Contents
 
             FileIndex? Index(object?[] each)
             {
-                const int Used = 1, Unique = 8, Primary = 0x20, Rule = 0x40, Filtered = 0x20000, Down = 4, Included = 16, Chosen = 2, OfFilter = 66;
+                const int Used = 1, Ignoring = 4, Unique = 8, Disabled = 0x80, Primary = 0x20, Rule = 0x40, Filtered = 0x20000, Down = 4, Included = 16, Chosen = 2, OfFilter = 66;
                 (int number, int status, int kind) = (Whole(each[1]), Whole(each[3]), Whole(each[6]));
                 if (number == 0 || (status & Used) == 0)
                 {
@@ -281,6 +297,15 @@ internal sealed class Contents
                 if (kind is not (1 or 2))
                 {
                     throw UnreadException.Holds($"{InSchema.Said(name)}: INDEX {each[2]}");
+                }
+                if ((status & Disabled) != 0)
+                {
+                    // It holds nobody to anything and finds nothing, until it is built anew; with a table's own order its rows are out of reach.
+                    return kind == 2 ? null : throw UnreadException.Holds($"{InSchema.Said(name)}: INDEX {each[2]} DISABLE");
+                }
+                if ((status & Ignoring) != 0)
+                {
+                    throw UnreadException.Holds($"{InSchema.Said(name)}: INDEX {each[2]} IGNORE_DUP_KEY");
                 }
                 bool isOverSome = (status & Filtered) != 0 && isUnique;
                 HoldTo(FileParts.Filter, isOverSome, $"{InSchema.Said(name)}: INDEX {each[2]}");

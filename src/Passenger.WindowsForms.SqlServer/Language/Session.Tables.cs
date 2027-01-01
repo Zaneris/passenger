@@ -164,7 +164,7 @@ internal sealed partial class Session
     }
 
     /// <summary>A part of a statement in its own words.</summary>
-    private static string Words(TSqlFragment part) => string.Concat(Enumerable.Range(part.FirstTokenIndex, part.LastTokenIndex - part.FirstTokenIndex + 1).Select(i => part.ScriptTokenStream[i].Text));
+    public static string Words(TSqlFragment part) => string.Concat(Enumerable.Range(part.FirstTokenIndex, part.LastTokenIndex - part.FirstTokenIndex + 1).Select(i => part.ScriptTokenStream[i].Text));
 
     /// <summary>What stands before a check's condition in its words to SQLite.</summary>
     private const string Checks = " CHECK (";

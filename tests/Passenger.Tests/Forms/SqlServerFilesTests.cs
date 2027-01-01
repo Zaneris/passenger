@@ -18,9 +18,9 @@ public sealed class SqlServerFilesTests
 
     public static TheoryData<string> Kept => [.. Directory.GetFiles(SqlServerRig.Asks("Files"), "*.mdf.gz").Select(each => Path.GetFileName(each)[..^".mdf.gz".Length])];
 
-    private static byte[] Unpacked(string name)
+    private static byte[] Unpacked(params string[] name)
     {
-        using GZipStream packed = new(File.OpenRead(SqlServerRig.Asks("Files", $"{name}.mdf.gz")), CompressionMode.Decompress);
+        using GZipStream packed = new(File.OpenRead($"{SqlServerRig.Asks(["Files", .. name])}.mdf.gz"), CompressionMode.Decompress);
         using MemoryStream all = new();
         packed.CopyTo(all);
         return all.ToArray();
@@ -63,6 +63,8 @@ public sealed class SqlServerFilesTests
         Assert.Equal(("first new", "second new", "gone one"), ((string)SqlServerRig.Ask(connection, "SELECT what FROM Noted WHERE id = 1")!, (string)SqlServerRig.Ask(connection, "SELECT what FROM Noted WHERE id = 2")!, (string)SqlServerRig.Ask(connection, "SELECT what FROM Noted WHERE id = 3")!));
         Assert.Equal((1, 1), ((int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.triggers WHERE name = 'renamed_first'")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Marked WHERE r = (SELECT MAX(r) FROM Marked) AND w = N'new'")!));
         Assert.Equal(2601, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO Marked(n) VALUES (7)")));
+        // A default that was made by itself is its column's own, and an index out of force lets doubles be.
+        Assert.Equal("0 it's ž 0 7 0.00", SqlServerRig.Ask(connection, "INSERT INTO Older(id, spare, spare2) VALUES (3, 5, 5); SELECT CONCAT(a, ' ', b, ' ', c, ' ', own, ' ', price) FROM Older WHERE id = 3"));
         Assert.Equal(1, SqlServerRig.Do(connection, "DELETE FROM Makers WHERE code = 'de'"));
         Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Goods WHERE code = 'de'"));
         Assert.Equal(bytes, File.ReadAllBytes(file));
@@ -155,6 +157,17 @@ public sealed class SqlServerFilesTests
         SqlException refused = Assert.Throws<SqlException>(() => Opened(rig));
         Assert.Equal(NotOpened, refused.Number);
         Assert.Contains(Refusals.With(why, ("{version}", $"{version}")).Split("{what}")[0], refused.Message, StringComparison.Ordinal);
+        Assert.Equal([file], Directory.GetFiles(Path.GetDirectoryName(file)!));
+    }
+
+    /// <summary>An index that passes over doubles would refuse them here, so that what an app saves on Windows would fail.</summary>
+    [Fact]
+    public void A_file_with_an_index_that_ignores_doubles_is_refused_by_its_name()
+    {
+        (SqlServerRig rig, string file) = Placed(Unpacked("Refused", "Ignoring-957"));
+        SqlException refused = Assert.Throws<SqlException>(() => Opened(rig));
+        Assert.Equal(NotOpened, refused.Number);
+        Assert.Contains("INDEX UX_once IGNORE_DUP_KEY", refused.Message, StringComparison.Ordinal);
         Assert.Equal([file], Directory.GetFiles(Path.GetDirectoryName(file)!));
     }
 

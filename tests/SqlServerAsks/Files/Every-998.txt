@@ -37,6 +37,10 @@ Never
   id smallint 2 5 255 not null identity, x int 4 10 255
 Noted
   id int 4 10 255 not null identity, what nvarchar 50 255 255
+Older
+  id int 4 10 255 not null, a int 4 10 255 not null, b nvarchar 10 255 255, c int 4 10 255, own int 4 10 255, price decimal 17 9 2 not null, spare int 4 10 255, spare2 int 4 10 255
+  | 1 | 0 | 'it's ž' | 0 | 7 | 0.00 | 5 | 5
+  | 2 | 0 | 'it's ž' | 0 | 7 | 0.00 | 5 | 5
 Reseeded
   id int 4 10 255 not null identity, x int 4 10 255
   | 1 | 1
