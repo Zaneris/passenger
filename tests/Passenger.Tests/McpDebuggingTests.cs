@@ -599,6 +599,44 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     {
         ResetSum(program, helper, ("Program.cs", "int total = 0; List<int> seen = []; List<int> other = [9]; List<int> picked = [];\nfor (int i = 1; i <= 3; i++)\n{\n    total += i; seen.Add(i);\n    Console.WriteLine($\"at {i}\");\n    Thread.Sleep(150);\n}\n"
             + "Console.WriteLine($\"total {total}\");\n"));
+        // What a call doesn't name of a breakpoint there stays as it was, the person's own it may be: a tracepoint turned off and on never stops the program (#4178).
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 5 });
+        foreach (Dictionary<string, object?> place in (Dictionary<string, object?>[])[new() { ["path"] = "Program.cs", ["line"] = 4 }, new() { ["method"] = "Helper.Twice" }])
+        {
+            await Call(client, McpTools.BreakpointSet, new(place)
+            {
+                ["condition"] = "true", ["hitCondition"] = ">=2", ["logMessage"] = "traced", ["suspend"] = false, ["temporary"] = true, ["waitFor"] = "Program.cs:5",
+            });
+            string set = Does(await Only(place));
+            foreach (bool on in (bool[])[false, true])
+            {
+                await Call(client, McpTools.BreakpointSet, new(place) { ["enabled"] = on });
+                JsonElement turned = await Only(place);
+                Assert.Equal((on, set), (turned.GetProperty("enabled").GetBoolean(), Does(turned)));
+            }
+            // Taken off as it is said: an empty text, or false.
+            await Call(client, McpTools.BreakpointSet, new(place) { ["condition"] = string.Empty, ["logMessage"] = string.Empty, ["waitFor"] = string.Empty, ["temporary"] = false });
+            JsonElement bare = await Only(place);
+            Assert.True(!Has(bare, "condition") && !Has(bare, "logMessage") && !Has(bare, "waitsFor") && !Has(bare, "temporary") && bare.GetProperty("hitCondition").GetString() == ">=2"
+                && !bare.GetProperty("suspend").GetBoolean(), $"A breakpoint given an empty condition, message and wait is listed as {bare}");
+            // A snapshot point keeps what it captures through a change too, and is one until it is said not to be.
+            await Call(client, McpTools.BreakpointSet, new(place) { ["snapshot"] = true, ["capture"] = new[] { "total + 1" }, ["snapshotLimit"] = 7 });
+            string captures = (await Only(place)).GetProperty("snapshot").GetString()!;
+            await Call(client, McpTools.BreakpointSet, new(place) { ["hitCondition"] = string.Empty });
+            Assert.Equal(captures, (await Only(place)).GetProperty("snapshot").GetString());
+            await Call(client, McpTools.BreakpointSet, new(place) { ["snapshot"] = false });
+            Assert.False(Has(await Only(place), "snapshot"), "A snapshot point said to be none stayed one");
+            await Call(client, McpTools.BreakpointSet, new(place) { ["remove"] = true });
+        }
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 5, ["remove"] = true });
+
+        // The breakpoint of a place as debug_state lists it.
+        async Task<JsonElement> Only(Dictionary<string, object?> place) => Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" })).EnumerateArray(),
+            b => place.ContainsKey("method") ? Has(b, "method") : Has(b, "line") && b.GetProperty("line").GetInt32() == 4);
+        static bool Has(JsonElement breakpoint, string member) => breakpoint.TryGetProperty(member, out _);
+        static string Does(JsonElement breakpoint) => string.Join(", ", ((string[])["condition", "hitCondition", "logMessage", "suspend", "temporary", "waitsFor", "snapshot"])
+            .Select(member => $"{member} {(breakpoint.TryGetProperty(member, out JsonElement held) ? held.GetRawText() : "none")}"));
+
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4, ["temporary"] = true });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 5, ["condition"] = "i == 3", ["suspend"] = false });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6, ["waitFor"] = "Program.cs:5" });

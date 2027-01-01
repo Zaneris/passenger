@@ -2855,7 +2855,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "condition reading newValue, oldValue and control. condition is a C# bool (GDScript in .gd); hitCondition ==3, >=2 or %2; " +
         "logMessage (count is {count}, \\{ for a brace) is written each hit; suspend false makes a tracepoint. On a line or " +
         "method: temporary (removed once hit); waitFor, another's place (Program.cs:12) or method, whose hit it waits for; " +
-        "snapshot: each hit captures the stack and locals (and capture's expressions) and goes on, snapshotLimit (100) a session.")]
+        "snapshot: each hit captures the stack and locals (and capture's expressions) and goes on, snapshotLimit (100) a session. " +
+        "What a call doesn't name of a breakpoint there stays as it is: an empty text or false takes it off.")]
     public Task<IReadOnlyList<BreakpointInfo>> SetBreakpoint(
         string? path = null,
         int? line = null,
@@ -2869,25 +2870,25 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string? condition = null,
         string? hitCondition = null,
         string? logMessage = null,
-        bool suspend = true,
+        bool? suspend = null,
         [Description("thrownInUserCode, thrownInExternalCode, handledInUserCode, handledInExternalCode, unhandled: it stops when " +
             "one of each, thrown and handled, holds")] IReadOnlyList<string>? scenarios = null,
         bool remove = false,
         bool? enabled = null,
         string? method = null,
-        bool temporary = false,
+        bool? temporary = null,
         string? waitFor = null,
-        bool snapshot = false,
+        bool? snapshot = null,
         IReadOnlyList<string>? capture = null,
         int? snapshotLimit = null,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         BreakpointStore store = Session.Debug.Breakpoints;
-        if ((temporary || waitFor is not null || snapshot) && (remove || bindingErrors || scriptErrors || control is not null || property is not null || exception is not null))
+        if ((temporary == true || waitFor is { Length: > 0 } || snapshot == true) && (remove || bindingErrors || scriptErrors || control is not null || property is not null || exception is not null))
         {
             throw new ArgumentException("temporary, waitFor and snapshot take a line or method breakpoint");
         }
-        if (!snapshot && (capture is not null || snapshotLimit is not null))
+        if (snapshot != true && (capture is not null || snapshotLimit is not null))
         {
             throw new ArgumentException("capture and snapshotLimit are a snapshot point's: give snapshot true");
         }
@@ -2895,7 +2896,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new ArgumentException($"A snapshot point takes from 1 to {Numbers.Said(BreakpointHits.MostCaptures)} snapshots, not {Numbers.Said(snapshotLimit.Value)}");
         }
-        SnapshotPoint? taking = snapshot ? SnapshotPoint.Of(capture ?? [], snapshotLimit) : null;
         if (method is { Length: > 0 })
         {
             if (remove)
@@ -2910,9 +2910,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 // What it waits for is found before anything is set, so a refusal leaves the breakpoints as they were.
                 CodeBreakpoint? waited = WaitedFor(waitFor);
                 MethodBreakpoint named = store.AddMethod(method);
-                store.Update(named, enabled ?? named.Enabled, suspend, condition, hitCondition, logMessage);
-                store.Arrange(named, temporary, waited);
-                store.Capture(named, taking);
+                Change(named, enabled ?? named.Enabled);
+                Arrange(named, waited);
             }
             await InTheProgram(cancel);
             return MethodBreakpointsInfo();
@@ -2923,7 +2922,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (bindingErrors || scriptErrors)
         {
-            store.Update(scriptErrors ? store.ScriptErrors : store.BindingErrors, enabled ?? true, suspend, condition, hitCondition, logMessage);
+            Change(scriptErrors ? store.ScriptErrors : store.BindingErrors, enabled ?? true);
             await InTheProgram(cancel);
             return ExceptionBreakpoints();
         }
@@ -2931,7 +2930,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             (DebugSession debugged, long element, string described, string name) = await WatchedProperty(control, property, cancel);
             PropertyBreakpoint watched = store.AddProperty(debugged, element, described, name);
-            store.Update(watched, enabled ?? watched.Enabled, suspend, condition, hitCondition, logMessage);
+            Change(watched, enabled ?? watched.Enabled);
             await InTheApp(cancel);
             return DataBreakpoints();
         }
@@ -2942,7 +2941,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 store.SetScenarios(breakpoint, ExceptionScenarioNames.Parse(scenarios));
             }
-            store.Update(breakpoint, enabled ?? (breakpoint.IsAny || breakpoint.Enabled), suspend, condition, hitCondition, logMessage);
+            Change(breakpoint, enabled ?? (breakpoint.IsAny || breakpoint.Enabled));
             await InTheProgram(cancel);
             return ExceptionBreakpoints();
         }
@@ -2962,9 +2961,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // What it waits for is found before anything is set, so a refusal leaves the breakpoints as they were.
         CodeBreakpoint? prerequisite = WaitedFor(waitFor);
         LineBreakpoint set = column is int inside ? (await LambdaBreakpointAsync(full, at, inside, set: true))! : store.Set(full, at, attribute is { Length: > 0 } ? attribute : null);
-        store.Update(set, enabled ?? set.Enabled, suspend, condition, hitCondition, logMessage);
-        store.Arrange(set, temporary, prerequisite);
-        store.Capture(set, taking);
+        Change(set, enabled ?? set.Enabled);
+        Arrange(set, prerequisite);
         await InTheProgram(cancel);
         Passenger.Languages.CSharp.ParsedText? parsed = Session.Debug.IsDebugging || !readable ? null : await LambdaBreakpoints.ParsedAsync(Editors, full);
         // An open file's parse only as its text stands: its lines may have moved since.
@@ -2973,6 +2971,21 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             parsed = null;
         }
         return Breakpoints(full, parsed);
+
+        // What the call doesn't name stays as it is, as the breakpoint may be the person's.
+        void Change(Breakpoint breakpoint, bool on) => store.Update(breakpoint, on, suspend ?? breakpoint.Suspend, condition ?? breakpoint.Condition, hitCondition ?? breakpoint.HitCondition,
+            logMessage ?? breakpoint.LogMessage);
+
+        void Arrange(CodeBreakpoint breakpoint, CodeBreakpoint? waited)
+        {
+            store.Arrange(breakpoint, temporary ?? breakpoint.Temporary, waitFor is null ? breakpoint.WaitsFor : waited);
+            store.Capture(breakpoint, snapshot switch
+            {
+                null => breakpoint.Snapshot,
+                true => SnapshotPoint.Of(capture ?? breakpoint.Snapshot?.Expressions ?? [], snapshotLimit ?? breakpoint.Snapshot?.Limit),
+                false => null,
+            });
+        }
     });
 
     /// <summary>breakpoint_set's remove: the breakpoint its other arguments name taken away, or for "Any exception" and
