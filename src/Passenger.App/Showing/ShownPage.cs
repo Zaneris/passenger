@@ -70,7 +70,7 @@ internal sealed class ShownPage : IShownView
         }
         if (!preview.Running)
         {
-            throw new RefusedException(preview.Status);
+            throw preview.Offers == AppActions.RunProgram ? ShownViews.OnlyRunning(document.Name) : new RefusedException(preview.Status);
         }
         TextSnapshot text = document.Text.Snapshot;
         if (preview.Answered != text)
@@ -105,6 +105,14 @@ internal sealed class ShownPage : IShownView
         {
             notes.Add($"It has no design-time data, so what is bound to {missing.Type} is blank");
         }
+        else if (Blank(text, preview.Elements) is { Length: > 0 } lines)
+        {
+            notes.Add($"What is bound shows nothing, as the page is drawn without its app's data: {Plural.Noun(lines.Length, "line")} {string.Join(", ", lines)}");
+        }
+        if (preview.TakesLooks && text.ToString().Contains("OnPlatform", StringComparison.Ordinal))
+        {
+            notes.Add($"OnPlatform is read as on {preview.Look.Platform ?? preview.BuiltPlatform}");
+        }
         if (how.Dark is not null && !preview.TakesThemes)
         {
             notes.Add($"Its theme is its own, not the one asked{(preview.WhyOneTheme is { } why ? $": {why.English}" : string.Empty)}");
@@ -118,6 +126,15 @@ internal sealed class ShownPage : IShownView
             Parts = Parts(text, preview.Elements),
             Notes = notes,
         };
+    }
+
+    /// <summary>The lines of the elements whose words or items are bound and that show none, each once.</summary>
+    private static int[] Blank(TextSnapshot text, IReadOnlyList<PreviewElement> elements)
+    {
+        Dictionary<int, XmlElement> byStart = XmlTree.Parse(text.ToString()).Elements.GroupBy(e => e.Start).ToDictionary(e => e.Key, e => e.First());
+        return [.. elements.Where(e => e.Look is { } look && look.Words is not { Count: > 0 } && byStart.GetValueOrDefault(e.Whole.Start) is { } written
+                && new[] { "Text", "Content", "ItemsSource" }.Any(name => written.Attribute(name)?.Value.StartsWith("{Binding", StringComparison.Ordinal) == true))
+            .Select(e => text.GetLineFromOffset(e.Whole.Start) + 1).Distinct().Order()];
     }
 
     /// <summary>The page's elements as its picture's parts, each under the last before it whose markup holds its own.</summary>

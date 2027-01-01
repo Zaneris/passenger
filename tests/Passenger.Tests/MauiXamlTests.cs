@@ -198,7 +198,11 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
                 ResetPreview(window);
             });
             Flow.Step("a view the page includes is drawn as its editor holds it, unsaved, as it is edited beside the page, and an unedited one as built", () =>
-                preview.A_view_the_page_includes_is_drawn_as_its_editor_holds_it_unsaved_as_it_is_edited_beside_the_page_and_an_unedited_one_as_built(window));
+            {
+                preview.A_view_the_page_includes_is_drawn_as_its_editor_holds_it_unsaved_as_it_is_edited_beside_the_page_and_an_unedited_one_as_built(window);
+                ResetPreview(window);
+            });
+            Flow.Step("an agent is shown a page by its file, at a size asked, what is bound and blank named, and no tab opens", () => preview.An_agent_is_shown_a_page_by_its_file(window));
         }
         finally
         {

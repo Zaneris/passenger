@@ -81,6 +81,11 @@ internal sealed class ShownViews : IDisposable
     [VerbatimWords(AgentsWords)]
     internal static InvalidOperationException OfTheApplication(string name) => new($"{name} defines the application: its resources are what its pages are drawn with, so name one of them");
 
+    /// <summary>A page no previewer can draw, as its framework draws one only in its running app (WinUI).</summary>
+    [VerbatimWords(AgentsWords)]
+    internal static InvalidOperationException OnlyRunning(string name) =>
+        new($"{name} is drawn only inside its running app: {Mcp.McpTools.RunStart} runs it, then {Mcp.McpTools.UiShow} without path shows its window");
+
     /// <summary>A view whose program did not answer in time, with the last it said.</summary>
     [VerbatimWords(AgentsWords)]
     internal static TimeoutException Late(string name, TimeSpan limit, Words status) => new($"{name} was not drawn in {Durations.Said(limit)}: {status.English}");

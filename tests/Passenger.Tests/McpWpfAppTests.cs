@@ -52,6 +52,13 @@ public sealed class McpWpfAppTests : McpRig
         await using McpClient client = await Start(["--mcp", wpf], environment: new() { [Passenger.Inspector.Wire.TraceVariable] = trace }, languageServer: false);
         JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
+        // Its window by its file, before anything runs: drawn, each element at its line, and the bound ones that show nothing named.
+        CallToolResult drawn = await Result(client, McpTools.UiShow, new() { ["path"] = "MainWindow.xaml" });
+        Assert.True(drawn.IsError != true && drawn.Content.OfType<ImageContentBlock>().Count() == 1, $"The window's page was not drawn: {Text(drawn)}");
+        Assert.Matches(@"Count Button ""Count"" [^\n]*:11", Text(drawn));
+        Assert.Matches(@"lines 6, 7\b", Text(drawn));
+        CallToolResult sized = await Result(client, McpTools.UiShow, new() { ["path"] = "MainWindow.xaml", ["size"] = "phone" });
+        Assert.True(sized.IsError == true, $"A WPF page, drawn at its own size alone, took a phone's: {Text(sized)}");
         JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 0 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app ended as it started: {ran}");
 

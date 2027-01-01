@@ -386,6 +386,9 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
         OpenDocument document = window.EditorArea.Active!;
         Assert.True(window.XamlService.For(document)?.IsLoaded, "MainWindow.xaml was not read as WinUI's XAML");
         Assert.True(document.Markers.Count == 0, $"The window, which compiles, is marked: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        // No previewer draws it, so an agent that asks for it by its file is told what does.
+        Exception undrawn = Assert.ThrowsAny<Exception>(() => Ui.Await(new PassengerTools(window).UiShow("MainWindow.xaml"), "an agent's look at a WinUI page", Slow));
+        Assert.True(undrawn.Message.Contains(McpTools.RunStart, StringComparison.Ordinal) && undrawn.Message.Contains(McpTools.UiShow, StringComparison.Ordinal), $"A WinUI page is answered: {undrawn.Message}");
         Replace(editor, "<StackPanel Spacing=\"8\"", "<StackPanel Spacng=\"8\"");
         Replace(editor, "HorizontalAlignment=\"Center\"", "HorizontalAlignment=\"Centre\"");
         Replace(editor, "{ThemeResource TextFillColorPrimaryBrush}", "{ThemeResource TextFillColorPrimaryBrsh}");

@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.App.Mcp;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.App.Xaml;
@@ -33,6 +34,22 @@ public sealed class MauiPreviewTests
     {
         this.app = app;
         app.Reset();
+    }
+
+    internal void An_agent_is_shown_a_page_by_its_file(MainWindow window)
+    {
+        Ui.Run(window, AppActions.Build);
+        Ui.Settle();
+        PassengerTools agent = new(window);
+        string text = File.ReadAllText(app.PathOf("PeoplePage.xaml"));
+        int LineOf(string code) => text[..text.IndexOf(code, StringComparison.Ordinal)].Count(c => c == '\n') + 1;
+        string Shown(string file, string? size) => string.Concat(Ui.Await(agent.UiShow(file, size: size, picture: false), $"an agent's look at {file}", FirstFrame).Content
+            .OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(block => block.Text));
+        Assert.Matches(@"Button ""Click me"" [0-9.,]+ [0-9.x]+ :\d+", Shown("MainPage.xaml", null));
+        string people = Shown("PeoplePage.xaml", "1024x600");
+        Assert.True(people.Contains("1024x600", StringComparison.Ordinal) && people.Contains($"lines {LineOf("<Label")}, {LineOf("<CollectionView")}", StringComparison.Ordinal)
+            && people.Contains(Passenger.MauiPreview.MauiPreviewDevices.Android, StringComparison.Ordinal), $"The people's page, its label and list bound, is shown an agent as: {people}");
+        Assert.Empty(window.EditorArea.TabDocuments);
     }
 
     internal void The_template_page_previews_from_its_build_outlines_the_carets_element_chooses_one_clicked_and_says_a_misspelt_property_over_its_frame(MainWindow window)
