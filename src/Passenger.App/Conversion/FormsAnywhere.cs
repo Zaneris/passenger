@@ -252,20 +252,22 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
         return reached;
     }
 
-    /// <summary>A project's libraries in the solution, each before what is built with it, then itself.</summary>
-    private static void Reach(ProjectModel project, SolutionLook look, List<ProjectModel> reached)
+    /// <summary>A project's libraries in the solution, each before what is built with it, then itself; of projects that reference each other, each once.</summary>
+    private static void Reach(ProjectModel project, SolutionLook look, List<ProjectModel> reached, HashSet<string>? entered = null)
     {
+        entered ??= new(reached.Select(each => each.Path), PathNames.Comparer);
+        if (!entered.Add(project.Path))
+        {
+            return;
+        }
         foreach (string reference in project.ProjectReferences)
         {
-            if (look.All.FirstOrDefault(each => PathNames.Same(each.Path, reference)) is { } library && !reached.Contains(library))
+            if (look.All.FirstOrDefault(each => PathNames.Same(each.Path, reference)) is { } library)
             {
-                Reach(library, look, reached);
+                Reach(library, look, reached, entered);
             }
         }
-        if (!reached.Contains(project))
-        {
-            reached.Add(project);
-        }
+        reached.Add(project);
     }
 
     /// <summary>Why an app stays for Windows alone; null for one the package runs.</summary>

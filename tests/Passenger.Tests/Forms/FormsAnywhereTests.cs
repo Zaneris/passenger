@@ -202,6 +202,11 @@ public sealed class FormsAnywhereTests
         Assert.Equal(StepWords.FormsHeldBy("Goods"), Of(without, "Till").Left);
         Assert.Empty(without.Projects.SelectMany(p => p.Writes));
 
+        // A library that references the app that uses it, as a merge can leave it, is looked at as any (#4142).
+        SolutionPlan round = await step.LookAsync(look with { All = [till, goods with { ProjectReferences = [till.Path] }, old, desk, tests] }, PlanChoices.Proposed, TestContext.Current.CancellationToken);
+        Assert.Equal([FormsAnywhere.PackageChange, FormsAnywhere.TargetingChange], Of(round, "Till").Changes.Select(c => c.Id));
+        Assert.Single(round.Projects, p => p.Name == "Goods");
+
         static ProjectPlan Of(SolutionPlan plan, string name) => plan.Projects.Single(p => p.Name == name);
 
         ProjectModel Project(string name, string output, string framework, params ProjectModel[] references)
