@@ -44,6 +44,7 @@ public sealed class VsCodeThemeExplorerTests : IDisposable
         Flow.StepApart<VsCodeThemeExplorerTests>("a vsix that cannot be read is refused saying why and changes nothing", t => t.A_vsix_that_cannot_be_read_is_refused_saying_why_and_changes_nothing());
         Flow.StepApart<VsCodeThemeExplorerTests>("a VS Code theme from the explorer or a vsix is kept as a theme file reads it its long label cut short and draws", t => t.A_VS_Code_theme_from_the_explorer_or_a_vsix_is_kept_as_a_theme_file_reads_it_its_long_label_cut_short_and_draws());
         Flow.StepApart<VsCodeThemeExplorerTests>("a theme naming a VS Code theme by its id draws it under its own tokens and is kept with it so it draws offline", t => t.A_theme_naming_a_VS_Code_theme_by_its_id_draws_it_under_its_own_tokens_and_is_kept_with_it_so_it_draws_offline());
+        Flow.StepApart<VsCodeThemeExplorerTests>("an extension named in another letter case is fetched once and one that is never what the theme names is refused once", t => t.An_extension_named_in_another_letter_case_is_fetched_once_and_one_that_is_never_what_the_theme_names_is_refused_once());
         Flow.StepApart<VsCodeThemeExplorerTests>("Add from File takes a VS Code theme s JSON or vsix as a theme and one as a code colour scheme under any theme", t => t.Add_from_File_takes_a_VS_Code_theme_s_JSON_or_vsix_as_a_theme_and_one_as_a_code_colour_scheme_under_any_theme());
     }
 
@@ -261,6 +262,39 @@ public sealed class VsCodeThemeExplorerTests : IDisposable
         }
     }
 
+    /// <summary>Open VSX answers an id in any letter case (#4125), so a theme that writes one otherwise than its maker is fetched once and
+    /// worn; one pinned to a version the .vsix is not is refused after one fetch, never fetched on and on; and no name of a version is one.</summary>
+    private void An_extension_named_in_another_letter_case_is_fetched_once_and_one_that_is_never_what_the_theme_names_is_refused_once()
+    {
+        using StandInOpenVsx registry = new();
+        registry.Add("lantern", "lantern-theme", "Lantern Themes", 5000, 4.5, LanternVsix());
+        MainWindow window = Open();
+        try
+        {
+            foreach ((string name, string pinned, bool worn) in new[] { ("Cased", string.Empty, true), ("Pinned", """, "version": "9.9.9" """, false) })
+            {
+                string theme = """{"format": 1, "name": "NAMED", "vscode": {"id": "Lantern.LANTERN-theme", "theme": "Lantern"PINNED}, "tokens": {"Frame": "#0A0A12"}}"""
+                    .Replace("NAMED", name, StringComparison.Ordinal).Replace("PINNED", pinned, StringComparison.Ordinal);
+                ThemeSource source = new(ThemeSourceKind.Folder, PathNames.Canonical(sources));
+                Assert.Null(KeptThemes.Keep(source, false, name, Encoding.UTF8.GetBytes(theme), new Dictionary<string, byte[]>()));
+                int before = Fetches();
+                window.ApplySettings(window.Settings with { Look = new SourcedTheme(source.Name, name) });
+                Ui.WaitFor(() => Fetches() > before && (worn ? Themes.LaysChosen : Themes.SaidProblem), () => $"{name} {(worn ? "worn" : "refused")}, where it says {Themes.Said}");
+                Ui.Settle();
+                Assert.Equal(before + 1, Fetches());
+                Assert.Equal(worn, Themes.Said is null);
+            }
+            Assert.False(ThemeFiles.IsVersion("latest"), "latest is taken for a version, which no extension has");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+
+        int Fetches() => registry.Asked.Count(a => a.EndsWith(".vsix", StringComparison.Ordinal));
+    }
+
     private void Add_from_File_takes_a_VS_Code_theme_s_JSON_or_vsix_as_a_theme_and_one_as_a_code_colour_scheme_under_any_theme()
     {
         string files = Path.Combine(sources, "files");
@@ -434,7 +468,7 @@ public sealed class VsCodeThemeExplorerTests : IDisposable
                     string body = JsonSerializer.Serialize(new { offset = 0, totalSize = found.Count(), extensions = found.Select(Entry) });
                     return exchange.ReplyAsync(200, "application/json", body);
                 }
-                if (parts is ["api", string space, string name, ..] && extensions.FirstOrDefault(e => e.Namespace == space && e.Name == name) is { Name: not null } extension)
+                if (parts is ["api", string space, string name, ..] && extensions.FirstOrDefault(e => e.Namespace.Equals(space, StringComparison.OrdinalIgnoreCase) && e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { Name: not null } extension)
                 {
                     return parts.Length == 6 && parts[4] == "file"
                         ? exchange.ReplyAsync(200, "application/json", extension.Manifest)

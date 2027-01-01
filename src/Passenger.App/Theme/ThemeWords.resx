@@ -716,6 +716,10 @@
     <value>{name}'s VS Code theme {base} is refused: {why}</value>
     <comment>Why a chosen theme is not drawn: the VS Code theme it is laid over ({base}: its file, or its label and extension) is refused; {why} says why.</comment>
   </data>
+  <data name="FetchedIsOther" xml:space="preserve">
+    <value>{name} is refused: the VS Code extension Open VSX gave for it is not the one it names</value>
+    <comment>Why a chosen theme is not drawn: what was fetched for the VS Code theme or file icon theme it names has another id or version, or no theme of the name it gives.</comment>
+  </data>
   <data name="IconThemeOfRefused" xml:space="preserve">
     <value>{name}'s file icon theme {iconTheme} is refused: {why}</value>
     <comment>Why a chosen theme is not drawn: its VS Code file icon theme ({iconTheme}: its file, or its label and extension) is refused; {why} says why.</comment>

@@ -459,7 +459,7 @@ public static partial class ThemeFiles
             text.Length <= kept ? text : string.Concat(text.AsSpan(0, char.IsHighSurrogate(text[kept - 1]) ? kept - 1 : kept), "…");
     }
 
-    /// <summary>Whether words are an extension's version as a theme pins it, as 2.25.1.</summary>
+    /// <summary>Whether words are an extension's version as a theme pins it, as 2.25.1, never a name of one (latest).</summary>
     public static bool IsVersion(string words) => VersionWords().IsMatch(words);
 
     /// <summary>The members a theme over a VS Code theme gives, as <see cref="Wrapping"/> writes them and its read takes them.</summary>
@@ -591,7 +591,7 @@ public static partial class ThemeFiles
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_-]*\.[A-Za-z0-9][A-Za-z0-9_-]*$")]
     private static partial Regex ExtensionId();
 
-    [GeneratedRegex(@"^[0-9A-Za-z.+-]{1,64}$")]
+    [GeneratedRegex(@"^[0-9][0-9A-Za-z.+-]{0,63}$")]
     private static partial Regex VersionWords();
 
     // An icon's key as Passenger's icon sets name it.

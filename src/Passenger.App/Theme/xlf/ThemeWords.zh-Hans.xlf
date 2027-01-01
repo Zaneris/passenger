@@ -882,6 +882,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} 的 VS Code 主题 {base} 被拒绝：{why}</target>
         <note>Why a chosen theme is not drawn: the VS Code theme it is laid over ({base}: its file, or its label and extension) is refused; {why} says why.</note>
       </trans-unit>
+      <trans-unit id="FetchedIsOther">
+        <source>{name} is refused: the VS Code extension Open VSX gave for it is not the one it names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 被拒绝：Open VSX 提供的 VS Code 扩展并不是它指定的那个</target>
+        <note>Why a chosen theme is not drawn: what was fetched for the VS Code theme or file icon theme it names has another id or version, or no theme of the name it gives.</note>
+      </trans-unit>
       <trans-unit id="IconThemeOfRefused">
         <source>{name}'s file icon theme {iconTheme} is refused: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 的文件图标主题 {iconTheme} 被拒绝：{why}</target>

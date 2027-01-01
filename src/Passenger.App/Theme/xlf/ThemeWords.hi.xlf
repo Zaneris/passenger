@@ -882,6 +882,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} की VS Code थीम {base} अस्वीकार: {why}</target>
         <note>Why a chosen theme is not drawn: the VS Code theme it is laid over ({base}: its file, or its label and extension) is refused; {why} says why.</note>
       </trans-unit>
+      <trans-unit id="FetchedIsOther">
+        <source>{name} is refused: the VS Code extension Open VSX gave for it is not the one it names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} अस्वीकार: Open VSX से मिला VS Code एक्सटेंशन वह नहीं है जिसका नाम इसमें है</target>
+        <note>Why a chosen theme is not drawn: what was fetched for the VS Code theme or file icon theme it names has another id or version, or no theme of the name it gives.</note>
+      </trans-unit>
       <trans-unit id="IconThemeOfRefused">
         <source>{name}'s file icon theme {iconTheme} is refused: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} की फ़ाइल आइकन थीम {iconTheme} अस्वीकार: {why}</target>

@@ -113,8 +113,7 @@ public static class VsCodeIconSets
         if (json is null)
         {
             if (Manifest(wanted, beside) is not { } manifest
-                || VsCodeThemes.ReadManifest(VsCodeThemes.Manifest, manifest.Bytes).Read is not { } extension || extension.Id != wanted.Id
-                || (wanted.Version is { } pinned && extension.Version != pinned)
+                || VsCodeThemes.ReadManifest(VsCodeThemes.Manifest, manifest.Bytes).Read is not { } extension || !wanted.Names(extension)
                 || (extension.IconThemes.FirstOrDefault(t => t.Label == wanted.Theme) ?? extension.IconThemes.FirstOrDefault(t => t.Id == wanted.Theme)) is not { } contributed)
             {
                 return null;

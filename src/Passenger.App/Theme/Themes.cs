@@ -330,6 +330,11 @@ public static class Themes
         {
             fetching.Remove((code, theme));
         }
+        // What came and still isn't what the theme names is said, and never fetched again by itself.
+        if (why is null && Kept(code, theme) is null && !unfetched.ContainsKey((code, theme)))
+        {
+            why = ThemeWords.FetchedIsOther(theme.Name);
+        }
         if (why is not null)
         {
             unfetched[(code, theme)] = why;

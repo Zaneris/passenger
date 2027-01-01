@@ -72,7 +72,11 @@ public enum ThemeShows
 
 /// <summary>A VS Code colour theme a theme is laid over: by its extension's Open VSX id (<c>publisher.name</c>), the theme's
 /// label there and the version pinned (null for the newest), or by its JSON's <see cref="File"/> beside the theme's file.</summary>
-public sealed record VsCodeBase(string? Id, string? Theme, string? Version, string? File = null);
+public sealed record VsCodeBase(string? Id, string? Theme, string? Version, string? File = null)
+{
+    /// <summary>Whether an extension is the one named, at the version pinned: an id is one in any letter case, as Open VSX answers it.</summary>
+    public bool Names(VsCodeExtension extension) => extension.Id.Equals(Id, StringComparison.OrdinalIgnoreCase) && (Version is null || extension.Version == Version);
+}
 
 /// <summary>A theme or a code colour scheme as its file gives it: its name, its words for a person, and its tokens for both
 /// variants and for Dark or Light alone, each named as its key without <c>Passenger.</c>; a theme's fonts and background

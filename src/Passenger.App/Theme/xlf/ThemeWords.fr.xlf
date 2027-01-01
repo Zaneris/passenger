@@ -882,6 +882,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Le thème VS Code {base} de {name} est refusé : {why}</target>
         <note>Why a chosen theme is not drawn: the VS Code theme it is laid over ({base}: its file, or its label and extension) is refused; {why} says why.</note>
       </trans-unit>
+      <trans-unit id="FetchedIsOther">
+        <source>{name} is refused: the VS Code extension Open VSX gave for it is not the one it names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} est refusé : l'extension VS Code fournie par Open VSX n'est pas celle qu'il nomme</target>
+        <note>Why a chosen theme is not drawn: what was fetched for the VS Code theme or file icon theme it names has another id or version, or no theme of the name it gives.</note>
+      </trans-unit>
       <trans-unit id="IconThemeOfRefused">
         <source>{name}'s file icon theme {iconTheme} is refused: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Le thème d’icônes de fichier {iconTheme} de {name} est refusé : {why}</target>
