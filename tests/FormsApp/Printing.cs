@@ -53,7 +53,7 @@ internal static class Printing
         switch (asked[0])
         {
             case "print":
-                // print PRINTER|- PAGES FILE|- BREAKS-AT COPIES
+                // print PRINTER|- PAGES FILE|- BREAKS-AT COPIES [PAPER-KIND|WIDTHxHEIGHT]
                 using (PrintDocument document = Document("A/report.txt", int.Parse(asked[2]), int.Parse(asked[4])))
                 {
                     if (asked[1] != "-")
@@ -65,6 +65,12 @@ internal static class Printing
                         (document.PrinterSettings.PrintToFile, document.PrinterSettings.PrintFileName) = (true, asked[3]);
                     }
                     document.PrinterSettings.Copies = short.Parse(asked[5]);
+                    if (asked is [.., _, _, _, _, _, _, string paper])
+                    {
+                        document.DefaultPageSettings.PaperSize = paper.Split('x') is [string wide, string high]
+                            ? new PaperSize("Made here", int.Parse(wide), int.Parse(high))
+                            : document.PrinterSettings.PaperSizes.Cast<PaperSize>().First(size => size.RawKind == int.Parse(paper));
+                    }
                     document.EndPrint += (_, ended) => Program.Say($"print ends, {(ended.Cancel ? "left" : "whole")}");
                     try
                     {

@@ -213,7 +213,7 @@ internal sealed class StandInCups : IAsyncDisposable
             .. Value(Name, "printer-name", Queue), .. Value(Uri, "printer-uri-supported", $"ipp://{Address}/printers/{Queue}"), .. Value(Uri, "device-uri", $"ipp://{Address}/printers/{Queue}"), .. Value(Words, "printer-info", "A stand-in"),
             .. Value(Words, "printer-make-and-model", "None"), .. Value(Choice, "printer-state", Idle), .. Value(Keyword, "printer-state-reasons", "none"), .. Value(Truth, "printer-is-accepting-jobs", yes), .. Value(Choice, "printer-type", Local),
             .. Value(Keyword, "ipp-versions-supported", "2.0"), .. Value(MediaType, "document-format-supported", "application/pdf"), .. Value(MediaType, "document-format-default", "application/pdf"),
-            .. Value(Keyword, "media-supported", "iso_a4_210x297mm", "na_letter_8.5x11in", "custom_slip_80x150mm"), .. Value(Keyword, "media-default", "iso_a4_210x297mm"),
+            .. Value(Keyword, "media-supported", "iso_a4_210x297mm", "na_letter_8.5x11in", "custom_slip_100x150mm"), .. Value(Keyword, "media-default", "iso_a4_210x297mm"),
             .. Value(Keyword, "sides-supported", "one-sided", "two-sided-long-edge", "two-sided-short-edge"), .. Value(Keyword, "sides-default", "two-sided-long-edge"),
             .. Value(Keyword, "print-color-mode-supported", "monochrome", "color"), .. Value(Keyword, "print-color-mode-default", "color"), .. Value(Range, "copies-supported", copies),
             .. Value(Keyword, "job-creation-attributes-supported", "copies", "media", "sides", "print-color-mode", "multiple-document-handling"), .. Value(Choice, "operations-supported", PrintJob, ValidateJob, CreateJob, SendDocument, JobAttributes, PrinterAttributes),

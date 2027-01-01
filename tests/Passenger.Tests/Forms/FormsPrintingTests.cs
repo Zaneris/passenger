@@ -173,7 +173,7 @@ public sealed class FormsPrintingTests
         await Flow.StepAsync("a queue is a printer with the papers it has, those of Windows' under Windows' numbers", async () =>
         {
             await app.AskAsync($"printer {StandInCups.Queue}");
-            Assert.Equal($"printer {StandInCups.Queue} valid default color both sides, Vertical, 1:850x1100 9:827x1169 256:315x591, takes 9", await app.SaysAsync("printer "));
+            Assert.Equal($"printer {StandInCups.Queue} valid default color both sides, Vertical, 1:850x1100 9:827x1169 256:394x591, takes 9", await app.SaysAsync("printer "));
         });
         await Flow.StepAsync("a document reaches the queue whole, with its name and how it is to be printed", async () =>
         {
@@ -184,6 +184,17 @@ public sealed class FormsPrintingTests
             Assert.True(server.Documents.TryDequeue(out byte[]? document), "the job came with no document");
             Assert.StartsWith("%PDF-", Encoding.Latin1.GetString(document), StringComparison.Ordinal);
             Assert.EndsWith("%%EOF", Encoding.Latin1.GetString(document).TrimEnd(), StringComparison.Ordinal);
+        });
+        await Flow.StepAsync("a size only the printer has is asked of the queue, chosen among the printer's or made by the program with its sides", async () =>
+        {
+            foreach (string paper in new[] { "256", "394x591" })
+            {
+                await app.AskAsync($"print {StandInCups.Queue} 1 - 0 1 {paper}");
+                Assert.StartsWith("print said done", await app.SaysAsync("print said "), StringComparison.Ordinal);
+                Assert.True(server.Jobs.TryDequeue(out Dictionary<string, string>? job), "no job came to the queue");
+                Assert.Equal("custom_slip_100x150mm", job.GetValueOrDefault("media"));
+                server.Documents.Clear();
+            }
         });
         await Flow.StepAsync("a server that takes no document is told to the person", async () =>
         {

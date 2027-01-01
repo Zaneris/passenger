@@ -70,7 +70,11 @@ internal unsafe struct PrintMode
     public readonly Paper PaperOn(Printer printer)
     {
         (int kind, int width, int height) = (PaperKind, PaperWidth, PaperLength);
-        return printer.Papers.FirstOrDefault(paper => paper.Kind == kind && paper.Width == width) ?? new Paper(kind, string.Empty, width, height);
+        // .NET keeps a paper's sides in hundredths of an inch, so those it gives back of a size of the printer's own are some tenths of a millimeter off.
+        const int Turned = 2;
+        bool isOwn = kind is 0 or >= Paper.FirstOwn;
+        return printer.Papers.Where(paper => isOwn ? Math.Abs(paper.Width - width) <= Turned && Math.Abs(paper.Height - height) <= Turned : paper.Kind == kind && paper.Width == width)
+            .OrderByDescending(paper => paper.Kind == kind).FirstOrDefault() ?? new Paper(kind, string.Empty, width, height);
     }
 
     /// <summary>A page as it is drawn, in dots: on its side the paper's height across.</summary>
