@@ -3952,7 +3952,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Settle();
         editor = window.EditorArea.CodeEditor;
         string Signpost() => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == 0).SelectMany(r => r.Words).Select(w => w.Text));
-        Ui.WaitFor(() => Signpost() == "3 usages", () => $"Greeter's signpost counting its return type, its local and the new() making it: it says '{Signpost()}'");
+        Ui.WaitFor(() => Signpost() == "3 usages", () => $"Greeter's signpost counting its return type, its local and the new() making it: it says '{Signpost()}'; "
+            + (window.Session.WhyUsesUncounted(project.PathOf("Greeters.cs"))?.English ?? "every project that may use it has loaded by now"));
         Ui.Settle();
         // The view at the file's top stays there as the signpost lands over its first line (#2965).
         Assert.True(editor.ScrollOffset.Y == 0 && editor.RowAbovePoint(0, 0, 0) is not null,
