@@ -61,10 +61,10 @@ internal sealed unsafe class GpImage : IGivenBack
 
     public void GivenBack()
     {
-        // What was drawn by one that is out still goes to the program's memory, which is the program's again from here on.
-        TakeDrawn();
         if (surface?.IsOfThisThread != false)
         {
+            // What was drawn by one that is out still goes to the program's memory, but from no finalizer: the program may have let go of that.
+            TakeDrawn();
             rows?.Free();
             seen?.Free();
         }
