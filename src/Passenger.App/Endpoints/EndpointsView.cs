@@ -13,10 +13,10 @@ using Passenger.Roslyn.Extension;
 namespace Passenger.App.Endpoints;
 
 /// <summary>What the Endpoints window works with: the window's actions' work (a test is one), the open folder's answers
-/// to what its requests may take from the person's computer, the session's named requests' last exchanges, the status
-/// bar, its rows' menus' items of the window's actions (greyed with why), and the OpenAPI documents its answers are held
+/// to what its requests may take from the person's computer, the session's named requests' last exchanges, the environment
+/// its requests go with, the status bar, its rows' menus' items of the window's actions (greyed with why), and the OpenAPI documents its answers are held
 /// to.</summary>
-public sealed record EndpointsParts(ActionWork Work, Func<EndpointGrants> Grants, Func<SentRequests> Sent, StatusSay Say, Func<string, MenuItem> Item)
+public sealed record EndpointsParts(ActionWork Work, Func<EndpointGrants> Grants, Func<SentRequests> Sent, Func<EndpointEnvironment> Environment, StatusSay Say, Func<string, MenuItem> Item)
 {
     /// <summary>The OpenAPI document of the app a request went to, where the folder runs it and it describes itself; null for
     /// any other.</summary>
@@ -89,6 +89,9 @@ public sealed class EndpointsView : DockPanel
     private HashSet<string> mixed = new(PathNames.Comparer);
     private string? root;
     private int reads;
+
+    /// <summary>Whether the environments are being listed, so what is chosen then is no choice of the person's.</summary>
+    private bool listing;
     private bool shown;
     private bool stale;
     private CancellationTokenSource? sending;
@@ -138,7 +141,13 @@ public sealed class EndpointsView : DockPanel
         placeholder = new EmptyState();
 
         environments = new ToolDropDown(EndpointWords.NoEnvironmentChosen) { VerticalAlignment = VerticalAlignment.Center };
-        environments.SelectionChanged += (_, _) => EnvironmentChanged?.Invoke(this, EventArgs.Empty);
+        environments.SelectionChanged += (_, _) =>
+        {
+            if (!listing && environments.SelectedIndex >= 0)
+            {
+                parts.Environment().Choose(Environment ?? string.Empty);
+            }
+        };
         environments[ShownWords.TipProperty] = EndpointWords.EnvironmentTip(HttpVariables.PublicFile);
         Button refresh = ToolButtons.Of(AppActions.EndpointsRefresh, IconKeys.Rerun, ActionTitles.EndpointsRefresh, action => ActionRequested?.Invoke(this, action));
         Children.Add(ToolBars.Top(ToolBars.Flow(
@@ -207,8 +216,6 @@ public sealed class EndpointsView : DockPanel
 
     /// <summary>A request to open in the Edit and Send dialog.</summary>
     public event EventHandler<EndpointRequest>? InteractiveRequested;
-
-    public event EventHandler? EnvironmentChanged;
 
     /// <summary>The requests listed, in the files' order.</summary>
     public IReadOnlyList<EndpointRequest> Requests => [.. files.SelectMany(f => f.Requests)];
@@ -284,9 +291,16 @@ public sealed class EndpointsView : DockPanel
         }
         looking = false;
         files = found;
-        string? chosen = Environment;
+        EndpointEnvironment goesWith = parts.Environment();
+        if (names.Count > 0)
+        {
+            goesWith.Offer(names[0]);
+        }
+        listing = true;
         environments.ItemsSource = (object[])[.. DropDown.Choices([EndpointWords.NoEnvironment]), .. names];
-        environments.SelectedIndex = chosen is not null && names.Contains(chosen) ? names.IndexOf(chosen) + 1 : names.Count > 0 ? 1 : 0;
+        // One no file names now is no place in the list: nothing is chosen until it is back.
+        environments.SelectedIndex = goesWith.Name is not { Length: > 0 } name ? 0 : names.IndexOf(name) is >= 0 and int at ? at + 1 : -1;
+        listing = false;
         Refresh();
     }
 
@@ -600,8 +614,9 @@ public sealed class EndpointsView : DockPanel
             string? folder = root;
             SentRequests kept = parts.Sent();
             FileRequests requests = new([.. file.Requests.Select(r => r.Name).Where(n => n.Length > 0).Distinct(StringComparer.Ordinal)], kept.Of(request.File));
-            (EndpointCall? call, Words? problem, string? first) = await BackgroundWork.Run(() => EndpointClient.Prepare(request, draft.Method, draft.Url,
-                draft.Headers, draft.Body, HttpVariables.For(file, environment, folder), folder, requests));
+            (EndpointCall? call, Words? problem, string? first) = await BackgroundWork.Run(() =>
+                HttpVariables.WhyUnread(file, folder, requests, [draft.Url, draft.Body, .. draft.Headers.SelectMany(h => (string[])[h.Key, h.Value])]) is { } unread ? (null, unread, null)
+                    : EndpointClient.Prepare(request, draft.Method, draft.Url, draft.Headers, draft.Body, HttpVariables.For(file, environment, folder), folder, requests));
             mine.Token.ThrowIfCancellationRequested();
             if (call is null)
             {

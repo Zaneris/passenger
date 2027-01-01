@@ -41,6 +41,9 @@ public sealed class EndpointsTests : IDisposable
         Flow.StepApart<EndpointsTests>(nameof(Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria),
             test => test.Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria());
         OpenWindows.CloseAll();
+        Flow.StepApart<EndpointsTests>(nameof(The_environment_chosen_stays_through_a_reread_a_half_written_env_file_and_the_next_opening),
+            test => test.The_environment_chosen_stays_through_a_reread_a_half_written_env_file_and_the_next_opening());
+        OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(The_icon_on_an_http_files_request_line_sends_that_request),
             test => test.The_icon_on_an_http_files_request_line_sends_that_request());
         OpenWindows.CloseAll();
@@ -247,6 +250,55 @@ public sealed class EndpointsTests : IDisposable
             .OfType<RowIcon>()
             .Single()
             .DataKey;
+    }
+
+    private void The_environment_chosen_stays_through_a_reread_a_half_written_env_file_and_the_next_opening()
+    {
+        string folder = Folder();
+        string env = Path.Combine(folder, "http-client.env.json");
+        string whole = $$"""{ "prod": { "base": "http://prod.invalid" }, "dev": { "base": "{{api.Root}}" } }""";
+        File.WriteAllText(env, whole);
+        string settings = TestFolders.Create("endpoints-environment-");
+        MainWindow window = Shown();
+        Assert.Equal("prod", window.Endpoints.Environment);
+        window.Endpoints.ChooseEnvironment("dev");
+        Written(whole[..^20]);
+        Assert.True(window.Endpoints.Environment is null, $"{window.Endpoints.Environment} was chosen while the file naming dev was half written");
+        Written(whole);
+        Assert.Equal("dev", window.Endpoints.Environment);
+
+        // One of the private files half written: what the public one gives in its place is another's.
+        string own = Path.Combine(folder, "http-client.env.json.user");
+        File.WriteAllText(own, """{ "dev": { "base": """);
+        Ui.Click(RowButton(window, window.Endpoints.Requests[0], "endpointTest"));
+        Ui.WaitFor(() => window.Endpoints.Outcome(window.Endpoints.Requests[0]) is not null, "the request refused");
+        Assert.Empty(api.Received);
+        File.Delete(own);
+        window.Close();
+        Ui.Settle();
+
+        window = Shown();
+        Assert.Equal("dev", window.Endpoints.Environment);
+        ToolDropDown environments = window.Endpoints.GetVisualDescendants().OfType<ToolDropDown>().First();
+        environments.SelectedIndex = 0;
+        Written(whole + "\n");
+        Assert.Equal((null, 0), (window.Endpoints.Environment, environments.SelectedIndex));
+        window.Close();
+
+        MainWindow Shown()
+        {
+            MainWindow opened = Open(folder, settings);
+            opened.ShowToolWindow(ToolWindowIds.Endpoints);
+            Ui.WaitFor(() => opened.Endpoints.Requests.Count == 3, "the requests");
+            return opened;
+        }
+
+        void Written(string text)
+        {
+            File.WriteAllText(env, text);
+            Assert.True(window.Perform(AppActions.EndpointsRefresh), "Refresh did not run");
+            Ui.Settle();
+        }
     }
 
     /// <summary>A PDF's answer shows as its type and size, and Save Body, greyed until an answer comes, offers the name its

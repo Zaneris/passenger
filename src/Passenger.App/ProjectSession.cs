@@ -2226,6 +2226,9 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The requests the person changed in a route's window and saved in no .http file, in the session's memory alone.</summary>
     public Endpoints.RouteDrafts RouteDrafts { get; } = new();
+    /// <summary>The environment the folder's .http requests go with.</summary>
+    public Endpoints.EndpointEnvironment EndpointEnvironment { get; } = new();
+
 
     /// <summary>The OpenAPI documents the person named for the folder's web projects whose code names none.</summary>
     public Endpoints.OpenApiNames OpenApiNames { get; } = new();
@@ -2883,6 +2886,7 @@ public sealed class ProjectSession : IAsyncDisposable
         HeldBack.Keep(kept.Commit);
         foreach (VcsController each in (VcsController[])[Vcs, .. others])
         {
+        EndpointEnvironment.Keep(kept.EndpointDocuments);
             HeldBack.Follow(each);
         }
         FindScope = kept.FindScope;

@@ -67,6 +67,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{names} ਦਾ ਕੋਈ ਮੁੱਲ ਨਹੀਂ: ਇਸ ਨੂੰ ਫ਼ਾਈਲ ਵਿੱਚ (@{first} = …) ਜਾਂ {file} ਵਿੱਚ ਸੈੱਟ ਕਰੋ</target>
         <note>Why a request is not sent; {names} are its variables with no value, as '{{name}}' each, {first} the first one's name, {file} the environments' file (http-client.env.json).</note>
       </trans-unit>
+      <trans-unit id="EnvironmentFileUnread">
+        <source>Not sent: {file} gives this request values and doesn't read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਭੇਜੀ ਗਈ: {file} ਇਸ ਬੇਨਤੀ ਨੂੰ ਮੁੱਲ ਦਿੰਦੀ ਹੈ ਅਤੇ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ: {why}</target>
+        <note>Why a request is not sent: an environments' file ({file}) is half written or no JSON, {why} the reader's reason, so a value it gives would be missing or another's.</note>
+      </trans-unit>
       <trans-unit id="RequestNotSent">
         <source>No value for {reference}: {request} has not been sent since the folder opened</source>
         <target state="translated" state-qualifier="leveraged-mt">{reference} ਦਾ ਕੋਈ ਮੁੱਲ ਨਹੀਂ: ਫੋਲਡਰ ਖੁੱਲ੍ਹਣ ਤੋਂ ਬਾਅਦ {request} ਨਹੀਂ ਭੇਜੀ ਗਈ</target>

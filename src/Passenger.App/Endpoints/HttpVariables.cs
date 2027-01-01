@@ -96,8 +96,35 @@ public static partial class HttpVariables
         return [.. FilesFor(httpFile, root).Select(Read).SelectMany(environments => environments.Values).SelectMany(values => values.Keys).Where(seen.Add)];
     }
 
-    private static Dictionary<string, Dictionary<string, string>> Read(string envFile)
+    /// <summary>Why a request's texts can't be filled in now: they need a value that is none of its file's own, and an env file of
+    /// it does not read (half written), whose values may be missing or stand over another's. Reads the disk.</summary>
+    public static Words? WhyUnread(HttpFile file, string? root, FileRequests requests, IEnumerable<string> texts)
     {
+        Filling own = new() { Requests = requests };
+        foreach (string text in texts)
+        {
+            Resolve(text, file.Variables, own);
+        }
+        if (own.Unresolved.Count == 0)
+        {
+            return null;
+        }
+        foreach (string envFile in FilesFor(file.Path, root))
+        {
+            Read(envFile, out Exception? failed);
+            if (failed is not null)
+            {
+                return EndpointWords.EnvironmentFileUnread(PathNames.Shown(envFile, root), SystemFailures.Of(failed));
+            }
+        }
+        return null;
+    }
+
+    private static Dictionary<string, Dictionary<string, string>> Read(string envFile) => Read(envFile, out _);
+
+    private static Dictionary<string, Dictionary<string, string>> Read(string envFile, out Exception? failed)
+    {
+        failed = null;
         Dictionary<string, Dictionary<string, string>> environments = new(StringComparer.Ordinal);
         try
         {
@@ -123,6 +150,7 @@ public static partial class HttpVariables
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
             // A file being written, or one half-typed: its environments come back when it reads.
+            failed = error;
         }
         return environments;
     }
