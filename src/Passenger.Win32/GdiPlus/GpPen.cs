@@ -12,7 +12,17 @@ internal sealed class GpPen : IGivenBack
     /// <summary>PenAlignment.Inset: the whole line inside what it goes round.</summary>
     public const int Inset = 1;
 
-    public GpBrush Brush { get; set; } = new GpSolid(0xFF000000);
+    private GpBrush brush = new GpSolid(0xFF000000);
+
+    /// <summary>The pen's own.</summary>
+    public GpBrush Brush { get => brush; init => brush = value; }
+
+    /// <summary>Has another brush from now on, and lets go of what the one before holds.</summary>
+    public void Take(GpBrush other)
+    {
+        GivenBack();
+        brush = other;
+    }
     public float Width { get; set; } = 1;
     public int DashStyle { get; set; }
     public float[] Dashes { get; set; } = [];
@@ -53,7 +63,7 @@ internal sealed class GpPen : IGivenBack
     public GpPen Clone()
     {
         GpPen pen = (GpPen)MemberwiseClone();
-        pen.Brush = Brush.Clone();
+        pen.brush = Brush.Clone();
         return pen;
     }
 }

@@ -16,9 +16,21 @@ internal static unsafe class PenCalls
     public static int GdipGetPenWidth(nint pen, float* w) => Give(w, Pen(pen).Width);
     public static int GdipSetPenWidth(nint pen, float w) => Set(Pen(pen).Width = w);
     public static int GdipGetPenColor(nint pen, uint* argb) => Give(argb, Pen(pen).Brush is GpSolid s ? s.Argb : 0);
-    public static int GdipSetPenColor(nint pen, uint argb) => Set(Pen(pen).Brush = new GpSolid(argb));
+
+    public static int GdipSetPenColor(nint pen, uint argb)
+    {
+        Pen(pen).Take(new GpSolid(argb));
+        return Ok;
+    }
+
     public static int GdipGetPenBrushFill(nint pen, nint* b) => Made(Pen(pen).Brush.Clone(), b);
-    public static int GdipSetPenBrushFill(nint pen, nint b) => Set(Pen(pen).Brush = Of<GpBrush>(b).Clone());
+
+    public static int GdipSetPenBrushFill(nint pen, nint b)
+    {
+        Pen(pen).Take(Of<GpBrush>(b).Clone());
+        return Ok;
+    }
+
     public static int GdipGetPenFillType(nint pen, int* t) => Give(t, Pen(pen).Brush.Kind);
     public static int GdipGetPenDashStyle(nint pen, int* s) => Give(s, Pen(pen).DashStyle);
     public static int GdipSetPenDashStyle(nint pen, int s) => Set(Pen(pen).DashStyle = s);

@@ -83,6 +83,9 @@ public sealed unsafe class PicturesGivenBackTests
         BrushCalls.GdipDeleteBrush(brush);
         BrushCalls.GdipDeleteBrush(clone);
         Assert.True(PixelWeight.Held == before + Bytes, "A pen made of a texture has lost its picture with the brush");
+        // Another brush in its place takes the pen's out of the texture too.
+        Assert.Equal(0, PenCalls.GdipSetPenColor(pen, 0xFF00FF00));
+        Assert.Equal(before, PixelWeight.Held);
         PenCalls.GdipDeletePen(pen);
     });
 
