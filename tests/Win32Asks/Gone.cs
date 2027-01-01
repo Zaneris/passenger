@@ -56,6 +56,42 @@ internal static partial class Gone
             Program.Tell("a handle deleted whose picture was made", $"{DeleteObject(handle)}, {((Bitmap)back).GetPixel(3, 3)}, and again {DeleteObject(handle)}");
         }
         AskDeleted();
+        AskElsewhere();
+    }
+
+    [LibraryImport("user32", SetLastError = true)] private static partial int DestroyWindow(nint window);
+    [LibraryImport("user32")] private static partial int IsWindow(nint window);
+
+    /// <summary>A window ended, and a control disposed of, by another thread than its own, which goes on with its messages meanwhile.</summary>
+    private static void AskElsewhere()
+    {
+        using Form form = new();
+        foreach ((string what, Control one, bool isChild) in new (string, Control, bool)[] { ("a control", new Button(), true), ("a control of no form", new Control(), false), ("a form", new Form(), false) })
+        {
+            if (isChild)
+            {
+                form.Controls.Add(one);
+            }
+            nint window = one.Handle;
+            (int answer, int why) = (0, 0);
+            Elsewhere(() => (answer, why) = (DestroyWindow(window), Marshal.GetLastPInvokeError()));
+            Program.Tell($"{what} ended by another thread", $"{answer} as {why}, there still {IsWindow(window)}");
+            bool ends = Elsewhere(one.Dispose);
+            Typing.Pump();
+            Program.Tell($"{what} disposed of by another thread", $"{(ends ? "comes back" : "never comes back")}, disposed of {one.IsDisposed}, there still {IsWindow(window)}");
+        }
+
+        static bool Elsewhere(Action does)
+        {
+            Thread other = new(() => does()) { IsBackground = true };
+            other.Start();
+            for (int i = 0; i < 300 && other.IsAlive; i++)
+            {
+                Application.DoEvents();
+                Thread.Sleep(10);
+            }
+            return !other.IsAlive;
+        }
     }
 
     private static void AskDeleted()

@@ -49,7 +49,16 @@ internal static unsafe class WindowCalls
 
     public static int DestroyWindow(nint handle)
     {
-        if (Desk.Of(handle) is not { } window || window == Desk.Desktop || (!window.IsEnding && !HookCalls.May(HookCalls.Ends, handle)))
+        if (Desk.Of(handle) is not { } window || window == Desk.Desktop)
+        {
+            return 0;
+        }
+        if (window.Thread != Desk.Mine.Thread)
+        {
+            // Windows Forms then asks the window to close itself, and doesn't wait for it, as its thread may wait for this one.
+            return LastError.Is(LastError.AccessDenied);
+        }
+        if (!window.IsEnding && !HookCalls.May(HookCalls.Ends, handle))
         {
             return 0;
         }
