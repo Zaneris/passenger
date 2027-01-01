@@ -70,6 +70,8 @@ internal static class Program
         ["gone"] = Gone.Ask,
         ["changes"] = Changes.Ask,
         ["timers"] = Timers.Ask,
+        ["unseen"] = Unseen.Ask,
+        ["formats"] = PixelFormats.Ask,
         ["wide"] = Wide.Ask,
         ["group-keys"] = GroupKeys.Ask,
         ["scroll-menus"] = ScrollMenus.Ask,

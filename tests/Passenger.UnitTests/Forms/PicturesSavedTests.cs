@@ -14,6 +14,7 @@ public sealed unsafe class PicturesSavedTests
     public void A_picture_is_saved_as_the_program_made_it_or_not_at_all() => Cases.All(
         ("Its size is the program's at every scale", Its_size_is_the_programs_at_every_scale),
         ("One that can't be saved leaves the file that was there", One_that_cannot_be_saved_leaves_the_file_that_was_there),
+        ("A pixel that shows nothing keeps its color", A_pixel_that_shows_nothing_keeps_its_color),
         ("A GIF holds the colors it has room for", A_GIF_holds_the_colors_it_has_room_for),
         ("A GIF of many colors is near them", A_GIF_of_many_colors_is_near_them));
 
@@ -63,6 +64,59 @@ public sealed unsafe class PicturesSavedTests
             ImageCalls.GdipDisposeImage(image);
             ImageCalls.GdipDisposeImage(wide);
             File.Delete(file);
+        }
+    }
+
+    /// <summary>The white a PNG's picture stands on, which a JPEG shows: black, it is another picture (#3941).</summary>
+    private static void A_pixel_that_shows_nothing_keeps_its_color()
+    {
+        const int Side = 6;
+        const uint Unseen = 0x00FFFFFF, Red = 0xFFFF0000;
+        // White that shows nothing, and red in one corner.
+        uint[] pixels = [.. Enumerable.Range(0, Side * Side).Select(at => at == 0 ? Red : Unseen)];
+        nint image = 0, clone = 0, back = 0, graphics = 0;
+        string file = Path.Combine(Path.GetTempPath(), $"unseen-{Guid.NewGuid():N}");
+        try
+        {
+            image = PhotoRowsTests.Made(pixels, Side, Side);
+            Holds(image, (0, 0), "as it was given");
+            Assert.Equal(0, ImageCalls.GdipCloneImage(image, &clone));
+            Assert.Equal(0, ImageCalls.GdipImageRotateFlip(clone, 1));
+            Holds(clone, (Side - 1, 0), "cloned and turned");
+            Assert.Equal(0, Save(image, file, Png));
+            fixed (char* name = file)
+            {
+                Assert.Equal(0, ImageCalls.GdipLoadImageFromFile(name, &back));
+            }
+            Holds(back, (0, 0), "read back from a PNG");
+            Assert.Equal(0, Save(back, file, Bmp));
+            using (SKBitmap shown = SKBitmap.Decode(file))
+            {
+                Assert.True(shown.GetPixel(3, 3) == SKColors.White, $"A BMP shows what was white and unseen as {shown.GetPixel(3, 3)}");
+            }
+            // Cleared, a picture has nothing of it, as on Windows.
+            Assert.Equal(0, GraphicsCalls.GdipGetImageGraphicsContext(image, &graphics));
+            Assert.Equal(0, DrawingCalls.GdipGraphicsClear(graphics, Unseen));
+            Assert.Equal(0u, At(image, 3, 3));
+        }
+        finally
+        {
+            GraphicsCalls.GdipDeleteGraphics(graphics);
+            Array.ForEach([image, clone, back], each => ImageCalls.GdipDisposeImage(each));
+            File.Delete(file);
+        }
+
+        static void Holds(nint of, (int X, int Y) red, string how)
+        {
+            Assert.True(At(of, red.X, red.Y) == Red, $"The picture {how} has {At(of, red.X, red.Y):X8} where it is red");
+            Assert.True(At(of, 3, 3) == Unseen, $"The picture {how} has {At(of, 3, 3):X8} where it is white and unseen");
+        }
+
+        static uint At(nint of, int x, int y)
+        {
+            uint color = 0;
+            Assert.Equal(0, ImageCalls.GdipBitmapGetPixel(of, x, y, &color));
+            return color;
         }
     }
 

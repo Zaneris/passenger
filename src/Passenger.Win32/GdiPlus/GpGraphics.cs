@@ -18,18 +18,36 @@ internal sealed class GpGraphics : IGivenBack
 
     public GpGraphics(Surface surface, int x, int y, SKRegion? visible)
     {
-        (Surface, X, Y, Visible) = (surface, x, y, visible);
+        (on, X, Y, Visible) = (surface, x, y, visible);
         surface.Hold();
     }
 
-    public void GivenBack() => Surface.LetGo();
+    public void GivenBack()
+    {
+        // A program that gave its own memory looks there next.
+        Picture?.HandOver();
+        on.LetGo();
+    }
 
-    public Surface Surface { get; }
+    private readonly Surface on;
+
+    /// <summary>What it draws on, a picture's with what a program wrote into that meanwhile.</summary>
+    public Surface Surface
+    {
+        get
+        {
+            Picture?.Refresh();
+            return on;
+        }
+    }
     public int X { get; }
     public int Y { get; }
 
     /// <summary>What its device context lets it draw in, in its own pixels.</summary>
     public SKRegion? Visible { get; }
+
+    /// <summary>The picture it draws on; null for a window or a context.</summary>
+    public GpImage? Picture { get; init; }
 
     /// <summary>The device context it was made of.</summary>
     public nint Context { get; init; }

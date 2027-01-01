@@ -103,14 +103,17 @@ public sealed unsafe class PhotoRowsTests
         }
     }
 
-    private static nint Made(int width, int height, Func<int, int, uint> color)
+    private static nint Made(int width, int height, Func<int, int, uint> color) => Made([.. Enumerable.Range(0, width * height).Select(at => color(at % width, at / width))], width, height);
+
+    /// <summary>A picture of its own of these pixels: one made over a program's memory needs that as long as it is there.</summary>
+    internal static nint Made(uint[] pixels, int width, int height)
     {
-        uint[] pixels = [.. Enumerable.Range(0, width * height).Select(at => color(at % width, at / width))];
         nint image = 0;
-        fixed (uint* given = pixels)
-        {
-            Assert.Equal(0, ImageCalls.GdipCreateBitmapFromScan0(width, height, width * sizeof(uint), Argb, (byte*)given, &image));
-        }
+        Assert.Equal(0, ImageCalls.GdipCreateBitmapFromScan0(width, height, 0, Argb, null, &image));
+        ImageCalls.Bits held = default;
+        Assert.Equal(0, ImageCalls.GdipBitmapLockBits(image, null, 2, Argb, &held));
+        pixels.CopyTo(new Span<uint>((void*)held.Scan, pixels.Length));
+        Assert.Equal(0, ImageCalls.GdipBitmapUnlockBits(image, &held));
         return image;
     }
 

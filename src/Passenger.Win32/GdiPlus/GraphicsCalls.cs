@@ -25,7 +25,7 @@ internal static unsafe class GraphicsCalls
     public static int GdipCreateFromHDC2(nint context, nint device, nint* g) => GdipCreateFromHDC(context, g);
     public static int GdipCreateFromHWND(nint window, nint* g) => Made(Of(Painter.ContextOf(Desk.Of(window) ?? Desk.Desktop, whole: false), owned: true), g);
     public static int GdipCreateFromHWNDICM(nint window, nint* g) => GdipCreateFromHWND(window, g);
-    public static int GdipGetImageGraphicsContext(nint image, nint* g) => Made(new GpGraphics(I(image).Surface, 0, 0, null) { Printing = I(image).Page }, g);
+    public static int GdipGetImageGraphicsContext(nint image, nint* g) => !I(image).IsDrawn && !PixelFormat.IsDrawnOn(I(image).Format) ? OutOfMemory : Made(new GpGraphics(I(image).Surface, 0, 0, null) { Printing = I(image).Page, Picture = I(image) }, g);
 
     private static GpGraphics Of(DeviceContext context, bool owned)
     {
@@ -42,8 +42,12 @@ internal static unsafe class GraphicsCalls
         return Free(g);
     }
 
-    /// <summary>Nothing waits to be drawn: each call draws as it is made.</summary>
-    public static int GdipFlush(nint g, int intention) => Ok;
+    /// <summary>Nothing waits to be drawn, as each call draws as it is made; what was drawn on memory of the program's is put there.</summary>
+    public static int GdipFlush(nint g, int intention)
+    {
+        G(g).Picture?.HandOver();
+        return Ok;
+    }
 
     /// <summary>The device context it draws on, its own again or one made until it is given back.</summary>
     public static int GdipGetDC(nint g, nint* context)
@@ -54,7 +58,12 @@ internal static unsafe class GraphicsCalls
             : DeviceContext.Add(new DeviceContext(graphics.Surface, graphics.X, graphics.Y, graphics.Visible is { } visible ? Painter.Moved(visible, graphics.X, graphics.Y) : null) { Printing = graphics.Printing }).Handle);
     }
 
-    public static int GdipReleaseDC(nint g, nint context) => G(g).Context == context ? Ok : Free(context);
+    public static int GdipReleaseDC(nint g, nint context)
+    {
+        int freed = G(g).Context == context ? Ok : Free(context);
+        G(g).Picture?.HandOver();
+        return freed;
+    }
 
     public static int GdipSaveGraphics(nint g, uint* s) => Give(s, G(g).Save());
 

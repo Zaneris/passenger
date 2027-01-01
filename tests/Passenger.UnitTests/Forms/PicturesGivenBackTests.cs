@@ -44,11 +44,7 @@ public sealed unsafe class PicturesGivenBackTests
     private static nint Made()
     {
         nint image = 0;
-        byte[] pixels = new byte[Bytes];
-        fixed (byte* given = pixels)
-        {
-            Assert.Equal(0, ImageCalls.GdipCreateBitmapFromScan0(Side, Side, Side * sizeof(uint), Argb, given, &image));
-        }
+        Assert.Equal(0, ImageCalls.GdipCreateBitmapFromScan0(Side, Side, 0, Argb, null, &image));
         return image;
     }
 

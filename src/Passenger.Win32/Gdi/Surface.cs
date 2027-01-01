@@ -57,10 +57,14 @@ internal sealed class Surface : IDisposable
         get
         {
             IsDrawnOn = true;
+            Times++;
             user = Environment.CurrentManagedThreadId;
             return page?.Canvas ?? shown.Canvas;
         }
     }
+
+    /// <summary>How often somebody took what draws on it.</summary>
+    public int Times { get; private set; }
 
     /// <summary>Whether it was drawn on since someone last said it was not.</summary>
     public bool IsDrawnOn { get; set; }
@@ -205,6 +209,9 @@ internal sealed class Surface : IDisposable
 
     /// <summary>Whether its pixels are gone: what draws on it from here on draws nowhere.</summary>
     public bool IsGone => isDisposed;
+
+    /// <summary>Whether this thread used it last, so that no other draws from it this moment.</summary>
+    public bool IsOfThisThread => user == Environment.CurrentManagedThreadId;
 
     /// <summary>Somebody draws on it, and so its pixels stay until that one lets go, whoever gives it back before.</summary>
     public void Hold()

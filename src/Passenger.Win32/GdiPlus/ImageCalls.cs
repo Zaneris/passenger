@@ -9,18 +9,20 @@ namespace Passenger.Win32;
 [Answers(Failed = GenericError)]
 internal static unsafe class ImageCalls
 {
+    /// <summary>One made of no pixels is to be drawn on, as finely as the windows are; one of the program's lies in the program's memory, and shows what comes there later.</summary>
     public static int GdipCreateBitmapFromScan0(int w, int h, int stride, int format, byte* scan, nint* bitmap)
     {
-        bool opaque = PixelFormat.IsOpaque(format);
-        // One made of no pixels is to be drawn on, as finely as the windows are.
-        Surface surface = Surface.Of(w, h, scan == null ? Screen.Scale : 1, opaque);
-        surface.Bitmap.Erase(opaque ? SKColors.Black : SKColors.Transparent);
-        GpImage image = new(surface) { Format = format };
-        if (scan != null)
+        if (w <= 0 || h <= 0 || !PixelFormat.IsOne(format))
         {
-            TakeRows(image, new SKRectI(0, 0, w, h), format, scan, stride);
+            return InvalidParameter;
         }
-        return Made(image, bitmap);
+        if (scan == null && PixelFormat.IsDrawnOn(format))
+        {
+            Surface surface = Surface.Of(w, h, Screen.Scale, PixelFormat.IsOpaque(format));
+            surface.Bitmap.Erase(surface.IsOpaque ? SKColors.Black : SKColors.Transparent);
+            return Made(new GpImage(surface) { Format = format }, bitmap);
+        }
+        return Made(new GpImage(scan == null ? new PictureRows(w, h, format) : new PictureRows(w, h, format, stride, scan)), bitmap);
     }
 
     public static int GdipCreateBitmapFromGraphics(int w, int h, nint g, nint* bitmap) => Made(new GpImage(Surface.Of(w, h, Screen.Scale, opaque: false)) { Format = PixelFormat.PremultipliedArgb32 }, bitmap);
@@ -103,10 +105,22 @@ internal static unsafe class ImageCalls
         {
             return InvalidParameter;
         }
-        SKBitmap bitmap = new(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
-        codec.GetPixels(bitmap.Info, bitmap.GetPixels());
         (float across, float down) = Resolution.Of(data);
-        return Made(new GpImage(new Surface(bitmap)) { File = FileFormat.Of(codec.EncodedFormat), Format = codec.Info.IsOpaque && codec.EncodedFormat != SKEncodedImageFormat.Ico ? PixelFormat.Rgb24 : PixelFormat.Argb32, DpiX = across, DpiY = down }, image);
+        GpImage made;
+        if (codec.Info.IsOpaque)
+        {
+            SKBitmap bitmap = new(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+            codec.GetPixels(bitmap.Info, bitmap.GetPixels());
+            made = new GpImage(new Surface(bitmap)) { File = FileFormat.Of(codec.EncodedFormat), Format = codec.EncodedFormat == SKEncodedImageFormat.Ico ? PixelFormat.Argb32 : PixelFormat.Rgb24, DpiX = across, DpiY = down };
+        }
+        else
+        {
+            // As the file has it: a pixel that shows nothing may have a color all the same.
+            PictureRows rows = new(codec.Info.Width, codec.Info.Height, PixelFormat.Argb32);
+            codec.GetPixels(new SKImageInfo(rows.Width, rows.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul), (nint)rows.Scan, rows.Stride, SKCodecOptions.Default);
+            made = new GpImage(rows) { File = FileFormat.Of(codec.EncodedFormat), DpiX = across, DpiY = down };
+        }
+        return Made(made, image);
     }
 
     public static int GdipLoadImageFromFile(char* file, nint* image) => Answers.PathAt(new string(file)) is var path && File.Exists(path) ? Decoded(File.ReadAllBytes(path), image) : FileNotFound;
@@ -139,10 +153,27 @@ internal static unsafe class ImageCalls
 
     private static int Part(nint image, SKRectI part, int format, nint* to)
     {
-        Surface cut = Surface.Of(part.Width, part.Height, 1, PixelFormat.IsOpaque(format));
-        cut.Bitmap.Erase(cut.IsOpaque ? SKColors.Black : SKColors.Transparent);
-        cut.Lay(I(image).Surface.Plain, -part.Left, -part.Top);
-        return Made(new GpImage(cut) { Format = format, DpiX = I(image).DpiX, DpiY = I(image).DpiY }, to);
+        const int OfPicture = 0;
+        GpImage of = I(image);
+        format = format == OfPicture ? of.Format : format;
+        if (!PixelFormat.IsRead(format))
+        {
+            return OutOfMemory;
+        }
+        if (part.Left < 0 || part.Top < 0 || part.Width <= 0 || part.Height <= 0 || part.Right > of.Width || part.Bottom > of.Height)
+        {
+            return OutOfMemory;
+        }
+        if (of.HasRows || format != of.Format)
+        {
+            PictureRows cut = new(part.Width, part.Height, format) { Palette = format == of.Format ? [.. of.Rows.Palette] : Palettes.Of(format, isMade: true), IsMade = true };
+            PictureRows.Copy(of.Rows, part.Left, part.Top, cut, 0, 0, part.Width, part.Height);
+            return Made(new GpImage(cut) { DpiX = of.DpiX, DpiY = of.DpiY }, to);
+        }
+        Surface drawn = Surface.Of(part.Width, part.Height, 1, PixelFormat.IsOpaque(format));
+        drawn.Bitmap.Erase(drawn.IsOpaque ? SKColors.Black : SKColors.Transparent);
+        drawn.Lay(of.Surface.Plain, -part.Left, -part.Top);
+        return Made(new GpImage(drawn) { Format = format, DpiX = of.DpiX, DpiY = of.DpiY }, to);
     }
 
     public static int GdipCloneBitmapAreaI(int x, int y, int w, int h, int format, nint image, nint* to) => Part(image, SKRectI.Create(x, y, w, h), format, to);
@@ -152,11 +183,7 @@ internal static unsafe class ImageCalls
     public static int GdipImageRotateFlip(nint image, int kind)
     {
         const int Quarters = 3, Mirrored = 4;
-        GpImage held = I(image);
-        SKBitmap turned = PixelRows.Turned(held.Surface.Plain, kind & Quarters, (kind & Mirrored) != 0);
-        Surface before = held.Surface;
-        held.Surface = new Surface(turned, opaque: before.IsOpaque);
-        before.Leave();
+        I(image).Turn(kind & Quarters, (kind & Mirrored) != 0);
         return Ok;
     }
 
@@ -240,16 +267,63 @@ internal static unsafe class ImageCalls
         return Ok;
     }
 
-    public static int GdipBitmapGetPixel(nint image, int x, int y, uint* argb) =>
-        x < 0 || y < 0 || x >= I(image).Width || y >= I(image).Height ? InvalidParameter : Give(argb, (uint)I(image).Surface.Plain.GetPixel(x, y) | (PixelFormat.IsOpaque(I(image).Format) ? 0xFF000000 : 0));
-
-    public static int GdipBitmapSetPixel(nint image, int x, int y, uint argb)
+    public static int GdipBitmapGetPixel(nint image, int x, int y, uint* argb)
     {
-        if (x < 0 || y < 0 || x >= I(image).Width || y >= I(image).Height)
+        GpImage held = I(image);
+        if (held.Locked is not null)
+        {
+            return WrongState;
+        }
+        if (x < 0 || y < 0 || x >= held.Width || y >= held.Height || !PixelFormat.IsRead(held.Format))
         {
             return InvalidParameter;
         }
-        PixelRows.Set(I(image).Surface.Plain, x, y, new SKColor(argb));
+        return Give(argb, held.At(x, y));
+    }
+
+    public static int GdipBitmapSetPixel(nint image, int x, int y, uint argb)
+    {
+        GpImage held = I(image);
+        if (held.Locked is not null)
+        {
+            return WrongState;
+        }
+        if (x < 0 || y < 0 || x >= held.Width || y >= held.Height || !PixelFormat.IsRead(held.Format))
+        {
+            return InvalidParameter;
+        }
+        held.Set(x, y, argb);
+        return Ok;
+    }
+
+    /// <summary>The colors an indexed picture's pixels name (ColorPalette): its flags, how many, and each.</summary>
+    public static int GdipGetImagePaletteSize(nint image, int* size) => Give(size, PaletteHead + (Math.Max(1, PaletteOf(I(image)).Length) * sizeof(uint)));
+
+    private const int PaletteHead = 2 * sizeof(uint);
+
+    private static uint[] PaletteOf(GpImage image) => PixelFormat.IsIndexed(image.Format) ? image.Rows.Palette : [];
+
+    public static int GdipGetImagePalette(nint image, uint* into, int size)
+    {
+        uint[] colors = PaletteOf(I(image));
+        if (size < PaletteHead + (colors.Length * sizeof(uint)))
+        {
+            return InvalidParameter;
+        }
+        (into[0], into[1]) = (colors.Length == 0 ? 0 : (uint)(I(image).Rows.Flags ?? Palettes.FlagsOf(I(image).Format, I(image).Rows.IsMade)), (uint)colors.Length);
+        colors.CopyTo(new Span<uint>(into + 2, colors.Length));
+        return Ok;
+    }
+
+    public static int GdipSetImagePalette(nint image, uint* from)
+    {
+        GpImage held = I(image);
+        if (!PixelFormat.IsIndexed(held.Format) || from[1] > 256)
+        {
+            return InvalidParameter;
+        }
+        (held.Rows.Palette, held.Rows.Flags) = (new ReadOnlySpan<uint>(from + 2, (int)from[1]).ToArray(), (int)from[0]);
+        held.Written();
         return Ok;
     }
 
@@ -262,63 +336,66 @@ internal static unsafe class ImageCalls
         public nint Scan, Reserved;
     }
 
-    /// <summary>A part's pixels copied for a program in a format it names, to memory of its own where it says so.</summary>
+    /// <summary>A part's pixels for a program in a format it names: where the picture has them, if it is the picture's own, or in memory made for that or given by the program.</summary>
     public static int GdipBitmapLockBits(nint image, RectI* area, uint flags, int format, Bits* data)
     {
         const uint Reads = 1, Writes = 2, OwnMemory = 4;
         GpImage held = I(image);
-        SKRectI part = area == null ? new SKRectI(0, 0, held.Width, held.Height) : SKRectI.Create(area->X, area->Y, area->Width, area->Height);
-        if (held.Locked is not null || part.Left < 0 || part.Top < 0 || part.Right > held.Width || part.Bottom > held.Height)
+        bool isWhole = area == null || (area->X, area->Y, area->Width, area->Height) == (0, 0, 0, 0);
+        SKRectI part = isWhole ? new SKRectI(0, 0, held.Width, held.Height) : SKRectI.Create(area->X, area->Y, area->Width, area->Height);
+        if (held.Locked is not null)
         {
-            const int WrongState = 8;
-            return held.Locked is null ? InvalidParameter : WrongState;
+            return WrongState;
         }
-        if (PixelFormat.BitsOf(format) is not (24 or 32))
+        if (part.Left < 0 || part.Top < 0 || part.Width <= 0 || part.Height <= 0 || part.Right > held.Width || part.Bottom > held.Height || !PixelFormat.IsRead(format) || !PixelFormat.IsRead(held.Format))
         {
-            Failures.Tell($"GdipBitmapLockBits does not answer format {format}");
             return InvalidParameter;
         }
-        int stride = Dib.StrideOf(part.Width, PixelFormat.BitsOf(format));
-        bool own = (flags & OwnMemory) != 0;
-        *data = new Bits { Width = (uint)part.Width, Height = (uint)part.Height, Stride = own ? data->Stride : stride, Format = format, Scan = own ? data->Scan : (nint)NativeMemory.AllocZeroed((nuint)(stride * part.Height)) };
-        if ((flags & Reads) != 0 || !own)
+        if ((flags & Reads) != 0 && PixelFormat.IsIndexed(format) && PixelFormat.IsIndexed(held.Format) && PixelFormat.BitsOf(format) < PixelFormat.BitsOf(held.Format))
         {
-            GiveRows(held, part, format, (byte*)data->Scan, data->Stride);
+            return InvalidParameter;
         }
-        data->Reserved = own ? 0 : data->Scan;
-        held.Locked = (part, (flags & Writes) != 0);
+        bool isGiven = (flags & OwnMemory) != 0;
+        PictureRows from = held.Rows;
+        PictureRows? given = null;
+        if (isGiven)
+        {
+            given = new PictureRows(part.Width, part.Height, format, data->Stride, (byte*)data->Scan);
+        }
+        else if (format != held.Format || PixelFormat.BitsOf(format) < 8)
+        {
+            given = new PictureRows(part.Width, part.Height, format);
+        }
+        if (given is not null && ((flags & Reads) != 0 || !isGiven))
+        {
+            PictureRows.Copy(from, part.Left, part.Top, given, 0, 0, part.Width, part.Height);
+        }
+        *data = new Bits
+        {
+            Width = (uint)part.Width, Height = (uint)part.Height, Format = format, Stride = given?.Stride ?? from.Stride,
+            Scan = given is not null ? (nint)given.Scan : (nint)(from.Row(part.Top) + ((nint)part.Left * PixelFormat.BitsOf(format) / 8)),
+        };
+        held.Locked = (part, (flags & Writes) != 0, given);
         return Ok;
     }
 
     public static int GdipBitmapUnlockBits(nint image, Bits* data)
     {
         GpImage held = I(image);
-        if (held.Locked is var (part, writes))
+        if (held.Locked is not var (part, writes, given))
         {
-            if (writes)
+            return GenericError;
+        }
+        held.Locked = null;
+        if (writes)
+        {
+            if (given is not null)
             {
-                TakeRows(held, part, data->Format, (byte*)data->Scan, data->Stride);
+                PictureRows.Copy(given, 0, 0, held.Rows, part.Left, part.Top, part.Width, part.Height);
             }
-            held.Locked = null;
+            held.Written();
         }
-        NativeMemory.Free((void*)data->Reserved);
-        data->Reserved = 0;
+        given?.Free();
         return Ok;
-    }
-
-    private static void GiveRows(GpImage image, SKRectI part, int format, byte* scan, int stride)
-    {
-        int bytes = PixelFormat.BitsOf(format) / 8;
-        PixelRows.Give(image.Surface.Plain, part, bytes, format == PixelFormat.PremultipliedArgb32 ? SKAlphaType.Premul : SKAlphaType.Unpremul, scan, stride);
-    }
-
-    private static void TakeRows(GpImage image, SKRectI part, int format, byte* scan, int stride)
-    {
-        int bytes = PixelFormat.BitsOf(format) / 8;
-        if (bytes is not (3 or 4))
-        {
-            throw new NotSupportedException($"pixels of format {format}");
-        }
-        PixelRows.Take(image.Surface.Plain, part, bytes, format == PixelFormat.PremultipliedArgb32 ? SKAlphaType.Premul : PixelFormat.IsOpaque(format) ? SKAlphaType.Opaque : SKAlphaType.Unpremul, scan, stride);
     }
 }

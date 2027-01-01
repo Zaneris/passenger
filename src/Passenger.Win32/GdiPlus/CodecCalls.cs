@@ -66,8 +66,8 @@ internal static unsafe class CodecCalls
     private static byte[] Encoded(GpImage image, Guid encoder, EncoderAsked asked)
     {
         Codec codec = Array.Find(Known, each => each.Class == encoder && each.Writes) ?? throw new ErrorAnsweredException($"no encoder is {encoder}", FileNotFound);
-        bool isOwn = image.Recorded is null && image.Surface.Scale == 1;
-        SKBitmap pixels = isOwn ? image.Surface.Bitmap : image.Recorded is null ? image.Surface.Reduced() : image.Pixels;
+        bool isOwn = image.Recorded is null && !image.HasRows && image.Surface.Scale == 1;
+        SKBitmap pixels = isOwn ? image.Surface.Bitmap : image.HasRows ? Exact(image) : image.Recorded is null ? image.Surface.Reduced() : image.Pixels;
         try
         {
             return codec.Format == FileFormat.Bmp ? Bmp(pixels, image) : codec.Format == FileFormat.Gif ? GifFile.Write(PixelRows.Part(pixels, 0, 0, pixels.Width, pixels.Height), pixels.Width, pixels.Height)
@@ -82,13 +82,22 @@ internal static unsafe class CodecCalls
         }
     }
 
+    /// <summary>Its pixels by its own rows, where those that show nothing have a color: the white around a PNG's picture.</summary>
+    private static SKBitmap Exact(GpImage image)
+    {
+        SKBitmap made = new(new SKImageInfo(image.Width, image.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul));
+        PictureRows rows = image.Rows;
+        PixelRows.Fill(made, (y, row) => rows.Colors(0, y, row));
+        return made;
+    }
+
     private static NotSupportedException TooLarge(SKBitmap pixels, string kind) => new($"no {kind} is made of a picture of {pixels.Width} by {pixels.Height}");
 
     /// <summary>One whose format has room for how solid it is says so, even where every pixel is.</summary>
     private static byte[] Png(SKBitmap pixels, GpImage image)
     {
         using SKPixmap held = pixels.PeekPixels();
-        using SKPixmap told = new(held.Info.WithAlphaType(image.Format == PixelFormat.Rgb24 ? SKAlphaType.Opaque : SKAlphaType.Premul), held.GetPixels(), held.RowBytes);
+        using SKPixmap told = new(held.Info.WithAlphaType(image.Format == PixelFormat.Rgb24 ? SKAlphaType.Opaque : pixels.AlphaType == SKAlphaType.Unpremul ? SKAlphaType.Unpremul : SKAlphaType.Premul), held.GetPixels(), held.RowBytes);
         // Options made empty pack nothing: a photo was as large as its pixels.
         using SKData data = told.Encode(SKPngEncoderOptions.Default) ?? throw TooLarge(pixels, "PNG");
         return Resolution.Into(data.ToArray(), image.DpiX, image.DpiY);

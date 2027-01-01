@@ -52,6 +52,8 @@ public sealed class Win32AnswersTests
     [InlineData(Boxes)]
     [InlineData("saves")]
     [InlineData("gone")]
+    [InlineData("unseen")]
+    [InlineData("formats")]
     [InlineData(Dark)]
     [InlineData("controls")]
     [InlineData("theme")]

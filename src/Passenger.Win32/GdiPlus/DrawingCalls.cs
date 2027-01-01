@@ -14,6 +14,10 @@ internal static unsafe class DrawingCalls
         using SKRegion? drawn = graphics.Drawn;
         using SKRegion? clip = drawn is null ? null : Painter.Moved(drawn, graphics.X, graphics.Y);
         graphics.Surface.Draw(clip, 0, 0, canvas => canvas.DrawPaint(paint));
+        if (clip is null)
+        {
+            graphics.Picture?.Cleared();
+        }
         return Ok;
     }
 
