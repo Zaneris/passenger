@@ -326,6 +326,24 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             Assert.Empty(StashList());
             Assert.Equal("Checked out feature, and the changes left on it were unstashed", window.Status);
 
+            // Left again and feature renamed: they wait for it under its new name, and a branch made under the old one gets none of them.
+            question = Asked(window, panel, rows, "main");
+            Ui.ClickButton(question, MainWindow.StashChanges);
+            Ui.Landed(() => window.Vcs.Branch == "main", "the checkout of main, Shop.cs's change stashed again");
+            BranchInfo left = Ui.Await(window.Vcs.LocalBranchesAsync(), "the branches").Single(b => b.Name == "feature");
+            Assert.True(Ui.Landed(window.Vcs.RenameBranchAsync(left, "renamed"), "feature renamed").Succeeded, window.Status);
+            Assert.True(Ui.Landed(window.Vcs.NewBranchAsync("feature"), "another feature").Succeeded, window.Status);
+            Assert.True(File.ReadAllText(shop) == Shop && StashList().Length == 1, "A branch made under the old name was given the changes of the one renamed");
+            Git("switch", "-q", "main");
+            Git("branch", "-q", "-D", "feature");
+            Ui.Await(window.Vcs.RefreshAsync(), "Git read again");
+            Ui.WaitFor(() => panel.Select("renamed"), "the branches panel listing the renamed branch");
+            Choose(panel, rows, "renamed", "Checkout");
+            Ui.WaitFor(() => window.Vcs.Branch == "renamed" && File.ReadAllText(shop) == longer, () => $"the renamed branch checked out and its stashed change unstashed: {window.Status}");
+            left = Ui.Await(window.Vcs.LocalBranchesAsync(), "the branches").Single(b => b.Name == "renamed");
+            Assert.True(Ui.Landed(window.Vcs.RenameBranchAsync(left, "feature"), "feature named as it was").Succeeded, window.Status);
+            Ui.WaitFor(() => panel.Select("feature"), "the branches panel listing feature again");
+
             // Feature.cs changed too, which main has none of, so git cannot bring it; Commit… shows the Commit window alone (#3599).
             string feature = Path.Combine(folder, "Feature.cs");
             File.WriteAllText(feature, "class Feature { int more; }\n");

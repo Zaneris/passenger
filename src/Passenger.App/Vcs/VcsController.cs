@@ -1968,7 +1968,7 @@ public sealed class VcsController : IDisposable
         SwitchAsync(repository => repository.CheckoutRevisionAsync(hash), VcsWords.CheckedOut(Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCheckout);
 
     public Task<VcsOutcome> NewBranchAtAsync(string name, string hash) =>
-        SwitchAsync(repository => repository.NewBranchAtAsync(name, hash), VcsWords.CreatedCheckedOutAt(Words.Verbatim(name), Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCheckout);
+        BranchMadeAsync(name, repository => repository.NewBranchAtAsync(name, hash), VcsWords.CreatedCheckedOutAt(Words.Verbatim(name), Words.Verbatim(GitHashes.Short(hash))));
 
     /// <summary>Why Cherry-Pick cannot make a commit's change again on the head: the head's history holds it already;
     /// null where it can.</summary>
@@ -2155,6 +2155,17 @@ public sealed class VcsController : IDisposable
         }
     }
 
+    /// <summary>What was to be unstashed as <paramref name="branch"/> is checked out again here waits for the branch's new name, or for none.</summary>
+    private void ReturnTo(string branch, string? now)
+    {
+        if (git is { } repository)
+        {
+            IEnumerable<ReturningStash> waiting = returning.Where(r => r.Repository == repository.Root && r.Branch == branch);
+            Returning = [.. returning.Where(r => r.Repository != repository.Root || (r.Branch != branch && r.Branch != now)),
+                .. now is null ? [] : waiting.Select(r => r with { Branch = now })];
+        }
+    }
+
     /// <summary>The stash to unstash now that <paramref name="branch"/> is checked out again, taken from those kept, where it
     /// is listed still; null where none is.</summary>
     public async Task<StashInfo?> TakeReturningAsync(string branch)
@@ -2179,7 +2190,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>New Branch from: a branch made where another (or a tag) is, checked out.</summary>
     public Task<VcsOutcome> NewBranchFromAsync(string name, BranchInfo from) =>
-        SwitchAsync(repository => repository.NewBranchAtAsync(name, from.Ref.FullName), VcsWords.CheckedOutNewBranch(Words.Verbatim(name), Words.Verbatim(from.Name)), VcsWords.GitCheckout);
+        BranchMadeAsync(name, repository => repository.NewBranchAtAsync(name, from.Ref.FullName), VcsWords.CheckedOutNewBranch(Words.Verbatim(name), Words.Verbatim(from.Name)));
 
     /// <summary>Merge into Current: another branch merged into the one checked out; one that stops for conflicts opens the
     /// Conflicts dialog. Named to git by git's own short name, which its message and conflict markers say ("Merge branch
@@ -2295,8 +2306,16 @@ public sealed class VcsController : IDisposable
         : WhyNotUntrusted;
 
     /// <summary>Rename of a local branch.</summary>
-    public Task<VcsOutcome> RenameBranchAsync(BranchInfo branch, string name) =>
-        SwitchAsync(repository => repository.RenameBranchAsync(branch.Name, name), VcsWords.BranchRenamed(Words.Verbatim(branch.Name), Words.Verbatim(name)), VcsWords.GitBranch);
+    public async Task<VcsOutcome> RenameBranchAsync(BranchInfo branch, string name)
+    {
+        VcsOutcome renamed = await SwitchAsync(repository => repository.RenameBranchAsync(branch.Name, name), VcsWords.BranchRenamed(Words.Verbatim(branch.Name), Words.Verbatim(name)),
+            VcsWords.GitBranch);
+        if (renamed.Succeeded)
+        {
+            ReturnTo(branch.Name, name);
+        }
+        return renamed;
+    }
 
     /// <summary>Those of some local branches with commits nothing else holds, by their full names (<see cref="Git.WithOwnCommitsAsync"/>).</summary>
     public async Task<IReadOnlySet<string>> WithOwnCommitsAsync(IReadOnlyList<BranchInfo> branches) =>
@@ -2883,7 +2902,18 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Creates a branch from the head and checks it out.</summary>
     public Task<VcsOutcome> NewBranchAsync(string name) =>
-        SwitchAsync(repository => repository.NewBranchAsync(name), VcsWords.CreatedCheckedOut(Words.Verbatim(name)), VcsWords.GitCheckout);
+        BranchMadeAsync(name, repository => repository.NewBranchAsync(name), VcsWords.CreatedCheckedOut(Words.Verbatim(name)));
+
+    /// <summary>A branch made and checked out. What was stashed on one gone that had its name isn't this one's to unstash, and stays in the stash list.</summary>
+    private async Task<VcsOutcome> BranchMadeAsync(string name, Func<Git, Task<GitResult>> make, Words made)
+    {
+        VcsOutcome outcome = await SwitchAsync(make, made, VcsWords.GitCheckout);
+        if (outcome.Succeeded)
+        {
+            ReturnTo(name, null);
+        }
+        return outcome;
+    }
 
     /// <summary>Stash Changes: every uncommitted change put away under a message, new files too unless
     /// <paramref name="untracked"/> is false; the open files take the head's text again.</summary>
