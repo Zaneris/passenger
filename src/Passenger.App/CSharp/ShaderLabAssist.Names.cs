@@ -51,13 +51,13 @@ internal sealed partial class ShaderLabAssist
         {
             return false;
         }
-        using ChangeTracker asked = new(shown.Text);
+        using AskedPlace asked = context.Asked(shown, offset);
         if (await UsesAsync(shown, offset) is not ({ } name, { } places))
         {
             context.Say(AssistWords.NoUsagesFound);
             return true;
         }
-        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(name)), places, inPopup ? asked.MapOffset(offset) : null, of: context.Listed(asked.MapOffset(offset)));
+        context.ShowUsages(asked, AssistWords.UsagesOf(Words.Verbatim(name)), places, inPopup);
         return true;
     }
 

@@ -384,6 +384,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     public void Usages_and_callers_are_listed_once_each_given_the_keys_and_followed_into_a_file_just_written()
     {
         Flow.Step("Find Usages groups them, previews the chosen one, keeps each search and lists each place once at its line", Find_usages_groups_them_previews_the_chosen_one_keeps_each_search_and_lists_each_place_once_at_its_line);
+        Flow.Step("usages are of the file asked in though another is shown by the time they come", Usages_are_of_the_file_asked_in_though_another_is_shown_by_the_time_they_come);
         MainWindow window = project.Open("Loop.cs");
         AppSettings defaults = window.Settings;
         try
@@ -3148,6 +3149,42 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => (log = Ui.Shared(path)).Contains("Razor extension startup finished.", StringComparison.Ordinal), "the language server's Razor support to start");
         string[] looked = [.. log.Split('\n').Where(line => LeftOut.Any(name => line.Contains(name, StringComparison.Ordinal)))];
         Assert.True(looked.Length == 0, $"The language server looked for an assembly Passenger leaves out, so something it does needs it:\n{string.Join('\n', looked)}");
+    }
+
+    /// <summary>Find Usages and Show Usages answer of the file they were asked in though the person is in another, shorter one by the time
+    /// the server does: the list goes by the name asked of and keeps that symbol, no popup opens over the other file, and no error
+    /// is met (#3894).</summary>
+    private void Usages_are_of_the_file_asked_in_though_another_is_shown_by_the_time_they_come()
+    {
+        MainWindow window = project.Open("Loop.cs");
+        string asked = window.EditorArea.Active!.Path;
+        string brief = Path.Combine(window.Folder!, "Brief.txt");
+        File.WriteAllText(brief, "b");
+        foreach (string action in (string[])[AppActions.FindUsages, AppActions.ShowUsages])
+        {
+            window.OpenFile(asked);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "int tot");
+            window.EditorArea.CodeEditor.Focus();
+            TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.References, _ => true, answered.Task);
+            try
+            {
+                Assert.Null(window.Actions.Run(action)?.Shown);
+                Ui.AwaitPumped(held, $"{action}'s answer, held");
+                window.OpenFile(brief);
+                Ui.PumpUntil(() => window.EditorArea.Active?.Path == brief, "the other file shown");
+            }
+            finally
+            {
+                answered.SetResult();
+            }
+            Ui.WaitFor(() => window.Find.Shown == App.CSharp.AssistWords.UsagesOf(Words.Verbatim("total")).English, () => $"{action} to list the usages of the name asked of, where the Find window shows {window.Find.Shown}");
+            Ui.Settle();
+            Assert.True(window.Find.Symbol is { Name: "total" } of && of.Path == asked, $"{action}'s list is of {window.Find.Symbol?.Name} in {window.Find.Symbol?.Path}, so Rename from it would rename that");
+            Assert.True(window.Popup is null && window.EditorArea.Active?.Path == brief, $"{action}'s answer opened over the file the person went to");
+        }
+        window.Close();
+        File.Delete(brief);
     }
 
     /// <summary>Find Usages says so with no search yet and shows nothing else; it groups usages by what they do,

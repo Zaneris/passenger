@@ -124,7 +124,7 @@ public partial class MainWindow
         {
             signposts?.Recount();
         }
-        await ShowUsagesAsync(new UsagesFound(AssistWords.UsagesOf(Words.Verbatim(word.Name)), [.. served, .. beside], null, name) { Of = assist.Listed(name) });
+        await ShowUsagesAsync(new UsagesFound(AssistWords.UsagesOf(Words.Verbatim(word.Name)), [.. served, .. beside], null, name) { Of = CSharp.CodeAssist.Listed(document, name) });
     }
 
     /// <summary>The menu of a signpost's word: the actions about what it says, on its declaration, whose name the caret goes

@@ -341,8 +341,8 @@ public sealed class CodeAssist
         remove => actions.ReformattedWhole -= value;
     }
 
-    /// <summary>The symbol named at an offset of the file shown, as a list keeps it (<see cref="AssistContext.Listed"/>).</summary>
-    internal ToolWindows.ListedSymbol? Listed(int offset) => context.Listed(offset);
+    /// <summary>The symbol named at an offset of a file, as a list keeps it (<see cref="AssistContext.Listed"/>).</summary>
+    internal static ToolWindows.ListedSymbol? Listed(OpenDocument document, int offset) => AssistContext.Listed(document, offset);
 
     /// <summary>A name was renamed (<see cref="AssistContext.Renamed"/>).</summary>
     public event EventHandler<(string Old, string New)>? Renamed

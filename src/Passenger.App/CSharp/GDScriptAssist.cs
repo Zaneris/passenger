@@ -395,7 +395,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         {
             return false;
         }
-        using ChangeTracker asked = new(shown.Text);
+        using AskedPlace asked = context.Asked(shown, offset);
         (IReadOnlyList<LspLocation> places, IReadOnlyList<GDScriptPlace> unsure)? found = await actions.GDScriptUsesAsync(shown, offset);
         if (found is not ({ } places, { } unsure))
         {
@@ -408,11 +408,11 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
             return true;
         }
         TextSnapshot text = shown.Text.Snapshot;
-        int at = Math.Min(asked.MapOffset(offset), text.Length);
+        int at = asked.Offset;
         int start = NameStart(text, at);
         string name = text.GetText(start, NameEnd(text, at) - start);
         Words? note = unsure.Count == 0 ? null : AssistWords.MayUseUnseen(unsure.Count, GDScriptRefactorings.Places(unsure));
-        context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, places, inPopup ? asked.MapOffset(offset) : null, note, context.Listed(at));
+        context.ShowUsages(asked, name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, places, inPopup, note);
         return true;
     }
 

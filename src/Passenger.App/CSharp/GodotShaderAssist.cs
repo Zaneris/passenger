@@ -81,7 +81,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             return true;
         }
         GodotShaderTable table = await TableAsync(shader);
-        int start = context.WordStart(caret);
+        int start = AssistContext.WordStart(asked, caret);
         string tail = string.Empty;
         List<(CompletionItem Item, Words Said)> items;
         if (spot == GodotShaderSpot.Include && shader.Code.Includes.FirstOrDefault(i => i.Start <= caret && caret <= i.End) is { } include)
@@ -342,13 +342,13 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             return false;
         }
-        using ChangeTracker asked = new(shown.Text);
+        using AskedPlace asked = context.Asked(shown, offset);
         if (await UsesAsync(shown, offset) is not ({ } name, { } places))
         {
             context.Say(AssistWords.NoUsagesFound);
             return true;
         }
-        context.ShowUsages(Words.Verbatim(name), places, inPopup ? asked.MapOffset(offset) : null, of: context.Listed(asked.MapOffset(offset), Words.Verbatim));
+        context.ShowUsages(asked, Words.Verbatim(name), places, inPopup, titled: Words.Verbatim);
         return true;
     }
 

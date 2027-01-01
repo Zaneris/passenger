@@ -70,6 +70,8 @@ public sealed class GDScriptUsagesTests
             bool listed = Ui.Pumped(() => expected.All(e => Usages(find).Contains(e)), TimeSpan.FromSeconds(60));
             Assert.True(listed, $"hit's usages in both scripts, its string and the scene's connection; the Find window lists {string.Join(" | ", Usages(find))} ({window.Status})");
 
+            // The usages listed have the keys, and there Find Usages asks for hit's again (#3804).
+            editor.Focus();
             Ui.PlaceAfter(editor, "var tot");
             Ui.Run(window, AppActions.FindUsages, settle: false);
             listed = Ui.Pumped(() => find.Shown == "Usages of total" && Usages(find).SequenceEqual(["var total = 2 + 3", "print(total * 2)"]), TimeSpan.FromSeconds(30));

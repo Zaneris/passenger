@@ -556,6 +556,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// answer (<see cref="PopupPlacement.Carried"/>).</summary>
     internal void AskRename(OpenDocument document, int at, RenameBox box, Func<Anchor, string, Patience, Task<RefactorOutcome>> rename)
     {
+        if (context.Editors.Active != document)
+        {
+            // The person went to another file while the name was read: no box of this one's opens over it.
+            return;
+        }
         string old = box.Text;
         ChangeTracker opened = new(document.Text);
         popups.ShowModal(box, at, async name =>

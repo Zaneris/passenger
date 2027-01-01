@@ -315,6 +315,14 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null, ToolWindows.ListedSymbol? of = null, bool declares = false) =>
         UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt) { Of = of, Declares = declares, From = declaredHere.Value });
 
+    /// <summary>The usages found of a place asked of, whichever file is shown by now: for the Find window, or the popup there while its
+    /// file still is.</summary>
+    public void ShowUsages(AskedPlace asked, Words title, IReadOnlyList<LspLocation> usages, bool inPopup, Words? note = null, Func<string, Words>? titled = null) =>
+        ShowUsages(title, usages, inPopup ? asked.InSight : null, note, asked.Listed(titled));
+
+    /// <summary>A place of a file to ask of, held while the answer is waited for.</summary>
+    public AskedPlace Asked(OpenDocument document, int offset) => new(Editors, document, offset);
+
     /// <summary>Whether Find Usages answers in a file.</summary>
     public Func<OpenDocument, bool> FindsUsages { get; set; } = _ => false;
 
@@ -350,25 +358,25 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
         }
     }
 
-    /// <summary>The usages found of a name at an offset of the file shown, for the Find window or the popup there; said where there are none.</summary>
-    public void ShowFound(string name, IReadOnlyList<LspLocation> usages, int offset, bool inPopup)
+    /// <summary>The usages found of a name at a place asked of, for the Find window or the popup there; said where there are none.</summary>
+    public void ShowFound(AskedPlace asked, string name, IReadOnlyList<LspLocation> usages, bool inPopup)
     {
         if (usages.Count == 0)
         {
             Say(AssistWords.NoUsagesFound);
             return;
         }
-        ShowUsages(AssistWords.UsagesOf(Words.Verbatim(name)), usages, inPopup ? offset : null, of: Listed(offset));
+        ShowUsages(asked, AssistWords.UsagesOf(Words.Verbatim(name)), usages, inPopup);
     }
 
-    /// <summary>The symbol named at an offset of the file shown, as a list asked for there keeps it, titled by its name as
+    /// <summary>The symbol named at an offset of a file, as a list asked for there keeps it, titled by its name as
     /// <paramref name="titled"/> says (<see cref="AssistWords.UsagesOf"/> where it doesn't); null with no name there.</summary>
-    public ToolWindows.ListedSymbol? Listed(int offset, Func<string, Words>? titled = null)
+    public static ToolWindows.ListedSymbol? Listed(OpenDocument document, int offset, Func<string, Words>? titled = null)
     {
-        TextSnapshot text = Editor.Document.Snapshot;
+        TextSnapshot text = document.Text.Snapshot;
         offset = Math.Min(offset, text.Length);
-        return Editors.Active is { OfNoFile: false } shown && NameAt(text, offset) is { Length: > 0 } name
-            ? new ToolWindows.ListedSymbol(name, shown.Path, text.GetPosition(TextNavigation.WordAt(text, offset).Start), titled ?? (now => AssistWords.UsagesOf(Words.Verbatim(now)))) : null;
+        return !document.OfNoFile && NameAt(text, offset) is { Length: > 0 } name
+            ? new ToolWindows.ListedSymbol(name, document.Path, text.GetPosition(TextNavigation.WordAt(text, offset).Start), titled ?? (now => AssistWords.UsagesOf(Words.Verbatim(now)))) : null;
     }
 
     /// <summary>A name was renamed, its files written: a list of its usages goes by the new one.</summary>
@@ -420,10 +428,12 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public bool StartsName(char typed, int caret) => IsIdentifierStart(typed) && WordStart(caret) == caret - 1;
 
     /// <summary>Where the identifier before an offset of the editor's text starts.</summary>
-    public int WordStart(int caret)
+    public int WordStart(int caret) => WordStart(Editor.Document.Snapshot, caret);
+
+    /// <summary>Where the identifier before an offset of a text starts: of what is asked about, where a wait came between.</summary>
+    public static int WordStart(TextSnapshot text, int caret)
     {
-        TextSnapshot text = Editor.Document.Snapshot;
-        int start = caret;
+        int start = Math.Min(caret, text.Length);
         while (start > 0 && IsIdentifierChar(text[start - 1]))
         {
             start--;

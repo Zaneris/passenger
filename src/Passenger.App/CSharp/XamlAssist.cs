@@ -692,8 +692,8 @@ internal sealed partial class XamlAssist : LanguageAssist
     private async Task XamlUsages(XamlDocument xaml, int offset, bool inPopup)
     {
         // The name asked of, wherever what is typed meanwhile moves it.
-        using ChangeTracker asked = new(xaml.Document.Text);
-        if ((await ExpressionUsesAsync(xaml, offset) ?? await CodeUsesAsync(xaml, asked.MapOffset(offset))) is { } coded)
+        using AskedPlace asked = context.Asked(xaml.Document, offset);
+        if ((await ExpressionUsesAsync(xaml, offset) ?? await CodeUsesAsync(xaml, asked.Offset)) is { } coded)
         {
             if (coded.Uses.Count == 0)
             {
@@ -701,11 +701,11 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             else
             {
-                context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup ? asked.MapOffset(offset) : null, of: context.Listed(asked.MapOffset(offset)));
+                context.ShowUsages(asked, AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup);
             }
             return;
         }
-        if (await XamlSymbolAt(xaml, asked.MapOffset(offset), AssistWords.NoUsagesFound) is not { } found)
+        if (await XamlSymbolAt(xaml, asked.Offset, AssistWords.NoUsagesFound) is not { } found)
         {
             return;
         }
@@ -720,7 +720,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             context.Say(AssistWords.NoUsagesFound);
             return;
         }
-        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup ? asked.MapOffset(offset) : null, of: context.Listed(asked.MapOffset(offset)));
+        context.ShowUsages(asked, AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup);
     }
 
     /// <summary>What Find Usages finds in XAML, said where it finds nothing else.</summary>
@@ -813,12 +813,12 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// <summary>Those uses shown for the file shown; false for a place that names nothing of the folder's C#.</summary>
     internal async Task<bool> ShowNamedUsesAsync(INamesCode names, OpenDocument shown, int offset, bool inPopup)
     {
-        using ChangeTracker asked = new(shown.Text);
+        using AskedPlace asked = context.Asked(shown, offset);
         if (await NamedUsesAsync(names, shown, offset) is not (string name, { } uses))
         {
             return false;
         }
-        context.ShowFound(name, uses, asked.MapOffset(offset), inPopup);
+        context.ShowFound(asked, name, uses, inPopup);
         return true;
     }
 
@@ -1059,14 +1059,14 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         if (await ExpressionRenamedAsync(xaml, caret) is ({ } read, var declared))
         {
-            actions.AskRename(xaml.Document, context.WordStart(caret), read, async (_, name, patience) => declared is not null
+            actions.AskRename(xaml.Document, AssistContext.WordStart(xaml.Document.Text.Snapshot, caret), read, async (_, name, patience) => declared is not null
                 ? await actions.RenameDeclaredAsync(declared, read, name, actions.RenameSettings.RenameFiles, patience)
                 : await XamlRenameAsync(xaml.Document.Path, read, name, patience) ?? RefactorOutcome.Refused(Unread(xaml.Document.Path)));
             return;
         }
         if (await CodeRenamedAsync(xaml, caret) is ({ } coded, var declaring))
         {
-            actions.AskRename(xaml.Document, context.WordStart(caret), coded, async (at, name, patience) => declaring is not null
+            actions.AskRename(xaml.Document, AssistContext.WordStart(xaml.Document.Text.Snapshot, caret), coded, async (at, name, patience) => declaring is not null
                 ? await actions.RenameDeclaredAsync(declaring, coded, name, actions.RenameSettings.RenameFiles, patience)
                 : await CodeRenameAsync(xaml, at.Offset, coded, name));
             return;

@@ -4,7 +4,7 @@ Roslyn's server itself is src/Passenger.Lsp.
 
 - **C#.** Each language's answers are a `LanguageAssist` in `LanguageAssists`' one order (Go to Declaration finds, and
   hands back what goes there); an ask holding an offset over a wait goes through `AssistContext.AsAskedAsync`, or maps
-  it (`ChangeTracker`). A check of Passenger's own on an open file derives from `OpenFileChecks`; a reformat ends
+  it (`ChangeTracker`), what its answer says of the place read from an `AskedPlace`. A check of Passenger's own on an open file derives from `OpenFileChecks`; a reformat ends
   through `CodeActions.Reformatted`, and Code Cleanup lays out only by it (`ReformatAsync`, `Takes`); a type's short name `TypeNames.Short`, a declaration's `DeclaredNames.Of`; a C#
   name's characters are Roslyn's (`SyntaxFacts`, Core's `CSharpNames`); a settings file's keys `ConfigurationKeys`
   (ConfigurationRulesTests; those an app's code adds `ProjectSession.SettingsLoaded` and the extension's

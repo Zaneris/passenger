@@ -97,30 +97,28 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
     /// has not taken in yet.</summary>
     public async Task ServerUsagesAsync(int offset, bool inPopup)
     {
-        int asked = offset;
         if (context.Editors.Active is not { } shown)
         {
             return;
         }
         // The name asked of, wherever what is typed meanwhile moves it.
-        using ChangeTracker waited = new(shown.Text);
-        IReadOnlyList<(string Path, string Project)> untaken = await context.UntakenAsync(shown, () => waited.MapOffset(asked));
-        offset = waited.MapOffset(asked);
-        if (context.Ask(ActionTitles.FindUsages) is not { } lsp)
+        using AskedPlace asked = context.Asked(shown, offset);
+        IReadOnlyList<(string Path, string Project)> untaken = await context.UntakenAsync(shown, () => asked.Offset);
+        // Gone to another file before its server could be asked: that file's would answer of it.
+        if (context.Editors.Active != shown || context.Ask(ActionTitles.FindUsages) is not { } lsp)
         {
             return;
         }
         try
         {
-            IReadOnlyList<LspLocation> served = await lsp.ReferencesAsync(offset);
-            offset = waited.MapOffset(asked);
+            IReadOnlyList<LspLocation> served = await lsp.ReferencesAsync(asked.Offset);
             // What it reads beside the server's places (a project's XAML) is said as its work's stage, gone once read.
             Action<Words?> stages = context.Work?.Waits(inPopup ? AppActions.ShowUsages : AppActions.FindUsages, context.Say) ?? (_ => { });
             IReadOnlyList<LspLocation> beside;
             try
             {
-                beside = [.. await context.Languages.UsedBesideServerAsync(shown, lsp, offset, served, stages),
-                    .. await context.Languages.Gherkin.BoundStepsAsync(shown, waited.MapOffset(asked))];
+                beside = [.. await context.Languages.UsedBesideServerAsync(shown, lsp, asked.Offset, served, stages),
+                    .. await context.Languages.Gherkin.BoundStepsAsync(shown, asked.Offset)];
             }
             finally
             {
@@ -134,17 +132,17 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 context.Say(without is null ? AssistWords.NoUsagesFound : Clauses.Then(AssistWords.NoUsagesFound, without.Uncapitalized()));
                 return;
             }
-            offset = waited.MapOffset(asked);
-            int start = context.WordStart(offset);
-            int end = offset;
-            while (end < Editor.Document.Snapshot.Length && AssistContext.IsIdentifierChar(Editor.Document.Snapshot[end]))
+            TextSnapshot text = shown.Text.Snapshot;
+            int start = AssistContext.WordStart(text, asked.Offset);
+            int end = asked.Offset;
+            while (end < text.Length && AssistContext.IsIdentifierChar(text[end]))
             {
                 end++;
             }
-            string name = Editor.Document.Snapshot.GetText(start, end - start);
+            string name = text.GetText(start, end - start);
             Words? untakenNote = untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Path.GetFileName(u.Path))]) : null;
-            context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup ? offset : null,
-                untakenNote is null ? without : without is null ? untakenNote : Clauses.Then(untakenNote, without.Uncapitalized()), context.Listed(offset));
+            context.ShowUsages(asked, name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup,
+                untakenNote is null ? without : without is null ? untakenNote : Clauses.Then(untakenNote, without.Uncapitalized()));
         }
         catch (LanguageServerFailed failed)
         {
@@ -188,7 +186,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         }
         else if (context.KeepsPlaces())
         {
-            context.ShowUsages(title, locations, popupAt: null, without, context.Listed(offset, titled ?? (_ => title)), declares: true);
+            context.ShowUsages(title, locations, popupAt: null, without, context.Editors.Active is { } shown ? AssistContext.Listed(shown, offset, titled ?? (_ => title)) : null, declares: true);
         }
         else
         {
