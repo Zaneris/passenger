@@ -182,6 +182,11 @@
         <target state="translated" state-qualifier="leveraged-mt">git non è installato</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</note>
       </trans-unit>
+      <trans-unit id="NothingNewClosing">
+        <source>Passenger is closing, so Git starts nothing new</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger si sta chiudendo, quindi Git non avvia nulla di nuovo</target>
+        <note>Why a git was not started: the window that is Passenger's last has closed, and what Git was doing in the repository is being ended.</note>
+      </trans-unit>
       <trans-unit id="NotFetched">
         <source>The file's text is not on this computer yet, and the repository it is fetched from could not be reached</source>
         <target state="translated" state-qualifier="leveraged-mt">Il testo del file non è ancora su questo computer e non è stato possibile raggiungere il repository da cui viene recuperato</target>

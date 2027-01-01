@@ -402,6 +402,18 @@ Click to {place}</value>
     <value>End and Open</value>
     <comment>The answer that ends the programs running in the terminal and opens another folder in the window.</comment>
   </data>
+  <data name="LeavesOnceGitEnds" xml:space="preserve">
+    <value>{leaving, select, quit {Passenger quits once Git has finished. Quit again to stop Git.} other {The window closes once Git has finished. Close it again to stop Git.}}</value>
+    <comment>In the status bar where the window is closed, or Passenger quits, while Git changes the repository (a commit, a switch of branch): {leaving} is quit, or window where the window is closed.</comment>
+  </data>
+  <data name="StopGitTitle" xml:space="preserve">
+    <value>Stop Git?</value>
+    <comment>The title of the question asked where the window is closed, or Passenger quits, again while Git still changes the repository.</comment>
+  </data>
+  <data name="StopGitAsked" xml:space="preserve">
+    <value>Git is still changing the repository. Stopped now, it leaves what it began half done: a commit not made, or the files of two branches mixed.{system, select, windows { If Git then says that another of its processes is running, delete .git/index.lock.} other {}}</value>
+    <comment>The question asked where the window is closed, or Passenger quits, again while Git still changes the repository (a commit whose hook takes long, a switch of branch, a rebase). Cancel keeps the window open. {system} is windows on Windows, where a git ended can leave its lock file behind, and another elsewhere.</comment>
+  </data>
   <data name="ContainersLeftRunning" xml:space="preserve">
     <value>Containers Left Running</value>
     <comment>The title of the question, as the folder is left, of the containers of runs Detach let go of that still run.</comment>

@@ -494,6 +494,21 @@ Klicken, um {place}</target>
         <target state="translated" state-qualifier="leveraged-mt">Beenden und öffnen</target>
         <note>The answer that ends the programs running in the terminal and opens another folder in the window.</note>
       </trans-unit>
+      <trans-unit id="LeavesOnceGitEnds">
+        <source>{leaving, select, quit {Passenger quits once Git has finished. Quit again to stop Git.} other {The window closes once Git has finished. Close it again to stop Git.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{leaving, select, quit {Passenger wird beendet, sobald Git fertig ist. Erneut beenden, um Git zu stoppen.} other {Das Fenster wird geschlossen, sobald Git fertig ist. Erneut schließen, um Git zu stoppen.}}</target>
+        <note>In the status bar where the window is closed, or Passenger quits, while Git changes the repository (a commit, a switch of branch): {leaving} is quit, or window where the window is closed.</note>
+      </trans-unit>
+      <trans-unit id="StopGitTitle">
+        <source>Stop Git?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git stoppen?</target>
+        <note>The title of the question asked where the window is closed, or Passenger quits, again while Git still changes the repository.</note>
+      </trans-unit>
+      <trans-unit id="StopGitAsked">
+        <source>Git is still changing the repository. Stopped now, it leaves what it began half done: a commit not made, or the files of two branches mixed.{system, select, windows { If Git then says that another of its processes is running, delete .git/index.lock.} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ändert das Repository noch. Jetzt gestoppt, lässt es Begonnenes halb fertig: einen nicht erstellten Commit oder gemischte Dateien zweier Branches.{system, select, windows { Meldet Git danach, dass ein anderer seiner Prozesse läuft, löschen Sie .git/index.lock.} other {}}</target>
+        <note>The question asked where the window is closed, or Passenger quits, again while Git still changes the repository (a commit whose hook takes long, a switch of branch, a rebase). Cancel keeps the window open. {system} is windows on Windows, where a git ended can leave its lock file behind, and another elsewhere.</note>
+      </trans-unit>
       <trans-unit id="ContainersLeftRunning">
         <source>Containers Left Running</source>
         <target state="translated">Weiterlaufende Container</target>

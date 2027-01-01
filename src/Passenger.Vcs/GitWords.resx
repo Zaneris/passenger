@@ -156,6 +156,10 @@
     <value>git is not installed</value>
     <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</comment>
   </data>
+  <data name="NothingNewClosing" xml:space="preserve">
+    <value>Passenger is closing, so Git starts nothing new</value>
+    <comment>Why a git was not started: the window that is Passenger's last has closed, and what Git was doing in the repository is being ended.</comment>
+  </data>
   <data name="NotFetched" xml:space="preserve">
     <value>The file's text is not on this computer yet, and the repository it is fetched from could not be reached</value>
     <comment>Why Git could not read a file: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, and it could not be. Shown after what was refused for it, or alone.</comment>

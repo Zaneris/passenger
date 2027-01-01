@@ -340,7 +340,9 @@ public sealed partial class Git
         }
         if (top.Succeeded && Places(top.Output) is ({ } root, { } gitDir))
         {
-            return new GitLookup(new Git(PathNames.Canonical(root), PathNames.Canonical(gitDir)), null, WorkTreeNamed: await WorkTreeNamedAsync(folder));
+            Git tree = new(PathNames.Canonical(root), PathNames.Canonical(gitDir));
+            GitChanges.Opened(tree.Root);
+            return new GitLookup(tree, null, WorkTreeNamed: await WorkTreeNamedAsync(folder));
         }
         // Git names the setting that would let it in only when it refuses a repository it found, in any language it speaks.
         return new GitLookup(null, top.Code == NotThere && top.Error.Contains("safe.directory", StringComparison.Ordinal)
@@ -3601,10 +3603,28 @@ public sealed partial class Git
             return (refused ?? NotInstalled, default);
         }
         ChildProcesses.WithVariables(start, environment);
+        bool changes = CommandAt(arguments) is >= 0 and int command && GitChanges.Locks(arguments[command]);
+        using IDisposable? starting = changes ? GitChanges.Starts(folder) : null;
+        if (changes)
+        {
+            if (starting is null)
+            {
+                return (GitResult.Refusal(GitWords.NothingNewClosing), default);
+            }
+            ChildProcesses.TakesAsking(start);
+        }
         await using Prompting? prompting = Asking(start, asker, held, cancel);
         try
         {
-            ChildRead<T> ran = await ChildProcesses.RunAsync(start, read, input, answers, cancel, prompting is null ? null : prompting.Runs);
+            ChildRead<T> ran = await ChildProcesses.RunAsync(start, read, input, answers, cancel, process =>
+            {
+                prompting?.Runs(process);
+                if (changes)
+                {
+                    GitChanges.Runs(process, start);
+                    starting!.Dispose();
+                }
+            });
             if (prompting is not null)
             {
                 Prompting.Heard(ran.Error);

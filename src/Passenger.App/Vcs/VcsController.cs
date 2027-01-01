@@ -1721,6 +1721,12 @@ public sealed class VcsController : IDisposable
     /// call the operation serves, if any: the window's, unset with none to ask in, when git asks nobody.</summary>
     public Func<GitQuestion, AgentCall?, CancellationToken, Task<GitAnswer>>? AskGit { get; set; }
 
+    /// <summary>How many questions git's operations put to the person now.</summary>
+    private int asking;
+
+    /// <summary>Whether a git waits for the person's answer, without which it goes no further.</summary>
+    public bool AsksPerson => Volatile.Read(ref asking) > 0;
+
     /// <summary>Who answers what an operation's git asks, through the window (<see cref="AskGit"/>), for the agent's call
     /// the operation serves, taken now in the call's own flow (git's questions come on the socket's); null with no window.</summary>
     private GitAsker? Asker()
@@ -1735,7 +1741,15 @@ public sealed class VcsController : IDisposable
         {
             // The change's own hold let go too while the person answers, as its git's is.
             using IDisposable? away = held?.Apart();
-            return await UiThread.InvokeAsync(() => ask(question, call, cancel));
+            Interlocked.Increment(ref asking);
+            try
+            {
+                return await UiThread.InvokeAsync(() => ask(question, call, cancel));
+            }
+            finally
+            {
+                Interlocked.Decrement(ref asking);
+            }
         }) is { } asker ? asker with { Questions = questions } : null;
     }
 
@@ -1745,6 +1759,10 @@ public sealed class VcsController : IDisposable
     /// <summary>How long a git that may ask is let end on its own as the folder closes, within the window's end
     /// (<see cref="MainWindow.EndLimit"/>), before it is ended with all it started.</summary>
     public static readonly TimeSpan GitEndLimit = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long a git changing the repository has as Passenger ends: less than one that may ask, whose end at its limit
+    /// leaves the lock.</summary>
+    public static readonly TimeSpan GitChangesEndLimit = GitEndLimit - TimeSpan.FromSeconds(0.5);
 
     /// <summary>As the folder closes: every question its gits ask from now on answered as refused, and done once each git
     /// that may ask has ended on its own, taking away its lock (index.lock), or at <see cref="GitEndLimit"/> been ended; at

@@ -37,6 +37,12 @@ public sealed class CommitDraftsTests : IDisposable
             t => t.The_message_Amend_gave_follows_a_commit_made_elsewhere());
         Flow.StepApart<CommitDraftsTests>("Amend is of the commit it was ticked for and ends as another branch is checked out",
             t => t.Amend_is_of_the_commit_it_was_ticked_for_and_ends_as_another_branch_is_checked_out());
+        Flow.StepApart<CommitDraftsTests>("the window closed while a commit runs closes once it is made, and closed again stops it as the person agrees, leaving no lock",
+            t => t.The_window_closed_while_a_commit_runs_closes_once_it_is_made_and_closed_again_stops_it_as_the_person_agrees_leaving_no_lock());
+        Flow.StepApart<CommitDraftsTests>("a git stopped as the window closes leaves a lock another git made meanwhile",
+            t => t.A_git_stopped_as_the_window_closes_leaves_a_lock_another_git_made_meanwhile());
+        Flow.StepApart<CommitDraftsTests>("a switch of branch stopped as the window closes leaves no lock",
+            t => t.A_switch_of_branch_stopped_as_the_window_closes_leaves_no_lock());
     }
 
     private void A_message_typed_while_a_commit_runs_stays_and_the_history_has_the_one_committed()
@@ -145,6 +151,135 @@ public sealed class CommitDraftsTests : IDisposable
         view.Amend = false;
         Assert.Equal(string.Empty, view.Message);
         window.Close();
+    }
+
+    /// <summary>A commit whose hook takes long as the window, Passenger's last, is closed (#4282): closed again and the question
+    /// answered no, it stays open and the commit is made; closed once, it closes as the commit is made; closed again and
+    /// answered yes, git ends, its index.lock with it, and nothing is committed.</summary>
+    private void The_window_closed_while_a_commit_runs_closes_once_it_is_made_and_closed_again_stops_it_as_the_person_agrees_leaving_no_lock()
+    {
+        string one = Repository("one"), held = Path.Combine(one, ".git", "index.lock");
+        string go = Held(one, "pre-commit"), ran = Told(one, "pre-commit");
+        (MainWindow window, CommitView view) = Shown(one);
+        bool stops = false;
+        int asked = 0;
+        window.Confirm = (_, _, _) =>
+        {
+            asked++;
+            return Task.FromResult(stops);
+        };
+        Task<bool> made = Begun("Stays");
+        window.Close();
+        Assert.True(window.IsVisible && asked == 0, $"The window, closed while a commit runs, is {(window.IsVisible ? "open" : "closed")} and asked {asked} times");
+        window.Close();
+        Ui.PumpUntil(() => asked == 1, "the window, closed again, to ask whether to stop Git");
+        Assert.True(window.IsVisible, "The window closed though the person would not stop Git");
+        File.WriteAllText(go, string.Empty);
+        Assert.True(Ui.Await(made, "the commit"), window.Status);
+        Ui.Settle();
+        Assert.True(window.IsVisible && Last(one) == "Stays", $"The close given up closed the window all the same, or lost the commit: {Last(one)}");
+
+        made = Begun("Closes");
+        window.Close();
+        File.WriteAllText(go, string.Empty);
+        Ui.PumpUntil(() => !window.IsVisible, "the window to close as the commit is made");
+        Assert.Equal("Closes", Last(one));
+        Ui.Await(window.Ended!, "what it ran to end");
+
+        (window, view) = Shown(one);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        made = Begun("Stopped");
+        window.Close();
+        window.Close();
+        Ui.PumpUntil(() => !window.IsVisible, "the window to close as the person agreed to stop Git");
+        Ui.Await(window.Ended!, "git to end");
+        Assert.False(File.Exists(held), "Git, ended with Passenger, left index.lock, over which no git runs");
+        Assert.Equal("Closes", Last(one));
+
+        Task<bool> Begun(string message)
+        {
+            File.Delete(go);
+            File.Delete(ran);
+            TestFolders.Write(one, "Order.cs", $"class Order {{ string is{message}; }}\n");
+            Ui.Await(window.Vcs.RefreshAsync(), "the status read");
+            view.Message = message;
+            Task<bool> commit = view.CommitAsync(push: false);
+            Ui.PumpUntil(() => File.Exists(ran) && File.Exists(held), "the commit's hook to run, git holding its lock");
+            return commit;
+        }
+    }
+
+    /// <summary>A commit of part of a file holds no lock of the repository's index while its hook runs, so a terminal's git can take
+    /// it: that one's index.lock stays as it was when the window's close stops the commit (#4282).</summary>
+    private void A_git_stopped_as_the_window_closes_leaves_a_lock_another_git_made_meanwhile()
+    {
+        const string Others = "another git's";
+        string one = Repository("one"), held = Path.Combine(one, ".git", "index.lock");
+        Held(one, "pre-commit");
+        string ran = Told(one, "pre-commit");
+        (MainWindow window, _) = Shown(one);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        FileDiff diff = FileDiff.Compare("class Order;\n", Passenger.Text.TextSnapshot.From("class Order { }\n"));
+        FileChange change = window.Vcs.Changes.Single(c => c.Name == "Order.cs");
+        Task<CommitResult> commit = window.Vcs.CommitAsync([change], "In part", false, false, partial: new Dictionary<string, PartialCommit> { [change.Path] = new(diff, diff.Hunks) });
+        Ui.PumpUntil(() => File.Exists(ran), "the commit's hook to run");
+        Assert.False(File.Exists(held), "A commit of part of a file holds index.lock while its hook runs");
+        File.WriteAllText(held, Others);
+        window.Close();
+        window.Close();
+        Ui.PumpUntil(() => !window.IsVisible, "the window to close as the person agreed to stop Git");
+        Ui.Await(window.Ended!, "git to end");
+        Assert.True(File.Exists(held) && File.ReadAllText(held) == Others, "Another git's index.lock was taken away with the one stopped, and its index can break");
+        Assert.Equal("First", Last(one));
+    }
+
+    /// <summary>A switch of branch writing a file through a slow filter keeps index.lock open all the while: stopped as the window
+    /// closes, it leaves none (#4282).</summary>
+    private void A_switch_of_branch_stopped_as_the_window_closes_leaves_no_lock()
+    {
+        string one = Repository("one"), held = Path.Combine(one, ".git", "index.lock"), ran = Path.Combine(outside, "ran"), filter = Path.Combine(outside, "slow.sh");
+        string main = TestGit.Run(one, "branch", "--show-current").Trim();
+        TestGit.Run(one, "add", "-A");
+        TestGit.Run(one, "commit", "-q", "-m", "Second");
+        TestGit.Run(one, "checkout", "-q", "-b", "other");
+        TestFolders.Write(one, ".gitattributes", "Slow.txt filter=slow\n");
+        TestFolders.Write(one, "Slow.txt", "slow\n");
+        TestGit.Run(one, "add", "-A");
+        TestGit.Run(one, "commit", "-q", "-m", "Of the other");
+        TestGit.Run(one, "checkout", "-q", main);
+        TestFolders.Write(one, "Order.cs", "class Order { }\n\n");
+        string Named(string path) => Path.GetRelativePath(one, path).Replace('\\', '/');
+        File.WriteAllText(filter, $"echo > '{Named(ran)}'\ni=0\nwhile [ $i -lt 600 ]; do sleep 0.1; i=$((i + 1)); done\ncat\n");
+        TestGit.Run(one, "config", "filter.slow.smudge", $"sh '{Named(filter)}'");
+        (MainWindow window, _) = Shown(one);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Task<VcsOutcome> switching = window.Vcs.CheckoutAsync("other");
+        Ui.PumpUntil(() => File.Exists(ran) && File.Exists(held), "the switch to write the file through its filter, git holding its lock");
+        window.Close();
+        window.Close();
+        Ui.PumpUntil(() => !window.IsVisible, "the window to close as the person agreed to stop Git");
+        Ui.Await(window.Ended!, "git to end");
+        Assert.False(File.Exists(held), "Git, ended with Passenger as it switched branches, left index.lock, over which no git runs");
+    }
+
+    /// <summary>Has a repository's hook say that it runs, by the file this is the path of.</summary>
+    private string Told(string repository, string name)
+    {
+        string ran = Path.Combine(outside, "ran"), hook = Path.Combine(repository, ".git", "hooks", name);
+        File.WriteAllText(hook, File.ReadAllText(hook).Replace("i=0\n", $"echo > '{Path.GetRelativePath(repository, ran).Replace('\\', '/')}'\ni=0\n", StringComparison.Ordinal));
+        return ran;
+    }
+
+    /// <summary>A repository open in a window as the person's, which asks.</summary>
+    private static (MainWindow Window, CommitView View) Shown(string repository)
+    {
+        MainWindow shown = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Unseen = false };
+        shown.Show();
+        shown.OpenFolder(repository);
+        Ui.WaitFor(() => shown.Vcs is { IsBusy: false, Changes.Count: > 0 }, "the repository's changes");
+        shown.Perform(AppActions.ShowCommit);
+        Ui.Settle();
+        return (shown, shown.CommitView);
     }
 
     private void The_message_Amend_gave_follows_a_commit_made_elsewhere()

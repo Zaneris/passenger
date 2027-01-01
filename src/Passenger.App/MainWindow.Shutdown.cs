@@ -1,7 +1,9 @@
 using Passenger.App.Editors;
 using Passenger.App.ToolWindows;
+using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Vcs;
 
 namespace Passenger.App;
 
@@ -88,6 +90,8 @@ public partial class MainWindow
         Ended = session.CloseAsync(
             ("the solution left before", ending),
             ("the terminal", terminal?.CloseAllAsync() ?? Task.CompletedTask),
+            // Another window's Passenger runs on, and its gits with it.
+            ("what Git changes", quitting || IsLastWindow ? GitChanges.EndAsync(session.Repositories.Select(r => r.Repository!.Root), VcsController.GitChangesEndLimit) : Task.CompletedTask),
             ("Discord", EndDiscord()));
     }
 
@@ -259,6 +263,61 @@ public partial class MainWindow
         finally
         {
             terminalAgreed = null;
+            gitAgreed = false;
+        }
+    }
+
+    /// <summary>Whether the person agreed to stop Git as the window closes, for the whole of that close alone.</summary>
+    private bool gitAgreed;
+
+    /// <summary>What the window's close waits for while Git changes a repository: true to stop it, false to stay open; null
+    /// while none waits.</summary>
+    private TaskCompletionSource<bool>? gitWaits;
+
+    /// <summary>Whether the window's close, which Passenger ends with, would end a git changing a repository, and a person is there to
+    /// answer; one that waits for the person's own answer (a passphrase) is refused it, and ends by itself.</summary>
+    private bool AsksOfGit(bool quit) => !gitAgreed && !Unseen && !AgentsOwn && (quit || IsLastWindow) && session.Repositories.Any(r => r is { IsBusy: true, AsksPerson: false });
+
+    /// <summary>The window closed while Git changes a repository: it closes once Git has finished, or stops as the person, closing it
+    /// again, agrees (<see cref="StopGitAskedAsync"/>); false where they stay.</summary>
+    private async Task<bool> GitFinishedAsync(bool quit)
+    {
+        TaskCompletionSource<bool> waits = gitWaits = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        status.Text = WindowWords.LeavesOnceGitEnds(quit ? Quitting : LeavingWindow);
+        Task finished = Task.WhenAll(session.Repositories.Select(r => r.Idle));
+        try
+        {
+            if (await Task.WhenAny(finished, waits.Task) == finished)
+            {
+                return true;
+            }
+            gitAgreed = await waits.Task;
+            status.Text = gitAgreed ? status.Text : null;
+            return gitAgreed;
+        }
+        finally
+        {
+            gitWaits = null;
+        }
+    }
+
+    /// <summary>Whether the question whether to stop Git is shown.</summary>
+    private bool askingOfGit;
+
+    private async Task StopGitAskedAsync(TaskCompletionSource<bool> waits, bool quit)
+    {
+        if (askingOfGit)
+        {
+            return;
+        }
+        askingOfGit = true;
+        try
+        {
+            waits.TrySetResult(await ConfirmAsync(WindowWords.StopGitTitle, WindowWords.StopGitAsked(OperatingSystem.IsWindows() ? "windows" : "other"), quit ? WindowWords.StopAndQuit : WindowWords.StopAndClose, null, lasting: true));
+        }
+        finally
+        {
+            askingOfGit = false;
         }
     }
 
