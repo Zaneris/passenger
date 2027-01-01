@@ -1298,6 +1298,12 @@ public sealed partial class DebugController : IDisposable
         }
         if (its.Result == HotReloadResult.Applied && session.State == DebugState.Paused && session.StoppedThread is int thread && tab == chosen && !disposed)
         {
+            if (view.ShownSnapshot is null)
+            {
+                // The moments read at the stop are at the lines from before.
+                windowAtStop = null;
+                FollowTimeline(session);
+            }
             try
             {
                 await ChooseThread(ThreadChosen ?? thread);

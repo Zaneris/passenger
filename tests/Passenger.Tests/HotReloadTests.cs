@@ -127,6 +127,11 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
                 ResetWindow(window);
                 After_lines_added_above_while_paused_set_next_statement_goes_to_a_moved_line_and_to_one_just_typed(window);
             });
+            Flow.Step("after an update moves the lines of recorded calls their moments and a step back stand where their code now is", () =>
+            {
+                ResetWindow(window);
+                After_an_update_moves_the_lines_of_recorded_calls_their_moments_and_a_step_back_stand_where_their_code_now_is(window);
+            });
         }
         finally
         {
@@ -767,6 +772,50 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         finally
         {
             Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, kept);
+        }
+    }
+
+    /// <summary>Lines added above the greeting's method and above its call, applied while paused: the calls recorded before the update
+    /// and those after it are in the Timeline at their method's lines as they now stand, the frame that made each at the line of its
+    /// call, and Step Back goes there (#4247).</summary>
+    private void After_an_update_moves_the_lines_of_recorded_calls_their_moments_and_a_step_back_stand_where_their_code_now_is(MainWindow window)
+    {
+        window.OpenFile(ProgramPath);
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(3, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.Run(window, AppActions.Debug);
+        Paused(window, "the program to stop at the sleep");
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && Greeted(window).Count == 2, () => $"the second turn's stop ({Output(window)})");
+        Assert.Equal([(4, 3), (4, 3)], Greetings());
+
+        Replace(window, "Greeter.Greet(i);", "Console.Write(string.Empty);\nGreeter.Greet(i);");
+        window.OpenFile(GreeterPath);
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(0, 0));
+        for (int line = 0; line < 3; line++)
+        {
+            Ui.Press(window, "Enter");
+        }
+        HotReloadOutcome outcome = Ui.Await(window.Debugger.ApplyChangesAsync(), "Hot Reload to apply the lines added", TimeSpan.FromMinutes(1));
+        Assert.True(outcome.Result == HotReloadResult.Applied, $"The lines added should apply: {outcome.Said}");
+        Assert.Equal([(7, 4), (7, 4)], Greetings());
+
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && Greeted(window).Count == 3, () => $"the third turn's stop ({Output(window)})");
+        Assert.Equal([(7, 4), (7, 4), (7, 4)], Greetings());
+        // Into the greeting, its braces on lines 7 and 9 now, or to its call, as the loop's changed code is told or not.
+        Ui.Run(window, AppActions.StepBack);
+        Ui.WaitFor(() => Past(GreeterPath) is 6 or 7 or 8 || Past(ProgramPath) == 3, () => $"Step Back to go to the greeting (at {Past(GreeterPath)} in Greeter.cs, {Past(ProgramPath)} in Program.cs; status: {window.Status})");
+
+        int? Past(string path) => window.EditorArea.Find(path)?.LineMarks.Where(m => m.Kind == LineMarkKind.PastPoint).Select(m => (int?)m.Line).FirstOrDefault();
+
+        // Each recorded greeting's line, and the line of the frame that made it, from one.
+        List<(int, int)> Greetings()
+        {
+            DebugSession session = window.Debugger.Session!;
+            IReadOnlyList<Passenger.Dap.DapMoment> moments = Ui.Await(session.TimelineAsync(null), "the recorded moments").Moments;
+            return [.. moments.Where(m => m.Kind == Passenger.Dap.DapMomentKinds.Call && m.Place.Name.Contains("Greet(", StringComparison.Ordinal))
+                .Select(m => (m.Place.Line, Ui.Await(session.MomentAsync(m.Index), "the moment's frames").Frames[1].Frame.Line))];
         }
     }
 

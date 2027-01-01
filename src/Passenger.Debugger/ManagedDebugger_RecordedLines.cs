@@ -402,10 +402,7 @@ public partial class ManagedDebugger
     private static StackFrameInfo PlaceOf(RecordedMethod method, int offset)
     {
         StackFrameInfo place = Framed(method.Place, 0);
-        if (method.Module.MetadataReader.VisibleSequencePoints(method.Code).LastOrDefault(point => point.Offset <= offset) is { Document: { } document } at)
-        {
-            (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
-        }
+        Stands(place, method.Module, method.Code, method.Version, offset);
         return place;
     }
 

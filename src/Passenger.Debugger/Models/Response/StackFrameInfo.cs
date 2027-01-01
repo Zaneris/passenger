@@ -1,5 +1,9 @@
 namespace Passenger.Debugger.Models.Response;
 
+/// <summary>A place in a method's code (<see cref="Code"/>, its token) at a version, a statement by its IL offset, and how many updates
+/// the lines read of it have been through.</summary>
+internal sealed record CodePlace(ModuleInfo Module, int Code, int Version, int Offset, int Generations);
+
 public class StackFrameInfo
 {
     public required int Id { get; set; }
@@ -12,6 +16,9 @@ public class StackFrameInfo
     /// <summary>Its method as a list of frames names it: by its type and name, without its namespace or parameters; null for a
     /// frame of no managed method.</summary>
     public Core.Words? ShortName { get; set; }
+
+    /// <summary>For a recorded frame, where it stands in its method's code, by which its lines follow those Hot Reload moves; null for any other.</summary>
+    internal CodePlace? At { get; set; }
     public required int Line { get; set; }
     public required int? EndLine { get; set; }
     public required int Column { get; set; }

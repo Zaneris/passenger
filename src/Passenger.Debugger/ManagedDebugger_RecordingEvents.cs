@@ -205,6 +205,10 @@ public partial class ManagedDebugger
     {
         (RecorderSlots.OpenCall, bool)? open = OpenAt(thread, frame);
         StackFrameInfo place = DescribeFrame(0, frame);
+        if (place.Source is not null && FindModule(frame.Function.Module) is { } module && module.MetadataReader.VersionOf(frame) is int version)
+        {
+            place.At = new CodePlace(module, frame.Function.Token, version, frame.IP.pnOffset, module.MetadataReader.Generations);
+        }
         Capture capture = NewRecordingCapture(null, (uint)thread.Id);
         int top = await read(capture);
         RecordedEvent seen = new(_recorder?.Read64(RecorderLayout.Header.Head) ?? 0, kind, thread.Id, HeldTime(), place, said, ThreadNameOf(thread), capture, top, open, firstThrown);

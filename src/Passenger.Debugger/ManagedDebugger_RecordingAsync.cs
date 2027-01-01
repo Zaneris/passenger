@@ -316,9 +316,9 @@ public partial class ManagedDebugger
         IReadOnlyList<VariableInfo> top = [.. yielded, .. called?.TopRows ?? []];
         int topReference = capture.Add(top);
         StackFrameInfo place = Framed(run.Kickoff.End, 0);
-        if (run.Method is { } stateMachine && run.Kickoff.Module.MetadataReader.VisibleSequencePoints(stateMachine.MoveNext).LastOrDefault(at => at.Offset <= offset) is { Document: { } document } at)
+        if (run.Method is { } stateMachine)
         {
-            (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
+            Stands(place, run.Kickoff.Module, stateMachine.MoveNext, run.Kickoff.Version, offset);
         }
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), place, run.CallDepth,
             DebuggerWords.MomentYieldedValue(run.Kickoff.Label, Cut(yielded[0].Value))), ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values,

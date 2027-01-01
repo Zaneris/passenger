@@ -84,7 +84,75 @@ public partial class ManagedDebugger
     /// its values' names (this first where it has one) and declared types, the method its code runs in (an async method's
     /// state machine's MoveNext, else its own), and whether its this is a closure the compiler made (a lambda's).</summary>
     private sealed record RecordedMethod(ModuleInfo Module, int Token, Core.Words Label, StackFrameInfo Place, StackFrameInfo End,
-        IReadOnlyList<string> Names, IReadOnlyList<RecordedType> Types, RecordedType Returned, int Code, bool InClosure);
+        IReadOnlyList<string> Names, IReadOnlyList<RecordedType> Types, RecordedType Returned, int Code, bool InClosure)
+    {
+        /// <summary>The version of its code, the newest as it was read.</summary>
+        public int Version { get; } = Module.MetadataReader.Generations + 1;
+    }
+
+    /// <summary>Has a recorded frame stand at the statement that holds an IL offset of a method's code at a version, its lines where the
+    /// code now is; false, left as it is, where the method has none there.</summary>
+    private static bool Stands(StackFrameInfo frame, ModuleInfo module, int code, int version, int offset)
+    {
+        if (module.MetadataReader.VisibleSequencePoints(code, version).LastOrDefault(point => point.Offset <= offset) is not { Document: { } document } at)
+        {
+            return false;
+        }
+        (frame.Source, frame.Line, frame.Column, frame.EndLine, frame.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
+        frame.At = new CodePlace(module, code, version, at.Offset, module.MetadataReader.Generations);
+        if (at.Rewritten)
+        {
+            Unplace(frame, DebuggerWords.FrameCodeChanged);
+        }
+        return true;
+    }
+
+    /// <summary>Puts a recorded frame's lines where updates since it was read moved its code; code an update rewrote is said to have
+    /// changed, at no line.</summary>
+    private static void Settle(StackFrameInfo frame)
+    {
+        if (frame.At is { } at && at.Generations != at.Module.MetadataReader.Generations)
+        {
+            Stands(frame, at.Module, at.Code, at.Version, at.Offset);
+        }
+    }
+
+    /// <summary>After an update to a module, what was recorded stands where its code now is, and the methods it changed are read anew at
+    /// their next calls.</summary>
+    private void SettleRecorded(ModuleInfo module, HashSet<int> changed)
+    {
+        foreach ((ModuleInfo, int) known in _recordedMethods.Where(of => ReferenceEquals(of.Key.Module, module) && (changed.Contains(of.Value.Token) || changed.Contains(of.Value.Code)))
+            .Select(of => of.Key).ToList())
+        {
+            RecordedMethod stale = _recordedMethods[known];
+            _recordedMethods.Remove(known);
+            foreach (uint index in _ringFunctions.Where(of => ReferenceEquals(of.Value, stale)).Select(of => of.Key).ToList())
+            {
+                _ringFunctions.Remove(index);
+            }
+        }
+        foreach (StackFrameInfo site in _callers.Values.OfType<CompiledCaller>().SelectMany(caller => caller.Sites.Values).OfType<StackFrameInfo>())
+        {
+            Settle(site);
+        }
+        foreach (KeptMoment kept in _moments)
+        {
+            SettleMoment(kept);
+        }
+    }
+
+    private static void SettleMoment(KeptMoment kept)
+    {
+        Settle(kept.Moment.Place);
+        foreach (StackFrameInfo caller in kept.Callers)
+        {
+            Settle(caller);
+        }
+        if (kept.Moment.Kind is MomentKind.Call or MomentKind.Return && kept.Callers is [var made, ..])
+        {
+            kept.Moment.CalledAt = made.Line;
+        }
+    }
 
     /// <summary>A moment kept: what the timeline lists, the frame it was called from and the recorded call that is, its values
     /// by references of its own, its top frame's rows, what it left out, and its run: the thread a run of calls began on.</summary>
@@ -471,21 +539,29 @@ public partial class ManagedDebugger
         // A library's method marking a loop's turn, named by the type the turn is: Console.ReadLine, TextReader.ReadLine.
         Core.Words label = _turns.TryGetValue((module, token), out LoopTurns.Turn? turn) && described is not null
             ? Core.Words.Verbatim($"{LoopTurns.ShortName(turn)}.{MethodLabel(described)}") : LabelOf(described);
-        StackFrameInfo Placed(ModuleMetadataReader.Point? point) => new()
+        StackFrameInfo Placed(ModuleMetadataReader.Point? point)
         {
-            Id = 0,
-            Name = place.Whole,
-            NameWords = place.Words,
-            ShortName = place.Short,
-            Line = point?.StartLine ?? 0,
-            EndLine = point?.EndLine,
-            Column = point?.StartColumn ?? 0,
-            EndColumn = point?.EndColumn,
-            Source = point?.Document,
-            IsOwn = module.IsOwn,
-            IsResolved = module.MetadataReader.HasSymbols,
-            DecompiledSourceInfo = null,
-        };
+            StackFrameInfo frame = new()
+            {
+                Id = 0,
+                Name = place.Whole,
+                NameWords = place.Words,
+                ShortName = place.Short,
+                Line = 0,
+                EndLine = null,
+                Column = 0,
+                EndColumn = null,
+                Source = null,
+                IsOwn = module.IsOwn,
+                IsResolved = module.MetadataReader.HasSymbols,
+                DecompiledSourceInfo = null,
+            };
+            if (point is { } at)
+            {
+                Stands(frame, module, code, module.MetadataReader.Generations + 1, at.Offset);
+            }
+            return frame;
+        }
         (IReadOnlyList<string> names, IReadOnlyList<RecordedType> types, RecordedType returned) = RecordedTypes.Of(module.MetadataReader, token);
         MetadataReader reader = module.MetadataReader.PeMetadataReader;
         bool closure = ModuleMetadataReader.IsClosure(reader, reader.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(token)).GetDeclaringType());
@@ -597,7 +673,7 @@ public partial class ManagedDebugger
 
     /// <summary>A recorded caller's compiled code as last read, its start, size and IL map, and the frame each return address
     /// in it was called from (null for one outside it).</summary>
-    private sealed record CompiledCaller(ulong Start, uint Size, COR_DEBUG_IL_TO_NATIVE_MAP[] Map)
+    private sealed record CompiledCaller(ulong Start, uint Size, COR_DEBUG_IL_TO_NATIVE_MAP[] Map, int Version)
     {
         public Dictionary<ulong, StackFrameInfo?> Sites { get; } = [];
 
@@ -632,13 +708,12 @@ public partial class ManagedDebugger
         {
             return known;
         }
-        StackFrameInfo? site = null;
+        StackFrameInfo? site = Framed(caller.Place, 0);
         // The call ends just before the address it returns to.
-        if (code.Holds(returnAddress) && code.Map.Length > 0 && CompiledOffsets.ILAt(code.Map, (uint)(returnAddress - code.Start - 1)) is var offset
-            && caller.Module.MetadataReader.VisibleSequencePoints(caller.Code).LastOrDefault(point => point.Offset <= offset) is { Document: { } document } at)
+        if (!code.Holds(returnAddress) || code.Map.Length == 0
+            || !Stands(site, caller.Module, caller.Code, code.Version, CompiledOffsets.ILAt(code.Map, (uint)(returnAddress - code.Start - 1))))
         {
-            site = Framed(caller.Place, 0);
-            (site.Source, site.Line, site.Column, site.EndLine, site.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
+            site = null;
         }
         code.Sites[returnAddress] = site;
         return site;
@@ -649,12 +724,18 @@ public partial class ManagedDebugger
     private static StackFrameInfo Unplaced(StackFrameInfo place)
     {
         StackFrameInfo frame = Framed(place, 0);
-        int module = place.Name.IndexOf('!', StringComparison.Ordinal);
-        Core.Words said = DebuggerWords.FrameLineUnrecorded(place.NameWords ?? Core.Words.Verbatim(place.Name[(module + 1)..]));
-        (frame.Name, frame.NameWords) = ($"{place.Name[..(module + 1)]}{said.English}", said);
-        frame.ShortName = place.ShortName is { } named ? DebuggerWords.FrameLineUnrecorded(named) : null;
-        (frame.Source, frame.Line, frame.Column, frame.EndLine, frame.EndColumn) = (null, 0, 0, null, null);
+        Unplace(frame, DebuggerWords.FrameLineUnrecorded);
         return frame;
+    }
+
+    /// <summary>Has a frame stand at no line, its method saying why.</summary>
+    private static void Unplace(StackFrameInfo frame, Func<Core.Words, Core.Words> why)
+    {
+        int module = frame.Name.IndexOf('!', StringComparison.Ordinal);
+        Core.Words said = why(frame.NameWords ?? Core.Words.Verbatim(frame.Name[(module + 1)..]));
+        (frame.Name, frame.NameWords) = ($"{frame.Name[..(module + 1)]}{said.English}", said);
+        frame.ShortName = frame.ShortName is { } named ? why(named) : null;
+        (frame.Source, frame.Line, frame.Column, frame.EndLine, frame.EndColumn, frame.At) = (null, 0, 0, null, null, null);
     }
 
     /// <summary>A recorded caller's compiled code as the runtime has it now; null where it has none or cannot say.</summary>
@@ -670,7 +751,7 @@ public partial class ManagedDebugger
             }
             COR_DEBUG_IL_TO_NATIVE_MAP[] map = new COR_DEBUG_IL_TO_NATIVE_MAP[count];
             return count == 0 || code.TryGetILToNativeMapping(count, out count, map) is Cor.S_OK
-                ? new CompiledCaller(start.Value, size, map[..(int)Math.Min(count, (uint)map.Length)]) : null;
+                ? new CompiledCaller(start.Value, size, map[..(int)Math.Min(count, (uint)map.Length)], caller.Module.MetadataReader.Generations + 1) : null;
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
@@ -706,10 +787,8 @@ public partial class ManagedDebugger
     /// holding more than their share of the room (<see cref="RecordedShares"/>).</summary>
     private void Keep(KeptMoment kept)
     {
-        if (kept.Moment.Kind is MomentKind.Call or MomentKind.Return && kept.Callers is [var caller, ..])
-        {
-            kept = kept with { Moment = kept.Moment with { CalledAt = caller.Line } };
-        }
+        // An event seen before an update is kept after it.
+        SettleMoment(kept);
         _moments.Add(kept);
         _momentsRecorded++;
         if (_moments.Count > MostMoments)
@@ -734,21 +813,26 @@ public partial class ManagedDebugger
             && _moments[at].Moment.Index == index ? _moments[at] : null;
 
     /// <summary>A recorded frame as a past stop's frame <paramref name="id"/>, named as the live stop names its method.</summary>
-    private static StackFrameInfo Framed(StackFrameInfo frame, int id) => new()
+    private static StackFrameInfo Framed(StackFrameInfo frame, int id)
     {
-        Id = id,
-        Name = frame.Name,
-        NameWords = frame.NameWords,
-        ShortName = frame.ShortName,
-        Line = frame.Line,
-        EndLine = frame.EndLine,
-        Column = frame.Column,
-        EndColumn = frame.EndColumn,
-        Source = frame.Source,
-        IsOwn = frame.IsOwn,
-        IsResolved = frame.IsResolved,
-        DecompiledSourceInfo = frame.DecompiledSourceInfo,
-    };
+        Settle(frame);
+        return new StackFrameInfo
+        {
+            Id = id,
+            Name = frame.Name,
+            NameWords = frame.NameWords,
+            ShortName = frame.ShortName,
+            At = frame.At,
+            Line = frame.Line,
+            EndLine = frame.EndLine,
+            Column = frame.Column,
+            EndColumn = frame.EndColumn,
+            Source = frame.Source,
+            IsOwn = frame.IsOwn,
+            IsResolved = frame.IsResolved,
+            DecompiledSourceInfo = frame.DecompiledSourceInfo,
+        };
+    }
 
     /// <summary>The recording's timeline of the run a stopped thread is in (<see cref="RunOf"/>; every run's where none is
     /// named), oldest first, with the depth the thread stands at.</summary>

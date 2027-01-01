@@ -18,7 +18,7 @@ public enum MomentKind
 public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, MomentTime At, StackFrameInfo Place, int Depth, Core.Words Said)
 {
     /// <summary>For a call or its return, the line of its caller's frame the call was made at; null where no caller was kept.</summary>
-    public int? CalledAt { get; init; }
+    public int? CalledAt { get; set; }
 
     /// <summary>For an exception a catch took thrown again (its throw;), the number of the moment it was first thrown at; null
     /// for any other moment.</summary>
