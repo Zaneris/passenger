@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Download</target>
         <note>index: a 11 (and 10 more pages)</note>
       </trans-unit>
-      <trans-unit id="d7bc76bde78a">
-        <source>New in 0.5.13</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu in 0.5.13</target>
+      <trans-unit id="a26684e95f66">
+        <source>New in 0.5.14</source>
+        <target state="translated" state-qualifier="leveraged-mt">Neu in 0.5.14</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="418dd42a78bc">
-        <source>A security release: update if Passenger verifies your database servers' certificates, on Windows above all</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Sicherheitsupdate: aktualisiere, wenn Passenger die Zertifikate deiner Datenbankserver überprüft, vor allem unter Windows</target>
+      <trans-unit id="8fd2909dc903">
+        <source>A security release: update if you open folders or clone repositories that other people made, on Windows above all</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Sicherheitsupdate: aktualisiere, wenn du Ordner öffnest oder Repositorys klonst, die andere erstellt haben, vor allem unter Windows</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ist es bereit für die tägliche Arbeit?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="35d9d992262c">
-        <source>Passenger is young (0.5.13), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ist jung (0.5.13), und seine eigene Entwicklung läuft jeden Tag darüber: Die Coding-Agenten, die einen Großteil davon schreiben, arbeiten über seinen MCP-Server. Seine Tests steuern die ganze IDE, ein Fenster mit echten Tasten und Klicks, unter macOS, Windows und Linux. Ein Release erscheint erst, wenn seine Kerntests auf allen dreien bestehen. Die Versionshinweise jedes Releases sagen, was es kann und wo seine bekannten Grenzen liegen, damit du es für deine eigenen Projekte beurteilen kannst.</target>
+      <trans-unit id="2da6ac1253a3">
+        <source>Passenger is young (0.5.14), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ist jung (0.5.14), und seine eigene Entwicklung läuft jeden Tag darüber: Die Coding-Agenten, die einen Großteil davon schreiben, arbeiten über seinen MCP-Server. Seine Tests steuern die ganze IDE, ein Fenster mit echten Tasten und Klicks, unter macOS, Windows und Linux. Ein Release erscheint erst, wenn seine Kerntests auf allen dreien bestehen. Die Versionshinweise jedes Releases sagen, was es kann und wo seine bekannten Grenzen liegen, damit du es für deine eigenen Projekte beurteilen kannst.</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2157,9 +2157,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Noch nicht da</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="ef97ce9e0894">
-        <source>What a screen reader user still meets in 0.5.13. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Worauf ein Nutzer einer Bildschirmsprachausgabe in 0.5.13 noch stößt. Wenn dir etwas anderes im Weg steht, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;eröffne bitte ein Issue&lt;/a&gt; und nenne dein System und deine Bildschirmsprachausgabe.</target>
+      <trans-unit id="6576a06b59de">
+        <source>What a screen reader user still meets in 0.5.14. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Worauf ein Nutzer einer Bildschirmsprachausgabe in 0.5.14 noch stößt. Wenn dir etwas anderes im Weg steht, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;eröffne bitte ein Issue&lt;/a&gt; und nenne dein System und deine Bildschirmsprachausgabe.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="2ab6db00b57e">
@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">DB-Deck sind die Datenbanktools von Passenger. Du verbindest dich mit den Datenbanken, die du nutzt, auch in der Cloud, durchsuchst ihre Schemas, schreibst SQL mit Vervollständigung aus der Live-Datenbank und liest und bearbeitest ihre Daten, ohne zweites Tool und ohne zweite Lizenz. Es findet die Verbindungen, die deine App schon nutzt. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="2d2948321d75">
-        <source>What's new in 0.5.13</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuigkeiten in 0.5.13</target>
+      <trans-unit id="46df59ddddf3">
+        <source>What's new in 0.5.14</source>
+        <target state="translated" state-qualifier="leveraged-mt">Neuigkeiten in 0.5.14</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

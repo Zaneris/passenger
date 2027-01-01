@@ -202,7 +202,7 @@
 
         <section id="limits">
             <h2>Not there yet</h2>
-            <p class="intro">What a screen reader user still meets in 0.5.13. If something else stands in your way, please
+            <p class="intro">What a screen reader user still meets in 0.5.14. If something else stands in your way, please
                 <a href="https://github.com/Zaneris/passenger/issues">open an issue</a> naming your system and screen
                 reader.</p>
             <ul class="limits">
