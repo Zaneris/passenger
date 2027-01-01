@@ -56,6 +56,15 @@ public sealed class PackagesConfigTests
                 Assert.DoesNotContain("Some.1.0.0", File.ReadAllText(project), StringComparison.Ordinal);
                 Builds();
             });
+            Flow.Step("the one it needs goes back, and the program is told to load it at the version it has again", () =>
+            {
+                Done(packages.InstallAsync(window.Projects[0], "Some", "1.0.0"));
+                Assert.Equal([("Some", "1.0.0"), ("Uses", "1.0.0")], Listed());
+                string config = File.ReadAllText(Path.Combine(folder, "App", "App.config"));
+                Assert.Contains("oldVersion=\"0.0.0.0-1.0.0.0\" newVersion=\"1.0.0.0\"", config, StringComparison.Ordinal);
+                Assert.DoesNotContain("2.0.0.0", config, StringComparison.Ordinal);
+                Done(packages.InstallAsync(window.Projects[0], "Some", "2.0.0"));
+            });
             Flow.Step("one another needs stays, saying which, and that one comes out with its import", () =>
             {
                 PackageOutcome needed = Ui.Await(packages.RemoveAsync(window.Projects[0], "Some"), "the package needed to stay", TimeSpan.FromMinutes(2));
@@ -65,6 +74,27 @@ public sealed class PackagesConfigTests
                 Done(packages.RemoveAsync(window.Projects[0], "Some"));
                 Assert.Empty(Listed());
                 Assert.DoesNotContain("packages\\", File.ReadAllText(project), StringComparison.Ordinal);
+            });
+            Flow.Step("one that only a fallback folder holds goes in and is restored as any other, its references and imports with it", () =>
+            {
+                string laid = Path.Combine(folder, "packages");
+                foreach (string held in (string[])["some", "uses"])
+                {
+                    Directory.CreateDirectory(Path.Combine(folder, "fallback"));
+                    Directory.Move(Path.Combine(folder, "cache", held), Path.Combine(folder, "fallback", held));
+                }
+                Directory.Delete(laid, recursive: true);
+                string settings = Path.Combine(folder, "nuget.config");
+                File.WriteAllText(settings, File.ReadAllText(settings).Replace("  <config>", "  <fallbackPackageFolders><clear /><add key=\"held\" value=\"fallback\" /></fallbackPackageFolders>\n  <config>", StringComparison.Ordinal));
+                Done(packages.InstallAsync(window.Projects[0], "Uses", "1.0.0"));
+                Assert.Equal([("Some", "1.0.0"), ("Uses", "1.0.0")], Listed());
+                string written = File.ReadAllText(project);
+                Assert.Contains("packages\\Uses.1.0.0\\lib\\net48\\Uses.dll", written, StringComparison.Ordinal);
+                Assert.Contains("packages\\Uses.1.0.0\\build\\Uses.targets", written, StringComparison.Ordinal);
+                Assert.False(Directory.Exists(Path.Combine(folder, "cache", "uses")), "The restore copied the package, so the fallback folder's own was never needed");
+                Directory.Delete(laid, recursive: true);
+                Builds();
+                Assert.True(File.Exists(Path.Combine(laid, "Uses.1.0.0", "build", "Uses.targets")), "The package only a fallback folder holds wasn't restored");
             });
         }
         finally

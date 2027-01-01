@@ -76,10 +76,20 @@ public class ClassicPackageEditsTests
     public void A_configuration_takes_a_redirect_and_moves_the_one_it_has()
     {
         AssemblyName library = new("Some.Library, Version=1.2.0.0, Culture=neutral, PublicKeyToken=0011223344556677");
-        string first = AssemblyRedirects.With("<?xml version=\"1.0\"?>\n<configuration>\n  <startup />\n</configuration>\n", [library])!;
+        const string Bare = "<?xml version=\"1.0\"?>\n<configuration>\n  <startup />\n</configuration>\n";
+        Assert.Null(AssemblyRedirects.With(Bare, [library], []));
+        string first = AssemblyRedirects.With(Bare, [library], [library])!;
         Assert.Contains("<assemblyIdentity name=\"Some.Library\" publicKeyToken=\"0011223344556677\" culture=\"neutral\" />", first, StringComparison.Ordinal);
         Assert.Contains("<bindingRedirect oldVersion=\"0.0.0.0-1.2.0.0\" newVersion=\"1.2.0.0\" />", first, StringComparison.Ordinal);
-        Assert.Null(AssemblyRedirects.With(first, [library]));
-        Assert.Equal(first.Replace("1.2.0.0", "2.0.0.0", StringComparison.Ordinal), AssemblyRedirects.With(first, [new AssemblyName("Some.Library, Version=2.0.0.0, Culture=neutral, PublicKeyToken=0011223344556677")]));
+        Assert.Null(AssemblyRedirects.With(first, [library], [library]));
+        // To the version the project has, newer or older, whether or not another library asks for a different one.
+        foreach (string version in (string[])["2.0.0.0", "1.0.0.0"])
+        {
+            AssemblyName moved = new($"Some.Library, Version={version}, Culture=neutral, PublicKeyToken=0011223344556677");
+            Assert.Equal(first.Replace("1.2.0.0", version, StringComparison.Ordinal), AssemblyRedirects.With(first, [moved], [moved]));
+            Assert.Equal(first.Replace("1.2.0.0", version, StringComparison.Ordinal), AssemblyRedirects.With(first, [moved], []));
+        }
+        string wider = first.Replace("0.0.0.0-1.2.0.0", "0.0.0.0-9.0.0.0", StringComparison.Ordinal);
+        Assert.Null(AssemblyRedirects.With(wider, [library], []));
     }
 }

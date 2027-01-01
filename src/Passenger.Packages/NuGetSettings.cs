@@ -92,6 +92,21 @@ public static class NuGetSettings
     public static string PackageCache(string folder, Func<string, string?> variable, string home) =>
         GlobalPackagesFolder(folder) ?? (variable("NUGET_PACKAGES") is { Length: > 0 } set ? set : Path.Combine(home, ".nuget", "packages"));
 
+    /// <summary>Every folder a restore of a folder's leaves its packages in, as NuGet looks in them: its cache (<see cref="PackageCache(string)"/>),
+    /// then the fallback folders its configs or NUGET_FALLBACK_PACKAGES name, whose packages are copied nowhere.</summary>
+    public static IReadOnlyList<string> PackageFolders(string folder)
+    {
+        string cache = PackageCache(folder);
+        try
+        {
+            return [cache, .. SettingsUtility.GetFallbackPackageFolders(Load(folder))];
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NuGetConfigurationException)
+        {
+            return [cache];
+        }
+    }
+
     /// <summary>The package cache the person's own configuration names, whatever a folder's configs say: NUGET_PACKAGES,
     /// else the globalPackagesFolder of the user's and the machine's configs, else the user's .nuget/packages; null where
     /// those configs do not read.</summary>

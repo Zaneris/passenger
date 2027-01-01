@@ -12,9 +12,9 @@ public static class AssemblyRedirects
 {
     private static readonly XNamespace Binding = "urn:schemas-microsoft-com:asm.v1";
 
-    /// <summary>The libraries of these files another of them names at another version, each with a strong name, by which alone .NET
-    /// Framework compares versions; a file that is no library of .NET's is passed over.</summary>
-    public static IReadOnlyList<AssemblyName> Needed(IEnumerable<string> files)
+    /// <summary>The libraries of these files with a strong name, by which alone .NET Framework compares versions, and those of them another
+    /// names at another version; a file that is no library of .NET's is passed over.</summary>
+    public static (IReadOnlyList<AssemblyName> Libraries, IReadOnlyList<AssemblyName> Needed) Of(IEnumerable<string> files)
     {
         Dictionary<string, AssemblyName> here = new(StringComparer.OrdinalIgnoreCase);
         List<AssemblyName> named = [];
@@ -37,14 +37,13 @@ public static class AssemblyRedirects
                 // The build says what is wrong with a library it can't read.
             }
         }
-        return [.. here.Values.Where(library => library.GetPublicKeyToken() is { Length: > 0 }
-                && named.Any(n => n.Name!.Equals(library.Name, StringComparison.OrdinalIgnoreCase) && n.Version != library.Version))
-            .OrderBy(library => library.Name, StringComparer.OrdinalIgnoreCase)];
+        AssemblyName[] libraries = [.. here.Values.Where(library => library.GetPublicKeyToken() is { Length: > 0 }).OrderBy(library => library.Name, StringComparer.OrdinalIgnoreCase)];
+        return (libraries, [.. libraries.Where(library => named.Any(n => n.Name!.Equals(library.Name, StringComparison.OrdinalIgnoreCase) && n.Version != library.Version))]);
     }
 
-    /// <summary>A configuration's text with a redirect of each library to its version, one it has already moved to it; null where
-    /// it says so already, or reads as no configuration.</summary>
-    public static string? With(string text, IReadOnlyList<AssemblyName> libraries)
+    /// <summary>A configuration's text with a redirect of each library <paramref name="needed"/> to its version, and one it has already of any
+    /// of the <paramref name="libraries"/> moved to the version that is; null where it says so already, or reads as no configuration.</summary>
+    public static string? With(string text, IReadOnlyList<AssemblyName> libraries, IReadOnlyList<AssemblyName> needed)
     {
         XmlText xml;
         try
@@ -65,8 +64,16 @@ public static class AssemblyRedirects
             string range = $"0.0.0.0-{version}";
             if (Redirect(library) is { } written)
             {
-                xml.SetAttribute(written, "oldVersion", range);
-                xml.SetAttribute(Redirect(library)!, "newVersion", version);
+                // One to this version that nothing needs is a person's own, whatever it takes in.
+                if ((string?)written.Attribute("newVersion") != version || needed.Contains(library))
+                {
+                    xml.SetAttribute(written, "oldVersion", range);
+                    xml.SetAttribute(Redirect(library)!, "newVersion", version);
+                }
+                continue;
+            }
+            if (!needed.Contains(library))
+            {
                 continue;
             }
             string token = Convert.ToHexStringLower(library.GetPublicKeyToken()!);

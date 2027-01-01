@@ -115,7 +115,7 @@ public static class ClassicResolver
             return (null, Words.Verbatim(PackagesFolders.ErrorsOf(said) is [{ } first, ..] ? first : said.Trim()));
         }
         using JsonDocument assets = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(scratch, "obj", "project.assets.json"), cancel).ConfigureAwait(false));
-        string cache = NuGetSettings.PackageCache(root);
+        IReadOnlyList<string> restored = NuGetSettings.PackageFolders(root);
         Dictionary<string, Resolved> resolved = new(StringComparer.OrdinalIgnoreCase);
         // Its one target without a runtime.
         JsonElement target = JsonMembers.Properties(assets.RootElement, "targets").First(t => !t.Name.Contains('/', StringComparison.Ordinal)).Value;
@@ -123,7 +123,11 @@ public static class ClassicResolver
         {
             string[] named = package.Name.Split('/');
             ClassicPackage its = new(named[0], named[1], packages.FirstOrDefault(p => p.Id.Equals(named[0], StringComparison.OrdinalIgnoreCase))?.Development == true);
-            resolved[its.Id] = new Resolved(its, PackagesFolders.Cached(cache, its) ?? string.Empty,
+            if (PackagesFolders.Cached(restored, its) is not { } folder)
+            {
+                return (null, NuGetWords.PackageNotInCache(its.Id, its.Version, restored[0]));
+            }
+            resolved[its.Id] = new Resolved(its, folder,
                 JsonMembers.Properties(package.Value, "dependencies").ToDictionary(d => d.Name, d => d.Value.GetString() ?? string.Empty, StringComparer.OrdinalIgnoreCase), package.Value.Clone());
         }
         return (resolved, null);

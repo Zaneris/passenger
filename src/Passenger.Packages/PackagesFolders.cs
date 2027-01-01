@@ -95,8 +95,9 @@ public static partial class PackagesFolders
     /// <summary>A package's folder in the packages folder, its version as the list writes it, which the project's hint paths name.</summary>
     internal static string NameOf(ClassicPackage package) => ClassicPackageEdits.FolderOf(package);
 
-    /// <summary>A file of the packages folder where it is, or, before its package is laid out there, in the person's package cache.</summary>
-    public static string FileOf(string file, string packages, string cache)
+    /// <summary>A file of the packages folder where it is, or, before its package is laid out there, in the folders a restore leaves it in
+    /// (<see cref="NuGetSettings.PackageFolders"/>).</summary>
+    public static string FileOf(string file, string packages, IReadOnlyList<string> restored)
     {
         if (File.Exists(file) || PathNames.Relative(file, packages) is not { } below || below.Split('/', 2) is not [string folder, string rest])
         {
@@ -106,7 +107,7 @@ public static partial class PackagesFolders
         string[] parts = folder.Split('.');
         for (int at = 1; at < parts.Length; at++)
         {
-            if (char.IsAsciiDigit(parts[at][0]) && Cached(cache, new ClassicPackage(string.Join('.', parts[..at]), string.Join('.', parts[at..]), false)) is { } cached)
+            if (char.IsAsciiDigit(parts[at][0]) && Cached(restored, new ClassicPackage(string.Join('.', parts[..at]), string.Join('.', parts[at..]), false)) is { } cached)
             {
                 return Path.Combine(cached, rest.Replace('/', Path.DirectorySeparatorChar));
             }
@@ -153,7 +154,7 @@ public static partial class PackagesFolders
     {
         ClassicPackage[] wanted = [.. lacking.SelectMany(l => l.Packages).DistinctBy(p => NameOf(p), StringComparer.OrdinalIgnoreCase)];
         IReadOnlyList<Words> errors = await DownloadAsync(wanted, root, scratch, cancel).ConfigureAwait(false);
-        string cache = NuGetSettings.PackageCache(root);
+        IReadOnlyList<string> restored = NuGetSettings.PackageFolders(root);
         List<string> scripted = [];
         foreach (UnrestoredPackages of in lacking)
         {
@@ -161,7 +162,7 @@ public static partial class PackagesFolders
             {
                 cancel.ThrowIfCancellationRequested();
                 // One no feed has keeps none of the others from their projects.
-                if (Cached(cache, package) is not { } from)
+                if (Cached(restored, package) is not { } from)
                 {
                     continue;
                 }
@@ -207,10 +208,10 @@ public static partial class PackagesFolders
     /// <summary>NuGet's errors in a restore's output, each once, as it says them, without their codes and the project they name.</summary>
     internal static IReadOnlyList<string> ErrorsOf(string output) => [.. NuGetError().Matches(output).Select(e => e.Groups["why"].Value.Trim()).Distinct(StringComparer.Ordinal)];
 
-    /// <summary>A package's folder in the cache, whose names are in lower case and versions normal (1.0 as 1.0.0, 1.2.3.0 as
-    /// 1.2.3); null where it isn't there.</summary>
-    internal static string? Cached(string cache, ClassicPackage package) =>
-        Path.Combine(cache, package.Id.ToLowerInvariant(), Normal(package.Version).ToLowerInvariant()) is { } at && Directory.Exists(at) ? at : null;
+    /// <summary>A package's folder in the first of the folders a restore leaves it in that has it, whose names are in lower case and versions
+    /// normal (1.0 as 1.0.0, 1.2.3.0 as 1.2.3); null where none does.</summary>
+    internal static string? Cached(IReadOnlyList<string> restored, ClassicPackage package) => restored
+        .Select(folder => Path.Combine(folder, package.Id.ToLowerInvariant(), Normal(package.Version).ToLowerInvariant())).FirstOrDefault(Directory.Exists);
 
     internal static string Normal(string version)
     {

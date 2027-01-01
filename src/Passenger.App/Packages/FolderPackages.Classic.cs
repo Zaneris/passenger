@@ -96,18 +96,19 @@ public sealed partial class FolderPackages
         }
         Dictionary<string, (FileText Had, string Text)> texts = new(PathNames.Comparer) { [list] = (had, newList) };
         string? config = Directory.EnumerateFiles(project.Folder, project.IsWebApplication ? "Web.config" : "App.config", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
-        // MSBuild writes a program's own redirects where the project asks it to; a web app's are its Web.config's alone.
-        if (project.IsWebApplication || !AsksRedirects(changed))
+        // MSBuild adds a program's redirects to its configuration's where the project asks it to; a web app's are its Web.config's alone.
+        bool asks = !project.IsWebApplication && AsksRedirects(changed);
+        if (!asks || config is not null)
         {
-            string cache = NuGetSettings.PackageCache(root);
-            IReadOnlyList<System.Reflection.AssemblyName> needed = AssemblyRedirects.Needed(ClassicPackageEdits.HintPaths(changed).Select(hint => PackagesFolders.FileOf(Path.GetFullPath(Path.Combine(project.Folder, hint.Replace('\\', Path.DirectorySeparatorChar))), packages, cache)));
+            IReadOnlyList<string> restored = NuGetSettings.PackageFolders(root);
+            (IReadOnlyList<System.Reflection.AssemblyName> libraries, IReadOnlyList<System.Reflection.AssemblyName> needed) = AssemblyRedirects.Of(ClassicPackageEdits.HintPaths(changed).Select(hint => PackagesFolders.FileOf(Path.GetFullPath(Path.Combine(project.Folder, hint.Replace('\\', Path.DirectorySeparatorChar))), packages, restored)));
             FileText? settings = config is null ? null : FileText.Load(config);
             if (config is null && needed.Count > 0 && project.OutputType is "Exe" or "WinExe")
             {
                 config = Path.Combine(project.Folder, "App.config");
                 changed = ClassicPackageEdits.WithShown(changed, "App.config");
             }
-            if (config is not null && needed.Count > 0 && AssemblyRedirects.With(settings?.Text ?? "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n</configuration>\n", needed) is { } redirected)
+            if (config is not null && AssemblyRedirects.With(settings?.Text ?? "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n</configuration>\n", libraries, asks ? [] : needed) is { } redirected)
             {
                 texts[config] = (settings ?? New, redirected);
             }
