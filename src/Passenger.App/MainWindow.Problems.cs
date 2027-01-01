@@ -241,7 +241,7 @@ public partial class MainWindow
     /// Visual Studio's own build steps make.</summary>
     private IEnumerable<Problem> UnsupportedFrameworkProblems()
     {
-        foreach (ProjectModel project in Projects.Concat(session.Workspace?.Solution?.Projects.Where(p => p.Exists && VisualStudioProjects.IsSetup(p.Path)) ?? []))
+        foreach (ProjectModel project in Projects.Concat(session.Workspace?.SetupProjects ?? []))
         {
             if (project.PackageUnmade is { } unmade)
             {

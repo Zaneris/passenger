@@ -345,6 +345,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
             {
                 Filter = filter,
                 ReadFrom = stamped,
+                SetupProjects = [.. solution.Projects.Where(p => p.Exists && VisualStudioProjects.IsSetup(p.Path))],
             };
         }
         if (unread is not null)
@@ -353,6 +354,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         }
         return null;
     }
+
+    /// <summary>The solution's setup projects (.vdproj), which nothing evaluates: found as it is read, as they are asked for at each
+    /// evaluation that lands and a walk of the solution costs every project of it.</summary>
+    public IReadOnlyList<ProjectModel> SetupProjects { get; init; } = [];
 
     /// <summary>The solution's shared projects (.shproj), each the home of the files its items file brings into the projects
     /// importing it (<see cref="Workspace.SharedProjects"/>).</summary>

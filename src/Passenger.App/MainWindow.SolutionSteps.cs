@@ -93,7 +93,11 @@ public partial class MainWindow
     private IEnumerable<ProjectModel> Classic => session.Projects.Where(p => p.IsClassic && session.Workspace?.IsUnitys(p) != true);
 
     /// <summary>The solution's projects for a .NET that Microsoft no longer supports, which the upgrade moves on.</summary>
-    private IEnumerable<ProjectModel> Unsupported => session.Projects.Where(p => !p.IsClassic && IsUpgraded(p) && FrameworkNames.Major(p.TargetFrameworks[0]) is { } major && !ModernProject.IsSupported(major, DateTime.Today));
+    private IEnumerable<ProjectModel> Unsupported => session.Projects.Where(p => OlderNet.Of(p) is { } major && !ModernProject.IsSupported(major, DateTime.Today) && session.Workspace?.IsUnitys(p) != true);
+
+    /// <summary>The .NET release a project that the upgrade takes is for, null for .NET Framework's and any other project's: worked out once
+    /// for each model, as the banner asks it of every project at each evaluation that lands.</summary>
+    private static readonly ProjectFact<int?> OlderNet = new(p => !p.IsClassic && FrameworkUpgrade.Takes(p) ? FrameworkNames.Major(p.TargetFrameworks[0]) : null);
 
     /// <summary>Whether the solution holds a project to upgrade, or may: one MSBuild hasn't evaluated yet, as right after opening, is asked of its file by the look
     /// itself, off the window's thread.</summary>
