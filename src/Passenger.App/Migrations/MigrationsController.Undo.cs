@@ -52,8 +52,10 @@ public sealed partial class MigrationsController
     /// <summary>Takes a migration out of the database before its files go. They stay where it has it and is not rolled back, as
     /// the person said or as the roll back failed, and where that could not be read unless the person agrees
     /// (<paramref name="unread"/>, else Remove's question). One in no build is in no database, but for one
-    /// <paramref name="fromElsewhere"/>, made on a branch not built here.</summary>
-    private async Task<TakenOut> TakenOutAsync(ProjectModel project, string context, string id, string name, EfQuestion? unread = null, bool fromElsewhere = false)
+    /// <paramref name="fromElsewhere"/>, made on a branch not built here. What it chooses for that is <paramref name="pressed"/>, which stands for
+    /// what follows it too.</summary>
+    private async Task<TakenOut> TakenOutAsync(ProjectModel project, string context, string id, string name, EfQuestion? unread = null, bool fromElsewhere = false,
+        EfPressed? pressed = null)
     {
         static TakenOut Stays(Words why) => new(why, []);
         if (GivingWay(listed: false) is { } given)
@@ -74,8 +76,13 @@ public sealed partial class MigrationsController
         {
             ChooseContext(context);
         }
+        pressed = Retaken(pressed ?? Pressed());
         // Always asked: an app run since may have migrated as it started.
-        bool asked = (await ListAsync(AppActions.MigrationsRefresh, build: false)).Done;
+        bool asked = (await ListAsync(AppActions.MigrationsRefresh, build: false, pressed: pressed)).Done;
+        if (!Stands(pressed))
+        {
+            return Stays(MigrationsWords.ChosenSince);
+        }
         bool? applied = asked ? Migrations.FirstOrDefault(m => m.Id == id) is { } row ? row.Applied : fromElsewhere ? null : false : null;
         if (applied is null && Mcp.AgentCall.Current is { } agent)
         {
@@ -92,7 +99,7 @@ public sealed partial class MigrationsController
         }
         int at = MigrationRange.At(Migrations, id);
         string[] back = [.. Migrations.Skip(at).Where(m => m.Applied == true).Select(m => m.Name)];
-        EfDone rolled = await UpdateAsync(AppActions.UpdateDatabaseTo, at > 0 ? Migrations[at - 1].Id : MigrationRange.BeforeFirst, taking: name);
+        EfDone rolled = await UpdateAsync(AppActions.UpdateDatabaseTo, at > 0 ? Migrations[at - 1].Id : MigrationRange.BeforeFirst, taking: name, pressed: pressed);
         return rolled.Done ? new TakenOut(null, back) : Stays(rolled.Said);
     }
 
@@ -119,12 +126,17 @@ public sealed partial class MigrationsController
         }
     }
 
+    /// <summary>A command's context's migrations as the project's files were last read, and the last of them by its id.</summary>
+    private IReadOnlyList<EfMigrationFile> KnownOf(EfSetting setting) => setting.Context is { } context ? [.. bound?.EfProjects.Of(setting.Project)?.MigrationsOf(context) ?? []] : [];
+
+    private static string? LastOf(IReadOnlyList<EfMigrationFile> known) => known.Select(m => m.Id).OfType<string>().Max(StringComparer.Ordinal);
+
     /// <summary>The files the last migration's removal deletes copied aside, before dotnet ef deletes them: its own, its
     /// designer file and the snapshot, which goes with the first.</summary>
     private async Task<EfAside> SetAsideAsync(EfSetting setting)
     {
-        IReadOnlyList<EfMigrationFile> known = setting.Context is { } context ? [.. bound?.EfProjects.Of(setting.Project)?.MigrationsOf(context) ?? []] : [];
-        string? last = known.Select(m => m.Id).OfType<string>().Max(StringComparer.Ordinal);
+        IReadOnlyList<EfMigrationFile> known = KnownOf(setting);
+        string? last = LastOf(known);
         string folder = Path.Combine(AsideIn(parts.StateFolder()), string.Create(CultureInfo.InvariantCulture, $"{System.Environment.ProcessId}-{Guid.NewGuid():N}"));
         return await BackgroundWork.Run(() =>
         {

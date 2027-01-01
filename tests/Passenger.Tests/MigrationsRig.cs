@@ -179,6 +179,7 @@ internal sealed class EfRuns : IDisposable
     private static readonly string[] Verbs = ["migrations", "dbcontext", "database"];
     private readonly List<string> started = [];
     private readonly EventHandler<Passenger.Core.ChildStart> heard;
+    private (string Verb, Action Then) awaited;
 
     public EfRuns(string folder)
     {
@@ -200,13 +201,31 @@ internal sealed class EfRuns : IDisposable
                 : verb >= 0 && verb + 1 < words.Count && words.Any(w => w is "--startup-project" or "--startup-assembly") ? $"{words[verb]} {words[verb + 1]}" : null;
             if (ran is not null)
             {
+                Action? then = null;
                 lock (started)
                 {
                     started.Add(ran);
+                    if (ran == awaited.Verb)
+                    {
+                        (then, awaited) = (awaited.Then, default);
+                    }
+                }
+                if (then is not null)
+                {
+                    Avalonia.Threading.Dispatcher.UIThread.Post(then);
                 }
             }
         };
         Passenger.Core.ChildProcesses.Started += heard;
+    }
+
+    /// <summary>Does something in the window as the next of a command (or "build") starts, while it runs.</summary>
+    public void AsNext(string verb, Action then)
+    {
+        lock (started)
+        {
+            awaited = (verb, then);
+        }
     }
 
     /// <summary>Holds what ran since the last step to the dotnet ef commands given, in any order; builds are told, not held.</summary>
@@ -316,6 +335,17 @@ public sealed class MigrationsFixture : IDisposable
     public string Undoing => undoing ?? throw new InvalidOperationException("Undoing was not prepared");
 
     public string Providers => providers ?? throw new InvalidOperationException("Providers was not prepared");
+
+    private string? twoContexts;
+
+    public string TwoContexts => twoContexts ?? throw new InvalidOperationException("TwoContexts was not prepared");
+
+    public void PrepareTwoContexts()
+    {
+        List<string> targets = [];
+        twoContexts = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version, program: MigrationsChoicesTests.TwoContexts), targets);
+        RestoreBatch(targets, []);
+    }
 
     public void PrepareBranching()
     {

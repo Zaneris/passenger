@@ -132,15 +132,12 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : MigrationsRig
             ConfirmDialog stale = Asked<ConfirmDialog>(window, "Remove Last's question, its list then forgotten", Slow);
             window.Migrations.ChooseContext("AnotherContext");
             window.Migrations.ChooseContext("ShopContext");
-            string? saidBefore = window.Status;
             Ui.ClickButton(stale, MigrationsWords.RollBackAndRemove.Shown);
-            Ui.PumpUntil(() => window.Migrations.Busy is null && window.Status != saidBefore, "Remove Last's answer once agreed to, its list forgotten since the question", Slow);
-            Assert.True(window.Status == MigrationsWords.ChangedSinceAsked.Shown, $"Agreed to with its list forgotten since the question, Remove Last said \"{window.Status}\", "
-                + "where it does nothing: the database is updated to the migration a list read since gives, to before its first with none listed");
-            runs.Ran("Agreeing to roll back a list forgotten since the question");
-            Tool(window, AppActions.MigrationsRefresh);
-            Ui.WaitFor(() => window.Migrations.Busy is null && Rows(window) is [("Initial", true), ("AddPrice", true)],
-                $"both migrations still applied, listed again ({window.Status}: {string.Join(", ", Rows(window))})", Slow);
+            // What is chosen now is listed by the window itself, which ends with why the command did nothing.
+            Ui.WaitFor(() => window.Migrations.Busy is null && Rows(window) is [("Initial", true), ("AddPrice", true)] && window.Status == MigrationsWords.ChosenSince.Shown,
+                () => $"both migrations still applied, listed again by the window itself, and why ({Held(window)})", Slow);
+            Assert.False(runs.Took("database update") || runs.Took("migrations remove"), "Agreeing to roll back a list forgotten since the question changed the database or the files, "
+                + "by the migration a list read since gives, or before its first with none listed");
             Assert.NotEmpty(Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_AddPrice*.cs"));
 
             Tool(window, AppActions.RemoveLastMigration);

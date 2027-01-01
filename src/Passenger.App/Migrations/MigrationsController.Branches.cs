@@ -177,21 +177,25 @@ public sealed partial class MigrationsController
         }
         string name = EfMigrationSet.NameOf(id);
         EfQuestion unread = new(AgainTitle(branched), MigrationsWords.AddAgainUnread(name), [], MigrationsWords.AddAgainAnswer, Lasting: false);
+        EfPressed pressed = Pressed();
         addingAgain = true;
         try
         {
-            TakenOut taken = await TakenOutAsync(branched.Project, branched.Context, id, name, unread, fromElsewhere: true);
+            TakenOut taken = await TakenOutAsync(branched.Project, branched.Context, id, name, unread, fromElsewhere: true, pressed);
             if (taken.Kept is { } kept)
             {
                 return Said(new EfDone(false, kept));
             }
             Words? without = taken.RolledBack.Count == 0 ? null : MigrationsWords.DatabaseStays(FewNames.Of(taken.RolledBack));
-            return await CommandAsync(AppActions.AddMigration, MigrationsWords.AddingAgainStage(name), asks: true, CancellationToken.None, async (setting, work) =>
+            EfDone added = await CommandAsync(AppActions.AddMigration, MigrationsWords.AddingAgainStage(name), asks: true, CancellationToken.None, async (setting, work) =>
             {
+                Act();
                 EfDone done = await AddAgainAsync(setting with { Context = branched.Context }, work, branched, again, name, without);
                 Words said = done.Done && rewritten is not null ? SharedWords.Sentences(done.Said, MigrationsWords.WrittenAnew(name)) : done.Said;
                 return done with { Said = without is null ? said : SharedWords.Sentences(said, without.TrimmedEnd('.')) };
-            }, Relist.Built | Relist.Listed, build: false);
+            }, Relist.Built | Relist.Listed, build: false, pressed: pressed);
+            // Stopped before it began, it still rolled the database back.
+            return without is not null && added.Said.Equals(MigrationsWords.ChosenSince) ? Said(added with { Said = SharedWords.Sentences(added.Said, without.TrimmedEnd('.')) }) : added;
         }
         finally
         {

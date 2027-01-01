@@ -202,6 +202,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         named = [];
         environmentsNamed = null;
         listedIn = null;
+        timesChosen++;
         conflicts = [];
         Branched = null;
         rewritten = null;
@@ -215,6 +216,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         if (bound == session)
         {
             // Another environment may have the app use another set.
+            timesChosen++;
             listedIn = null;
             Forget();
             Follow();
@@ -247,11 +249,13 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         if (!PathNames.Same(Project?.Path ?? string.Empty, wasProject?.Path ?? string.Empty))
         {
+            timesFound++;
             Context = null;
             Forget();
         }
         else if (!PathNames.Same(Startup?.Path ?? string.Empty, wasStartup?.Path ?? string.Empty))
         {
+            timesFound++;
             Forget();
         }
         // The context chosen before a restart, which nothing else tells until the contexts are listed.
@@ -378,13 +382,14 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// are those last chosen for it.</summary>
     public void ChooseProject(string path)
     {
-        if (Projects.FirstOrDefault(p => PathNames.Same(p.Path, path)) is not { } chosen || chosen == Project)
+        if (Projects.FirstOrDefault(p => PathNames.Same(p.Path, path)) is not { } picked || picked == Project)
         {
             return;
         }
-        bound?.MigrationChoices.Choose(chosen);
+        bound?.MigrationChoices.Choose(picked);
+        timesChosen++;
         listedIn = null;
-        Project = chosen;
+        Project = picked;
         Startup = null;
         Context = null;
         Forget();
@@ -393,15 +398,16 @@ public sealed partial class MigrationsController(MigrationsParts parts)
 
     public void ChooseStartup(string path)
     {
-        if (Startups.FirstOrDefault(p => PathNames.Same(p.Path, path)) is not { } chosen || chosen == Startup)
+        if (Startups.FirstOrDefault(p => PathNames.Same(p.Path, path)) is not { } picked || picked == Startup)
         {
             return;
         }
         if (Project is { } project)
         {
-            bound?.MigrationChoices.ChooseStartup(project, chosen);
+            bound?.MigrationChoices.ChooseStartup(project, picked);
         }
-        Startup = chosen;
+        timesChosen++;
+        Startup = picked;
         listedIn = null;
         Forget();
         Follow();
@@ -418,6 +424,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             return;
         }
+        timesChosen++;
         Context = name;
         Migrations = [];
         Listed = false;
@@ -442,7 +449,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private bool tried;
 
     /// <summary>Marks the listing the window starts by itself, which it starts once for the choices as they are.</summary>
-    public void ListingTried() => tried = true;
+    public void ListingTried()
+    {
+        tried = true;
+        (saysInstead, stoppedSaid) = (stoppedSaid, null);
+    }
 
     private void Forget()
     {
@@ -518,9 +529,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// first, as every command is. Never asks: what is missing stays in the window with its fix. Without
     /// <paramref name="rereads"/>, the contexts, the migrations and the model's check are taken from their last reads where
     /// what those read stands.</summary>
-    public Task<EfDone> ListAsync(string action, CancellationToken cancel = default, bool build = true, bool rereads = true)
+    public Task<EfDone> ListAsync(string action, CancellationToken cancel = default, bool build = true, bool rereads = true, EfPressed? pressed = null)
     {
-        Task<EfDone> listed = ListingAsync(action, cancel, build, rereads, asks: false);
+        Task<EfDone> listed = ListingAsync(action, cancel, build, rereads, asks: false, pressed);
         if (!listed.IsCompleted)
         {
             listing = listed;
@@ -532,7 +543,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private Task? listing;
 
     /// <summary>The listing as a command: one that <paramref name="asks"/> is the first part of another, which asks about what is missing.</summary>
-    private Task<EfDone> ListingAsync(string action, CancellationToken cancel, bool build, bool rereads, bool asks) =>
+    private Task<EfDone> ListingAsync(string action, CancellationToken cancel, bool build, bool rereads, bool asks, EfPressed? pressed = null) =>
         CommandAsync(action, MigrationsWords.ListingStage, asks, cancel, async (setting, work) =>
         {
             SweepAside();
@@ -554,7 +565,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 : Migrations.All(m => m.Applied is null) ? MigrationsWords.MigrationsUnread(Context, Migrations.Count)
                 : pending == 0 ? MigrationsWords.MigrationsApplied(Context, Migrations.Count)
                 : MigrationsWords.MigrationsPending(Context, Migrations.Count, pending));
-        }, build: build);
+        }, build: build, pressed: pressed);
 
     /// <summary>Why a migration cannot take a name, as dotnet ef makes it a C# class of that name; null where it can.</summary>
     public static Words? WhyNotNamed(string name) =>
@@ -602,25 +613,27 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>Adds a migration of the given name to the chosen context, into <paramref name="folder"/> (from the project's,
     /// as dotnet ef's <c>--output-dir</c> takes it; null for the one dotnet ef chooses), then lists again; once added, the
     /// folder is kept as the context's last given.</summary>
-    public async Task<EfDone> AddAsync(string action, string name, string? folder = null, CancellationToken cancel = default)
+    public async Task<EfDone> AddAsync(string action, string name, string? folder = null, CancellationToken cancel = default, EfPressed? pressed = null)
     {
         if (WhyNotNamed(name) is { } unnamed)
         {
             return Said(new EfDone(false, unnamed));
         }
         string? asked = Project?.Path;
-        EfDone done = await AddingAsync(action, name, folder, cancel);
+        pressed ??= Pressed();
+        EfDone done = await AddingAsync(action, name, folder, pressed, cancel);
         // Kept for a context dotnet ef took itself too, which the listing after it names.
-        if (done.Done && Project is { } project && PathNames.Same(project.Path, asked ?? string.Empty) && Context is { } context)
+        if (done.Done && Stands(pressed) && Project is { } project && PathNames.Same(project.Path, asked ?? string.Empty) && Context is { } context)
         {
             parts.Session().MigrationFolders.Choose(project, context, folder);
         }
         return done;
     }
 
-    private Task<EfDone> AddingAsync(string action, string name, string? folder, CancellationToken cancel) =>
+    private Task<EfDone> AddingAsync(string action, string name, string? folder, EfPressed pressed, CancellationToken cancel) =>
         CommandAsync(action, MigrationsWords.AddingStage(name), asks: true, cancel, async (setting, work) =>
         {
+            Act();
             (string Others, string Built, IReadOnlyList<Host.Stamp> Reads)? before = await BeforeAsync(setting, work);
             using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(MigrationsWords.AddCommand(name));
             foreach (string snapshot in SnapshotsOf(setting.Project, setting.Context))
@@ -632,7 +645,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 return unconfigured;
             }
             return await AddIntoAsync(recording, before, setting, name, folder, work);
-        }, Relist.Built | Relist.Listed);
+        }, Relist.Built | Relist.Listed, pressed: pressed);
 
     /// <summary>dotnet ef's add of a migration, as part of a command under way: what it wrote taken in, opened and told; one
     /// added <paramref name="again"/> has the file it had before carried over where it can be, and is listed anew.</summary>
@@ -664,7 +677,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Words? loses = LosesOf(id, steps);
         Words? does = EfStep.Summary(steps, lossesApart: loses is not null);
         // Add's answer says the listing, with whether the database has the migration where the listing said it was reached.
-        if (again is null && Listed && setting.Context is { } context && context == Context && made is not null && reached is { } database
+        if (again is null && StillShown && Listed && setting.Context is { } context && context == Context && made is not null && reached is { } database
             && (Migrations.Count == 0 || string.CompareOrdinal(Migrations[^1].Id, id) < 0))
         {
             Migrations = [.. Migrations, new MigrationRow(id, name, database ? false : null) { Loses = loses, Does = does }];
@@ -674,12 +687,12 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             await ShowPendingAsync(setting, context, changed: false);
             then = Relist.No;
         }
-        else
+        else if (StillShown)
         {
             Migrations = [.. Migrations, new MigrationRow(id, name, false) { Loses = loses, Does = does }];
         }
         Told = new MigrationTold(id);
-        recording.Also(PartOf(setting.Project, setting.Context ?? Context ?? setting.Project.Name, id, name, adds: true));
+        recording.Also(PartOf(setting.Project, setting.Context ?? (StillShown ? Context : null) ?? setting.Project.Name, id, name, adds: true));
         Own = Own is { Migrations: { } had } own ? own with { Migrations = [.. had, new MigrationRow(id, name, false)] } : Own;
         if (file is not null && Mcp.AgentCall.Current is null)
         {
@@ -712,24 +725,27 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// roll back is, also where dotnet ef finds it applied though the database was not read; an agent is told how, never rolled back for it.</summary>
     public async Task<EfDone> RemoveLastAsync(string action, CancellationToken cancel = default)
     {
-        bool chosen = Context is not null;
-        if (!Listed && await ListingAsync(action, cancel, build: true, rereads: false, asks: true) is { Done: false } unlisted)
+        EfPressed pressed = Pressed();
+        bool named = Context is not null;
+        if (!Listed && await ListingAsync(action, cancel, build: true, rereads: false, asks: true, pressed) is { Done: false } unlisted)
         {
             return unlisted;
         }
-        if (!chosen && Contexts.Count > 1)
+        if (!named && Contexts.Count > 1)
         {
             // Which of several was never chosen, so none is taken for the person.
             Failure = EfGaps.Several;
             return Said(new EfDone(false, MigrationsWords.FailedFix(Failure.Said, Failure.Fixes[0].Title)));
         }
         bool asking = !parts.AsksNoOne() && Mcp.AgentCall.Current is null;
+        string? of = null;
         if (Listed && Migrations.LastOrDefault() is { } last && asking)
         {
             if (last.Applied == true)
             {
-                return await RollBackAndRemoveAsync(action, cancel);
+                return await RollBackAndRemoveAsync(action, pressed, cancel);
             }
+            of = last.Id;
             // Undo puts its files back.
             if (!(await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, RemoveQuestion(last.Name, unread: last.Applied is null),
                 [], MigrationsWords.Remove, Lasting: false))).Agreed)
@@ -737,9 +753,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 return new EfDone(false, MigrationsWords.RemoveCancelled);
             }
         }
-        EfDone done = await CommandAsync(action, MigrationsWords.RemovingStage, asks: true, cancel, RemoveAsync, Relist.Built | Relist.Listed);
+        EfDone done = await CommandAsync(action, MigrationsWords.RemovingStage, asks: true, cancel, (setting, work) => RemoveAsync(setting, work, of), Relist.Built | Relist.Listed,
+            pressed: pressed);
         return !done.Done && asking && Failure?.Applied is { } found && AskedNow() is not null && Migrations[^1] is { } applied && (applied.Id == found || applied.Name == found)
-            ? await RollBackAndRemoveAsync(action, cancel) : done;
+            ? await RollBackAndRemoveAsync(action, pressed, cancel) : done;
     }
 
     /// <summary>Remove's question, saying what goes besides the migration's files: Entity Framework 6 keeps no snapshot beside them.</summary>
@@ -758,7 +775,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>The database updated to the migration before the last (none for the first), then the last removed, as one command,
     /// once the person agrees to it as to any roll back (<see cref="AgreedAsync"/>): of what they were asked about alone, so where the
     /// list or a choice changed since, nothing is rolled back. A roll back that fails removes nothing, and says why.</summary>
-    private Task<EfDone> RollBackAndRemoveAsync(string action, CancellationToken cancel) =>
+    private Task<EfDone> RollBackAndRemoveAsync(string action, EfPressed pressed, CancellationToken cancel) =>
         CommandAsync(action, MigrationsWords.RemovingStage, asks: true, cancel, async (setting, work) =>
         {
             string? last = Migrations.LastOrDefault()?.Id;
@@ -779,10 +796,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 return new EfDone(false, stopped);
             }
-            if (AskedNow() != asked)
+            if (AskedNow() != asked || IsLater(setting, asked.Last))
             {
                 return new EfDone(false, MigrationsWords.ChangedSinceAsked);
             }
+            Act();
             string target = asked.Before;
             work.Say(MigrationsWords.UpdatingStage(target == "0" ? "none" : "other", target));
             EfOutcome updated = await RunAsync(setting, ["database", "update", target], work);
@@ -790,19 +808,28 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 return await UpdateFailedAsync(setting, updated, copy, work);
             }
-            if (setting.Context == Context && UpdatedTo(target) is { } rows)
+            if (StillShown && setting.Context == Context && UpdatedTo(target) is { } rows)
             {
                 Migrations = rows;
                 reached = true;
             }
             work.Say(MigrationsWords.RemovingStage);
-            EfDone removed = await RemoveAsync(setting, work);
+            EfDone removed = await RemoveAsync(setting, work, null);
             return copy is null ? removed : removed with { Said = Clauses.Then(removed.Said, MigrationsWords.CopyKept(Path.GetFileName(copy))) };
-        }, Relist.Built | Relist.Listed);
+        }, Relist.Built | Relist.Listed, pressed: pressed);
 
-    /// <summary>The last migration removed, the listing following what remove deleted.</summary>
-    private async Task<EfDone> RemoveAsync(EfSetting setting, Working work)
+    /// <summary>Whether the files hold a later migration than the one a question was of, which dotnet ef would remove in its place.</summary>
+    private bool IsLater(EfSetting setting, string than) => string.CompareOrdinal(LastOf(KnownOf(setting)), than) > 0;
+
+    /// <summary>The last migration removed, the listing following what remove deleted: the one the question was <paramref name="of"/> alone,
+    /// where one was asked, so nothing goes where a later one's files came in meanwhile.</summary>
+    private async Task<EfDone> RemoveAsync(EfSetting setting, Working work, string? of)
     {
+        if (of is not null && IsLater(setting, of))
+        {
+            return new EfDone(false, MigrationsWords.ChangedSinceAsked);
+        }
+        Act();
         bool offline = EfDefaults.ReadsDefaults(setting.Tool) && Listed && setting.Context == Context && Migrations.LastOrDefault() is { Applied: not true };
         (string Others, string Built, IReadOnlyList<Host.Stamp> Reads)? before = await BeforeAsync(setting, work);
         EfAside aside = await SetAsideAsync(setting);
@@ -829,9 +856,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         parts.FollowWritten(kept);
         Words? unlisted = parts.OutOfProjects([.. aside.Files.Select(f => f.Path).Where(f => !File.Exists(f))], recording);
-        if (MigrationId(removed) is { } gone && (setting.Context ?? Context) is { } of)
+        if (MigrationId(removed) is { } gone && (setting.Context ?? (StillShown ? Context : null)) is { } had)
         {
-            recording.Also(PartOf(setting.Project, of, gone, EfMigrationSet.NameOf(gone), adds: false));
+            recording.Also(PartOf(setting.Project, had, gone, EfMigrationSet.NameOf(gone), adds: false));
         }
         ReadAgain();
         // What remove deleted says the listing: the last one gone; the model's check, of any left, waits for a build without it.
@@ -839,7 +866,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             string last = Migrations[^1].Id;
             Migrations = [.. Migrations.SkipLast(1)];
-            Own = Own is { Migrations: { } had } own ? own with { Migrations = [.. had.Where(m => m.Id != last)] } : Own;
+            Own = Own is { Migrations: { } rows } own ? own with { Migrations = [.. rows.Where(m => m.Id != last)] } : Own;
             migrationsRead = null;
             // The context's model snapshot, which remove writes back without naming, wherever it is kept.
             await TellAsync(setting, context, before, [.. Written(removed), .. kept], changed: null);
@@ -892,7 +919,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
 
     /// <summary>Scripts the migrations from one to another (null for the start and the latest), idempotent or not, into a
     /// file of the state's opened in an editor tab.</summary>
-    public Task<EfDone> ScriptAsync(string action, string? from, string? to, bool idempotent, CancellationToken cancel = default) =>
+    public Task<EfDone> ScriptAsync(string action, string? from, string? to, bool idempotent, CancellationToken cancel = default, EfPressed? pressed = null) =>
         CommandAsync(action, MigrationsWords.ScriptingStage, asks: true, cancel, async (setting, work) =>
         {
             string folder = Directory.CreateDirectory(State.StateStore.CacheIn(parts.StateFolder(), "migrations")).FullName;
@@ -914,7 +941,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             }
             parts.OpenFile(PathNames.Canonical(file));
             return Done(MigrationsWords.Scripted(idempotent ? "yes" : "no", setting.Context ?? setting.Project.Name, PathNames.Canonical(file)));
-        });
+        }, pressed: pressed);
 
     /// <summary>Bundles the chosen context's migrations into a program that applies them, in the startup project's output.</summary>
     public Task<EfDone> BundleAsync(string action, CancellationToken cancel = default) =>
@@ -943,11 +970,15 @@ public sealed partial class MigrationsController(MigrationsParts parts)
 
     /// <summary>One command of the window: one at a time, under its action's work; found ready (asking about each gap when
     /// <paramref name="asks"/>, the person's commands; listing only says them), built, then run; the listing read again
-    /// after a command that changes it. One nobody asked for is <paramref name="quiet"/> of what it came to.</summary>
+    /// after a command that changes it. One nobody asked for is <paramref name="quiet"/> of what it came to. It runs on what it was
+    /// <paramref name="pressed"/> for, what is chosen now where none is given, or stops, saying that it changed.</summary>
     private async Task<EfDone> CommandAsync(string action, Words stage, bool asks, CancellationToken cancel, Func<EfSetting, Working, Task<EfDone>> run,
-        Relist relist = Relist.No, bool build = true, bool quiet = false)
+        Relist relist = Relist.No, bool build = true, bool quiet = false, EfPressed? pressed = null)
     {
         UiThread.Check();
+        pressed ??= Pressed();
+        Words? instead = action == AppActions.MigrationsRefresh ? saysInstead : null;
+        (saysInstead, stoppedSaid) = (null, null);
         ProjectSession session = parts.Session();
         // Again until nothing is: a build's listing may have waited for the same reading.
         while (GivingWay(listed: action != AppActions.MigrationsRefresh) is { } given)
@@ -967,6 +998,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             return End(new EfDone(false, parts.Work.Busy(action)));
         }
         running = work;
+        held = pressed;
+        pressed.Acts = false;
         commandStage = stage;
         then = relist;
         settled = false;
@@ -974,6 +1007,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         using CancellationTokenRegistration stopping = cancel.Register(work.Cancel);
         try
         {
+            if (pressed.Listed || pressed.Chosen != timesChosen)
+            {
+                HoldToPressed();
+            }
             // The lists made from what every project declares, read now where the window is hidden (an agent's command).
             if (!session.EfProjects.IsWholeOf(session.Projects))
             {
@@ -984,11 +1021,18 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                     Follow();
                 }
             }
+            if (!pressed.Listed && pressed.Chosen == timesChosen)
+            {
+                // Nothing was listed beside the choices: those the lists come to by themselves are the command's.
+                Retaken(pressed);
+            }
+            HoldToPressed();
             (EfSetting? setting, Words? why) = await PrepareAsync(session, work, asks, build);
             if (setting is null)
             {
                 return End(new EfDone(false, why!));
             }
+            HoldToPressed();
             await SettleAsync(setting, work);
             if (asks && await WhyElsewhereAsync(setting, work) is { } elsewhere)
             {
@@ -1003,14 +1047,20 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                     return End(new EfDone(false, why!));
                 }
             }
+            HoldToPressed();
             EfDone done = await run(setting, work);
-            if (done.Done && then != Relist.No && !work.IsStopped && session == parts.Session()
+            pressed.Listed |= Listed;
+            if (done.Done && StillShown && then != Relist.No && !work.IsStopped && session == parts.Session()
                 && (!then.HasFlag(Relist.Built) || await BuildAsync(setting.Project, setting.Startup, setting.Framework, work) is null))
             {
-                await SettleAsync(setting, work);
-                string? read = await BackgroundWork.Run(() => ReadOf(setting));
-                // The contexts too where none was known, as a command run before any listing leaves it to dotnet ef's only one.
-                await ReadAsync(setting with { Context = Context }, read, work, contexts: Context is null, list: then.HasFlag(Relist.Listed));
+                await ReadAfterAsync(async () =>
+                {
+                    await SettleAsync(setting, work);
+                    string? read = await BackgroundWork.Run(() => ReadOf(setting));
+                    HoldToPressed();
+                    // The contexts too where none was known, as a command run before any listing leaves it to dotnet ef's only one.
+                    await ReadAsync(setting with { Context = Context }, read, work, contexts: Context is null, list: then.HasFlag(Relist.Listed));
+                });
             }
             return End(done);
         }
@@ -1019,21 +1069,42 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             // Stopped while it was made ready, which is said as a stop of its command is.
             return End(new EfDone(false, MigrationsWords.Stopped));
         }
+        catch (OthersChosen)
+        {
+            stoppedSaid = quiet || action == AppActions.MigrationsRefresh ? instead : MigrationsWords.ChosenSince;
+            return End(new EfDone(false, MigrationsWords.ChosenSince));
+        }
         finally
         {
+            bool isOther = !StillShown;
+            held = null;
             running = null;
             toolRestore = null;
             commandStage = null;
             work.Dispose();
             if (session == parts.Session())
             {
+                if (isOther)
+                {
+                    // What is chosen now is listed by the window itself, once it took in what landed meanwhile (FollowMigrations).
+                    tried = false;
+                    Follow();
+                }
                 // Awaited, so what the command answers has the gaps as they now stand.
                 await FindGapsAsync();
                 Changed?.Invoke(this, EventArgs.Empty);
             }
         }
 
-        EfDone End(EfDone done) => quiet ? done : Said(done);
+        // What it came to is told, but for the window's own listing after a command that stopped, whose reason is what the person is to read.
+        EfDone End(EfDone done)
+        {
+            if (!quiet)
+            {
+                Said(done.Done && instead is not null ? new EfDone(false, instead) : done);
+            }
+            return done;
+        }
     }
 
     private EfDone Said(EfDone done)
@@ -1108,6 +1179,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 return (null, MigrationsWords.Stopped);
             }
+            HoldToPressed();
             if (answer is null)
             {
                 return (null, gap.Said);
@@ -1649,6 +1721,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// showing it as any build's: null once built, else why not.</summary>
     private async Task<Words?> BuildAsync(ProjectModel project, ProjectModel startup, string? framework, Working work)
     {
+        HoldToPressed();
         settled = false;
         work.Say(MigrationsWords.Building(startup.Name));
         BuildRunController builds = parts.Builds();
@@ -1791,6 +1864,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>A tool started with the setting's variables, its command line and lines in the Build window as they come.</summary>
     private async Task<EfOutcome> ToldRunAsync(EfSetting setting, System.Diagnostics.ProcessStartInfo start, Words stage, Working work)
     {
+        HoldToPressed();
         ChildProcesses.WithVariables(start, setting.Environment);
         work.Say(stage);
         // The database a run gives is said by where it reaches, its connection string being the environment's.
@@ -1817,7 +1891,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Task<EfOutcome>? naming = contexts && (remembered is null || remembered != contextsRead) ? RunAsync(setting with { Context = null }, ["dbcontext", "list", "--json"], work) : null;
         if (naming is not null && !together)
         {
-            if (Named(setting, await naming, read) is { } unnamed)
+            EfOutcome names = await naming;
+            HoldToPressed();
+            if (Named(setting, names, read) is { } unnamed)
             {
                 return unnamed;
             }
@@ -1833,9 +1909,12 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Task<bool>? checking = (together || listing is null && opening is null) && context is not null && Migrations.Count > 0
             ? PendingAsync(setting with { Context = context }, read, work, fresh) : null;
         await Task.WhenAll(new Task?[] { naming, listing, opening, checking }.OfType<Task>());
+        HoldToPressed();
         if (naming is not null)
         {
-            if (Named(setting, await naming, read) is { } unnamed)
+            EfOutcome names = await naming;
+            HoldToPressed();
+            if (Named(setting, names, read) is { } unnamed)
             {
                 return unnamed;
             }
@@ -1845,6 +1924,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 checking = null;
                 listing = Context is not null ? RunAsync(setting with { Context = Context }, ["migrations", "list", "--json"], work) : null;
                 opening = Context is not null ? RunAsync(setting with { Context = Context }, OpenedVerb, work) : null;
+                await Task.WhenAll(new Task?[] { listing, opening }.OfType<Task>());
+                HoldToPressed();
             }
             context = Context;
         }

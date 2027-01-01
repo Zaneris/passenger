@@ -71,9 +71,10 @@ public sealed partial class MigrationsController
         // Where dotnet ef reads a file's relative path, whatever folder the run works in.
         ProjectPlace startup = new(setting.Startup.Name, setting.Startup.Folder);
         string? open = parts.Session().Folder;
-        Opened = info.Succeeded ? await BackgroundWork.Run(() => EfOpened.Read(info.Data, startup, open)) : null;
-        openedRead = Opened is null ? null : read;
-        Mark = Opened is { } opened ? (await parts.Deck(opened, setting.Context ?? Context)).Mark : DatabaseMark.None;
+        EfOpened? now = info.Succeeded ? await BackgroundWork.Run(() => EfOpened.Read(info.Data, startup, open)) : null;
+        DatabaseMark mark = now is null ? DatabaseMark.None : (await parts.Deck(now, setting.Context ?? Context)).Mark;
+        HoldToPressed();
+        (Opened, openedRead, Mark) = (now, now is null ? null : read, mark);
     }
 
     /// <summary>The database the app itself connects the context to, where a factory makes it for dotnet ef and it is another:
@@ -94,7 +95,7 @@ public sealed partial class MigrationsController
                 own = new EfOwnDatabase(runs, given, listed?.Succeeded == true && ReadMigrations(listed.Data) is var rows && rows.All(r => r.Applied is not null) ? rows : null);
             }
         }
-        Own = own;
+        Own = StillShown ? own : Own;
     }
 
     /// <summary>Updates the database to the latest migration, or to the one given ("0" for none), then lists again. Asked
@@ -102,7 +103,7 @@ public sealed partial class MigrationsController
     /// database other than one of this machine's in Development. An agent is told the same and goes on by naming the
     /// database as <paramref name="agreed"/>. <paramref name="taking"/>: the migration whose files Undo or Redo is about to
     /// take away, which the question names as why.</summary>
-    public Task<EfDone> UpdateAsync(string action, string? target, CancellationToken cancel = default, string? agreed = null, string? taking = null)
+    public Task<EfDone> UpdateAsync(string action, string? target, CancellationToken cancel = default, string? agreed = null, string? taking = null, EfPressed? pressed = null)
     {
         string to = Target(target);
         return CommandAsync(action, MigrationsWords.UpdatingStage(to, target ?? string.Empty), asks: true, cancel, async (setting, work) =>
@@ -117,6 +118,8 @@ public sealed partial class MigrationsController
             {
                 return new EfDone(false, stopped);
             }
+            Act();
+            EfOpened? changes = Opened;
             work.Say(MigrationsWords.UpdatingStage(to, target ?? string.Empty));
             EfOutcome updated = await RunAsync(setting, target is null ? ["database", "update"] : ["database", "update", target], work);
             if (!updated.Succeeded)
@@ -125,32 +128,34 @@ public sealed partial class MigrationsController
             }
             // Its success says the database: the listed migrations up to the target applied, while the listing is of this build.
             if (Listed && setting.Context == Context && migrationsRead is { } listedFrom && UpdatedTo(target) is { } rows
-                && await BackgroundWork.Run(() => ReadOf(setting)) == listedFrom)
+                && await BackgroundWork.Run(() => ReadOf(setting)) == listedFrom && StillShown)
             {
                 Migrations = rows;
                 reached = true;
                 then = Relist.Checked;
             }
-            Words said = MigrationsWords.Updated(to, Opened?.Named ?? MigrationsWords.ItsDatabase, setting.Context ?? setting.Project.Name, target ?? string.Empty);
+            Words said = MigrationsWords.Updated(to, changes?.Named ?? MigrationsWords.ItsDatabase, setting.Context ?? setting.Project.Name, target ?? string.Empty);
             return Done(copy is null ? said : Clauses.Then(said, MigrationsWords.CopyKept(Path.GetFileName(copy))));
-        }, Relist.Listed, build: !addingAgain);
+        }, Relist.Listed, build: !addingAgain, pressed: pressed);
     }
 
     /// <summary>The context's migrations and the database it opens as this build has them, read again where the list is of an earlier
     /// one or there is none; with why a command can't go on, null where it can.</summary>
     private async Task<(EfSetting Setting, EfDone? Unread)> ListedNowAsync(EfSetting setting, Working work)
     {
-        bool chosen = setting.Context is not null;
+        bool named = setting.Context is not null;
         string? read = await BackgroundWork.Run(() => ReadOf(setting));
+        HoldToPressed();
         if (Listed && setting.Context == Context && read is not null && migrationsRead == read && openedRead == read)
         {
             return (setting, null);
         }
-        if (await ReadAsync(setting, read, work, contexts: !chosen, list: read is null || migrationsRead != read) is { } unread)
+        if (await ReadAsync(setting, read, work, contexts: !named, list: read is null || migrationsRead != read) is { } unread)
         {
             return (setting, unread);
         }
-        if (!chosen && Contexts.Count > 1)
+        HoldToPressed();
+        if (!named && Contexts.Count > 1)
         {
             // Which of several was never chosen, so none is taken for the person.
             Failure = EfGaps.Several;
@@ -164,7 +169,7 @@ public sealed partial class MigrationsController
         CommandAsync(AppActions.UpdateDatabase, MigrationsWords.UpdatingStage("latest", string.Empty), asks: true, CancellationToken.None, async (setting, work) =>
         {
             // The database the button named, and no other one the build since would give.
-            if (own.Given is not { } given || Own?.Given != given || setting.Context != Context)
+            if (own.Given is not { } given || Own?.Given != given)
             {
                 return new EfDone(false, MigrationsWords.UpdateChangedSince);
             }
@@ -173,6 +178,7 @@ public sealed partial class MigrationsController
             {
                 return new EfDone(false, stopped);
             }
+            Act();
             work.Say(MigrationsWords.UpdatingStage("latest", string.Empty));
             EfOutcome updated = await RunAsync(setting, ["database", "update", "--connection", given], work);
             if (!updated.Succeeded)
@@ -191,10 +197,16 @@ public sealed partial class MigrationsController
     /// <summary>What an update would do asked of the person where it is not theirs alone to lose: null once it may go on, with
     /// the copy kept of the database's file where they took it, else why not. An agent never updates a database the person
     /// marked, whatever it names. <paramref name="ofContext"/>: the database is the one the context's migrations go to;
-    /// <paramref name="removing"/>: the migration removed once it is rolled back, which the question is of.</summary>
+    /// <paramref name="removing"/>: the migration removed once it is rolled back, which the question is of. A list forgotten meanwhile is
+    /// none to decide by, never one with nothing to do.</summary>
     private async Task<(Words? Stopped, string? Copy)> AgreedAsync(EfSetting setting, EfOpened? opened, bool ofContext, IReadOnlyList<MigrationRow> rows, string? target,
         string? agreed, Working work, string? taking = null, string? removing = null)
     {
+        HoldToPressed();
+        if (ofContext && !Listed)
+        {
+            return (MigrationsWords.ChosenSince, null);
+        }
         MigrationRange range = MigrationRange.Of(rows, target);
         if (range.Empty)
         {
@@ -209,7 +221,8 @@ public sealed partial class MigrationsController
                 AppActions.ScriptMigrations), null);
         }
         IReadOnlyList<EfAtStake> lost = await AtStakeAsync(setting, opened, held.Source, applying, undone, work);
-        string environment = EnvironmentOf(setting.Startup).Name;
+        // The one dotnet ef is given, which the question names.
+        string environment = setting.Environment.GetValueOrDefault(AspNetCoreVariables.AspNetCoreEnvironment) ?? EnvironmentOf(setting.Startup).Name;
         bool elsewhere = opened?.Here != true || held.Mark != DatabaseMark.None || !environment.Equals("Development", StringComparison.OrdinalIgnoreCase);
         if (undone.Count == 0 && lost.Count == 0 && !elsewhere)
         {
@@ -228,6 +241,7 @@ public sealed partial class MigrationsController
         {
             return (removing is null ? MigrationsWords.UpdateCancelled : MigrationsWords.RemoveCancelled, null);
         }
+        HoldToPressed();
         if (copy is null || !answer.Offered)
         {
             return (null, null);
@@ -413,15 +427,12 @@ public sealed partial class MigrationsController
     /// failed stay applied.</summary>
     private async Task<EfDone> UpdateFailedAsync(EfSetting setting, EfOutcome outcome, string? copy, Working work)
     {
-        IReadOnlyList<MigrationRow> before = Migrations;
+        IReadOnlyList<MigrationRow>? before = StillShown ? Migrations : null;
         EfBroken? broken = work.IsStopped ? null : EfGaps.Broken(outcome);
-        if (broken is not null)
-        {
-            await ReadAsync(setting, await BackgroundWork.Run(() => ReadOf(setting)), work, contexts: false);
-        }
+        bool again = broken is not null && await ReadAfterAsync(async () => await ReadAsync(setting, await BackgroundWork.Run(() => ReadOf(setting)), work, contexts: false));
         EfTable? table = broken is null ? null : (await StepsAsync(setting.Project, setting.Context, [(broken.Id, broken.Undoing ? EfLosses.Down : EfLosses.Up)]))[0].FailedAt(broken.Statement);
-        EfDone failed = Stopped(setting, outcome, broken, before, broken is null ? null : Migrations, copy, inDeck: true, table);
-        if (broken is not null)
+        EfDone failed = Stopped(setting, outcome, broken, before, again ? Migrations : null, copy, inDeck: true, table);
+        if (broken is not null && again)
         {
             Migrations = [.. Migrations.Select(m => m with { Failed = m.Id == broken.Id })];
             Told = new MigrationTold(broken.Id);

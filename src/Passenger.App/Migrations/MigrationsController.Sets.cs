@@ -71,6 +71,7 @@ public sealed partial class MigrationsController
         if (bound is { } session && !session.EfProjects.IsWholeOf(session.Projects))
         {
             await session.EfProjects.WholeAsync(() => session.Projects);
+            HoldToPressed();
         }
         Elsewhere = null;
         IReadOnlyList<EfMigrationSet> sets = SetsOf(context);

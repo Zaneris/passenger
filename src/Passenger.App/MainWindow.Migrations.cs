@@ -357,11 +357,12 @@ public partial class MainWindow
             Refuse(elsewhere.Refused);
             return;
         }
+        EfPressed pressed = controller.Pressed();
         AddMigrationDialog dialog = new(project, controller.Context ?? project.Name, controller.AddsTo, controller.OutputFolders, controller.LastFolder, controller.FolderOffered,
             () => PickFolder(MigrationsWords.OutputFolder, project.Folder), controller.OtherSets);
         if (await dialog.ShowDialog<MigrationAdd?>(this) is { } asked)
         {
-            await controller.AddAsync(A.AddMigration, asked.Name, asked.Folder);
+            await controller.AddAsync(A.AddMigration, asked.Name, asked.Folder, pressed: pressed);
         }
     }
 
@@ -373,16 +374,17 @@ public partial class MainWindow
         {
             return;
         }
+        EfPressed pressed = controller.Pressed();
         MigrationScriptDialog dialog = new(controller.Migrations, (controller.Context ?? controller.Project?.Name) is { } named ? Words.Verbatim(named) : MigrationsWords.TheContext);
         if (await dialog.ShowDialog<MigrationScript?>(this) is not { } asked)
         {
             return;
         }
-        EfDone done = await controller.ScriptAsync(A.ScriptMigrations, asked.From, asked.To, asked.Idempotent);
+        EfDone done = await controller.ScriptAsync(A.ScriptMigrations, asked.From, asked.To, asked.Idempotent, pressed: pressed);
         if (!done.Done && controller.Failure?.Fixes.Any(f => f.Kind == EfFixKind.ScriptPlain) == true
             && await AskAsync(MigrationsWords.ScriptPlainTitle, MigrationsWords.ScriptPlainQuestion(controller.Failure.Said), [MigrationsWords.ScriptPlainFix], MigrationsWords.ScriptPlainFix) is not null)
         {
-            await controller.ScriptAsync(A.ScriptMigrations, asked.From, asked.To, idempotent: false);
+            await controller.ScriptAsync(A.ScriptMigrations, asked.From, asked.To, idempotent: false, pressed: pressed);
         }
     }
 
