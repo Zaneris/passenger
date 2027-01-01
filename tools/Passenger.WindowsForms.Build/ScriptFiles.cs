@@ -8,7 +8,7 @@ namespace Passenger.WindowsForms.Build;
 internal static class ScriptFiles
 {
     /// <summary>What a list's lines begin with, so that one another version wrote isn't taken for this one's.</summary>
-    private const string Form = "1";
+    private const string Form = "2";
 
     /// <summary>Folders of what is built, published or fetched, and no part of the sources.</summary>
     private static readonly HashSet<string> Passed = new(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "node_modules", "artifacts", "packages", "Passenger.WindowsForms.SqlServer.scripts" };

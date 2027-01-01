@@ -37,21 +37,23 @@ internal sealed partial record ScriptText(IReadOnlyList<string> Made, int Rows, 
 
     public static ScriptText Of(string script)
     {
-        string bare = Bare(script);
+        (string bare, List<string> names) = Bare(script);
         int rows = 0;
         foreach (Match values in Values().Matches(bare))
         {
             rows += Groups(bare, values.Index + values.Length);
         }
-        return new ScriptText([.. CreateDatabase().Matches(bare).Select(each => Unquoted(each.Groups["name"].Value)).Distinct(StringComparer.OrdinalIgnoreCase)], rows, Password().IsMatch(bare), CreateLogin().IsMatch(bare));
+        IEnumerable<string> made = CreateDatabase().Matches(bare).Select(each => each.Groups["name"] is { Success: true } plain ? plain.Value : names[int.Parse(each.Groups["at"].Value, CultureInfo.InvariantCulture)]);
+        return new ScriptText([.. made.Distinct(StringComparer.OrdinalIgnoreCase)], rows, Password().IsMatch(bare) || names.Exists(Password().IsMatch), CreateLogin().IsMatch(bare));
     }
 
-    private static string Unquoted(string name) => name[0] switch { '[' => name[1..^1].Replace("]]", "]", StringComparison.Ordinal), '"' => name[1..^1].Replace("\"\"", "\"", StringComparison.Ordinal), _ => name };
-
-    /// <summary>A script without its comments and what its texts say.</summary>
-    private static string Bare(string script)
+    /// <summary>A script without its comments and what its texts say, and the names written in brackets or double quotes, of which it has only
+    /// the place among them ([0], [1]): one may hold any character, an apostrophe or a bracket too.</summary>
+    private static (string Text, List<string> Names) Bare(string script)
     {
         StringBuilder bare = new(script.Length);
+        List<string> names = [];
+        Dictionary<string, int> places = new(StringComparer.Ordinal);
         for (int at = 0; at < script.Length; at++)
         {
             char letter = script[at], next = at + 1 < script.Length ? script[at + 1] : '\0';
@@ -72,20 +74,32 @@ internal sealed partial record ScriptText(IReadOnlyList<string> Made, int Rows, 
                 at--;
                 bare.Append(' ');
             }
-            else if (letter == '\'')
+            else if (letter is '\'' or '[' or '"')
             {
-                for (at++; at < script.Length && (script[at] != '\'' || at + 1 < script.Length && script[at + 1] == '\''); at++)
+                char end = letter == '[' ? ']' : letter;
+                int from = at + 1;
+                for (at++; at < script.Length && (script[at] != end || at + 1 < script.Length && script[at + 1] == end); at++)
                 {
-                    at += script[at] == '\'' ? 1 : 0;
+                    at += script[at] == end ? 1 : 0;
                 }
-                bare.Append("''");
+                if (letter == '\'')
+                {
+                    bare.Append("''");
+                    continue;
+                }
+                string name = script[from..Math.Min(at, script.Length)].Replace($"{end}{end}", $"{end}", StringComparison.Ordinal);
+                if (places.TryAdd(name, names.Count))
+                {
+                    names.Add(name);
+                }
+                bare.Append(CultureInfo.InvariantCulture, $"[{places[name]}]");
             }
             else
             {
                 bare.Append(letter);
             }
         }
-        return bare.ToString();
+        return (bare.ToString(), names);
     }
 
     /// <summary>How many groups in brackets stand one after another from a place on.</summary>
@@ -111,7 +125,7 @@ internal sealed partial record ScriptText(IReadOnlyList<string> Made, int Rows, 
         return groups;
     }
 
-    [GeneratedRegex(@"\bcreate\s+database\s+(?!scoped\b)(?<name>\[(?:[^\]]|\]\])+\]|""(?:[^""]|"""")+""|[\w@#$]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\bcreate\s+database(?:\s*\[(?<at>[0-9]+)\]|\s+(?!scoped\b)(?<name>[\w@#$]+))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CreateDatabase();
 
     [GeneratedRegex(@"\bvalues\s*(?=\()", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

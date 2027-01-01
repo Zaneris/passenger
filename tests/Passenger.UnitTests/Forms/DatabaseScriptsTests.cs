@@ -15,6 +15,9 @@ public sealed class DatabaseScriptsTests
     [InlineData("CREATE LOGIN shop WITH PASSWORD = 'x'", "", 0, true, true)]
     [InlineData("CREATE TABLE users (name int, UserPassword int)", "", 0, true, false)]
     [InlineData("CREATE DATABASE Shop /* unended", "Shop", 0, false, false)]
+    [InlineData("CREATE DATABASE [Bob's Bakery]\nGO\nCREATE DATABASE\"Ann's -- \"\"/*\" GO CREATE DATABASE Shop", "Bob's Bakery,Ann's -- \"/*,Shop", 0, false, false)]
+    [InlineData("CREATE TABLE [Driver's licence] ([a(b] int); INSERT [Driver's licence] ([a(b]) VALUES (1), ([x)].f(2)); PRINT '[it''s'; INSERT b VALUES (3)", "", 3, false, false)]
+    [InlineData("SELECT [create database No], [values], (1) FROM [create login]; SELECT [User Password]", "", 0, true, false)]
     [InlineData("PRINT 'unended CREATE DATABASE Shop", "", 0, false, false)]
     public void What_a_script_makes_and_holds_is_read_past_its_comments_and_texts(string script, string made, int rows, bool hasPassword, bool hasLogin)
     {
