@@ -13,6 +13,8 @@
       And ('$(MSBuildProjectExtension)' == '.csproj' Or '$(MSBuildProjectExtension)' == '.vbproj' Or '$(MSBuildProjectExtension)' == '.fsproj')">true</PassengerNetFramework>
   </PropertyGroup>
 
+  <Import Project="$(MSBuildThisFileDirectory)Passenger.Com.targets" Condition="('$(TargetFrameworkIdentifier)' == '.NETFramework' Or '$(TargetFrameworkIdentifier)' == '.NETCoreApp')
+    And ('$(MSBuildProjectExtension)' == '.csproj' Or '$(MSBuildProjectExtension)' == '.vbproj' Or '$(MSBuildProjectExtension)' == '.fsproj')" />
   <Import Project="$(MSBuildThisFileDirectory)Passenger.VisualStudio.targets" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'
     And ('$(MSBuildProjectExtension)' == '.csproj' Or '$(MSBuildProjectExtension)' == '.vbproj' Or '$(MSBuildProjectExtension)' == '.fsproj')" />
 

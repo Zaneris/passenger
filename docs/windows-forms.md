@@ -83,7 +83,7 @@ way still runs once the app starts it later. Code already guarded by `OperatingS
 
 | What an app uses | On macOS and Linux |
 | --- | --- |
-| Office, or another program through COM; ActiveX controls | isn't there. A project that references one by `COMReference` is built by Visual Studio alone, on Windows too, until it references the `Interop` assembly instead (PWF1004) |
+| Office, or another program through COM; ActiveX controls | isn't there. A project that references one by `COMReference` is built on Windows, by Passenger or Visual Studio; with `dotnet build` alone, and on macOS and Linux, once it references the `Interop` assembly instead (PWF1004) |
 | a DLL its vendor made for Windows | isn't loaded: bring the vendor's build for macOS and Linux with the app, where there is one. The functions of Windows' own that apps call by hand are mostly answered, and the build names those that aren't |
 | WPF beside Windows Forms (`UseWPF`, `ElementHost`) | the app is built for Windows alone (PWF0006) |
 | an Access or an Excel file through OLE DB | isn't opened. SQL Server LocalDB and other databases work |

@@ -138,10 +138,10 @@
     </ItemGroup>
   </Target>
 
-  <!-- dotnet's MSBuild makes no assembly of a component's types, on Windows neither, and stops at one with MSB4803 naming none. One
+  <!-- dotnet's MSBuild makes no assembly of a component's types, on Windows neither, and stops at one with MSB4803 naming none; Passenger's builds make it there. One
        made once stands for it everywhere, and what makes the component is then told where it is written. -->
-  <Target Name="TellComReferences" BeforeTargets="ResolveComReferences" Condition="'@(COMReference)' != '' And '$(MSBuildRuntimeType)' == 'Core'">
-    <Warning Code="PWF1004" File="$(MSBuildProjectFullPath)" Text="The project references Windows components (COM) by COMReference: @(COMReference, ', '). dotnet can't build that on any system. Build the project once with Visual Studio's MSBuild on Windows, reference the Interop.*.dll it leaves in obj as an assembly in place of each COMReference, and it builds everywhere; the components themselves are there on Windows alone." />
+  <Target Name="TellComReferences" BeforeTargets="PassengerComAsked;ResolveComReferences" Condition="'@(COMReference)' != '' And '$(MSBuildRuntimeType)' == 'Core'">
+    <Warning Code="PWF1004" File="$(MSBuildProjectFullPath)" Condition="'$(PassengerMakesComTypes)' != 'true'" Text="The project references Windows components (COM) by COMReference: @(COMReference, ', '). dotnet can't build that by itself on any system. Build the project once on Windows, in Passenger or with Visual Studio's MSBuild, reference the Interop.*.dll that leaves in obj as an assembly in place of each COMReference, and it builds everywhere; the components themselves are there on Windows alone." />
   </Target>
 
   <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->

@@ -26,6 +26,37 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     public McpDebuggingTests(RestoredFolders folders)
         : base(folders) => restored = folders;
 
+    /// <summary>Of a COM type put into a program the compiler keeps the members its code uses: one it doesn't is said to be left out, where
+    /// the compiler's words deny that the type has it.</summary>
+    [Fact]
+    public async Task A_member_of_a_com_type_the_program_doesnt_hold_is_said_to_be_left_out()
+    {
+        await TakeFolderAsync();
+        Write("Shapes/Interop.Shapes.csproj", TestProjects.Library());
+        Write("Shapes/Shapes.cs", """
+            using System.Runtime.InteropServices;
+            [assembly: ImportedFromTypeLib("Shapes")]
+            [assembly: Guid("5F1C9E4E-3C0B-4C57-9D0F-4C6C4B6E1A11")]
+            namespace Shapes
+            {
+                [ComImport, Guid("5F1C9E4E-3C0B-4C57-9D0F-4C6C4B6E1A12"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+                public interface ICircle
+                {
+                    int Radius { get; }
+                    int Area { get; }
+                }
+            }
+            """);
+        Write("Com/Com.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Shapes/Interop.Shapes.csproj\" EmbedInteropTypes=\"true\" />\n  </ItemGroup>\n"));
+        Write("Com/Program.cs", "static class Program\n{\n    static void Main()\n    {\n        Shapes.ICircle? circle = null;\n        int radius = circle?.Radius ?? 1;\n        System.Console.Write(radius);\n    }\n}\n");
+        await using McpClient client = await Start(["--mcp", Path.Combine(Folder, "Com")]);
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 7 });
+        Assert.Equal("paused", (await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 120 })).GetProperty("state").GetString());
+        string said = Text(await Result(client, McpTools.DebugEvaluate, new() { ["expression"] = "circle.Area" }));
+        Assert.Contains(DebuggerWords.MemberNotEmbedded(type: "ICircle", member: "Area").English, said, StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
+    }
+
     [Fact]
     public async Task An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it()
     {

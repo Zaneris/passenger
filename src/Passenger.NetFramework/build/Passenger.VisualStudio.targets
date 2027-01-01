@@ -2,16 +2,6 @@
   <!-- What a .NET Framework project of either format takes from Visual Studio's or its tools' part of a build, which .NET's
        MSBuild has not: read by Passenger.NetFramework.targets. -->
 
-  <!-- Passenger's program for what .NET Framework alone does, in 32 bits for a program that runs in 32: some COM libraries
-       describe themselves otherwise to each. Named as it is used, so a project of the SDK's that asks nothing of this file sees
-       no property of it. -->
-  <Target Name="PassengerHelped">
-    <PropertyGroup>
-      <PassengerHelper>$(MSBuildThisFileDirectory)Passenger.NetFramework.exe</PassengerHelper>
-      <PassengerHelper Condition="'$(PlatformTarget)' == 'x86' Or ('$(Prefer32Bit)' == 'true' And ('$(PlatformTarget)' == '' Or '$(PlatformTarget)' == 'AnyCPU') And ('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe'))">$(MSBuildThisFileDirectory)x86\Passenger.NetFramework.X86.exe</PassengerHelper>
-    </PropertyGroup>
-  </Target>
-
   <!-- An empty licenses.licx, as Visual Studio leaves one behind, licenses nothing. -->
   <Target Name="PassengerLicenses" AfterTargets="SplitResourcesByCulture" Condition="'@(_LicxFile)' != ''">
     <ItemGroup>
@@ -132,79 +122,8 @@
     <Warning Code="PNF0010" File="$(MSBuildProjectFullPath)" Text="$(_PassengerTheirsSaid)" Condition="'@(_PassengerTheirs)' != '' And '$(DesignTimeBuild)' == 'true'" />
   </Target>
 
-  <!-- In place of MSBuild's target of the name, whose task .NET's MSBuild has not: the .NET types of the COM libraries the
-       project refers to, wrapped by Passenger's program on Windows, for the editor too. What it made stands while the project
-       asks the same and each library's file and its place in the registry are as they were read. -->
-  <Target Name="PassengerComAsked" Condition="'@(COMReference)' != '' Or '@(COMFileReference)' != ''" DependsOnTargets="PassengerHelped;PrepareForBuild;ResolveKeySource;ResolveAssemblyReferences">
-    <PropertyGroup>
-      <PassengerComList>$(IntermediateOutputPath)passenger.com.txt</PassengerComList>
-      <PassengerComMade>$(IntermediateOutputPath)passenger.com.made</PassengerComMade>
-      <_PassengerComLacks>$(MSBuildProjectName) refers to COM components, @(COMReference->'%(Identity)', ', ')@(COMFileReference->'%(Filename)', ', '), which are Windows' own: its code has none of their types here, and builds on Windows</_PassengerComLacks>
-      <InteropOutputPath Condition="'$(InteropOutputPath)' == ''">$(IntermediateOutputPath)</InteropOutputPath>
-      <_PassengerComKey Condition="'$(KeyOriginatorFile)' != '' And $(KeyOriginatorFile.EndsWith('.snk'))">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(KeyOriginatorFile)'))</_PassengerComKey>
-      <!-- By the certificate's file, whose key Passenger's program finds as Passenger.Signed.targets does: the list stays in obj. -->
-      <_PassengerComKey Condition="'$(_PassengerPfx)' != ''">$(_PassengerPfx)</_PassengerComKey>
-    </PropertyGroup>
-    <Error Code="PNF0006" File="$(MSBuildProjectFullPath)" Text="$(_PassengerComLacks)" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(DesignTimeBuild)' != 'true'" />
-    <Warning Code="PNF0006" File="$(MSBuildProjectFullPath)" Text="$(_PassengerComLacks)" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(DesignTimeBuild)' == 'true'" />
-    <WriteLinesToFile File="$(PassengerComList)" Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true"
-                      Lines="wrappers|$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(InteropOutputPath)'))|$(ProcessorArchitecture)|$(_PassengerComKey)|$(MSBuildProjectFullPath)|$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PassengerComMade)'));@(COMReference->'com|%(Identity)|%(Guid)|%(VersionMajor)|%(VersionMinor)|%(Lcid)||%(WrapperTool)|%(EmbedInteropTypes)|%(Private)');@(COMFileReference->'com|%(Filename)|||||%(FullPath)|%(WrapperTool)|%(EmbedInteropTypes)|%(Private)')" />
-    <ReadLinesFromFile File="$(PassengerComMade)" Condition="Exists('$(PassengerComMade)')">
-      <Output TaskParameter="Lines" ItemName="_PassengerComRead" />
-    </ReadLinesFromFile>
-    <!-- library|FILE|TIME WRITTEN|REGISTRY KEY|WHAT IT SAYS -->
-    <ItemGroup>
-      <_PassengerComLibrary Include="@(_PassengerComRead)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('library|'))">
-        <Path>$([System.String]::Copy('%(Identity)').Split('|')[1])</Path>
-        <Written>$([System.String]::Copy('%(Identity)').Split('|')[2])</Written>
-        <Key>$([System.String]::Copy('%(Identity)').Split('|')[3])</Key>
-        <Said>$([System.String]::Copy('%(Identity)').Split('|')[4])</Said>
-      </_PassengerComLibrary>
-      <_PassengerComLibrary>
-        <Now>$([System.IO.File]::GetLastWriteTimeUtc('%(Path)').Ticks)</Now>
-        <Says>%(Said)</Says>
-      </_PassengerComLibrary>
-      <_PassengerComLibrary Condition="'%(Key)' != ''">
-        <Says>$([MSBuild]::GetRegistryValueFromView('HKEY_CLASSES_ROOT\%(Key)', '', '', RegistryView.Default))</Says>
-      </_PassengerComLibrary>
-      <_PassengerComChanged Include="@(_PassengerComLibrary)" Condition="'%(Written)' != '%(Now)' Or '%(Said)' != '%(Says)'" />
-      <_PassengerComChanged Include="@(_PassengerComRead)" Condition="'%(Identity)' == 'part'" />
-    </ItemGroup>
-    <Delete Files="$(PassengerComMade)" Condition="'@(_PassengerComChanged)' != ''" />
-  </Target>
-  <Target Name="PassengerComWrapped" DependsOnTargets="PassengerComAsked" Inputs="$(PassengerComList);$(PassengerHelper)" Outputs="$(PassengerComMade)"
-          Condition="$([MSBuild]::IsOSPlatform('Windows')) And ('@(COMReference)' != '' Or '@(COMFileReference)' != '')">
-    <Exec Command="&quot;$(PassengerHelper)&quot; &quot;$(PassengerComList)&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" StandardOutputImportance="low" />
-  </Target>
-  <Target Name="ResolveComReferences" Condition="'@(COMReference)' != '' Or '@(COMFileReference)' != ''" Returns="@(ReferencePath)"
-          DependsOnTargets="PrepareForBuild;ResolveKeySource;ResolveAssemblyReferences;PassengerComAsked;PassengerComWrapped">
-    <ReadLinesFromFile File="$(PassengerComMade)" Condition="Exists('$(PassengerComMade)')">
-      <Output TaskParameter="Lines" ItemName="_PassengerComWritten" />
-    </ReadLinesFromFile>
-    <!-- wrapper|FILE|EMBEDDED|COPIED -->
-    <ItemGroup>
-      <_PassengerWrapperLine Include="@(_PassengerComWritten)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('wrapper|'))">
-        <Path>$([System.String]::Copy('%(Identity)').Split('|')[1])</Path>
-        <EmbedInteropTypes>$([System.String]::Copy('%(Identity)').Split('|')[2])</EmbedInteropTypes>
-        <CopyLocal>$([System.String]::Copy('%(Identity)').Split('|')[3])</CopyLocal>
-      </_PassengerWrapperLine>
-      <ComReferenceWrappers Include="@(_PassengerWrapperLine->'%(Path)')" />
-      <ReferencePath Include="@(ComReferenceWrappers)" />
-      <ReferenceComWrappersToCopyLocal Include="@(ComReferenceWrappers)" Condition="'%(ComReferenceWrappers.CopyLocal)' != 'false'" />
-      <FileWrites Include="@(ComReferenceWrappers);$(PassengerComList);$(PassengerComMade)" />
-    </ItemGroup>
-  </Target>
-
-  <!-- What Passenger leaves out is said where a build meets it, and the rest is built: a component used without being
-       registered, and the project's own library registered, in place of MSBuild's targets, whose tasks .NET's has not. -->
-  <Target Name="PassengerIsolated" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true' And ('@(COMReference)' != '' Or '@(COMFileReference)' != '')">
-    <ItemGroup>
-      <_PassengerIsolated Include="@(COMReference)" Condition="'%(COMReference.Isolated)' == 'true'" />
-      <_PassengerIsolated Include="@(COMFileReference)" Condition="'%(COMFileReference.Isolated)' == 'true'" />
-    </ItemGroup>
-    <Warning Code="PNF0008" File="$(MSBuildProjectFullPath)" Condition="'@(_PassengerIsolated)' != ''"
-             Text="$(MSBuildProjectName) asks to use @(_PassengerIsolated->'%(Filename)', ', ') without registering it (Isolated), which only Visual Studio's build writes into a program: this one runs where the component is registered" />
-  </Target>
+  <!-- What Passenger leaves out is said where a build meets it, and the rest is built: the project's own library registered, in
+       place of MSBuild's targets, whose tasks .NET's has not. -->
   <Target Name="UnmanagedRegistration" Condition="'$(RegisterForComInterop)' == 'true' And '$(OutputType)' == 'library'" DependsOnTargets="$(UnmanagedRegistrationDependsOn)">
     <Warning Code="PNF0009" File="$(MSBuildProjectFullPath)"
              Text="$(MSBuildProjectName) is built and not registered for COM interop, which Windows lets only an administrator do: RegAsm.exe, which .NET Framework brings, registers it with /codebase when one runs it" />

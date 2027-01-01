@@ -189,8 +189,8 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
             (CompileResult? result, bool atExactType) = CodeBrackets.OnStack(expression, () => Compile(evaluationContext, captured?.Rewritten(expression) ?? expression, aliases, diagnostics, exactType, definition));
             if (result is null || diagnostics.HasAnyErrors())
             {
-                // The compiler's own words, as it writes them.
-                errorMessage = Passenger.Core.Words.Verbatim(string.Join("; ", diagnostics.AsEnumerable()
+                // The compiler's own words, as it writes them, but for a member that is in the code and not in the program.
+                errorMessage = diagnostics.AsEnumerable().Select(LeftOut).FirstOrDefault(said => said is not null) ?? Passenger.Core.Words.Verbatim(string.Join("; ", diagnostics.AsEnumerable()
                     .Where(d => d.Severity == DiagnosticSeverity.Error)
                     .Select(d => d.GetMessage())));
                 errors = [.. diagnostics.AsEnumerable().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id)];
@@ -212,6 +212,12 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
             diagnostics.Free();
         }
     }
+
+    /// <summary>Said of a member a COM type put in the program has in the code alone: the compiler puts in only the members the code uses
+    /// (EmbedInteropTypes), marking the type with its identifier; null for any other error.</summary>
+    private static Passenger.Core.Words? LeftOut(Diagnostic error) =>
+        error is { Id: "CS1061", Arguments: [NamedTypeSymbol type, { } member, ..] } && type.GetAttributes().Any(a => a.AttributeClass?.Name == "TypeIdentifierAttribute")
+            ? DebuggerWords.MemberNotEmbedded(type: type.Name, member: member.ToString()!) : null;
 
     /// <summary>An expression compiled in a context, which parses and binds it as deep as it nests (<see
     /// cref="CodeBrackets.OnStack{T}"/>): with the variables it declares scoped, else as written, else at the exact type of

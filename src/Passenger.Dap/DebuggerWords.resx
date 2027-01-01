@@ -192,6 +192,10 @@
     <value>The expression {expression} nests deeper than the debugger reads.</value>
     <comment>Why a snapshot point is refused: one of its expressions, {expression} as written, nests too deeply to read.</comment>
   </data>
+  <data name="MemberNotEmbedded" xml:space="preserve">
+    <value>The program has no {member} of {type}: of a COM type put into it (EmbedInteropTypes), the compiler keeps only the members its code uses</value>
+    <comment>Why an expression is not evaluated: {member} is a member of the COM type {type}, which the code knows and the program doesn't hold. EmbedInteropTypes is MSBuild's name.</comment>
+  </data>
   <data name="ExpressionNestedTooDeep" xml:space="preserve">
     <value>The expression nests deeper than the debugger reads</value>
     <comment>Why an expression is not evaluated: it nests too deeply to read.</comment>

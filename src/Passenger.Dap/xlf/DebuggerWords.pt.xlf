@@ -227,6 +227,11 @@
         <target state="translated" state-qualifier="leveraged-mt">A expressão {expression} tem um aninhamento mais profundo do que o depurador consegue ler.</target>
         <note>Why a snapshot point is refused: one of its expressions, {expression} as written, nests too deeply to read.</note>
       </trans-unit>
+      <trans-unit id="MemberNotEmbedded">
+        <source>The program has no {member} of {type}: of a COM type put into it (EmbedInteropTypes), the compiler keeps only the members its code uses</source>
+        <target state="translated" state-qualifier="leveraged-mt">O programa não tem {member} de {type}: de um tipo COM incorporado (EmbedInteropTypes), o compilador mantém só os membros que o código usa</target>
+        <note>Why an expression is not evaluated: {member} is a member of the COM type {type}, which the code knows and the program doesn't hold. EmbedInteropTypes is MSBuild's name.</note>
+      </trans-unit>
       <trans-unit id="ExpressionNestedTooDeep">
         <source>The expression nests deeper than the debugger reads</source>
         <target state="translated" state-qualifier="leveraged-mt">A expressão tem um aninhamento mais profundo do que o depurador consegue ler</target>

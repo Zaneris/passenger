@@ -451,6 +451,11 @@ public sealed class OldFrameworkProjectsTests
             "<COMReference Include=\"AxSHDocVw\"><Guid>{EAB22AC0-30C1-11CF-A7EB-0000C05BAE0B}</Guid><VersionMajor>1</VersionMajor><VersionMinor>1</VersionMinor><Lcid>0</Lcid><WrapperTool>aximp</WrapperTool></COMReference>"));
         TestFolders.Write(folder, "Components/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(new Scripting.FileSystemObject().FolderExists(System.Environment.SystemDirectory)\n"
             + "            + \" \" + typeof(System.Windows.Forms.AxHost).IsAssignableFrom(typeof(AxSHDocVw.AxWebBrowser)));\n    }\n}\n");
+        // A control's wrapper of .NET's own Windows Forms.
+        TestFolders.Write(folder, "Player/Player.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net{Environment.Version.Major}.0-windows</TargetFramework>\n    <UseWindowsForms>true</UseWindowsForms>\n"
+            + "    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>\n  </PropertyGroup>\n  <ItemGroup>\n    <COMReference Include=\"AxSHDocVw\"><Guid>{EAB22AC0-30C1-11CF-A7EB-0000C05BAE0B}</Guid><VersionMajor>1</VersionMajor><VersionMinor>1</VersionMinor>"
+            + "<Lcid>0</Lcid><WrapperTool>aximp</WrapperTool></COMReference>\n  </ItemGroup>\n</Project>\n");
+        TestFolders.Write(folder, "Player/Program.cs", "internal static class Program\n{\n    private static void Main() => System.Console.Write(typeof(System.Windows.Forms.AxHost).IsAssignableFrom(typeof(AxSHDocVw.AxWebBrowser)));\n}\n");
         TestFolders.Write(folder, "Fonts/Fonts.csproj", Project("Fonts", "Exe", ["stdole, Version=7.0.3300.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a", "System", "System.Drawing", "System.Windows.Forms"], "<Compile Include=\"Program.cs\" />",
             "<COMReference Include=\"AxSystemMonitor\"><Guid>{1B773E42-2509-11CF-942F-008029004347}</Guid><VersionMajor>3</VersionMajor><VersionMinor>7</VersionMinor><Lcid>0</Lcid><WrapperTool>aximp</WrapperTool></COMReference>",
             "<COMFileReference Include=\"Named.tlb\" />"));
@@ -471,9 +476,34 @@ public sealed class OldFrameworkProjectsTests
             </Activity>
 
             """);
+        // Windows Update's own library in both formats and in .NET's own, its types in the program or in a wrapper beside it; its history is counted alone.
+        string modern = $"net{Environment.Version.Major}.0-windows";
+        foreach ((string name, string? framework, bool embeds) in ((string, string?, bool)[])[("Updates", null, true), ("UpdatesBeside", null, false), ("UpdatesSdk", "net48", true), ("UpdatesSdkBeside", "net48", false),
+            ("UpdatesModern", modern, true), ("UpdatesModernBeside", modern, false)])
+        {
+            string reference = "<COMReference Include=\"WUApiLib\"><Guid>{B596CC9F-56E5-419E-A622-E01BB457431E}</Guid><VersionMajor>2</VersionMajor><VersionMinor>0</VersionMinor><Lcid>0</Lcid><WrapperTool>tlbimp</WrapperTool>"
+                + $"<EmbedInteropTypes>{embeds}</EmbedInteropTypes></COMReference>";
+            TestFolders.Write(folder, $"{name}/{name}.csproj", framework is null ? Project(name, "Exe", ["System"], "<Compile Include=\"Program.cs\" />", reference)
+                : $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{framework}</TargetFramework>\n    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>\n  </PropertyGroup>\n  <ItemGroup>\n    {reference}\n  </ItemGroup>\n</Project>\n");
+            TestFolders.Write(folder, $"{name}/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        WUApiLib.IUpdateSearcher searcher = new WUApiLib.UpdateSession().CreateUpdateSearcher();\n"
+                + $"        System.Console.Write((searcher.GetTotalHistoryCount() >= 0) + \" \" + System.IO.File.Exists(System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, \"Interop.WUApiLib.dll\")));\n    }}\n}}\n");
+        }
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
+            Made("Updates", "PNF0006", "True False");
+            Made("UpdatesBeside", "PNF0006", "True True");
+            Made("UpdatesSdk", "PNF0006", "True False");
+            Made("UpdatesSdkBeside", "PNF0006", "True True");
+            // What else builds such a project can't make them, which its build says once.
+            Assert.Equal(OperatingSystem.IsWindows(), Made("UpdatesModern", "PNF0006", "True False").Output.Any(l => l.Contains("MSB4803", StringComparison.Ordinal)));
+            Assert.DoesNotContain(Made("UpdatesModern", "PNF0006", "True False").Output, l => l.Contains("MSB4803", StringComparison.Ordinal));
+            Made("UpdatesModernBeside", "PNF0006", "True True");
+            if (OperatingSystem.IsWindows())
+            {
+                // Elsewhere Windows Forms' own references would come from a feed first.
+                Made("Player", "PNF0006", "True");
+            }
             Made("Licensed", "PNF0005", "Vendor.Gauge is a licensed component.");
             Made("Components", "PNF0006", "True True");
             // The wrapper of fonts is made here on a machine that has Visual Studio's too, and one is named as its library says.
@@ -488,18 +518,19 @@ public sealed class OldFrameworkProjectsTests
         }
 
         // Built, a project's program says what it was made with; off Windows the build says why not, by its code.
-        void Made(string project, string needsWindows, string says)
+        BuildOutcome Made(string project, string needsWindows, string says)
         {
             BuildOutcome built = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, project, project + ".csproj")], TestContext.Current.CancellationToken), $"the build of {project}", TimeSpan.FromMinutes(3));
             string[] errors = [.. built.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => $"{p.Code} {p.Message}")];
             if (!OperatingSystem.IsWindows())
             {
                 Assert.StartsWith(needsWindows, Assert.Single(errors), StringComparison.Ordinal);
-                return;
+                return built;
             }
             Assert.True(built.Succeeded, $"{project} did not build: {string.Join("\n", errors)}");
             ChildResult ran = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.Command(Path.Combine(folder, project, "bin", "Debug", project + ".exe"), []), limit: Restore.Limit), $"{project} to run");
             Assert.Equal((0, says), (ran.ExitCode, ran.Output.Trim()));
+            return built;
         }
     }
 

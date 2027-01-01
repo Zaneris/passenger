@@ -83,3 +83,6 @@ The rest of a solution works with any of these in it.
 
 Nothing makes you. When you want to, **Upgrade Projects to a Newer .NET…** shows what would change in each project before it writes anything. For Windows Forms apps on macOS
 and Linux, see [Windows Forms apps on macOS and Linux](windows-forms.md).
+
+A project of .NET for Windows (`net10.0-windows`) that refers to COM components by `COMReference` builds in Passenger on Windows as well. `dotnet build` by itself can't make their types
+and stops with MSB4803, so a CI server needs Visual Studio's MSBuild for such a project, or the `Interop` assembly that a build leaves in `obj`, referenced in place of the `COMReference`.
