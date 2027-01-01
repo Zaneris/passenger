@@ -4552,30 +4552,25 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Ekran okuyucuyla Windows Forms uygulamaları:&lt;/strong&gt; VoiceOver ve Orca bir uygulamanın pencerelerini, ileti kutularını ve denetimlerini okur. Mac’te bir uygulamanın menü çubuğundaki simgesinden gelen ileti yalnızca uygulama öndeyken okunur.</target>
         <note>previews: li 1</note>
       </trans-unit>
-      <trans-unit id="3112550d6a96">
-        <source>&lt;strong&gt;Dragging out of a Windows Forms app on Linux's GNOME&lt;/strong&gt; into another program doesn't work yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux’ta GNOME’da bir Windows Forms uygulamasından&lt;/strong&gt; başka bir programa sürüklemek henüz çalışmıyor.</target>
-        <note>previews: li 2</note>
-      </trans-unit>
       <trans-unit id="3aeb654645ee">
         <source>&lt;strong&gt;.NET Framework:&lt;/strong&gt; each kind of project was tried on a Windows that never had Visual Studio. Not tried: installing what ClickOnce publishes, and IIS Express with HTTPS or a Windows sign-in. Stepping back needs .NET.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;.NET Framework:&lt;/strong&gt; her proje türü, Visual Studio’nun hiç bulunmadığı bir Windows’ta denendi. Denenmeyenler: ClickOnce’ın yayımladığını yüklemek ve HTTPS ya da Windows oturumu ile IIS Express. Hata ayıklarken geri adım atmak .NET gerektirir.</target>
-        <note>previews: li 3</note>
+        <note>previews: li 2</note>
       </trans-unit>
       <trans-unit id="759c64948374">
         <source>&lt;strong&gt;Unity 7&lt;/strong&gt; has been tried on a Mac only.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Unity 7&lt;/strong&gt; yalnızca Mac’te denendi.</target>
-        <note>previews: li 4</note>
+        <note>previews: li 3</note>
       </trans-unit>
       <trans-unit id="44781a1c4804">
         <source>&lt;strong&gt;Coding agents and WPF or MAUI pages:&lt;/strong&gt; seeing one without running the app is there, but not tried yet.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Kodlama ajanları ve WPF ya da MAUI sayfaları:&lt;/strong&gt; uygulamayı çalıştırmadan bir sayfayı görmek mümkün, ancak henüz denenmedi.</target>
-        <note>previews: li 5</note>
+        <note>previews: li 4</note>
       </trans-unit>
       <trans-unit id="67e28698b989">
         <source>&lt;strong&gt;Screen readers on Linux&lt;/strong&gt; read the code as you move through it, but not yet menus and completion.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux’ta ekran okuyucular&lt;/strong&gt; içinde gezindikçe kodu okuyor, ancak menüleri ve kod tamamlamayı henüz okumuyor.</target>
-        <note>previews: li 6</note>
+        <note>previews: li 5</note>
       </trans-unit>
       <trans-unit id="b99bfb9e588e">
         <source>The preview's release notes say what it brings and what looks different, in English. The &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 milestone&lt;/a&gt; has everything still open.</source>
@@ -4595,12 +4590,12 @@
       <trans-unit id="1b604030f5b6">
         <source>&lt;strong&gt;Run configurations and DB Deck's connections&lt;/strong&gt; are as they were when the preview first opened the folder. What you changed in the preview stays with it.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Çalıştırma yapılandırmaları ve DB Deck’in bağlantıları&lt;/strong&gt;, ön sürümün klasörü ilk açtığı andaki gibidir. Ön sürümde değiştirdikleriniz onda kalır.</target>
-        <note>previews: li 7</note>
+        <note>previews: li 6</note>
       </trans-unit>
       <trans-unit id="0cb299695c15">
         <source>&lt;strong&gt;Hot Reload's Apply changes when a file is saved&lt;/strong&gt; is on once you changed any setting in the preview. Turn it off in Settings | Build, Run and Debug if you had it off.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Çalışırken Yeniden Yükleme’nin “Dosya kaydedildiğinde değişiklikleri uygula” ayarı&lt;/strong&gt;, ön sürümde herhangi bir ayarı değiştirdiyseniz açıktır. Sizde kapalıydıysa Ayarlar | Derle, Çalıştır, Hata Ayıkla sayfasından kapatın.</target>
-        <note>previews: li 8</note>
+        <note>previews: li 7</note>
       </trans-unit>
       <trans-unit id="319b01cad1d6">
         <source>Not found · Passenger</source>
