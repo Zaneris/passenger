@@ -205,12 +205,12 @@ public sealed class SharedConnectionsTests : IDisposable
                 Assert.DoesNotContain(window.OwnedWindows, w => w.IsVisible);
 
                 Assert.True(ToldAgents(window, "Orders") is { } told && told.Contains(nameof(DatabaseMark.ReadOnly), StringComparison.Ordinal), "An agent reading the connection was not told that its mark went");
-                foreach (Words link in new[] { SharedWords.Close, DatabaseWords.MarkAgain })
+                foreach (Words link in new[] { WindowWords.HideBanner, DatabaseWords.MarkAgain })
                 {
                     Assert.Equal(Refusals.MarkByThePerson.English, AgentAsks.Input(() => Link(window, "ConsoleMarkGone", link)));
                     Assert.True(Gone(window, "ConsoleMarkGone") is not null && Source(window, 1).Mark == DatabaseMark.None, "An agent's input answered the notice");
                 }
-                Link(window, "ConsoleMarkGone", SharedWords.Close);
+                Link(window, "ConsoleMarkGone", WindowWords.HideBanner);
                 Assert.Null(ToldAgents(window, "Orders"));
                 Assert.Null(Gone(window, "ConsoleMarkGone"));
                 Assert.Null(Gone(window, "DatabaseMarkGone"));
