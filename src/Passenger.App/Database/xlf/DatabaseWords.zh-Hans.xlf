@@ -237,6 +237,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{written}；在重新读取表之前已停止。</target>
         <note>A submission's changes written and Stop pressed before the table was read again.</note>
       </trans-unit>
+      <trans-unit id="WrittenNotRead">
+        <source>{written}, but the table could not be read again, so its rows are shown as they were before: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{written}，但无法重新读取该表，因此其中的行仍按之前的样子显示：{why}</target>
+        <note>A submission's changes written ({written}: 2 rows changed), where reading the table after it failed; {why} is the database's own reason.</note>
+      </trans-unit>
+      <trans-unit id="WriteUnknown">
+        <source>It isn't known whether {several, select, true {the last change was} other {this was}} written, as the connection failed while it was being saved: {why} Read the data again and compare before you write it once more.</source>
+        <target state="translated" state-qualifier="leveraged-mt">不知道{several, select, true {最后一项更改} other {这些内容}}是否已写入，因为保存时连接中断：{why} 再次写入之前，请重新读取数据并进行比较。</target>
+        <note>A submission, an import or a commit whose answer never came: it may have been written or not. {several} where others before it were written. {why} is the connection's failure, a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyAsked">
+        <source>{connection} can still be written to through {held}. Commit or roll back before it becomes read-only?</source>
+        <target state="translated" state-qualifier="leveraged-mt">仍可通过{held}写入 {connection}。在将其设为只读之前，要提交还是回滚？</target>
+        <note>The question as a connection is marked read-only while a console on it holds a transaction open; {held} is TransactionHeld's words, several joined. The choices are Commit and Rollback.</note>
+      </trans-unit>
       <trans-unit id="ChangesReverted">
         <source>Changes reverted.</source>
         <target state="translated" state-qualifier="leveraged-mt">已还原更改。</target>

@@ -443,10 +443,16 @@ public sealed class DatabaseTableTab : IDatabaseTab
             {
                 Show(await FetchAsync(source, read, page.Offset, pageSize, filter, order, refresh: true, cancel));
             }
-            catch (Exception stopped) when (cancel.IsCancellationRequested && stopped is OperationCanceledException or System.Data.Common.DbException)
+            catch (Exception unread) when (unread is OperationCanceledException || Fails(unread))
             {
-                // Stop came once the changes were the database's: they stay said written, the page as it was read until read again.
-                said = DatabaseWords.WrittenNotReadAgain(written);
+                // The changes are the database's: they stay said written, the page as it was read until read again.
+                bool stopped = cancel.IsCancellationRequested;
+                Words why = stopped ? DatabaseWords.Stopped : DatabaseController.Failure(unread, source);
+                said = stopped ? DatabaseWords.WrittenNotReadAgain(written) : DatabaseWords.WrittenNotRead(written, why);
+                if (!stopped)
+                {
+                    IdeErrors.Write($"Database table read after its changes were written failed: {why.English}");
+                }
                 Show(page);
             }
         });
@@ -644,6 +650,10 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Whether an exception is a database's or its driver's way to fail at work on a table.</summary>
+    private static bool Fails(Exception error) => error is System.Data.Common.DbException or InvalidOperationException or ArgumentException or FormatException
+        or OverflowException or InvalidCastException or IOException or TimeoutException;
+
     private async Task<bool> RunAsync(string action, Words stage, Func<CancellationToken, Task> run)
     {
         UiThread.Check();
@@ -672,8 +682,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             said = DatabaseWords.TableOperationCancelled;
             working.Tell(false, said);
         }
-        catch (Exception error) when (error is System.Data.Common.DbException or InvalidOperationException or ArgumentException or FormatException
-            or OverflowException or InvalidCastException or IOException or TimeoutException)
+        catch (Exception error) when (Fails(error))
         {
             said = DatabaseController.Failure(error, connection);
             IdeErrors.Write($"Database table operation failed: {said.English}");

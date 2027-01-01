@@ -234,7 +234,7 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
                     // After an error PostgreSQL answers COMMIT by rolling back, saying no error: this says it.
                     await AnswerAsync("SELECT 1", cancel);
                 }
-                await open.CommitAsync(cancel);
+                await DatabaseClient.CommitAsync(Source, connection, open);
             }
             else
             {

@@ -200,6 +200,18 @@
     <value>{written}; stopped before the table was read again.</value>
     <comment>A submission's changes written and Stop pressed before the table was read again.</comment>
   </data>
+  <data name="WrittenNotRead" xml:space="preserve">
+    <value>{written}, but the table could not be read again, so its rows are shown as they were before: {why}</value>
+    <comment>A submission's changes written ({written}: 2 rows changed), where reading the table after it failed; {why} is the database's own reason.</comment>
+  </data>
+  <data name="WriteUnknown" xml:space="preserve">
+    <value>It isn't known whether {several, select, true {the last change was} other {this was}} written, as the connection failed while it was being saved: {why} Read the data again and compare before you write it once more.</value>
+    <comment>A submission, an import or a commit whose answer never came: it may have been written or not. {several} where others before it were written. {why} is the connection's failure, a sentence of its own.</comment>
+  </data>
+  <data name="ReadOnlyAsked" xml:space="preserve">
+    <value>{connection} can still be written to through {held}. Commit or roll back before it becomes read-only?</value>
+    <comment>The question as a connection is marked read-only while a console on it holds a transaction open; {held} is TransactionHeld's words, several joined. The choices are Commit and Rollback.</comment>
+  </data>
   <data name="ChangesReverted" xml:space="preserve">
     <value>Changes reverted.</value>
     <comment>The status bar once Revert Changes dropped a table tab's changes.</comment>

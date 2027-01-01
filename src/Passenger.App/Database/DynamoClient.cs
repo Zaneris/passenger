@@ -260,6 +260,10 @@ internal static class DynamoClient
             {
                 await client.TransactWriteItemsAsync(new TransactWriteItemsRequest { TransactItems = writes }, cancel);
             }
+            catch (Exception failed) when (DocumentClient.Unanswered(failed))
+            {
+                throw new WriteUnknown(failed is OperationCanceledException ? DatabaseWords.Stopped : DatabaseController.Failure(failed, source), failed);
+            }
             catch (TransactionCanceledException refused) when (refused.CancellationReasons?.Any(r => r.Code == "ConditionalCheckFailed") == true)
             {
                 throw new RefusedException(Refusals.ItemChanged(schema.Table.Name), refused);

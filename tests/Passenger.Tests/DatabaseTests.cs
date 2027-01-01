@@ -1471,6 +1471,62 @@ public sealed partial class DatabaseTests
                 Sql(folder, "DROP TABLE Bulk");
                 window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console);
             });
+            Flow.Step("changes written are said written where the table can't be read again after them, and a connection is made read-only once its open transaction is ended as the person says", () =>
+            {
+                Sql(folder, "CREATE TABLE Tags (Id INTEGER PRIMARY KEY, Note TEXT); INSERT INTO Tags VALUES (1, '{\"a\":1}')");
+                DatabaseSource shop = window.Database.Sources.Single(s => s.Name == "Shop");
+                Ui.Await(Explorer(window).ReadAgainAsync(shop, shop.Database), "Shop read again with its new table");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Tags"));
+                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Table.Name: "Tags", Rows.RowCount: 1 }, "Tags' row");
+                DatabaseTableTab data = Data(window)!;
+                // A condition that fails on what is written, as the page is read again through it.
+                Tab<ComboBox>(window, "DatabaseFilterMode").SelectedIndex = 1;
+                Tab<TextBox>(window, "DatabaseFilterSql").Text = "json_extract(Note, '$.a') = 1";
+                Assert.True(window.Perform(AppActions.DatabaseTableFilter), "Apply Table Data Filter did not run on Tags");
+                Ui.WaitFor(() => data is { Reading: false, Rows.RowCount: 1 }, () => data.Said.English);
+                CellGrid grid = Tab<CellGrid>(window, "DatabaseTabResults");
+                grid.Choose((0, 1), (0, 1));
+                Assert.True(grid.BeginWriting(), "Tags' note could not be written");
+                grid.Writing!.Text = "broken";
+                Ui.Press(window, "ENTER");
+                Words written = data.Edits.Written(DatabaseNouns.Row);
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal("broken", Scalar(folder, "SELECT Note FROM Tags"));
+                Assert.StartsWith(DatabaseWords.WrittenNotRead(written, Words.Verbatim(string.Empty)).English, data.Said.English, StringComparison.Ordinal);
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, data.Document);
+                Sql(folder, "DROP TABLE Tags");
+
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "UPDATE Products SET Note = 'held' WHERE Id = 3");
+                Assert.True(sql.InTransaction, sql.Said.English);
+                DatabaseMark Marked() => window.Database.Sources.Single(s => s.Name == "Shop").Mark;
+                void MarkReadOnly()
+                {
+                    Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
+                    Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
+                }
+                MarkReadOnly();
+                Ui.Press(DialogButtonsTests.Check(Question(window)), "ESCAPE");
+                Ui.Settle();
+                Assert.Equal((DatabaseMark.None, true), (Marked(), sql.InTransaction));
+                MarkReadOnly();
+                Ui.ClickButton(Question(window), ActionTitles.DatabaseRollback.Shown);
+                Ui.WaitFor(() => Marked() == DatabaseMark.ReadOnly, () => window.Database.Said.English);
+                Assert.False(sql.InTransaction, "The connection is read-only with a transaction open that could still be written in");
+                Run(window, "SELECT Note FROM Products WHERE Id = 3");
+                Assert.NotEqual("held", sql.Results[0].Sets[0].Cell(0, 0));
+                // A read holds a transaction too, which would keep the console from closing.
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
+                MarkReadOnly();
+                Ui.Settle();
+                Assert.Equal(DatabaseMark.None, Marked());
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!), "The console did not close");
+            });
             Flow.Step("a connection marked production asks before a statement that changes data, and one marked read-only refuses it", () =>
             {
                 ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");

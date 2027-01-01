@@ -379,7 +379,7 @@ public static class RowImport
                     IdeLog.Write(IdeLog.Ide, "Database import: the provider keeps its savepoints, which its transaction ends with.");
                 }
             }
-            await transaction.CommitAsync(cancel);
+            await DatabaseClient.CommitAsync(source, connection, transaction);
             return new ImportedRows(row - leftOut, leftOut);
         }
         catch (Exception failed) when (madeApart && failed is DbException or ImportRefused or OperationCanceledException or FormatException or IOException

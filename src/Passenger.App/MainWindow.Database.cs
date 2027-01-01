@@ -384,7 +384,7 @@ public partial class MainWindow
             {
                 if (ChosenConnection() is { } chosen)
                 {
-                    controller.SetMark(chosen, chosen.Mark == mark ? DatabaseMark.None : mark);
+                    IdeErrors.Observe(MarkAsync(controller, chosen, chosen.Mark == mark ? DatabaseMark.None : mark));
                 }
             })
             {
@@ -1461,6 +1461,36 @@ public partial class MainWindow
     /// for an agent, which may not change a production database.</summary>
     private async Task<bool> AskProductionAsync(Words title, Words question, Words yes) =>
         !AgentsOwn && Mcp.AgentCall.Current is null && await new ConfirmDialog(title, question, yes) { Lasting = true }.ShowDialog<bool>(this);
+
+    /// <summary>Marks a connection, one to be read-only once its consoles' open transactions, whose sessions could still write, are ended as the person says; left
+    /// as it was where that is called off or one could not end.</summary>
+    private async Task MarkAsync(DatabaseController controller, DatabaseSource source, DatabaseMark mark)
+    {
+        SqlConsole[] open = [.. controller.OpenTransactions.Where(c => mark == DatabaseMark.ReadOnly && c.Connection == source.Id)];
+        if (open.Length > 0)
+        {
+            if (Unseen || AgentsOwn || Mcp.AgentCall.Current is not null)
+            {
+                Refuse(Refusals.TransactionOpen);
+                return;
+            }
+            Words held = Plural.Listed([.. open.Select(c => DatabaseWords.TransactionHeld(Containers.ContainerSecrets.InSaid(Path.GetFileName(c.Path))))]);
+            Words? chosen = await new ChoiceDialog(ActionTitles.DatabaseReadOnly, DatabaseWords.ReadOnlyAsked(source.Named, held),
+                [ActionTitles.DatabaseCommit, ActionTitles.DatabaseRollback], null).ShowDialog<Words?>(this);
+            if (chosen is null)
+            {
+                return;
+            }
+            foreach (SqlConsole console in open)
+            {
+                if (!await controller.EndTransactionAsync(console, commit: chosen == ActionTitles.DatabaseCommit) || console.InTransaction)
+                {
+                    return;
+                }
+            }
+        }
+        controller.SetMark(source, mark);
+    }
 
     /// <summary>Whether leaving the folder asks first about what it holds of its databases unwritten: a table's changes not
     /// submitted, a console's transaction open, an import, an export or a migration's update under way, and a person there

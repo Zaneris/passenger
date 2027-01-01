@@ -237,6 +237,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{written} ; arrêté avant la relecture de la table.</target>
         <note>A submission's changes written and Stop pressed before the table was read again.</note>
       </trans-unit>
+      <trans-unit id="WrittenNotRead">
+        <source>{written}, but the table could not be read again, so its rows are shown as they were before: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{written}, mais la table n’a pas pu être relue ; ses lignes sont affichées telles qu’elles étaient avant : {why}</target>
+        <note>A submission's changes written ({written}: 2 rows changed), where reading the table after it failed; {why} is the database's own reason.</note>
+      </trans-unit>
+      <trans-unit id="WriteUnknown">
+        <source>It isn't known whether {several, select, true {the last change was} other {this was}} written, as the connection failed while it was being saved: {why} Read the data again and compare before you write it once more.</source>
+        <target state="translated" state-qualifier="leveraged-mt">On ne sait pas si {several, select, true {la dernière modification a été écrite} other {ceci a été écrit}}, car la connexion a échoué pendant l’enregistrement : {why} Relisez les données et comparez avant de l’écrire à nouveau.</target>
+        <note>A submission, an import or a commit whose answer never came: it may have been written or not. {several} where others before it were written. {why} is the connection's failure, a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyAsked">
+        <source>{connection} can still be written to through {held}. Commit or roll back before it becomes read-only?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il est encore possible d’écrire dans {connection} par {held}. Valider ou annuler avant le passage en lecture seule ?</target>
+        <note>The question as a connection is marked read-only while a console on it holds a transaction open; {held} is TransactionHeld's words, several joined. The choices are Commit and Rollback.</note>
+      </trans-unit>
       <trans-unit id="ChangesReverted">
         <source>Changes reverted.</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifications annulées.</target>

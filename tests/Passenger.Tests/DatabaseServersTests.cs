@@ -406,6 +406,22 @@ public sealed class DatabaseServersTests
                 // Count Matching Rows asks the server in its own SQL.
                 Assert.True(window.Perform(AppActions.DatabaseTableCount), $"Count Matching Rows did not run: {window.Status}");
                 Ui.WaitFor(() => data is { Reading: false } && data.Said.English == DatabaseWords.RowsCount(3).English, () => data.Said.English, TimeSpan.FromMinutes(1));
+                if (kind == DatabaseKind.Postgres)
+                {
+                    // A connection that breaks while the changes are being committed leaves it unknown whether they were: said so, and they are kept to compare.
+                    const string Sleeping = "FROM pg_stat_activity WHERE wait_event = 'PgSleep'";
+                    Execute(kind, connection, "CREATE FUNCTION slowly() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(300); RETURN NULL; END'");
+                    Execute(kind, connection, "CREATE CONSTRAINT TRIGGER slowly AFTER UPDATE ON products DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION slowly()");
+                    Write(window, grid, (0, 1), "unknown");
+                    Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                    Ui.WaitFor(() => Said(kind, connection, $"SELECT COUNT(*) {Sleeping}") == "1", "the commit to be under way", TimeSpan.FromMinutes(1));
+                    Execute(kind, connection, $"SELECT pg_terminate_backend(pid) {Sleeping}");
+                    Ui.WaitFor(() => !data.Reading, () => data.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.StartsWith(DatabaseWords.WriteUnknown("false", Words.Verbatim("|")).English.Split('|')[0], data.Said.English, StringComparison.Ordinal);
+                    Assert.False(data.Edits.IsEmpty, "The changes not known to be written are gone, with nothing to compare");
+                    Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
+                    Execute(kind, connection, "DROP TRIGGER slowly ON products");
+                }
 
                 // A console in manual commit holds its transaction until Commit or Rollback.
                 window.EditorArea.Activate(sql);

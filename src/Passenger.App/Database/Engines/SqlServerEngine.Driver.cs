@@ -57,6 +57,9 @@ public sealed partial class SqlServerEngine
     internal override string CatalogQuery =>
         $"SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, {ColumnType} FROM INFORMATION_SCHEMA.COLUMNS ORDER BY 1, 2, ORDINAL_POSITION";
 
+    /// <summary>Its driver keeps a connection open whose wait for an answer ran out (-2).</summary>
+    internal override bool Answered(DbConnection connection, Exception failed) => base.Answered(connection, failed) && failed is not SqlException { Number: -2 };
+
     internal override string OwnSchemaQuery =>
         "SELECT SCHEMA_NAME()";
 

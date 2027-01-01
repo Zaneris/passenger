@@ -175,9 +175,18 @@ internal static class DocumentClient
     internal static async Task SubmitAsync(DatabaseSource source, DatabaseSchema schema, DatabaseRows page, PendingEdits edits, CancellationToken cancel)
     {
         PendingEdits left = edits;
+        bool writes = false;
         try
         {
             await WriteAsync();
+        }
+        catch (Exception failed) when (writes && Unanswered(failed))
+        {
+            Words why = failed is OperationCanceledException ? DatabaseWords.Stopped : DatabaseController.Failure(failed, source);
+            bool first = ReferenceEquals(left, edits);
+            WriteUnknown unknown = new(why, failed, oneOfSeveral: !first);
+            Exception told = first ? unknown : new PartlyWritten(left, unknown.Why, failed);
+            throw told;
         }
         catch (Exception failed) when (!ReferenceEquals(left, edits) && failed is not PartlyWritten)
         {
@@ -201,6 +210,7 @@ internal static class DocumentClient
                         throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), changed.ToString()));
                     }
                 }
+                writes = true;
                 foreach ((RowKey deleted, object?[] read) in edits.Deleted)
                 {
                     if ((await collection.DeleteOneAsync(AsRead(key, deleted, read, page.Columns, Enumerable.Range(0, read.Length)), cancel)).DeletedCount == 0)
@@ -239,6 +249,7 @@ internal static class DocumentClient
                     throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), changed.ToString()));
                 }
             }
+            writes = true;
             foreach (RowKey deleted in edits.Deleted.Keys)
             {
                 JsonObject read = DocumentOf(page, keys, deleted);
@@ -287,6 +298,20 @@ internal static class DocumentClient
                 Checked(answer);
             }
         });
+    }
+
+    /// <summary>Whether a store's failure is none of its own answers: the connection broke, the wait ran out or Stop ended it, so what was sent may be written.</summary>
+    internal static bool Unanswered(Exception failed)
+    {
+        for (Exception? cause = failed; cause is not null; cause = cause.InnerException)
+        {
+            if (cause is OperationCanceledException or TimeoutException or System.Net.Sockets.SocketException or System.Net.Http.HttpRequestException or MongoConnectionException
+                or CosmosException { StatusCode: HttpStatusCode.RequestTimeout })
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>A MongoDB document found by its key and the plain fields of <paramref name="held"/> as they were read, a field

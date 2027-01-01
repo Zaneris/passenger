@@ -641,6 +641,19 @@ internal static partial class DatabaseClient
         return source.Sql.Plan(rows, notices);
     }
 
+    /// <summary>Commits a transaction, which Stop no longer ends once it is begun; one whose answer never came throws <see cref="WriteUnknown"/>.</summary>
+    internal static async Task CommitAsync(DatabaseSource source, DbConnection connection, DbTransaction transaction)
+    {
+        try
+        {
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+        catch (Exception failed) when (!source.Sql.Answered(connection, failed))
+        {
+            throw new WriteUnknown(DatabaseController.Failure(failed, source), failed);
+        }
+    }
+
     /// <summary>Writes a table's changes in one transaction: each row deleted or changed found by its primary key, locked,
     /// and refused where it no longer holds what was read (deleted or changed elsewhere since), then each row added; nothing
     /// is written unless all of it is. The text written in a cell is read by the server as it reads a value of its column's
@@ -686,7 +699,7 @@ internal static partial class DatabaseClient
             Place(command);
             await command.ExecuteNonQueryAsync(cancel);
         }
-        await transaction.CommitAsync(cancel);
+        await CommitAsync(source, connection, transaction);
 
         string Where(string[] names) => string.Join(" AND ", names.Select((name, i) => string.Create(CultureInfo.InvariantCulture, $"{Quote(source.Kind, name)}=@k{i}")));
 

@@ -1098,6 +1098,11 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         {
             said = DatabaseWords.ImportStopped(file);
         }
+        catch (WriteUnknown unknown)
+        {
+            said = unknown.Why;
+            IdeErrors.Write($"Database import's commit was not answered: {said.English}");
+        }
         catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or InvalidOperationException or FormatException
             or JsonException or TimeoutException or System.Net.Sockets.SocketException)
         {

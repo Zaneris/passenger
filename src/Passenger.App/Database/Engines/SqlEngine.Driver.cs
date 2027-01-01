@@ -27,6 +27,10 @@ public abstract partial class SqlEngine
     /// <summary>Opens a connection made, signed in as its source says.</summary>
     internal virtual Task OpenAsync(DbConnection connection, DatabaseSource source, CancellationToken cancel) => connection.OpenAsync(cancel);
 
+    /// <summary>Whether a commit that failed was answered, so nothing of it is written: by a server that is still there to ask, not by a connection that broke or
+    /// a wait that ran out.</summary>
+    internal virtual bool Answered(DbConnection connection, Exception failed) => failed is DbException && connection.State == System.Data.ConnectionState.Open;
+
     /// <summary>A read-only connection made again for a database its open was refused to write; null where none is.</summary>
     internal virtual DbConnection? Apart(DbConnection refused) => null;
 
