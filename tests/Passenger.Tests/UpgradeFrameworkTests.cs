@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection.Metadata;
@@ -346,6 +347,47 @@ public sealed class UpgradeFrameworkTests
             Ui.WaitFor(() => !File.ReadAllText(Path.Combine(folder, "Report", "Program.cs")).Contains("UseShellExecute", StringComparison.Ordinal), () => $"Undo to bring the program back: {window.Status}");
             Ui.Await(window.EditorArea.Commands.WrittenAsync(), "Undo's writes");
             Same(before, folder, "Undo did not put back");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A file two projects compile, each by symbols of its own, is written once with what each of them changes in it and
+    /// what both do, as the look showed it for either (#3973).</summary>
+    [AvaloniaFact]
+    public void A_file_two_projects_compile_is_written_with_the_changes_of_both()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("shared-"));
+        TestFolders.Write(folder, "Shared.sln", SolutionFile("One", "Two"));
+        string pages = TestFolders.Write(folder, "Common/Pages.cs", "using System.Diagnostics;\n\nnamespace Common\n{\n    internal static class Pages\n    {\n        public static void Open(string page)\n        {\n"
+            + "#if ONE\n            Process.Start(\"one\" + page);\n#endif\n#if TWO\n            Process.Start(\"two\" + page);\n#endif\n            Process.Start(page);\n        }\n    }\n}\n");
+        foreach ((string name, int id) in ((string, int)[])[("One", 1), ("Two", 2)])
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", Project("Exe", name, "v4.8", id, Item("Reference", "System") + Item("Compile", "Program.cs") + Item("Compile", @"..\Common\Pages.cs", ("Link", "Pages.cs")))
+                .Replace("DEBUG;TRACE", $"DEBUG;TRACE;{name.ToUpperInvariant()}", StringComparison.Ordinal));
+            TestFolders.Write(folder, $"{name}/Program.cs", $"namespace {name}\n{{\n    internal static class Program\n    {{\n        private static void Main(string[] args)\n        {{\n            if (args.Length > 9)\n            {{\n                Common.Pages.Open(args[0]);\n            }}\n        }}\n    }}\n}}\n");
+        }
+        TestFolders.Write(folder, "Directory.Build.targets", "<Project />");
+        File.WriteAllText(Path.Combine(folder, "nuget.config"), TestRun.Feedless);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsEvaluated) == 2, "both projects to be evaluated");
+            SolutionStepDialog dialog = Opened(window, null);
+            Ui.WaitFor(() => dialog.Plans.Count(p => p.Target is not null) == 2, () => $"both projects to move: {string.Join("; ", dialog.Plans.Select(p => $"{p.Name} {p.Target} {p.Left?.English}"))}");
+            string?[] shown = [.. dialog.Plans.SelectMany(p => p.Writes).Where(w => PathNames.Same(w.Path, pages)).Select(w => w.After)];
+            Assert.Equal(2, shown.Length);
+            Assert.Equal(shown[0], shown[1]);
+            Assert.Equal(3, Regex.Count(shown[0]!, "UseShellExecute"));
+
+            Ui.Click(dialog.Make);
+            Ui.WaitFor(() => window.StepResult is not null, "the upgrade to begin");
+            Words? said = Ui.Await(window.StepResult!, "the upgrade and its build", TimeSpan.FromMinutes(6));
+            Assert.True(said == StepWords.ConvertedBuilt(2), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}");
+            Assert.Equal(shown[0], File.ReadAllText(pages));
         }
         finally
         {

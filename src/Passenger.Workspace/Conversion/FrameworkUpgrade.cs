@@ -421,8 +421,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
             new PlannedWrite(project, plan.Writes.FirstOrDefault(w => PathNames.Same(w.Path, project))?.Before ?? of.Text, text)];
         foreach ((string path, List<CodeFix> fixes) in edits)
         {
-            string code = look.Read(path)!;
-            writes.Add(new PlannedWrite(path, code, fixes.OrderByDescending(f => f.Start).Aggregate(code, (made, fix) => made.Remove(fix.Start, fix.Length).Insert(fix.Start, fix.With))));
+            writes.Add(PlannedWrite.Fixed(path, look.Read(path)!, fixes));
         }
         return plan with { Changes = changes, Notes = [.. plan.Notes, .. of.Notes, .. of.NotLookedUp, .. unplaced], Done = done, Writes = [writes.First(w => PathNames.Same(w.Path, project)), .. writes.Where(w => !PathNames.Same(w.Path, project))], Target = target };
 

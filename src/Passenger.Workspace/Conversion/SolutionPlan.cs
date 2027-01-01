@@ -57,7 +57,44 @@ public sealed record PlannedNote(string Path, int Line, Words What)
 
 /// <summary>A file a step writes: its text as the look read it (null for one it makes) and as it leaves it (null for one it
 /// deletes), so what is agreed to is what is written, and only over what was looked at.</summary>
-public sealed record PlannedWrite(string Path, string? Before, string? After);
+public sealed record PlannedWrite(string Path, string? Before, string? After)
+{
+    /// <summary>The fixes a file of code is written with, of <see cref="Before"/>'s places; null for any other write.</summary>
+    public IReadOnlyList<CodeFix>? Fixes { get; private init; }
+
+    /// <summary>A file of code written with fixes of its text as it was, in their order where several are at one place.</summary>
+    public static PlannedWrite Fixed(string path, string before, IReadOnlyList<CodeFix> fixes) =>
+        new(path, before, fixes.OrderByDescending(f => f.Start).Aggregate(before, (made, fix) => made.Remove(fix.Start, fix.Length).Insert(fix.Start, fix.With))) { Fixes = fixes };
+
+    /// <summary>Plans' writes where several compile one file, each with fixes of its own: the file is written the same way by all,
+    /// with what each of them fixes, once.</summary>
+    internal static IReadOnlyList<ProjectPlan> Together(IReadOnlyList<ProjectPlan> plans)
+    {
+        Dictionary<string, PlannedWrite> shared = plans.SelectMany(plan => plan.Writes).Where(write => write.Fixes is not null).GroupBy(write => write.Path, PathNames.Comparer)
+            .Where(file => file.Select(write => write.After).Distinct(StringComparer.Ordinal).Skip(1).Any()).ToDictionary(file => file.Key, file => Joined([.. file]), PathNames.Comparer);
+        return shared.Count == 0 ? plans
+            : [.. plans.Select(plan => plan with { Writes = [.. plan.Writes.Select(write => write.Fixes is not null && shared.TryGetValue(write.Path, out PlannedWrite? whole) ? whole : write)] })];
+    }
+
+    private static PlannedWrite Joined(IReadOnlyList<PlannedWrite> writes)
+    {
+        List<CodeFix> fixes = [.. writes[0].Fixes!];
+        foreach (CodeFix fix in writes.Skip(1).SelectMany(write => write.Fixes!))
+        {
+            int same = fixes.FindIndex(had => (had.Kind, had.Start, had.Length) == (fix.Kind, fix.Start, fix.Length));
+            if (same >= 0)
+            {
+                // One project may have to name in full what the other's usings bring: the full name serves both.
+                fixes[same] = fix.With.Length > fixes[same].With.Length ? fix : fixes[same];
+            }
+            else if (!fixes.Any(had => had.Start < fix.Start + fix.Length && fix.Start < had.Start + had.Length))
+            {
+                fixes.Add(fix);
+            }
+        }
+        return Fixed(writes[0].Path, writes[0].Before!, fixes);
+    }
+}
 
 /// <summary>What a step makes of one project: its changes and the files they write, what a person has to look at, or why the
 /// project is left whole (<see cref="Left"/>, with the line of its file where one says it), which writes nothing.</summary>
@@ -93,7 +130,7 @@ public sealed record ProjectPlan(string Project)
 public sealed record SolutionPlan(IReadOnlyList<ProjectPlan> Projects)
 {
     /// <summary>Each as its writes leave it, whichever steps had a part in them.</summary>
-    public IReadOnlyList<ProjectPlan> Projects { get; init; } = [.. Projects.Select(ClassicConversion.Counted)];
+    public IReadOnlyList<ProjectPlan> Projects { get; init; } = PlannedWrite.Together([.. Projects.Select(ClassicConversion.Counted)]);
 
     public IReadOnlyList<int> Offered { get; init; } = [];
 

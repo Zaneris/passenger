@@ -342,7 +342,8 @@ public partial class MainWindow
     /// at, then its projects built: what came of it, which the status bar says too.</summary>
     internal async Task<Words?> MakeStepAsync(IReadOnlyList<ProjectPlan> agreed, StepWording wording)
     {
-        List<PlannedWrite> writes = [.. agreed.SelectMany(p => p.Writes)];
+        // A file several projects compile is each one's, and written once.
+        List<PlannedWrite> writes = [.. agreed.SelectMany(p => p.Writes).DistinctBy(w => (w.Path, w.After))];
         List<PlannedWrite> texts = [.. writes.Where(w => w.After is not null)];
         using (CommandHistory.Recording recording = Editors.Commands.RecordWrites(wording.Command))
         {
