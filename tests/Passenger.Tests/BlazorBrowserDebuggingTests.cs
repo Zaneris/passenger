@@ -413,6 +413,7 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             Assert.Equal(["Wasm: http"], window.Debugger.Tabs.Select(t => t.Name));
             Assert.Equal("bound", BreakpointStates.StateOf(breakpoint, window.Debugger.IsDebugging, muted: false));
             SteppedWithItsField(window, counter, set);
+            BreakpointsThatDontStopArePassed(window, counter);
 
             int calledBack = LineOf(counter, "greeting = greeting + \"!\";");
             window.Debugger.Breakpoints.Set(counter, calledBack, null);
@@ -590,6 +591,36 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             $"An agent's answer lists the frames as\n{string.Join('\n', answer.Frames)}\nwhere the Debug window folds them as {Rows()}");
     }
 
+    /// <summary>A tracepoint naming what isn't there, and a breakpoint whose condition is false, in a loop the page runs: the tracepoint's line says
+    /// at each turn that it can't be read, and the page runs on to the next breakpoint (#4163); then Step Over goes over a call of it to the
+    /// next line, the tracepoint logging and neither stopping (#4262).</summary>
+    private static void BreakpointsThatDontStopArePassed(MainWindow window, string counter)
+    {
+        BreakpointStore breakpoints = window.Debugger.Breakpoints;
+        LineBreakpoint traced = breakpoints.Set(counter, LineOf(counter, "int before = currentCount;"), null);
+        breakpoints.Update(traced, enabled: true, suspend: false, condition: null, hitCondition: null, logMessage: "turn {turn} of {missing}.");
+        LineBreakpoint never = breakpoints.Set(counter, LineOf(counter, "currentCount = before + turn;"), null);
+        breakpoints.SetCondition(never, "turn == 99", null);
+        int call = LineOf(counter, "Tally(3);");
+        LineBreakpoint before = breakpoints.Set(counter, call, null);
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && Stopped(window, counter) == call,
+            () => $"the page to run past a tracepoint it can't read to the next breakpoint ({Sessions(window)}, the editor at {Stopped(window, counter) + 1}; {Consoles(window)})", TimeSpan.FromMinutes(1));
+        Assert.Equal(1, Logged("turn 1 of <"));
+        Ui.Run(window, AppActions.StepOver);
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && Stopped(window, counter) != call,
+            () => $"the step over the call to end ({Sessions(window)}; {Consoles(window)})", TimeSpan.FromMinutes(1));
+        Assert.True(Stopped(window, counter) == call + 1, $"Step Over ended at line {Stopped(window, counter) + 1}, not at {call + 2}, past the call it was asked to go over ({Consoles(window)})");
+        Ui.WaitFor(() => Logged("turn 3 of <") == 1, () => $"the tracepoint's lines of the call stepped over ({Consoles(window)})");
+        Assert.Equal((2, 1), (Logged("turn 1 of <"), Logged("turn 2 of <")));
+        foreach (LineBreakpoint gone in (LineBreakpoint[])[traced, never, before])
+        {
+            breakpoints.Remove(gone);
+        }
+
+        int Logged(string line) => window.Debugger.Output(window.Debugger.Session).ToString().Split(line).Length - 1;
+    }
+
     /// <summary>Step Over from the component's first line goes to the next, and Variables shows the field it set under this,
     /// and a property read by its getter as its row is opened.</summary>
     private static void SteppedWithItsField(MainWindow window, string counter, int set)
@@ -706,6 +737,9 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
         """;
 
     private const string Initialized = "        greeting = greeting + \" world\";\n";
+    private const string Tallying = "        Tally(1);\n        Tally(3);\n        greeting = greeting + \".\";\n";
+    private const string Tally = "    private void Tally(int most)\n    {\n        for (int turn = 1; turn <= most; turn++)\n        {\n            int before = currentCount;\n"
+        + "            currentCount = before + turn;\n        }\n    }\n";
     private const string CallingBack = "        Library.Twice.Call(() =>\n        {\n            greeting = greeting + \"!\";\n        });\n";
 
     private string wasmLaunchSettings = string.Empty;
@@ -774,7 +808,8 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
             await MakeAsync(folder, "blazorwasm", "Wasm");
             string counter = Path.Combine(folder, "Pages", "Counter.razor");
             File.WriteAllText(counter, Counter.Replace("@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))\n", string.Empty, StringComparison.Ordinal)
-                .Replace(Initialized, Initialized + CallingBack, StringComparison.Ordinal));
+                .Replace(Initialized, Initialized + Tallying + CallingBack, StringComparison.Ordinal)
+                .Replace("    protected override void OnInitialized()", Tally + "\n    protected override void OnInitialized()", StringComparison.Ordinal));
             WriteLibrary(library, Path.Combine(folder, "Wasm.csproj"));
             wasmLaunchSettings = File.ReadAllText(Path.Combine(folder, "Properties", "launchSettings.json"));
             string project = Path.Combine(folder, "Wasm.csproj");

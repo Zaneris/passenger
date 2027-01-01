@@ -587,10 +587,28 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         return Task.CompletedTask;
     }
 
-    /// <summary>The page stopped: in .NET code, told to the session as a step's end, a pause, an exception or a breakpoint,
-    /// where its hit stops as every debugger's does (a tracepoint logs and goes on); a stop in the browser's own code alone
-    /// goes on unseen.</summary>
+    /// <summary>The page stopped (<see cref="TakePauseAsync"/>): a stop that fails to be taken is told as one, saying why, as the page
+    /// stands there.</summary>
     private async Task<bool> OnPausedAsync(JsonElement paused)
+    {
+        try
+        {
+            return await TakePauseAsync(paused);
+        }
+        catch (Exception failed) when (!End.HasEnded && !ending.IsCancellationRequested)
+        {
+            going = Going.None;
+            stop = paused;
+            frames = WebAssemblyValues.Frames(paused);
+            generation++;
+            Stopped(StopReasons.Pause, DebuggerWords.EventNotHandled(CdpEvents.Paused, RefusedException.Of(failed)), null);
+            return true;
+        }
+    }
+
+    /// <summary>A stop in .NET code, told to the session as a step's end, a pause, an exception or a breakpoint, where its hit
+    /// stops as every debugger's does (a tracepoint logs and goes on); a stop in the browser's own code alone goes on unseen.</summary>
+    private async Task<bool> TakePauseAsync(JsonElement paused)
     {
         IReadOnlyList<WebAssemblyFrame> stack = WebAssemblyValues.Frames(paused);
         Going was = going;
@@ -625,19 +643,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             Stopped(StopReasons.Breakpoint, null, null);
             return true;
         }
-        WebAssemblyFrame top = stack[0];
-        if (await BreakpointHits.StopsAsync(at, new HitReading
-        {
-            Named = DebuggerWords.TheBreakpoint,
-            Holds = condition => HoldsAsync(condition, top),
-            Logged = message => LoggedAsync(message, top),
-            Reached = () => BreakpointHits.Reached(at.File, top.Line + 1),
-            Say = Say,
-            SayLogged = SayLogged,
-            Told = told => Told(told, at.File, at.Bound ?? at.Request.Line),
-            Session = Hits,
-            Removed = Removed,
-        }))
+        if (await StopsAsync(at, stack[0]))
         {
             Stopped(StopReasons.Breakpoint, null, [at.Id]);
             return true;
@@ -648,33 +654,48 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         return false;
     }
 
-    /// <summary>Whether a breakpoint's condition holds in the frame it stopped in, or why it could not be told: one that
-    /// fails, or is no bool.</summary>
-    private async Task<ConditionRead> HoldsAsync(string condition, WebAssemblyFrame frame)
+    /// <summary>Whether a breakpoint's hit stops the page, by its condition, hit count and message.</summary>
+    private Task<bool> StopsAsync(Placed at, WebAssemblyFrame top) => BreakpointHits.StopsAsync(at, new HitReading
     {
-        JsonElement evaluated;
+        Named = DebuggerWords.TheBreakpoint,
+        Holds = condition => HoldsAsync(condition, top),
+        Logged = message => LoggedAsync(message, top),
+        Reached = () => BreakpointHits.Reached(at.File, top.Line + 1),
+        Say = Say,
+        SayLogged = SayLogged,
+        Told = told => Told(told, at.File, at.Bound ?? at.Request.Line),
+        Session = Hits,
+        Removed = Removed,
+    });
+
+    /// <summary>What an expression of a breakpoint's gives in the frame it stopped in, or why it can't be read: one that fails, or that the
+    /// browser's proxy refuses.</summary>
+    private async Task<(JsonElement? Value, Words? Failure)> ReadAsync(string expression, WebAssemblyFrame frame)
+    {
         try
         {
-            evaluated = await browser!.Page.SendAsync(CdpCommands.EvaluateOnCallFrame, new { callFrameId = frame.Id, expression = condition });
+            JsonElement evaluated = await browser!.Page.SendAsync(CdpCommands.EvaluateOnCallFrame, new { callFrameId = frame.Id, expression });
+            return JsonMembers.Object(evaluated, "exceptionDetails") is { } failed ? (null, WebAssemblyValues.Failure(failed)) : (JsonMembers.Object(evaluated, "result"), null);
         }
         catch (CdpException refused)
         {
-            return new ConditionRead(true, refused.Reason);
+            return (null, refused.Reason);
         }
-        if (JsonMembers.Object(evaluated, "exceptionDetails") is { } failed)
-        {
-            return new ConditionRead(true, WebAssemblyValues.Failure(failed));
-        }
-        JsonElement? value = JsonMembers.Object(evaluated, "result");
-        return JsonMembers.Text(value, "type") == "boolean" && JsonMembers.Bool(value, "value") is bool holds ? new ConditionRead(holds) : new ConditionRead(true, DebuggerWords.ConditionNotABool);
+    }
+
+    /// <summary>Whether a breakpoint's condition holds in the frame it stopped in, or why it could not be told: one that
+    /// can't be read, or is no bool.</summary>
+    private async Task<ConditionRead> HoldsAsync(string condition, WebAssemblyFrame frame)
+    {
+        (JsonElement? value, Words? failure) = await ReadAsync(condition, frame);
+        return failure is not null ? new ConditionRead(true, failure) : JsonMembers.Text(value, "type") == "boolean" && JsonMembers.Bool(value, "value") is bool holds ? new ConditionRead(holds) : new ConditionRead(true, DebuggerWords.ConditionNotABool);
     }
 
     /// <summary>A tracepoint's message with each expression in it read in the frame it stopped in.</summary>
     private Task<string> LoggedAsync(string message, WebAssemblyFrame frame) => BreakpointHits.LoggedAsync(message, async expression =>
     {
-        JsonElement evaluated = await browser!.Page.SendAsync(CdpCommands.EvaluateOnCallFrame, new { callFrameId = frame.Id, expression });
-        return JsonMembers.Object(evaluated, "exceptionDetails") is { } failed ? DisplayValue.Said($"<{WebAssemblyValues.Failure(failed).English}>")
-            : WebAssemblyValues.Displayed(JsonMembers.Object(evaluated, "result") ?? default);
+        (JsonElement? value, Words? failure) = await ReadAsync(expression, frame);
+        return failure is not null ? DisplayValue.Said($"<{failure.English}>") : WebAssemblyValues.Displayed(value ?? default);
     });
 
     /// <summary>The page went on: of itself (no continue or step of the session's), the session hears it.</summary>
