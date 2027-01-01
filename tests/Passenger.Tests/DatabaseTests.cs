@@ -1608,6 +1608,15 @@ public sealed partial class DatabaseTests
                     Run(window, statement, settle: false);
                     Ui.PumpUntil(() => sql.Running, "the endless statement running");
                 }
+                // SQLite takes the transaction back only with a write it has begun, which its file shows, grown past what it holds in memory.
+                void Writing(string statement)
+                {
+                    long before = Length();
+                    Started(statement);
+                    Ui.PumpUntil(() => Length() > before, "SQLite writing the endless rows");
+                }
+                // Asked of the disk, never through a file opened: on macOS SQLite's lock refuses that, and its close would take the lock away.
+                long Length() => new FileInfo(Path.Combine(folder, "shop.db")).Length;
                 // What settles waits for the statement, which ends only as it is stopped.
                 void Answer(Words answer)
                 {
@@ -1640,7 +1649,7 @@ public sealed partial class DatabaseTests
                 console = window.EditorArea.Active!;
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
                 Run(window, "INSERT INTO Begun VALUES (3)");
-                Started("INSERT INTO Begun " + Endless + "SELECT x + 10 FROM n");
+                Writing("INSERT INTO Begun " + Endless + "SELECT x + 10 FROM n");
                 window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console);
                 Answer(DatabaseWords.StopAndCommit);
                 Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
@@ -1650,7 +1659,7 @@ public sealed partial class DatabaseTests
 
                 // In automatic commit a write is asked about, a read stopped as the tab goes.
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
-                Started("INSERT INTO Begun " + Endless + "SELECT x + 10 FROM n");
+                Writing("INSERT INTO Begun " + Endless + "SELECT x + 10 FROM n");
                 Assert.False(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "The console closed over a write");
                 Answer(DatabaseWords.StopAndGoOn);
                 Ui.WaitFor(() => window.EditorArea.Active != console && !sql.Running, () => sql.Said.English);

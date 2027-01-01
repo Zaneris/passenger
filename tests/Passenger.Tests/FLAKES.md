@@ -3987,3 +3987,6 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   53183486206 and 53186211863), 5 lines in the store's log where 4 belong. **Local History's fault**, harmless: a file shown before
   the store had read its log was kept as shown, though the log tells of its saves, in a line nothing lists. It asks again as it
   keeps it now.
+- `DatabaseTests`' `closing over a statement that runs says so`, once on Windows on 2027-01-01 (run 53198695563): "Committed: 1 statement"
+  where SQLite was to roll back. **The test's own**: it stopped the endless INSERT before SQLite had begun it, which takes nothing back. It
+  waits until the database's file grows now.
