@@ -624,6 +624,23 @@ public sealed class OldFrameworkProjectsTests
             Ui.WaitFor(() => window.Projects is [{ Evaluated.IsClassic: true }], "the project read", Within(2));
             BuildOutcome built = Ui.Await(window.Builds.BuildAsync(CancellationToken.None), "the build", Within(3));
             Assert.True(built.Succeeded, $"A program once published by ClickOnce does not build: {string.Join('\n', built.Output)}");
+            // What a publish says of its folder is of that publish alone: Rerun works out anew the request worked out last.
+            string told = TestFolders.Write(folder, "Tool/Properties/PublishProfiles/Told.pubxml",
+                "<Project>\n  <PropertyGroup>\n    <PublishProtocol>ClickOnce</PublishProtocol>\n    <PublishDir>..\\told\\</PublishDir>\n    <ApplicationVersion>1.0.0.3</ApplicationVersion>\n  </PropertyGroup>\n</Project>\n");
+            Directory.CreateDirectory(Path.Combine(folder, "told", "Application Files", "Tool_1_0_0_3"));
+            PublishRequest first = Resolved(new PublishRequest(project, "Told"));
+            Assert.Equal([LaunchWords.ClickOnceVersionThere("1.0.0.3").English], first.Told.Select(t => t.English));
+            Assert.Equal([LaunchWords.ClickOnceVersionThere("1.0.0.3").English], Resolved(first with { Folder = null }).Told.Select(t => t.English));
+            File.WriteAllText(told, File.ReadAllText(told).Replace("1.0.0.3", "1.0.0.4", StringComparison.Ordinal));
+            Assert.Empty(Resolved(first with { Folder = null }).Told);
+            File.Delete(told);
+
+            PublishRequest Resolved(PublishRequest request)
+            {
+                (PublishRequest? resolved, Words? problem) = Ui.Await(PublishProfiles.ResolveAsync(folder, window.Session.Workspace, window.Projects[0], request, CancellationToken.None), "the publish worked out", Within(1));
+                return resolved ?? throw new Xunit.Sdk.XunitException($"The publish was not worked out: {problem?.English}");
+            }
+
             PublishDialog dialog = window.ShowPublish(project)!;
             Ui.WaitFor(() => !dialog.IsReading, "how the project publishes read", Within(1));
             ComboBoxItem offered = Assert.Single(dialog.GetVisualDescendants().OfType<ComboBox>().SelectMany(c => c.Items.OfType<ComboBoxItem>()), i => Equals(i.Content, LaunchWords.ClickOnceTarget.Shown));

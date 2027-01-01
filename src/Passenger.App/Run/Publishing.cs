@@ -397,7 +397,8 @@ public static partial class PublishProfiles
                     ? read.Values.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } system ? system : read.Values.GetValueOrDefault(MSBuildNames.NETCoreSdkRuntimeIdentifier) : null,
                 Signing = kind == PublishKind.ClickOnce ? ClickOnceSigning.Of(project.Path, read.Values) : null,
                 Counted = kind == PublishKind.ClickOnce && request.Profile is { } counting && CountOf(read.Values) is { } number ? (Path(project.Path, read.Values, counting), number) : null,
-                Told = there ? [.. request.Told, LaunchWords.ClickOnceVersionThere(VersionOf(read.Values))] : request.Told,
+                // Of this publish alone: Rerun asks with the request last worked out.
+                Told = there ? [LaunchWords.ClickOnceVersionThere(VersionOf(read.Values))] : [],
                 BuiltInProfile = builtIn,
                 Image = kind == PublishKind.Container ? ImageOf(read.Values, request.Name) : null,
                 Registry = kind == PublishKind.Container && read.Values.GetValueOrDefault(MSBuildNames.ContainerRegistry) is { Length: > 0 } registry ? registry.Trim() : null,
