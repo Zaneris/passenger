@@ -8,7 +8,7 @@ namespace Passenger.Win32;
 [StructLayout(LayoutKind.Sequential)]
 internal struct ClipFormat
 {
-    public const ushort Text = 1, Bitmap = 2, OemText = 7, UnicodeText = 13, Files = 15;
+    public const ushort Text = 1, Bitmap = 2, OemText = 7, UnicodeText = 13, Files = 15, Locale = 16;
     public const uint InMemory = 1, AsPicture = 16, Content = 1;
 
     public ushort Format;
@@ -113,11 +113,9 @@ internal static unsafe class Clip
             return false;
         }
         bool gave = Asks(data, format, format == ClipFormat.Bitmap ? ClipFormat.AsPicture : ClipFormat.InMemory, medium);
-        if (!gave && format is ClipFormat.Text or ClipFormat.OemText or ClipFormat.UnicodeText && Text is { } text)
+        if (!gave && ClippedTexts.Kinds.Contains(format) && Text is { } text)
         {
-            // A text in one kind of letters is there in the other too.
-            System.Text.Encoding letters = format == ClipFormat.UnicodeText ? System.Text.Encoding.Unicode : LetterCalls.PageOf(LetterCalls.Western);
-            (medium->Kind, medium->Memory, gave) = (ClipFormat.InMemory, ClippedData.Written(letters.GetBytes(text + '\0')), true);
+            (medium->Kind, medium->Memory, gave) = (ClipFormat.InMemory, ClippedTexts.Written(format, text), true);
         }
         Marshal.Release(data);
         return gave;
@@ -136,13 +134,8 @@ internal static unsafe class Clip
         return all;
     }
 
-    /// <summary>The formats there by their numbers, and those the system makes of a text by itself: its language, and letters of one byte.</summary>
-    public static IEnumerable<uint> Formats()
-    {
-        const uint Language = 16;
-        uint[] there = [.. Copied().Select(each => (uint)each.Format).Distinct()];
-        return !there.Contains(ClipFormat.UnicodeText) ? there : there.Where(each => each is not (ClipFormat.Text or ClipFormat.OemText or Language)).Concat([Language, ClipFormat.Text, ClipFormat.OemText]);
-    }
+    /// <summary>The formats there by their numbers, and those the system makes of a text by itself.</summary>
+    public static IEnumerable<uint> Formats() => ClippedTexts.Whole(Copied()).Select(each => (uint)each.Format).Distinct();
 
     /// <summary>The object there, to be let go of: the program's own while the system still has what that gave it.</summary>
     public static int Get(nint* data)
@@ -178,7 +171,7 @@ internal static unsafe class Clip
         {
             before = held;
         }
-        if (before == 0 || ComCalls.Made(new ClippedData(CopyOf(before)), typeof(IDataHeld).GUID, &copied) != Results.Ok)
+        if (before == 0 || ComCalls.Made(new ClippedData(CopyOf(before), saysAll: false), typeof(IDataHeld).GUID, &copied) != Results.Ok)
         {
             return;
         }
@@ -212,6 +205,11 @@ internal static unsafe class Clip
                     all.Add((number, ClipFormat.AsPicture, () => ClippedData.Pictured(picture)));
                 }
                 Release(&medium);
+            }
+            else if ((format.Kinds & (ClipFormat.InMemory | ClipFormat.AsPicture)) != 0)
+            {
+                // What an object says it has and then doesn't give is still said to be there, as an app's sound of no length.
+                all.Add((number, ClipFormat.InMemory, () => 0));
             }
         }
         return all;
@@ -251,7 +249,14 @@ internal static unsafe class Clip
             text = TextIn((char*)KernelCalls.GlobalLock(medium.Memory), (int)KernelCalls.GlobalSize(medium.Memory) / sizeof(char));
             Release(&medium);
         }
-        text ??= Narrow(data, ClipFormat.Text) ?? Narrow(data, ClipFormat.OemText);
+        foreach (ushort narrow in new[] { ClipFormat.Text, ClipFormat.OemText })
+        {
+            if (text is null && Asks(data, narrow, ClipFormat.InMemory, &medium))
+            {
+                text = ClippedTexts.Read(narrow, BytesIn(&medium));
+                Release(&medium);
+            }
+        }
         if (Asks(data, ClipFormat.Bitmap, ClipFormat.AsPicture, &medium))
         {
             picture = Handles.Of<GdiBitmap>(medium.Memory) is { } drawn ? ImageCalls.Upright(drawn).Bitmap : null;
@@ -264,20 +269,6 @@ internal static unsafe class Clip
         }
         List<ClippedFormat> others = Others(data, own, picture is not null);
         return new Clipped(text, picture, files is { Length: > 0 } ? files : null, others.Count > 0 ? others : null);
-    }
-
-    /// <summary>A text an object has in letters of one byte alone; null for none.</summary>
-    private static string? Narrow(nint data, ushort format)
-    {
-        ClipMedium medium;
-        if (!Asks(data, format, ClipFormat.InMemory, &medium))
-        {
-            return null;
-        }
-        string text = LetterCalls.PageOf(LetterCalls.Western).GetString(BytesIn(&medium));
-        Release(&medium);
-        int ends = text.IndexOf('\0', StringComparison.Ordinal);
-        return ends < 0 ? text : text[..ends];
     }
 
     /// <summary>What else an object has than text, a picture and files, in memory; what it has as something else stays the program's own, which is told.</summary>
@@ -308,8 +299,8 @@ internal static unsafe class Clip
     /// <summary>Whether a format of Windows' own is one the text, the picture or the files stand for already.</summary>
     private static bool IsCarried(ushort number, bool pictured)
     {
-        const ushort Palette = 9, Locale = 16, Bits = 8, NewerBits = 17;
-        return number is ClipFormat.Text or ClipFormat.OemText or ClipFormat.UnicodeText or ClipFormat.Bitmap or ClipFormat.Files or Palette or Locale || (pictured && number is Bits or NewerBits);
+        const ushort Palette = 9, Bits = 8, NewerBits = 17;
+        return number is ClipFormat.Text or ClipFormat.OemText or ClipFormat.UnicodeText or ClipFormat.Bitmap or ClipFormat.Files or ClipFormat.Locale or Palette || (pictured && number is Bits or NewerBits);
     }
 
     /// <summary>Names Windows Forms gives a text, a picture and a file a second time by.</summary>
@@ -317,14 +308,21 @@ internal static unsafe class Clip
 
     private static byte[] BytesIn(ClipMedium* medium) => new ReadOnlySpan<byte>((void*)KernelCalls.GlobalLock(medium->Memory), (int)KernelCalls.GlobalSize(medium->Memory)).ToArray();
 
+    /// <summary>Whether it is the clipboard itself that asks an object on this thread, and not the app.</summary>
+    [field: ThreadStatic]
+    internal static bool IsAsking { get; private set; }
+
     private static bool Asks(nint data, ushort format, uint kind, ClipMedium* medium)
     {
         const int GetData = 3, QueryGetData = 5;
         ClipFormat wanted = new() { Format = format, Aspect = ClipFormat.Content, Index = -1, Kinds = kind };
         nint* table = *(nint**)data;
         *medium = default;
-        return ((delegate* unmanaged<nint, ClipFormat*, int>)table[QueryGetData])(data, &wanted) == Results.Ok
+        IsAsking = true;
+        bool gave = ((delegate* unmanaged<nint, ClipFormat*, int>)table[QueryGetData])(data, &wanted) == Results.Ok
             && ((delegate* unmanaged<nint, ClipFormat*, ClipMedium*, int>)table[GetData])(data, &wanted, medium) == Results.Ok && medium->Kind == kind && medium->Memory != 0;
+        IsAsking = false;
+        return gave;
     }
 
     private static string TextIn(char* from, int most)
@@ -381,15 +379,16 @@ internal static unsafe class Dropped
 }
 
 /// <summary>What lies on the clipboard as an object of COM's, each format by its number, in what it is handed over and how that is made: what another program
-/// put there, or a copy of all a program's own object gave.</summary>
+/// put there, or a copy of all a program's own object gave. It has a text in every kind of letters, which a copy gives but doesn't list (<c>saysAll</c>).</summary>
 [GeneratedComClass]
-internal sealed unsafe partial class ClippedData(IReadOnlyList<(ushort Format, uint Kind, Func<nint> Make)> formats) : IDataHeld
+internal sealed unsafe partial class ClippedData(IReadOnlyList<(ushort Format, uint Kind, Func<nint> Make)> formats, bool saysAll = true) : IDataHeld
 {
-    /// <summary>Text in two bytes a letter, or in one for programs that ask for that, a picture as GDI has it, and files.</summary>
+    private readonly IReadOnlyList<(ushort Format, uint Kind, Func<nint> Make)> whole = ClippedTexts.Whole(formats);
+
+    /// <summary>Text in every kind of letters, a picture as GDI has it, and files.</summary>
     public ClippedData(Clipped holds) : this(
     [
-        .. holds.Text is not { } text ? [] : ((ushort, uint, Func<nint>)[])
-            [(ClipFormat.UnicodeText, ClipFormat.InMemory, () => Written(System.Text.Encoding.Unicode.GetBytes(text + '\0'))), (ClipFormat.Text, ClipFormat.InMemory, () => Narrow(text)), (ClipFormat.OemText, ClipFormat.InMemory, () => Narrow(text))],
+        .. holds.Text is not { } text ? [] : ((ushort, uint, Func<nint>)[])[(ClipFormat.UnicodeText, ClipFormat.InMemory, () => ClippedTexts.Written(ClipFormat.UnicodeText, text))],
         .. holds.Picture is not { } picture ? [] : ((ushort, uint, Func<nint>)[])[(ClipFormat.Bitmap, ClipFormat.AsPicture, () => Pictured(picture))],
         .. holds.Files is not { } files ? [] : ((ushort, uint, Func<nint>)[])[(ClipFormat.Files, ClipFormat.InMemory, () => Dropped.Of([.. files.Select(Answers.PathShown)]))],
         .. (holds.Formats ?? []).Select(each => (each.Number, ClipFormat.InMemory, (Func<nint>)(() => Written(each.Bytes)))),
@@ -400,18 +399,25 @@ internal sealed unsafe partial class ClippedData(IReadOnlyList<(ushort Format, u
     private (ushort Format, uint Kind, Func<nint> Make)? Of(ClipFormat* asked)
     {
         (ushort format, uint kinds) = (asked->Format, asked->Kinds);
-        return formats.Where(each => each.Format == format && (kinds & each.Kind) != 0).Select(each => ((ushort, uint, Func<nint>)?)each).FirstOrDefault();
+        return whole.Where(each => each.Format == format && (kinds & each.Kind) != 0).Select(each => ((ushort, uint, Func<nint>)?)each).FirstOrDefault();
     }
 
     public int GetData(nint format, nint into)
     {
         ClipMedium* medium = (ClipMedium*)into;
         *medium = default;
-        if (Of((ClipFormat*)format) is not (_, uint kind, { } make))
+        if (Of((ClipFormat*)format) is not ({ } asked, uint kind, { } make))
         {
             return Results.NoFormat;
         }
-        (medium->Kind, medium->Memory) = (kind, make());
+        // Windows Forms reads letters of one byte as .NET does here, as UTF-8, and a call of the clipboard's own functions in Windows' page.
+        bool isForApp = !Clip.IsAsking && asked is ClipFormat.Text or ClipFormat.OemText;
+        nint made = isForApp ? ClippedTexts.InUtf8(asked, make) : make();
+        if (made == 0)
+        {
+            return Results.BadClip;
+        }
+        (medium->Kind, medium->Memory) = (kind, made);
         return Results.Ok;
     }
 
@@ -422,8 +428,6 @@ internal sealed unsafe partial class ClippedData(IReadOnlyList<(ushort Format, u
         surface.Lay(picture, 0, 0);
         return Handles.Add(new GdiBitmap(surface));
     }
-
-    private static nint Narrow(string text) => Written(LetterCalls.PageOf(LetterCalls.Western).GetBytes(text + '\0'));
 
     public static nint Written(byte[] bytes)
     {
@@ -444,7 +448,7 @@ internal sealed unsafe partial class ClippedData(IReadOnlyList<(ushort Format, u
     {
         const uint Get = 1;
         nint made = 0;
-        int came = direction == Get ? ComCalls.Made(new ClipFormats([.. formats.Select(each => (each.Format, each.Kind))], 0), typeof(IClipFormats).GUID, &made) : Results.NotImplemented;
+        int came = direction == Get ? ComCalls.Made(new ClipFormats([.. (saysAll ? whole : formats).Select(each => (each.Format, each.Kind))], 0), typeof(IClipFormats).GUID, &made) : Results.NotImplemented;
         enumerated = made;
         return came;
     }

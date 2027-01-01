@@ -414,3 +414,5 @@ contained | an ellipse drawn, -5 by -5 | the same
 contained | an ellipse drawn, 0 by 10 | the same
 rich-drags | moved to the other, and a word before it goes | what is typed there next would look as the letters beside it, where Windows keeps the look of those that went
 rich-drags | moved to the other, and it goes | the same
+copies | a text in the older letters alone: by hand | a sign a console has no letter for is a question mark here, as Windows has it where the text came in two bytes a letter, and a low line there where it came in one
+copies | by a thread of no apartment | .NET has no apartments off Windows, so a thread an app meant for windows can't be told from one it didn't

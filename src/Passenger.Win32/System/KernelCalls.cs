@@ -164,8 +164,15 @@ internal static unsafe partial class KernelCalls
     public static nint GlobalAlloc(uint flags, nuint size)
     {
         const uint Moves = 0x2, Zeroed = 0x40;
-        nint at = (nint)((flags & Zeroed) != 0 ? NativeMemory.AllocZeroed(size) : NativeMemory.Alloc(size));
-        nint handle = (flags & Moves) != 0 ? (nint)NativeMemory.Alloc(1) : at;
+        // A piece of no length that may move lies nowhere, so locking it gives nothing.
+        nint at = (flags & Moves) != 0 && size == 0 ? 0 : (nint)((flags & Zeroed) != 0 ? NativeMemory.AllocZeroed(size) : NativeMemory.Alloc(size));
+        nint handle = at;
+        if ((flags & Moves) != 0)
+        {
+            // Its handle leads to it, by which Windows Forms reads some without locking them.
+            handle = (nint)NativeMemory.Alloc((nuint)sizeof(nint));
+            *(nint*)handle = at;
+        }
         Pieces[handle] = (at, size);
         return handle;
     }
@@ -187,6 +194,10 @@ internal static unsafe partial class KernelCalls
             return 0;
         }
         nint at = (nint)NativeMemory.Realloc((void*)before.At, size), handle = memory == before.At ? at : memory;
+        if (handle != at)
+        {
+            *(nint*)handle = at;
+        }
         Pieces[handle] = (at, size);
         if ((flags & Zeroed) != 0 && size > before.Size)
         {

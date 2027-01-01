@@ -72,6 +72,7 @@ internal static class Program
         ["byhand"] = ByHand.Ask,
         ["byhandclips"] = ByHand.AskClips,
         ["clips"] = Typing.AskClips,
+        ["copies"] = Copies.Ask,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,

@@ -76,7 +76,7 @@ internal static unsafe class ClipboardCalls
                 return 0;
             }
             // A program that doesn't empty it first adds to what stands there.
-            given ??= [.. Clip.Copied().Select(each => ((uint)each.Format, each.Make()))];
+            given ??= [.. Clip.Copied().Select(each => ((uint)each.Format, each.Make())).Where(each => each.Item2 != 0)];
             given.RemoveAll(each => each.Format == format);
             given.Add((format, memory));
             return memory;
