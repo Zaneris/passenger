@@ -107,8 +107,8 @@ public partial class CoreWebView2 : IWebPageHeard
         Begins();
     }
 
-    /// <summary>Gives the pages from the next on what they begin with, as the program has it now.</summary>
-    internal void Begins() => page?.Begin(begins.Text(Settings, [.. hosts.Names.Concat(filters.Hosts)]), begins.Own);
+    /// <summary>Gives the pages from the next on what they begin with, as the program has it now: a name of theirs as an address has it, in small letters.</summary>
+    internal void Begins() => page?.Begin(begins.Text(Settings, [.. hosts.Names.Concat(filters.Hosts).Select(name => name.ToLowerInvariant())]), begins.Own);
 
     internal void Close() => page = null;
 
@@ -228,7 +228,7 @@ public partial class CoreWebView2 : IWebPageHeard
         switch (kind)
         {
             case PageScript.Begun:
-                Begun(from.OriginalString);
+                Begun(from.OriginalString, value);
                 break;
             case PageScript.Read:
                 Read(value);
@@ -245,15 +245,21 @@ public partial class CoreWebView2 : IWebPageHeard
         }
     }
 
-    private void Begun(string address)
+    /// <param name="made">When the page's window came to be, by which one loaded anew at the same address is another; null where the page told nothing itself.</param>
+    private void Begun(string address, string? made = null)
     {
-        if (trip.Stands is Stage.Read or Stage.Whole && Seen(address) == Source)
+        if (trip.Stands is Stage.Read or Stage.Whole && Seen(address) == Source && (made is null || made == madeAt))
         {
             // The page that is there wrote itself anew (document.open): what it begins with runs again, and no other page came.
             isAnew = true;
             return;
         }
-        isAnew = false;
+        if (trip.Stands != Stage.Asked && made is not null && madeAt is not null && made != madeAt && Seen(address) == Source && Source.Contains('#'))
+        {
+            // Loaded anew by its script at a place in it, which the web view asks about as it does about going to that place: told now, too late to be refused.
+            Starts(Source, CoreWebView2NavigationKind.Reload, byPerson: true);
+        }
+        (isAnew, madeAt) = (false, made);
         (hasOthers, led) = (false, 0);
         isOwn = address.StartsWith(IWebPages.Own, StringComparison.Ordinal);
         if (trip.Stands != Stage.Asked)
@@ -270,6 +276,8 @@ public partial class CoreWebView2 : IWebPageHeard
         }
         ContentLoading?.Invoke(this, new CoreWebView2ContentLoadingEventArgs(trip.Id, trip.IsLost));
     }
+
+    private string? madeAt;
 
     /// <summary>Whether the page that is there wrote itself anew.</summary>
     private bool isAnew;

@@ -60,6 +60,8 @@ internal static class Requests
         await gives("[localStorage.kept,document.cookie,sessionStorage.s]");
         await step("own: a link in it", () => core.ExecuteScriptAsync("var l=document.createElement('a');l.href='page.html?again#at';document.body.append(l);l.click()"), Log);
         await gives("[location.href,localStorage.kept,document.cookie,document.referrer]");
+        await step("own: its script loads it anew at that place", () => core.ExecuteScriptAsync("location.reload()"), Log);
+        await gives("[location.href,document.title]");
         await step("own: a page that isn't there", () => Going(core, "none.html"), Log);
         await step("own: a page moved", () => Going(core, "gone.html"), Log);
         await step("own: a page with a frame", () => Going(core, "framed.html"), Log);
@@ -74,6 +76,8 @@ internal static class Requests
         await step("own: a page of a folder with a name", () => { core.Navigate("https://app.example/one.html"); return Task.CompletedTask; }, Log);
         await step("own: from there to what isn't in it", () => core.ExecuteScriptAsync("fetch('https://app.example/none').then(r=>window.f=r.status,e=>window.f=e.name);fetch('https://own.example/data.json').then(r=>window.g=r.status,e=>window.g=e.name)"), Log);
         await gives("[window.f,window.g]");
+        await step("own: a page asks one named with capitals", () => core.ExecuteScriptAsync("fetch('https://capital.example/one.html').then(r=>window.h=r.status,e=>window.h=e.name)"), Log);
+        await gives("window.h");
         core.RemoveWebResourceRequestedFilter("https://app.example/*", CoreWebView2WebResourceContext.All);
         await CookiesAsync(core, step, gives);
         await step("own: an answer by its parts", () => { Log.Add(Parts(core.Environment)); return Task.CompletedTask; }, Log);

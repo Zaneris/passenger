@@ -129,6 +129,8 @@ internal static class Program
             }
         };
         core.SetVirtualHostNameToFolderMapping("app.example", pages, CoreWebView2HostResourceAccessKind.Allow);
+        // An address has a name in small letters, whatever the program wrote.
+        core.SetVirtualHostNameToFolderMapping("Capital.Example", pages, CoreWebView2HostResourceAccessKind.Allow);
         if (isAgain)
         {
             await Requests.KeptAsync(core, AnswersAsync, GivesAsync);

@@ -164,7 +164,7 @@ internal sealed class PageScript
     /// <param name="hosts">Whose pages the program answers for itself.</param>
     public string Text(CoreWebView2Settings settings, IReadOnlyList<string> hosts) => Asking(hosts) + $$$"""
 
-        tell('{{{Begun}}}','');
+        tell('{{{Begun}}}',String(performance.timeOrigin));
         (function(){
         var title='',at=location.href,push=history.pushState,put=history.replaceState,does=Reflect.apply;
         function titled(){if(document.title!==title){title=document.title;tell('{{{Titled}}}',title);}}
