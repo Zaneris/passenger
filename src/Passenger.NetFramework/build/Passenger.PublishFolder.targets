@@ -26,6 +26,14 @@
       <_PassengerPage>
         <To Condition="'%(_PassengerPage.To)' == ''">$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\', '%(_PassengerPage.FullPath)'))</To>
       </_PassengerPage>
+      <!-- A file from outside the project goes in by its own name, as MSBuild places it, wherever its path or a link's would
+           lead: nothing is written beside the folder published to. -->
+      <_PassengerPage>
+        <Brought Condition="!$([MSBuild]::NormalizePath('$(_PassengerPublishTo)', '%(_PassengerPage.To)').StartsWith('$(_PassengerPublishTo)', StringComparison.Ordinal))">true</Brought>
+      </_PassengerPage>
+      <_PassengerPage Condition="'%(_PassengerPage.Brought)' == 'true'">
+        <To>%(_PassengerPage.Filename)%(_PassengerPage.Extension)</To>
+      </_PassengerPage>
       <!-- What only a build reads: the transforms, and the list of packages. -->
       <_PassengerUnpublished Include="@(_PassengerPage)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_PassengerPage.To)', '(?i)(^|[/\\])(Web\.[^/\\]+\.config|packages(\.[^/\\]+)?\.config)$'))" />
       <_PassengerUnpublished Include="@(_PassengerPage)" Condition="'$(ExcludeApp_Data)' == 'true' And $([System.Text.RegularExpressions.Regex]::IsMatch('%(_PassengerPage.To)', '(?i)^App_Data[/\\]'))" />
@@ -43,6 +51,20 @@
       <_PassengerPage Remove="@(_PassengerConfig)" />
       <_PassengerPublished Include="@(_PassengerPage)" />
     </ItemGroup>
+
+    <!-- One brought in by its name never takes the place of another file of that name. -->
+    <ItemGroup Condition="'$(_PassengerWeb)' == 'true'">
+      <_PassengerFrom Include="@(_PassengerPage->WithMetadataValue('Brought', 'true')->Distinct())" />
+      <_PassengerPlaced Include="@(_PassengerPage->'%(To)')" Condition="'%(_PassengerPage.Brought)' != 'true'" />
+      <_PassengerPlaced Include="@(_PassengerConfig->'%(To)')" />
+      <_PassengerMet Include="@(_PassengerFrom->'%(To)')" />
+      <_PassengerUnmet Include="@(_PassengerMet)" Exclude="@(_PassengerPlaced)" />
+      <_PassengerMet Remove="@(_PassengerUnmet)" />
+      <!-- Two brought in by one name. -->
+      <_PassengerMet Include="%(_PassengerFrom.To)" Condition="'@(_PassengerFrom->Count())' != '1' And '%(_PassengerFrom.To)' != ''" />
+    </ItemGroup>
+    <Error Code="PNF0022" File="$(MSBuildProjectFullPath)" Condition="'@(_PassengerMet)' != ''"
+           Text="$(MSBuildProjectName) can't be published: a file from outside it and another would both be @(_PassengerMet->Distinct(), ', ') there. Give the one from outside a Link of its own" />
 
     <Copy SourceFiles="@(_PassengerConfig)" DestinationFiles="%(_PassengerConfig.Made)" Condition="'@(_PassengerConfig)' != ''" />
     <TransformXml Source="%(_PassengerConfig.FullPath)" Transform="%(_PassengerConfig.By)" Destination="%(_PassengerConfig.Made)" SourceRootPath="$(MSBuildProjectDirectory)"

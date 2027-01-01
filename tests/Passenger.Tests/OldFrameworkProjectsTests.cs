@@ -471,12 +471,17 @@ public sealed class OldFrameworkProjectsTests
         string folder = PathNames.Canonical(TestFolders.Create("old-publish-"));
         const string transform = "xmlns:xdt=\"http://schemas.microsoft.com/XML-Document-Transform\"";
         string project = TestFolders.Write(folder, "Site/Site.csproj", Project("Site", "Library", ["System", "System.Web"], "<Compile Include=\"Page.cs\" />", "<Content Include=\"Default.aspx\" />", "<Content Include=\"Web.config\" />",
-            "<None Include=\"Web.Release.config\" />", "<Content Include=\"Web.Here.config\" />", "<Content Include=\"..\\Shared\\logo.txt\"><Link>Images\\logo.txt</Link></Content>")
+            "<None Include=\"Web.Release.config\" />", "<Content Include=\"Web.Here.config\" />", "<Content Include=\"..\\Shared\\logo.txt\"><Link>Images\\logo.txt</Link></Content>",
+            "<Content Include=\"..\\Shared\\site.css\" />", "<Content Include=\"..\\Shared\\odd.txt\"><Link>..\\..\\odd.txt</Link></Content>")
             .Replace("<OutputType>", "<ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids><OutputPath>bin\\</OutputPath><OutputType>", StringComparison.Ordinal)
             .Replace("bin\\Debug\\", "bin\\", StringComparison.Ordinal));
         TestFolders.Write(folder, "Site/Page.cs", "public class Page : System.Web.UI.Page\n{\n}\n");
         TestFolders.Write(folder, "Site/Default.aspx", "<%@ Page Language=\"C#\" %>\n");
         TestFolders.Write(folder, "Shared/logo.txt", "logo\n");
+        TestFolders.Write(folder, "Shared/site.css", "body {}\n");
+        TestFolders.Write(folder, "Shared/odd.txt", "odd\n");
+        // Another site's, where the style sheet's own path would lead from the folder published to.
+        string beside = TestFolders.Write(folder, "out/Shared/site.css", "theirs\n");
         TestFolders.Write(folder, "Site/Web.config", "<configuration>\n  <appSettings>\n    <add key=\"Where\" value=\"debugging\" />\n    <add key=\"Secret\" value=\"1\" />\n  </appSettings>\n</configuration>\n");
         TestFolders.Write(folder, "Site/Web.Release.config", $"<configuration {transform}>\n  <appSettings>\n    <add key=\"Secret\" xdt:Transform=\"Remove\" xdt:Locator=\"Match(key)\" />\n  </appSettings>\n</configuration>\n");
         TestFolders.Write(folder, "Site/Web.Here.config", $"<configuration {transform}>\n  <appSettings>\n    <add key=\"Where\" value=\"published\" xdt:Transform=\"SetAttributes\" xdt:Locator=\"Match(key)\" />\n  </appSettings>\n</configuration>\n");
@@ -498,8 +503,10 @@ public sealed class OldFrameworkProjectsTests
             Assert.True(window.LastPublish is not null, $"The publish did not start: {(asked.IsCompleted ? asked.Result : window.Status)}");
             BuildOutcome ended = Ui.Await(window.LastPublish!, "the publish", Within(3));
             Assert.True(ended.Succeeded, $"The older web project was not published: {ended.Message.English}\n{string.Join('\n', ended.Output)}");
-            Assert.Equal(["Default.aspx", "Images/logo.txt", "Web.config", "bin/Site.dll"],
+            Assert.Equal(["Default.aspx", "Images/logo.txt", "Web.config", "bin/Site.dll", "odd.txt", "site.css"],
                 Directory.EnumerateFiles(landing, "*", SearchOption.AllDirectories).Select(f => PathNames.Relative(f, landing)!).Order(StringComparer.Ordinal));
+            Assert.Equal("theirs\n", File.ReadAllText(beside));
+            Assert.False(File.Exists(Path.Combine(folder, "odd.txt")), "A file linked above its project was published above the folder published to");
             string config = File.ReadAllText(Path.Combine(landing, "Web.config"));
             Assert.True(config.Contains("published", StringComparison.Ordinal) && !config.Contains("Secret", StringComparison.Ordinal), $"The transforms were not made:\n{config}");
         }
