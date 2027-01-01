@@ -2080,6 +2080,9 @@ public sealed class ProjectSession : IAsyncDisposable
 
     private readonly List<VcsController> others = [];
 
+    /// <summary>Done once the folder's other repositories are found and read.</summary>
+    public Task OthersFound { get; private set; } = Task.CompletedTask;
+
     /// <summary>Every repository of the folder with Git to show: its own, where it is in one, then the others.</summary>
     public IReadOnlyList<VcsController> Repositories => [.. Vcs.Repository is null ? [] : new[] { Vcs }, .. others.Where(o => o.Repository is not null)];
 
@@ -3107,7 +3110,8 @@ public sealed class ProjectSession : IAsyncDisposable
     public void Start()
     {
         IdeErrors.Observe(Vcs.OpenAsync(Folder!));
-        IdeErrors.Observe(FindOthersAsync());
+        OthersFound = FindOthersAsync();
+        IdeErrors.Observe(OthersFound);
         StartCSharp();
         // The walk begun ahead is the first, and what the session has not taken of the opening once it lands is ended.
         WalkForProjects(ahead?.Read);

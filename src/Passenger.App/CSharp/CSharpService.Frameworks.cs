@@ -100,7 +100,7 @@ public sealed partial class CSharpService
 
     /// <summary>The framework solution-wide analysis takes each multi-targeted project in, by its file: the one its files are
     /// answered for in, so Problems lists what the editor shows and no other framework's build is analysed.</summary>
-    private Dictionary<string, string> AnalysedFrameworks()
+    internal Dictionary<string, string> AnalysedFrameworks()
     {
         Dictionary<string, string> chosen = new(StringComparer.Ordinal);
         if (Frameworks is { } choices && workspace is { } opened)

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
 using Passenger.Roslyn.Extension;
 using Passenger.TestTables;
 
@@ -124,6 +125,7 @@ public sealed class CodeReachTests
             ReachFound found = await FoundAsync(new ReachAsked(Place("Till/Till.cs", TillCode, "Rounded(int"), [], 2, ["Fact"], 0, new Dictionary<string, string>()));
             Assert.Equal((0, true), (found.Whole, found.Timed));
         }),
+        ("what two projects compile is reached through either, a project of the same assembly's name too, and told once", LinkedAsync),
         ("lines changed are the members they are in, and lines gone between two members are their type's", () => ChangesAsync()),
         ("what a member calls is told in the order of its code", CallsAsync));
 
@@ -133,6 +135,33 @@ public sealed class CodeReachTests
         Assert.Equal(callers, found.Callers.Select(c => $"{c.Level} {c.Name} {Path.GetFileName(c.Path)}:{c.Use!.Line + 1} x{c.Times}"));
         Assert.Equal(tests.Order(StringComparer.Ordinal), found.Tests.Select(t => $"{t.Name} by {string.Join(", ", t.Through!)}").Order(StringComparer.Ordinal));
         Assert.True(found.Whole is null, $"A climb of a few members stopped after {found.Whole} levels");
+    }
+
+    /// <summary>The till's file linked into another project, which alone calls and tests it, and that one's twin by name.</summary>
+    private static async Task LinkedAsync()
+    {
+        const string Called = "public class Kiosk\n{\n    public int Shown() => Shop.Till.Price.Rounded(7);\n}\n\npublic class KioskTests\n{\n    [Fact]\n    public void Shows() => new Kiosk().Shown();\n}\n\npublic class FactAttribute : System.Attribute\n{\n}\n";
+        using AdhocWorkspace workspace = new();
+        DependencyMapTests.Add(workspace, "Till", Till, [], ("Till.cs", TillCode));
+        foreach (string place in (string[])["Kiosk", "Second"])
+        {
+            ProjectId kiosk = DependencyMapTests.Add(workspace, "Kiosk", $"/shop/{place}/Kiosk.csproj", [], ($"{place}.cs", Called));
+            workspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(kiosk), "Till.cs", filePath: Named("Till/Till.cs"),
+                loader: TextLoader.From(TextAndVersion.Create(SourceText.From(TillCode), VersionStamp.Create()))));
+        }
+        int line = PlaceIn(TillCode, "Rounded(int").Line;
+        foreach (ReachAsked asked in (ReachAsked[])
+        [
+            new(Place("Till/Till.cs", TillCode, "Rounded(int"), [], 1, ["Fact"], 60, new Dictionary<string, string>()),
+            new(null, [new LinesTouched(Named("Till/Till.cs"), line, line)], 1, ["Fact"], 60, new Dictionary<string, string>()),
+        ])
+        {
+            ReachFound found = await FoundAsync(workspace.CurrentSolution, asked);
+            Assert.Equal(["Price.Rounded(int)"], found.From.Select(f => f.Name));
+            Assert.Equal(["Price.Of(string)", "Price.this[int]"], found.Callers.Where(c => c.Path == Named("Till/Till.cs")).Select(c => c.Name));
+            Assert.Equal(["Kiosk.cs", "Second.cs"], found.Callers.Where(c => c.Name == "Kiosk.Shown()").Select(c => Path.GetFileName(c.Path)));
+            Assert.Equal(["Kiosk.cs", "Second.cs"], found.Tests.Select(t => Path.GetFileName(t.Path)));
+        }
     }
 
     private static async Task ChangesAsync()
@@ -159,9 +188,11 @@ public sealed class CodeReachTests
         ProjectId till = DependencyMapTests.Add(workspace, "Till", Till, [], ("Till.cs", TillCode));
         ProjectId sales = DependencyMapTests.Add(workspace, "Sales", "/shop/Sales/Sales.csproj", [new ProjectReference(till)], ("Sale.cs", SaleCode));
         DependencyMapTests.Add(workspace, "Tests", "/shop/Tests/Tests.csproj", [new ProjectReference(till), new ProjectReference(sales)], ("SaleTests.cs", TestCode));
-        return await DependencyMap.ReachAsync(workspace.CurrentSolution, asked, new HashSet<ProjectId>(),
-            static async (document, cancel) => new Held((await document.GetTextAsync(cancel)).ToString()), TestContext.Current.CancellationToken);
+        return await FoundAsync(workspace.CurrentSolution, asked);
     }
+
+    private static Task<ReachFound> FoundAsync(Solution solution, ReachAsked asked) => DependencyMap.ReachAsync(solution, asked, new HashSet<ProjectId>(),
+        static async (document, cancel) => new Held((await document.GetTextAsync(cancel)).ToString()), TestContext.Current.CancellationToken);
 
     /// <summary>A document's names as an index holds them, read from its text.</summary>
     private sealed class Held(string text) : INamesHeld

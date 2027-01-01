@@ -120,4 +120,114 @@ public sealed class McpUsagesTests : McpRig
 
         static string[] Lines(CallToolResult found) => Text(found).Split('\n');
     }
+
+    /// <summary>A test in a nested class, one a class inherits from a generic one that runs none itself, and one its class's
+    /// field reaches for.</summary>
+    private const string Kinds = """
+        using Shop;
+        using Xunit;
+
+        namespace Checks;
+
+        public class Kinds
+        {
+            public class Nested
+            {
+                [Fact]
+                public void A_nested_one_reaches() => Assert.Equal(5, new Price().Of("a"));
+            }
+
+            public class Made
+            {
+                private readonly int had = new Price().Of("a");
+
+                [Fact]
+                public void One_whose_class_reaches() => Assert.Equal(5, had);
+            }
+        }
+
+        public abstract class Shared<T>
+        {
+            [Fact]
+            public void An_inherited_one_reaches() => Assert.Equal(5, new Price().Of("a"));
+        }
+
+        public class OfText : Shared<string>;
+        """;
+
+    /// <summary>Every test an answer names is one the tests' tools find by that name; and what changed in another repository of
+    /// the folder or in a submodule is followed, a project that did not load told of.</summary>
+    [Fact]
+    public async Task Every_test_named_is_found_by_its_name_and_no_repository_or_project_is_passed_over_unsaid()
+    {
+        string kit = TestFolders.Create("reach-kit-");
+        TestFolders.Write(kit, "Kit.csproj", TestProjects.Library());
+        TestFolders.Write(kit, "Kit.cs", "public class Kit\n{\n    public int Size() => 1;\n}\n");
+        TestFolders.Write(kit, ".gitignore", "bin/\nobj/\n");
+        await TestGit.InitAsync(kit);
+        string folder = TestFolders.Create("reach-all-");
+        string shop = "  <ItemGroup>\n    <ProjectReference Include=\"../Shop/Shop.csproj\" />\n  </ItemGroup>\n";
+        TestFolders.Write(folder, "Shop/Shop.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Shop/Price.cs", Price);
+        TestFolders.Write(folder, "Checks/Checks.csproj", TestProjects.Library().With(shop + $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
+            + $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Checks/Kinds.cs", Kinds);
+        TestFolders.Write(folder, "Broken/Broken.csproj", TestProjects.Library().With(shop));
+        TestFolders.Write(folder, "Side/Side.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Side/Tally.cs", "public class Tally\n{\n    public int Count() => 1;\n}\n");
+        TestFolders.Write(folder, "Side/.gitignore", "bin/\nobj/\n");
+        TestFolders.Write(folder, "All.slnx", "<Solution>\n" + string.Concat(((string[])["Shop/Shop", "Checks/Checks", "Broken/Broken", "Side/Side", "libs/Kit/Kit"])
+            .Select(project => $"  <Project Path=\"{project}.csproj\" />\n")) + "</Solution>\n");
+        TestFolders.Write(folder, ".gitignore", "bin/\nobj/\nSide/\n");
+        await TestGit.InitAsync(folder);
+        await TestGit.RunAsync(folder, "-c", "protocol.file.allow=always", "submodule", "add", "-q", kit.Replace('\\', '/'), "libs/Kit");
+        await TestGit.RunAsync(folder, "commit", "-q", "-m", "Kit");
+        await TestGit.InitAsync(Path.Combine(folder, "Side"));
+        await Restore.RunAsync(Path.Combine(folder, "All.slnx"));
+        // It uses the shop, and its file can no longer be read.
+        TestFolders.Write(folder, "Broken/Broken.csproj", TestProjects.Library().With(shop).Replace("</Project>", "</Project", StringComparison.Ordinal));
+        await TestGit.RunAsync(folder, "commit", "-qam", "Broken");
+        await using McpClient client = await Start(["--mcp", folder]);
+
+        string reach = await Asked(new() { ["symbol"] = "Price.Rounded", ["direction"] = "reach" });
+        string[] named = [.. reach.Split('\n').SkipWhile(line => !line.StartsWith("Tests that", StringComparison.Ordinal)).Skip(1)
+            .Where(line => line.Contains($" {Path.Combine("Checks", "Kinds.cs")}:", StringComparison.Ordinal))
+            .Select(line => line.Split($" {Path.Combine("Checks", "Kinds.cs")}:")[0])];
+        Assert.Equal(["Kinds+Made.One_whose_class_reaches", "Kinds+Nested.A_nested_one_reaches", "OfText.An_inherited_one_reaches", "every test of Kinds+Made (by its field)"],
+            named.Order(StringComparer.Ordinal));
+        // Each is one test here, whose class the runner makes.
+        foreach (string filter in named.Select(name => name.Replace("every test of ", string.Empty, StringComparison.Ordinal).Split(" (by")[0]))
+        {
+            string ran = (await Call(client, McpTools.TestsRun, new() { ["filter"] = filter })).GetProperty("summary").GetString()!;
+            Assert.True(ran.StartsWith("Tests passed: 1", StringComparison.Ordinal), $"tests_run given {filter} came to: {ran}");
+        }
+        Assert.True(reach.Contains("Broken", StringComparison.Ordinal), $"Nothing says that a project that may use it can't be read: {reach}");
+
+        // Changed in another repository alone, then in a submodule too.
+        TestFolders.Write(folder, "Side/Tally.cs", "public class Tally\n{\n    public int Count() => 2;\n}\n");
+        await Changed(new() { ["changes"] = true }, "Tally.Count()");
+        TestFolders.Write(folder, "libs/Kit/Kit.cs", "public class Kit\n{\n    public int Size() => 2;\n}\n");
+        string both = await Changed(new() { ["changes"] = true }, "Kit.Size()");
+        Assert.Contains("Tally.Count()", both, StringComparison.Ordinal);
+        Assert.Contains("Broken", both, StringComparison.Ordinal);
+        foreach ((string within, string has, string hasNot) in ((string, string, string)[])[("Side", "Tally.Count()", "Kit.Size()"), (Path.Combine("libs", "Kit", "Kit.cs"), "Kit.Size()", "Tally.Count()")])
+        {
+            Assert.DoesNotContain(hasNot, await Changed(new() { ["changes"] = true, ["within"] = within }, has), StringComparison.Ordinal);
+        }
+
+        async Task<string> Asked(Dictionary<string, object?> asked)
+        {
+            CallToolResult found = await Result(client, McpTools.CodeUsages, asked);
+            Assert.True(found.IsError != true, $"{string.Join(", ", asked)} was refused: {Text(found)}");
+            return Text(found);
+        }
+
+        async Task<string> Changed(Dictionary<string, object?> asked, string member)
+        {
+            string answer = string.Empty;
+            Assert.True(await Waiting.UntilAsync(async () => (answer = await Asked(asked)).Contains(member, StringComparison.Ordinal), TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(200)),
+                $"{member}, changed, is not told of: {answer}");
+            return answer;
+        }
+    }
 }

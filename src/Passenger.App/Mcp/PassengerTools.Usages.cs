@@ -31,6 +31,12 @@ public sealed partial class PassengerTools
     /// <summary>The most callers and tests, and the most of what it calls, an answer of reach lists.</summary>
     private const int MostReachListed = 60, MostCalls = 30;
 
+    /// <summary>The most types an answer names one test in.</summary>
+    private const int MostRunsIn = 5;
+
+    /// <summary>The most projects of several frameworks an answer names.</summary>
+    private const int MostFrameworks = 5;
+
     /// <summary>The most lines of its code an answer of reach shows.</summary>
     private const int MostCode = 40;
 
@@ -85,7 +91,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<Place> pages = callersAlone ? [] : await Places([.. await window.Assist.Languages.Xaml.CodeUsesAsync(named, served.Document.Path), .. await window.Assist.Languages.Pages.CodeUsesAsync(named)], cancel);
         List<string> lines = [.. found.From.SelectMany(f => callersAlone ? [Headed(f)] : CodeOf(f))];
         Told(lines, found, inside, levels, callersAlone, [.. pages.Where(p => inside is null || Inside(p.Path, inside))]);
-        Noted(lines, found, Session.UsesWithout(served.Document.Path)?.English);
+        Noted(lines, found, Unloaded([served.Document.Path, .. found.From.Select(f => f.Path).OfType<string>()]));
         return HeldLines(lines, "line", _ => "within, a folder or file, lists those there");
     });
 
@@ -94,30 +100,23 @@ public sealed partial class PassengerTools
     {
         string? inside = Within(within);
         await SettledServer(cancel);
-        VcsController vcs = Session.Vcs;
-        await vcs.Opened;
-        await vcs.RefreshAsync();
-        if (vcs.Repository is null)
-        {
-            throw new InvalidOperationException(vcs.NoRepository.English);
-        }
-        IReadOnlyList<FileChange> changed = [.. vcs.Changes.Where(c => inside is null || PathNames.Within(c.Path, inside))];
         List<LinesTouched> lines = [];
         List<string> others = [];
         OpenTexts texts = Editors.Texts();
-        foreach (FileChange change in changed)
+        string? unfollowed = await ChangedAsync(inside, async (vcs, change) =>
         {
             if (change.Kind == ChangeKind.Deleted || Languages.Language.ForPath(change.Path) != Languages.Language.CSharp)
             {
                 others.Add(Relative(change.Path));
-                continue;
+                return;
             }
             string? head = await vcs.HeadTextAsync(change.Path);
             lines.AddRange(await BackgroundWork.Run(() => texts.Text(change.Path) is { } now ? LinesChangedIn(change.Path, head ?? string.Empty, now) : [], cancel));
-        }
+        });
         if (lines.Count == 0)
         {
-            return changed.Count == 0 ? "Nothing is changed since the last commit" : $"No C# is changed since the last commit, only {Plural.Listed([.. others.Take(20)])}";
+            return string.Join('\n', new[] { others.Count == 0 ? "Nothing is changed since the last commit" : $"No C# is changed since the last commit, only {Plural.Listed([.. others.Take(20)])}", unfollowed }
+                .OfType<string>());
         }
         ReachFound found = await ReachedAsync(null, lines, levels, tests: true, null, cancel);
         List<string> said = [$"{Plural.Of(found.From.Count, "member")} changed since the last commit:", .. found.From.Take(MostReachListed).Select(Headed)];
@@ -126,9 +125,76 @@ public sealed partial class PassengerTools
             said.Add($"and {Numbers.Said(found.From.Count - MostReachListed)} more: within narrows them");
         }
         Told(said, found, null, levels, callersAlone: false, []);
-        Noted(said, found, others.Count == 0 ? null : $"Changed too, not followed: {Plural.Listed([.. others.Take(20)])}{(others.Count > 20 ? $" and {Numbers.Said(others.Count - 20)} more" : string.Empty)}");
+        string? beside = others.Count == 0 ? null
+            : $"Changed too, not followed: {Plural.Listed([.. others.Take(20)])}{(others.Count > 20 ? $" and {Numbers.Said(others.Count - 20)} more" : string.Empty)}";
+        Noted(said, found, [beside, unfollowed, .. Unloaded([.. lines.Select(l => l.Path)])]);
         return HeldLines(said, "line", _ => "within, a folder or file, asks about fewer changes");
     });
+
+    /// <summary>Tells of each file changed since the last commit in every repository the folder holds, a changed submodule's
+    /// own in its place, or in the one a path lies in; answers which projects lie in none of them, whose changes nobody
+    /// told of, null for none.</summary>
+    private async Task<string?> ChangedAsync(string? inside, Func<VcsController, FileChange, Task> told)
+    {
+        await Session.Vcs.Opened;
+        await Session.OthersFound;
+        List<VcsController> repositories = [.. Session.Repositories];
+        List<FoundRepository> lent = [];
+        try
+        {
+            if (inside is not null && !repositories.Any(r => PathNames.Within(inside, r.Repository!.Root) || PathNames.Within(r.Repository!.Root, inside)))
+            {
+                FoundRepository there = await Session.RepositoryAtAsync(inside);
+                lent.Add(there);
+                repositories = there.Vcs is { Repository: not null } beside ? [beside]
+                    : throw new InvalidOperationException(there.Refused?.English ?? $"{Relative(inside)} is in no Git repository");
+            }
+            if (repositories.Count == 0)
+            {
+                throw new InvalidOperationException(Session.Vcs.NoRepository.English);
+            }
+            // A submodule's own is added as its change is met.
+            for (int at = 0; at < repositories.Count; at++)
+            {
+                VcsController vcs = repositories[at];
+                await vcs.RefreshAsync();
+                foreach (FileChange change in vcs.Changes.ToList())
+                {
+                    if (vcs.Submodules.Contains(change.Path, PathNames.Comparer) && (inside is null || PathNames.Within(change.Path, inside) || PathNames.Within(inside, change.Path)))
+                    {
+                        FoundRepository module = await Session.RepositoryAtAsync(Path.Combine(change.Path, ".git"));
+                        lent.Add(module);
+                        if (module.Vcs is { Repository: not null } own && !repositories.Any(r => PathNames.Same(r.Repository!.Root, own.Repository!.Root)))
+                        {
+                            repositories.Add(own);
+                        }
+                        await told(vcs, change);
+                    }
+                    else if (inside is null || PathNames.Within(change.Path, inside))
+                    {
+                        await told(vcs, change);
+                    }
+                }
+            }
+            string[] outside = inside is not null ? [] : [.. Session.Projects.Where(p => !repositories.Any(r => PathNames.Within(p.Path, r.Repository!.Root))).Select(p => Relative(p.Path))];
+            return outside.Length == 0 ? null : $"Not looked at, as no repository of the folder holds them: {Plural.Listed([.. outside.Take(20)])}"
+                + (outside.Length > 20 ? $" and {Numbers.Said(outside.Length - 20)} more" : string.Empty);
+        }
+        finally
+        {
+            lent.ForEach(each => each.Dispose());
+        }
+    }
+
+    /// <summary>What an answer about code went without where projects that may use it did not load into the language server:
+    /// the first user of each file, then every other that did not, one MSBuild cannot read among them.</summary>
+    private IEnumerable<string> Unloaded(IReadOnlyList<string> paths)
+    {
+        string[] users = [.. paths.Distinct(PathNames.Comparer).Select(p => Session.UsesWithout(p)?.English).OfType<string>().Distinct(StringComparer.Ordinal)];
+        string[] failed = [.. Session.FailedLoads.Select(f => f.Project).Concat(Session.Projects.Where(p => !p.IsEvaluated).Select(p => Path.GetFileNameWithoutExtension(p.Path)))
+            .Distinct(StringComparer.Ordinal).Where(p => !users.Any(u => u.Contains(p, StringComparison.Ordinal)))];
+        return failed.Length == 0 ? users : [.. users, $"Not loaded, so callers and tests in them are missing: {Plural.Listed([.. failed.Take(20)])}"];
+    }
 
     /// <summary>The lines of a file its last commit's text has otherwise, as the language server counts them.</summary>
     private static IReadOnlyList<LinesTouched> LinesChangedIn(string path, string head, string now)
@@ -203,22 +269,35 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>What no climb sees, said at its end.</summary>
-    private static void Noted(List<string> lines, ReachFound found, string? without)
+    private void Noted(List<string> lines, ReachFound found, IEnumerable<string?> without)
     {
         if (found.Whole is { } whole)
         {
             lines.Add($"Not all that reaches it: it followed every call for {Plural.Of(whole, "level")} up and stopped "
                 + (found.Timed ? $"after {Durations.Said(TimeSpan.FromSeconds(ReachSeconds))}. Asked again, it goes on from what it read" : "there, as enough does. Tests farther up are not listed"));
         }
-        if (without is not null)
+        lines.AddRange(without.OfType<string>());
+        if (Session.CSharp?.AnalysedFrameworks() is { Count: > 0 } one)
         {
-            lines.Add(without);
+            string[] each = [.. one.OrderBy(p => p.Key, PathNames.Comparer).Select(p => $"{Path.GetFileNameWithoutExtension(p.Key)} ({p.Value})")];
+            lines.Add($"Projects of several frameworks are followed in one alone: {string.Join(", ", each.Take(MostFrameworks))}"
+                + (each.Length > MostFrameworks ? $" and {Numbers.Said(each.Length - MostFrameworks)} more" : string.Empty));
         }
-        lines.Add("Calls by reflection, from Razor components and from generated code are not followed");
+        lines.Add("Calls by reflection, from Razor components, generated code, Visual Basic and F# are not followed");
     }
 
-    /// <summary>A test as tests_run's filter takes it; a constructor or a field of its class as that of every test there.</summary>
-    private static string TestNamed(ReachedMember test) => test.Kind is "method" ? test.Name.Split('(')[0] : $"every test of {test.Name[..test.Name.LastIndexOf('.', test.Name.IndexOf('(') is var open and > 0 ? open : test.Name.Length - 1)]} (by its {test.Kind})";
+    /// <summary>A test as tests_run's filter takes it, in each type that runs it, a nested one after a plus sign; a
+    /// constructor or a field of its class as that of every test there.</summary>
+    private static string TestNamed(ReachedMember test)
+    {
+        string name = test.Name.Split('(')[0];
+        int member = name.LastIndexOf('.');
+        string method = name[(member + 1)..].Split('<')[0];
+        IReadOnlyList<string> types = [.. (test.RunsIn ?? [name[..member]]).Select(type => type.Replace('.', '+'))];
+        string[] named = [.. types.Take(MostRunsIn).Select(type => (test.Kind is "method" ? $"{type}.{method}" : type).Replace("@", string.Empty, StringComparison.Ordinal))];
+        string all = string.Join(", ", named) + (types.Count > MostRunsIn ? $" and {Numbers.Said(types.Count - MostRunsIn)} more" : string.Empty);
+        return test.Kind is "method" ? all : $"every test of {all} (by its {test.Kind})";
+    }
 
     private string Headed(ReachedMember member) => $"{member.Name} {PlaceOf(member, member.At)}";
 

@@ -195,7 +195,8 @@ public sealed record ReachFound(
 
 /// <summary>A type or member reached: its name with its type's, its kind, its file, where its name is written and its last
 /// line; of a caller, where in it the one below is first used, how many times, how many levels up it is, and the names of
-/// those between, the nearest to it first (the last of them the one begun from).</summary>
+/// those between, the nearest to it first (the last of them the one begun from); of a test whose type runs none itself (an
+/// abstract or generic one), the types deriving from it that run it.</summary>
 public sealed record ReachedMember(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("kind")] string Kind,
@@ -205,4 +206,5 @@ public sealed record ReachedMember(
     [property: JsonPropertyName("use")] Place? Use = null,
     [property: JsonPropertyName("times")] int Times = 0,
     [property: JsonPropertyName("level")] int Level = 0,
-    [property: JsonPropertyName("through")] IReadOnlyList<string>? Through = null);
+    [property: JsonPropertyName("through")] IReadOnlyList<string>? Through = null,
+    [property: JsonPropertyName("runsIn")] IReadOnlyList<string>? RunsIn = null);
