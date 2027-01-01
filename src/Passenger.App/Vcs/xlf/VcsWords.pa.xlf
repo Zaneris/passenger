@@ -3162,6 +3162,15 @@ What you changed since in {edited} is put back to how it was before the {operati
 ਉਦੋਂ ਤੋਂ {edited} ਵਿੱਚ ਕੀਤੀਆਂ ਤੁਹਾਡੀਆਂ ਤਬਦੀਲੀਆਂ {operation, select, Merge {ਮਰਜ} Rebase {ਰੀਬੇਸ} CherryPick {ਚੈਰੀ-ਪਿਕ} other {ਰਿਵਰਟ}} ਤੋਂ ਪਹਿਲਾਂ ਦੀ ਹਾਲਤ ਵਿੱਚ ਮੁੜ ਜਾਣਗੀਆਂ।</target>
         <note>The question before a merge, rebase, cherry-pick or revert is aborted with no conflict solved but files it brought in changed since: {edited} lists them.</note>
       </trans-unit>
+      <trans-unit id="SkipLoses">
+        <source>{named, select, true {Skip commit {commit}?} other {Skip this commit?}}
+
+{solved, plural, =0 {What you changed in {edited} goes with it} one {# solved conflict, in {files}, goes with it} other {# solved conflicts, in {files}, go with it}}{both, select, true {, and so does what you changed in {edited}} other {}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{named, select, true {ਕਮਿਟ {commit} ਛੱਡੀਏ?} other {ਇਹ ਕਮਿਟ ਛੱਡੀਏ?}}
+
+{solved, plural, =0 {{edited} ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਤਬਦੀਲੀਆਂ ਇਸਦੇ ਨਾਲ ਚਲੀਆਂ ਜਾਣਗੀਆਂ} one {{files} ਵਿੱਚ ਹੱਲ ਕੀਤਾ # ਟਕਰਾਅ ਇਸਦੇ ਨਾਲ ਚਲਾ ਜਾਵੇਗਾ} other {{files} ਵਿੱਚ ਹੱਲ ਕੀਤੇ # ਟਕਰਾਅ ਇਸਦੇ ਨਾਲ ਚਲੇ ਜਾਣਗੇ}}{both, select, true {, ਅਤੇ {edited} ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਤਬਦੀਲੀਆਂ ਵੀ} other {}}।</target>
+        <note>The question before Skip Commit leaves out the commit a rebase stopped at, where that loses work: the conflicts solved since and the changes of other files, which are put back to the commits before it. {commit} is its hash and subject ({named} says whether git told them), {files} the files solved, {edited} the others changed, named where {solved} is 0 or {both} is true.</note>
+      </trans-unit>
       <trans-unit id="AbortAnswer">
         <source>Abort</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰੱਦ ਕਰੋ</target>

@@ -24,7 +24,7 @@ public partial class MainWindow
         Add(AppActions.ReopenConflict, ActionTitles.ReopenConflict, context => IdeErrors.Observe(ReopenConflictAsync(SolvedOf(context)!)), 15, WhyNotReopen);
         Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(GitOf(context).ContinueRebaseAsync()), 16,
             context => NoRebase(context) ?? (GitOf(context).Conflicts.Count > 0 ? VcsWords.ResolveToContinue : GitOf(context).WhyNotUntrusted));
-        Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(GitOf(context).SkipRebaseAsync()), 17, context => GitOf(context).WhyNotSkip);
+        Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(SkipAsync(GitOf(context))), 17, context => GitOf(context).WhyNotSkip);
         Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(GitOf(context), AppActions.AbortRebase, VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(GitOf(context).Repository?.Root) ?? string.Empty))), 18, context => NoRebase(context));
         Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(GitOf(context), AppActions.AbortMerge, VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 19,
             context => GitOf(context).Merge.Operation is MergeOperation.Merge ? null : VcsWords.NoMergeInProgress);
@@ -222,9 +222,7 @@ public partial class MainWindow
     /// takes (<see cref="VcsController.AbortTakesAsync"/>), saved or not, and what keeps it (<see cref="KeptAsync"/>).</summary>
     private async Task<Words> AbortLosesAsync(VcsController vcs, Words question)
     {
-        string[] solved = [.. vcs.SolvedConflicts];
-        string[] unsaved = [.. Editors.Documents.Where(d => d.IsModified && !d.OfNoFile && session.VcsFor(d.Path) == vcs).Select(d => d.Path)];
-        string[] edited = [.. (await vcs.AbortTakesAsync(unsaved)).Except(solved, PathNames.Comparer)];
+        (string[] solved, string[] edited) = await TakenAsync(vcs);
         string operation = vcs.Merge.Operation.ToString();
         if (solved.Length + edited.Length == 0)
         {
@@ -232,8 +230,39 @@ public partial class MainWindow
         }
         return Clauses.Apart(solved.Length > 0 ? VcsWords.AbortLosesSolved(question, solved.Length, Few(solved), operation, edited.Length, Few(edited))
             : VcsWords.AbortLosesEdits(question, Few(edited), operation), await KeptAsync([.. solved, .. edited]) ?? VcsWords.CannotBeUndone);
+    }
 
-        static Words Few(string[] paths) => paths.Length == 0 ? Words.Verbatim(string.Empty) : FewNames.Of([.. paths.Select(p => Path.GetFileName(p))]);
+    /// <summary>The person's files an abort, and a skip of a rebase's commit, puts back: those whose conflicts are solved, and the others changed.</summary>
+    private async Task<(string[] Solved, string[] Edited)> TakenAsync(VcsController vcs)
+    {
+        string[] solved = [.. vcs.SolvedConflicts];
+        string[] unsaved = [.. Editors.Documents.Where(d => d.IsModified && !d.OfNoFile && session.VcsFor(d.Path) == vcs).Select(d => d.Path)];
+        return (solved, [.. (await vcs.AbortTakesAsync(unsaved)).Except(solved, PathNames.Comparer)]);
+    }
+
+    private static Words Few(string[] paths) => paths.Length == 0 ? Words.Verbatim(string.Empty) : FewNames.Of([.. paths.Select(p => Path.GetFileName(p))]);
+
+    /// <summary>Skip Commit, asked first as Abort Rebase is where the commit takes solved conflicts or changes of the person's with it, each named.</summary>
+    private async Task SkipAsync(VcsController vcs)
+    {
+        Task<bool>? asked = null;
+        // Held until the question is open, so an agent's ide_action hears it asked.
+        using (actions!.Work.Unseen(AppActions.SkipRebase))
+        {
+            (string[] solved, string[] edited) = await TakenAsync(vcs);
+            if (solved.Length + edited.Length > 0)
+            {
+                string commit = $"{vcs.Merge.Commit} {vcs.Merge.Subject}".Trim();
+                Words said = VcsWords.SkipLoses(named: commit.Length > 0 ? "true" : "false", commit: Words.Verbatim(commit), solved: solved.Length, files: Few(solved), edited: Few(edited),
+                    both: solved.Length > 0 && edited.Length > 0 ? "true" : "false");
+                asked = ConfirmAsync(ActionTitles.SkipRebase, Clauses.Apart(said, await KeptAsync([.. solved, .. edited]) ?? VcsWords.CannotBeUndone), ActionTitles.SkipRebase, null,
+                    lasting: true, loses: true);
+            }
+        }
+        if (asked is null || await asked)
+        {
+            await vcs.SkipRebaseAsync();
+        }
     }
 
     /// <summary>What a question of changes about to go says of files whose changes Local History keeps, read by it now as they

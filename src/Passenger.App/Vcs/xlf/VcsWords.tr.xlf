@@ -3162,6 +3162,15 @@ What you changed since in {edited} is put back to how it was before the {operati
 O zamandan beri {edited} içinde değiştirdikleriniz {operation, select, Merge {birleştirmeden} Rebase {rebase’den} CherryPick {cherry-pick’ten} other {revert’ten}} önceki hâline döner.</target>
         <note>The question before a merge, rebase, cherry-pick or revert is aborted with no conflict solved but files it brought in changed since: {edited} lists them.</note>
       </trans-unit>
+      <trans-unit id="SkipLoses">
+        <source>{named, select, true {Skip commit {commit}?} other {Skip this commit?}}
+
+{solved, plural, =0 {What you changed in {edited} goes with it} one {# solved conflict, in {files}, goes with it} other {# solved conflicts, in {files}, go with it}}{both, select, true {, and so does what you changed in {edited}} other {}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{named, select, true {{commit} commit’i atlansın mı?} other {Bu commit atlansın mı?}}
+
+{solved, plural, =0 {{edited} içinde değiştirdikleriniz onunla birlikte gider} one {{files} içinde çözülen # çakışma onunla birlikte gider} other {{files} içinde çözülen # çakışma onunla birlikte gider}}{both, select, true {, {edited} içinde değiştirdikleriniz de} other {}}.</target>
+        <note>The question before Skip Commit leaves out the commit a rebase stopped at, where that loses work: the conflicts solved since and the changes of other files, which are put back to the commits before it. {commit} is its hash and subject ({named} says whether git told them), {files} the files solved, {edited} the others changed, named where {solved} is 0 or {both} is true.</note>
+      </trans-unit>
       <trans-unit id="AbortAnswer">
         <source>Abort</source>
         <target state="translated" state-qualifier="leveraged-mt">Durdur</target>

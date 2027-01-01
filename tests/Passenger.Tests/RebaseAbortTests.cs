@@ -79,6 +79,72 @@ public sealed class RebaseAbortTests : IDisposable
         window.Close();
     }
 
+    /// <summary>Skip Commit takes the same changes of the commit at hand, and asks as much (#4274); with none of the person's it goes on at once.</summary>
+    [AvaloniaFact]
+    public void Skip_Commit_asks_before_it_takes_solved_conflicts_and_edits_and_goes_on_at_once_with_none()
+    {
+        foreach ((string file, string text) in ((string, string)[])[("Order.cs", "class Order;\n"), ("Notes.txt", "one\n")])
+        {
+            TestFolders.Write(folder, file, text);
+        }
+        TestGit.Init(folder);
+        TestGit.Run(folder, "switch", "-q", "-c", "feature");
+        TestFolders.Write(folder, "Order.cs", "class Order { } // feature\n");
+        TestGit.Run(folder, "commit", "-q", "-am", "Feature");
+        string feature = TestGit.Run(folder, "rev-parse", "HEAD").Trim();
+        TestGit.Run(folder, "switch", "-q", "main");
+        const string Main = "class Order { } // main\n";
+        TestFolders.Write(folder, "Order.cs", Main);
+        TestGit.Run(folder, "commit", "-q", "-am", "Main");
+        TestGit.Run(folder, "switch", "-q", "feature");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        List<string> asked = [];
+        bool agrees = false;
+        window.Confirm = (_, text, _) =>
+        {
+            asked.Add(text);
+            return Task.FromResult(agrees);
+        };
+
+        Stop();
+        Skip();
+        Ui.WaitFor(() => window.Vcs.Merge.Operation is MergeOperation.None, () => $"the commit skipped at once ({window.Status})");
+        Assert.Empty(asked);
+        TestGit.Run(folder, "reset", "-q", "--hard", feature);
+
+        Stop();
+        const string Solved = "class Order { } // both\n";
+        TestFolders.Write(folder, "Order.cs", Solved);
+        TestGit.Run(folder, "add", "Order.cs");
+        TestFolders.Write(folder, "Notes.txt", "two\n");
+        Ui.WaitFor(() => window.Vcs.SolvedConflicts.Count == 1 && window.Vcs.Changes.Any(c => c.Name == "Notes.txt"), "the solved conflict and the edit listed");
+        Skip();
+        Words commit = Words.Verbatim($"{window.Vcs.Merge.Commit} {window.Vcs.Merge.Subject}");
+        Assert.Equal(Clauses.Apart(VcsWords.SkipLoses(named: "true", commit: commit, solved: 1, files: FewNames.Of(["Order.cs"]), edited: FewNames.Of(["Notes.txt"]), both: "true"),
+            VcsWords.LocalHistoryKeeps).Shown, Assert.Single(asked));
+        Assert.Equal((MergeOperation.Rebase, Solved, "two\n"), (window.Vcs.Merge.Operation, Read("Order.cs"), Read("Notes.txt")));
+
+        agrees = true;
+        Skip();
+        Ui.WaitFor(() => window.Vcs.Merge.Operation is MergeOperation.None, () => $"the commit skipped once agreed to ({window.Status})");
+        Assert.Equal((Main, "one\n"), (Read("Order.cs"), Read("Notes.txt")));
+        window.Close();
+
+        string Read(string file) => File.ReadAllText(Path.Combine(folder, file));
+
+        void Skip()
+        {
+            Assert.True(window.Perform(AppActions.SkipRebase), window.Status);
+            Ui.Settle();
+        }
+
+        void Stop()
+        {
+            Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.Command("git", ["rebase", "main"], folder), limit: TimeSpan.FromMinutes(1))), "the rebase to stop");
+            Ui.WaitFor(() => window.Vcs.Merge.Operation is MergeOperation.Rebase && window.Vcs.Conflicts.Count == 1, "the rebase's conflict listed");
+        }
+    }
+
     private static void Abort(MainWindow window)
     {
         Assert.True(window.Perform(AppActions.AbortRebase), window.Status);

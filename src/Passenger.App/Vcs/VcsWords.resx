@@ -2531,6 +2531,12 @@ Click to compare {branch} with {upstream} in the Git window</value>
 What you changed since in {edited} is put back to how it was before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}.</value>
     <comment>The question before a merge, rebase, cherry-pick or revert is aborted with no conflict solved but files it brought in changed since: {edited} lists them.</comment>
   </data>
+  <data name="SkipLoses" xml:space="preserve">
+    <value>{named, select, true {Skip commit {commit}?} other {Skip this commit?}}
+
+{solved, plural, =0 {What you changed in {edited} goes with it} one {# solved conflict, in {files}, goes with it} other {# solved conflicts, in {files}, go with it}}{both, select, true {, and so does what you changed in {edited}} other {}}.</value>
+    <comment>The question before Skip Commit leaves out the commit a rebase stopped at, where that loses work: the conflicts solved since and the changes of other files, which are put back to the commits before it. {commit} is its hash and subject ({named} says whether git told them), {files} the files solved, {edited} the others changed, named where {solved} is 0 or {both} is true.</comment>
+  </data>
   <data name="AbortAnswer" xml:space="preserve">
     <value>Abort</value>
     <comment>The answer that aborts a rebase, merge, cherry-pick or revert.</comment>
