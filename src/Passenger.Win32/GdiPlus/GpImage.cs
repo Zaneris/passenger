@@ -325,6 +325,36 @@ internal sealed unsafe class GpImage : IGivenBack
             (surface, seen, isWritten, drawn) = (null, null, true, 0);
         }
         (Width, Height) = quarters % 2 == 0 ? (Width, Height) : (Height, Width);
+        // Turned it is a picture of the program's, with one frame.
+        (Moving, isOfProgram) = (null, isOfProgram || Moving is not null);
+    }
+
+    /// <summary>The frames of one that moves, of which it shows one; null for a picture that stands still, or is turned.</summary>
+    public GifFrames? Moving { get; private set; }
+
+    /// <summary>What its file says of it beside its pixels.</summary>
+    public PictureProperty[] Properties { get => isOfProgram ? [] : properties; init => properties = value; }
+
+    private readonly PictureProperty[] properties = [];
+
+    /// <summary>One of a file that moves, showing its first frame.</summary>
+    public static GpImage Of(GifFrames frames)
+    {
+        GpImage made = new(new PictureRows(frames.Width, frames.Height, PixelFormat.Argb32)) { File = FileFormat.Gif, Properties = frames.Properties, Moving = frames };
+        made.Show(0);
+        return made;
+    }
+
+    /// <summary>Shows another of its frames in place of this one, with whatever was drawn or written into that gone.</summary>
+    public void Show(int frame)
+    {
+        ReadOnlySpan<uint> colors = Moving!.Show(frame);
+        PictureRows held = Rows;
+        for (int y = 0; y < Height; y++)
+        {
+            held.Set(0, y, colors.Slice(y * Width, Width));
+        }
+        Written();
     }
 
     public int Format { get; init; } = PixelFormat.Argb32;
@@ -362,7 +392,10 @@ internal sealed unsafe class GpImage : IGivenBack
     }
 
     /// <summary>The file format it was read from.</summary>
-    public Guid File { get; init; } = FileFormat.Memory;
+    public Guid File { get => isOfProgram ? FileFormat.Memory : file; init => file = value; }
+
+    private readonly Guid file = FileFormat.Memory;
+    private bool isOfProgram;
 
     /// <summary>The part of it whose bits a program holds (LockBits), and whether what it writes there is taken back.</summary>
     /// <remarks>The rows made for it or given by it; null where it has the picture's own.</remarks>
@@ -391,8 +424,8 @@ internal sealed unsafe class GpImage : IGivenBack
         {
             return new GpImage(Surface.Page(Width, Height)) { recorded = steps, Page = Page, DpiX = DpiX, DpiY = DpiY };
         }
-        return rows is not null ? new GpImage(Rows.Copy()) { DpiX = DpiX, DpiY = DpiY, File = File }
-            : new GpImage(new Surface(Surface.Bitmap.Copy(), Surface.Scale, Surface.IsOpaque)) { Format = Format, DpiX = DpiX, DpiY = DpiY, File = File };
+        return rows is not null ? new GpImage(Rows.Copy()) { DpiX = DpiX, DpiY = DpiY, File = File, Properties = Properties, Moving = Moving is null ? null : GifFrames.Of(Moving.File) }
+            : new GpImage(new Surface(Surface.Bitmap.Copy(), Surface.Scale, Surface.IsOpaque)) { Format = Format, DpiX = DpiX, DpiY = DpiY, File = File, Properties = Properties };
     }
 }
 

@@ -1097,6 +1097,21 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>A GIF in a picture box, the sign of many programs that something is being worked on (#4113). Its frames are held to Windows by tests/Win32Asks.</summary>
+    [Fact]
+    public async Task A_GIF_in_a_picture_box_moves_while_it_is_shown()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows moves it itself");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        await app.AskAsync("moves");
+        await app.SaysAsync("moves from red to green");
+        await app.AskAsync("moves-hidden");
+        await app.SaysAsync("stands still hidden");
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>Pictures and files on the clipboard, as text is held by the typing above.</summary>
     [Fact]
     public async Task What_a_program_copies_besides_text_is_the_systems_and_the_other_way_round()

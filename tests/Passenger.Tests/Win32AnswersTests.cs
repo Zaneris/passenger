@@ -51,6 +51,7 @@ public sealed class Win32AnswersTests
     [InlineData("strip-boxes")]
     [InlineData(Boxes)]
     [InlineData("saves")]
+    [InlineData("gif-frames")]
     [InlineData("icon-pictures")]
     [InlineData("gone")]
     [InlineData("unseen")]

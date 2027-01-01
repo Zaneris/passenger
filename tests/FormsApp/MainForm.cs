@@ -326,6 +326,12 @@ internal sealed class MainForm : Form
                 Days days = new();
                 days.Show(this);
                 break;
+            case "moves":
+                Moves.Made().Show(this);
+                break;
+            case "moves-hidden":
+                Moves.Hides();
+                break;
             case "copy-picture":
                 using (Bitmap picture = new(3, 2))
                 {

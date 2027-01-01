@@ -111,6 +111,10 @@ internal static unsafe class ImageCalls
     private static int Decoded(byte[] file, nint* image)
     {
         byte[] data = LastOfIcon(file);
+        if (GifFrames.Of(data) is { } frames)
+        {
+            return Made(frames.Count > 1 ? GpImage.Of(frames) : new GpImage(frames.Alone()) { File = FileFormat.Gif, Properties = frames.Properties }, image);
+        }
         using SKCodec? codec = SKCodec.Create(new SKMemoryStream(data));
         if (codec is null)
         {
@@ -246,8 +250,11 @@ internal static unsafe class ImageCalls
     {
         const uint HasAlpha = 0x2, IsRgb = 0x10, RealDpi = 0x1000, RealPixels = 0x2000, ReadOnly = 0x10000;
         GpImage held = I(image);
-        return Give(flags, held.File == FileFormat.Memory ? (PixelFormat.IsOpaque(held.Format) ? 0 : HasAlpha) : (PixelFormat.IsOpaque(held.Format) ? 0 : HasAlpha) | IsRgb | RealDpi | RealPixels | ReadOnly);
+        return Give(flags, held.File == FileFormat.Memory ? (PixelFormat.IsOpaque(held.Format) ? 0 : HasAlpha) : (IsSeenThrough(held) ? HasAlpha : 0) | IsRgb | RealDpi | RealPixels | ReadOnly);
     }
+
+    /// <summary>Whether pixels may be unseen: a moving one's where its first frame has such a color, one of numbered colors where one of those is.</summary>
+    private static bool IsSeenThrough(GpImage image) => image.Moving?.HasUnseen ?? (PixelFormat.IsIndexed(image.Format) ? PaletteOf(image).Any(each => each < 0xFF000000) : !PixelFormat.IsOpaque(image.Format));
 
     public static int GdipGetImageBounds(nint image, RectF* area, int* unit)
     {
@@ -256,33 +263,34 @@ internal static unsafe class ImageCalls
         return Give(unit, Pixel);
     }
 
-    /// <summary>A picture has one frame, in time or in pages: a moving one shows its first.</summary>
+    /// <summary>What its frames are of: a GIF's of time, moving or not, any other picture's one is a page.</summary>
+    private static Guid DimensionOf(GpImage image) => image.File == FileFormat.Gif ? new("6aedbd6d-3fb5-418a-83a6-7f45229dc872") : new("7462dc86-6180-4c7e-8e3f-ee7333a7a483");
+
     public static int GdipImageGetFrameDimensionsCount(nint image, uint* n) => Give(n, 1u);
 
-    public static int GdipImageGetFrameDimensionsList(nint image, Guid* kinds, uint n)
+    public static int GdipImageGetFrameDimensionsList(nint image, Guid* kinds, uint n) => n == 0 ? InvalidParameter : Give(kinds, DimensionOf(I(image)));
+
+    /// <summary>How many of a dimension: a file's picture has those of its own alone, and one made by a program has one of each.</summary>
+    public static int GdipImageGetFrameCount(nint image, Guid* kind, uint* n) =>
+        I(image).File == FileFormat.Memory || *kind == DimensionOf(I(image)) ? Give(n, (uint)(I(image).Moving?.Count ?? 1)) : GenericError;
+
+    public static int GdipImageSelectActiveFrame(nint image, Guid* kind, uint at)
     {
-        Guid page = new("7462dc86-6180-4c7e-8e3f-ee7333a7a483");
-        return n == 0 ? InvalidParameter : Give(kinds, page);
-    }
-
-    public static int GdipImageGetFrameCount(nint image, Guid* kind, uint* n) => Give(n, 1u);
-    public static int GdipImageSelectActiveFrame(nint image, Guid* kind, uint at) => at == 0 ? Ok : InvalidParameter;
-
-    /// <summary>What a file says of its picture beside its pixels (a camera, a date): none is read.</summary>
-    public static int GdipGetPropertyCount(nint image, uint* n) => Give(n, 0u);
-
-    public static int GdipGetPropertyIdList(nint image, uint n, uint* ids) => Ok;
-
-    public static int GdipGetPropertyItemSize(nint image, uint id, uint* size)
-    {
-        const int PropertyNotFound = 19;
-        *size = 0;
-        return PropertyNotFound;
-    }
-
-    public static int GdipGetPropertySize(nint image, uint* size, uint* n)
-    {
-        (*size, *n) = (0, 0);
+        GpImage held = I(image);
+        if (held.Locked is not null)
+        {
+            return WrongState;
+        }
+        if (held.Moving is not { } frames || *kind != DimensionOf(held))
+        {
+            // The first of any is the one there is, and a program's own picture takes whatever it is asked.
+            return at == 0 || held.File == FileFormat.Memory ? Ok : GenericError;
+        }
+        if (at >= frames.Count)
+        {
+            return GenericError;
+        }
+        held.Show((int)at);
         return Ok;
     }
 

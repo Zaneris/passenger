@@ -333,6 +333,11 @@ formats | 64bppPArgb read as | a color of 64 bits that is thinned by how solid i
 formats | 64bppPArgb written as 64bppArgb | one that is more than its solidity lets, which no picture has, runs over otherwise
 formats | 64bppPArgb, a part of it, written as 64bppPArgb | as above
 formats | 64bppPArgb, a part of it, read and written as 64bppPArgb | as above
+gif-frames | a control on one alone: its palette | of a picture that has no palette Windows says something else each time
+gif-frames | a Png: what it is | what a PNG or a JPEG says beside its pixels isn't read yet
+gif-frames | a Jpeg: what it is | as above
+gif-frames | a Gif: what it is | a picture of few colors keeps them, where Windows writes every GIF in the same 252
+gif-frames | cut to 76 of 153 | of a first frame that isn't whole what is there is shown, where Windows shows some of it elsewhere
 icon-pictures | application | the icon is our own drawing, with straight edges
 icon-pictures | of 32 bits, a bitmap of its handle | a pixel that is half seen stays so, where Windows makes it solid
 rich-raised | written back: | written in other words; it reads the same

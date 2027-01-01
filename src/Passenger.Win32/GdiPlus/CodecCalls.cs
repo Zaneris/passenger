@@ -66,6 +66,11 @@ internal static unsafe class CodecCalls
     private static byte[] Encoded(GpImage image, Guid encoder, EncoderAsked asked)
     {
         Codec codec = Array.Find(Known, each => each.Class == encoder && each.Writes) ?? throw new ErrorAnsweredException($"no encoder is {encoder}", FileNotFound);
+        if (codec.Format == FileFormat.Gif && image.Moving is { } frames)
+        {
+            // All its frames, as Windows does it: the file it was read from, whatever was drawn on one since.
+            return frames.File;
+        }
         bool isOwn = image.Recorded is null && !image.HasRows && image.Surface.Scale == 1;
         SKBitmap pixels = isOwn ? image.Surface.Bitmap : image.HasRows ? Exact(image) : image.Recorded is null ? image.Surface.Reduced() : image.Pixels;
         try
