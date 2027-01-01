@@ -258,7 +258,7 @@ public partial class MainWindow
         }
         finally
         {
-            terminalAgreed = false;
+            terminalAgreed = null;
         }
     }
 

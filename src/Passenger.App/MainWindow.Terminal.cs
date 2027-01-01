@@ -90,12 +90,13 @@ public partial class MainWindow
         return panel;
     }
 
-    /// <summary>Whether the person agreed that leaving ends what runs in the terminal, for the leaving it was asked of alone.</summary>
-    private bool terminalAgreed;
+    /// <summary>The session the person agreed to leave though it ends what runs in the terminal, for the whole of the leaving it was asked
+    /// of alone, however long a share takes to answer; null for none.</summary>
+    private ProjectSession? terminalAgreed;
 
     /// <summary>Whether leaving the folder asks first about programs its terminals run, whose unsaved text or work would go
     /// with them, and a person is there to answer.</summary>
-    private bool AsksOfTerminal => !terminalAgreed && !Unseen && !AgentsOwn && terminal is { Programs.Count: > 0 };
+    private bool AsksOfTerminal => terminalAgreed != session && !Unseen && !AgentsOwn && terminal is { Programs.Count: > 0 };
 
     /// <summary>Asks whether leaving the folder as <paramref name="leaving"/> says (<see cref="LeavingSolution"/> and its kin,
     /// opening the folder <paramref name="opening"/>) may end what runs in the terminal, every tab's in one question: true to
@@ -105,29 +106,67 @@ public partial class MainWindow
         ProjectSession asked = session;
         IReadOnlyList<string> running = terminal?.Programs ?? [];
         Words yes = leaving switch { Quitting => WindowWords.EndAndQuit, Opening => WindowWords.EndAndOpen, _ => WindowWords.EndAndClose };
-        terminalAgreed = running.Count == 0 || await ConfirmAsync(WindowWords.TerminalProgramsTitle(running.Count),
+        bool agreed = running.Count == 0 || await ConfirmAsync(WindowWords.TerminalProgramsTitle(running.Count),
             WindowWords.TerminalProgramsEnd(running.Count, Plural.Listed(Words.Names(running)), leaving, opening ?? string.Empty), yes, null, lasting: true) && session == asked;
-        return terminalAgreed;
+        terminalAgreed = agreed ? asked : null;
+        return agreed;
+    }
+
+    /// <summary>The leaving agreed to (<see cref="TerminalAskedAsync"/>) is done or was given up: the next one asks again.</summary>
+    private void LeavingEnded(ProjectSession left)
+    {
+        if (terminalAgreed == left)
+        {
+            terminalAgreed = null;
+        }
     }
 
     /// <summary>Close Solution once what runs in its terminals is answered for.</summary>
     private async Task CloseSolutionTerminalAsync()
     {
-        if (await TerminalAskedAsync(LeavingSolution))
+        ProjectSession left = session;
+        if (!await TerminalAskedAsync(LeavingSolution))
         {
-            CloseSolution();
-            terminalAgreed = false;
+            return;
+        }
+        try
+        {
+            if (AskedOfVolume() is { } answers)
+            {
+                await OnceVolumeAskedAsync(answers, Close);
+            }
+            else
+            {
+                await Close();
+            }
+        }
+        finally
+        {
+            LeavingEnded(left);
+        }
+
+        Task Close()
+        {
+            CloseSolution(asked: true);
+            return Task.CompletedTask;
         }
     }
 
     /// <summary>Another folder opened here over programs running in the terminal: asked, it opens once agreed, else not at all.</summary>
     private async Task OpenTerminalAskedAsync(string path, string folder, Action? opened)
     {
-        if (await TerminalAskedAsync(Opening, Path.GetFileName(folder)))
+        ProjectSession left = session;
+        if (!await TerminalAskedAsync(Opening, Path.GetFileName(folder)))
         {
-            Task opens = OpenAnsweredAsync(path, opened);
-            terminalAgreed = false;
-            await opens;
+            return;
+        }
+        try
+        {
+            await OpenAnsweredAsync(path, opened);
+        }
+        finally
+        {
+            LeavingEnded(left);
         }
     }
 

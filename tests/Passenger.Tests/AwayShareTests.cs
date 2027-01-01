@@ -1,6 +1,8 @@
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Explorer;
@@ -22,6 +24,9 @@ public sealed class AwayShareTests : IDisposable
     private volatile bool askedOnWindow;
     private volatile ManualResetEventSlim? unanswered;
 
+    /// <summary>Whether the host answers, but later than the window waits for it.</summary>
+    private volatile bool slow;
+
     public AwayShareTests()
     {
         TestFolders.Write(Code, "Shop.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
@@ -39,6 +44,11 @@ public sealed class AwayShareTests : IDisposable
         {
             askedOnWindow |= Dispatcher.UIThread.CheckAccess();
             unanswered?.Wait();
+            if (slow)
+            {
+                using ManualResetEventSlim never = new();
+                never.Wait(Waits.Of(RemoteVolume.AtOnce) * 5);
+            }
             return !away;
         };
         ShareFiles.StandIn = path =>
@@ -81,6 +91,10 @@ public sealed class AwayShareTests : IDisposable
             t => t.A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back());
         Flow.StepApart<AwayShareTests>("a folder on a share that does not answer is not opened and opens once it does",
             t => t.A_folder_on_a_share_that_does_not_answer_is_not_opened_and_opens_once_it_does());
+        Flow.StepApart<AwayShareTests>("closing the solution on a slow share asks about the terminals programs once",
+            t => t.Leaving_a_folder_on_a_slow_share_asks_about_the_terminals_programs_once(opens: false));
+        Flow.StepApart<AwayShareTests>("opening another folder over one on a slow share asks about the terminals programs once",
+            t => t.Leaving_a_folder_on_a_slow_share_asks_about_the_terminals_programs_once(opens: true));
     }
 
     /// <summary>The host stops answering with nothing known of it: each question of it waits. The window's thread asks the disk of
@@ -299,6 +313,52 @@ public sealed class AwayShareTests : IDisposable
         }
         window.Close();
         TestFolders.Delete(other);
+    }
+
+    /// <summary>A share that answers each question late (#4007): the folder on it is left once the person agreed to end what runs in
+    /// the terminal, asked no second time; a leaving given up asks anew the next time.</summary>
+    private void Leaving_a_folder_on_a_slow_share_asks_about_the_terminals_programs_once(bool opens)
+    {
+        string other = PathNames.Canonical(TestFolders.Create("away-other-"));
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Unseen = false };
+        window.Show();
+        window.OpenFolder(Code);
+        Ui.WaitFor(() => window.Folder == Code && window.Vcs.Branch == "trunk", "the folder on the share open");
+        TerminalRig.OpenTerminal(window, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh", []);
+        TerminalRig.Run(window, OperatingSystem.IsWindows() ? "ping -n 600 127.0.0.1" : "sleep 600");
+        Ui.WaitFor(() => window.TerminalPanel.Programs.Count == 1, "a program running in the terminal");
+
+        slow = true;
+        Leave();
+        Ui.Press(Asked(), "ENTER");
+        Assert.True(window.Folder == Code && window.TerminalPanel.Programs.Count == 1, "Enter on the question left the folder or ended the program");
+        Leave();
+        Button yes = Asked().GetVisualDescendants().OfType<Button>().Single(b => Ui.WordsOf(b) == (opens ? WindowWords.EndAndOpen : WindowWords.EndAndClose).Shown);
+        Ui.Click(yes, settle: false);
+        Ui.PumpUntil(() => !yes.IsAttachedToVisualTree(), "the question closed");
+        Ui.PumpUntil(() => window.Folder != Code || window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the folder left, or the question again");
+        Assert.True(!window.OwnedWindows.OfType<ConfirmDialog>().Any(), "Agreed to, the question about what runs in the terminal came again");
+        Ui.WaitFor(() => window.Folder == (opens ? other : null), () => $"the folder left, where {window.Folder ?? "none"} is open and the status bar says \"{window.Status}\"");
+        window.Close();
+        TestFolders.Delete(other);
+
+        void Leave()
+        {
+            if (opens)
+            {
+                window.OpenFolder(other);
+            }
+            else
+            {
+                window.CloseSolution();
+            }
+        }
+
+        ConfirmDialog Asked()
+        {
+            Ui.PumpUntil(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question about what runs in the terminal");
+            return DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
+        }
     }
 
     private MainWindow Opened()
