@@ -205,17 +205,11 @@ public static class FormValues
 
     private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>A unit as Windows Forms' font converter writes it after a font's size.</summary>
-    private static string UnitText(string unit) => unit switch
-    {
-        "Display" => "display",
-        "Document" => "doc",
-        "Inch" => "in",
-        "Millimeter" => "mm",
-        "Pixel" => "px",
-        "World" => "world",
-        _ => "pt",
-    };
+    /// <summary>The units of a font's size, each as Windows Forms' font converter writes it after the size and reads it there.</summary>
+    private static readonly (string Unit, string Text)[] Units =
+        [("Point", "pt"), ("Display", "display"), ("Document", "doc"), ("Inch", "in"), ("Millimeter", "mm"), ("Pixel", "px"), ("World", "world")];
+
+    private static string UnitText(string unit) => (Array.Find(Units, u => u.Unit == unit) is { Text: { } text } ? text : null) ?? Units[0].Text;
 
     /// <summary>A number's literal as invariant text, a negative one with its sign; null for any other value.</summary>
     private static string? Number(DesignerValue value) => value switch
@@ -291,12 +285,12 @@ public static class FormValues
     }
 
     /// <summary>A font as the text Windows Forms' font converter reads it ("Segoe UI, 12pt", "Consolas, 10pt, style=Bold, Italic"),
-    /// as its designer writes one: its family, its size in points, and its style where it has one; null for another unit.</summary>
+    /// as its designer writes one: its family, its size in its unit, and its style where it has one; null for one of no unit it knows.</summary>
     private static DesignerValue? Typeface(string type, string text, bool qualified, CultureInfo culture)
     {
         string[] parts = text.Split(culture.TextInfo.ListSeparator, StringSplitOptions.TrimEntries);
-        if (parts is not [{ Length: > 0 } family, var sized, .. var rest] || !sized.EndsWith("pt", StringComparison.OrdinalIgnoreCase)
-            || !float.TryParse(sized[..^2], NumberStyles.Float, culture, out float size) || !float.IsFinite(size) || size <= 0)
+        if (parts is not [{ Length: > 0 } family, var sized, .. var rest] || Array.Find(Units, u => sized.EndsWith(u.Text, StringComparison.OrdinalIgnoreCase)) is not { Unit: { } unit, Text: { } written }
+            || !float.TryParse(sized[..^written.Length], NumberStyles.Float, culture, out float size) || !float.IsFinite(size) || size <= 0)
         {
             return null;
         }
@@ -310,7 +304,7 @@ public static class FormValues
             }
             styles.Add(style);
         }
-        return Font(type, family, size, styles, "Point", DefaultCharacters, vertical: false, qualified);
+        return Font(type, family, size, styles, unit, DefaultCharacters, vertical: false, qualified);
     }
 
     /// <summary>The character set a font made of its name takes, which its code then leaves unsaid.</summary>

@@ -116,6 +116,13 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal("new System.Drawing.Font(\"Segoe UI\", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)))",
             qualified.Value(FormValues.OfPart(font with { TypeWritten = "System.Drawing.Font" }, "GdiCharSet", "0", true, english)!));
         Assert.Equal("Segoe UI, 9pt, style=Bold", FormValues.Text(font, FormValues.OfPart(font, "Bold", "True", false, english)!));
+        // What a localizable form's .resx keeps of a font is read back, whatever its unit (#3959).
+        foreach (string unit in new[] { "Point", "Display", "Document", "Inch", "Millimeter", "Pixel", "World" })
+        {
+            DesignerValue made = FormValues.OfPart(font, "Unit", unit, false, english)!;
+            string kept = FormValues.Text(font, made) ?? throw new InvalidOperationException($"a font in {unit} has no text");
+            Assert.Equal(modern.Value(made), FormValues.Of(font, kept, false, CultureInfo.InvariantCulture) is { } read ? modern.Value(read) : $"{kept} is not read");
+        }
         // A decimal reads back as Windows Forms writes it, of its bits, and as a hand writes it, a literal.
         DesignProperty price = new("Value", "Appearance", "Decimal", "0") { TypeWritten = "decimal" };
         Assert.Equal("12.5", FormValues.Text(price, FormValues.Of(price, "12.5", false, english)!));
@@ -484,13 +491,14 @@ public sealed class WinFormsDesignModelTests
         Assert.Contains("        button1.Location = new Point(0, 0);\n        button1.Margin = new Padding(4);\n        button1.Name", scaled);
         Assert.Contains("        AutoScaleDimensions = new SizeF(9F, 21F);\n        AutoScaleMode = AutoScaleMode.Font;\n        ClientSize = new Size(514, 420);\n", scaled);
         Assert.Contains("        Margin = new Padding(4);\n        Name = \"Blank\";\n", scaled);
-        // A font typed as its converter reads one is written by its family, its size in points and its styles.
+        // A font typed as its converter reads one is written by its family, its size in its unit and its styles.
         DesignProperty font = new("Font", "Appearance", "Font", "Segoe UI, 9pt") { TypeWritten = "Font" };
         FormCode code = Model(buttoned, "FormsTreeApp.Blank").Code;
         CultureInfo english = CultureInfo.GetCultureInfo("en-US");
         Assert.Equal("new Font(\"Segoe UI\", 12F)", code.Value(FormValues.Of(font, "Segoe UI, 12pt", false, english)!));
         Assert.Equal("new Font(\"Consolas\", 10.5F, FontStyle.Bold | FontStyle.Italic)", code.Value(FormValues.Of(font, "Consolas, 10.5pt, style=Italic, Bold", false, english)!));
-        Assert.Null(FormValues.Of(font, "Segoe UI, 12px", false, english));
+        Assert.Equal("new Font(\"Segoe UI\", 12F, FontStyle.Regular, GraphicsUnit.Pixel)", code.Value(FormValues.Of(font, "Segoe UI, 12px", false, english)!));
+        Assert.Null(FormValues.Of(font, "Segoe UI, 12 apples", false, english));
     }
 
     /// <summary>Two buttons, one at the corner and one a step on, and a flow of its own places.</summary>
