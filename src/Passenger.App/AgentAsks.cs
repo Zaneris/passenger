@@ -21,7 +21,26 @@ public static class AgentAsks
     public static bool Beside => beside.Value;
 
     /// <summary>Marks the rest of an async method's flow (a tool call's) as an attached agent's; its caller's is left as it was.</summary>
-    public static void Call() => beside.Value = true;
+    public static void Call() => Go(true);
+
+    /// <summary>Marks the rest of an async method's flow as an attached agent's or as the person's, for what is heard later in
+    /// the flow of whoever started it: a program's stop, which is theirs who last set it going.</summary>
+    public static void Go(bool agents) => beside.Value = agents;
+
+    /// <summary>Whether this is an attached agent's doing, which then leaves what has the person's keys as it stands, the agent
+    /// told so where its action is still running.</summary>
+    public static bool LeavesKeys(bool held)
+    {
+        if (!beside.Value || !held)
+        {
+            return false;
+        }
+        if (acting.Value is { Running: true } act)
+        {
+            act.Refused = Refusals.PersonsKeys.English;
+        }
+        return true;
+    }
 
     /// <summary>The process's checks of what an agent's action opens or focuses, wherever the IDE opens it: a focus move
     /// away from the person's keys is cancelled, a popup of Avalonia's (a menu, a flyout) closes as it opens, refused, and
@@ -147,11 +166,12 @@ public static class AgentAsks
         return acting.Value is not null;
     }
 
-    /// <summary>Leaves the keys where the person has them as an agent's action moves them: what would take them (a find
-    /// bar's box, a tool window's) shows without them. Keys gone with what held them may go elsewhere.</summary>
+    /// <summary>Leaves the keys where the person has them as an agent's tool call or action moves them: what would take them (a
+    /// find bar's box, a tool window's) shows without them. Keys gone with what held them may go elsewhere, and its input
+    /// into Passenger's own windows, which the person allowed by itself, moves them as a press does.</summary>
     private static void KeepKeys(FocusChangingEventArgs e)
     {
-        if (acting.Value is not null && e.OldFocusedElement is Visual { IsEffectivelyVisible: true } had && TopLevel.GetTopLevel(had) is not null)
+        if ((acting.Value is not null || beside.Value && inputting.Value is null) && e.OldFocusedElement is Visual { IsEffectivelyVisible: true } had && TopLevel.GetTopLevel(had) is not null)
         {
             e.TryCancel();
         }

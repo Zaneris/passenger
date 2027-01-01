@@ -70,8 +70,9 @@ public partial class MainWindow
         panel.CommandFailed += (_, _) => Cue(SoundCue.TerminalCommandFailed);
         panel.Emptied += (_, _) =>
         {
+            bool had = panel.IsKeyboardFocusWithin;
             Dock.Hide(ToolWindowIds.Terminal);
-            if (Editors.Active is not null)
+            if (had && Editors.Active is not null)
             {
                 Editors.CodeEditor.Focus();
             }

@@ -3570,6 +3570,8 @@ public sealed partial class DebugController : IDisposable
         {
             return;
         }
+        // Heard in the flow of whoever started it, it is theirs who last set it going.
+        AgentAsks.Go(session.AgentBeside);
         if (tab.App is { } app)
         {
             app.Held = session.State == DebugState.Paused;

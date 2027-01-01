@@ -5,7 +5,8 @@
   placed. A kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a
   window leaves its stripe only through `DockHost.SetOnStripe`, is shown by itself only through `DockHost.Offer`, or for
   what runs `DockHost.Come`, and goes back by `DockHost.Go` (#3686), takes the keys through `ToolWindow.TakeKeys` and
-  gives them back as it hides by `DockHost.KeysLeft`; a press of the mouse leaves the keys where they are on every
+  gives them back as it hides by `DockHost.KeysLeft`; what an attached agent opens waits behind the window the person has
+  the keys in, and nothing it does moves them or their caret (`AgentAsks.LeavesKeys`, `EditorArea.GoTo`, #4001); a press of the mouse leaves the keys where they are on every
   button and edge (`PressedKeys`, a control pressed as a button marked `LeavesKeys`); a window asks its split through
   `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; a header cuts the name of the view it
   shows last (`ToolPane.NamesView`); the room between panels and their line only through `Panels`; where a dragged

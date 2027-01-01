@@ -152,6 +152,13 @@ public sealed class DebugSession
     /// agent's tool call, an action it ran or its input into Passenger's windows), so the stop it comes to is the agent's.</summary>
     public bool AgentDrives { get; private set; } = AgentsFlow;
 
+    /// <summary>Whether that agent is attached beside the person (<see cref="AgentAsks.Beside"/>), so what the stop shows comes
+    /// behind what they have.</summary>
+    public bool AgentBeside { get; private set; } = AgentAsks.Beside;
+
+    /// <summary>The program is set going, or asked to stop, by whoever asks for it now.</summary>
+    private void Driven() => (AgentDrives, AgentBeside) = (AgentsFlow, AgentAsks.Beside);
+
     private static bool AgentsFlow => AgentAsks.Beside || AgentAsks.Inputting;
 
     /// <summary>The stop last taken, shown again when the continue or step that left it is refused.</summary>
@@ -321,7 +328,7 @@ public sealed class DebugSession
             return Task.CompletedTask;
         }
         Quiet = false;
-        AgentDrives = AgentsFlow;
+        Driven();
         JoinBreakpoints();
         Task sending = SendChangedAsync();
         Sending(sending);
@@ -858,7 +865,7 @@ public sealed class DebugSession
         UiThread.Check();
         if (State == DebugState.Running && disconnected is null)
         {
-            AgentDrives = AgentsFlow;
+            Driven();
             await connection.RequestAsync(DapCommands.Pause, new ThreadArguments(0));
         }
     }
@@ -1679,7 +1686,7 @@ public sealed class DebugSession
         }
         int stop = stops;
         StopRan? ran = Ran;
-        AgentDrives = AgentsFlow;
+        Driven();
         SetState(DebugState.Running);
         // Sent with the request, never awaited before it: the adapter takes the two in turn, ahead of the stop's reads.
         Task placed = before?.Invoke() ?? Task.CompletedTask;

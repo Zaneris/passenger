@@ -917,8 +917,17 @@ public sealed class DebugModel
         TabShown?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Whether the window's view has the keys.</summary>
+    internal Func<bool> HasKeys { get; set; } = static () => false;
+
+    /// <summary>Shows the console's tab, the memory's or the Debugger's; an attached agent's run or stop leaves the tab the
+    /// person has the keys in.</summary>
     public void ShowTab(bool console, bool memory = false)
     {
+        if (AgentAsks.Beside && HasKeys())
+        {
+            return;
+        }
         chosenPage = false;
         IsConsoleShown = console && !memory;
         IsMemoryShown = memory;

@@ -156,7 +156,7 @@ public partial class MainWindow
     {
         if (Editors.Active?.FilePath == path)
         {
-            Editors.CodeEditor.GoTo(at);
+            Editors.GoTo(at);
         }
     }
 

@@ -605,6 +605,16 @@ public sealed partial class EditorArea : UserControl
         ActiveChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Goes to a place in the file shown, as a jump does (<see cref="CodeEditor.GoTo(TextPosition)"/>); an attached
+    /// agent's call never moves the caret of an editor the person has the keys in, as what they type next goes there.</summary>
+    public void GoTo(TextPosition at)
+    {
+        if (!AgentAsks.Beside || !CodeEditor.IsKeyboardFocusWithin)
+        {
+            CodeEditor.GoTo(at);
+        }
+    }
+
     /// <summary>Closes a file's tabs everywhere, saved first without asking; false, the file left open, when it could
     /// not be written. A file something else holds (<see cref="Hold"/>) stays open without a tab until let
     /// go.</summary>

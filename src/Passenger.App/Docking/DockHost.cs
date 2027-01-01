@@ -994,6 +994,14 @@ public sealed class DockHost : Grid
         {
             return;
         }
+        // What an agent starts waits behind the window the person has the keys in, its own button the way to it.
+        if (AgentAsks.Beside && window is { IsShown: false, Mode: ToolMode.Docked } && windows.Any(w => w != window && w.Anchor == window.Anchor && w.Mode == ToolMode.Docked && HasKeys(w)))
+        {
+            Stand(window);
+            Layout();
+            Tell();
+            return;
+        }
         Shown(window);
         Stand(window);
         if (peeked == window)
@@ -1065,13 +1073,21 @@ public sealed class DockHost : Grid
         }
     }
 
+    /// <summary>Shows a window behind as an agent asks for it by name, the agent told where it waits behind one the person has
+    /// the keys in.</summary>
+    internal void ShowForAgent([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        ShowBehind(id);
+        AgentAsks.LeavesKeys(held: this[id] is { IsShown: false, Unserved: null });
+    }
+
     /// <summary>Brings a window into view as the person asks for it (<see cref="Bring"/>) and gives it the keys
     /// (<see cref="ToolWindow.TakeKeys"/>); for an attached agent's call, only shows it behind, the keys left where they are.</summary>
     public void Activate([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
         if (AgentAsks.Beside)
         {
-            ShowBehind(id);
+            ShowForAgent(id);
             return;
         }
         if (this[id].Unserved is not null)
@@ -1348,10 +1364,15 @@ public sealed class DockHost : Grid
         }
     }
 
-    /// <summary>Hides a window, the keys it had going to the file shown (<see cref="KeysLeft"/>).</summary>
+    /// <summary>Hides a window, the keys it had going to the file shown (<see cref="KeysLeft"/>); one with the person's keys
+    /// stays for an attached agent's call.</summary>
     public void Hide([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
         bool left = HasKeys(this[id]);
+        if (AgentAsks.LeavesKeys(left))
+        {
+            return;
+        }
         TakeAway(this[id]);
         if (left)
         {

@@ -183,14 +183,17 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     public TerminalTab? ActiveTab => tabs.FirstOrDefault(t => t.IsActive);
 
     /// <summary>Runs a program in a tab of its own named for what runs it (a run configuration), or titled so, in place of an ended one
-    /// of that name, and shows it, the keys going to it. The program gets the terminal's variables over those the start
+    /// of that name, and shows it, the keys going to it; an attached agent's comes behind the tab the person has the keys in,
+    /// else without them. The program gets the terminal's variables over those the start
     /// sets, and leads a process group of its own (a session, on macOS and Linux). Throws a <see cref="Run.LaunchException"/>
     /// saying why it could not start, which its tab says too.</summary>
     public async Task<Run.TerminalRun> RunAsync(string name, System.Diagnostics.ProcessStartInfo start, Words? title = null)
     {
         UiThread.Check();
+        bool agents = AgentAsks.Beside;
+        TerminalTab? held = agents && view.IsFocused ? ActiveTab : null;
         int at = tabs.Count;
-        if (tabs.FirstOrDefault(t => t.HasEnded && t.Name == name) is { } ended)
+        if (tabs.FirstOrDefault(t => t.HasEnded && t.Name == name && t != held) is { } ended)
         {
             at = tabs.IndexOf(ended);
             tabs.RemoveAt(at);
@@ -200,8 +203,11 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         Run.TerminalRun run = new(name, session, start);
         TerminalTab tab = new(session, name, run, title);
         tabs.Insert(at, tab);
-        Show(tab);
-        if (view.Bounds.Width <= 0)
+        if (held is null)
+        {
+            Show(tab, focus: !agents);
+        }
+        if (held is null && view.Bounds.Width <= 0)
         {
             // The window just shown: the view is laid out, and the screen takes its size, before the program draws.
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => view.Session = session, Avalonia.Threading.DispatcherPriority.Loaded);
@@ -381,7 +387,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
                 session.Screen.Feed($"{ToolWindowWords.ShellUnstarted(ExitCodes.Words(code)).Shown}\r\n");
                 return;
             }
-            Close(tab);
+            Close(tab, keys: view.IsFocused);
         };
         session.CommandEnded += (_, status) =>
         {
@@ -468,7 +474,13 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         session.Exited += (_, exited) =>
         {
             code = exited;
-            Close(tab);
+            if (tab.IsActive && view.IsFocused)
+            {
+                // The person's keys are in it: it stays, ended, until the next start takes its place.
+                tab.HasEnded = true;
+                return;
+            }
+            Close(tab, keys: false);
         };
         Task<(TerminalSession, string?)> ready = StartAsync();
         agents = (tab, ready);
@@ -602,7 +614,8 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     /// <summary>The programs running in the shells' tabs, each once, which closing the window or the solution ends.</summary>
     public IReadOnlyList<string> Programs => [.. tabs.SelectMany(t => t.Programs).Distinct(StringComparer.Ordinal)];
 
-    private void Close(TerminalTab tab)
+    /// <summary>Closes a tab, the one beside it shown in its place, with the keys as <paramref name="keys"/> says.</summary>
+    private void Close(TerminalTab tab, bool keys = true)
     {
         int index = tabs.IndexOf(tab);
         if (index < 0)
@@ -623,7 +636,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
         if (tab.IsActive)
         {
-            Show(tabs[Math.Min(index, tabs.Count - 1)]);
+            Show(tabs[Math.Min(index, tabs.Count - 1)], keys);
         }
     }
 

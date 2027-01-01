@@ -313,7 +313,7 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
         {
             if (context.ByAgent)
             {
-                dock.ShowBehind(Id);
+                dock.ShowForAgent(Id);
             }
             else if (context.ByKeys && KeysLeave?.Invoke() == true)
             {

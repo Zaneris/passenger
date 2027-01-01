@@ -109,7 +109,7 @@ public sealed class Navigator
         // Opened files are known by their canonical path: the one given may run through a symlink, but for a share's, still to come.
         if (Editors.Active is { } active && (active.Path == path || !ShareFiles.Is(path) && active.Path == PathNames.Canonical(path)))
         {
-            Editors.CodeEditor.GoTo(position);
+            Editors.GoTo(position);
             if (from is not null && Here() is { } to && (!to.SameTab(from) || to.Line != from.Line))
             {
                 Places.Left(from);

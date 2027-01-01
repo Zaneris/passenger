@@ -405,6 +405,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         model.Snapshots.CollectionChanged += (_, _) => noSnapshots.IsVisible = model.Snapshots.Count == 0;
 
         model.ToolsChanged += (_, _) => ShowWhyNoMoments();
+        model.HasKeys = () => IsKeyboardFocusWithin;
 
         tabs.Add(DebuggerTab, ToolWindowWords.DebuggerTab);
         tabs.Add(ConsoleTab, ToolWindowWords.ConsoleTab);
