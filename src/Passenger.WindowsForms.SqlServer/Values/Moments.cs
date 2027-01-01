@@ -105,7 +105,8 @@ internal static class Moments
         }
         List<string> words = [.. rest.Replace(',', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries).SelectMany(each => Dashed(each, isOld))];
         TimeSpan time = TimeSpan.Zero;
-        int at = words.FindIndex(each => each.Contains(':', StringComparison.Ordinal) || Half(each) is not null && each.Length > 2 || words.IndexOf(each) is var i && i + 1 < words.Count && Half(words[i + 1]) is not null && words[i + 1].Length == 2);
+        int at = Enumerable.Range(0, words.Count).FirstOrDefault(i => words[i].Contains(':', StringComparison.Ordinal) || Half(words[i]) is not null && words[i].Length > 2
+            || i + 1 < words.Count && Half(words[i + 1]) is not null && words[i + 1].Length == 2, -1);
         if (at >= 0)
         {
             string clock = words[at];

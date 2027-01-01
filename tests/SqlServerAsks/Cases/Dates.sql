@@ -309,3 +309,5 @@ SELECT YEAR(t) FROM clocks
 SELECT MONTH(d), DAY(dt) FROM clocks
 SELECT DATEDIFF(day, t, d) FROM clocks
 SELECT DATEDIFF(hour, t, dt) FROM clocks
+-- An hour that is the same number as the day is the clock's still.
+SELECT CAST('May 5 2024 5 PM' AS datetime) a, CAST('5 May 2024 5 PM' AS datetime) b, CAST('2-Jan-2024 2 PM' AS datetime) c, CAST('May 5 2024 5 PM' AS datetime2(0)) d, ISDATE('May 5 2024 5 PM') e, CAST('12 December 2012 12 AM' AS datetime) f, TRY_CAST('5 5 PM' AS datetime) g, TRY_CAST('May 5 5 PM' AS datetime) h, CAST('5 PM May 5 2024' AS datetime) i, CAST('05 May 2024 5 PM' AS datetime) j
