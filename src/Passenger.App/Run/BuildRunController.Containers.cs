@@ -316,6 +316,7 @@ public sealed partial class BuildRunController
         DebugProject = plan.Folder;
         session.RunPlan = null;
         session.InTerminal = null;
+        watching = false;
         parts.Views.Run.Links.Forget();
         parts.Views.Run.SetRunning(true);
         parts.Dock.Come(how == RunStart.Debug ? ToolWindowIds.Debug : ToolWindowIds.Run);

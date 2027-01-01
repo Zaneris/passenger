@@ -223,6 +223,12 @@ public sealed partial class BuildRunController
             profileStarts[chosen.Name] = (inTabs, ran, []);
             for (int i = 0; i < starts.Count; i++)
             {
+                // Stopped as the one before it started, whatever that came to: nothing more of the run starts.
+                if (Checkpoint(work, chosen.Name) is { } stopped)
+                {
+                    LeaveOut(i);
+                    return stopped;
+                }
                 PartStart start = starts[i];
                 PartRun? tab = tabs[i];
                 // Each program follows its own copy of the edits since the build: the last takes the first's.
@@ -318,14 +324,20 @@ public sealed partial class BuildRunController
                 ran.Count > 0 && inTabs.Count == 0 ? StatusPlace.Window(parts.Dock, ran.All(r => r is TerminalRun) ? ToolWindowIds.Terminal : ToolWindowIds.Run) : null);
             return null;
 
-            // Why the run stopped short at a part, those before it running on.
-            Words Unstarted(int at, Words why)
+            // The tabs from a part on, which start no more.
+            void LeaveOut(int at)
             {
-                List<string> started = [.. starts.Take(at).Select(s => s.Name)];
                 foreach (PartRun waiting in tabs.Skip(at).OfType<PartRun>())
                 {
                     waiting.Set(PartState.Ended);
                 }
+            }
+
+            // Why the run stopped short at a part, those before it running on.
+            Words Unstarted(int at, Words why)
+            {
+                List<string> started = [.. starts.Take(at).Select(s => s.Name)];
+                LeaveOut(at);
                 return started.Count == 0 || at >= starts.Count ? why : LaunchWords.PartDidNotStart(part: starts[at].Name, why: why, started: Plural.Listed(Words.Names(started)), count: started.Count);
             }
         }

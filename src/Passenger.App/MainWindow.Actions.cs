@@ -731,7 +731,7 @@ public partial class MainWindow
         // One build at a time, whichever began it: while one works, the others say so.
         Add(A.RebuildSolution, ActionTitles.RebuildSolution, ActionGroups.Build, _ => Build(BuildKind.Rebuild), Unbuildable, ("Build", 0, 1), works: A.Build);
         Add(A.CleanSolution, ActionTitles.CleanSolution, ActionGroups.Build, _ => Build(BuildKind.Clean), Unbuildable, ("Build", 0, 2), works: A.Build);
-        Add(A.CancelBuild, ActionTitles.CancelBuild, ActionGroups.Build, _ => session.Builder.Stop(), _ => session.Builder.IsRunning ? null : Refusals.NoBuildRunning, ("Build", 0, 3));
+        Add(A.CancelBuild, ActionTitles.CancelBuild, ActionGroups.Build, _ => buildRun.StopBuild(), _ => buildRun.IsBuilding ? null : Refusals.NoBuildRunning, ("Build", 0, 3));
         // The Build window's Rerun: what it last built, as it built it.
         Add(A.RerunBuild, ActionTitles.RerunBuild, ActionGroups.Build, _ => buildRun.Rebuild(), Unbuildable, works: A.Build);
         AddOfProjects(A.BuildSelected, ActionTitles.BuildSelected, name => ActionTitles.BuildNamed(name), BuildKind.Build, 0);

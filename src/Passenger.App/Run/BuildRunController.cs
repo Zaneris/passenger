@@ -377,7 +377,7 @@ public sealed partial class BuildRunController
 
     /// <summary>Whether the program Run started runs under dotnet watch (Settings' Hot Reload when running), which applies
     /// the edits of each file saved.</summary>
-    public bool WatchesHotReload => watching && IsRunning;
+    public bool WatchesHotReload => watching && session.RunProgram.IsRunning;
 
     private bool watching;
 
@@ -416,9 +416,17 @@ public sealed partial class BuildRunController
         if (!built.Task.IsCompleted)
         {
             // Canceled on the UI thread, by Stop, so the build it stops is the one begun here, still running.
-            stopping = cancel.Register(() => session.Builder.Stop());
+            stopping = cancel.Register(StopBuild);
         }
         return built.Task;
+    }
+
+    /// <summary>Ends the build under way at whatever stage it is: one still waiting for saves, projects read again or packages
+    /// starts no dotnet build.</summary>
+    public void StopBuild()
+    {
+        buildWork?.Cancel();
+        session.Builder.Stop();
     }
 
     /// <summary>The Build window's Rerun: the last build, rebuild, clean or publish again, of what it built.</summary>
@@ -1457,13 +1465,18 @@ public sealed partial class BuildRunController
         // Where they cannot be built together (TogetherBuild.Write's null), they are built one after another.
         Start(BuildKind.Build, side is null ? projects : [side.Project], outcome => ended.TrySetResult(outcome), framework, BuildCause.BeforeLaunch, null, null, output, side,
             configured, properties);
+        if (ended.Task.IsCompleted)
+        {
+            // Refused before it began, so no end of its own takes this back.
+            keptBehind = false;
+        }
         BuildOutcome built;
         // On the window's thread, and only while the build under way is this one; the folder's end stops it itself.
         using (stopping.Register(() => UiThread.Post(() =>
         {
             if (!ended.Task.IsCompleted && !session.IsEnded)
             {
-                session.Builder.Stop();
+                StopBuild();
             }
         })))
         {
@@ -1890,6 +1903,14 @@ public sealed partial class BuildRunController
             List<string> started = [];
             for (int copy = 1; copy <= count; copy++)
             {
+                if (Checkpoint(work, chosen.Name) is { } stopped)
+                {
+                    foreach (PartRun waiting in tabs.Skip(copy - 1))
+                    {
+                        waiting.Set(PartState.Ended);
+                    }
+                    return stopped;
+                }
                 work.Say(LaunchWords.StartingCopy(CopyName(chosen, copy), copy, count));
                 BuiltEdits? its = each[copy - 1];
                 each[copy - 1] = null;
@@ -2314,20 +2335,34 @@ public sealed partial class BuildRunController
         LaunchPlan started, UpdateHandlerHook? handlers = null, LiveApp? app = null, BrowserRefresh? browser = null)
     {
         work.Say(LaunchWords.AttachingForHotReload(name));
-        Words? refused = await session.Debug.AttachForHotReloadAsync(processId, name, (line, error) =>
+        Words? refused = null;
+        bool attached = false;
+        try
         {
-            console?.Say(line, error);
-            parts.Say(line);
-        }, cancellation: work.Stopping, edits: edits, handlers: handlers, browser: browser, app: app, builds: ProgramBuild.Of(started), own: session.Debug.OwnOf(started),
-            firstCall: started.Godot is not null ? Godot.GodotDebugging.ThreadStarts : UpdateHandlerHook.PlacingIn(started));
-        if (refused is null)
-        {
-            Running(work, running);
-            return;
+            refused = await session.Debug.AttachForHotReloadAsync(processId, name, (line, error) =>
+            {
+                console?.Say(line, error);
+                parts.Say(line);
+            }, cancellation: work.Stopping, edits: edits, handlers: handlers, browser: browser, app: app, builds: ProgramBuild.Of(started), own: session.Debug.OwnOf(started),
+                firstCall: started.Godot is not null ? Godot.GodotDebugging.ThreadStarts : UpdateHandlerHook.PlacingIn(started));
+            attached = refused is null;
         }
-        // Held at its start, it would wait for good for a debugger that is not coming.
-        await HeldStart.LetGoAsync(processId);
-        Running(work, LaunchWords.RunningUnreloaded(name, refused));
+        catch (OperationCanceledException) when (work.IsStopped)
+        {
+            // Said by the start, which goes no further.
+        }
+        finally
+        {
+            if (!attached)
+            {
+                // Held at its start, it would wait for good for a debugger that is not coming.
+                await HeldStart.LetGoAsync(processId);
+            }
+        }
+        if (!work.IsStopped)
+        {
+            Running(work, refused is null ? running : LaunchWords.RunningUnreloaded(name, refused));
+        }
     }
 
     /// <summary>Why a start of a configuration cannot have the Run console (or the terminal's tab): another configuration's

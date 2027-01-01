@@ -151,6 +151,7 @@ public sealed partial class BuildRunController
             UnfollowWatched();
             parts.Views.Run.Fold = new GodotConsoleFold();
             session.InTerminal = null;
+            watching = false;
             ran = $"Export {request.Preset}";
             ShowInRun(ran);
             parts.Views.Run.SetRunning(true);
