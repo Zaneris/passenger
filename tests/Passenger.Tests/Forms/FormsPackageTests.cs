@@ -459,6 +459,10 @@ public sealed class FormsPackageTests
                 [STAThread]
                 private static void Main(string[] arguments)
                 {
+                    // More nodes than fit, where a designer puts a tree: Windows Forms makes it as wide as a number can be while it puts them in (#3880).
+                    TreeView tree = new() { Bounds = new Rectangle(12, 12, 160, 130) };
+                    tree.Nodes.AddRange([.. Enumerable.Range(1, 40).Select(each => new TreeNode($"Node {each}"))]);
+                    First.Controls.Add(tree);
                     First.Shown += (_, _) =>
                     {
                         Console.WriteLine(First.Text);

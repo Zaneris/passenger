@@ -22,8 +22,11 @@ internal static unsafe class WindowKeeper
         child |= among is not null;
         Point left = asked.X == Default && !child ? Screen.Next() : default;
         (asked.X, asked.Y) = asked.X == Default ? (left.X, left.Y) : (asked.X, asked.Y == Default ? 0 : asked.Y);
-        asked.Width = asked.Width == Default ? Screen.Width * 3 / 4 : Math.Max(0, asked.Width);
-        asked.Height = asked.Height == Default ? Screen.Height * 3 / 4 : Math.Max(0, asked.Height);
+        asked.Width = asked.Width == Default ? Screen.Width * 3 / 4 : Move.HeldLong(asked.Width);
+        asked.Height = asked.Height == Default ? Screen.Height * 3 / 4 : Move.HeldLong(asked.Height);
+        // As it is made, Windows holds its place on the screen, and not that in the window it stands in.
+        Point corner = child && holder is not null ? holder.ClientCorner : default;
+        (asked.X, asked.Y) = (Move.Held(asked.X + corner.X) - corner.X, Move.Held(asked.Y + corner.Y) - corner.Y);
         uint stands = among is null ? 0 : asked.Style & (Style.Maximize | Style.Minimize);
         uint style = child ? asked.Style & ~stands : asked.Style | Style.ClipSiblings | ((asked.Style & Style.Popup) == 0 ? Style.Caption : 0);
         Window window = new()

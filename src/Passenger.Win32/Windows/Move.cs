@@ -27,7 +27,7 @@ internal sealed unsafe class Move
     {
         this.window = window;
         (before, clientBefore, shownBefore) = (window.Bounds, window.Client, window.IsShown);
-        asked = new Placing { Window = window.Handle, After = after, X = place.Left, Y = place.Top, Width = Math.Max(0, place.Width), Height = Math.Max(0, place.Height), Flags = flags };
+        asked = new Placing { Window = window.Handle, After = after, X = Held(place.Left), Y = Held(place.Top), Width = HeldLong(place.Width), Height = HeldLong(place.Height), Flags = flags };
         if (!Asks(Place.NoSendChanging))
         {
             Placing change = asked;
@@ -37,6 +37,12 @@ internal sealed unsafe class Move
     }
 
     private bool Asks(uint flag) => (asked.Flags & flag) != 0;
+
+    /// <summary>Where a window may be asked to stand, and how long it may be asked to be: what is past that comes to the nearest, as on Windows. Windows Forms makes a tree as wide as a
+    /// number can be while it puts its first nodes in, and nothing may be added to that.</summary>
+    public static int Held(int place) => Math.Clamp(place, short.MinValue, short.MaxValue);
+
+    public static int HeldLong(int length) => Math.Clamp(length, 0, ushort.MaxValue);
 
     public void Make()
     {
@@ -50,8 +56,8 @@ internal sealed unsafe class Move
 
     public void Do()
     {
-        (int x, int y) = Asks(Place.NoMove) ? (before.Left, before.Top) : (asked.X, asked.Y);
-        (int width, int height) = Asks(Place.NoSize) ? (before.Width, before.Height) : (Math.Max(0, asked.Width), Math.Max(0, asked.Height));
+        (int x, int y) = Asks(Place.NoMove) ? (before.Left, before.Top) : (Held(asked.X), Held(asked.Y));
+        (int width, int height) = Asks(Place.NoSize) ? (before.Width, before.Height) : (HeldLong(asked.Width), HeldLong(asked.Height));
         (bool moved, bool sized) = ((x, y) != (before.Left, before.Top), (width, height) != (before.Width, before.Height));
         bool restacked = !Asks(Place.NoZOrder) && Restack();
         bool shows = Asks(Place.ShowWindow) && !window.IsVisible;

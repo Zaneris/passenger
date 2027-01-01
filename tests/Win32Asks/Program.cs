@@ -61,6 +61,7 @@ internal static class Program
         ["completes"] = Completes.Ask,
         ["views"] = Views.Ask,
         ["framed"] = Framed.Ask,
+        ["wide"] = Wide.Ask,
         ["trees"] = Trees.Ask,
         ["grids"] = Grids.Ask,
         ["emoji"] = Emoji.Ask,

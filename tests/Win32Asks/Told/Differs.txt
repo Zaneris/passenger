@@ -281,3 +281,4 @@ view-boxes | Details with pictures: down 0 | the same
 view-boxes | Details: down 0 | the same
 view-boxes | and a press on it | the item opens at once, where Windows waits whether a second press comes
 view-boxes | a second on 3 of one that doesn't | the same
+wide | columns of 2147483647 | a list in columns that loses its bar as it widens is as high as whole rows were with the bar, until it is sized again
