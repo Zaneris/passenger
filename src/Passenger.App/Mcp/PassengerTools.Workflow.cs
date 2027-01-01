@@ -260,6 +260,8 @@ public sealed partial class PassengerTools
         chosen = [.. chosen.Distinct()];
         passed = [.. passed.Distinct()];
         Dictionary<string, PartialCommit> partial = new(PathNames.Comparer);
+        // Each file whose every change the lines name: whole, but where a part of it is staged, which would go in alone.
+        Dictionary<string, PartialCommit> whole = new(PathNames.Comparer);
         Dictionary<FileChange, PartialCommit> parts = [];
         List<string> left = [.. passed.Select(c => $"{Relative(c.Path)} ({c.Uncommittable?.English})")];
         foreach ((string given, string ranges) in lines ?? [])
@@ -278,7 +280,12 @@ public sealed partial class PassengerTools
             {
                 chosen.Add(change);
             }
-            if (await ChosenChangesAsync(vcs, change, ranges) is { } some)
+            PartialCommit some = await ChosenChangesAsync(vcs, change, ranges);
+            if (some.Hunks.SequenceEqual(some.Diff.Hunks))
+            {
+                whole[full] = some;
+            }
+            else
             {
                 partial[full] = some;
                 parts[change] = some;
@@ -311,6 +318,10 @@ public sealed partial class PassengerTools
                     left.Add($"{Plural.Of(kept.Count, "change")} of {Relative(change.Path)} (held back in the Commit window)");
                 }
             }
+        }
+        foreach (FileChange change in chosen.Where(c => vcs.GoesInAsStaged(c, partial) && whole.ContainsKey(c.Path)))
+        {
+            partial[change.Path] = whole[change.Path];
         }
         // A file staged in part goes in as the index holds it, as the Commit window commits it, the rest left.
         left.AddRange(chosen.Where(c => c.Staged == StagedState.Part && vcs.GoesInAsStaged(c, partial)).Select(c => $"{Relative(c.Path)}'s changes not staged"));
@@ -372,9 +383,8 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>The changes of a file that vcs_commit's lines touch, as the Commit window's partial commit chooses them, of
-    /// the file's text as the editor holds it (saved before the commit): null where they touch all of them. Refused, saying
-    /// why, where the file's changes cannot go in apart or the lines touch none of them.</summary>
-    private async Task<PartialCommit?> ChosenChangesAsync(VcsController vcs, FileChange change, string ranges)
+    /// the file's text as the editor holds it (saved before the commit). Refused, saying why, where the file's changes cannot go in apart or the lines touch none of them.</summary>
+    private async Task<PartialCommit> ChosenChangesAsync(VcsController vcs, FileChange change, string ranges)
     {
         string name = Relative(change.Path);
         if (!change.ChangesApart || await vcs.BinaryChangeAsync(change.Path) is not null)
@@ -385,7 +395,7 @@ public sealed partial class PassengerTools
         FileDiff diff = await vcs.WorkingDiffAsync(change.Path);
         (IReadOnlyList<DiffHunk> hunks, string? why) = PartialCommit.Touched(diff, ranges);
         return why is not null ? throw new ArgumentException($"{name}: {why} (vcs_status {name} shows them)")
-            : hunks.SequenceEqual(diff.Hunks) ? null : new PartialCommit(diff, hunks, change.From);
+            : new PartialCommit(diff, hunks, change.From);
     }
 
     [McpServerTool(Name = McpTools.VcsLog, Title = "The history", ReadOnly = true), Description(

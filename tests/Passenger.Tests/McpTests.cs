@@ -1711,6 +1711,13 @@ public sealed class McpVcsTests : McpRig
         Assert.Equal("new\n", await TestGit.RunAsync(repository, "show", "HEAD:Other.txt"));
         Assert.Equal("ONE\nTWO\nTHREE\nfour\n", File.ReadAllText(notes));
         Assert.Equal(string.Empty, (await TestGit.RunAsync(repository, "diff", "--cached", "--name-only")).Trim());
+
+        // Lines naming every change of a file staged in part commit every one, not the staged alone (#4220).
+        File.WriteAllText(notes, "ONE\nTWO\nthree\nFOUR\n");
+        Text(await Call(client, McpTools.VcsCommit, new() { ["stage"] = true, ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "1" } }));
+        Text(await Call(client, McpTools.VcsCommit, new() { ["message"] = "The rest", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "1,4" } }));
+        Assert.Equal("ONE\nTWO\nthree\nFOUR\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
+        Assert.Equal(string.Empty, (await TestGit.RunAsync(repository, "status", "--porcelain")).Trim());
     }
 
 
