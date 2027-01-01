@@ -110,7 +110,7 @@ public static partial class Telling
         return (parts[0], isCall ? CommandType.StoredProcedure : CommandType.Text, [.. parts[1..].Select(Parameter)]);
     }
 
-    /// <summary>A parameter as a case writes it: its name, its type, what it is given (~ for a blank, NULL, nothing for none) and which way it goes.</summary>
+    /// <summary>A parameter as a case writes it: its name, its type, what it is given (~ for a blank, NULL, nothing for none; a VarBinary's bytes by their figures) and which way it goes.</summary>
     private static SqlParameter Parameter(string text)
     {
         string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -121,7 +121,7 @@ public static partial class Telling
         string[] type = parts[1].Split('(', ')');
         bool isBack = parts[^1] == "out";
         string? given = parts.Length > (isBack ? 3 : 2) ? parts[2].Replace('~', ' ') : null;
-        SqlParameter made = new(parts[0], Enum.Parse<SqlDbType>(type[0])) { Direction = !isBack ? ParameterDirection.Input : given is null ? ParameterDirection.Output : ParameterDirection.InputOutput, Value = given is "NULL" ? DBNull.Value : given };
+        SqlParameter made = new(parts[0], Enum.Parse<SqlDbType>(type[0])) { Direction = !isBack ? ParameterDirection.Input : given is null ? ParameterDirection.Output : ParameterDirection.InputOutput, Value = given switch { null or "NULL" => given is null ? null : DBNull.Value, _ when type[0] == nameof(SqlDbType.UniqueIdentifier) => Guid.Parse(given), _ when type[0] is nameof(SqlDbType.VarBinary) or nameof(SqlDbType.Binary) => Convert.FromHexString(given), _ => given } };
         made.Size = type.Length > 1 ? int.Parse(type[1], Invariant) : made.Size;
         return made;
     }

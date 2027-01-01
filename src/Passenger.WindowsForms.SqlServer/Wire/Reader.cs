@@ -138,7 +138,7 @@ internal ref struct Reader(ReadOnlySpan<byte> message)
     private (SqlType Type, object? Value) Lengthy(byte token)
     {
         int room = Short();
-        bool isBinary = token is 0xA5 or 0xAD, isWide = token is 0xE7 or 0xEF;
+        bool isBinary = token is 0xA5 or 0xAD, isWide = token is 0xE7 or 0xEF, isFilled = token is 0xAD or 0xEF or 0xAF;
         if (!isBinary)
         {
             _ = Take(5);
@@ -161,6 +161,9 @@ internal ref struct Reader(ReadOnlySpan<byte> message)
             bytes = Take(length).ToArray();
         }
         SqlType type = new(isBinary ? SqlKind.VarBinary : isWide ? SqlKind.NVarChar : SqlKind.VarChar, room == NoEnd ? SqlType.Max : Math.Max(1, isWide ? room / 2 : room));
-        return (type, bytes is null ? null : isBinary ? bytes : isWide ? Units.Wide(bytes) : Collation.Western.GetString(bytes));
+        object? value = bytes is null ? null : isBinary ? bytes : isWide ? Units.Wide(bytes) : Collation.Western.GetString(bytes);
+        // One of a length of its own comes without what fills it.
+        SqlType filled = type with { Kind = isBinary ? SqlKind.Binary : isWide ? SqlKind.NChar : SqlKind.Char };
+        return isFilled ? (filled, Conversions.To(value, type, filled)) : (type, value);
     }
 }
