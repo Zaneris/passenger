@@ -99,7 +99,7 @@ internal sealed unsafe partial class RichBox
             foreach (Segment segment in segments.Where(each => Text[each.From] != Tab && !each.Look.IsHidden))
             {
                 bool leads = isLink(segment.From);
-                RichBox.Put(context, Text[segment.From..segment.To], leads ? segment.Look with { IsUnderlined = true } : segment.Look, left + segment.Left, y + ascent,
+                this.Put(context, Text[segment.From..segment.To], leads ? segment.Look with { IsUnderlined = true } : segment.Look, left + segment.Left, y + ascent,
                     ink ?? (leads ? SystemColors.Of(SystemColor.HotTrack) : ColorOf(segment.Look)), segment.IsTurned);
             }
         }

@@ -134,6 +134,7 @@ rich | chosen, as rich text | the same
 rich | those as rich text | the same: letters of other languages by their numbers and not by a font's code page
 rich | words of other languages | Windows takes the Chinese letters from a font of higher lines
 rich | Control+J | Windows tells of the room it needs though that is as it was
+rich | Control+Shift+L | the same
 rich | Control+Shift+A | a rich text has no letters shown as capitals yet
 rich | Control+1 | a rich text has no line spacing yet
 rich | Control+2 | the same
@@ -141,6 +142,10 @@ rich | Control+5 | the same
 rich | Control+= | a rich text's keys raise and lower no letters yet
 rich | Control+Shift+= | the same
 rich-changes | letters beyond the first 256 | Windows takes the Chinese letter from a font of higher lines
+rich-options | where indented letters stand at 1/2 | a bullet and its space are a pixel narrower
+rich-options | where indented letters stand at 3/2 | the same
+rich-options | where indented letters stand at 2/1 | the same; and the text scrolls by whole lines, where Windows goes as far as the line with the caret needs
+rich-options | where indented letters stand at 3/1 | the same
 rich-fields | written back: | written in other words, a link's color and line left out as it has them anyway; it reads the same
 rich-fields | chosen, as rich text: | the same
 rich-fields | a link to a place | what it says is kept whole, where Windows cuts it at its quote and presses lead nowhere

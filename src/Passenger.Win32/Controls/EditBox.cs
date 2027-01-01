@@ -30,6 +30,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
 
     private char password = window.Has(EditStyle.Password) ? Face.Dot : default;
     private int most = 30000;
+    private bool isEndless;
     protected bool modified;
     private string cue = string.Empty;
 
@@ -67,6 +68,9 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     protected bool ReadOnly { get; private set; } = window.Has(EditStyle.ReadOnly);
 
     protected bool IsMultiline => Window.Has(EditStyle.Multiline);
+
+    /// <summary>The margins it has before its program says any, which its text already stands in by.</summary>
+    private int OwnMargin => IsMultiline ? Around - Before : 0;
 
     /// <summary>Where its words begin: one within another control, with no edge of its own, at its very side.</summary>
     protected virtual Point Origin => IsMultiline ? new Point(Around, Before) : new Point(Edge is null && !Window.Has(Style.Border) ? 0 : Before, 0);
@@ -352,7 +356,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 return Lines.Count;
             case Em.LineIndex:
                 int asked = (int)w == -1 ? LineOf(start) : (int)w;
-                return asked < Lines.Count ? Lines[asked].Start : NoLine;
+                return asked < Lines.Count ? Lines[asked].Start : IsMultiline ? NoLine : 0;
             case Em.LineLength:
                 return Lines[LineOf((int)w == -1 ? start : (int)w)].Length;
             case Em.LineFromChar:
@@ -386,10 +390,10 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 (int character, int line) = CharacterAt(asks);
                 return WindowKeeper.Pair(character, line);
             case Em.LimitText:
-                most = w == 0 ? int.MaxValue : (int)w;
+                (most, isEndless) = (w == 0 ? int.MaxValue : (int)w, w == 0);
                 return 0;
             case Em.GetLimitText:
-                return most;
+                return most < int.MaxValue ? most : !IsMultiline ? int.MaxValue - 1 : isEndless ? NoLine : most;
             case Em.SetPasswordChar:
                 password = (char)w;
                 Composes();
@@ -405,12 +409,12 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 return 1;
             case Em.SetMargins:
                 const int Left = 1, Right = 2;
-                left = (w & Left) != 0 ? (int)(l & 0xFFFF) : left;
-                right = (w & Right) != 0 ? (int)((l >> 16) & 0xFFFF) : right;
+                left = (w & Left) != 0 ? (int)(l & 0xFFFF) - OwnMargin : left;
+                right = (w & Right) != 0 ? (int)((l >> 16) & 0xFFFF) - OwnMargin : right;
                 Changed(told: false);
                 return 0;
             case Em.GetMargins:
-                return WindowKeeper.Pair(left, right);
+                return WindowKeeper.Pair(left + OwnMargin, right + OwnMargin);
             case Em.SetCueBanner:
                 cue = l == 0 ? string.Empty : new string((char*)l);
                 Repaint();

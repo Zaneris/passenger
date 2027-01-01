@@ -11,7 +11,10 @@ internal sealed unsafe partial class RichBox
 
     private const char Tab = '\t', Bullet = '\u2022';
 
-    private static Face FaceOf(Look look) => Face.Of(look.Font, -Math.Max(1, (SizeDrawn(look) + (Pixel / 2)) / Pixel), look.IsBold ? BoldWeight : PlainWeight, look.IsItalic);
+    /// <summary>How many pixels so many twips are as large as the text is shown.</summary>
+    private int Pixels(int twips) => (int)((long)twips * zoom.Over / (zoom.Under * (long)Pixel));
+
+    private Face FaceOf(Look look) => Face.Of(look.Font, -Math.Max(1, Pixels(SizeDrawn(look) + (Pixel / 2 * zoom.Under / zoom.Over))), look.IsBold ? BoldWeight : PlainWeight, look.IsItalic);
 
     private const int PlainWeight = 400, BoldWeight = 700;
 
@@ -21,7 +24,8 @@ internal sealed unsafe partial class RichBox
     /// <summary>How far above the line a look is drawn, in twips: small letters above it a third of their size higher still, those below it a sixth lower.</summary>
     private static int RaisedDrawn(Look look) => look.Raised + (look.Script > 0 ? look.Size / 3 : look.Script < 0 ? -look.Size / 6 : 0);
 
-    protected override Point Origin => new(1, 1);
+    /// <summary>A pixel in, and as many more as the text is shown larger.</summary>
+    protected override Point Origin => ((2 * zoom.Over) + zoom.Under - 1) / (2 * zoom.Under) is var into ? new Point(into, into) : default;
 
     protected override string Break => "\n";
 
@@ -34,11 +38,11 @@ internal sealed unsafe partial class RichBox
     {
         Stance stance = StanceAt(line.Start);
         bool isFirst = line.Start == ParagraphOf(line.Start);
-        return (stance.Start + (stance.HasBullet || !isFirst ? Math.Max(stance.Hanging, stance.HasBullet ? BulletRoom * Pixel : 0) : 0)) / Pixel;
+        return stance.HasBullet ? Pixels(stance.Start) + BulletRoom(line.Start, stance) : Pixels(stance.Start + (isFirst ? 0 : stance.Hanging));
     }
 
-    /// <summary>The room a bullet takes where its paragraph says none.</summary>
-    private const int BulletRoom = 12;
+    /// <summary>The room before a paragraph's text for its bullet: what the paragraph says, or what the bullet and a space take where that is less.</summary>
+    private int BulletRoom(int start, Stance stance) => Math.Max(Pixels(stance.Hanging), FaceOf(looks.At(start)).Width($"{Bullet} ", kerned: false));
 
     protected override void Fold(int from, int until, List<(int Start, int Length)> made)
     {
@@ -52,7 +56,7 @@ internal sealed unsafe partial class RichBox
             }
             for (int at = from; Wraps && at < to;)
             {
-                int fits = Fitting(at, to, Math.Max(1, Client.Width - (2 * Origin.X) - IndentOf((at, 0)) - (StanceAt(at).End / Pixel)));
+                int fits = Fitting(at, to, Math.Max(1, Client.Width - (2 * Origin.X) - IndentOf((at, 0)) - Pixels(StanceAt(at).End)));
                 made.Add((at, fits));
                 at += fits;
             }
@@ -85,17 +89,17 @@ internal sealed unsafe partial class RichBox
     }
 
     /// <summary>Where a tab goes to: the paragraph's next, or every half an inch.</summary>
-    private static int NextTab(int from, Stance stance)
+    private int NextTab(int from, Stance stance)
     {
-        const int Half = 48;
+        int half = Math.Max(1, Pixels(48 * Pixel));
         foreach (int tab in stance.Tabs)
         {
-            if (tab / Pixel > from)
+            if (Pixels(tab) > from)
             {
-                return tab / Pixel;
+                return Pixels(tab);
             }
         }
-        return ((from / Half) + 1) * Half;
+        return ((from / half) + 1) * half;
     }
 
     /// <summary>The pieces of a line of one look each, tabs apart, and where each begins and ends across from the line's beginning.</summary>
@@ -120,7 +124,7 @@ internal sealed unsafe partial class RichBox
     protected override int LeftOf((int Start, int Length) line)
     {
         Stance stance = StanceAt(line.Start);
-        int indent = IndentOf(line), spare = Client.Width - (2 * Origin.X) - indent - (stance.End / Pixel) - WideWith(line);
+        int indent = IndentOf(line), spare = Client.Width - (2 * Origin.X) - indent - Pixels(stance.End) - WideWith(line);
         return Origin.X - across + indent + (stance.Side switch { Stance.Center => Math.Max(0, spare / 2), Stance.Right => Math.Max(0, spare), _ => 0 });
     }
 
@@ -217,7 +221,7 @@ internal sealed unsafe partial class RichBox
             if (StanceAt(line.Start).HasBullet && line.Start == ParagraphOf(line.Start))
             {
                 Look look = looks.At(line.Start);
-                Put(context, Bullet.ToString(), look, left - BulletRoom, y + ascent, ColorOf(look));
+                Put(context, Bullet.ToString(), look, left - BulletRoom(line.Start, StanceAt(line.Start)), y + ascent, ColorOf(look));
             }
             List<Segment>? segments = Composing is { Length: > 0 } && i == CaretLine ? null : SegmentsOf(line);
             if (segments is not null)
@@ -259,10 +263,10 @@ internal sealed unsafe partial class RichBox
     private SKColor ColorOf(Look look) => !Window.IsEnabled ? SystemColors.Of(SystemColor.GrayText) : look.Color is { } color ? Contexts.ColorOf(color) : SystemColors.Of(SystemColor.WindowText);
 
     /// <summary>Words of one look on their line, with what is drawn under or through them.</summary>
-    private static void Put(DeviceContext context, string words, Look look, int x, int foot, SKColor color, bool isTurned = false)
+    private void Put(DeviceContext context, string words, Look look, int x, int foot, SKColor color, bool isTurned = false)
     {
         Face face = FaceOf(look);
-        int top = foot - face.Ascent - (RaisedDrawn(look) / Pixel), wide = face.Width(words, kerned: true);
+        int top = foot - face.Ascent - Pixels(RaisedDrawn(look)), wide = face.Width(words, kerned: true);
         SKColor before = context.State.TextColor;
         context.State.TextColor = color;
         new Lines(face, words, new Rect(x, top, x + 1, top + face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.NoClip | (isTurned ? TextFormat.FromRight : 0)).Draw(context);

@@ -13,6 +13,7 @@ public sealed class Win32TypingAnswersTests
     [InlineData("rich-fields")]
     [InlineData("rich-raised")]
     [InlineData("rich-heard")]
+    [InlineData("rich-options")]
     [InlineData("rich-drags")]
     [InlineData("sendkeys")]
     public Task The_answers_windows_forms_runs_on_are_windows_own(string area) => Win32Asked.HoldAsync(area);

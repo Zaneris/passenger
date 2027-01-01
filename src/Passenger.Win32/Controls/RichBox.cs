@@ -70,9 +70,20 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
 
     private const int Needs = 0x701, Chooses = 0x702, Protects = 0x704, LinkUsed = 0x70B;
 
+    /// <summary>How large its text is shown, and whether its program or the wheel has said so.</summary>
+    private (int Over, int Under) zoom = (1, 1);
+    private bool isZoomed;
+    private int language = 0x82, detects;
+
+    /// <summary>What it says of its margins, in which nothing of its text stands otherwise.</summary>
+    private (int Left, int Right) margins = (1, 1);
     private SKColor? ground;
     private uint events;
-    private int options;
+    private int options = (int)window.Style & AsStyle;
+
+    /// <summary>The options that are its style's too, and all that it knows.</summary>
+    private const int AsStyle = 0x40 | 0x100 | 0x1000 | 0x8000 | 0x400000, Known = 0x14C99C1;
+    private const int ReadAlone = (int)EditStyle.ReadOnly;
     private bool hidesSelection = !window.Has(EditStyle.KeepsChosen);
     private bool detectsLinks;
     private IReadOnlyList<(int From, int To)> links = [];
@@ -264,6 +275,8 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 }
                 else
                 {
+                    zoom = isRich ? (1, 1) : zoom;
+                    isZoomed &= !isRich;
                     SetAll(read);
                     modified = isRich;
                 }
@@ -271,6 +284,10 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.StreamOut:
                 const int AsRich = 2;
                 (int from, int to) = (w & 0x8000) != 0 ? (start, end) : (0, Text.Length);
+                if ((w & 0x8000) != 0 && from == to)
+                {
+                    return 0;
+                }
                 return RichStream.Write(l, (int)w, (w & AsRich) != 0 ? RichText.Write(Text[from..to], [.. looks.Between(from, to)], [.. stances.Between(from, to + 1)], from, isWhole: (w & 0x8000) == 0, Unsaid) : Text[from..to].Replace("\n", "\r\n", StringComparison.Ordinal));
             case Wm.Create:
                 TakeDrops();
@@ -291,7 +308,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 Put(l == 0 ? string.Empty : new string((char*)l), Unknown);
                 return 0;
             case Em.GetTextLengthEx:
-                return Text.Length;
+                return LengthBy(((int*)w)[0], ((int*)w)[1]);
             case Wm.VerticalScroll:
                 _ = base.Answer(message, w, l);
                 return 0;
@@ -314,13 +331,20 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 const int WithLineFeeds = 1, OfChoice = 2;
                 (int room, int which) = (((int*)w)[0] / sizeof(char), ((int*)w)[1]);
                 string wanted = (which & OfChoice) != 0 ? Text[start..end] : Text;
-                return Strings.Put(wanted.Replace("\n", (which & WithLineFeeds) != 0 ? "\r\n" : "\r", StringComparison.Ordinal), (char*)l, room);
+                string broken = wanted.Replace("\n", (which & WithLineFeeds) != 0 ? "\r\n" : "\r", StringComparison.Ordinal);
+                // A line's end is given whole or not at all.
+                return Strings.Put(room > 1 && room <= broken.Length && broken[room - 1] == '\n' ? broken[..(room - 2)] : broken, (char*)l, room);
             case Em.GetTextRange:
                 (int begins, int ends) = (((int*)l)[0], ((int*)l)[1]);
                 ends = ends < 0 ? Text.Length : Math.Min(ends, Text.Length);
                 return Strings.Put(Text[Math.Min(begins, ends)..ends], *(char**)(l + 8), ends - begins + 1);
-            case Em.FindText or Em.FindTextWide:
-                return Find(*(char**)(l + 8) is var sought && sought != null ? new string(sought) : string.Empty, ((int*)l)[0], ((int*)l)[1], (int)w);
+            case Em.FindText or Em.FindTextWide or Em.FindTextIn or Em.FindTextInWide:
+                (int found, int foundTo) = Find(*(char**)(l + 8) is var sought && sought != null ? new string(sought) : string.Empty, ((int*)l)[0], ((int*)l)[1], (int)w);
+                if (message is Em.FindTextIn or Em.FindTextInWide)
+                {
+                    (((int*)l)[4], ((int*)l)[5]) = (found, foundTo);
+                }
+                return found;
             case Em.GetSel when end > ushort.MaxValue:
                 _ = base.Answer(message, w, l);
                 return -1;
@@ -330,10 +354,16 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.ExSetSel:
                 Select(((int*)l)[0], ((int*)l)[1]);
                 return Math.Min(((int*)l)[1], Text.Length);
+            case Em.LineIndex when (int)w >= Lines.Count:
+                return -1;
+            case Em.LineLength when (int)w > Text.Length:
+                return 0;
             case Em.ExLineFromChar:
                 return base.Answer(Em.LineFromChar, l, 0);
-            case Em.ExLimitText:
-                return base.Answer(Em.LimitText, l, 0);
+            case Em.ExLimitText or Em.LimitText:
+                const int MostAtFirst = 65536;
+                nint most = message == Em.LimitText ? w : l;
+                return base.Answer(Em.LimitText, most == 0 ? MostAtFirst : most, 0);
             case Em.PosFromChar:
                 // The place asked for first, the character after it, as a rich edit box takes it; the end of the text has one too.
                 int asked = (int)Math.Clamp(l, 0, Text.Length), line = LineOf(asked);
@@ -352,8 +382,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 Tell((int)w, (CharFormat*)l);
                 return 1;
             case Em.SetParaFormat:
-                Set((ParagraphFormat*)l);
-                return 1;
+                return Set((ParagraphFormat*)l) ? 1 : 0;
             case Em.GetParaFormat:
                 Tell((ParagraphFormat*)l);
                 return 1;
@@ -364,8 +393,21 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.GetEventMask:
                 return (nint)events;
             case Em.SetOptions:
-                options = (int)w switch { 2 => options | (int)l, 3 => options & (int)l, 4 => options ^ (int)l, _ => (int)l };
-                return options;
+                int had = options | (ReadOnly ? ReadAlone : 0);
+                options = (int)w switch { 2 => had | (int)l, 3 => had & (int)l, 4 => had ^ (int)l, _ => (int)l } & Known;
+                if (ReadOnly != ((options & ReadAlone) != 0))
+                {
+                    base.Answer(Em.SetReadOnly, options & ReadAlone, 0);
+                }
+                return Answer(Em.GetOptions, 0, 0);
+            case Em.SetMargins:
+                const int Left = 1, Right = 2;
+                margins = ((w & Left) != 0 ? (int)(l & 0xFFFF) : margins.Left, (w & Right) != 0 ? (int)((l >> 16) & 0xFFFF) : margins.Right);
+                return 0;
+            case Em.GetMargins:
+                return WindowKeeper.Pair(margins.Left, margins.Right);
+            case Em.GetOptions:
+                return (options & ~ReadAlone) | (ReadOnly ? ReadAlone : 0);
             case Em.ScrollCaret:
                 isAsked = true;
                 Reveal();
@@ -377,10 +419,13 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 Repaint();
                 return 0;
             case Em.AutoUrlDetect:
+                detects = (int)w;
                 detectsLinks = w != 0;
                 links = detectsLinks ? Apart(RichLinks.In(Text)) : [];
                 Repaint();
                 return 0;
+            case Em.GetAutoUrlDetect:
+                return detects;
             case Em.CanUndo:
                 return done.Count > 0 ? 1 : 0;
             case Em.CanRedo:
@@ -401,16 +446,30 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.CanPaste:
                 return Clip.Text is { Length: > 0 } || Clip.Rich is not null ? 1 : 0;
             case Em.SelectionType:
-                return end > start ? 1 : 0;
+                const int OfText = 1, OfSeveral = 4;
+                return end == start ? 0 : end > start + 1 ? OfText | OfSeveral : OfText;
             case Em.SetOleCallback:
                 AskOf(l);
                 return 1;
             case Wm.Destroy:
                 LeaveDrops();
                 return base.Answer(message, w, l);
-            case Em.SetLangOptions or Em.SetTargetDevice or Em.SetZoom:
+            case Em.SetLangOptions:
+                language = (int)l & 0x7FFF;
                 return 1;
-            case Em.GetLangOptions or Em.GetZoom or Em.GetOleInterface:
+            case Em.GetLangOptions:
+                return language;
+            case Em.SetZoom:
+                return Zoom((int)w, (int)l) ? 1 : 0;
+            case Em.GetZoom:
+                (*(int*)w, *(int*)l) = isZoomed ? zoom : (0, 0);
+                return 1;
+            case Wm.MouseWheel when (w & WithControl) != 0:
+                TurnZoom((short)(w >> 16));
+                return 0;
+            case Em.SetTargetDevice:
+                return 1;
+            case Em.GetOleInterface:
                 return 0;
             case Wm.KeyDown when IsTaken((int)w):
                 return 0;
@@ -464,23 +523,54 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         }
     }
 
-    /// <summary>Where words stand between two places, sought forward or, from the later one, backward; -1 where nowhere.</summary>
-    private int Find(string words, int from, int to, int how)
+    /// <summary>Where words stand between two places and where they end, sought forward or, from the later one, backward; -1 where nowhere. What is drawn long or written above and below
+    /// letters in Arabic and Hebrew is passed over, and an alef is one with a hamza, but where the search says it matters.</summary>
+    private (int From, int To) Find(string words, int from, int to, int how)
     {
-        const int Down = 1, WholeWord = 2, MatchCase = 4;
+        const int Down = 1, WholeWord = 2, MatchCase = 4, MarksMatter = 0x20000000, StretchMatters = 0x40000000;
         bool isForward = (how & Down) != 0;
         (from, to) = (from < 0 || from > Text.Length ? Text.Length : from, to < 0 || to > Text.Length ? Text.Length : to);
         (int low, int high) = (Math.Min(from, to), Math.Max(from, to));
-        StringComparison compares = (how & MatchCase) != 0 ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-        for (int at = isForward ? low : high - words.Length; words.Length > 0 && at >= low && at + words.Length <= high; at += isForward ? 1 : -1)
+        for (int at = isForward ? low : high - 1; words.Length > 0 && at >= low && at < high; at += isForward ? 1 : -1)
         {
-            bool isWhole = (how & WholeWord) == 0 || ((at == 0 || !char.IsLetterOrDigit(Text[at - 1])) && (at + words.Length == Text.Length || !char.IsLetterOrDigit(Text[at + words.Length])));
-            if (isWhole && Text.AsSpan(at, words.Length).Equals(words, compares))
+            if (Ends(at) is { } ends && ((how & WholeWord) == 0 || ((at == 0 || !IsOfWord(Text[at - 1])) && (ends == Text.Length || !IsOfWord(Text[ends])))))
             {
-                return at;
+                return (at, ends);
             }
         }
-        return -1;
+        return (-1, -1);
+
+        int? Ends(int at)
+        {
+            for (int i = 0; i < words.Length; at++)
+            {
+                if (at >= high)
+                {
+                    return null;
+                }
+                if (Alike(Text[at], words[i]))
+                {
+                    i++;
+                }
+                else if (i == 0 || !IsPassed(Text[at]))
+                {
+                    return null;
+                }
+            }
+            return at;
+        }
+
+        bool Alike(char one, char other)
+        {
+            (one, other) = how < 0 ? (one, other) : (Plain(one), Plain(other));
+            return one == other || ((how & MatchCase) == 0 && char.ToUpperInvariant(one) == char.ToUpperInvariant(other));
+        }
+
+        bool IsPassed(char letter) => letter == '\u0640' ? (how & StretchMatters) == 0 : letter is (>= '\u064B' and <= '\u0652') or (>= '\u0591' and <= '\u05BD') or '\u05BF' or '\u05C1' or '\u05C2' && (how & MarksMatter) == 0;
+
+        static char Plain(char letter) => letter is '\u0622' or '\u0623' or '\u0625' ? '\u0627' : letter;
+
+        static bool IsOfWord(char letter) => char.IsLetterOrDigit(letter) || char.GetUnicodeCategory(letter) is System.Globalization.UnicodeCategory.NonSpacingMark;
     }
 
     /// <summary>How the paragraphs of a piece stand where it is put: each by its own end, so what comes after its last goes as the paragraph it is put in.</summary>
@@ -696,17 +786,67 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         }
     }
 
-    private void Set(ParagraphFormat* asked)
+    /// <summary>Whether it takes what is asked: a place too far out, or a tab before the text's edge, and nothing of it is.</summary>
+    private bool Set(ParagraphFormat* asked)
     {
+        // The older, shorter shape knows nothing out of the text's edge.
+        const int Furthest = (1 << 24) - 1, Shorter = 156;
         ParagraphFormat format = *asked;
+        if (format.Size == Shorter)
+        {
+            (format.Start, format.Offset) = ((format.Mask & ParagraphFormat.MoreMask) != 0 ? format.Start : Math.Max(0, format.Start), Math.Max(0, format.Offset));
+        }
         bool Has(uint mask) => (format.Mask & mask) != 0;
         int[] tabs = [.. new ReadOnlySpan<int>(asked->Tab, Has(ParagraphFormat.TabsMask) ? Math.Clamp((int)format.Tabs, 0, ParagraphFormat.MostTabs) : 0)];
+        if ((Has(ParagraphFormat.StartMask) && IsOut(format.Start)) || (Has(ParagraphFormat.EndMask) && IsOut(format.End)) || (Has(ParagraphFormat.OffsetMask) && IsOut(format.Offset)) || tabs.Any(tab => tab < 0))
+        {
+            return false;
+        }
         Stand(stance => stance with
         {
             Side = Has(ParagraphFormat.SideMask) ? format.Side : stance.Side, HasBullet = Has(ParagraphFormat.BulletMask) ? format.Numbering != 0 : stance.HasBullet,
             Start = Has(ParagraphFormat.MoreMask) ? Math.Max(0, stance.Start + format.Start) : Has(ParagraphFormat.StartMask) ? format.Start : stance.Start, Hanging = Has(ParagraphFormat.OffsetMask) ? format.Offset : stance.Hanging,
             End = Has(ParagraphFormat.EndMask) ? format.End : stance.End, Tabs = Has(ParagraphFormat.TabsMask) ? tabs : stance.Tabs,
         });
+        return true;
+
+        static bool IsOut(int twips) => twips is > Furthest or < -Furthest;
+    }
+
+    private const int WithControl = 0x8;
+
+    /// <summary>Shows its text larger or smaller; 0 of 0 as it is.</summary>
+    private bool Zoom(int over, int under)
+    {
+        const int Most = 64;
+        bool isGone = (over, under) == (0, 0);
+        if (!isGone && (over <= 0 || under <= 0 || (long)over >= (long)under * Most || (long)under >= (long)over * Most))
+        {
+            return false;
+        }
+        (zoom, isZoomed) = (isGone ? (1, 1) : (over, under), !isGone);
+        Changed(told: false);
+        Reveal();
+        return true;
+    }
+
+    /// <summary>A tenth more or less for each whole turn of the wheel with Control.</summary>
+    private void TurnZoom(int turned)
+    {
+        const int Turn = 120, Step = 10, Least = 10, Most = 500, Whole = 100;
+        int wanted = (int)((long)zoom.Over * Whole / zoom.Under) + (turned / Turn * Step);
+        if (wanted is >= Least and <= Most)
+        {
+            Zoom(wanted, Whole);
+        }
+    }
+
+    /// <summary>How long its text is, counted as asked (GETTEXTLENGTHEX): in letters, or where it is to fill a place in bytes, two a letter but where just those of a page are wanted.</summary>
+    private int LengthBy(int how, int page)
+    {
+        const int WithLineFeeds = 1, Just = 2, Letters = 8, Unicode = 1200;
+        string text = (how & WithLineFeeds) != 0 ? Worded : Text;
+        return how == 0 || (how & Letters) != 0 ? text.Length : (how & Just) != 0 && page != Unicode ? LetterCalls.PageOf(page).GetByteCount(text) : text.Length * sizeof(char);
     }
 
     private void Tell(ParagraphFormat* into)
