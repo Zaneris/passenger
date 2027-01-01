@@ -127,10 +127,16 @@ public static class SharedProjects
         bool changed = ProjectEdits.MoveItems(projitems, moves);
         List<string> left = [.. moves.Where(m => PathNames.IsUnder(m.From, was) && !PathNames.IsUnder(m.To, folder)).Select(m => m.To)];
         List<string> come = [.. moves.Where(m => !PathNames.IsUnder(m.From, was) && PathNames.IsUnder(m.To, folder)).SelectMany(m => came(m.To))];
-        changed |= left.Count > 0 && Remove(projitems, left);
+        changed |= Leave(projitems, left, came);
         changed |= come.Count > 0 && Add(projitems, come);
         return changed;
     }
+
+    /// <summary>What a move took out of a project's or an items file's folder taken out of its text, which names it where it went by now
+    /// (<paramref name="left"/>, with the files under each): the items naming it, a wildcard over it too, and the Updates of its
+    /// files. Whether it changed.</summary>
+    public static bool Leave(string file, IReadOnlyCollection<string> left, Func<string, IEnumerable<string>> files) => left.Count > 0
+        && Write(file, text => WithoutUpdates(WithRemoved(text, file, left, wildcards: true), file, [.. left.SelectMany(files)]));
 
     /// <summary>An items file's text with files written in as Visual Studio writes one (from <c>$(MSBuildThisFileDirectory)</c>,
     /// the separators its items have), of the type its kind takes (<see cref="TypeOf"/>), as <see cref="AddTo"/> writes
@@ -222,12 +228,13 @@ public static class SharedProjects
 
     /// <summary>An items file's text without the names of these files or folders, or of a file under one: an item naming
     /// nothing else goes (an item group left empty going with its last), one naming others too keeps them as written. What
-    /// a wildcard takes is left: a file deleted is no longer there for it to find.</summary>
-    public static string WithRemoved(string text, string projitems, IReadOnlyCollection<string> paths)
+    /// a wildcard takes is left: a file deleted is no longer there for it to find; <paramref name="wildcards"/> takes out those over
+    /// the folders too.</summary>
+    public static string WithRemoved(string text, string projitems, IReadOnlyCollection<string> paths, bool wildcards = false)
     {
         XmlText xml = new(text);
         string folder = Path.GetDirectoryName(projitems)!;
-        bool Gone(string part) => ProjectItems.PathOf(folder, XmlEntities.DecodeText(part).Trim()) is { Glob: false } named && paths.Any(p => PathNames.Within(named.Whole, p));
+        bool Gone(string part) => ProjectItems.PathOf(folder, XmlEntities.DecodeText(part).Trim()) is { } named && (wildcards || !named.Glob) && paths.Any(p => PathNames.Within(named.Whole, p));
         while (ItemsIn(xml.Root).Select(e => (Item: e, Span: xml.ValueOf(e, "Include"))).FirstOrDefault(i => i.Span is { } span && xml.PartsOf(span).Select(xml.Written).Any(Gone)) is
             { Item: { } gone, Span: { } at })
         {

@@ -446,11 +446,11 @@ public partial class MainWindow
         return canonical.ToDictionary(p => p.Key, p => found.GetValueOrDefault(p.Value) ?? [], StringComparer.Ordinal);
     }
 
-    /// <summary>What names the files moved follows them: the solution's projects and files, the open solution filter's
-    /// solution and projects, the solution's launch profiles, every project's paths naming one (an item, a DependentUpon, an
-    /// Import or a HintPath, a reference to a project moved), every shared project's items (<see cref="SharedProjects.Follow"/>)
-    /// and every program's directives naming one, each file watched first by the command recording, for its undo, and the
-    /// person's run configurations. A project or program moved is read again at its new path. Null once they follow, else why one could not.</summary>
+    /// <summary>What names the files moved follows them, each file watched first by the command recording, for its undo: the solution, its filter
+    /// and launch profiles, every project's paths naming one (an item, an Import or a HintPath, a reference), where what left a project's folder
+    /// leaves its items (<see cref="SharedProjects.Leave"/>), every shared project's (<see cref="SharedProjects.Follow"/>), every program's
+    /// directives, and the person's run configurations. A project or program moved is read again at its new path. Null once they follow, else
+    /// why one could not.</summary>
     private Words? FollowMoved(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording? recording)
     {
         string Now(string path) => PathNames.AfterMoves(path, moved);
@@ -496,7 +496,10 @@ public partial class MainWindow
         foreach (ProjectModel project in session.Workspace?.Projects ?? [])
         {
             string now = Now(project.Path);
-            naming.Add((now, now != project.Path, project.IsProgram ? path => ProgramEdits.MoveDirectives(path, moved) : path => ProjectEdits.MoveItems(path, moved)));
+            // What left its folder leaves it, as what its wildcards took does; one it linked from elsewhere is followed.
+            List<string> left = [.. moved.Where(m => PathNames.IsUnder(m.From, project.Folder) && !PathNames.IsUnder(m.To, Path.GetDirectoryName(now)!) && ProjectOf(m.From) == project).Select(m => m.To)];
+            naming.Add((now, now != project.Path, project.IsProgram ? path => ProgramEdits.MoveDirectives(path, moved)
+                : path => ProjectEdits.MoveItems(path, moved) | SharedProjects.Leave(path, left, FilesAt)));
         }
         // A shared project names its items file, which names its files, those come into its folder from elsewhere too.
         foreach (string shared in session.Workspace?.SharedProjects ?? [])

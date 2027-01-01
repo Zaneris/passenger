@@ -564,6 +564,22 @@ public sealed class ExplorerProjectsTests : ExplorerRig
         Assert.Null(window.CreateType(Path.GetDirectoryName(form)!, "Order.cs", "Class"));
         Ui.WaitFor(() => Holds(window, Path.Combine(Path.GetDirectoryName(form)!, "Order.cs")), "Wild to take the class its wildcard finds");
         Assert.Equal(wildText, File.ReadAllText(wild));
+
+        // Moved out again, a folder's files leave the project that names them, where a link follows its file (#4229).
+        Assert.Null(window.CreateType(into, "Parts/Part.cs", "Class"));
+        string parts = Path.Combine(into, "Parts"), wilds = Path.GetDirectoryName(form)!, part = Path.Combine(wilds, "Parts", "Part.cs");
+        string listed = File.ReadAllText(old).Replace("    <Compile Include=\"Parts\\Part.cs\" />\n", "    <Compile Include=\"Parts\\Part.cs\" />\n    <Compile Include=\"..\\Loose.cs\" Link=\"Loose.cs\" />\n", StringComparison.Ordinal);
+        File.WriteAllText(old, listed);
+        Ui.WaitFor(() => Holds(window, Path.Combine(parts, "Part.cs")) && window.ProjectOf(program)!.HeldItems.Any(i => PathNames.Same(i.Path, loose)), () => $"Old to compile its part and the file it links:\n{File.ReadAllText(old)}");
+        Assert.Single(Ui.Await(window.PutAsync([parts], wilds, copy: false), "the folder's move to Wild"));
+        Assert.Equal(listed.Replace("    <Compile Include=\"Parts\\Part.cs\" />\n", string.Empty, StringComparison.Ordinal), File.ReadAllText(old));
+        Assert.Single(Ui.Await(window.PutAsync([loose], wilds, copy: false), "the linked file's move to Wild"));
+        Assert.Contains("<Compile Include=\"..\\Wild\\Loose.cs\" Link=\"Loose.cs\" />", File.ReadAllText(old), StringComparison.Ordinal);
+        Ui.ClickRow(window, Row(window, Path.Combine("Old", "Old.csproj")));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.Exists(loose), () => $"Undo to bring the linked file back: {window.Status}");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => !File.Exists(part) && File.Exists(Path.Combine(parts, "Part.cs")) && File.ReadAllText(old) == listed, () => $"one Undo to take back the move and the items: {window.Status}\n{File.ReadAllText(old)}");
     }
 
     /// <summary>A file made in an F# console program, whose project names its files in the order F# compiles them, is given its
