@@ -300,6 +300,8 @@ public sealed class OldFrameworkProjectsTests
                       <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
                       <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
                       <data name="Said" xml:space="preserve"><value>it's said; (once)</value></data>
+                      <data name="Save" xml:space="preserve"><value>Save &amp; close, then exit</value></data>
+                      <data name="Lost" xml:space="preserve"><value>File not found; however, you can retry.</value></data>
                     </root>
 
                     """);

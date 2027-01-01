@@ -24,19 +24,11 @@ public sealed class PackagesConfigTests
     [AvaloniaFact]
     public void A_package_goes_into_a_projects_list_with_what_it_needs_moves_and_comes_out()
     {
-        string folder = PathNames.Canonical(TestFolders.Create("listed-"));
-        string feed = Path.Combine(folder, "feed");
-        Directory.CreateDirectory(feed);
-        foreach (string held in (string[])["microsoft.netframework.referenceassemblies.net48"])
-        {
-            string cached = Assert.Single(Directory.EnumerateFiles(Path.Combine(TestRun.Packages, held), "*.nupkg", SearchOption.AllDirectories));
-            File.Copy(cached, Path.Combine(feed, Path.GetFileName(cached)));
-        }
+        (string folder, string feed) = Fed("listed-");
         byte[] some = Library("Some", "1.0.0.0", "public class Thing { public int One => 1; }");
         Pack(feed, "Some", "1.0.0", some);
         Pack(feed, "Some", "2.0.0", Library("Some", "2.0.0.0", "public class Thing { public int One => 1; }"));
-        Pack(feed, "Uses", "1.0.0", Library("Uses", "1.0.0.0", "public class User { public Thing Its => new Thing(); }", some), needs: "Some", targets: true);
-        TestFolders.Write(folder, "nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"here\" value=\"feed\" /></packageSources>\n  <config><add key=\"globalPackagesFolder\" value=\"cache\" /></config>\n</configuration>\n");
+        Pack(feed, "Uses", "1.0.0", Library("Uses", "1.0.0.0", "public class User { public Thing Its => new Thing(); }", some), needs: "Some", targets: string.Empty);
         string project = TestFolders.Write(folder, "App/App.csproj", OldFrameworkProjectsTests.Project("App", "Exe", ["System"], "<Compile Include=\"Program.cs\" />", "<None Include=\"packages.config\" />"));
         string list = TestFolders.Write(folder, "App/packages.config", "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<packages>\n</packages>\n");
         TestFolders.Write(folder, "App/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n    }\n}\n");
@@ -95,6 +87,59 @@ public sealed class PackagesConfigTests
         }
     }
 
+    /// <summary>An older project whose one package stands in a Directory.Build.props is built with it, its library, its targets and its
+    /// analyzer, and one beside it that names none anywhere with nothing of a restore where Visual Studio looks for it.</summary>
+    [AvaloniaFact]
+    public void A_package_named_in_a_file_over_an_older_project_reaches_its_build()
+    {
+        const string Analyzer = """
+            using System.Collections.Immutable;
+            using Microsoft.CodeAnalysis;
+            using Microsoft.CodeAnalysis.Diagnostics;
+
+            [DiagnosticAnalyzer(LanguageNames.CSharp)]
+            public sealed class Says : DiagnosticAnalyzer
+            {
+                private static readonly DiagnosticDescriptor Said = new("USES2", "Said", "Said by the analyzer", "Tests", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+                public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Said);
+
+                public override void Initialize(AnalysisContext context)
+                {
+                    context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                    context.EnableConcurrentExecution();
+                    context.RegisterCompilationAction(static compiled => compiled.ReportDiagnostic(Diagnostic.Create(Said, Location.None)));
+                }
+            }
+            """;
+        (string folder, string feed) = Fed("over-");
+        string analyzer = Path.Combine(feed, "Uses.Analyzers.dll");
+        TestProjects.CompileLibrary(analyzer, Analyzer, "the package's analyzer", TestProjects.AnalyzersCompiler);
+        Pack(feed, "Uses", "1.0.0", Library("Uses", "1.0.0.0", "public class User { public int One => 1; }"),
+            targets: "<Target Name=\"UsesSays\" BeforeTargets=\"CoreCompile\"><Warning Code=\"USES1\" Text=\"Said by the targets\" /></Target>", analyzer: analyzer);
+        TestFolders.Write(folder, "App/Directory.Build.props", "<Project>\n  <PropertyGroup>\n    <RunAnalyzers>true</RunAnalyzers>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"Uses\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>\n");
+        string app = Written("App", "new User().One"), plain = Written("Plain", "1");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            BuildOutcome built = Ui.Await(window.Builds.BuildTestsAsync([app, plain], TestContext.Current.CancellationToken), "the projects' build", TimeSpan.FromMinutes(4));
+            Assert.True(built.Succeeded, $"A package named over the project isn't in its build: {string.Join("\n", built.Problems.Select(p => p.Message))}");
+            Assert.Equal(["USES1", "USES2"], built.Problems.Select(p => p.Code).Order(StringComparer.Ordinal));
+            Assert.True(File.Exists(Path.Combine(folder, "App", "bin", "Debug", "Uses.dll")), "The package's library isn't beside the program");
+            Assert.Empty(Directory.EnumerateFiles(Path.Combine(folder, "Plain", "obj"), "*nuget*").Concat(Directory.EnumerateFiles(Path.Combine(folder, "Plain", "obj"), "project.assets.json")));
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        string Written(string name, string said)
+        {
+            TestFolders.Write(folder, $"{name}/Program.cs", $"internal static class Program\n{{\n    private static void Main()\n    {{\n        System.Console.Write({said});\n    }}\n}}\n");
+            return TestFolders.Write(folder, $"{name}/{name}.csproj", OldFrameworkProjectsTests.Project(name, "Exe", ["System"], "<Compile Include=\"Program.cs\" />"));
+        }
+    }
+
     /// <summary>A library for .NET Framework, signed as <see cref="Key"/>.</summary>
     private static byte[] Library(string name, string version, string code, params byte[][] references)
     {
@@ -107,7 +152,18 @@ public sealed class PackagesConfigTests
         return made.ToArray();
     }
 
-    private static void Pack(string feed, string id, string version, byte[] library, string? needs = null, bool targets = false)
+    /// <summary>A folder whose projects restore from a feed in it alone, which holds .NET Framework 4.8's reference assemblies.</summary>
+    private static (string Folder, string Feed) Fed(string named)
+    {
+        string folder = PathNames.Canonical(TestFolders.Create(named)), feed = Path.Combine(folder, "feed");
+        Directory.CreateDirectory(feed);
+        string cached = Assert.Single(Directory.EnumerateFiles(Path.Combine(TestRun.Packages, "microsoft.netframework.referenceassemblies.net48"), "*.nupkg", SearchOption.AllDirectories));
+        File.Copy(cached, Path.Combine(feed, Path.GetFileName(cached)));
+        TestFolders.Write(folder, "nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"here\" value=\"feed\" /></packageSources>\n  <config><add key=\"globalPackagesFolder\" value=\"cache\" /></config>\n</configuration>\n");
+        return (folder, feed);
+    }
+
+    private static void Pack(string feed, string id, string version, byte[] library, string? needs = null, string? targets = null, string? analyzer = null)
     {
         using ZipArchive zip = ZipFile.Open(Path.Combine(feed, $"{id}.{version}.nupkg"), ZipArchiveMode.Create);
         using (StreamWriter spec = new(zip.CreateEntry($"{id}.nuspec").Open()))
@@ -119,10 +175,14 @@ public sealed class PackagesConfigTests
         {
             entry.Write(library);
         }
-        if (targets)
+        if (targets is not null)
         {
             using StreamWriter build = new(zip.CreateEntry($"build/{id}.targets").Open());
-            build.Write("<Project xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\" />");
+            build.Write($"<Project xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">{targets}</Project>");
+        }
+        if (analyzer is not null)
+        {
+            zip.CreateEntryFromFile(analyzer, $"analyzers/dotnet/cs/{Path.GetFileName(analyzer)}");
         }
     }
 }

@@ -128,12 +128,16 @@
     <Warning Code="PNF0001" File="$(MSBuildProjectFullPath)" Text="$(PassengerUnreferenced)" Condition="'$(DesignTimeBuild)' == 'true'" />
   </Target>
 
-  <!-- The project's own PackageReferences as its restore resolved them, by the SDK's task: Visual Studio's NuGet gives a
-       project of this format its libraries, and the SDK only one of its own. -->
-  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true' And '$(PassengerRestores)' != 'true'">
+  <!-- The project's PackageReferences as its restore resolved them, by the SDK's task: Visual Studio's NuGet gives a project of this
+       format its libraries, and the SDK only one of its own. Those a file it imports names (Directory.Build.props) are known only as
+       the target runs, whichever folder the restore went to. -->
+  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true'">
     <ProjectAssetsFile Condition="'$(ProjectAssetsFile)' == ''">$(MSBuildProjectExtensionsPath)project.assets.json</ProjectAssetsFile>
     <PassengerSdkTasks>$([System.String]::Join(';', $([System.IO.Directory]::GetDirectories('$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk\tools', 'net*.0'))).Split(';')[0])</PassengerSdkTasks>
   </PropertyGroup>
+  <!-- A package's own targets, which NuGet imports from obj/ alone. -->
+  <Import Project="$(PassengerRestored.Replace('.nuget.g.props', '.nuget.g.targets'))"
+          Condition="'$(PassengerRestores)' == 'true' And '$(ExcludeRestorePackageImports)' != 'true' And Exists('$(PassengerRestored.Replace(`.nuget.g.props`, `.nuget.g.targets`))')" />
   <PropertyGroup Condition="'$(PassengerSdkTasks)' != ''">
     <!-- As the restore named it, by its own name where it was given one. -->
     <PassengerAssetsFor>$(PassengerReferencesFor)</PassengerAssetsFor>
@@ -170,7 +174,7 @@
        Passenger's on Windows. The SDK's way adds a library to the app that it can't load without binding redirects. -->
   <Target Name="PassengerResources" BeforeTargets="CoreResGen" Condition="'$(PassengerNetFramework)' == 'true' And '$(DesignTimeBuild)' != 'true' And '$(GenerateResourceUsePreserializedResources)' != 'true'">
     <PropertyGroup>
-      <_PassengerObjects>&lt;data\s[^&gt;]*\bmimetype=|&lt;data\s[^&gt;]*\btype="(?!System\.(String|Resources\.ResX(FileRef|NullRef))\b)|&lt;value&gt;[^&lt;;]*;(?!System\.(String|Byte\[\]|IO\.MemoryStream)\b)\s*[\w.]+\s*,</_PassengerObjects>
+      <_PassengerObjects>&lt;data\s[^&gt;]*\bmimetype=|&lt;data\s[^&gt;]*\btype="(?!System\.(String|Resources\.ResX(FileRef|NullRef))\b)|&lt;data\s[^&gt;]*\btype="System\.Resources\.ResXFileRef\b[^&gt;]*&gt;\s*&lt;value&gt;([^&lt;&amp;;]|&amp;[^;&lt;]+;)*;(?!System\.(String|Byte\[\]|IO\.MemoryStream)\b)\s*[\w.]+\s*,</_PassengerObjects>
     </PropertyGroup>
     <ItemGroup>
       <_PassengerResx Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.Type)' == 'Resx' And '%(EmbeddedResource.GenerateResource)' != 'false' And '%(EmbeddedResource.StronglyTypedClassName)' == ''" />
