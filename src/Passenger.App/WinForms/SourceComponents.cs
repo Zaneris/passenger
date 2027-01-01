@@ -32,7 +32,7 @@ internal static class SourceComponents
         {
             try
             {
-                return File.ReadAllText(file);
+                return FileText.Load(file)?.Text;
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
             {
