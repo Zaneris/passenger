@@ -515,6 +515,16 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     void IPageHeard.Landed(PageLanded landed) => shows?.Later(() => Landed(landed));
 
+    /// <summary>The page there is given another title by its script, as a page for signing in tells its app what came of that.</summary>
+    void IPageHeard.Titled(string title) => shows?.Later(() =>
+    {
+        if (state == READYSTATE.READYSTATE_COMPLETE && !isBusy && !isAgain && title != Title)
+        {
+            Title = title;
+            events?.TitleChange(Title);
+        }
+    });
+
     /// <summary>Tells the program of a page that is there, each thing in Internet Explorer's order: a page of its own text is told of after the empty one it is shown on.</summary>
     private void Landed(PageLanded landed)
     {

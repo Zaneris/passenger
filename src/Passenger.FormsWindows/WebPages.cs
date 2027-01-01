@@ -175,7 +175,10 @@ internal sealed class SystemPage : PageView
     private readonly IPageHeard heard;
     private readonly NativeWebView view = new() { Background = Brushes.White };
 
-    private Action? letsGo, endsAnswers, endsFailures;
+    private Action? letsGo, endsAnswers, endsFailures, endsTitles;
+
+    /// <summary>The title told of last, since a page that came was asked for its own.</summary>
+    private volatile string? titled;
 
     public SystemPage(IPageHeard heard)
     {
@@ -205,6 +208,12 @@ internal sealed class SystemPage : PageView
             heard.Lost(to);
         }, () => Unawaited.Observe(CompletedAsync(null, isThere: false)));
         view.AdapterDestroyed += (_, _) => endsFailures?.Invoke();
+        view.AdapterCreated += (_, _) => endsTitles = PageTitles.Hear(view.TryGetPlatformHandle(), title =>
+        {
+            titled = title;
+            heard.Titled(title);
+        });
+        view.AdapterDestroyed += (_, _) => endsTitles?.Invoke();
         if (OperatingSystem.IsLinux())
         {
             // Asked by WebKit itself: Avalonia's own events hold GTK's thread (PagePolicy).
@@ -302,9 +311,10 @@ internal sealed class SystemPage : PageView
         {
             return;
         }
+        titled = null;
         string title = PageText.Of(await AskAsync("document.title")) ?? string.Empty;
         (bool back, bool forward) = await WebBridge.StepsAsync(view.TryGetPlatformHandle()) ?? (view.CanGoBack, view.CanGoForward);
-        heard.Landed(new PageLanded(lost ?? to ?? new Uri("about:blank"), title, back, forward) { IsThere = lost is null && isThere });
+        heard.Landed(new PageLanded(lost ?? to ?? new Uri("about:blank"), titled ?? title, back, forward) { IsThere = lost is null && isThere });
     }
 
     /// <summary>Where the program sent it last.</summary>

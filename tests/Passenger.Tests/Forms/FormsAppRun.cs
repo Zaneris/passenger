@@ -213,7 +213,9 @@ internal sealed class FormsAppRun : IAsyncDisposable
     {
         await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(Most.Scaled(), TestContext.Current.CancellationToken);
         await heard;
-        Assert.True(errors.IsEmpty, $"the app's errors: {string.Join('\n', errors)}");
+        // A machine with no graphics card has its libraries say so as a web page is shown.
+        string[] own = [.. errors.Where(line => line.Length > 0 && !line.StartsWith("libEGL warning: ", StringComparison.Ordinal))];
+        Assert.True(own.Length == 0, $"the app's errors: {string.Join('\n', own)}");
         return process.ExitCode;
     }
 

@@ -162,6 +162,55 @@ public sealed class WebPageTests
         return app;
     }
 
+    /// <summary>A page for signing in tells its app what came of it by its title, long after it is there.</summary>
+    [Fact]
+    public async Task A_page_that_gives_itself_another_title_is_heard()
+    {
+        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "signs.html");
+        await File.WriteAllTextAsync(page, """
+            <title>Sign in</title><script>addEventListener('load', function () { setTimeout(function () { document.title = 'Success code=4711'; }, 500); });</script>
+            """, TestContext.Current.CancellationToken);
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do titles");
+        await app.SaysAsync("did titles");
+        await app.AskAsync($"web-do go {new Uri(page)}");
+        Assert.Contains("'Sign in'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
+        await app.SaysAsync("titled 'Success code=4711' and 'Success code=4711'");
+    }
+
+    /// <summary>Two pages that give themselves another title five times a second, each in a view of its own, one of which goes in the middle of it, as the app does with the other still there.</summary>
+    [Fact]
+    public async Task The_titles_of_two_pages_are_heard_each_by_its_own_and_one_may_go_as_it_is_heard()
+    {
+        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "ticks.html");
+        await File.WriteAllTextAsync(page, """
+            <title>still</title><script>var at = 0; setInterval(function () { document.title = location.hash.slice(1) + ' ' + ++at; }, 200);</script>
+            """, TestContext.Current.CancellationToken);
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do titles");
+        await app.AskAsync($"web-do go {new Uri(page)}#first");
+        await app.SaysAsync("titled 'first ");
+        for (int round = 0; round < 2; round++)
+        {
+            await app.AskAsync($"web-do second {new Uri(page)}#other");
+            await app.SaysAsync("second titled 'other ");
+            List<string> beside = [];
+            await app.SaysAsync("titled 'first ", beside);
+            await app.SaysAsync("second titled 'other ", beside);
+            Assert.DoesNotContain(beside, line => line.StartsWith("titled 'other", StringComparison.Ordinal) || line.StartsWith("second titled 'first", StringComparison.Ordinal));
+            await app.AskAsync("web-do second-off");
+            await app.SaysAsync("did second-off");
+            List<string> after = [];
+            await app.SaysAsync("titled 'first ", after);
+            await app.SaysAsync("titled 'first ", after);
+            Assert.DoesNotContain(after, line => line.StartsWith("second titled", StringComparison.Ordinal));
+        }
+        await app.AskAsync($"web-do second {new Uri(page)}#other");
+        await app.SaysAsync("second titled 'other ");
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>A site's own pages say what they may load and from where, and one that may ask nothing of anybody still has the object its app gives it.</summary>
     [Fact]
     public async Task A_page_that_may_ask_nothing_of_anybody_calls_the_app()

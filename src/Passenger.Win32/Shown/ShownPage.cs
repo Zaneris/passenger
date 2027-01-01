@@ -59,6 +59,11 @@ internal interface IPageHeard
     /// <summary>A page is there, whole or as the system says it can't be reached.</summary>
     void Landed(PageLanded page);
 
+    /// <summary>A page that is there and whole has another title, by its own script or the program's.</summary>
+    void Titled(string title)
+    {
+    }
+
     /// <summary>What answers for pages of the program's own; null for a page that has none.</summary>
     Func<PartAsked, Task<PartAnswer?>>? Answers => null;
 

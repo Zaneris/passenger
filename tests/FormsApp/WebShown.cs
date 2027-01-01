@@ -99,6 +99,7 @@ internal static class WebShown
         ContextMenuStrip context = new();
         context.Items.AddRange([new ToolStripMenuItem("Cut"), new ToolStripMenuItem("Copy"), new ToolStripMenuItem("Paste")]);
         ToolTip tip = new();
+        WebBrowser? second = null;
         Form asks = new() { Text = "Asks", ClientSize = new Size(220, 90), StartPosition = FormStartPosition.CenterParent };
         asks.Controls.Add(new Label { Text = "Over the page?", Location = new Point(20, 20), AutoSize = true });
         Does = asked =>
@@ -141,6 +142,20 @@ internal static class WebShown
                     break;
                 case ["object"]:
                     browser.ObjectForScripting = new ForPages(browser);
+                    break;
+                case ["titles"]:
+                    browser.DocumentTitleChanged += (_, _) => Program.Say($"titled '{browser.DocumentTitle}' and '{browser.Document?.Title}'");
+                    break;
+                case ["second", { } where]:
+                    // Another page beside the first, in a view of its own.
+                    second = new WebBrowser { Bounds = new Rectangle(200, 120, 200, 120), ScriptErrorsSuppressed = true };
+                    second.DocumentTitleChanged += (_, _) => Program.Say($"second titled '{second.DocumentTitle}'");
+                    tabs.TabPages[0].Controls.Add(second);
+                    second.BringToFront();
+                    second.Navigate(where);
+                    break;
+                case ["second-off"]:
+                    second!.Dispose();
                     break;
                 case ["go", { } where]:
                     browser.Navigate(where);
