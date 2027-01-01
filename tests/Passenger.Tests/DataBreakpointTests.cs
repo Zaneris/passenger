@@ -73,7 +73,7 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         + "\n"
         + "sealed class Counter\n"
         + "{\n"
-        + "    private int count;\n"
+        + "    private int count, first, second, third, fourth;\n"
         + "\n"
         + "    public int Count => count;\n"
         + "\n"
@@ -118,6 +118,11 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         Flow.StepApart<DataBreakpointTests>("the Breakpoints window lists a data breakpoint and removing it there lets the program run past the writes", () => new DataBreakpointTests(folders), t =>
         {
             t.The_breakpoints_window_lists_a_data_breakpoint_and_removing_it_there_lets_the_program_run_past_the_writes();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<DataBreakpointTests>("a fifth data breakpoint turned on again is refused alone and the four watched stay so", () => new DataBreakpointTests(folders), t =>
+        {
+            t.A_fifth_data_breakpoint_turned_on_again_is_refused_alone_and_the_four_watched_stay_so();
             OpenWindows.CloseAll();
         });
         Flow.StepApart<DataBreakpointTests>("a condition typed for a data breakpoint in the Breakpoints window decides which write stops", () => new DataBreakpointTests(folders), t =>
@@ -229,6 +234,41 @@ public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDispo
         Assert.True(session.State == DebugState.Ended, $"Removed, the data breakpoint still stopped the program: {window.Status}");
         Assert.Contains("count 3", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
         window.Close();
+    }
+
+    /// <summary>Four data breakpoints watched, the first turned off, a fifth set in its place and the first turned on again (#4183): that one
+    /// is refused, though it is the first of the list, and the other four stay watched.</summary>
+    private void A_fifth_data_breakpoint_turned_on_again_is_refused_alone_and_the_four_watched_stay_so()
+    {
+        Assert.SkipUnless(Watches, OnlyOnWindowsX64);
+        MainWindow window = Open();
+        Passenger.App.ToolWindows.DebugModel view = PausedAtReady(window);
+        BreakpointStore breakpoints = window.Debugger.Breakpoints;
+        foreach (string field in (string[])["count", "first", "second", "third"])
+        {
+            Watch(field);
+        }
+        DataBreakpoint off = breakpoints.Data[0];
+        breakpoints.ToggleEnabled(off);
+        Ui.Settle();
+        Watch("fourth");
+        breakpoints.ToggleEnabled(off);
+        Ui.WaitFor(() => off.Status == BreakpointStatus.Invalid, () => $"the fifth to be refused (they are {Watched()})");
+        Ui.Settle();
+        Assert.True(breakpoints.Data.Skip(1).All(d => d.Status == BreakpointStatus.Bound), $"The four watched didn't stay so as a fifth was turned on: {Watched()}");
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        window.Close();
+
+        void Watch(string field)
+        {
+            window.DebugWindow.VariablesList.SelectedItem = Member(view, "counter", field);
+            Ui.ChooseFromMenu(window.DebugWindow.VariablesList, DebuggingWords.SetDataBreakpoint.Shown);
+            DataBreakpoint set = breakpoints.Data[^1];
+            Ui.WaitFor(() => set.Status == BreakpointStatus.Bound, () => $"{field} to be watched (they are {Watched()})");
+        }
+
+        string Watched() => string.Join("; ", breakpoints.Data.Select(d => $"{d.Location}: {d.Status} {d.Message}"));
     }
 
     private void A_condition_typed_for_a_data_breakpoint_in_the_breakpoints_window_decides_which_write_stops()

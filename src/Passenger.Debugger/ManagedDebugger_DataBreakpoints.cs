@@ -281,19 +281,22 @@ public partial class ManagedDebugger
     {
         _logger?.Invoke($"SetDataBreakpoints: {string.Join(", ", requests.Select(r => r.DataId))}");
         (DataWatch? Kept, int Hits)[] matched = BreakpointHits.Reconcile(requests, _dataWatches, w => w.Request, static (was, now) => was.DataId == now.DataId, out _);
+        HashSet<DataTarget> watched = [.. _dataWatches.Select(w => w.Target)];
         _dataWatches.Clear();
+        (DataTarget? Target, Words? Refused)[] asked = [.. requests.Select((request, i) =>
+        {
+            DataTarget? target = matched[i].Kept?.Target ?? _dataTargets.FirstOrDefault(t => t.Id == request.DataId);
+            return (target, Unreadable(request.Condition, request.HitCondition, request.LogMessage) ?? DataBreakpointsUnavailable ?? Runtime.WatchesNoData
+                ?? (target is null ? DebuggerWords.DataFromAnotherSession : null));
+        })];
+        HashSet<DataTarget> seated = DataSeats.Given([.. asked.Where(a => a.Refused is null).Select(a => (a.Target!, watched.Contains(a.Target!)))], DataSlots);
         List<DataBreakpointResult> results = [];
         for (int i = 0; i < requests.Count; i++)
         {
             DataBreakpointRequest request = requests[i];
             DataWatch? watch = matched[i].Kept;
-            Words? refused = Unreadable(request.Condition, request.HitCondition, request.LogMessage) ?? DataBreakpointsUnavailable ?? Runtime.WatchesNoData;
-            DataTarget? target = watch?.Target ?? _dataTargets.FirstOrDefault(t => t.Id == request.DataId);
-            if (refused is null && target is null)
-            {
-                refused = DebuggerWords.DataFromAnotherSession;
-            }
-            if (refused is null && watch is null && _dataWatches.Select(w => w.Target).Append(target!).Distinct().Count() > DataSlots)
+            (DataTarget? target, Words? refused) = asked[i];
+            if (refused is null && !seated.Contains(target!))
             {
                 refused = DebuggerWords.DataTooMany(DataSlots);
             }
