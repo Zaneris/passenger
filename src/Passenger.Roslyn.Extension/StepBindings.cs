@@ -427,7 +427,7 @@ internal static class StepBindingReading
             foreach (SyntaxReference reference in method.DeclaringSyntaxReferences)
             {
                 SyntaxNode declared = await reference.GetSyntaxAsync(cancel).ConfigureAwait(false);
-                if (ModelOf(declared.SyntaxTree) is not { } model)
+                if (SyntaxReads.ModelOf(compilation, declared.SyntaxTree) is not { } model)
                 {
                     continue;
                 }
@@ -476,16 +476,6 @@ internal static class StepBindingReading
                 .SelectMany(a => a.ConstructorArguments).SelectMany(a => a.Kind == TypedConstantKind.Array ? a.Values : [a]).Select(v => v.Value).OfType<string>()];
 
         private bool IsTable(ITypeSymbol type) => Derives(type as INamedTypeSymbol, compilation.GetTypeByMetadataName(ns + ".Table"));
-
-        /// <summary>The semantic model of a tree of the project's code or a project's it references; null for none.</summary>
-        private SemanticModel? ModelOf(SyntaxTree tree)
-        {
-            if (compilation.ContainsSyntaxTree(tree))
-            {
-                return compilation.GetSemanticModel(tree);
-            }
-            return compilation.References.OfType<CompilationReference>().Select(r => r.Compilation).FirstOrDefault(c => c.ContainsSyntaxTree(tree))?.GetSemanticModel(tree);
-        }
 
         /// <summary>A type's full metadata name, a nested type's after a <c>+</c> ("Shop.Basket+Color").</summary>
         private static string FullName(ITypeSymbol type)

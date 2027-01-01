@@ -18,6 +18,10 @@ internal static class SyntaxReads
             ? (root, model)
             : null;
 
+    /// <summary>The semantic model of a tree of a project's code or a project's it references; null for none.</summary>
+    public static SemanticModel? ModelOf(Compilation compilation, SyntaxTree tree) => compilation.ContainsSyntaxTree(tree) ? compilation.GetSemanticModel(tree)
+        : compilation.References.OfType<CompilationReference>().Select(static r => r.Compilation).FirstOrDefault(c => c.ContainsSyntaxTree(tree))?.GetSemanticModel(tree);
+
     /// <summary>An offset in a document as the protocol's line and character.</summary>
     public static Place PlaceAt(SourceText text, int offset) => PlaceOf(text.Lines.GetLinePosition(offset));
 

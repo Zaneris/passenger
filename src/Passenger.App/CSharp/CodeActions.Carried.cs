@@ -70,6 +70,8 @@ internal sealed partial class CodeActions
             .. (await context.Languages.Pages.CodeRenameAsync(symbol, own, asked)).Select(f => new PlacedEdits(f.Path, f.Edits)),
             // An MVC action's name in strings, and its other methods.
             .. inStrings,
+            // A model's property in the strings of [Bind].
+            .. await context.Languages.CSharp.BoundRenameAsync(symbol, own),
             // Godot's other names for it in the code.
             .. godot is { Uses.Count: > 0 } ? CSharpAssist.GodotNameEdits(godot, written).Select(f => new PlacedEdits(f.Path, f.Edits)) : [],
             .. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => new PlacedEdits(file.Key, [.. file.Select(u =>

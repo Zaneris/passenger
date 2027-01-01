@@ -50,6 +50,7 @@
     <Compile Include="../Passenger.Roslyn.Extension/HotReloadMessages.cs" Link="HotReloadMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/BlazorMessages.cs" Link="BlazorMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/RazorMessages.cs" Link="RazorMessages.cs" />
+    <Compile Include="../Passenger.Roslyn.Extension/BoundMessages.cs" Link="BoundMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/DependencyMessages.cs" Link="DependencyMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/CodeMetricsMessages.cs" Link="CodeMetricsMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/OffWindowsMessages.cs" Link="OffWindowsMessages.cs" />

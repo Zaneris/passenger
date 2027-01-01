@@ -632,6 +632,14 @@
     <value>the controller {controller} has an action ''{name}'' already, which answers the same requests</value>
     <comment>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</comment>
   </data>
+  <data name="BoundNameMissing" xml:space="preserve">
+    <value>{model} has no property ''{name}'', so this name in [Bind] does nothing</value>
+    <comment>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")], which lists the properties a sent form may fill in. {model} the class (Order), {name} the name written.</comment>
+  </data>
+  <data name="BoundNameCased" xml:space="preserve">
+    <value>ASP.NET Core doesn''t find ''{name}'': the property is ''{property}'', and [Bind] tells letter case apart</value>
+    <comment>A warning in C# code on a name in ASP.NET Core's [Bind("Title,Price")] that differs from the property's in letter case alone. {name} the name written (title), {property} the property's (Title).</comment>
+  </data>
   <data name="NameAlready" xml:space="preserve">
     <value>{name} is its name already</value>
     <comment>Said where a rename asks for the name a symbol has: {name} is that name.</comment>

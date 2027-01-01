@@ -777,6 +777,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{controller} denetleyicisinde aynı istekleri yanıtlayan bir “{name}” eylemi zaten var</target>
         <note>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</note>
       </trans-unit>
+      <trans-unit id="BoundNameMissing">
+        <source>{model} has no property ''{name}'', so this name in [Bind] does nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{model} içinde “{name}” özelliği yok, bu yüzden [Bind] içindeki bu adın etkisi yok</target>
+        <note>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")], which lists the properties a sent form may fill in. {model} the class (Order), {name} the name written.</note>
+      </trans-unit>
+      <trans-unit id="BoundNameCased">
+        <source>ASP.NET Core doesn''t find ''{name}'': the property is ''{property}'', and [Bind] tells letter case apart</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET Core “{name}” adını bulamıyor: özelliğin adı “{property}” ve [Bind] büyük/küçük harf ayrımı yapar</target>
+        <note>A warning in C# code on a name in ASP.NET Core's [Bind("Title,Price")] that differs from the property's in letter case alone. {name} the name written (title), {property} the property's (Title).</note>
+      </trans-unit>
       <trans-unit id="NameAlready">
         <source>{name} is its name already</source>
         <target state="translated" state-qualifier="leveraged-mt">Adı zaten {name}</target>

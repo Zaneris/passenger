@@ -510,7 +510,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         IReadOnlyList<Diagnostic> aot = await AotFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> steps = await StepFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> blazor = await BlazorFindingsAsync(lsp, cancel);
-        return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. aot, .. steps, .. blazor];
+        IReadOnlyList<Diagnostic> binding = await BindingFindingsAsync(lsp, cancel);
+        return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. aot, .. steps, .. blazor, .. binding];
     }
 
     /// <summary>What the project's whole analysis reports in the file, shown with its <paramref name="own"/> diagnostics once
@@ -541,7 +542,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     /// code: Aspire's, its reads of configuration keys nothing gives (<see cref="ConfigurationFindingsAsync"/>), of localized
     /// strings a language lacks (<see cref="LocalizationFindingsAsync"/>), what its Godot scenes say of it, the names its Unity
     /// project lacks (<see cref="UnityFindingsAsync"/>), its uses breaking the folder's layer rules, its step definitions taking
-    /// more or fewer parameters than their steps give and a Blazor component's mistakes of where it runs; an agent's <c>diagnostics</c> lists them.</summary>
+    /// more or fewer parameters than their steps give, a Blazor component's mistakes of where it runs and names <c>[Bind]</c> has no property for; an agent's <c>diagnostics</c> lists them.</summary>
     internal async Task<IReadOnlyList<Diagnostic>> PassengerFindingsAsync(LspDocument lsp, CancellationToken cancel)
     {
         if (lsp.IsLibraryCode)
@@ -551,7 +552,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         IReadOnlyList<Diagnostic> aspire = await AspireFindingsAsync(lsp, cancel);
         return [.. aspire, .. await ConfigurationFindingsAsync(aspire, cancel), .. await LocalizationFindingsAsync(cancel), .. await GodotFindingsAsync(cancel),
             .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await AotFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel),
-            .. await BlazorFindingsAsync(lsp, cancel)];
+            .. await BlazorFindingsAsync(lsp, cancel), .. await BindingFindingsAsync(lsp, cancel)];
     }
 
     /// <summary>The file's diagnostics pulled and shown now, Aspire's with them, as a typing pause's pull shows them: for an

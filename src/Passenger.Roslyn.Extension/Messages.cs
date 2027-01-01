@@ -90,6 +90,8 @@ public static class Handlers
     public const string RazorViewCode = "Passenger.Roslyn.Extension.RazorViewCode";
     public const string RazorViewNames = "Passenger.Roslyn.Extension.RazorViewNames";
     public const string ActionNames = "Passenger.Roslyn.Extension.ActionNames";
+    public const string BoundNames = "Passenger.Roslyn.Extension.BoundNames";
+    public const string BoundChecks = "Passenger.Roslyn.Extension.BoundChecks";
     public const string XamlCodeUses = "Passenger.Roslyn.Extension.XamlCodeUses";
     public const string XamlCodeRename = "Passenger.Roslyn.Extension.XamlCodeRename";
     public const string XamlCodeSignatures = "Passenger.Roslyn.Extension.XamlCodeSignatures";
@@ -131,7 +133,7 @@ public static class Handlers
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, JsonEndpoints, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
         ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, BlazorComponent, ComponentTakes, ComponentsMoved, CodeToBehind, BehindToCode, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         RazorOutlines, RazorSignposts,
-        XamlCodeFixes, RazorViewCode, RazorViewNames, ActionNames, MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
+        XamlCodeFixes, RazorViewCode, RazorViewNames, ActionNames, BoundNames, BoundChecks, MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, Interceptions, UnityNames,
