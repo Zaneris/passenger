@@ -981,9 +981,20 @@ public sealed class CommandHistory
         return null;
     }
 
+    /// <summary>A folder and those over it that are not there, which what is made in it makes, the highest first.</summary>
+    internal static IReadOnlyList<string> NotThere(string folder)
+    {
+        List<string> missing = [];
+        for (string? at = folder; at is not null && !Directory.Exists(at); at = Path.GetDirectoryName(at))
+        {
+            missing.Insert(0, at);
+        }
+        return missing;
+    }
+
     /// <summary>The folders a command made for a file it made, the highest first, taken away from the deepest up while each is
     /// empty: one something else was put in since, and those over it, stay.</summary>
-    private static void TakeAwayEmpty(IReadOnlyList<string> folders)
+    internal static void TakeAwayEmpty(IReadOnlyList<string> folders)
     {
         for (int i = folders.Count - 1; i >= 0; i--)
         {
@@ -1250,6 +1261,17 @@ public sealed class CommandHistory
             }
         }
 
+        /// <summary>A file another program made for the command (dotnet new), in folders the command made for it, the highest first, as
+        /// <see cref="Made(string)"/> notes them of a file still to be made.</summary>
+        public void Made(string path, IReadOnlyList<string> under)
+        {
+            string began = Began(path);
+            if (closed.TryAdd(began, (null, null)) && under.Count > 0)
+            {
+                folders.TryAdd(began, under);
+            }
+        }
+
         /// <summary>Notes the folders not there over a file not there yet that the command is about to make
         /// (<see cref="folders"/>).</summary>
         private void Unmade(string began, string path)
@@ -1258,11 +1280,7 @@ public sealed class CommandHistory
             {
                 return;
             }
-            List<string> missing = [];
-            for (string? folder = Path.GetDirectoryName(Path.GetFullPath(path)); folder is not null && !Directory.Exists(folder); folder = Path.GetDirectoryName(folder))
-            {
-                missing.Insert(0, folder);
-            }
+            IReadOnlyList<string> missing = Path.GetDirectoryName(Path.GetFullPath(path)) is { } into ? NotThere(into) : [];
             if (missing.Count > 0)
             {
                 folders.TryAdd(began, missing);

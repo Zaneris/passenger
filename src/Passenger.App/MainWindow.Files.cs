@@ -202,7 +202,7 @@ public partial class MainWindow
 
     /// <summary>Why a file or folder could not be made (its folder read-only or denied to this user, a path too long, a
     /// full disk), as the popup that asked for its name says it.</summary>
-    private static Words NotMade(string name, Exception error) =>
+    internal static Words NotMade(string name, Exception error) =>
         error is UnauthorizedAccessException ? WindowWords.NotMadeDenied(name) : WindowWords.NotMade(name, RefusedException.Of(error));
 
     /// <summary>New Class: a file of its name holding a class in the namespace its folder gives (the project's name,

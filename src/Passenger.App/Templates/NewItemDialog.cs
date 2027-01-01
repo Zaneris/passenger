@@ -37,6 +37,9 @@ public sealed record ItemTarget(string Folder, string Shown, string? Language, O
 /// with its text, the first its own (<see cref="Companions"/> beside it).</summary>
 public sealed record MadeItem(string Name, Words Template, IReadOnlyList<string> Files, IReadOnlyList<string> Folders, IReadOnlyList<(string Path, string Text)> Own)
 {
+    /// <summary>The folders made for the files dotnet new wrote, which were not there, the highest first.</summary>
+    public IReadOnlyList<string> Under { get; init; } = [];
+
     /// <summary>What a game engine keeps beside its own file, written with it and never opened (<see cref="OwnTemplate.Companions"/>).</summary>
     public IReadOnlyList<(string Path, string Text)> Companions { get; init; } = [];
 

@@ -1,3 +1,7 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using Passenger.App.Editors;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -145,9 +149,9 @@ public static partial class ItemKinds
         return arguments;
     }
 
-    /// <summary>dotnet new run into a folder with these arguments (<see cref="Arguments"/>, its output given): what it made
-    /// by the name and template given, else why not in a sentence and all it said (<see cref="NotCreated"/>), anything it
-    /// left taken away, and so too once stopped. Refused in a folder not trusted, whose project dotnet new evaluates.</summary>
+    /// <summary>dotnet new run into a folder with these arguments (<see cref="Arguments"/>, its output given), the folder made where it is not
+    /// there: what it made by the name and template given, else why not in a sentence and all it said (<see cref="NotCreated"/>),
+    /// anything it left taken away, and so too once stopped. Refused in a folder not trusted, whose project dotnet new evaluates.</summary>
     public static async Task<(MadeItem? Made, Words? WhyNot, string? Details)> RunAsync(ProjectTemplate template, string folder, string name, IReadOnlyList<string> arguments,
         CancellationToken cancel)
     {
@@ -155,30 +159,58 @@ public static partial class ItemKinds
         {
             return (null, Refusals.Untrusted, null);
         }
-        HashSet<string> before = await BackgroundWork.Run(() => Entries(folder));
+        IReadOnlyList<string> under = await BackgroundWork.Run(() => CommandHistory.NotThere(folder));
+        // Null until the folder was read: until then nothing in it is known to be dotnet new's.
+        HashSet<string>? before = null;
+        bool kept = false;
+        ProcessStartInfo start = ProjectTemplates.NewCommand(arguments, folder);
         try
         {
-            Task<ChildResult> run = ChildProcesses.RunAsync(ProjectTemplates.NewCommand(arguments, folder), limit: TimeSpan.FromMinutes(5), cancel: cancel);
+            HashSet<string> there = before = await BackgroundWork.Run(() =>
+            {
+                Directory.CreateDirectory(folder);
+                return Entries(folder);
+            });
+            Task<ChildResult> run = ChildProcesses.RunAsync(start, limit: TimeSpan.FromMinutes(5), cancel: cancel);
             BackgroundWork.Track(run);
             ChildResult made = await run;
-            (List<string> files, List<string> folders) = await BackgroundWork.Run(() => MadeSince(before, Entries(folder)));
-            if (!made.Succeeded || files.Count + folders.Count == 0)
+            (List<string> files, List<string> folders) = await BackgroundWork.Run(() => MadeSince(there, Entries(folder)));
+            if (!made.Succeeded)
             {
-                await BackgroundWork.Run(() => TakeAway(files, folders));
-                if (made.Succeeded)
-                {
-                    return (null, TemplateWords.MadeNothing(template.ShortName, folder), null);
-                }
                 (Words why, string details) = NotCreated(name, made);
                 return (null, why, details);
             }
-            return (new MadeItem(name, template.Titled, files, folders, []), null, null);
+            if (files.Count + folders.Count == 0)
+            {
+                return (null, TemplateWords.MadeNothing(template.ShortName, folder), null);
+            }
+            kept = true;
+            // With folders of the template's own in it, the folder made for them is one it made whole.
+            return (under.Count > 0 && folders.Count > 0 ? new MadeItem(name, template.Titled, [], [PathNames.Canonical(under[0])], [])
+                : new MadeItem(name, template.Titled, files, folders, []) { Under = under }, null, null);
         }
-        catch (OperationCanceledException)
+        catch (Exception error) when (error is Win32Exception or IOException or UnauthorizedAccessException)
         {
-            (List<string> files, List<string> folders) = await BackgroundWork.Run(() => MadeSince(before, Entries(folder)));
-            await BackgroundWork.Run(() => TakeAway(files, folders));
-            throw;
+            return (null, before is null ? MainWindow.NotMade(Path.GetFileName(folder), error) : ProcessRunner.WhyNotStarted(start, error), null);
+        }
+        catch (TimeoutException error)
+        {
+            return (null, RefusedException.Of(error), null);
+        }
+        finally
+        {
+            if (!kept)
+            {
+                await BackgroundWork.Run(() =>
+                {
+                    if (before is not null)
+                    {
+                        (List<string> files, List<string> folders) = MadeSince(before, Entries(folder));
+                        TakeAway(files, folders);
+                    }
+                    CommandHistory.TakeAwayEmpty([.. under.Where(Directory.Exists)]);
+                });
+            }
         }
     }
 

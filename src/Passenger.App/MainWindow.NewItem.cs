@@ -247,7 +247,7 @@ public partial class MainWindow
             }
             foreach (string file in made.Files)
             {
-                recording.Made(file);
+                recording.Made(file, made.Under);
             }
             foreach (string folder in made.Folders)
             {
@@ -257,7 +257,7 @@ public partial class MainWindow
             }
             if (made.Own.Count == 0)
             {
-                CameOrWent([.. made.Files, .. made.Folders]);
+                CameOrWent([.. made.Under, .. made.Files, .. made.Folders]);
             }
             if ((IntoProjects(files, recording) ?? KeepFolders([], [.. files, .. made.Folders.Select(PathNames.Canonical)], [], recording)) is { } unshared)
             {

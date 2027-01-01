@@ -550,19 +550,43 @@ public sealed class NewItemTests : IDisposable
             Ui.Settle();
             Assert.True(kinds.SequenceEqual([.. MainWindow.TypeKinds.Select(k => WindowWords.KindInMenu(k).Shown), "—", "API Controller…", "MVC Controller…", "—"]),
                 $"A web project's folder's Add begins [{string.Join(", ", kinds)}], not with the C# kinds, then its controllers");
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Folder, "Controllers"), "Add", "API Controller…");
-            NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
-            window.KeyTextInput("InvoicesController");
-            Ui.Press(window, "ENTER");
-            string invoices = Path.Combine(controllers, "InvoicesController.cs");
-            Ui.WaitFor(() => !window.IsPopupOpen || popup.Problem is not null, "dotnet new to make the API controller from Add", TimeSpan.FromMinutes(3));
-            Assert.True(popup.Problem is null, $"Add | API Controller refused InvoicesController: {popup.Problem}");
-            Assert.Null(Ui.Await(window.ItemAdded!, "the API controller to be added"));
-            string invoiced = File.ReadAllText(invoices);
-            Assert.True(invoiced.Contains("namespace Shop.Api.Controllers", StringComparison.Ordinal) && invoiced.Contains("class InvoicesController", StringComparison.Ordinal),
-                $"Add | API Controller did not make the folder's controller:\n{invoiced}");
-            Assert.Equal(invoices, window.EditorArea.Active?.Path);
-            Undone(window, invoices);
+            // Each kind's name may hold folders, made with it where they are not there and gone with it (#4058).
+            foreach ((string kind, string typed) in new[] { ("API Controller…", "InvoicesController"), ("API Controller…", "Admin/UsersController"),
+                ("MVC Controller…", "Admin/Pages/HomeController"), (WindowWords.KindInMenu(MainWindow.TypeKinds[0]).Shown, "Admin/Ledger") })
+            {
+                NamePopup popup = Add(kind, typed);
+                Assert.True(popup.Problem is null, $"Add | {kind} refused {typed}: {popup.Problem}");
+                string file = Path.Combine([controllers, .. typed.Split('/')]) + ".cs";
+                Ui.WaitFor(() => window.EditorArea.Active?.Path == file, () => $"{typed} made and opened: {window.Status}");
+                string space = string.Join('.', ["Shop.Api.Controllers", .. typed.Split('/')[..^1]]);
+                string written = File.ReadAllText(file);
+                Assert.True(written.Contains($"namespace {space}", StringComparison.Ordinal) && written.Contains($"class {Path.GetFileNameWithoutExtension(file)}", StringComparison.Ordinal),
+                    $"Add | {kind} did not make {typed} in {space}:\n{written}");
+                Undone(window, file);
+                Assert.False(Directory.Exists(Path.Combine(controllers, "Admin")), $"One Undo took {typed} away and left the folder made for it");
+            }
+
+            // A folder that can't be made is said in the popup, and nothing there before is touched.
+            string notes = TestFolders.Write(controllers, "Notes", "a file where the folder would be");
+            NamePopup refused = Add("API Controller…", "Notes/UsersController");
+            Assert.True(window.IsPopupOpen && refused.Problem is not null, $"A controller in a folder that can't be made closed its popup: {window.Status}");
+            Assert.Empty(IdeErrors.Errors);
+            Assert.True(File.Exists(notes) && File.Exists(Path.Combine(controllers, "PingController.cs")), "A controller that could not be made took files away that were there before");
+            Ui.Press(window, "ESCAPE");
+
+            NamePopup Add(string kind, string typed)
+            {
+                Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Folder, "Controllers"), "Add", kind);
+                NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+                window.KeyTextInput(typed);
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => !window.IsPopupOpen || popup.Problem is not null, $"Add | {kind} to make {typed}", TimeSpan.FromMinutes(3));
+                if (!window.IsPopupOpen && window.ItemAdded is { } adding)
+                {
+                    Assert.Null(Ui.Await(adding, $"{typed} to be added"));
+                }
+                return popup;
+            }
         }
         finally
         {
