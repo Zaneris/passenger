@@ -408,19 +408,16 @@ public sealed partial class DatabaseServersTests
                 Ui.WaitFor(() => data is { Reading: false } && data.Said.English == DatabaseWords.RowsCount(3).English, () => data.Said.English, TimeSpan.FromMinutes(1));
                 if (kind == DatabaseKind.Postgres)
                 {
-                    // A connection that breaks while the changes are being committed leaves it unknown whether they were: said so, and they are kept to compare.
-                    const string Sleeping = "FROM pg_stat_activity WHERE wait_event = 'PgSleep'";
-                    Execute(kind, connection, "CREATE FUNCTION slowly() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(300); RETURN NULL; END'");
-                    Execute(kind, connection, "CREATE CONSTRAINT TRIGGER slowly AFTER UPDATE ON products DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION slowly()");
+                    // A commit whose trigger ends its session, so that the connection breaks in it each time: whether it was written isn't known, and the changes are kept to compare.
+                    Execute(kind, connection, "CREATE FUNCTION breaks() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(60); RETURN NULL; END'");
+                    Execute(kind, connection, "CREATE CONSTRAINT TRIGGER breaks AFTER UPDATE ON products DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION breaks()");
                     Write(window, grid, (0, 1), "unknown");
                     Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                    Ui.WaitFor(() => Said(kind, connection, $"SELECT COUNT(*) {Sleeping}") == "1", "the commit to be under way", TimeSpan.FromMinutes(1));
-                    Execute(kind, connection, $"SELECT pg_terminate_backend(pid) {Sleeping}");
                     Ui.WaitFor(() => !data.Reading, () => data.Said.English, TimeSpan.FromMinutes(1));
                     Assert.StartsWith(DatabaseWords.WriteUnknown("false", Words.Verbatim("|")).English.Split('|')[0], data.Said.English, StringComparison.Ordinal);
                     Assert.False(data.Edits.IsEmpty, "The changes not known to be written are gone, with nothing to compare");
                     Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
-                    Execute(kind, connection, "DROP TRIGGER slowly ON products");
+                    Execute(kind, connection, "DROP TRIGGER breaks ON products");
                 }
 
                 // A console in manual commit holds its transaction until Commit or Rollback.
@@ -1065,8 +1062,11 @@ public sealed partial class DatabaseServersTests
     /// writes them, and the table made in another database by Compare Schemas' script and by its DDL, each the same.</summary>
     private static void Vectors(MainWindow window, string connection, string server, string folder, List<string> told, ListBox tree)
     {
-        Ui.WaitFor(() => MadeVectors(connection), () => $"{SqlServerVectorsImage} to take connections and hold the embeddings, its log ending {Docker.Said("logs", "--tail", "5", server)}",
-            TimeSpan.FromMinutes(3));
+        // That image's server crashes as it starts now and then, its core dump named in its log.
+        bool crashed = false;
+        Ui.WaitFor(() => MadeVectors(connection) || (crashed = Docker.Said("logs", server)?.Contains("core.sqlservr.", StringComparison.Ordinal) == true),
+            () => $"{SqlServerVectorsImage} to take connections and hold the embeddings, its log ending {Docker.Said("logs", "--tail", "5", server)}", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(crashed, $"{SqlServerVectorsImage} crashed in its container, so the vectors' step was not run; every step before it was");
         string copy = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connection) { InitialCatalog = "labcopy" }.ConnectionString;
         MadeByHand(window, DatabaseKind.SqlServer, "Vectors", connection);
         MadeByHand(window, DatabaseKind.SqlServer, "Copy", copy);
