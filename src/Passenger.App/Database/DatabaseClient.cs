@@ -763,8 +763,7 @@ internal static partial class DatabaseClient
             }
             Keyed(command, key);
             Place(command);
-            int affected = await command.ExecuteNonQueryAsync(cancel);
-            if (affected != 1)
+            if (await source.Sql.ChangedAsync(command, cancel) != 1)
             {
                 throw new RefusedException(Refusals.RowChanged(key: key.ToString(), table: schema.Table.ToString()));
             }

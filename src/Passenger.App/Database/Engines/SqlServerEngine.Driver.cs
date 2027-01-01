@@ -85,6 +85,23 @@ public sealed partial class SqlServerEngine
         }
     }
 
+    /// <summary>Asked of the server, as its driver counts the rows of triggers too; its answer is the last, after any rows a trigger gives.</summary>
+    internal override async Task<int> ChangedAsync(DbCommand command, CancellationToken cancel)
+    {
+        command.CommandText += ";\nSELECT @@ROWCOUNT";
+        await using DbDataReader reader = await command.ExecuteReaderAsync(cancel);
+        int changed = 0;
+        do
+        {
+            while (await reader.ReadAsync(cancel))
+            {
+                changed = reader.FieldCount == 1 && reader.GetFieldType(0) == typeof(int) && !await reader.IsDBNullAsync(0, cancel) ? reader.GetInt32(0) : 0;
+            }
+        }
+        while (await reader.NextResultAsync(cancel));
+        return changed;
+    }
+
     /// <summary>A connection, a read-only one asking for a read-only session, which an availability
     /// group's listener gives on a readable secondary that holds every change away (a server standing alone has none).</summary>
     internal override DbConnection Connect(SqlOpening opening)

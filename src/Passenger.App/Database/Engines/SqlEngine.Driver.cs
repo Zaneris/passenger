@@ -31,6 +31,9 @@ public abstract partial class SqlEngine
     /// a wait that ran out.</summary>
     internal virtual bool Answered(DbConnection connection, Exception failed) => failed is DbException && connection.State == System.Data.ConnectionState.Open;
 
+    /// <summary>Runs a statement that changes rows: how many it changed itself, those its table's triggers changed apart.</summary>
+    internal virtual Task<int> ChangedAsync(DbCommand command, CancellationToken cancel) => command.ExecuteNonQueryAsync(cancel);
+
     /// <summary>A read-only connection made again for a database its open was refused to write; null where none is.</summary>
     internal virtual DbConnection? Apart(DbConnection refused) => null;
 

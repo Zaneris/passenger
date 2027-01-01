@@ -194,6 +194,19 @@ public sealed partial class DatabaseServersTests
                     Submit(clock);
                     Assert.Equal("10", Said(kind, connection, "SELECT COUNT(*) FROM clocks a JOIN clocks b ON b.id IN (a.id + 10, a.id + 20) AND b.t = a.t WHERE a.id BETWEEN 1 AND 5"));
                 }
+                if (kind == DatabaseKind.SqlServer)
+                {
+                    // A trigger that writes elsewhere, its rows counted with the statement's own, is no change made elsewhere.
+                    Execute(kind, connection, "CREATE TABLE audited (id int PRIMARY KEY, n int); CREATE TABLE heard (id int, n int); INSERT INTO audited VALUES (1, 1), (2, 2)");
+                    Execute(kind, connection, "CREATE TRIGGER audit ON audited AFTER UPDATE, DELETE AS INSERT INTO heard SELECT id, n FROM deleted UNION ALL SELECT id, -n FROM deleted");
+                    DatabaseTableTab audited = Opened("audited", 2);
+                    Write(window, Grid(), (0, 1), "5");
+                    Submit(audited);
+                    Grid().Choose((1, 0), (1, 0));
+                    Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
+                    Submit(audited);
+                    Assert.Equal(("1 5", "4"), (Said(kind, connection, "SELECT STRING_AGG(CONCAT(id, ' ', n), ', ') FROM audited"), Said(kind, connection, "SELECT COUNT(*) FROM heard")));
+                }
                 MadeAgain(window, kind, connection, image == MariaDbImage, table => _ = Opened(table, 0));
                 if (kind == DatabaseKind.SqlServer)
                 {
