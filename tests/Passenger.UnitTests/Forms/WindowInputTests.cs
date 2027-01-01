@@ -55,6 +55,7 @@ public sealed unsafe class WindowInputTests
         ("The system shows what the program made and a place it gives is not asked back of it", () => Alone(The_system_shows_what_the_program_made_and_a_place_it_gives_is_not_asked_back_of_it)),
         ("A text whose changes are laid out by themselves stands as one laid out whole", () => Alone(A_text_whose_changes_are_laid_out_by_themselves_stands_as_one_laid_out_whole)),
         ("A rich text box has its scroll bar where its text needs one, however often that changes", () => Alone(A_rich_text_box_has_its_scroll_bar_where_its_text_needs_one_however_often_that_changes)),
+        ("A Mac's Command takes back what was typed, once, and deletes a line in every text box", () => Alone(A_Macs_Command_takes_back_what_was_typed_once_and_deletes_a_line_in_every_text_box)),
         ("In a text past what 16 bits count each place is the character it is", () => Alone(In_a_text_past_what_16_bits_count_each_place_is_the_character_it_is)),
         ("A line added to a long text costs what one added to a short text does", () => Alone(A_line_added_to_a_long_text_costs_what_one_added_to_a_short_text_does)),
         ("A window made large fills what its screen leaves free and goes back to where it stood", () => Alone(A_window_made_large_fills_what_its_screen_leaves_free_and_goes_back_to_where_it_stood)));
@@ -395,6 +396,59 @@ public sealed unsafe class WindowInputTests
         }
 
         SKColor Pixel() => system.Picture!.GetPixel(2 * InWindow, 2 * InWindow);
+    }
+
+    private void A_Macs_Command_takes_back_what_was_typed_once_and_deletes_a_line_in_every_text_box()
+    {
+        const uint Multiline = 0x4;
+        const HeldKeys Command = HeldKeys.Control | HeldKeys.Command;
+        (nint top, _, _) = Shown();
+        foreach ((string what, string type, uint style) in new[] { ("several lines", "Edit", Multiline), ("a line", "Edit", 0u), ("a rich box", "RICHEDIT50W", Multiline) })
+        {
+            nint box = Make(string.Empty, Child | Visible | style, 10, 80, 200, 60, top, of: type);
+            InputCalls.SetFocus(box);
+            Array.ForEach(['h', 'e', 'l', 'l', 'o'], letter => Strike(char.ToUpperInvariant(letter), HeldKeys.None, letter.ToString()));
+            Holds("hello", "typing");
+            TakesBack();
+            Holds(string.Empty, "Command+Z");
+            // A rich box goes back step by step, and has another key for the way forth.
+            if (type == "Edit")
+            {
+                TakesBack();
+                Holds("hello", "a second Command+Z");
+                Desk.Send(Desk.Of(box)!, Em.SetSel, 1, 4);
+                Strike('A', HeldKeys.None, "a");
+                Holds("hao", "typing over what is chosen");
+                TakesBack();
+                Holds("hello", "Command+Z after that");
+                // What an app sends itself from a shortcut, its Command still held.
+                Heard.Key(top, 0x5B, Command, true, string.Empty);
+                Told();
+                Desk.Send(Desk.Of(box)!, Em.SetSel, 5, 5);
+                Desk.Send(Desk.Of(box)!, Wm.Char, '\b');
+                Holds("hell", "a Backspace the app sends while Command is held");
+            }
+            else
+            {
+                Strike('A', HeldKeys.None, "a");
+                Strike('B', HeldKeys.None, "b");
+            }
+            Desk.Send(Desk.Of(box)!, Em.SetSel, 9, 9);
+            Strike(VirtualKey.Backspace, Command, "\b");
+            Holds(string.Empty, "Command+Backspace");
+            WindowCalls.DestroyWindow(box);
+
+            void Holds(string text, string after) => Assert.True(Desk.Of(box)!.Text == text, $"{what}: after {after} it holds '{Desk.Of(box)!.Text}' and not '{text}', so what a person wrote is changed");
+        }
+
+        void TakesBack() => Strike('Z', Command, "\u001A");
+
+        void Strike(int key, HeldKeys held, string types)
+        {
+            Heard.Key(top, key, held, true, types);
+            Heard.Key(top, key, held, false, string.Empty);
+            Told();
+        }
     }
 
     private void What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_does_nothing_but_close_it()

@@ -10,7 +10,7 @@ internal unsafe partial class EditBox
 
     private const char ChoosesAll = '\u0001', Copies = '\u0003', Pastes = '\u0016', Cuts = '\u0018', TakesBack = '\u001A';
 
-    private static bool IsMacs(HeldKeys key) => Desk.Mine.Input.Mac.HasFlag(key);
+    protected static bool IsMacs(HeldKeys key) => Desk.Mine.Input.Mac.HasFlag(key);
 
     /// <summary>What was changed last, to take back: where, what is there since, and what was there before. What is typed or deleted one after another
     /// at the same place is one.</summary>
@@ -157,9 +157,14 @@ internal unsafe partial class EditBox
         }
     }
 
+    /// <summary>Whether a Mac's Backspace with Command or Option took a line or a word away, so that the character of that key, which comes next, takes nothing more. One that comes by itself
+    /// does, whatever is held: taking back what was typed sends one, as an app may.</summary>
+    private bool isDeleted;
+
     /// <summary>What the clipboard is asked for goes by a message to the box itself, as on Windows: a masked box takes those in its place.</summary>
     private void Key(int key)
     {
+        isDeleted = false;
         bool shift = IsHeld(VirtualKey.Shift), control = IsHeld(VirtualKey.Control), option = IsMacs(HeldKeys.Option), command = IsMacs(HeldKeys.Command);
         // In lines read from the right the text goes on to the left.
         key = !FromRight ? key : key == VirtualKey.Left ? VirtualKey.Right : key == VirtualKey.Right ? VirtualKey.Left : key;
@@ -213,6 +218,7 @@ internal unsafe partial class EditBox
                 Desk.Send(Window, Wm.Paste);
                 break;
             case VirtualKey.Backspace when option || command:
+                isDeleted = true;
                 Delete(start < end ? start : command ? StartOfLine() : WordBefore(caret), end);
                 break;
         }
@@ -237,8 +243,8 @@ internal unsafe partial class EditBox
             case TakesBack:
                 Desk.Send(Window, Wm.Undo);
                 break;
-            case Backspace when IsMacs(HeldKeys.Command) || IsMacs(HeldKeys.Option):
-                // Its key did more already: a word or the line.
+            case Backspace when isDeleted:
+                isDeleted = false;
                 break;
             case Backspace when start < end:
                 Change(string.Empty);

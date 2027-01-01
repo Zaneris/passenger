@@ -499,7 +499,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 return true;
             case VirtualKey.Backspace:
                 name = Typing;
-                base.Answer(Wm.Char, VirtualKey.Backspace, 0);
+                base.Answer(IsMacs(HeldKeys.Command) || IsMacs(HeldKeys.Option) ? Wm.KeyDown : Wm.Char, VirtualKey.Backspace, 0);
                 name = Unknown;
                 return true;
             case VirtualKey.Delete:
