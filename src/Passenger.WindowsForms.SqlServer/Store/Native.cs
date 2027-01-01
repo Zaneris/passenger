@@ -26,7 +26,7 @@ internal static unsafe partial class Native
         return NativeLibrary.Load(Path.Combine(Path.GetDirectoryName(assembly.Location) is { Length: > 0 } beside ? beside : AppContext.BaseDirectory, "runtimes", $"{system}-{processor}", "native", $"lib{Library}.{ending}"));
     }
 
-    public const int Ok = 0, Failed = 1, Busy = 5, Interrupted = 9, Constraint = 19, Row = 100, Done = 101;
+    public const int Ok = 0, Failed = 1, Busy = 5, Interrupted = 9, Constraint = 19, NotADatabase = 26, Row = 100, Done = 101;
 
     /// <summary>What can be asked of a database's file, and of a connection.</summary>
     public const int HasMoved = 20, Deferred = 10;

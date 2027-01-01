@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using Passenger.WindowsForms.SqlServer;
 using Passenger.WindowsForms.SqlServer.Language;
 using Passenger.WindowsForms.SqlServer.Store;
+using ChildProcesses = Passenger.Core.ChildProcesses;
+using Programs = Passenger.Core.Programs;
 
 namespace Passenger.Tests.Forms;
 
@@ -146,6 +148,33 @@ public sealed class SqlServerTransactionsTests
         using DbConnection anew = rig.Again(Client(client), Shop);
         SqlServerRig.Do(anew, "CREATE TABLE log (id int); INSERT INTO log VALUES (1)");
         Assert.Equal(1, Count(anew));
+    }
+
+    /// <summary>SQLite's lock on a file is the whole process's, and gone once anything in it closes that file: another program would then put away what this one still writes to.</summary>
+    [Fact]
+    public async Task A_file_attached_again_is_still_held_from_other_programs()
+    {
+        // The bytes SQLite holds of a database that is open, which whoever wants it alone asks for.
+        const string Takes = "import fcntl, sys\nwith open(sys.argv[1], 'r+b') as f:\n    try:\n        fcntl.lockf(f, fcntl.LOCK_EX | fcntl.LOCK_NB, 510, 0x40000002)\n    except OSError:\n        sys.exit(3)";
+        SqlServerRig rig = Rig();
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to ask for the lock from another program");
+        string file = Path.Combine(rig.Folder, "app", "Shop.mdf"), way = $"{SqlServerRig.LocalServer}Pooling=False;AttachDbFilename={file}";
+        Make(new SqlServerRig(), file);
+        using (DbConnection first = rig.Open(SqlServerRig.Newer, way))
+        {
+            Assert.Equal(3, await TakenAsync());
+            rig.Open(SqlServerRig.Newer, way).Dispose();
+            Assert.Equal(3, await TakenAsync());
+        }
+
+        async Task<int> TakenAsync() => (await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-c", Takes, file]), cancel: TestContext.Current.CancellationToken)).ExitCode;
+    }
+
+    private static void Make(SqlServerRig rig, string file)
+    {
+        using DbConnection made = rig.Open(SqlServerRig.Newer, $"{SqlServerRig.LocalServer}Pooling=False");
+        SqlServerRig.Do(made, $"CREATE DATABASE Shop ON (NAME = Shop, FILENAME = '{file}')");
+        SqlServerRig.Do(made, "USE Shop; CREATE TABLE log (id int)");
     }
 
     /// <summary>What a trigger undoes is all of its app's own transaction, which the client knows is over; the next is one as any other.</summary>

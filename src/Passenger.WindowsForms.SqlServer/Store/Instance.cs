@@ -18,8 +18,6 @@ internal sealed class Instance(string folder, string beside, Func<string, string
 
     private const string Aside = "script-", Extension = ".mdf", DataDirectory = "|DataDirectory|";
 
-    private static ReadOnlySpan<byte> Header => "SQLite format 3\0"u8;
-
     public string Folder => folder;
 
     public string Beside => beside;
@@ -149,12 +147,20 @@ internal sealed class Instance(string folder, string beside, Func<string, string
         return Path.GetFullPath(at(file));
     }
 
-    /// <summary>Whether a file is one of this server's: SQLite's, whatever its name ends in.</summary>
+    /// <summary>Whether a file is one of this server's: SQLite's, whatever its name ends in, or an empty one. Asked of SQLite, as another connection may have it
+    /// open: closing a file read otherwise lets go of what SQLite holds of it for the whole process, and while it is held .NET may not open it.</summary>
     private static bool IsOurs(string file)
     {
-        using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        byte[] start = new byte[Header.Length];
-        return stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) is 0 || start.AsSpan().SequenceEqual(Header);
+        try
+        {
+            using Sqlite store = new(file);
+            _ = store.One("PRAGMA schema_version");
+            return true;
+        }
+        catch (SqliteFault fault) when ((fault.Code & 0xFF) == Native.NotADatabase)
+        {
+            return false;
+        }
     }
 
     /// <summary>Makes a database in the very file the app names, as an app looks there for whether it has made it already.</summary>
