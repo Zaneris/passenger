@@ -594,9 +594,14 @@ public partial class ManagedDebugger
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"{type} on thread {threadId}{(force ? ", forced" : string.Empty)}"));
         _lastStep = type;
         ICorDebugThread thread = SteppingThread(threadId).Thread;
-        if (_stepper is not null || _stepAfterEvaluation is not null)
+        if (_stepper is not null || _stepAfterEvaluation is not null || _stepFromPlace is not null)
         {
             throw new DebuggerException(DebuggerWords.StepUnderWay);
+        }
+        if (MeetsPlaceFirst(threadId, type, force))
+        {
+            Continue(clearVariables: true);
+            return;
         }
         _forcing = force;
         ForgetReturnedValues();

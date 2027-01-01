@@ -477,6 +477,10 @@ public partial class ManagedDebugger
         {
             return;
         }
+        if (breakpoint is ICorDebugFunctionBreakpoint place && await TookPlaceAsync(breakpointCorDebugManagedCallbackEventArgs.Thread, place))
+        {
+            return;
+        }
         if (LateYield && _heldYield is null && breakpointCorDebugManagedCallbackEventArgs != _handedYield && breakpoint is ICorDebugFunctionBreakpoint late
             && _asyncStepper?.IsYield(late) is true)
         {
@@ -897,6 +901,7 @@ public partial class ManagedDebugger
     private void EndStepForStop()
     {
         _asyncStepper?.Disable();
+        LetGoOfPlace();
         _stepAfterEvaluation = null;
         _restepAfterRemap = null;
         EndSmartStep();

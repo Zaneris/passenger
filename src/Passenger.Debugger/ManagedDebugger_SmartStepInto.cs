@@ -459,7 +459,7 @@ public partial class ManagedDebugger
             throw new DebuggerException(DebuggerWords.CallNotSteppable);
         }
         ThreadInfo threadInfo = SteppingThread(threadId);
-        if (_stepper is not null || _stepAfterEvaluation is not null || EvalStatus.Abandoned.ContainsKey(threadId))
+        if (_stepper is not null || _stepAfterEvaluation is not null || _stepFromPlace is not null || EvalStatus.Abandoned.ContainsKey(threadId))
         {
             throw new DebuggerException(DebuggerWords.StepUnderWay);
         }

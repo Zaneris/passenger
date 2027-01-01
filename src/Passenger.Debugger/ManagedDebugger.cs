@@ -664,7 +664,7 @@ public partial class ManagedDebugger
     {
         (StepCompleteCorDebugManagedCallbackEventArgs ended, (int thread, _)) when ended.Thread.Id == thread => thread,
         (BreakpointCorDebugManagedCallbackEventArgs met, (int thread, _)) when met.Thread.Id == thread => thread,
-        (BreakpointCorDebugManagedCallbackEventArgs met, _) when _asyncStepper?.Steps is true => met.Thread.Id,
+        (BreakpointCorDebugManagedCallbackEventArgs met, _) when _asyncStepper?.Steps is true || _stepFromPlace?.Thread == met.Thread.Id => met.Thread.Id,
         (FunctionRemapOpportunityCorDebugManagedCallbackEventArgs offered, (int thread, _)) when offered.Thread.Id == thread => thread,
         (FunctionRemapCompleteCorDebugManagedCallbackEventArgs remapped, _) when _restepAfterRemap == remapped.Thread.Id => remapped.Thread.Id,
         (EvalCompleteCorDebugManagedCallbackEventArgs or EvalExceptionCorDebugManagedCallbackEventArgs, _)
@@ -980,6 +980,8 @@ public partial class ManagedDebugger
         EndReturnWatch();
         EndSmartStep();
         _asyncStepper?.EndConsumerWait();
+        LetGoOfPlace();
+        _movedCaught = null;
         _heldYield = null;
         _linelessFrom = null;
         _endTakenIn = null;
@@ -2224,6 +2226,11 @@ public partial class ManagedDebugger
         _unwinding = null;
         _stepping = null;
         _stepAfterEvaluation = null;
+        if (!exited)
+        {
+            LetGoOfPlace();
+        }
+        (_stepFromPlace, _movedCaught) = (null, null);
         _unhandledByUser = null;
         _stopShown = false;
         if (!exited && letGo && _process is { } held)
