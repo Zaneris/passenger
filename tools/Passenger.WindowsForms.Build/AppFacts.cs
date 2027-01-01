@@ -1,5 +1,6 @@
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -45,9 +46,22 @@ internal sealed partial record AppFacts(string Program, string Name, string Comp
     {
         get
         {
-            (string company, string name) = (Plain(Company), Plain(Program) is { Length: > 0 } plain ? plain : "app");
+            (string company, string name) = (Told(Company), Told(Program) is { Length: > 0 } told ? told : None);
             return company.Length == 0 || company == name || name.StartsWith(company + ".", StringComparison.Ordinal) ? name : $"{company}.{name}";
         }
+    }
+
+    /// <summary>What an app is called where its name leaves no plain letter.</summary>
+    private const string None = "app";
+
+    /// <summary>A name in plain letters. One that is written in others than Latin keeps what it has of those and a short sum of the whole, the same in every version, as they would leave nothing to
+    /// tell it from the next.</summary>
+    private static string Told(string text)
+    {
+        const int Kept = 4;
+        string plain = Plain(text);
+        return !Elsewhere().IsMatch(text) ? plain
+            : $"{(plain.Length > 0 ? plain : None)}-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.Normalize(NormalizationForm.FormC)))[..Kept])}";
     }
 
     private static string Plain(string text) => Dots().Replace(Apart().Replace(Marks().Replace(text.Normalize(NormalizationForm.FormD), string.Empty).ToLowerInvariant(), "-"), ".").Trim('-', '.');
@@ -59,6 +73,10 @@ internal sealed partial record AppFacts(string Program, string Name, string Comp
 
     [GeneratedRegex(@"[/\\:;*?""<>|%$@']+", RegexOptions.CultureInvariant)]
     private static partial Regex Unfit();
+
+    /// <summary>A letter, or a figure, of another script than Latin, or a Latin one as wide as those of Chinese and Japanese, which has no plain one in it.</summary>
+    [GeneratedRegex(@"[\p{L}\p{N}-[\u0000-\u024F\u1E00-\u1EFF\u2070-\u218F\u2460-\u24FF\u2C60-\u2C7F\uA720-\uA7FF\uAB30-\uAB6F\uFB00-\uFB06]]|[\uD800-\uDBFF][\uDC00-\uDFFF]", RegexOptions.CultureInvariant)]
+    private static partial Regex Elsewhere();
 
     /// <summary>An accent apart from its letter.</summary>
     [GeneratedRegex(@"\p{M}+", RegexOptions.CultureInvariant)]

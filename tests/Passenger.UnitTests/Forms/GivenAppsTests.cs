@@ -26,6 +26,22 @@ public sealed class GivenAppsTests
         Assert.DoesNotContain(app.FileName, each => "/\\:*?\"<>|".Contains(each, StringComparison.Ordinal));
     }
 
+    /// <summary>Two apps whose names and makers are in another script than Latin are still two, and each the same in every version; one in Latin letters is called as it always was (#4090).</summary>
+    [Fact]
+    public void Apps_are_told_apart_whatever_script_their_names_are_in()
+    {
+        static string Called(string company, string program) => new AppFacts(program, program, company, "", "", "1.0.0").Identifier;
+        (string Company, string Program)[] others = [("", "Склад"), ("", "Касса"), ("", "Склад2"), ("", "Касса2"), ("Ромашка", "Till"), ("Василёк", "Till"), ("Ромашка", "Склад"), ("", "在庫"), ("", "재고"), ("", "ＳＨＯＰ"), ("", "ＢＡＮＫ"), ("", "Αποθήκη"), ("", "Shop在庫"), ("", "Shop재고"), ("", "𠮷野家")];
+        string[] called = [.. others.Select(app => Called(app.Company, app.Program))];
+        Assert.Equal(others.Length, called.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(called, each => Assert.Matches("^[a-z0-9]+([.-][a-z0-9]+)*$", each));
+        // Kept by who installed it: another sum would put the next version beside this one. A name's accents written apart are the same name.
+        Assert.Equal("app-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("Склад"u8)[..4]), Called("", "Склад"));
+        Assert.Equal(Called("", "Василёк"), Called("", "Василёк".Normalize(System.Text.NormalizationForm.FormD)));
+        Assert.Equal(Called("", "Склад"), Called("Склад", "Склад"));
+        Assert.Equal(["till", "strasse-o.lager", "cafe", "nho", "app"], [Called("", "Till"), Called("Strasse & Ö", "Lager"), Called("", "Café"), Called("", "Nhớ"), Called("", "!")]);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(4)]

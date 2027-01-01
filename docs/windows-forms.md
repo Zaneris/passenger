@@ -59,7 +59,7 @@ version put in the old one's place has all that the person entered:
 - What the app changed stays as it is, and what it left alone is the new version's. Where both have changed a file, the app's stays, and its log says where the new one lies.
 - What the app made stays, and what it deleted stays deleted.
 - A second copy of the app beside the first, such as your own publish beside the installed one, has a folder of its own: `Beside the app 2`. One that was moved keeps its
-  folder. Two different apps are told apart by `ApplicationId`, or else by their company and assembly name, so give an app one of the two.
+  folder. Two different apps are told apart by `ApplicationId`, or else by their company and assembly name, in whatever script, so give an app one of the two.
 
 What the app says of this, its folder among it, is in the terminal it is started from; started otherwise, it is in `passenger-forms.log` in the same folder of the person's.
 
