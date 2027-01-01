@@ -509,6 +509,14 @@ public sealed class OldFrameworkProjectsTests
             Assert.False(File.Exists(Path.Combine(folder, "odd.txt")), "A file linked above its project was published above the folder published to");
             string config = File.ReadAllText(Path.Combine(landing, "Web.config"));
             Assert.True(config.Contains("published", StringComparison.Ordinal) && !config.Contains("Secret", StringComparison.Ordinal), $"The transforms were not made:\n{config}");
+
+            // Two files from outside of one name: neither takes the other's place, and what is published stands.
+            TestFolders.Write(folder, "Other/site.css", "other {}\n");
+            File.WriteAllText(project, File.ReadAllText(project).Replace("<Content Include=\"..\\Shared\\site.css\" />", "<Content Include=\"..\\Shared\\site.css\" /><Content Include=\"..\\Other\\site.css\" />", StringComparison.Ordinal));
+            BuildOutcome met = Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, "Here")), "the publish of two files of one name", Within(3));
+            Assert.True(!met.Succeeded && met.Output.Any(line => line.Contains("PNF0022", StringComparison.Ordinal) && line.Contains("site.css", StringComparison.Ordinal)),
+                $"Two files from outside of one name were published as one:\n{string.Join('\n', met.Output)}");
+            Assert.Equal("body {}\n", File.ReadAllText(Path.Combine(landing, "site.css")));
         }
         finally
         {
