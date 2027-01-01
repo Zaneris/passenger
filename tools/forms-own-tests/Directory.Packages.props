@@ -1,0 +1,11 @@
+<Project>
+  <!-- What Windows Forms' own unit tests are written with, each at the version theirs names, apart from Passenger's own: a package named there moves every project's lock file. -->
+  <Import Project="../../Directory.Packages.props" />
+  <ItemGroup>
+    <PackageVersion Include="AwesomeAssertions" Version="8.0.2" />
+    <PackageVersion Include="xunit.v3.assert" Version="3.2.2" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />
+    <PackageVersion Include="Moq" Version="4.20.70" />
+    <PackageVersion Include="System.Runtime.Serialization.Formatters" Version="10.0.0" />
+  </ItemGroup>
+</Project>

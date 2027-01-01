@@ -20,6 +20,22 @@ namespace Passenger.Tests;
 [Collection(Beside.Name)]
 public sealed partial class ToolsRulesTests
 {
+    /// <summary>Another project's own tests, fetched and built as they stand, run by a person's hand alone: a workflow or a recipe that ran them would build what somebody else wrote where a
+    /// release is made.</summary>
+    [Fact]
+    public void Windows_Forms_own_tests_are_run_by_hand_alone()
+    {
+        const string Tool = "forms-own-tests";
+        string root = Debuggees.Root;
+        string[] named = [.. Directory.GetFiles(Path.Combine(root, ".github"), "*", SearchOption.AllDirectories).Concat(Directory.GetFiles(Path.Combine(root, "tools"), "*.sh")).Concat(Directory.GetFiles(Path.Combine(root, "tools"), "*.py"))
+            .Where(path => File.ReadAllText(path).Contains(Tool, StringComparison.Ordinal)).Select(path => Path.GetRelativePath(root, path))];
+        Assert.Empty(named);
+        // The recipe's own two lines, and no other recipe's.
+        string[] lines = [.. File.ReadLines(Path.Combine(root, "justfile")).Where(line => !line.StartsWith('#') && line.Contains(Tool, StringComparison.Ordinal))];
+        Assert.Equal(2, lines.Length);
+        Assert.DoesNotContain(Tool, File.ReadAllText(Path.Combine(root, "Passenger.slnx")), StringComparison.Ordinal);
+    }
+
     /// <summary>No Python recipe but fetched.py opens an address or names Godot's commit: one fetching by itself keeps a
     /// file cut short as whole, and one naming the commit again reads its table from another Godot once the port moves.</summary>
     [Fact]

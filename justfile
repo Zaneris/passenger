@@ -242,6 +242,12 @@ mcp folder="":
 mcp-call folder tool="" arguments="":
     @python3 -I tools/mcp-call.py --from {{ quote(invocation_directory()) }} {{ quote(folder) }} {{ quote(tool) }} {{ quote(arguments) }}
 
+# Windows Forms' own unit tests, fetched at their commits into artifacts, run over Passenger's layer, and what is worse or
+# better than the base of today named (tools/forms-own-tests/run.py): by hand alone, as no workflow, release or test runs it
+[unix]
+forms-own-tests *args:
+    @python3 -I tools/forms-own-tests/run.py {{args}}
+
 # Clones the real Godot projects of tools/godot-projects.json outside the repository and sweeps each through a headless
 # Passenger after just build, writing a report (tools/godot-sweep.py): just godot-sweep [--godot GODOT] [NAME...]
 [unix]

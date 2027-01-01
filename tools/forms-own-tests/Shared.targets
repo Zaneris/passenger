@@ -1,0 +1,40 @@
+<Project>
+  <!-- What both assemblies of Windows Forms' own tests are built with: their names and the key are those Windows Forms opens its internals to, signed with the public half alone. -->
+  <PropertyGroup>
+    <TargetFramework>net$(FormsVersion.Split('.')[0]).0-windows</TargetFramework>
+    <Sources>$(MSBuildThisFileDirectory)../../artifacts/forms-own-tests/sources/$(FormsVersion)/src/</Sources>
+    <SignAssembly>true</SignAssembly>
+    <PublicSign>true</PublicSign>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)Microsoft.snk.pub</AssemblyOriginatorKeyFile>
+    <RootNamespace />
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>preview</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <RunAnalyzers>false</RunAnalyzers>
+    <!-- The warnings are Microsoft's own build's to see. -->
+    <WarningLevel>0</WarningLevel>
+    <NoWarn>$(NoWarn);WFDEV001;WFDEV002;WFDEV003;WFDEV004;WFDEV005;WFDEV006;WFO5000;WFO5001;WFO5002;WFO5003;SYSLIB0050;SYSLIB0051;SYSLIB5005;CS0612;CS0618;CS0619;CS8002</NoWarn>
+    <Product>Microsoft® .NET</Product>
+  </PropertyGroup>
+
+  <!-- Compiled against the assemblies that run, as the tests look inside them, where the reference ones have the public alone. -->
+  <Target Name="TakeWhatRuns" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <Runs>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))microsoft.windowsdesktop.app.runtime.win-arm64/$(FormsVersion)/runtimes/win-arm64/lib/net$(FormsVersion.Split('.')[0]).0/</Runs>
+    </PropertyGroup>
+    <ItemGroup>
+      <Run Include="$(Runs)*.dll" />
+      <Named Include="@(ReferencePathWithRefAssemblies)" Condition="Exists('$(Runs)%(Filename)%(Extension)')" />
+      <ReferencePathWithRefAssemblies Remove="@(Named)" />
+      <!-- WPF's, whose System.Windows.Size a test in System.Windows.Forms would find before the one it means. -->
+      <ReferencePathWithRefAssemblies Remove="@(ReferencePathWithRefAssemblies)" Condition="'%(Filename)' == 'WindowsBase'" />
+      <Named Remove="@(Named)" Condition="'%(Filename)' == 'WindowsBase'" />
+      <ReferencePathWithRefAssemblies Include="@(Named->'$(Runs)%(Filename)%(Extension)')" />
+      <ReferencePathWithRefAssemblies Include="$(Runs)System.Private.Windows.Core.dll;$(Runs)System.Private.Windows.GdiPlus.dll" />
+    </ItemGroup>
+  </Target>
+</Project>
