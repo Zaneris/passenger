@@ -65,9 +65,14 @@ internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? vis
         {
             return false;
         }
+        nint before = State.Bitmap;
         while (saved.Count >= level)
         {
             State = saved.Pop();
+        }
+        if (IsMemory && State.Bitmap != before && Handles.Of<GdiBitmap>(State.Bitmap == 0 ? Stock.Bitmap : State.Bitmap) is { } bitmap)
+        {
+            Surface = bitmap.Surface;
         }
         return true;
     }
@@ -162,7 +167,10 @@ internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? vis
 /// <summary>What is chosen into a device context and how it draws: what SaveDC keeps.</summary>
 internal sealed record DeviceContextState
 {
-    public const int Transparent = 1, Opaque = 2, TextMode = 1, CopyPen = 13;
+    public const int Transparent = 1, Opaque = 2, TextMode = 1, CopyPen = 13, Halftone = 4;
+
+    /// <summary>How a picture is made smaller or larger: only Halftone blends its pixels.</summary>
+    public int StretchMode { get; set; } = 1;
 
     /// <summary>The clip it was given, in the surface's units; null for all it may draw in.</summary>
     public SKRegion? Clip { get; set; }

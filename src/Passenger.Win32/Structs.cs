@@ -207,6 +207,23 @@ internal struct BitmapDescribed
     public nint Bits;
 }
 
+/// <summary>LOGBRUSH.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct BrushDescribed
+{
+    public uint Style, Color;
+    public nint Pattern;
+}
+
+/// <summary>LOGPEN, its width a point's first number.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct PenDescribed
+{
+    public uint Style;
+    public Point Width;
+    public uint Color;
+}
+
 /// <summary>NONCLIENTMETRICSW.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct FrameMetrics

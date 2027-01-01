@@ -27,8 +27,10 @@ internal sealed class GdiBrush(SKColor color) : GdiObject, IGivenBack
     /// <summary>The bitmap it repeats in place of a color, its own copy.</summary>
     public SKBitmap? Pattern { get; init; }
 
-    /// <summary>Whether its pattern is lines alone, over the ground of what is drawn on where that is asked to be filled.</summary>
-    public bool IsHatch { get; init; }
+    /// <summary>The kind of lines its pattern is (HS_), over the ground of what is drawn on where that is asked to be filled; none for another pattern.</summary>
+    public int? Hatch { get; init; }
+
+    public bool IsHatch => Hatch is not null;
 
     /// <summary>Whether its pattern is of one bit a pixel, which is drawn in the two colors of what is drawn on.</summary>
     public bool IsOfTwo { get; init; }

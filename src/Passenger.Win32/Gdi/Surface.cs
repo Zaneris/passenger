@@ -74,6 +74,9 @@ internal sealed class Surface : IDisposable
 
     public float Scale { get; private set; }
 
+    /// <summary>Whether it is a page that is printed or recorded, and keeps no pixels.</summary>
+    public bool IsPage => page is not null;
+
     public int Width => page?.Width ?? (int)(Bitmap.Width / Scale);
 
     public int Height => page?.Height ?? (int)(Bitmap.Height / Scale);

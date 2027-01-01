@@ -94,6 +94,8 @@ internal static class Program
         ["strip-boxes"] = StripBoxes.Ask,
         ["links"] = Links.Ask,
         ["turned"] = Turned.Ask,
+        ["blits"] = Blits.Ask,
+        ["patterned"] = Patterned.Ask,
         ["scrolled"] = Scrolled.Ask,
         ["mirrored"] = Mirrored.Ask,
         ["loads"] = Loads.Ask,

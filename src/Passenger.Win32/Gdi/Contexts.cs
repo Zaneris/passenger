@@ -99,12 +99,13 @@ internal static unsafe class Contexts
                 BitmapDescribed shape = new() { Width = bitmap.Surface.Width, Height = bitmap.Surface.Height, Stride = bitmap.Stride, Planes = 1, BitsPixel = (ushort)bitmap.BitCount, Bits = bitmap.Bits };
                 return Given(&shape, sizeof(BitmapDescribed), size, into, whole: true);
             case GdiBrush brush:
-                const uint Solid = 0, Hollow = 1, Pattern = 3;
-                (uint, uint, nint) brushed = (brush.IsHollow ? Hollow : brush.Pattern is not null ? Pattern : Solid, brush.IsHollow ? 0 : ReferenceOf(brush.Color), brush.PatternHandle);
-                return Given(&brushed, sizeof((uint, uint, nint)), size, into, whole: true);
+                const uint Solid = 0, Hollow = 1, Hatched = 2, Pattern = 3;
+                BrushDescribed brushed = new() { Style = brush.IsHollow ? Hollow : brush.IsHatch ? Hatched : brush.Pattern is not null ? Pattern : Solid, Color = brush.IsHollow ? 0 : ReferenceOf(brush.Color), Pattern = brush.Hatch ?? brush.PatternHandle };
+                return Given(&brushed, sizeof(BrushDescribed), size, into) > 0 || into == null ? sizeof(BrushDescribed) : 0;
             case GdiPen pen:
-                (uint, Point, uint) drawn = ((uint)pen.Style, new Point(pen.Width, 0), ReferenceOf(pen.Color));
-                return Given(&drawn, sizeof((uint, Point, uint)), size, into, whole: true);
+                // Windows' own pens are as thin as can be, which it says as 0.
+                PenDescribed drawn = new() { Style = (uint)pen.Style, Width = new Point(pen.IsStock ? 0 : pen.Width, 0), Color = ReferenceOf(pen.Color) };
+                return Given(&drawn, sizeof(PenDescribed), size, into, whole: true);
             default:
                 return 0;
         }

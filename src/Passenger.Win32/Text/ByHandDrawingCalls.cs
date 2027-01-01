@@ -48,7 +48,7 @@ internal static unsafe class ByHandDrawingCalls
                 pattern.SetPixel(x, y, Contexts.ColorOf(color));
             }
         }
-        return Handles.Add(new GdiBrush(Contexts.ColorOf(color)) { Pattern = pattern, IsHatch = true });
+        return Handles.Add(new GdiBrush(Contexts.ColorOf(color)) { Pattern = pattern, Hatch = style });
     }
 
     /// <summary>Where a text's pieces begin, each behind a tab at the next stop, and how wide it all is. Stops are where the program puts them, one that is given alone

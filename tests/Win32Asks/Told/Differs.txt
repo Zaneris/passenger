@@ -320,6 +320,8 @@ saves | many colors back from Gif | the error of a pixel is spread otherwise, to
 gone | a bitmap deleted that is chosen | Windows knows the handle on until the bitmap is no longer chosen; here it is gone at once, and only its pixels stay until then
 gone | another chosen for it | as above
 gone | a brush deleted that is chosen | as above
+blits | stretched read from its right | the column past the source's own is left out at its other end, where Windows leaves one of its own out
+blits | no pen | told in the 16 bytes of any pen, where Windows has 32 for this one
 breaks | CR LF, ranges | a range begins and ends where its letters do, on the line Windows has it on, whose edges stand a few pixels beside them
 breaks | LF, ranges | the same
 breaks | CR, ranges | the same

@@ -78,6 +78,7 @@ internal sealed class GdiIcon(SKBitmap picture, int x = -1, int y = -1, uint[]? 
                 {
                     32 => BinaryPrimitives.ReadUInt32LittleEndian(row[(x * 4)..]),
                     24 => 0xFF000000u | row[x * 3] | ((uint)row[(x * 3) + 1] << 8) | ((uint)row[(x * 3) + 2] << 16),
+                    16 => 0xFF000000u | Five(row, x, 10) << 16 | Five(row, x, 5) << 8 | Five(row, x, 0),
                     _ => 0xFF000000u | BinaryPrimitives.ReadUInt32LittleEndian(bits[(HeaderSize + (4 * ((row[x * depth / 8] >> (8 - depth - (x * depth % 8))) & ((1 << depth) - 1))))..]),
                 };
                 bool hidden = depth != 32 && hasMask && (bits[mask + ((height - 1 - y) * maskStride) + (x / 8)] & (0x80 >> (x % 8))) != 0;
@@ -86,6 +87,9 @@ internal sealed class GdiIcon(SKBitmap picture, int x = -1, int y = -1, uint[]? 
             }
         }
         return (made, given);
+
+        // Five bits of each color, the highest of them again below so that the brightest is white.
+        static uint Five(ReadOnlySpan<byte> row, int x, int from) => ((uint)BinaryPrimitives.ReadUInt16LittleEndian(row[(x * 2)..]) >> from & 0x1F) is var five ? five << 3 | five >> 2 : 0;
     }
 
     /// <summary>An .ico file of this one picture, as a bitmap of 32 bits a pixel, which every reader of icons takes, and a mask that hides

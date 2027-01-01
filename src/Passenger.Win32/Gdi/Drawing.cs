@@ -6,9 +6,8 @@ namespace Passenger.Win32;
 [Answers]
 internal static unsafe class Drawing
 {
-    /// <summary>Raster operations: what becomes of a destination's pixels and a source's.</summary>
-    private const uint Blackness = 0x00000042, Whiteness = 0x00FF0062, SourceCopy = 0x00CC0020, SourceAnd = 0x008800C6, SourcePaint = 0x00EE0086, SourceInvert = 0x00660046, NotSourceCopy = 0x00330008, SourceErase = 0x00220326, MergePaint = 0x00BB0226,
-        PatternCopy = 0x00F00021, PatternInvert = 0x005A0049, DestinationInvert = 0x00550009, OperationMask = 0x00FFFFFF;
+    /// <summary>The raster operations drawn by themselves; all others go bit by bit (<see cref="RasterOperations"/>).</summary>
+    private const uint Blackness = 0x00000042, Whiteness = 0x00FF0062, SourceCopy = 0x00CC0020, PatternCopy = 0x00F00021, OperationMask = 0x00FFFFFF;
 
     /// <summary>Where a line one pixel wide runs within its pixel, short of its middle so Skia takes that pixel alone.</summary>
     private const float Within = 0.49f;
@@ -143,8 +142,12 @@ internal static unsafe class Drawing
             return 0;
         }
         Rect area = new(x, y, x + width, y + height);
-        GdiBrush? brush = Handles.Of<GdiBrush>(held.State.Brush);
-        switch (operation & OperationMask)
+        uint asked = operation & OperationMask;
+        if (RasterOperations.AsksSource(asked))
+        {
+            return 0;
+        }
+        switch (asked)
         {
             case Blackness:
                 held.Fill(area, SKColors.Black);
@@ -152,42 +155,50 @@ internal static unsafe class Drawing
             case Whiteness:
                 held.Fill(area, SKColors.White);
                 break;
-            case PatternCopy when brush is not null:
-                held.Fill(area, brush);
-                break;
-            case DestinationInvert:
-                Turn(new SKPaint { Color = SKColors.White });
-                break;
-            case PatternInvert when brush is not null:
-                if (!brush.IsHollow)
+            case PatternCopy:
+                if (Handles.Of<GdiBrush>(held.State.Brush) is { } brush)
                 {
-                    Turn(held.PaintOf(brush));
+                    held.Fill(area, brush);
                 }
                 break;
             default:
-                Failures.Tell($"PatBlt does not answer operation 0x{operation:X8}");
-                return 0;
+                if (held.Surface.IsPage)
+                {
+                    Failures.Tell($"PatBlt does not draw operation 0x{asked:X8} on a page");
+                    return 0;
+                }
+                RasterOperations.Draw(held, area, asked, null);
+                break;
         }
         return 1;
-
-        // By a color or by a brush's pattern, whose white pixels turn what is there over and whose black ones leave it: a second time it is as before.
-        void Turn(SKPaint by)
-        {
-            using SKPaint turned = by;
-            turned.BlendMode = SKBlendMode.Difference;
-            held.Draw(canvas => canvas.DrawRect(area, turned));
-        }
     }
 
-    /// <summary>Pixels of one device context drawn on another, stretched where their places differ in size.</summary>
-    internal static void Copy(DeviceContext to, Rect at, DeviceContext from, Rect part, SKPaint? paint = null)
+    /// <summary>The nearest to an operation that colors can be mixed by, for a page that is printed or recorded and keeps no pixels to take the bits of: a picture laid down in two steps, its
+    /// mask and its colors, comes out as it should. None for any other.</summary>
+    private static SKPaint? Mixed(uint operation) => operation switch
+    {
+        0x008800C6 => new SKPaint { BlendMode = SKBlendMode.Multiply },
+        0x00EE0086 => new SKPaint { BlendMode = SKBlendMode.Plus },
+        0x00660046 => new SKPaint { BlendMode = SKBlendMode.Difference },
+        0x00330008 => new SKPaint { ColorFilter = Inverted() },
+        0x00220326 => new SKPaint { BlendMode = SKBlendMode.Multiply, ColorFilter = Inverted() },
+        0x00BB0226 => new SKPaint { BlendMode = SKBlendMode.Plus, ColorFilter = Inverted() },
+        _ => null,
+    };
+
+    private static SKColorFilter Inverted() => SKColorFilter.CreateHighContrast(grayscale: false, SKHighContrastConfigInvertStyle.InvertBrightness, 0);
+
+    /// <summary>Pixels of one device context drawn on another, stretched where their places differ in size, and turned around from left to right or upside down.</summary>
+    internal static void Copy(DeviceContext to, Rect at, DeviceContext from, Rect part, SKPaint? paint = null, bool isTurned = false, bool isOver = false)
     {
         if (from.Window == Desk.Desktop)
         {
             (from, part) = (Painter.Screened(part), new Rect(0, 0, part.Width, part.Height));
         }
         Handles.Of<GdiBitmap>(from.State.Bitmap)?.Read();
-        using SKImage? image = SKImage.FromPixelCopy(from.Surface.Bitmap.PeekPixels());
+        using SKPixmap pixels = from.Surface.Bitmap.PeekPixels();
+        // As they lie there, but where they are drawn on themselves, or kept by a page that is drawn later.
+        using SKImage? image = from.Surface == to.Surface || to.Surface.IsPage ? SKImage.FromPixelCopy(pixels) : SKImage.FromPixels(pixels);
         if (image is null || at.Width == 0 || at.Height == 0)
         {
             return;
@@ -195,9 +206,14 @@ internal static unsafe class Drawing
         float scale = from.Surface.Scale;
         (int x, int y) = (from.Offset.X, from.Offset.Y);
         SKRect source = new((part.Left + x) * scale, (part.Top + y) * scale, (part.Right + x) * scale, (part.Bottom + y) * scale);
-        bool smooth = to.Surface.Scale != scale && at.Width == part.Width && at.Height == part.Height;
+        bool isStretched = at.Width != part.Width || at.Height != part.Height, smooth = isStretched ? to.State.StretchMode == DeviceContextState.Halftone : to.Surface.Scale != scale;
         to.Draw(canvas =>
         {
+            if (isTurned || isOver)
+            {
+                canvas.Translate(isTurned ? at.Left + at.Right : 0, isOver ? at.Top + at.Bottom : 0);
+                canvas.Scale(isTurned ? -1 : 1, isOver ? -1 : 1);
+            }
             if (from.Surface.IsBottomUp)
             {
                 // Its lowest row is its first: read from the end and drawn turned over.
@@ -210,13 +226,25 @@ internal static unsafe class Drawing
         });
     }
 
+    public static int SetStretchBltMode(nint context, int mode)
+    {
+        if (mode is < 1 or > DeviceContextState.Halftone || DeviceContext.Of(context) is not { State: { } state })
+        {
+            return 0;
+        }
+        (int before, state.StretchMode) = (state.StretchMode, mode);
+        return before;
+    }
+
+    public static int GetStretchBltMode(nint context) => DeviceContext.Of(context)?.State.StretchMode ?? 0;
+
     public static int BitBlt(nint context, int x, int y, int width, int height, nint source, int sourceX, int sourceY, uint operation) =>
         StretchBlt(context, x, y, width, height, source, sourceX, sourceY, width, height, operation);
 
     public static int StretchBlt(nint context, int x, int y, int width, int height, nint source, int sourceX, int sourceY, int sourceWidth, int sourceHeight, uint operation)
     {
         uint asked = operation & OperationMask;
-        if (asked is Blackness or Whiteness or PatternCopy or PatternInvert or DestinationInvert)
+        if (!RasterOperations.AsksSource(asked))
         {
             return PatBlt(context, x, y, width, height, operation);
         }
@@ -224,26 +252,27 @@ internal static unsafe class Drawing
         {
             return 0;
         }
-        using SKPaint? paint = asked switch
+        (Rect area, Rect part) = (new Rect(x, y, x + width, y + height), new Rect(sourceX, sourceY, sourceX + sourceWidth, sourceY + sourceHeight));
+        bool isTurned = (width < 0) != (sourceWidth < 0), isOver = (height < 0) != (sourceHeight < 0);
+        // A side told from its end: turned around it takes that end's own pixel too, and told so of both it is as if of neither.
+        (area.Left, area.Right) = width >= 0 ? (area.Left, area.Right) : isTurned ? (area.Right + 1, area.Left + 1) : (area.Right, area.Left);
+        (area.Top, area.Bottom) = height >= 0 ? (area.Top, area.Bottom) : isOver ? (area.Bottom + 1, area.Top + 1) : (area.Bottom, area.Top);
+        (part.Left, part.Right, part.Top, part.Bottom) = (Math.Min(part.Left, part.Right), Math.Max(part.Left, part.Right), Math.Min(part.Top, part.Bottom), Math.Max(part.Top, part.Bottom));
+        if (asked == SourceCopy || to.Surface.IsPage)
         {
-            SourceCopy => null,
-            SourceAnd => new SKPaint { BlendMode = SKBlendMode.Multiply },
-            SourcePaint => new SKPaint { BlendMode = SKBlendMode.Plus },
-            SourceInvert => new SKPaint { BlendMode = SKBlendMode.Difference },
-            NotSourceCopy => new SKPaint { ColorFilter = Inverted() },
-            SourceErase => new SKPaint { BlendMode = SKBlendMode.Multiply, ColorFilter = Inverted() },
-            MergePaint => new SKPaint { BlendMode = SKBlendMode.Plus, ColorFilter = Inverted() },
-            _ => null,
-        };
-        if (paint is null && asked != SourceCopy)
-        {
-            Failures.Tell($"StretchBlt draws operation 0x{operation:X8} as a plain copy");
+            using SKPaint? mixed = Mixed(asked);
+            if (mixed is null && asked != SourceCopy)
+            {
+                Failures.Tell($"StretchBlt draws operation 0x{asked:X8} on a page as a plain copy");
+            }
+            Copy(to, area, from, part, mixed, isTurned, isOver);
         }
-        Copy(to, new Rect(x, y, x + width, y + height), from, new Rect(sourceX, sourceY, sourceX + sourceWidth, sourceY + sourceHeight), paint);
+        else
+        {
+            RasterOperations.Draw(to, area, asked, (over, by) => Copy(over, area.Offset(by.X, by.Y), from, part, null, isTurned, isOver));
+        }
         return 1;
     }
-
-    private static SKColorFilter Inverted() => SKColorFilter.CreateHighContrast(grayscale: false, SKHighContrastConfigInvertStyle.InvertBrightness, 0);
 
     /// <summary>AlphaBlend by gdi32's own name for it: the source over what is there at one alpha (BLENDFUNCTION's third byte), and at
     /// each pixel's own where it asks.</summary>
