@@ -91,7 +91,7 @@ internal static class Lvm
         SetSelectionMark = 0x1043, GetItem = 0x104B, SetItem = 0x104C, InsertItem = 0x104D, GetTooltips = 0x104E, SetColumn = 0x1060, InsertColumn = 0x1061, SetTooltips = 0x104A, SetItemText = 0x1074,
         SetBackImage = 0x108A, SetView = 0x108E, GetView = 0x108F, GetGroupRect = 0x1062, InsertGroup = 0x1091, SetGroupInfo = 0x1093, RemoveGroup = 0x1096, EnableGroupView = 0x109D, RemoveAllGroups = 0x10A0, HasGroup = 0x10A1,
         SetTileViewInfo = 0x10A2, IsGroupViewEnabled = 0x10AF, SetInsertMarkColor = 0x10AA, GetInsertMarkColor = 0x10AB, SetInsertMark = 0x10A6,
-        EditLabel = 0x1076, CancelEditLabel = 0x10B3, GetSelectionMark = 0x1042, GetCountPerPage = 0x1028, GetColumnOrder = 0x103B;
+        EditLabel = 0x1076, CancelEditLabel = 0x10B3, GetSelectionMark = 0x1042, GetFocusedGroup = 0x105D, GetCountPerPage = 0x1028, GetColumnOrder = 0x103B;
 }
 
 /// <summary>A list view's styles (LVS_), extended ones (LVS_EX_) and ways to show its items (LV_VIEW_).</summary>

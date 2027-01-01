@@ -188,6 +188,7 @@ internal sealed unsafe partial class ListView
             return;
         }
         focused = (now & Focused) != 0 ? index : focused == index ? -1 : focused;
+        headed = focused >= 0 ? -1 : headed;
         Keep(index, now & ~Focused);
         Repaint();
         Send(HasChanged, ref told.Header);
@@ -268,21 +269,23 @@ internal sealed unsafe partial class ListView
             return;
         }
         int[] within = [.. Enumerable.Range(from, to - from + 1).Select(at.At).Order()];
-        HashSet<int> kept = adds || within.Count(IsChosen) == chosenCount ? [] : [.. within];
-        for (int i = 0; i < Items.Count && kept.Count > 0; i++)
+        HashSet<int> kept = [.. within];
+        List<int> others = [];
+        for (int i = 0, left = adds ? 0 : chosenCount - within.Count(IsChosen); i < Items.Count && others.Count < left; i++)
         {
             Steps++;
             if (!kept.Contains(i) && (Items[i].State & Selected) != 0)
             {
-                Set(i, 0, Selected);
+                others.Add(i);
             }
         }
-        foreach (int i in within)
+        // Each is told as it comes among them all, whether it is let go or chosen.
+        foreach (int i in others.Concat(within).Order())
         {
             uint keys = i == index ? Focused : 0;
             if (Holds(i))
             {
-                Set(i, Selected | keys, Selected | keys);
+                Set(i, kept.Contains(i) ? Selected | keys : 0, Selected | keys);
             }
         }
     }
@@ -308,7 +311,9 @@ internal sealed unsafe partial class ListView
         else
         {
             Rect whole = at.Of(index).Whole;
-            shownDown += whole.Top < at.Header ? whole.Top - at.Header : Math.Max(0, whole.Bottom - Client.Height);
+            // Up at the very first row the heading over it comes in sight with it.
+            int above = at.IsGrouped && at.RowOf(at.PlaceOf(index)) == 0 ? at.Blocks(0).High : 0;
+            shownDown += whole.Top < at.Header + above ? whole.Top - above - at.Header : Math.Max(0, whole.Bottom - Client.Height);
         }
         Moved();
     }
@@ -437,6 +442,11 @@ internal sealed unsafe partial class ListView
                 ScrollAcross(key == VirtualKey.Left ? 0 : 1, 0);
                 return;
         }
+        if (Layout.IsGrouped)
+        {
+            KeyInGroups(key, shift, control && !ChoosesOne);
+            return;
+        }
         if (Next(key) is not { } to || to == focused)
         {
             return;
@@ -493,10 +503,6 @@ internal sealed unsafe partial class ListView
         {
             return Ordered(here + way);
         }
-        if (at.IsGrouped)
-        {
-            return Ordered(here + (way * Math.Max(1, ((Client.Height - at.Header) / at.Cell.Height) - 1)));
-        }
         // First to the last row that shows, or the first, and from there by a page.
         int page = at.Down.Page, lowest = Math.Min(last, shownDown + page - 1);
         return way < 0 ? Ordered(here > shownDown && here <= lowest ? shownDown : here - page + 1) : Ordered(here >= shownDown && here < lowest ? lowest : here + page - 1);
@@ -518,9 +524,11 @@ internal sealed unsafe partial class ListView
     }
 
     /// <summary>The item of a row of cells nearest across to the one the keys are at.</summary>
-    private int Beside(ListViewLayout at, int row)
+    private int Beside(ListViewLayout at, int row) => Beside(at, focused, row);
+
+    private static int Beside(ListViewLayout at, int here, int row)
     {
-        int left = at.Of(focused).Whole.Left;
+        int left = at.Of(here).Whole.Left;
         (int from, int to) = at.InRow(row);
         return Enumerable.Range(from, to - from).Select(at.At).MinBy(item => Math.Abs(at.Of(item).Whole.Left - left));
     }

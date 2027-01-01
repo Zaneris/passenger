@@ -287,3 +287,14 @@ scroll-menus | across: item 0 | the same
 scroll-menus | turned: item 0 | the same
 scroll-menus | panel's upright: item 0 | the same
 scroll-menus | panel's across: item 0 | the same
+group-keys | icons: places | letters drawn closer make a name a pixel or two narrower
+group-keys | one: places | the same
+group-keys | low: places | the same
+group-keys | low: 1 Down Down | the name of the item the keys are at isn't unfolded, so no room is made for its second line
+group-keys | low: 1 Shift+Down Shift+Down | the same
+group-keys | low: 1 Control+Down Control+Down | the same
+group-keys | low: 5 Down Shift+Down | the same
+group-keys | low: 5 Down Control+Down | the same
+group-keys | low: none Down Down | the same
+group-keys | low: 5 Down K | an item found by its letter is scrolled to no further than until it shows
+group-keys | tiles: 5 Down K | the same

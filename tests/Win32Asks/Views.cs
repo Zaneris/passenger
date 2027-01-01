@@ -438,7 +438,7 @@ internal static class Views
     }
 
     /// <summary>Rows by their numbers; many by the first and the last and how many they are.</summary>
-    private static string Numbered(ListView view)
+    internal static string Numbered(ListView view)
     {
         const int Many = 20;
         int[] all = [.. view.SelectedIndices.Cast<int>()];

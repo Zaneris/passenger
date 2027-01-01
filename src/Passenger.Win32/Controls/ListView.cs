@@ -120,6 +120,9 @@ internal sealed unsafe partial class ListView : SystemControl
 
     public Rect Room => Client;
 
+    /// <summary>Whether its bar down takes room from it now.</summary>
+    public bool HasBarDown => Window.Has(Style.VerticalScroll);
+
     /// <summary>How far down it is scrolled, by whole rows where it shows its columns; and how far across, by columns of a list.</summary>
     public int Position => shownDown;
 
@@ -360,6 +363,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.GetEditControl => writing?.Handle ?? 0,
         Lvm.GetHeader => heads?.Window.Handle ?? 0,
         Lvm.GetSelectionMark => anchor,
+        Lvm.GetFocusedGroup => headed,
         Lvm.SetSelectionMark => anchor = Math.Max(0, (int)l),
         Lvm.GetView => Kind,
         Lvm.GetExtendedStyle => (nint)extended,

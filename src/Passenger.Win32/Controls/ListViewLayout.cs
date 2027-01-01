@@ -92,6 +92,16 @@ internal sealed class ListViewLayout
     /// <summary>Where a group's heading stands, by the group's place among them; none for one with no items.</summary>
     public Rect? HeadingOf(int group) => headings.FindIndex(each => each.Group == group) is >= 0 and int at ? headings[at].Place.Offset(0, -list.Position) : null;
 
+    /// <summary>The groups that have items, in the order they are seen: how many, each with its place among all groups, the places of its items, where its heading begins and how high that is; the one an item's
+    /// place is in, and the one of a group, -1 for none.</summary>
+    public int BlockCount => headings.Count;
+
+    public (int Group, int From, int To, int Top, int High) Blocks(int block) => (headings[block].Group, headings[block].From, headings[block].To, headings[block].Place.Top, headings[block].Place.Height);
+
+    public int BlockAt(int place) => headings.FindIndex(each => place < each.To);
+
+    public int BlockOf(int group) => headings.FindIndex(each => each.Group == group);
+
     /// <summary>Whether its items stand under their groups' headings.</summary>
     public bool IsGrouped { get; }
 
@@ -146,7 +156,7 @@ internal sealed class ListViewLayout
     }
 
     /// <summary>The last row that begins no lower than a height.</summary>
-    private int RowBefore(int top)
+    public int RowBefore(int top)
     {
         (int low, int high) = (0, rows.Count);
         while (low < high)
@@ -223,7 +233,7 @@ internal sealed class ListViewLayout
     }
 
     /// <summary>How many items stand side by side, and how many under one another, where they fill it in cells.</summary>
-    public int PerRow => Math.Max(1, Room.Width / Math.Max(1, Cell.Width));
+    public int PerRow => Math.Max(1, (Room.Width - (IsGrouped && list.Kind == ListViewStyle.SmallIcons && !list.HasBarDown ? Frames.ScrollBar : 0)) / Math.Max(1, Cell.Width));
 
     public int PerColumn => Math.Max(1, Room.Height / Math.Max(1, Cell.Height));
 
@@ -271,7 +281,7 @@ internal sealed class ListViewLayout
             {
                 ListViewStyle.LargeIcons => LargeAt(index, x, y),
                 ListViewStyle.Tiles => TileAt(x + (grouped || list.IsTurned ? TileGap : 0), y + (list.IsTurned ? 1 : TileGap)),
-                _ => list.IsTurned ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width + Box == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
+                _ => list.IsTurned || IsGrouped ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width + Box == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
             };
             column += taken;
         }
