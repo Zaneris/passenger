@@ -177,4 +177,12 @@
     <value>Show in Settings</value>
     <comment>A link in the banner of a question Passenger asks: opens the page of Settings that has what it asks about.</comment>
   </data>
+  <data name="LinesMore" xml:space="preserve">
+    <value>and {count, plural, one {# more} other {# more}}</value>
+    <comment>Under the first lines of a long list in a question: how many lines there are that it doesn't show.</comment>
+  </data>
+  <data name="ShowAllLines" xml:space="preserve">
+    <value>Show All {count, number}</value>
+    <comment>The button under the first lines of a long list in a question, which then shows every line; {count} is how many lines there are.</comment>
+  </data>
 </root>

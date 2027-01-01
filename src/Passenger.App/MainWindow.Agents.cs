@@ -279,21 +279,15 @@ public partial class MainWindow
     /// Once, Allow until Close, Allow Always (never for input to Passenger's own windows) or Deny, the window keeping an
     /// allowance beyond the call under <paramref name="key"/>; no answer within <see cref="AgentAnswerLimit"/>, or
     /// <paramref name="cancel"/>, takes the question away.</summary>
-    internal Task<Admission> AllowAgentAsync(Words agent, string key, string tool, bool ownWindows, IReadOnlyList<(string Name, string Value)> arguments,
+    internal Task<Admission> AllowAgentAsync(Words agent, string key, string tool, bool ownWindows, IReadOnlyList<(string Name, System.Text.Json.JsonElement Value)> arguments,
         CancellationToken cancel)
     {
         UiThread.Check();
         Words does = Mcp.ToolsInWords.Does(tool) ?? Words.Verbatim(tool);
-        IReadOnlyList<AskedRow> asked = [.. arguments.Select(a => new AskedRow(Mcp.ToolsInWords.Argument(tool, a.Name) ?? Words.Verbatim(a.Name), ArgumentShown(a.Value)))];
+        IReadOnlyList<AskedRow> asked = [.. arguments.Select(a => AskedRow.Of(Mcp.ToolsInWords.Argument(tool, a.Name) ?? Words.Verbatim(a.Name), Mcp.ArgumentsInWords.Lines(tool, a.Name, a.Value)))];
         return AllowAgentAsync(agent, key, ownWindows ? $"{tool} in Passenger's windows" : tool, McpWords.WaitsToAllow(agent, does),
             new AgentToolDialog(agent, does, ownWindows, asked, !ownWindows && KeepsAllowedTools), cancel);
     }
-
-    /// <summary>An argument's value as an agent's question shows it (<see cref="Mcp.AskedArguments"/>), saying where it was
-    /// cut and how long it is.</summary>
-    private static Words ArgumentShown(string value) => Mcp.AskedArguments.Cut(value) is int cut && cut < value.Length
-        ? McpWords.ValueCut(Words.Verbatim(Mcp.AskedArguments.Shown(value)), cut, value.Length)
-        : Words.Verbatim(Mcp.AskedArguments.Shown(value));
 
     /// <summary>Asks the person whether an agent may use every tool that changes something, <paramref name="tools"/>, without
     /// a question at each call (<see cref="AgentToolDialog"/>), naming what each does: Allow Once for the agent's connection,

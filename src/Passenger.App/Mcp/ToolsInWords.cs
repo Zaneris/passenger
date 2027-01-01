@@ -1,3 +1,4 @@
+using Passenger.App.CSharp;
 using Passenger.Core;
 
 namespace Passenger.App.Mcp;
@@ -182,6 +183,19 @@ public static class ToolsInWords
 
     private static readonly Dictionary<(string Tool, string Parameter), Words> NamedIn = new()
     {
+        [(McpTools.Refactor, "abstract")] = AssistWords.MakeAbstract,
+        [(McpTools.Refactor, "callValue")] = AssistWords.ValuePassedByEveryCall,
+        [(McpTools.Refactor, "defaultValue")] = AssistWords.DefaultValueColumn,
+        [(McpTools.Refactor, "deleteAnyway")] = AssistWords.DeleteAnyway,
+        [(McpTools.Refactor, "file")] = AssistWords.TargetFileName,
+        [(McpTools.Refactor, "from")] = AgentArgumentWords.OldName,
+        [(McpTools.Refactor, "members")] = AssistWords.Members,
+        [(McpTools.Refactor, "modifier")] = AssistWords.ModifierColumn,
+        [(McpTools.Refactor, "namespace")] = AssistWords.TargetNamespace,
+        [(McpTools.Refactor, "parameters")] = AssistWords.Parameters,
+        [(McpTools.Refactor, "returnType")] = AssistWords.ReturnType,
+        [(McpTools.Refactor, "scope")] = Navigation.NavigationWords.InScope,
+        [(McpTools.Refactor, "target")] = AssistWords.BaseType,
         [(McpTools.Build, "debug")] = AgentArgumentWords.DebugExport,
         [(McpTools.LocalHistoryRevert, "path")] = AgentArgumentWords.FileOrFolder,
         [(McpTools.ReplaceInFiles, "text")] = AgentArgumentWords.Find,

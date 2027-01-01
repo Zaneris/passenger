@@ -889,6 +889,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
                 string[] unnamed = tool.Annotations is not { DestructiveHint: false } && JsonMembers.Object(tool.InputSchema, "properties") is { } parameters
                     ? [.. parameters.EnumerateObject().Select(p => p.Name).Where(p => ToolsInWords.Argument(tool.Name, p) is null)] : [];
                 Assert.True(unnamed.Length == 0, $"{tool.Name}'s question would name its {string.Join(", ", unnamed)} as code does, having no person's name for it");
+                string[] unsaid = tool.Annotations is not { DestructiveHint: false } && JsonMembers.Object(tool.InputSchema, "properties") is { } given ? [.. AgentArgumentsTests.Wrong(tool.Name, given)] : [];
+                Assert.True(unsaid.Length == 0, $"A question shows what nobody can judge at a glance: {string.Join("; ", unsaid)}");
             }
 
             UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);

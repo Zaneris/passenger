@@ -435,7 +435,7 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
         string key = own ? $"{tool.Name} {PassengerTools.OwnWindows}" : tool.Name;
         string named = own ? $"{tool.Name} in Passenger's own windows (app {PassengerTools.OwnWindows})" : tool.Name;
         (Admission said, string? folder) = await AnswerAsync(window, key, named, takenAway => window.AllowAgentAsync(Agent, key, tool.Name, own,
-            [.. (arguments ?? new Dictionary<string, JsonElement>()).Select(a => (a.Key, Shown(a.Value)))], takenAway), call, cancel);
+            [.. (arguments ?? new Dictionary<string, JsonElement>()).Select(a => (a.Key, a.Value))], takenAway), call, cancel);
         return said switch
         {
             Admission.Allowed or Admission.AllowedOnce or Admission.AllowedUntilClose or Admission.AllowedAlways => null,
@@ -577,9 +577,6 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
         Admitted = true;
         window.Agents++;
     }
-
-    private static string Shown(JsonElement value) =>
-        value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
 
     /// <summary>A question while it is asked: its answer, what takes it away unanswered, the folder it was asked in, and
     /// how many calls wait on it.</summary>

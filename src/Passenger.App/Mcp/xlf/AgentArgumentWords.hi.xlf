@@ -87,6 +87,76 @@
         <target state="translated" state-qualifier="leveraged-mt">डीबग सेशन</target>
         <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which program being debugged.</note>
       </trans-unit>
+      <trans-unit id="DesignAdded">
+        <source>a new {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया {type}</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), what is said after a new control's name and a colon (CancelIt: a new Button): {type} is the kind of the control, as Button.</note>
+      </trans-unit>
+      <trans-unit id="DesignAddedUnnamed">
+        <source>A new {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया {type}</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), the start of a line about a control added with no name given yet: {type} is the kind of the control, as Button.</note>
+      </trans-unit>
+      <trans-unit id="DesignHandled">
+        <source>{event} runs {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{event} पर {method} चलेगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), an event given a handler: {event} is the event's name in code, as Click, {method} the method in the form's code that it runs.</note>
+      </trans-unit>
+      <trans-unit id="DesignHandledUsual">
+        <source>{event} runs a new method</source>
+        <target state="translated" state-qualifier="leveraged-mt">{event} पर एक नया मेथड चलेगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), an event given a handler with the usual name, made in the form's code: {event} is the event's name in code, as Click.</note>
+      </trans-unit>
+      <trans-unit id="DesignInto">
+        <source>put into {holder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{holder} के अंदर रखा जाएगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), the control another one is moved into: {holder} is a panel or group by its name in the code.</note>
+      </trans-unit>
+      <trans-unit id="DesignLine">
+        <source>{control}: {changes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{control}: {changes}</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), a line of it: {control} is a control by its name in the code, or the form (DesignedForm), {changes} what is done to it, the other Design… texts with commas between them.</note>
+      </trans-unit>
+      <trans-unit id="DesignMoved">
+        <source>moved by {x}, {y}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{x}, {y} खिसकाया जाएगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), how far a control is moved from where it stands, to the right and down, in units; either may be below zero.</note>
+      </trans-unit>
+      <trans-unit id="DesignPlaced">
+        <source>placed at {x}, {y}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{x}, {y} पर रखा जाएगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), where a control is put, in units from its holder's left and top.</note>
+      </trans-unit>
+      <trans-unit id="DesignRemoved">
+        <source>removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">हटाया जाएगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), a control taken off the form.</note>
+      </trans-unit>
+      <trans-unit id="DesignReset">
+        <source>{property} goes back to its default</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} अपने डिफ़ॉल्ट मान पर लौटेगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), a property reset: {property} is its name in code, as Text.</note>
+      </trans-unit>
+      <trans-unit id="DesignSet">
+        <source>{property} becomes {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} का मान {value} होगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), a property set: {property} is its name in code, as Text, {value} the new value.</note>
+      </trans-unit>
+      <trans-unit id="DesignSized">
+        <source>sized {width} × {height}</source>
+        <target state="translated" state-qualifier="leveraged-mt">आकार {width} × {height}</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), the size a control is given, its width and height in units.</note>
+      </trans-unit>
+      <trans-unit id="DesignUnhandled">
+        <source>{event} runs nothing any more</source>
+        <target state="translated" state-qualifier="leveraged-mt">{event} पर अब कुछ नहीं चलेगा</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), an event whose handler is taken off it: {event} is the event's name in code, as Click.</note>
+      </trans-unit>
+      <trans-unit id="DesignedForm">
+        <source>The form</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ॉर्म</target>
+        <note>In the question whether an agent may change a Windows Forms form's design (ui_design), the form itself, at the start of a line, where a line for a control has the control's name.</note>
+      </trans-unit>
       <trans-unit id="DespiteConflicts">
         <source>Despite conflicts</source>
         <target state="translated" state-qualifier="leveraged-mt">कॉन्फ़्लिक्ट के बावजूद</target>
@@ -257,6 +327,11 @@
         <target state="translated" state-qualifier="leveraged-mt">नाम</target>
         <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a name given (a node's, a key's).</note>
       </trans-unit>
+      <trans-unit id="NamedValue">
+        <source>{name}: {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {value}</target>
+        <note>One thing an agent's tool call sets, a line of the question about the call: {name} is a setting, a property or an option by its name, {value} what it is set to.</note>
+      </trans-unit>
       <trans-unit id="NewBranch">
         <source>New branch</source>
         <target state="translated" state-qualifier="leveraged-mt">नई ब्रांच</target>
@@ -276,6 +351,16 @@
         <source>New value</source>
         <target state="translated" state-qualifier="leveraged-mt">नया मान</target>
         <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the value an expression is set to.</note>
+      </trans-unit>
+      <trans-unit id="NoValue">
+        <source>none</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई नहीं</target>
+        <note>The value of an argument an agent gave none to, in the question about its call: written after the argument's name and a colon.</note>
+      </trans-unit>
+      <trans-unit id="OldName">
+        <source>Old name</source>
+        <target state="translated" state-qualifier="leveraged-mt">पुराना नाम</target>
+        <note>In the question about an agent's call that changes a method's signature: the name a parameter had, beside the one it is given.</note>
       </trans-unit>
       <trans-unit id="OldText">
         <source>Old text</source>

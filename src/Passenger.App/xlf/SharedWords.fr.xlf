@@ -209,6 +209,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Afficher dans les paramètres</target>
         <note>A link in the banner of a question Passenger asks: opens the page of Settings that has what it asks about.</note>
       </trans-unit>
+      <trans-unit id="LinesMore">
+        <source>and {count, plural, one {# more} other {# more}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">et {count, plural, one {# de plus} other {# de plus}}</target>
+        <note>Under the first lines of a long list in a question: how many lines there are that it doesn't show.</note>
+      </trans-unit>
+      <trans-unit id="ShowAllLines">
+        <source>Show All {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher les {count, number}</target>
+        <note>The button under the first lines of a long list in a question, which then shows every line; {count} is how many lines there are.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

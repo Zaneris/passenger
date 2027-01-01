@@ -36,6 +36,19 @@ public sealed partial class PassengerTools
     /// <summary>What a change may hold, for one that names anything else to be told.</summary>
     private static readonly string[] ChangeMembers = ["control", "add", "name", "to", "set", "at", "size", "move", "arrange", "order", "on", "remove"];
 
+    /// <summary>The changes an agent asks, for the question about them; null where they can't be read, which the call then says.</summary>
+    internal static IReadOnlyList<FormChange>? ChangesRead(JsonElement given)
+    {
+        try
+        {
+            return [.. ChangesOf(given)];
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
     private static IEnumerable<FormChange> ChangesOf(JsonElement given)
     {
         // Some agents send a list as its text.
