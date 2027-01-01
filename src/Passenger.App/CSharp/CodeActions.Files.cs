@@ -377,12 +377,12 @@ internal sealed partial class CodeActions
         return (failed, mixed);
     }
 
-    /// <summary>An open file takes what dotnet format wrote as one undoable step: read again from disk where every break is
+    /// <summary>An open file takes what dotnet format wrote as one undoable step: read again in its encoding from disk where every break is
     /// its own, else in its own breaks over the lines that differ and saved so; joined with what the folder's watcher took
     /// of it while dotnet format ran (its steps since <paramref name="since"/>), so one Undo puts back the text before.</summary>
     private void TakeFormatted(OpenDocument open, string kept, long since)
     {
-        if (FileText.Load(open.Path)?.Text is not { } written || LineEndings.In(written, kept) is var fitted && fitted == written)
+        if (FileText.Load(open.Path, open.Encoding)?.Text is not { } written || LineEndings.In(written, kept) is var fitted && fitted == written)
         {
             open.Reload();
         }

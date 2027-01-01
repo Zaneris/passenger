@@ -4092,6 +4092,23 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Settle();
             Assert.True(shown.Text.Snapshot.ToString() == Crooked && File.ReadAllText(spaced) == Spaced,
                 $"One Undo of dotnet format's run left Crooked.cs as:\n{shown.Text.Snapshot}\nand Spaced.cs as:\n{File.ReadAllText(spaced)}");
+
+            // A file read in an encoding chosen for it keeps its letters, its breaks made one kind again (#4278).
+            FileEncoding cyrillic = new("windows-1251", 1251);
+            File.WriteAllBytes(crooked, cyrillic.Encoding.GetBytes("class  Имя\n{\n\n}\r\n"));
+            shown.Reload(overUnsaved: true);
+            shown.ReloadIn(cyrillic);
+            window.Assist.DotnetFormat = (_, _, _) =>
+            {
+                File.WriteAllBytes(crooked, cyrillic.Encoding.GetBytes("class Имя\n{\n\n}\r\n"));
+                return Task.FromResult<Words?>(null);
+            };
+            Ui.ChooseFromRowMenu(window, ExplorerRow(window, project.PathOf("Tidy"), Passenger.App.Explorer.NodeKind.Folder), "Code", "Reformat Code");
+            Ui.WaitFor(() => File.ReadAllBytes(crooked).AsSpan().SequenceEqual(cyrillic.Encoding.GetBytes("class Имя\n{\n\n}\n")),
+                () => $"the letters kept in their encoding, not {cyrillic.Encoding.GetString(File.ReadAllBytes(crooked))}");
+            Assert.Equal("class Имя\n{\n\n}\n", shown.Text.Snapshot.ToString());
+            File.WriteAllText(crooked, Crooked);
+            shown.Reload(overUnsaved: true);
         }
         finally
         {
