@@ -1,8 +1,8 @@
 #!/bin/sh
 # Installs Passenger from the passenger/ folder this script is in (an unpacked Passenger-linux-<arch>.tar.gz) for this
 # user, or with --system for everyone, or removes it again; ./install.sh --help says each way. Installing a newer
-# release's folder the same way replaces the old files and keeps the settings; the installed script run again refreshes
-# the menu entry, icons and command.
+# release's folder the same way replaces the old files and keeps the settings, a portable copy's own data folder too; the
+# installed script run again refreshes the menu entry, icons and command.
 set -eu
 
 app=io.github.zaneris.passenger
@@ -25,7 +25,8 @@ removes it again:
   ./install.sh                         for you alone: ~/.local/opt/passenger, ~/.local/bin/passenger-ide, and Passenger
                                        in your applications menu with its icon and file types (~/.local/share)
   sudo ./install.sh --system           for everyone: /opt/passenger, /usr/local/bin/passenger-ide, /usr/share/applications
-  ./install.sh --uninstall [--system]  removes what that install added, and leaves the settings (~/.local/share/Passenger)
+  ./install.sh --uninstall [--system]  removes what that install added, and leaves the settings (~/.local/share/Passenger,
+                                       or the data folder of an install made portable)
   ./install.sh --from FOLDER [--system] installs the unpacked passenger/ folder FOLDER rather than this script's own
   ./install.sh --archive FILE --sha256 SUM [--system]  installs the archive FILE, only where its SHA-256 is SUM,
                                        copied and unpacked where only this user writes
@@ -120,6 +121,17 @@ types=$data/mime/packages/$app.xml
 # A folder Passenger was installed to, or unpacked as: never anything else of the same name, which is left alone.
 is_passenger() {
     [ -x "$1/app/Passenger" ] && [ -f "$1/install.sh" ] && [ -f "$1/$app.desktop" ]
+}
+
+# Whether a folder holds the data folder that makes a copy portable, with its settings and history in it (ThisCopy.Data):
+# the person's, never removed and never copied into another install.
+holds_data() {
+    [ -e "$1/data" ] || [ -L "$1/data" ]
+}
+
+# Whether a folder holds that data folder and nothing else, as an uninstall leaves one.
+holds_data_alone() {
+    holds_data "$1" && [ "$(ls -A "$1")" = data ]
 }
 
 # Whether a link leads to this install's launcher, or to the launcher of another Passenger folder.
@@ -270,10 +282,25 @@ settle() {
         fi
     fi
     rm -rf "$new" || true
-    if [ -n "$swapped" ]; then
+    if [ -n "$swapped" ] && carry_data; then
         rm -rf "$old" || true
     fi
     unpacked
+}
+
+stays=
+# The data folder of the install replaced moved into the new one, a link as the link it is; where it can't be, it stays
+# where it is, which is said once. What a move that had to copy left unfinished (a disk filled up) is never taken for it.
+carry_data() {
+    [ -z "$stays" ] || return 1
+    if holds_data "$old" && ! mv "$old/data" "$dest/data"; then
+        stays=1
+        if holds_data "$dest"; then
+            mv "$dest/data" "$dest/data.unfinished" || true
+        fi
+        echo "install.sh: the data folder of the Passenger installed before, its settings, is left in $old/data: move it to $dest/data" >&2
+        return 1
+    fi
 }
 
 # The archive's copy and what came out of it, on the way out.
@@ -304,6 +331,11 @@ if [ -n "$uninstall" ]; then
         done
     fi
     # The folder last: this script may be the installed copy, which the shell goes on reading once it is gone.
+    if holds_data "$dest"; then
+        find "$dest" -mindepth 1 -maxdepth 1 ! -name data -exec rm -rf {} +
+        echo "Passenger is uninstalled. This copy's settings stay in $dest/data; delete that folder to remove them too."
+        exit 0
+    fi
     rm -rf "$dest"
     if [ -n "$system" ]; then
         echo "Passenger is uninstalled. Each person's settings stay in their ~/.local/share/Passenger."
@@ -365,7 +397,7 @@ fi
 
 # The new files beside the old, then swapped in, so a Passenger still running keeps the files it has open.
 if [ "$here" != "$(readlink -f "$dest" 2> /dev/null || echo "$dest")" ]; then
-    if [ -e "$dest" ] && ! is_passenger "$dest"; then
+    if [ -e "$dest" ] && ! is_passenger "$dest" && ! holds_data_alone "$dest"; then
         fail "$dest is there and is not a Passenger install: move it away first"
     fi
     mkdir -p "$(dirname "$dest")"
@@ -379,6 +411,10 @@ if [ "$here" != "$(readlink -f "$dest" 2> /dev/null || echo "$dest")" ]; then
         mv "$here" "$new"
     else
         cp -R "$here" "$new"
+        if holds_data "$new"; then
+            rm -rf "$new/data"
+            echo "$here is a portable copy: its settings stay with it, in $here/data."
+        fi
     fi
     if [ -n "$system" ]; then
         chmod -R u+rwX,go+rX,go-w "$new"
@@ -388,6 +424,7 @@ if [ "$here" != "$(readlink -f "$dest" 2> /dev/null || echo "$dest")" ]; then
     fi
     mv "$new" "$dest"
     swapped=1
+    carry_data || exit 1
     # Kept for the release's next start to remove, which runs as the folder's owner, not as root: else removed now.
     kept=$beside/replaced
     if [ -n "$keep_replaced" ] && [ -e "$old" ] && rm -rf "$kept" && mv "$old" "$kept"; then
