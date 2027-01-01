@@ -163,7 +163,7 @@ public static class SchemaCompare
         Dictionary<string, ViewShape> seen = target.Views.ToDictionary(v => v.Name, StringComparer.Ordinal);
         foreach (ViewShape view in source.Views)
         {
-            if (!seen.TryGetValue(view.Name, out ViewShape? there) || Normal(kind, there.Definition) != Normal(source.Kind, view.Definition))
+            if (!seen.TryGetValue(view.Name, out ViewShape? there) || Body(kind, there.Definition, "VIEW") != Body(source.Kind, view.Definition, "VIEW"))
             {
                 views.Add(new SchemaDifference($"view {view.Name}", there is null ? "only in the source" : "otherwise in the target", MakeView(kind, Name(view.Name), view, there is not null)));
             }
@@ -408,22 +408,4 @@ public static class SchemaCompare
         }
         return tokens[last].End;
     }
-
-    /// <summary>Where a whole CREATE VIEW statement's query begins, after its first AS word.</summary>
-    internal static int AsAt(string statement)
-    {
-        foreach (SqlText.Token token in SqlText.Tokens(statement, DatabaseKind.SqlServer))
-        {
-            if (token.Word == "AS" && !token.Quoted)
-            {
-                return token.End;
-            }
-        }
-        return 0;
-    }
-
-    /// <summary>A view's query as compared (<see cref="Compared"/>): SQL Server's and SQLite's after the statement's AS, as
-    /// they keep the statement that made the view.</summary>
-    private static string Normal(DatabaseKind kind, string definition) =>
-        Compared(kind, kind.Engine.KeepsMakingStatement ? definition[AsAt(definition)..] : definition);
 }

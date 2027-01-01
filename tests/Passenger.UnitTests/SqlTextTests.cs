@@ -837,6 +837,23 @@ public sealed class SqlTextTests
             Assert.Equal(row.Statements, found.SelectMany(d => d.Statements));
             Assert.Empty(SchemaCompare.Differences(new SchemaShape(row.Kind, row.Schema, [products], []), new SchemaShape(row.Kind, row.Schema, [products with { Columns = [.. products.Columns.Reverse()] }], [])));
         }, row => row.Holds);
+        // A view kept as the statement that made it is made again with all of it past its name, and told apart by it.
+        Cases.Each(new (DatabaseKind Kind, string Source, string Target, string[] Statements)[]
+        {
+            (DatabaseKind.Sqlite, "CREATE VIEW v(a,b) AS SELECT x,y FROM t", "CREATE VIEW v AS SELECT x,y FROM t", ["DROP VIEW \"v\"", "CREATE VIEW \"v\"(a,b) AS SELECT x,y FROM t"]),
+            (DatabaseKind.Sqlite, "CREATE VIEW v(a, b) AS SELECT x,y FROM t", "create view \"v\" (a,b)  as select x,y from t", ["DROP VIEW \"v\"", "CREATE VIEW \"v\"(a, b) AS SELECT x,y FROM t"]),
+            (DatabaseKind.Sqlite, "CREATE VIEW v AS SELECT x FROM t", "create view \"v\"  as select x from t", []),
+            (DatabaseKind.SqlServer, "CREATE VIEW dbo.v WITH SCHEMABINDING AS SELECT x FROM dbo.t", "CREATE VIEW dbo.v AS SELECT x FROM dbo.t",
+                ["CREATE OR ALTER VIEW [dbo].[v] WITH SCHEMABINDING AS SELECT x FROM dbo.t"]),
+            (DatabaseKind.SqlServer, "CREATE OR ALTER VIEW [dbo].[v] ([a], [b]) WITH SCHEMABINDING, VIEW_METADATA\nAS SELECT x, y FROM dbo.t", "CREATE VIEW v([a], [c]) AS SELECT x, y FROM dbo.t",
+                ["CREATE OR ALTER VIEW [dbo].[v] ([a], [b]) WITH SCHEMABINDING, VIEW_METADATA\nAS SELECT x, y FROM dbo.t"]),
+            (DatabaseKind.SqlServer, "CREATE VIEW dbo.v WITH SCHEMABINDING AS SELECT x FROM dbo.t", "create or alter view v with schemabinding as select x from dbo.t", []),
+        }, row =>
+        {
+            string schema = row.Kind == DatabaseKind.Sqlite ? string.Empty : "dbo";
+            Assert.Equal(row.Statements, SchemaCompare.Differences(new SchemaShape(row.Kind, schema, [], [new ViewShape("v", row.Source)]), new SchemaShape(row.Kind, schema, [], [new ViewShape("v", row.Target)]))
+                .SelectMany(d => d.Statements));
+        }, row => row.Source);
         TableShape keyed = new("notes", [new("id", "int", false), new("code", "varchar(10)", false), new("flag", "int", false, "((0))")], ["id"], [], []) { PrimaryKeyName = "PK_a" };
         TableShape keyedThere = new("notes", [new("id", "int", false), new("code", "varchar(10)", false), new("flag", "int", false, "((1))")], ["code"], [], [])
         {

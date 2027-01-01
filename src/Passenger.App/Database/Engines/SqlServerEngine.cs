@@ -95,7 +95,7 @@ public sealed partial class SqlServerEngine : SqlEngine
     public override string IndexMade(string made, IndexShape index) => $"{made} ({string.Join(", ", index.Columns.Select(QuotedName))}) {index.Definition}";
 
     /// <summary>Its whole statement, made or altered under the target's name.</summary>
-    public override IReadOnlyList<string> ViewMade(string name, string body, bool exists) => [$"CREATE OR ALTER VIEW {name} AS{body[SchemaCompare.AsAt(body)..]}"];
+    public override IReadOnlyList<string> ViewMade(string name, string body, bool exists) => [$"CREATE OR ALTER VIEW {name}{body[SchemaCompare.NameEnd(body, "VIEW")..]}"];
 
     public override IReadOnlyList<string> RoutineMade(string name, RoutineShape routine, string definition, bool exists) =>
         [$"CREATE OR ALTER {routine.Kind} {name}{definition[SchemaCompare.NameEnd(definition, routine.Kind)..]}"];
