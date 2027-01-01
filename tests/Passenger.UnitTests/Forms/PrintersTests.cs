@@ -20,6 +20,24 @@ public sealed unsafe class PrintersTests
         Assert.True(Assert.Single(undecided, printer => printer.IsDefault).WritesFile, "a printer nobody made the default is printed on unasked");
     }
 
+    [Theory]
+    [InlineData("letter.docx", "letter")]
+    [InlineData("Notes.TXT", "Notes")]
+    [InlineData("Rechnung 31.12.2026", "Rechnung 31.12.2026")]
+    [InlineData("Invoice 2026.001", "Invoice 2026.001")]
+    [InlineData("Report for Dr. Smith", "Report for Dr. Smith")]
+    [InlineData("A/report.txt", "A-report")]
+    [InlineData("", "")]
+    public void A_document_is_offered_as_a_pdf_under_its_whole_name(string title, string offered) => Assert.Equal(offered, PrintCalls.Offered(title));
+
+    [Fact]
+    public void A_printer_set_to_both_sides_by_its_person_prints_on_both_where_the_program_says_nothing()
+    {
+        PrinterAbilities able = new(true, true, 9, Paper.Known, Printers.UsualPaper) { Sides = 2 };
+        Assert.Equal(2, PrintMode.Of(new Printer("Both", () => able)).Duplex);
+        Assert.Equal(PrintMode.OneSided, PrintMode.Of(new Printer("One", () => able with { HasDuplex = false })).Duplex);
+    }
+
     [Fact]
     public void A_systems_own_printer_of_that_name_stands_alone_under_it()
     {

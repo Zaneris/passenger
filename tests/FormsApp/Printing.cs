@@ -79,7 +79,7 @@ internal static class Printing
                 break;
             case "printer":
                 PrinterSettings of = new() { PrinterName = asked[1] };
-                Program.Say($"printer {of.PrinterName} {(of.IsValid ? "valid" : "none")}{(new PrinterSettings().PrinterName == asked[1] ? " default" : string.Empty)}{(of.SupportsColor ? " color" : string.Empty)}{(of.CanDuplex ? " both sides" : string.Empty)}, "
+                Program.Say($"printer {of.PrinterName} {(of.IsValid ? "valid" : "none")}{(new PrinterSettings().PrinterName == asked[1] ? " default" : string.Empty)}{(of.SupportsColor ? " color" : string.Empty)}{(of.CanDuplex ? $" both sides, {of.Duplex}" : string.Empty)}, "
                     + $"{string.Join(' ', of.PaperSizes.Cast<PaperSize>().Select(size => $"{size.RawKind}:{size.Width}x{size.Height}"))}, takes {of.DefaultPageSettings.PaperSize.RawKind}");
                 break;
             case "print-dialog":

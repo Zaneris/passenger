@@ -7,7 +7,7 @@ public sealed class ProgramPlanTests
 {
     private const string App = "/app/", Own = "/app/Tool", Host = "/host/passenger-forms", Dotnet = "/usr/bin/dotnet", Opener = "xdg-open", MacOpener = "/usr/bin/open";
 
-    private static readonly HashSet<string> Files = ["/c/notes/a list.txt", "/app/manual.pdf", "/app/helper", "/app/part.dll", "/app/part.runtimeconfig.json", "/app/old.exe", "/app/library.dll", Own];
+    private static readonly HashSet<string> Files = ["/c/notes/a list.txt", "/c/notes/old/letter.txt", "/work/plan.txt", "/c/notes/manual.pdf", "/app/manual.pdf", "/app/helper", "/app/part.dll", "/app/part.runtimeconfig.json", "/app/old.exe", "/app/library.dll", Own];
     private static readonly HashSet<string> Programs = ["/app/helper", Own, "/usr/bin/git", "/usr/bin/timeout", "/sbin/shutdown", "/usr/bin/find", Dotnet];
 
     private static ProgramPlaces Places(bool isMac = false, params string[] runBy) => new()
@@ -19,6 +19,7 @@ public sealed class ProgramPlanTests
         OnPath = name => Programs.FirstOrDefault(each => !each.StartsWith(App, StringComparison.Ordinal) && Path.GetFileName(each) == name),
         Own = runBy.Length > 0 ? Host : Own,
         AppFolder = App,
+        Current = () => "/work/",
         RunBy = runBy,
         IsMac = isMac,
     };
@@ -63,6 +64,21 @@ public sealed class ProgramPlanTests
         ];
         Cases.All([.. asked.Select(each => ($"{each.Name} {each.Arguments} {(each.ByShell ? "by the shell" : "itself")}", (Action)(() => Assert.Equal(each.Comes, Told(ProgramPlan.Of(each.Name, each.Arguments, each.ByShell, Places()))))))]);
     }
+
+    [Fact]
+    public void A_document_is_looked_for_where_the_start_is_to_work_by_the_shell_alone() => Cases.Each<(string Name, string Folder, bool ByShell, string Comes)>(
+        [
+            ("a list.txt", @"C:\notes\", true, "opens /c/notes/a list.txt + its own"),
+            (@"old\letter.txt", @"C:\notes\", true, "opens /c/notes/old/letter.txt + its own"),
+            ("manual.pdf", @"C:\notes\", true, "opens /c/notes/manual.pdf + its own"),
+            ("plan.txt", "", true, "opens /work/plan.txt + its own"),
+            ("plan.txt", @"C:\notes\", true, "starts plan.txt + its own"),
+            ("manual.pdf", "", true, "opens /app/manual.pdf + its own"),
+            (@"C:\notes\a list.txt", @"C:\elsewhere\", true, "opens /c/notes/a list.txt + its own"),
+            ("a list.txt", @"C:\notes\", false, "starts a list.txt + its own"),
+            ("git", @"C:\notes\", true, "starts /usr/bin/git + its own"),
+        ],
+        row => Assert.Equal(row.Comes, Told(ProgramPlan.Of(row.Name, "", row.ByShell, Places(), row.Folder))), row => $"{row.Name} in '{row.Folder}' {(row.ByShell ? "by the shell" : "itself")}");
 
     [Fact]
     public void On_a_Mac_a_file_is_shown_in_its_folder_and_a_text_opened_in_the_text_editor()

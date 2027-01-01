@@ -56,6 +56,20 @@ internal static unsafe class PrintCalls
         }
     }
 
+    /// <summary>The endings of documents, which a PDF's name takes the place of; whatever else stands behind a dot is the document's name, as a date's year is or a number.</summary>
+    private static readonly HashSet<string> Endings = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".bmp", ".csv", ".doc", ".docx", ".gif", ".htm", ".html", ".jpeg", ".jpg", ".json", ".log", ".md", ".odp", ".ods", ".odt", ".pdf", ".png", ".ppt", ".pptx", ".prn", ".rtf", ".svg", ".text", ".tif", ".tiff", ".tsv", ".txt",
+        ".webp", ".xls", ".xlsx", ".xml", ".xps",
+    };
+
+    /// <summary>A document's name as a file's, without its ending; empty for none.</summary>
+    internal static string Offered(string title)
+    {
+        string name = string.Concat(title.Select(letter => letter is '/' or '\\' or ':' || char.IsControl(letter) ? '-' : letter)).Trim();
+        return (Endings.Contains(Path.GetExtension(name)) ? Path.GetFileNameWithoutExtension(name) : name).Trim();
+    }
+
     /// <summary>The file a person names for a PDF, the document's own name offered; none where they leave the panel, or nobody can be asked.</summary>
     private static string? AskedFor(string title)
     {
@@ -64,7 +78,7 @@ internal static unsafe class PrintCalls
             Failures.Tell("a document has no file to be printed into, as the program names none and nobody sees its windows");
             return null;
         }
-        string name = Path.GetFileNameWithoutExtension(string.Concat(title.Select(letter => letter is '/' or '\\' or ':' || char.IsControl(letter) ? '-' : letter))).Trim();
+        string name = Offered(title);
         FilesChosen? chosen = Modal.Until<FilesChosen>(0, (over, answered) => system.Ask(new FilesAsked(FilesAskedFor.Save, over)
         {
             Title = BoxWords.Of(BoxWords.PrintToPdf), Folder = Answers.PanelStart(null), Name = name.Length == 0 ? null : name + ".pdf", Extension = "pdf", Kinds = [new FileKind("PDF", ["*.pdf"])], AsksToReplace = true,

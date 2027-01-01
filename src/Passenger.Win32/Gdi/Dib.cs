@@ -33,8 +33,8 @@ internal static unsafe class Dib
         }
     }
 
-    /// <summary>The rows read into a picture as high as they are, opaque throughout.</summary>
-    public static void Read(SKBitmap into, byte* bits, int depth, uint* colors, bool bottomUp)
+    /// <summary>The rows read into a picture as high as they are, or those of them from one on up to another, opaque throughout.</summary>
+    public static void Read(SKBitmap into, byte* bits, int depth, uint* colors, bool bottomUp, int from = 0, int to = int.MaxValue)
     {
         int stride = StrideOf(into.Width, depth);
         int height = into.Height;
@@ -45,6 +45,6 @@ internal static unsafe class Dib
             {
                 pixels[x] = At(row, x, depth, colors) | 0xFF000000;
             }
-        });
+        }, from, to);
     }
 }

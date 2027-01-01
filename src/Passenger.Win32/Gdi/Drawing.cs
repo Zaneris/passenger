@@ -195,7 +195,8 @@ internal static unsafe class Drawing
         {
             (from, part) = (Painter.Screened(part), new Rect(0, 0, part.Width, part.Height));
         }
-        Handles.Of<GdiBitmap>(from.State.Bitmap)?.Read();
+        // No more of it than is drawn, as a large one is drawn from a tile at a time.
+        Handles.Of<GdiBitmap>(from.State.Bitmap)?.Read(part.Top + from.Offset.Y, part.Bottom + from.Offset.Y);
         using SKPixmap pixels = from.Surface.Bitmap.PeekPixels();
         // As they lie there, but where they are drawn on themselves, or kept by a page that is drawn later.
         using SKImage? image = from.Surface == to.Surface || to.Surface.IsPage ? SKImage.FromPixelCopy(pixels) : SKImage.FromPixels(pixels);

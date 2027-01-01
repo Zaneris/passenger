@@ -201,7 +201,7 @@ internal sealed class StandInCups : IAsyncDisposable
         .. status == 0 ? [] : Value(Words, "status-message", Refusal), .. groups, EndOfGroups,
     ];
 
-    /// <summary>The queue: two papers and one of its own, both sides, in color.</summary>
+    /// <summary>The queue: two papers and one of its own, in color, on both sides unless somebody says otherwise.</summary>
     private byte[] Described()
     {
         const int Idle = 3, Local = 0x4 | 0x8, Most = 99;
@@ -214,7 +214,7 @@ internal sealed class StandInCups : IAsyncDisposable
             .. Value(Words, "printer-make-and-model", "None"), .. Value(Choice, "printer-state", Idle), .. Value(Keyword, "printer-state-reasons", "none"), .. Value(Truth, "printer-is-accepting-jobs", yes), .. Value(Choice, "printer-type", Local),
             .. Value(Keyword, "ipp-versions-supported", "2.0"), .. Value(MediaType, "document-format-supported", "application/pdf"), .. Value(MediaType, "document-format-default", "application/pdf"),
             .. Value(Keyword, "media-supported", "iso_a4_210x297mm", "na_letter_8.5x11in", "custom_slip_80x150mm"), .. Value(Keyword, "media-default", "iso_a4_210x297mm"),
-            .. Value(Keyword, "sides-supported", "one-sided", "two-sided-long-edge", "two-sided-short-edge"), .. Value(Keyword, "sides-default", "one-sided"),
+            .. Value(Keyword, "sides-supported", "one-sided", "two-sided-long-edge", "two-sided-short-edge"), .. Value(Keyword, "sides-default", "two-sided-long-edge"),
             .. Value(Keyword, "print-color-mode-supported", "monochrome", "color"), .. Value(Keyword, "print-color-mode-default", "color"), .. Value(Range, "copies-supported", copies),
             .. Value(Keyword, "job-creation-attributes-supported", "copies", "media", "sides", "print-color-mode", "multiple-document-handling"), .. Value(Choice, "operations-supported", PrintJob, ValidateJob, CreateJob, SendDocument, JobAttributes, PrinterAttributes),
         ];

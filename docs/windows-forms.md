@@ -78,8 +78,8 @@ An `.mdf` file SQL Server made is only read: put it in the project with *Copy to
 ## What works only on Windows
 
 Code that only Windows can run stays in the app and works there as before. A build for macOS or Linux names each such place with its line (warnings PWF1001 to PWF1401), and
-an editor offers a change for most: run it on Windows only, with another way elsewhere, or turn its button off there. Code already guarded by `OperatingSystem.IsWindows()`, or
-marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all the same fails with an exception that says which it was, and the app goes on.
+an editor offers a change for most: run it on Windows only, with another way elsewhere, or turn its button off there. A timer turned off that
+way still runs once the app starts it later. Code already guarded by `OperatingSystem.IsWindows()`, or marked `[SupportedOSPlatform("windows")]`, isn't named. A call that is made all the same fails with an exception that says which it was, and the app goes on.
 
 | What an app uses | On macOS and Linux |
 | --- | --- |

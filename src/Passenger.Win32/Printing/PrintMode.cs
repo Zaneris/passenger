@@ -32,7 +32,7 @@ internal unsafe struct PrintMode
         PrintMode mode = new()
         {
             SpecVersion = Version, DriverVersion = Version, Size = (ushort)sizeof(PrintMode), Fields = HasTurn | HasPaper | HasCopies | HasDots | HasColor | HasDotsDown | HasForm | (printer.HasDuplex ? HasDuplex : 0) | (printer.MostCopies > 1 ? HasCollate : 0),
-            Turn = Upright, PaperKind = (short)printer.Usual.Kind, PaperLength = (short)printer.Usual.Height, PaperWidth = (short)printer.Usual.Width, Scale = 100, Copies = 1, Source = ByForm, Quality = Dots, DotsDown = Dots, Color = printer.HasColor ? InColor : InGray, Duplex = OneSided, Collate = 1,
+            Turn = Upright, PaperKind = (short)printer.Usual.Kind, PaperLength = (short)printer.Usual.Height, PaperWidth = (short)printer.Usual.Width, Scale = 100, Copies = 1, Source = ByForm, Quality = Dots, DotsDown = Dots, Color = printer.HasColor ? InColor : InGray, Duplex = printer.HasDuplex ? printer.Sides : OneSided, Collate = 1,
         };
         Strings.Put(printer.Name, mode.Device, NameLength);
         Strings.Put(printer.Usual.Name, mode.Form, NameLength);

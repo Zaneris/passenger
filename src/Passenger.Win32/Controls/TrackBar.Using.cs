@@ -16,7 +16,7 @@ internal sealed unsafe partial class TrackBar
     /// <summary>Which way a press beside the thumb goes, and to where along the channel.</summary>
     private (int By, int To)? pages;
 
-    private int Page => page ?? Math.Max(1, (most - least) / 5);
+    private int Page => page ?? (int)Math.Max(1, ((long)most - least) / 5);
 
     private int Along(nint point) => IsUpright ? (short)(point >> 16) : (short)point;
 
@@ -85,7 +85,7 @@ internal sealed unsafe partial class TrackBar
 
     private void Step(int what)
     {
-        Put(what switch { LineBack => at - line, LineOn => at + line, PageBack => at - Page, PageOn => at + Page, ToTop => least, _ => most });
+        Put(what switch { LineBack => (long)at - line, LineOn => (long)at + line, PageBack => (long)at - Page, PageOn => (long)at + Page, ToTop => least, _ => most });
         Say(what);
     }
 
@@ -116,12 +116,12 @@ internal sealed unsafe partial class TrackBar
     private int ValueAt(int place)
     {
         int first = PlaceOf(least), span = PlaceOf(most) - first;
-        return span <= 0 ? least : Math.Clamp(least + (int)MathF.Round((float)(place - first) * (most - least) / span, MidpointRounding.AwayFromZero), least, most);
+        return span <= 0 ? least : (int)Math.Clamp(least + Math.Round((place - first) * ((double)most - least) / span, MidpointRounding.AwayFromZero), least, most);
     }
 
-    private void Put(int value)
+    private void Put(long value)
     {
-        at = Math.Clamp(value, least, Math.Max(least, most));
+        at = (int)Math.Clamp(value, least, Math.Max(least, most));
         Repaint();
     }
 

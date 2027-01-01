@@ -26,16 +26,42 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
 
     private int Length => IsUpright ? Client.Height : Client.Width;
 
-    /// <summary>Its ticks within its range; those at its ends always are.</summary>
-    private IEnumerable<int> Ticks => Window.Has(AutoTicks) ? Between().Where(tick => (tick - least) % every == 0) : set.Where(tick => tick > least && tick < most);
+    /// <summary>Its ticks within its range, where they are its program's own; those at its ends always are.</summary>
+    private IEnumerable<int> Set => set.Where(tick => tick > least && tick < most);
 
-    private IEnumerable<int> Between() => Enumerable.Range(least + 1, Math.Max(0, most - least - 1));
+    /// <summary>How many it has of itself within its range, one every so many.</summary>
+    private long Count(long every) => Math.Max(0, ((long)most - least - 1) / every);
+
+    /// <summary>One of its own, by its number; null where it has fewer.</summary>
+    private int? Every(nint number, int every) => number >= 0 && number < Count(every) ? (int)(least + ((number + 1) * (long)every)) : null;
+
+    /// <summary>Where its ticks are to be drawn, each place once or a few times however many ticks stand there, as a film's milliseconds do.</summary>
+    private IEnumerable<int> TickPlaces()
+    {
+        if (!Window.Has(AutoTicks))
+        {
+            foreach (int tick in Set)
+            {
+                yield return PlaceOf(tick);
+            }
+            yield break;
+        }
+        int first = PlaceOf(least), span = PlaceOf(most) - first;
+        for (long tick = (long)least + every; tick < most;)
+        {
+            int place = PlaceOf((int)tick);
+            yield return place;
+            // On to the last tick before the next place begins, at least by one.
+            long next = span <= 0 ? most : least + (long)((place - first + 0.5) * ((double)most - least) / span);
+            tick = Math.Max(tick + every, least + ((next - least) / every * every));
+        }
+    }
 
     /// <summary>Where a value is along the channel: the middle of the thumb there.</summary>
     private int PlaceOf(int value)
     {
         int first = Inset + (ThumbWide / 2), span = Length - (2 * first) - 1;
-        return first + (most <= least ? 0 : (int)MathF.Round(span * (value - least) / (float)(most - least), MidpointRounding.AwayFromZero));
+        return first + (most <= least ? 0 : (int)Math.Round(span * ((double)value - least) / ((double)most - least), MidpointRounding.AwayFromZero));
     }
 
     /// <summary>The room before the thumb across: more where ticks stand there.</summary>
@@ -89,7 +115,7 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
                 return line;
             case Common.TrackGetTick:
                 // One that ticks every so many has all of them as its ticks, those between not shown.
-                return (Window.Has(AutoTicks) ? Between() : Ticks).Skip((int)w).Select(tick => (int?)tick).FirstOrDefault() ?? -1;
+                return (Window.Has(AutoTicks) ? Every(w, 1) : Set.Skip((int)w).Select(tick => (int?)tick).FirstOrDefault()) ?? -1;
             case Common.TrackSetRange:
                 (least, most) = ((short)l, (short)(l >> 16));
                 at = Math.Clamp(at, least, Math.Max(least, most));
@@ -113,9 +139,9 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
                 Repaint();
                 return 0;
             case Common.TrackGetTicks:
-                return Window.Has(NoTicks) ? 0 : Ticks.Count() + 2;
+                return Window.Has(NoTicks) ? 0 : (nint)(Window.Has(AutoTicks) ? Count(every) : Set.Count()) + 2;
             case Common.TrackGetTickAt:
-                return Ticks.Skip((int)w).Select(tick => (int?)PlaceOf(tick)).FirstOrDefault() ?? -1;
+                return (Window.Has(AutoTicks) ? Every(w, every) : Set.Skip((int)w).Select(tick => (int?)tick).FirstOrDefault()) is int standing ? PlaceOf(standing) : -1;
             case Common.TrackGetThumb:
                 *(Rect*)l = ThumbPlace;
                 return 0;
@@ -146,9 +172,9 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
             Shapes.Box(canvas, Turned(channel.Left, channel.Right, channel.Top, channel.Bottom), Groove, GrooveEdge);
             if (!Window.Has(NoTicks))
             {
-                foreach (int tick in Ticks.Append(least).Append(most))
+                foreach (int place in TickPlaces().Append(PlaceOf(least)).Append(PlaceOf(most)))
                 {
-                    DrawTick(canvas, PlaceOf(tick));
+                    DrawTick(canvas, place);
                 }
             }
             DrawThumb(canvas);

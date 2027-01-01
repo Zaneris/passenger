@@ -40,7 +40,7 @@ public static class Programs
             return starts();
         }
         (string name, string arguments, bool byShell, string folder, string[] list) = (info.FileName, info.Arguments, info.UseShellExecute, info.WorkingDirectory, [.. info.ArgumentList]);
-        ProgramPlan plan = ProgramPlan.Of(name, list.Length > 0 ? string.Join(' ', list.Select(ProgramPlan.Quoted)) : arguments, byShell, ProgramPlaces.Here);
+        ProgramPlan plan = ProgramPlan.Of(name, list.Length > 0 ? string.Join(' ', list.Select(ProgramPlan.Quoted)) : arguments, byShell, ProgramPlaces.Here, folder);
         try
         {
             (info.FileName, info.UseShellExecute) = (plan.Program, plan.ByShell);
@@ -96,6 +96,9 @@ internal sealed record ProgramPlaces
 
     public required string AppFolder { get; init; }
 
+    /// <summary>The folder the app works in now.</summary>
+    public required Func<string> Current { get; init; }
+
     /// <summary>What runs the app where its own program doesn't: the program and its arguments, the app's assembly last.</summary>
     public required string[] RunBy { get; init; }
 
@@ -110,6 +113,7 @@ internal sealed record ProgramPlaces
         OnPath = name => (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Select(folder => Path.Combine(folder, name)).FirstOrDefault(IsProgram),
         Own = Environment.ProcessPath ?? string.Empty,
         AppFolder = AppContext.BaseDirectory,
+        Current = Directory.GetCurrentDirectory,
         RunBy = AppContext.GetData(App.RunByData) as string[] ?? [],
         IsMac = OperatingSystem.IsMacOS(),
     });
@@ -131,7 +135,8 @@ internal sealed partial record ProgramPlan(string Program, string[] First, bool 
         "arp", "at", "calc", "expand", "fc", "find", "ipconfig", "label", "mode", "net", "netstat", "ping", "print", "replace", "route", "sc", "shutdown", "sort", "timeout", "tracert", "write",
     };
 
-    public static ProgramPlan Of(string name, string arguments, bool byShell, ProgramPlaces places)
+    /// <param name="folder">Where it is to work (WorkingDirectory), which is where the shell looks for it too; where the app works itself for none.</param>
+    public static ProgramPlan Of(string name, string arguments, bool byShell, ProgramPlaces places, string folder = "")
     {
         string asked = name.Trim().Trim('"');
         if (IsAddress(ref asked, byShell))
@@ -150,12 +155,14 @@ internal sealed partial record ProgramPlan(string Program, string[] First, bool 
         {
             return places.RunBy is [string runs, .. string[] rest] ? new ProgramPlan(runs, rest, true, false) : new ProgramPlan(here, [], true, false);
         }
-        string beside = isPath ? here : Path.Combine(places.AppFolder, file);
-        return OwnProgram(beside, places) ?? (byShell && !places.Runs(beside) && (places.IsFile(beside) || places.IsFolder(beside)) ? new ProgramPlan(beside, [], true, true) : null)
-            ?? (places.Runs(beside) ? new ProgramPlan(beside, [], true, false) : null)
+        bool isLookedFor = byShell && !Path.IsPathRooted(here);
+        return (isLookedFor ? There(Path.Combine(folder.Length > 0 ? places.At(folder) : places.Current(), here)) : null) ?? There(isPath ? here : Path.Combine(places.AppFolder, file))
             ?? (!isPath && !OthersHere.Contains(bare) && (places.OnPath(file) ?? places.OnPath(bare)) is { } found ? new ProgramPlan(found, [], true, false) : null)
             // Not asked of the shell, whose opener is there and would say nothing of what it doesn't find.
             ?? new ProgramPlan(!isPath && OthersHere.Contains(bare) ? bare + Ending : here, [], true, false);
+
+        ProgramPlan? There(string at) => OwnProgram(at, places) ?? (byShell && !places.Runs(at) && (places.IsFile(at) || places.IsFolder(at)) ? new ProgramPlan(at, [], true, true) : null)
+            ?? (places.Runs(at) ? new ProgramPlan(at, [], true, false) : null);
     }
 
     /// <summary>What a command as Windows keeps one starts here: its program, in quotes or as far as it takes to name one that is here, and its arguments; null

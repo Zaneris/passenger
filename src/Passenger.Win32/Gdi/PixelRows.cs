@@ -17,11 +17,11 @@ internal static unsafe class PixelRows
     /// <summary>Changes the rows of a picture, each handed over as it is.</summary>
     public static void Change(SKBitmap picture, Row row) => Each(picture, row, writes: true);
 
-    /// <summary>Writes the rows of a picture, each handed over as nothing.</summary>
-    public static void Fill(SKBitmap picture, Row row)
+    /// <summary>Writes the rows of a picture, or those from one on up to another, each handed over as nothing.</summary>
+    public static void Fill(SKBitmap picture, Row row, int from = 0, int to = int.MaxValue)
     {
         uint[] pixels = new uint[picture.Width];
-        for (int y = 0; y < picture.Height; y++)
+        for (int y = Math.Max(0, from); y < Math.Min(to, picture.Height); y++)
         {
             Array.Clear(pixels);
             row(y, pixels);

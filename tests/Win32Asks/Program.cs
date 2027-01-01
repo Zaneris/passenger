@@ -39,6 +39,7 @@ internal static class Program
         ["from-right"] = FromRight.Ask,
         ["tasks"] = Tasks.Ask,
         ["stills"] = Stills.Ask,
+        ["tracks"] = Tracks.Ask,
         ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
         ["rich-changes"] = Rich.AskChanges,

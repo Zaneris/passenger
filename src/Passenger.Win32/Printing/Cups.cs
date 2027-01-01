@@ -102,10 +102,17 @@ internal sealed unsafe class Cups : PrintSystem
         string? media = ((delegate* unmanaged<nint, Destination*, nint, uint, Size*, int>)Of("cupsGetDestMediaDefault"))(OwnConnection, queue, info, 0, &size) != 0 ? Text(size.Media) : null;
         papers = papers.Count > 0 ? papers : Paper.Known;
         Paper usual = papers.FirstOrDefault(paper => paper.Media is not null && paper.Media == media) ?? papers.FirstOrDefault(paper => paper.Kind == Win32.Printers.UsualPaper.Kind) ?? papers[0];
-        return new PrinterAbilities(Can(queue, info, "print-color-mode", "color"), Can(queue, info, "sides", "two-sided-long-edge"), MostCopies, papers, usual);
+        return new PrinterAbilities(Can(queue, info, "print-color-mode", "color"), Can(queue, info, "sides", LongEdge), MostCopies, papers, usual)
+        {
+            Sides = OptionsOf(queue).LastOrDefault(option => option.Name == "sides").Value switch { LongEdge => Upright, ShortEdge => Tumbled, _ => PrintMode.OneSided },
+        };
     }
 
     private const int MostCopies = 999;
+
+    private const string LongEdge = "two-sided-long-edge", ShortEdge = "two-sided-short-edge";
+
+    private const short Upright = 2, Tumbled = 3;
 
     private static bool Can(Destination* queue, nint info, string option, string value)
     {
@@ -138,7 +145,6 @@ internal sealed unsafe class Cups : PrintSystem
 
     public override string? Print(PrintAsked asked)
     {
-        const int Upright = 2, Tumbled = 3;
         if (Library.Value == 0)
         {
             return "CUPS";
@@ -152,7 +158,7 @@ internal sealed unsafe class Cups : PrintSystem
         }
         Add("copies", asked.Copies.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("multiple-document-handling", asked.Collates ? "separate-documents-collated-copies" : "separate-documents-uncollated-copies");
-        Add("sides", asked.Duplex switch { Upright => "two-sided-long-edge", Tumbled => "two-sided-short-edge", _ => "one-sided" });
+        Add("sides", asked.Duplex switch { Upright => LongEdge, Tumbled => ShortEdge, _ => "one-sided" });
         if (asked.Paper.Media is { } media)
         {
             Add("media", media);
@@ -181,16 +187,23 @@ internal sealed unsafe class Cups : PrintSystem
     }
 
     /// <summary>The options a person set for a queue, by their names.</summary>
-    private static List<(string Name, string Value)> Set(string printer)
+    private static List<(string Name, string Value)> OptionsOf(Destination* queue)
     {
         List<(string Name, string Value)> set = [];
+        for (int at = 0; queue != null && at < queue->OptionCount; at++)
+        {
+            set.Add((Text(queue->Options[at].Name), Text(queue->Options[at].Value)));
+        }
+        return set;
+    }
+
+    private static List<(string Name, string Value)> Set(string printer)
+    {
+        List<(string Name, string Value)> set;
         fixed (byte* asked = Encoding.UTF8.GetBytes(printer + '\0'))
         {
             Destination* queue = ((delegate* unmanaged<nint, byte*, byte*, Destination*>)Of("cupsGetNamedDest"))(OwnConnection, asked, null);
-            for (int at = 0; queue != null && at < queue->OptionCount; at++)
-            {
-                set.Add((Text(queue->Options[at].Name), Text(queue->Options[at].Value)));
-            }
+            set = OptionsOf(queue);
             ((delegate* unmanaged<int, Destination*, void>)Of("cupsFreeDests"))(queue == null ? 0 : 1, queue);
         }
         // What CUPS says of a queue comes among them, and is nothing to print by.

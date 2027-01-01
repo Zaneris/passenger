@@ -142,14 +142,18 @@ internal sealed unsafe class GdiBitmap(Surface surface) : GdiObject, IGivenBack
     /// <summary>The bytes of one of its rows as its description gives them.</summary>
     public int Stride => Bits == 0 ? ((Surface.Width * BitCount) + 15) / 16 * 2 : Dib.StrideOf(Surface.Width, BitCount);
 
-    /// <summary>Its pixels read from its bits, which the program may have written: only those of 32 bits are its surface's own.</summary>
-    public void Read()
+    /// <summary>How many of its rows were read from its bits, which a test holds to those that were drawn.</summary>
+    internal long RowsRead { get; private set; }
+
+    /// <summary>Its pixels read from its bits, which the program may have written, or those of the rows from one on up to another: only those of 32 bits are its surface's own.</summary>
+    public void Read(int from = 0, int to = int.MaxValue)
     {
         if (Bits != 0 && BitCount != 32)
         {
+            RowsRead += Math.Max(0, Math.Min(to, Surface.Height) - Math.Max(0, from));
             fixed (uint* colors = Colors)
             {
-                Dib.Read(Surface.Bitmap, (byte*)Bits, BitCount, colors, IsBottomUp);
+                Dib.Read(Surface.Bitmap, (byte*)Bits, BitCount, colors, IsBottomUp, from, to);
             }
         }
     }

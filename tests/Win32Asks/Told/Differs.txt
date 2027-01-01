@@ -399,3 +399,5 @@ icon-pictures | application | the icon is our own drawing, with straight edges
 icon-pictures | of 32 bits, a bitmap of its handle | a pixel that is half seen stays so, where Windows makes it solid
 rich-raised | written back: | written in other words; it reads the same
 rich-raised | chosen, as rich text: | the same
+tracks | -2147483648 to 2147483647 | a range longer than 32 bits count has its thumb and ticks where they belong, where Windows' stand off the bar
+tracks | -2000000000 to 2000000000 | the same

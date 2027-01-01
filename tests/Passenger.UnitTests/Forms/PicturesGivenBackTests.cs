@@ -30,6 +30,7 @@ public sealed unsafe class PicturesGivenBackTests
         ("One given back on another thread, or forgotten, is collected", One_given_back_on_another_thread_or_forgotten_is_collected),
         ("A cursor and the picture it was read from leave nothing", A_cursor_and_the_picture_it_was_read_from_leave_nothing),
         ("A bitmap given to the clipboard by hand goes as another takes its place", A_bitmap_given_to_the_clipboard_goes_as_another_takes_its_place),
+        ("A part drawn of a large bitmap of few bits reads the rows it takes", A_part_drawn_of_a_large_bitmap_of_few_bits_reads_the_rows_it_takes),
         ("A picture that is gone is asked as on Windows", () => Assert.Equal(Flat.InvalidParameter, Failures.Answer(Assert.Throws<ErrorAnsweredException>(() => Flat.I(0)), failed: 1))));
 
     private static void Leaves(Action nothing)
@@ -61,6 +62,42 @@ public sealed unsafe class PicturesGivenBackTests
         ClipboardCalls.CloseClipboard();
         Assert.Equal(before, Handles.Count<GdiBitmap>());
         Contexts.DeleteDC(context);
+    }
+
+    /// <summary>A map or a sheet of tiles of 256 colors is drawn from a small part at a time, sixty times a second: each time all of it was read from its bits.</summary>
+    private static void A_part_drawn_of_a_large_bitmap_of_few_bits_reads_the_rows_it_takes()
+    {
+        const int Large = 400, Part = 16, Left = 30, Top = 100;
+        byte* given = stackalloc byte[sizeof(BitmapHeader) + (256 * sizeof(uint))];
+        foreach (int way in new[] { 1, -1 })
+        {
+            *(BitmapHeader*)given = new BitmapHeader { Size = (uint)sizeof(BitmapHeader), Width = Large, Height = Large * way, Planes = 1, BitCount = 8 };
+            for (uint i = 0; i < 256; i++)
+            {
+                ((uint*)(given + sizeof(BitmapHeader)))[i] = i;
+            }
+            nint bits = 0, from = Contexts.CreateCompatibleDC(0), to = Contexts.CreateCompatibleDC(0), large = Bitmaps.CreateDIBSection(from, (BitmapHeader*)given, 0, &bits, 0, 0), small = Bitmaps.CreateCompatibleBitmap(to, Part, Part);
+            for (int at = 0; at < Large * Large; at++)
+            {
+                ((byte*)bits)[at] = (byte)(way < 0 ? at / Large : Large - 1 - (at / Large));
+            }
+            nint was = Contexts.SelectObject(from, large), before = Contexts.SelectObject(to, small);
+            GdiBitmap held = Handles.Of<GdiBitmap>(large)!;
+            long read = held.RowsRead;
+            for (int draws = 0; draws < 3; draws++)
+            {
+                Assert.Equal(1, Drawing.BitBlt(to, 0, 0, Part, Part, from, Left, Top, 0xCC0020));
+            }
+            Assert.Equal((uint)Top, ByHandWindowCalls.GetPixel(to, 0, 0) >> 16);
+            Assert.Equal((uint)(Top + Part - 1), ByHandWindowCalls.GetPixel(to, Part - 1, Part - 1) >> 16);
+            Assert.True(held.RowsRead - read <= 3 * Part, $"{held.RowsRead - read} rows are read of a bitmap of {Large} as {Part} of them are drawn three times");
+            Contexts.SelectObject(from, was);
+            Contexts.SelectObject(to, before);
+            Contexts.DeleteDC(from);
+            Contexts.DeleteDC(to);
+            Contexts.DeleteObject(large);
+            Contexts.DeleteObject(small);
+        }
     }
 
     private static nint Made()

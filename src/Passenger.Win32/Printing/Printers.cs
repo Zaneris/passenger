@@ -3,7 +3,11 @@ using System.Diagnostics;
 namespace Passenger.Win32;
 
 /// <summary>What a printer can do, and the paper it has.</summary>
-internal sealed record PrinterAbilities(bool HasColor, bool HasDuplex, int MostCopies, IReadOnlyList<Paper> Papers, Paper Usual);
+internal sealed record PrinterAbilities(bool HasColor, bool HasDuplex, int MostCopies, IReadOnlyList<Paper> Papers, Paper Usual)
+{
+    /// <summary>On which sides it prints where a program says none, as the person set it (DMDUP_).</summary>
+    public short Sides { get; init; } = PrintMode.OneSided;
+}
 
 /// <summary>A printer as a program hears of it: the name it is chosen and kept by, and what it can do, which is asked of it only once somebody wants to know.</summary>
 internal sealed class Printer(string name, Func<PrinterAbilities> asks)
@@ -20,6 +24,8 @@ internal sealed class Printer(string name, Func<PrinterAbilities> asks)
     public bool HasColor => abilities.Value.HasColor;
 
     public bool HasDuplex => abilities.Value.HasDuplex;
+
+    public short Sides => abilities.Value.Sides;
 
     public int MostCopies => abilities.Value.MostCopies;
 
