@@ -94,3 +94,16 @@ INSERT INTO empties(id, a) VALUES (7, 1)
 INSERT INTO empties(id, a) VALUES (8, NULL), (9, 1)
 SELECT x, y FROM (VALUES (NULL, 1), (NULL, 2)) v(x, y)
 SELECT COALESCE(x, 'none') FROM (VALUES (NULL), (NULL)) v(x)
+-- Tables in variables: their numbers begin anew with each, and no transaction takes them back.
+DECLARE @t TABLE (id int IDENTITY(5,2), v int); INSERT INTO @t (v) VALUES (1), (2); BEGIN TRAN; INSERT INTO @t (v) VALUES (3); ROLLBACK; INSERT INTO @t (v) VALUES (4); SELECT *, SCOPE_IDENTITY() s, @@IDENTITY i FROM @t
+DECLARE @t TABLE (id int IDENTITY(5,2), v int); INSERT INTO @t (v) VALUES (1); SELECT * FROM @t
+DECLARE @i int = 0; WHILE @i < 3 BEGIN DECLARE @t TABLE (id int IDENTITY, v int); INSERT INTO @t (v) VALUES (@i); SET @i += 1; END; SELECT * FROM @t
+DECLARE @t TABLE (id int IDENTITY, v int); MERGE @t t USING (VALUES (1), (2)) s(v) ON t.v = s.v WHEN NOT MATCHED THEN INSERT (v) VALUES (s.v); INSERT INTO @t DEFAULT VALUES; SELECT * FROM @t
+DECLARE @t TABLE (id int IDENTITY, v int NOT NULL); INSERT INTO @t (v) VALUES (1); INSERT INTO @t (v) VALUES (2), (NULL); INSERT INTO @t (v) VALUES (3); SELECT * FROM @t
+DECLARE @t TABLE (id int NOT NULL, v varchar(3), CHECK (id > 0)); INSERT INTO @t (v) VALUES ('a')
+DECLARE @t TABLE (id int NOT NULL PRIMARY KEY, v varchar(3)); INSERT INTO @t VALUES (1, 'abc'); UPDATE @t SET id = NULL
+DECLARE @t TABLE (id int NOT NULL, v varchar(3)); INSERT INTO @t (nope) VALUES (1)
+DECLARE @t TABLE (id int NOT NULL, v varchar(3)); INSERT INTO @t VALUES (1)
+DECLARE @t TABLE (id int IDENTITY, v varchar(3)); INSERT INTO @t VALUES (1, 'a')
+DECLARE @t TABLE (id int IDENTITY, v varchar(3)); INSERT INTO @t (id, v) VALUES (1, 'a')
+DECLARE @t TABLE (id int, id int)

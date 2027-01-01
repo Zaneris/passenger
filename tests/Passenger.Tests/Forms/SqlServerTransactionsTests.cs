@@ -60,6 +60,30 @@ public sealed class SqlServerTransactionsTests
         }
     }
 
+    /// <summary>A table in a variable is a batch's own: no other batch, connection or start of the app goes on from its numbers, and the database's file keeps none.</summary>
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void The_numbers_of_a_table_in_a_variable_begin_anew_with_every_connection(string client)
+    {
+        const string Paged = "DECLARE @t TABLE (id int IDENTITY, v int); INSERT INTO @t (v) VALUES (7), (8), (9); SELECT v FROM @t WHERE id = 2";
+        SqlServerRig rig = Rig();
+        using (DbConnection connection = rig.Made(Client(client), Shop))
+        {
+            Assert.Equal(8, SqlServerRig.Ask(connection, Paged));
+        }
+        foreach (SqlServerRig each in (SqlServerRig[])[rig, new SqlServerRig(rig.Folder)])
+        {
+            using DbConnection another = each.Again(Client(client), Shop, "Pooling=False");
+            Assert.Equal(8, SqlServerRig.Ask(another, Paged));
+            SqlServerRig.Do(another, "BEGIN TRANSACTION");
+            Assert.Equal(8, SqlServerRig.Ask(another, Paged));
+            SqlServerRig.Do(another, "ROLLBACK");
+            Assert.Equal(8, SqlServerRig.Ask(another, Paged));
+        }
+        using Sqlite beneath = new(rig.File(Shop));
+        Assert.Equal(0L, beneath.One("SELECT COUNT(*) FROM \"~numbers\""));
+    }
+
     /// <summary>What a trigger undoes is all of its app's own transaction, which the client knows is over; the next is one as any other.</summary>
     [Theory]
     [MemberData(nameof(Clients))]

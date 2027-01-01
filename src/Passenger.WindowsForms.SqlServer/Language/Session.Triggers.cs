@@ -232,7 +232,7 @@ internal sealed partial class Session
         foreach (string each in (string[])[After, Before])
         {
             // What takes a statement's place finds rows no rule has been asked about yet.
-            made.Tables[each] = new Table($"{each}~{(++owned).ToString(CultureInfo.InvariantCulture)}", [.. cause.Table.Columns.Select(column => column with { IsNull = column.IsNull || cause.Trigger.IsInstead })], []);
+            made.Tables[each] = new Table(InSchema.Own(each, ++owned), [.. cause.Table.Columns.Select(column => column with { IsNull = column.IsNull || cause.Trigger.IsInstead })], []);
         }
         return made;
     }

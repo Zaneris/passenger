@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using Passenger.WindowsForms.SqlServer.Store;
 
@@ -10,6 +9,32 @@ internal sealed partial class Session
 {
     private int owned;
 
+    /// <summary>The last number each of these tables has given, null before its first: known here alone, as the next table begins anew.</summary>
+    private readonly Dictionary<string, long?> ownNumbers = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The last number a table's identity column was given; null before the first.</summary>
+    private long? LastNumber(Table table) => ownNumbers.TryGetValue(table.Name, out long? own) ? own : numbers.TryGetValue(table.Name, out long used) ? used : Catalog.LastNumber(table.Name);
+
+    /// <summary>Notes a number as given, whatever becomes of its row.</summary>
+    private void Note(Table table, long number)
+    {
+        if (ownNumbers.ContainsKey(table.Name))
+        {
+            ownNumbers[table.Name] = number;
+            return;
+        }
+        numbers[table.Name] = number;
+    }
+
+    private void Number(Table table, long last, long step)
+    {
+        Note(table, last);
+        if (!ownNumbers.ContainsKey(table.Name))
+        {
+            Catalog.KeepNumber(table.Name, last, step);
+        }
+    }
+
     /// <summary>The table a variable is.</summary>
     public Table Own(VariableTableReference variable) => frame.Tables.TryGetValue(variable.Variable.Name, out Table? table) ? table : throw NoTable(variable);
 
@@ -18,13 +43,14 @@ internal sealed partial class Session
     private void Declare(DeclareTableVariableBody declared)
     {
         string name = declared.VariableName.Value;
-        (Table table, List<Key> beside) = Shaped(declared.Definition, $"{name}~{(++owned).ToString(CultureInfo.InvariantCulture)}", declared);
+        (Table table, List<Key> beside) = Shaped(declared.Definition, InSchema.Own(name, ++owned), declared);
         if (table.Keys.Any(each => each.Kind == KeyKind.Foreign))
         {
             throw Binder.No(declared);
         }
         MakeOwn(table);
         beside.ForEach(each => Prepare(table, each));
+        ownNumbers[table.Name] = null;
         frame.Tables[name] = table;
     }
 
@@ -41,7 +67,7 @@ internal sealed partial class Session
         foreach (Table table in ended.Tables.Values)
         {
             store.Run($"DROP TABLE IF EXISTS temp.{Catalog.Quoted(table.Name)}");
-            _ = numbers.Remove(table.Name);
+            _ = ownNumbers.Remove(table.Name);
         }
     }
 

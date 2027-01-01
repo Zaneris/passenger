@@ -391,6 +391,10 @@ internal sealed partial class Session
             this.isDry = isDry;
             (this.session, this.table, this.given, this.statement) = (session, table, given, statement);
             numbered = table.Columns.FirstOrDefault(each => each.IsIdentity);
+            if (to.Exists(each => each.IsIdentity) && isNamed && InSchema.IsOwn(table.Name))
+            {
+                throw new SqlFault(1077, "INSERT into an identity column not allowed on table variables.");
+            }
             if (to.Exists(each => each.IsIdentity) && isNamed && session.insertsNumbers?.Equals(table.Name, StringComparison.OrdinalIgnoreCase) != true)
             {
                 throw new SqlFault(Explicit, $"Cannot insert explicit value for identity column in table '{table.Bare}' when IDENTITY_INSERT is set to OFF.") { IsRunning = true };
@@ -430,7 +434,7 @@ internal sealed partial class Session
             {
                 return 0;
             }
-            long? last = session.numbers.TryGetValue(table.Name, out long used) ? used : session.Catalog.LastNumber(table.Name);
+            long? last = session.LastNumber(table);
             long next = last is null ? numbered.Seed : last.Value + numbered.Step;
             session.Number(table, next, numbered.Step);
             return next;
@@ -453,7 +457,7 @@ internal sealed partial class Session
                 int at = All.IndexOf(numbered);
                 row[at] = at < to.Count ? row[at] : Kept(taken, numbered);
                 long last = (long)Numbers.Whole(row[at]!);
-                if (at < to.Count && (session.Catalog.LastNumber(table.Name) is not { } before || (numbered.Step > 0 ? last > before : last < before)))
+                if (at < to.Count && (session.LastNumber(table) is not { } before || (numbered.Step > 0 ? last > before : last < before)))
                 {
                     session.Number(table, last, numbered.Step);
                 }
@@ -500,7 +504,7 @@ internal sealed partial class Session
     {
         (List<object?[]> rows, taken) = ([], []);
         using IEnumerator<object?[]> all = store.Ask(sql, binder.Given).GetEnumerator();
-        long? last = numbered is null ? null : numbers.TryGetValue(table.Name, out long used) ? used : Catalog.LastNumber(table.Name);
+        long? last = numbered is null ? null : LastNumber(table);
         while (true)
         {
             long next = numbered is null ? 0 : last is null ? numbered.Seed : last.Value + numbered.Step;
@@ -530,16 +534,10 @@ internal sealed partial class Session
         {
             if (numbered is not null)
             {
-                numbers[table.Name] = number;
+                Note(table, number);
                 last = number;
             }
         }
-    }
-
-    private void Number(Table table, long last, long step)
-    {
-        numbers[table.Name] = last;
-        Catalog.KeepNumber(table.Name, last, step);
     }
 
     /// <summary>A value made a column's, refused where the column can't hold it.</summary>
@@ -547,7 +545,7 @@ internal sealed partial class Session
     {
         if (value is null)
         {
-            return to.IsNull ? null : throw new SqlFault(515, $"Cannot insert the value NULL into column '{to.Name}', table '{Database}.{table.Shown}'; column does not allow nulls. {statement} fails.");
+            return to.IsNull ? null : throw new SqlFault(515, $"Cannot insert the value NULL into column '{to.Name}', table '{(InSchema.IsOwn(table.Name) ? table.Bare : $"{Database}.{table.Shown}")}'; column does not allow nulls. {statement} fails.");
         }
         if (to.Type.IsMax || !(type.IsText && to.Type.IsText || type.IsBinary && to.Type.IsBinary))
         {
