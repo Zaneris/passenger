@@ -379,7 +379,9 @@ internal static class RichText
                     now = now with { Stance = unsaid };
                     return;
                 case "plain":
-                    now = now with { Look = plain with { Font = look.Font } };
+                    // The size a rich text has that says none: 12 points.
+                    const int OwnSize = 240;
+                    now = now with { Look = plain with { Font = look.Font, Size = OwnSize } };
                     return;
             }
             now = now with
@@ -388,6 +390,8 @@ internal static class RichText
                 {
                     "b" => look with { IsBold = isOn }, "i" => look with { IsItalic = isOn }, "ul" => look with { IsUnderlined = isOn }, "ulnone" => look with { IsUnderlined = false }, "v" => look with { IsHidden = isOn }, "strike" => look with { IsStruck = isOn }, "protect" => look with { IsProtected = isOn },
                     "fs" => look with { Size = Math.Max(1, number ?? 24) * HalfPoint }, "cf" => look with { Color = ColorOf(number) }, "highlight" or "cb" or "chcbpat" => look with { Back = ColorOf(number) },
+                    // Turned on by any number: what ends it has a mark of its own.
+                    "super" => look with { Script = 1 }, "sub" => look with { Script = -1 }, "nosupersub" => look with { Script = 0 },
                     "up" => look with { Raised = (number ?? 6) * HalfPoint }, "dn" => look with { Raised = -(number ?? 6) * HalfPoint }, _ => look,
                 },
                 Stance = mark switch
@@ -580,6 +584,8 @@ internal static class RichText
         On("strike", before?.IsStruck ?? false, look.IsStruck);
         On("v", before?.IsHidden ?? false, look.IsHidden);
         On("protect", before?.IsProtected ?? false, look.IsProtected);
+        marks.Append((before?.Script ?? 0) == look.Script ? string.Empty : look.Script switch { > 0 => "\\super", < 0 => "\\sub", _ => "\\nosupersub" });
+        Numbered(look.Raised < 0 ? "dn" : "up", (before?.Raised ?? 0) / HalfPoint * (look.Raised < 0 ? -1 : 1), Math.Abs(look.Raised / HalfPoint));
         Numbered("cf", before?.Color is { } color ? colors[color] : 0, look.Color is { } its ? colors[its] : 0);
         Numbered("highlight", before?.Back is { } back ? colors[back] : 0, look.Back is { } behind ? colors[behind] : 0);
         Numbered("f", before is null ? -1 : fonts.IndexOf(before.Font), fonts.IndexOf(look.Font));

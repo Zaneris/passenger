@@ -323,3 +323,5 @@ saves | many colors back from Gif | the error of a pixel is spread otherwise, to
 gone | a bitmap deleted that is chosen | Windows knows the handle on until the bitmap is no longer chosen; here it is gone at once, and only its pixels stay until then
 gone | another chosen for it | as above
 gone | a brush deleted that is chosen | as above
+rich-raised | written back: | written in other words; it reads the same
+rich-raised | chosen, as rich text: | the same

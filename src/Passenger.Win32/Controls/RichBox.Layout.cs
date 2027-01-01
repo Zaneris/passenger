@@ -11,9 +11,15 @@ internal sealed unsafe partial class RichBox
 
     private const char Tab = '\t', Bullet = '\u2022';
 
-    private static Face FaceOf(Look look) => Face.Of(look.Font, -Math.Max(1, (look.Size + (Pixel / 2)) / Pixel), look.IsBold ? BoldWeight : PlainWeight, look.IsItalic);
+    private static Face FaceOf(Look look) => Face.Of(look.Font, -Math.Max(1, (SizeDrawn(look) + (Pixel / 2)) / Pixel), look.IsBold ? BoldWeight : PlainWeight, look.IsItalic);
 
     private const int PlainWeight = 400, BoldWeight = 700;
+
+    /// <summary>Two thirds of its size, where it is set above or below the line.</summary>
+    private static int SizeDrawn(Look look) => look.Script == 0 ? look.Size : look.Size * 2 / 3;
+
+    /// <summary>How far above the line a look is drawn, in twips: small letters above it a third of their size higher still, those below it a sixth lower.</summary>
+    private static int RaisedDrawn(Look look) => look.Raised + (look.Script > 0 ? look.Size / 3 : look.Script < 0 ? -look.Size / 6 : 0);
 
     protected override Point Origin => new(1, 1);
 
@@ -256,7 +262,7 @@ internal sealed unsafe partial class RichBox
     private static void Put(DeviceContext context, string words, Look look, int x, int foot, SKColor color, bool isTurned = false)
     {
         Face face = FaceOf(look);
-        int top = foot - face.Ascent - (look.Raised / Pixel), wide = face.Width(words, kerned: true);
+        int top = foot - face.Ascent - (RaisedDrawn(look) / Pixel), wide = face.Width(words, kerned: true);
         SKColor before = context.State.TextColor;
         context.State.TextColor = color;
         new Lines(face, words, new Rect(x, top, x + 1, top + face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.NoClip | (isTurned ? TextFormat.FromRight : 0)).Draw(context);

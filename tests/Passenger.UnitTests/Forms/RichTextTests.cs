@@ -31,7 +31,7 @@ public sealed class RichTextTests
             ("{\\rtf1\\ansi\\ansicpg1252{\\fonttbl{\\f0 A;}{\\f1\\fcharset204 B;}{\\f2\\fcharset134 C;}}\\f0 Gr\\'fc\\'dfe\\f1\\'ef\\'f0\\f2\\'c4\\'e3}", "'Grüße' A 9; 'пр' B 9; '你' C 9"),
             (@"{\rtf1\ansi caf\'e9{\*\bkmkstart here}{\*\bkmkend here} on\'e9{\header above}\'e9{\b b\'e9}{\footnote below} end}", "'café onéé' Segoe UI 9; 'bé' Segoe UI 9 bold; ' end' Segoe UI 9"),
             (@"{\rtf1\uc1 \u8364?\u-10179?\u-8704?\{x\}\\\~y\line z\tab\bullet}", "'€\uD83D\uDE00{x}\\\u00A0y\vz\t\u2022' Segoe UI 9"),
-            (@"{\rtf1\highlight1 none{\colortbl;\red1\green2\blue3;}\highlight1 x\plain y}", "'none' Segoe UI 9; 'x' Segoe UI 9 on 030201; 'y' Segoe UI 9"),
+            (@"{\rtf1\highlight1 none{\colortbl;\red1\green2\blue3;}\highlight1 x\plain y}", "'none' Segoe UI 9; 'x' Segoe UI 9 on 030201; 'y' Segoe UI 12"),
             ("{\\rtf1 cut {\\b in the mid", "'cut ' Segoe UI 9; 'in the mid' Segoe UI 9 bold"), ("{\\rtf1 \\", ""), ("{\\rtf1 \\'4", "'4' Segoe UI 9"), (@"{\rtf1}}} after", "' after' Segoe UI 9"), (@"{\rtf1\u99999999999999?z}", "'?z' Segoe UI 9"),
         ],
         row => Assert.Equal(row.Runs, RunsOf(RichText.Read(row.Rich, Plain))),
@@ -141,6 +141,25 @@ public sealed class RichTextTests
             at += length;
         }
     }
+
+    /// <summary>Letters above and below the line stand there once saved and opened again (#4103), by the distance a program set or as super- and subscript.</summary>
+    [Fact]
+    public void Letters_above_and_below_the_line_are_kept() => Cases.Each<(string Rich, string Told)>(
+        [
+            (@"{\rtf1 a{\up6 b}c{\dn4 d}e}", "a 0/0, b 60/0, c 0/0, d -40/0, e 0/0"), (@"{\rtf1 a\up6 b\dn6 c\up0 d}", "a 0/0, b 60/0, c -60/0, d 0/0"), (@"{\rtf1 x{\super 2}y{\sub 1}z}", "x 0/0, 2 0/1, y 0/0, 1 0/-1, z 0/0"),
+            (@"{\rtf1 a\super\up10 b\sub c\nosupersub d\up0 e}", "a 0/0, b 100/1, c 100/-1, d 100/0, e 0/0"),
+        ],
+        row =>
+        {
+            RichText.Of read = RichText.Read(row.Rich, Plain);
+            for (int again = 0; again < 3; again++)
+            {
+                List<(int From, int To, Look Has)> looks = [.. Placed(read.Looks)];
+                Assert.Equal(row.Told, string.Join(", ", read.Text.Select((letter, at) => looks.First(run => at >= run.From && at < run.To).Has is var has ? $"{letter} {has.Raised}/{has.Script}" : "")));
+                read = RichText.Read(RichText.Write(read.Text, looks, [.. Placed(read.Stances)], from: 0, isWhole: true), Plain);
+            }
+        },
+        row => row.Rich);
 
     [Fact]
     public void What_it_writes_comes_back_as_it_was()

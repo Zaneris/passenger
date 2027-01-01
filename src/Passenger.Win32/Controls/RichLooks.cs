@@ -30,6 +30,9 @@ internal sealed record Look(string Font, int Size)
 
     /// <summary>How far above the line they stand, or below it, in twips.</summary>
     public int Raised { get; init; }
+
+    /// <summary>Whether they are set small above the line (1) or below it (-1); their size is told as it was.</summary>
+    public int Script { get; init; }
 }
 
 /// <summary>How a paragraph stands (PARAFORMAT): its side, its bullet, how far in it is from the left, its other lines from its first, and from the right,
