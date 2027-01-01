@@ -5,7 +5,7 @@ namespace Passenger.UnitTests.Forms;
 
 /// <summary>A picture's pixels are in its own format, byte for byte, whatever is drawn on it or from it: what each side has newer reaches the other, and nothing else changes. How each format
 /// becomes another is held to Windows' answers ("formats" in tests/Win32Asks).</summary>
-[Collection(nameof(WindowInputTests))]
+[Collection(Alone.Name)]
 public sealed unsafe class PicturesOwnRowsTests
 {
     private const int Width = 8, Height = 6, Stride = Width * sizeof(uint), Reads = 1, Writes = 2;

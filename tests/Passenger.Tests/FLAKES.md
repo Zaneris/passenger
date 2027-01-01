@@ -3971,3 +3971,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   120 readings impossible while short `dotnet` ran beside it, none of 120 by its number). It finds itself by its number now, and
   asks again where its name went to another meanwhile. That `PerformanceData` reads one program after another, first held for
   the cause, makes no difference that can be measured.
+- `PicturesOwnRowsTests`' `A_picture_keeps_each_pixel_as_it_was_given_until_it_is_drawn_on`, row "Everything it held is
+  given back", at a landing on the Mac on 2027-01-01: "-9,216 bytes of pixels are still held after everything was given
+  back". **The test**: the pixels held are counted for the whole process, and a class of another collection gave a picture
+  of its own back meanwhile. It runs alone now, as `PicturesGivenBackTests`, which counts the same, did from the start.
