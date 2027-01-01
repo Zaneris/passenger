@@ -25,6 +25,9 @@ internal static class RichDrags
     private static object given = "given";
     private static DragDropEffects? answers;
 
+    /// <summary>What the program does as the dragged text comes to a box.</summary>
+    private static Action? meanwhile;
+
     private static RichTextBox Box(string name, int down) => new() { Name = name, Font = new Font("Segoe UI", 9), Bounds = new Rectangle(10, down, 230, 70), HideSelection = false, EnableAutoDragDrop = true };
 
     public static void Ask()
@@ -33,7 +36,7 @@ internal static class RichDrags
         form.Controls.AddRange([From, To, Gives, Takes]);
         foreach (RichTextBox box in new[] { From, To })
         {
-            box.DragEnter += (_, e) => { e.Effect = answers ?? e.Effect; Say($"{box.Name} entered keys {e.KeyState} may {e.AllowedEffect} {e.Effect}"); };
+            box.DragEnter += (_, e) => { e.Effect = answers ?? e.Effect; Say($"{box.Name} entered keys {e.KeyState} may {e.AllowedEffect} {e.Effect}"); meanwhile?.Invoke(); meanwhile = null; };
             box.DragOver += (_, e) => { e.Effect = answers ?? e.Effect; Say($"{box.Name} over keys {e.KeyState} {e.Effect}"); };
             box.DragLeave += (_, _) => Say($"{box.Name} left");
             box.DragDrop += (_, e) => Say($"{box.Name} given {e.Effect}: {e.Data?.GetData(DataFormats.UnicodeText) ?? "no text"}");
@@ -59,6 +62,7 @@ internal static class RichDrags
         Across();
         Presses();
         Others();
+        Meanwhile();
     }
 
     private static void Settle()
@@ -110,7 +114,7 @@ internal static class RichDrags
             undone++;
         }
         Program.Tell($"{asked}, undone", $"{undone} times: {Stands(From)}");
-        (given, answers) = ("given", null);
+        (given, answers, meanwhile) = ("given", null, null);
     }
 
     private static string Stands(RichTextBox box)
@@ -196,6 +200,26 @@ internal static class RichDrags
         Step("pressed beside it and dragged over it", () => { Go(From, At(From, 0)); Button(LeftDown); Go(From, At(From, Two + 1)); Button(LeftUp); });
         Step("one that doesn't drag", () => { Drag(From, At(From, Five)); Button(LeftUp); }, () => From.EnableAutoDragDrop = false);
         Step("one that only takes drops", () => { Drag(From, At(From, Five)); Button(LeftUp); }, () => (From.EnableAutoDragDrop, From.AllowDrop) = (false, true));
+    }
+
+    /// <summary>The box it is dragged out of is another as it comes to the other.</summary>
+    private static void Meanwhile()
+    {
+        foreach ((string what, Action does) in new (string, Action)[]
+                 {
+                     ("a line comes before it", () => Put(0, 0, "top\n")), ("a word before it goes", () => Put(0, 4, string.Empty)), ("a line before it, and it is chosen again", () => { Put(0, 0, "top\n"); From.Select(Two + 4, 3); }),
+                     ("its middle goes", () => Put(Two + 1, 1, string.Empty)), ("it goes", () => Put(Two, 3, string.Empty)), ("something comes behind it", () => Put(Five, 0, "new ")), ("all is set anew", () => From.Text = "uno dos tres\ncuatro cinco"),
+                     ("another word is chosen", () => From.Select(Five, 4)), ("something comes right before it", () => Put(Two, 0, "x")), ("something comes right behind it", () => Put(Two + 3, 0, "x")),
+                 })
+        {
+            Step($"moved to the other, and {what}", () => { Drag(To, At(To, Five)); Button(LeftUp); }, () => meanwhile = does);
+        }
+
+        static void Put(int at, int length, string text)
+        {
+            From.Select(at, length);
+            From.SelectedText = text;
+        }
     }
 
     private static void Others()

@@ -50,6 +50,7 @@ internal sealed unsafe partial class RichBox
 
     protected override void Edited(int at, int removed, int added)
     {
+        Shift(at, removed, added);
         // The words are changed already: what was there is what the looks still tell.
         (IReadOnlyList<(int, Look)> come, IReadOnlyList<(int, Stance)> stand) = brought ?? ([(added, pending ?? own)], [(added, stances.At(at))]);
         looks.Put(at, removed, come);

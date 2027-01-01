@@ -23,6 +23,32 @@ internal sealed unsafe partial class RichBox
     /// <summary>What is dragged out of this box: its part of the text, and whether it came back into the box itself.</summary>
     private (int From, int To, bool CameBack)? drags;
 
+    /// <summary>What the program did to the text meanwhile: nothing, a change, or all of it set anew.</summary>
+    private Meanwhile meanwhile;
+
+    /// <summary>A change as something is dragged out is told once that is done.</summary>
+    private bool owesChange;
+
+    private enum Meanwhile
+    {
+        None,
+        Changed,
+        SetAnew,
+    }
+
+    /// <summary>What is dragged out goes with the text about it; what comes right before or behind it is none of it.</summary>
+    private void Shift(int at, int removed, int added)
+    {
+        if (drags is not var (from, to, cameBack))
+        {
+            return;
+        }
+        meanwhile = at == 0 && removed > 0 && Text.Length == added ? Meanwhile.SetAnew : meanwhile == Meanwhile.None ? Meanwhile.Changed : meanwhile;
+        int first = from < at ? from : from >= at + removed ? from + added - removed : at + added;
+        int last = to <= at ? to : to >= at + removed ? to + added - removed : at;
+        drags = (first, Math.Max(first, last), cameBack);
+    }
+
     /// <summary>Takes drops from its first moment on, before the program could take them in its place.</summary>
     private void TakeDrops()
     {
@@ -98,27 +124,55 @@ internal sealed unsafe partial class RichBox
     private void DragOut()
     {
         (int from, int to) = (start, end);
-        uint may = Copied | MovedOn | MayScroll, done = 0, first = may;
+        uint may = Copied | MovedOn | MayScroll, did = 0, first = may;
         if (asked != 0)
         {
             AskEffect(true, 0, &first);
         }
-        drags = (from, to, false);
+        (drags, meanwhile) = ((from, to, false), Meanwhile.None);
+        (Piece before, int steps) = (PieceOf(0, Text.Length), done.Count);
         nint data, source;
         if (ComCalls.Made(new ClippedData(Chosen), typeof(IDataHeld).GUID, &data) == Results.Ok && ComCalls.Made(new DraggedBySystem(mayDrop: first != 0), typeof(IDragged).GUID, &source) == Results.Ok)
         {
-            Dragging.Do(data, source, may, &done);
+            Dragging.Do(data, source, may, &did);
             Marshal.Release(data);
             Marshal.Release(source);
         }
-        bool cameBack = drags is { CameBack: true };
-        drags = null;
-        if ((done & MovedOn) != 0 && !cameBack && !ReadOnly && !Window.Destroyed && to <= Text.Length)
+        if ((did & MovedOn) != 0 && drags is (var low, var high, false) && !ReadOnly && !Window.Destroyed)
         {
-            (anchor, caret) = (from, to);
-            name = Cutting;
-            Change(string.Empty);
+            TakeOut(low, high, (from, to), before, steps);
         }
+        drags = null;
+        if (owesChange && !Window.Destroyed)
+        {
+            owesChange = false;
+            TellChange();
+        }
+    }
+
+    /// <summary>What was moved elsewhere goes, where it stands by now. What the program chose meanwhile stays so, and what it did to the text is taken back with it, as one.</summary>
+    private void TakeOut(int from, int to, (int Anchor, int Caret) chosen, Piece before, int steps)
+    {
+        Meanwhile did = meanwhile;
+        (int Anchor, int Caret) stands = (Past(anchor), Past(caret));
+        if (from < to)
+        {
+            (anchor, caret, name) = (from, to, Cutting);
+            Change(string.Empty, typesOn: false, (chosen, stands));
+            Choose(stands.Anchor, stands.Caret);
+        }
+        if (did == Meanwhile.None)
+        {
+            return;
+        }
+        while (done.Count > (did == Meanwhile.SetAnew ? 0 : steps))
+        {
+            done.Pop();
+        }
+        Piece now = PieceOf(0, Text.Length);
+        done.Push(new Step(0, did == Meanwhile.SetAnew ? now : before, now, Cutting, chosen, stands));
+
+        int Past(int at) => at <= from ? at : at >= to ? at - (to - from) : from;
     }
 
     private void AskEffect(bool isAtStart, uint keys, uint* effect) => ((delegate* unmanaged<nint, int, uint, uint*, int>)(*(nint**)asked)[AsksWhat])(asked, isAtStart ? 1 : 0, keys, effect);

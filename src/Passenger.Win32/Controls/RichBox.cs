@@ -125,6 +125,11 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         {
             return;
         }
+        if (drags is { CameBack: false })
+        {
+            owesChange = true;
+            return;
+        }
         isTelling = true;
         try
         {
