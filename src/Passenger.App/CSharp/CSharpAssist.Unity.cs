@@ -141,10 +141,13 @@ internal sealed partial class CSharpAssist
             && context.Editors.Texts().Text(PathNames.Canonical(declared)) is { } code)
         {
             string path = PathNames.Canonical(declared);
-            if (await BackgroundWork.Run(() => KeptUnder(code, at, named.Name)) is { Count: > 0 } kept)
+            if (await BackgroundWork.Run(() => Kept(ServerLines.Of(TextSnapshot.From(code)))) is { Count: > 0 } kept)
             {
                 return [new PlacedEdits(path, kept, code)];
             }
+
+            IReadOnlyList<LspTextEdit> Kept(ServerLines lines) =>
+                [.. UnityStoredNames.KeptUnder(code, lines.OffsetOf(new LspPosition(at.Line, at.Character)), named.Name).Select(edit => new LspTextEdit(lines.RangeOf(new TextRange(edit.Start, edit.Length)), edit.Text))];
         }
         string written = named.Name.StartsWith('<') ? $"<{name}>k__BackingField" : name;
         return await BackgroundWork.Run(() => (IReadOnlyList<PlacedEdits>)[.. UnityUses(named).GroupBy(u => u.Path, PathNames.Comparer).Select(file =>
@@ -153,38 +156,6 @@ internal sealed partial class CSharpAssist
             ServerLines lines = ServerLines.Of(TextSnapshot.From(text));
             return new PlacedEdits(file.Key, [.. file.Select(use => new LspTextEdit(lines.RangeOf(new TextRange(use.Start, use.Length)), written))], text);
         })]);
-    }
-
-    /// <summary>The namespace Unity's attribute keeping a field's stored values under an old name is in.</summary>
-    private const string SerializationNamespace = "UnityEngine.Serialization";
-
-    /// <summary>The edits giving a field declared at a place of a C# text <c>[FormerlySerializedAs("old")]</c>, a line above
-    /// its declaration at its indent, and the namespace's using after the file's last where it has none; none where the
-    /// declaration declares more than one field, which the attribute would name for each.</summary>
-    internal static IReadOnlyList<LspTextEdit> KeptUnder(string code, Place at, string old)
-    {
-        TextSnapshot snapshot = TextSnapshot.From(code);
-        ServerLines lines = ServerLines.Of(snapshot);
-        SyntaxTree tree = CSharpParsing.Parse(code);
-        int offset = lines.OffsetOf(new LspPosition(at.Line, at.Character));
-        if (tree.GetRoot().FindToken(offset).Parent?.FirstAncestorOrSelf<FieldDeclarationSyntax>() is not { Declaration.Variables.Count: 1 } field)
-        {
-            return [];
-        }
-        string ending = code.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        int lineStart = TextNavigation.LineStart(code, field.SpanStart);
-        string indent = code[lineStart..field.SpanStart];
-        List<LspTextEdit> edits = [new LspTextEdit(lines.RangeOf(new TextRange(field.SpanStart, 0)), $"[FormerlySerializedAs({SymbolDisplay.FormatLiteral(old, quote: true)})]{ending}{indent}")];
-        CompilationUnitSyntax root = (CompilationUnitSyntax)tree.GetRoot();
-        bool imported = root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax).OfType<UsingDirectiveSyntax>()
-            .Any(u => u.Alias is null && u.StaticKeyword.IsKind(SyntaxKind.None) && u.Name?.ToString() == SerializationNamespace);
-        if (!imported)
-        {
-            int place = root.Usings.LastOrDefault() is { } last ? TextNavigation.NextLineStart(code, last.Span.End) : 0;
-            string separated = root.Usings.Count == 0 ? ending : string.Empty;
-            edits.Insert(0, new LspTextEdit(lines.RangeOf(new TextRange(place, 0)), $"using {SerializationNamespace};{ending}{separated}"));
-        }
-        return edits;
     }
 
     /// <summary>A line up to the caret that ends inside a string given to one of Unity's calls taking a tag, layer, scene,

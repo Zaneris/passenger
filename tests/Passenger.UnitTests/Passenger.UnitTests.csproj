@@ -81,6 +81,7 @@
     <Compile Include="../../src/Passenger.App/Unity/UnityEditorMessages.cs" Link="App/UnityEditorMessages.cs" />
     <!-- How a value typed for a GameObject's property in Play mode is read, as the Live Visual Tree's are, from its text alone. -->
     <Compile Include="../../src/Passenger.App/Unity/UnityValues.cs" Link="App/UnityValues.cs" />
+    <Compile Include="../../src/Passenger.App/Unity/UnityStoredNames.cs" Link="App/UnityStoredNames.cs" />
     <!-- Play mode's frames as Passenger's package packs them. -->
     <Compile Include="../../src/Passenger.App/Unity/UnityFrames.cs" Link="App/UnityFrames.cs" />
     <!-- The logins Unity keeps for registries, as they are read and which request each is given to. -->
