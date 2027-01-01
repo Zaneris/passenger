@@ -295,6 +295,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Bookmarks.Changed += (_, _) => FollowBookmarks();
         // What a Git operation changes in the files is one change set of the folder's Local History, under its name.
         Vcs.Activity = name => LocalHistory?.During(name.Shown);
+        Vcs.ActivityOver = (name, files) => LocalHistory?.OverOwn(name.Shown, files);
         Vcs.LookFirst = paths => LookFirstAsync(Vcs, paths);
         Vcs.Changed += (_, _) => HeldBack.Follow(Vcs);
         Models.Changed += (_, changed) => OnEvaluated(changed);
@@ -2170,6 +2171,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             VcsController other = new() { Work = setup.Work, Watching = setup.Watching };
             other.Activity = name => LocalHistory?.During(name.Shown);
+            other.ActivityOver = (name, files) => LocalHistory?.OverOwn(name.Shown, files);
             other.LookFirst = paths => LookFirstAsync(other, paths);
             other.Changed += (_, _) => HeldBack.Follow(other);
             other.HistoryChanged += (_, _) => Ignored.Forget();

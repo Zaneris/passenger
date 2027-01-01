@@ -461,9 +461,13 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.WaitFor(() => window.Vcs.Conflicts.Count == 3, "the merge's three conflicts");
 
         GitConflict Of(string name) => window.Vcs.Conflicts.Single(c => Path.GetFileName(c.Path) == name);
-        Assert.True(Ui.Await(window.Vcs.AcceptAsync([Of("Yours.txt")], yours: true), "Accept Yours").Succeeded, window.Status);
-        Assert.True(Ui.Await(window.Vcs.AcceptAsync([Of("Theirs.txt")], yours: false), "Accept Theirs").Succeeded, window.Status);
-        Assert.True(Ui.Await(window.Vcs.ResolveAsync(Of("Merged.txt").Path, "main\nside\n"), "the merge window's Apply").Succeeded, window.Status);
+        // The watcher hears of all three once the last is done, as on a loaded Mac: each keeps its own resolution's name.
+        using (window.FolderWatcher!.HoldBack())
+        {
+            Assert.True(Ui.Await(window.Vcs.AcceptAsync([Of("Yours.txt")], yours: true), "Accept Yours").Succeeded, window.Status);
+            Assert.True(Ui.Await(window.Vcs.AcceptAsync([Of("Theirs.txt")], yours: false), "Accept Theirs").Succeeded, window.Status);
+            Assert.True(Ui.Await(window.Vcs.ResolveAsync(Of("Merged.txt").Path, "main\nside\n"), "the merge window's Apply").Succeeded, window.Status);
+        }
         Assert.Equal(("main\n", "side\n", "main\nside\n"),
             (File.ReadAllText(Path.Combine(folder, "Yours.txt")), File.ReadAllText(Path.Combine(folder, "Theirs.txt")), File.ReadAllText(Path.Combine(folder, "Merged.txt"))));
         foreach ((string name, string title) in (ReadOnlySpan<(string, string)>)[("Yours.txt", "Accept Yours"), ("Theirs.txt", "Accept Theirs"), ("Merged.txt", "Resolve Conflict")])

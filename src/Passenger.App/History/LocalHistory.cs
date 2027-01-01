@@ -283,6 +283,22 @@ public sealed partial class LocalHistory
         }
     }
 
+    /// <summary>An activity <see cref="Over"/> files alone that the calling flow does whole, so its own saves until disposed are named too.</summary>
+    public IDisposable OverOwn(string name, IEnumerable<string> files)
+    {
+        Activity over = Over(name, files);
+        return new Whole(over, over.Own());
+    }
+
+    private sealed class Whole(Activity over, IDisposable own) : IDisposable
+    {
+        public void Dispose()
+        {
+            own.Dispose();
+            over.Dispose();
+        }
+    }
+
     /// <summary>An activity over files alone ended: what the watcher sees of them a moment after is still its.</summary>
     private void End(Claim claim)
     {

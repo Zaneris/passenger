@@ -358,6 +358,10 @@ public sealed class VcsController : IDisposable
     /// Rollback, Update from VCS): what it changes is kept under that name until the hold is disposed.</summary>
     public Func<Words, IDisposable?>? Activity { get; set; }
 
+    /// <summary>Names what is done to the files given alone in Local History until disposed, however late the folder's watcher hears of
+    /// it: what is known to write just those.</summary>
+    public Func<Words, IReadOnlyList<string>, IDisposable?>? ActivityOver { get; set; }
+
     /// <summary>Has Local History read the files a Git operation is about to write (a checkout's, an update's, a stash's, a
     /// resolution's, a rollback's: <see cref="Git.Writing"/>) as they stand, so what it writes over each is kept as a change
     /// from that, under its activity's name.</summary>
@@ -3143,7 +3147,7 @@ public sealed class VcsController : IDisposable
             {
                 return Report(false, unsaved);
             }
-            using IDisposable? named = Activity?.Invoke(yours ? VcsWords.AcceptYoursActivity : VcsWords.AcceptTheirsActivity);
+            using IDisposable? named = ActivityOver?.Invoke(yours ? VcsWords.AcceptYoursActivity : VcsWords.AcceptTheirsActivity, [.. conflicts.Select(c => c.Path)]);
             GitResult accepted = await repository.AcceptAsync(conflicts, theirs);
             ReloadOpenFiles();
             await RefreshAsync();
@@ -3207,7 +3211,7 @@ public sealed class VcsController : IDisposable
             {
                 return Report(false, unsaved);
             }
-            using IDisposable? named = Activity?.Invoke(VcsWords.ResolveConflictActivity);
+            using IDisposable? named = ActivityOver?.Invoke(VcsWords.ResolveConflictActivity, [path]);
             if (await WrittenAsync(path, text) is { } unwritten)
             {
                 return Report(false, unwritten);
