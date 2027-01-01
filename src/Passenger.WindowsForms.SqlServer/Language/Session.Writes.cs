@@ -743,7 +743,7 @@ internal sealed partial class Session
             }
             if (left.Count == rows.Count)
             {
-                Exchange(left, table, columns);
+                Exchange(write, left, table, columns, statement);
                 return;
             }
             // From the other end next, where those stand that can go first.
@@ -752,39 +752,35 @@ internal sealed partial class Session
         }
     }
 
-    /// <summary>Rows that wait for each other's values, as where two are exchanged: taken out together and put back changed. A true double
-    /// is met as they come back.</summary>
-    private void Exchange(List<object?[]> rows, Table table, IReadOnlyList<Column> columns)
+    /// <summary>Rows that wait for each other's values, as where two are exchanged: each is given a key nobody has, and then its own. Those that
+    /// refer to them go along both times, as they do with any. A true double is met as the rows take their own.</summary>
+    private void Exchange(string write, List<object?[]> rows, Table table, IReadOnlyList<Column> columns, string statement)
     {
-        if (store.Ask("SELECT 1 FROM sqlite_schema s, pragma_foreign_key_list(s.name) f WHERE s.type='table' AND f.\"table\"=?1 COLLATE NOCASE AND f.on_delete NOT IN ('NO ACTION','RESTRICT')", table.Name).Any())
-        {
-            throw Refusals.Unanswered($"UPDATE {table.Bare}");
-        }
+        List<int> keys = [.. Enumerable.Range(0, columns.Count).Where(i => table.Keys.Any(each => each.Kind is KeyKind.Primary or KeyKind.Unique or KeyKind.UniqueIndex && each.Columns.Contains(columns[i].Name, StringComparer.OrdinalIgnoreCase)))];
         IReadOnlyList<string> locator = table.Locator;
-        bool isOfOwnOrder = locator is ["rowid"] && table.RowNumber is null;
-        List<string> all = [.. isOfOwnOrder ? ["rowid"] : Array.Empty<string>(), .. table.Columns.Select(each => Catalog.Quoted(each.Name))];
-        string where = string.Join(" AND ", locator.Select((each, i) => $"{(each == "rowid" ? each : Catalog.Quoted(each))}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"));
-        // What refers to them finds them again as the statement ends.
-        Loosely(true, Swap, table, "UPDATE", columns);
-
-        void Swap()
+        string aside = $"UPDATE {Catalog.Quoted(table.Name)} SET {string.Join(',', keys.Select((key, i) => $"{Catalog.Quoted(columns[key].Name)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))} WHERE {string.Join(" AND ", locator.Select((each, i) => $"{Row(each)}=?{(keys.Count + i + 1).ToString(CultureInfo.InvariantCulture)}"))}";
+        Loosely(true, () =>
         {
-            List<object?[]> whole = [];
-            foreach (object?[] row in rows)
+            List<object?[]> waiting = [];
+            Unchecked(() => waiting = rows.ConvertAll(Aside));
+            waiting.ForEach(each => Write(write, each, table, columns, statement));
+        }, table, statement, columns);
+
+        object?[] Aside(object?[] row)
+        {
+            store.Heed();
+            object?[] at = row[columns.Count..], nobodys = [.. keys.Select(key => Nobodys(columns[key].Type))];
+            store.Run(aside, [.. nobodys, .. at]);
+            for (int i = 0; i < locator.Count; i++)
             {
-                object?[] at = row[columns.Count..];
-                object?[] now = store.Ask($"SELECT {string.Join(',', all)} FROM {Catalog.Quoted(table.Name)} WHERE {where}", at).First();
-                for (int i = 0; i < columns.Count; i++)
-                {
-                    now[all.IndexOf(Catalog.Quoted(columns[i].Name))] = row[i];
-                }
-                whole.Add(now);
-                store.Run($"DELETE FROM {Catalog.Quoted(table.Name)} WHERE {where}", at);
+                string by = locator[i] == "rowid" ? table.RowNumber?.Name ?? locator[i] : locator[i];
+                at[i] = keys.FindIndex(key => columns[key].Name.Equals(by, StringComparison.OrdinalIgnoreCase)) is >= 0 and var found ? nobodys[found] : at[i];
             }
-            Column[] order = [.. isOfOwnOrder ? [new Column("rowid", SqlType.BigInt, false)] : Array.Empty<Column>(), .. table.Columns];
-            string write = $"INSERT INTO {Catalog.Quoted(table.Name)} ({string.Join(',', all)}) VALUES ({string.Join(',', all.Select((_, i) => $"?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))})";
-            whole.ForEach(each => Write(write, each, table, order, "UPDATE"));
+            return [.. row[..columns.Count], .. at];
         }
+
+        // Of the column's kind, and too large a number of chances for one that is there.
+        static object Nobodys(SqlType type) => Catalog.Kept(type) switch { "INTEGER" => Random.Shared.NextInt64(long.MinValue, int.MinValue), "REAL" => -Random.Shared.NextDouble(), "BLOB" => Guid.NewGuid().ToByteArray(), _ => $"{Guid.NewGuid():N}" };
     }
 
     private Action<IHears> Deleted(DeleteSpecification delete)

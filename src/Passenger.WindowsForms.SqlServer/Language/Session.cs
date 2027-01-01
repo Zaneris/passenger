@@ -250,41 +250,59 @@ internal sealed partial class Session : IDisposable
     }
 
     /// <summary>Whether a batch is nested past what its parser has room for, as it calls itself at each level: a stack that has run out would
-    /// end the app.</summary>
+    /// end the app. Statements that stand one after another are no deeper for it, however many.</summary>
     private static bool IsTooDeep(IList<TSqlParserToken> tokens)
     {
         const int Deepest = 1000;
-        int depth = 0, before = 0, others = 0;
-        foreach (TSqlParserToken token in tokens)
+        // How many statements of IF and WHILE stand in one another without a block between, here and in each bracket or block around.
+        Stack<int> around = new();
+        int depth = 0, signs = 0, chain = 0;
+        bool isTest = false;
+        TSqlTokenType last = TSqlTokenType.None;
+        List<TSqlParserToken> said = [.. tokens.Where(each => each.TokenType is not (TSqlTokenType.WhiteSpace or TSqlTokenType.SingleLineComment or TSqlTokenType.MultilineComment))];
+        for (int i = 0; i < said.Count; i++)
         {
-            switch (token.TokenType)
+            TSqlTokenType token = said[i].TokenType, next = i + 1 < said.Count ? said[i + 1].TokenType : TSqlTokenType.None;
+            signs = token is TSqlTokenType.Not or TSqlTokenType.Minus or TSqlTokenType.Plus or TSqlTokenType.Tilde ? signs + 1 : 0;
+            switch (token)
             {
+                case TSqlTokenType.Begin when next is TSqlTokenType.Tran or TSqlTokenType.Transaction or TSqlTokenType.Distributed:
+                    isTest = false;
+                    break;
                 case TSqlTokenType.LeftParenthesis or TSqlTokenType.Case or TSqlTokenType.Begin:
-                    depth++;
-                    before = 0;
+                    isTest &= token != TSqlTokenType.Begin;
+                    around.Push(chain);
+                    depth += chain + 1;
+                    chain = 0;
                     break;
-                case TSqlTokenType.RightParenthesis or TSqlTokenType.End:
-                    depth = Math.Max(0, depth - 1);
-                    before = 0;
+                case TSqlTokenType.RightParenthesis or TSqlTokenType.End when around.TryPop(out int outside):
+                    depth -= outside + 1;
+                    chain = outside;
                     break;
-                case TSqlTokenType.Not or TSqlTokenType.Minus or TSqlTokenType.Plus or TSqlTokenType.Tilde:
-                    before++;
-                    break;
-                case TSqlTokenType.Else:
-                    others++;
-                    break;
-                case TSqlTokenType.WhiteSpace:
+                case TSqlTokenType.If or TSqlTokenType.While:
+                    chain = isTest || last == TSqlTokenType.Else ? chain + 1 : 1;
+                    isTest = true;
                     break;
                 default:
-                    before = 0;
+                    isTest &= !IsFirst(said[i], next);
                     break;
             }
-            if (depth > Deepest || before > Deepest || others > Deepest)
+            last = token;
+            if (depth + chain > Deepest || signs > Deepest)
             {
                 return true;
             }
         }
         return false;
+
+        // Whether a word begins a statement, and so ends the test before it.
+        static bool IsFirst(TSqlParserToken word, TSqlTokenType next) => word.TokenType switch
+        {
+            TSqlTokenType.Update => next != TSqlTokenType.LeftParenthesis,
+            TSqlTokenType.Identifier => word.Text.Equals("THROW", StringComparison.OrdinalIgnoreCase),
+            _ => word.TokenType is TSqlTokenType.Select or TSqlTokenType.Insert or TSqlTokenType.Delete or TSqlTokenType.Set or TSqlTokenType.Print or TSqlTokenType.Exec or TSqlTokenType.Execute or TSqlTokenType.Declare or TSqlTokenType.Return or TSqlTokenType.Raiserror
+                or TSqlTokenType.Create or TSqlTokenType.Alter or TSqlTokenType.Drop or TSqlTokenType.Truncate or TSqlTokenType.Commit or TSqlTokenType.Rollback or TSqlTokenType.Save or TSqlTokenType.Break or TSqlTokenType.Continue or TSqlTokenType.Use or TSqlTokenType.With or TSqlTokenType.Semicolon,
+        };
     }
 
     /// <summary>What the parser finds wrong, by the number SQL Server has for it.</summary>

@@ -196,3 +196,40 @@ UPDATE lenient SET size = 9 WHERE id = 1; UPDATE lenient SET price = -6 WHERE id
 ALTER TABLE lenient ADD more int NOT NULL DEFAULT 1
 ALTER TABLE lenient ADD CONSTRAINT lenient_size CHECK (size > 0); SELECT id, price, more FROM lenient ORDER BY id
 ALTER TABLE lenient DROP CONSTRAINT lenient_maker; ALTER TABLE lenient DROP CONSTRAINT lenient_key; SELECT id, price, more FROM lenient ORDER BY id
+-- Keys that change places, with the rows that refer to them, and batches that are long and not deep.
+CREATE TABLE places (code varchar(5) PRIMARY KEY, n int); CREATE TABLE stays (id int PRIMARY KEY, code varchar(5) REFERENCES places(code) ON UPDATE CASCADE); INSERT INTO places VALUES ('a', 1), ('b', 2); INSERT INTO stays VALUES (1, 'a'), (2, 'b'), (3, 'a')
+UPDATE places SET code = CASE code WHEN 'a' THEN 'b' ELSE 'a' END
+SELECT places.code, places.n, stays.id FROM places JOIN stays ON stays.code = places.code ORDER BY stays.id
+CREATE TABLE swaps (a int PRIMARY KEY, n int UNIQUE, t varchar(3)); CREATE TABLE swaplings (id int PRIMARY KEY, a int REFERENCES swaps(a) ON UPDATE CASCADE ON DELETE CASCADE, n int REFERENCES swaps(n)); INSERT INTO swaps VALUES (1, 10, 'x'), (2, 20, 'y'), (3, 30, 'z'); INSERT INTO swaplings VALUES (1, 1, 10), (2, 2, 20), (3, 1, 30), (4, 3, NULL)
+UPDATE swaps SET a = CASE a WHEN 1 THEN 2 WHEN 2 THEN 3 ELSE 1 END
+SELECT * FROM swaps ORDER BY a; SELECT * FROM swaplings ORDER BY id
+UPDATE swaps SET n = CASE n WHEN 10 THEN 20 WHEN 20 THEN 10 ELSE n END
+SELECT * FROM swaps ORDER BY a; SELECT * FROM swaplings ORDER BY id
+UPDATE swaps SET a = a + 1
+UPDATE swaps SET a = 5 - a WHERE a IN (2, 3)
+SELECT * FROM swaps ORDER BY a; SELECT * FROM swaplings ORDER BY id
+UPDATE swaps SET a = CASE a WHEN 2 THEN 3 ELSE 2 END WHERE a < 5
+SELECT * FROM swaps ORDER BY a; SELECT * FROM swaplings ORDER BY id
+UPDATE swaps SET a = CASE a WHEN 2 THEN 3 WHEN 3 THEN 2 ELSE 2 END
+SELECT * FROM swaps ORDER BY a; SELECT * FROM swaplings ORDER BY id
+CREATE TABLE pairs (k varchar(5), l decimal(20,0), c int CHECK (c > 0), PRIMARY KEY (k, l), UNIQUE (c)); CREATE TABLE pairlings (id int PRIMARY KEY, k varchar(5), l decimal(20,0), FOREIGN KEY (k, l) REFERENCES pairs (k, l) ON UPDATE SET NULL); INSERT INTO pairs VALUES ('a', 1, 1), ('a', 2, 2); INSERT INTO pairlings VALUES (1, 'a', 1), (2, 'a', 2)
+UPDATE pairs SET c = 3 - c
+SELECT * FROM pairs ORDER BY k, l; SELECT * FROM pairlings ORDER BY id
+UPDATE pairs SET l = 3 - l
+SELECT * FROM pairs ORDER BY k, l; SELECT * FROM pairlings ORDER BY id
+UPDATE pairs SET c = 2 - c
+CREATE TABLE tops (a int PRIMARY KEY); CREATE TABLE middles (a int, b int, PRIMARY KEY (a, b), FOREIGN KEY (a) REFERENCES tops(a) ON UPDATE CASCADE); CREATE TABLE ends (id int PRIMARY KEY, a int, b int, FOREIGN KEY (a, b) REFERENCES middles(a, b) ON UPDATE CASCADE); INSERT INTO tops VALUES (1), (2); INSERT INTO middles VALUES (1, 1), (2, 1), (1, 2); INSERT INTO ends VALUES (1, 1, 1), (2, 2, 1), (3, 1, 2)
+UPDATE tops SET a = 3 - a
+SELECT * FROM middles ORDER BY a, b; SELECT * FROM ends ORDER BY id
+CREATE TABLE kinds (g uniqueidentifier PRIMARY KEY, d datetime UNIQUE, f float UNIQUE, n int); INSERT INTO kinds VALUES ('00000000-0000-0000-0000-000000000001', '2020-01-01', 1, 1), ('00000000-0000-0000-0000-000000000002', '2020-01-02', 2, 2)
+UPDATE kinds SET g = CASE n WHEN 1 THEN '00000000-0000-0000-0000-000000000002' ELSE '00000000-0000-0000-0000-000000000001' END, d = CASE n WHEN 1 THEN '20200102' ELSE '20200101' END, f = 3 - f
+SELECT * FROM kinds ORDER BY g
+DECLARE @s varchar(max) = 'DECLARE @x int = 0; ' + REPLICATE(CAST('IF 1 = 1 SET @x += 1 ELSE SET @x = 0 ' AS varchar(max)), 1500) + 'SELECT @x'; EXEC(@s)
+DECLARE @s varchar(max) = 'DECLARE @x int = 0; ' + REPLICATE(CAST('BEGIN TRANSACTION; SET @x += 1; COMMIT; ' AS varchar(max)), 1500) + 'SELECT @x'; EXEC(@s)
+DECLARE @s varchar(max) = 'DECLARE @x int = 0; ' + REPLICATE(CAST('IF 1 = 2 SELECT 1 ELSE IF 1 = 1 SET @x += 1 ' AS varchar(max)), 1500) + 'SELECT @x'; EXEC(@s)
+DECLARE @s varchar(max) = 'DECLARE @x int = 0; ' + REPLICATE(CAST('SET @x = @x + CASE WHEN @x = -1 THEN 0 ELSE 1 END; ' AS varchar(max)), 1500) + 'SELECT @x'; EXEC(@s)
+DECLARE @s varchar(max) = 'DECLARE @x int = 0; ' + REPLICATE(CAST('IF 1 = 1 BEGIN SET @x += 1 END ELSE BEGIN SET @x = 0 END ' AS varchar(max)), 1500) + 'SELECT @x'; EXEC(@s)
+DECLARE @s varchar(max) = REPLICATE(CAST('IF 1 = 1 ' AS varchar(max)), 100) + 'SELECT 1'; EXEC(@s)
+DECLARE @s varchar(max) = REPLICATE(CAST('IF 1 = 1 ' AS varchar(max)), 900) + 'SELECT 1'; EXEC(@s)
+DECLARE @s varchar(max) = REPLICATE(CAST('IF 1 = 1 ' AS varchar(max)), 5000) + 'SELECT 1'; EXEC(@s)
+DECLARE @s varchar(max) = REPLICATE(CAST('IF 1 = 2 SELECT 0 ELSE ' AS varchar(max)), 5000) + 'SELECT 1'; EXEC(@s)
