@@ -1,3 +1,4 @@
+using System.Text;
 using SkiaSharp;
 
 namespace Passenger.Win32;
@@ -12,6 +13,9 @@ internal sealed class Words
     /// <summary>What a width may pass its room by before it breaks.</summary>
     private const float Slack = 0.01f;
 
+    /// <summary>How much of a line there has to be room for, for it to be shown.</summary>
+    private const float Least = 1 / 4f;
+
     private const string Ellipsis = "…";
 
     private readonly Face shaped;
@@ -24,11 +28,29 @@ internal sealed class Words
     private readonly float ascent;
     private readonly float spacing;
     private readonly float below;
+    private readonly float high;
+    private readonly float tall;
+    private readonly bool isPlain;
     private readonly float apart;
     private readonly List<Line> lines = [];
 
-    /// <summary>A line's text as drawn, how wide it is, and where in the whole text it begins.</summary>
-    private readonly record struct Line(string Text, float Width, int Start);
+    /// <summary>A line's text as drawn, how wide it is, which part it is of, where it begins there, how many of that part's letters it shows, which may have dots behind them, and where
+    /// the next goes on.</summary>
+    private readonly record struct Line(string Text, float Width, Part Of, int From, int Letters, int Until)
+    {
+        /// <summary>How many of the program's characters it stands for, those that aren't drawn among them.</summary>
+        public int Counted => (Until == Of.Text.Length ? Of.Next : Of.PlaceOf(Until)) - Of.PlaceOf(From);
+
+        /// <summary>How wide it is measured: one cut behind a word as wide as what there was room for.</summary>
+        public float Measured { get; init; } = Width;
+    }
+
+    /// <summary>What lies between two line breaks: its letters as they are drawn, the place of each in the program's own text, and where that goes on behind its break.</summary>
+    private sealed record Part(string Text, int[] Places, int Start, int Next)
+    {
+        /// <summary>Where a letter begins: behind the one before it, as what isn't drawn between the two goes with it.</summary>
+        public int PlaceOf(int letter) => letter == 0 ? Start : Places[letter - 1] + 1;
+    }
 
     public Words(GpFont given, string text, RectF area, GpFormat format, float em)
     {
@@ -42,49 +64,80 @@ internal sealed class Words
         (ascent, spacing) = (em * design.Ascent / design.Em, em * design.LineSpacing / design.Em);
         (margin, below, apart) = format.IsTypographic ? (0, 0, 1) : (em * Margin, em * Below, Apart);
         float room = area.Width <= 0 ? float.MaxValue : area.Width - (2 * margin);
-        int start = 0;
-        foreach (string each in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        foreach (Part part in PartsOf(text))
         {
-            Add(format.Hotkey == 0 ? each : WithoutMarks(each), start, room, wraps: !format.Has(GpFormat.NoWrap) && room < float.MaxValue);
-            start += each.Length + 1;
+            Add(part, room, wraps: !format.Has(GpFormat.NoWrap) && room < float.MaxValue);
         }
-        Fitted = text.Length;
-        if (area.Height > 0)
+        // A line alone that needs no laying out is as high as its letters, whatever lies between lines, and there in any height.
+        isPlain = lines.Count == 1 && lines[0].Letters == lines[0].Of.Text.Length && text.AsSpan().IndexOfAny("\r\n\t") < 0 && !IsShaped(text);
+        tall = em * (design.Ascent + design.Descent) / design.Em;
+        high = isPlain ? tall : spacing;
+        // Cut by nothing, all of it is laid out below the rectangle too, unless whole lines are asked for.
+        if (area.Height > 0 && !isPlain && (format.Trimming != GpFormat.NoTrimming || format.Has(GpFormat.LineLimit)))
         {
-            Fitted = Shorten(text, room);
+            Shorten(room);
+        }
+        Fitted = lines.Sum(line => line.Counted);
+    }
+
+    /// <summary>A text's parts between its breaks (LF, one behind a CR too): none follows a break at its end. A CR alone is no break and takes no room, nor does a mark of the letter that
+    /// Alt goes by.</summary>
+    private IEnumerable<Part> PartsOf(string text)
+    {
+        StringBuilder letters = new();
+        List<int> places = [];
+        int start = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\n')
+            {
+                yield return Taken(i + 1);
+                continue;
+            }
+            // Of two marks the second is a letter.
+            bool isMark = format.Hotkey != 0 && text[i] == '&' && !(++i < text.Length && text[i] == '&');
+            i -= isMark ? 1 : 0;
+            if (!isMark && text[i] != '\r')
+            {
+                letters.Append(text[i]);
+                places.Add(i);
+            }
+        }
+        if (start < text.Length || text.Length == 0)
+        {
+            yield return Taken(text.Length);
+        }
+
+        Part Taken(int next)
+        {
+            Part part = new(letters.ToString(), [.. places], start, next);
+            letters.Clear();
+            places.Clear();
+            start = next;
+            return part;
         }
     }
 
-    /// <summary>Leaves the lines that begin in the height there is, or that fit it whole where the format asks, the last cut where its
-    /// trimming says so for those after it; how many characters are in them.</summary>
-    private int Shorten(string text, float room)
+    /// <summary>Leaves the lines there is a quarter of the height for, or all of it where the format asks for whole ones, the last with as much as its trimming says where more would
+    /// follow.</summary>
+    private void Shorten(float room)
     {
         const float Hair = 0.01f;
-        int most = Math.Max(1, (int)(format.Has(GpFormat.LineLimit) ? MathF.Floor((area.Height / spacing) + Hair) : MathF.Ceiling((area.Height / spacing) - Hair)));
+        int most = Math.Max(0, (int)MathF.Floor((area.Height / spacing) + Hair + (format.Has(GpFormat.LineLimit) ? 0 : 1 - Least)));
         if (lines.Count <= most)
         {
-            return text.Length;
+            return;
         }
-        int next = lines[most].Start;
-        Line last = lines[most - 1];
-        if (format.Trimming >= GpFormat.EllipsisCharacter && room < float.MaxValue)
+        if (most > 0 && format.Trimming != GpFormat.NoTrimming && room < float.MaxValue)
         {
-            string cut = Trimmed(text[last.Start..].Split('\n')[0], room);
-            lines[most - 1] = new Line(cut, Width(cut), last.Start);
+            lines[most - 1] = Cut(lines[most - 1].Of, lines[most - 1].From, room);
         }
         lines.RemoveRange(most, lines.Count - most);
-        return next;
     }
 
     public int Fitted { get; }
 
     public int Count => lines.Count;
-
-    private static string WithoutMarks(string text)
-    {
-        const char Kept = '\u0001';
-        return text.Replace("&&", Kept.ToString(), StringComparison.Ordinal).Replace("&", string.Empty, StringComparison.Ordinal).Replace(Kept, '&');
-    }
 
     /// <summary>How wide a line's text is, the spaces it ends with left out unless the format counts them.</summary>
     private float Width(string text)
@@ -92,6 +145,9 @@ internal sealed class Words
         (string last, float at) = Pieces(format.Has(GpFormat.MeasureTrailingSpaces) ? text : text.TrimEnd(' ')).Last();
         return at + Plain(last);
     }
+
+    /// <summary>How wide a text cut short is with its dots, which stand no further apart than the face has them.</summary>
+    private float WidthCut(string text) => Width(text) - (Plain(Ellipsis) * (1 - (1 / apart)));
 
     /// <summary>Whether a text is shaped: its letters join, or another face has to draw one of them.</summary>
     private bool IsShaped(string text) => shaped.Shapes(text) || shaped.Lacks(text);
@@ -143,7 +199,7 @@ internal sealed class Words
     }
 
     /// <summary>A line's text between its tabs, each piece with where it stands: at the next of the format's stops, or of those four
-    /// ems apart, which a typographic format has none of.</summary>
+    /// ems apart where there is no format.</summary>
     private IEnumerable<(string Text, float At)> Pieces(string text)
     {
         const int Apart = 4;
@@ -159,17 +215,17 @@ internal sealed class Words
             {
                 stop = stop <= at ? stop + tab : stop;
             }
-            at = stop > at ? stop : format.IsTypographic || format.Tabs.Length > 0 ? at : (MathF.Floor(at / every) + 1) * every;
+            at = stop > at ? stop : !format.IsNone ? at : (MathF.Floor(at / every) + 1) * every;
             yield return (pieces[i], at);
         }
     }
 
-    private void Add(string text, int start, float room, bool wraps)
+    private void Add(Part part, float room, bool wraps)
     {
+        string text = part.Text;
         if (!wraps)
         {
-            string shown = room < float.MaxValue && format.Trimming >= GpFormat.EllipsisCharacter && Width(text) > room + Slack ? Trimmed(text, room) : text;
-            lines.Add(new Line(shown, Width(shown), start));
+            lines.Add(room < float.MaxValue && format.Trimming != GpFormat.NoTrimming && Width(text) > room + Slack ? Cut(part, 0, room) : Of(0, text.Length, text.Length));
             return;
         }
         int from = 0;
@@ -179,14 +235,19 @@ internal sealed class Words
             int space = end > from ? text.LastIndexOf(' ', end - 1, end - from) : -1;
             if (end >= text.Length)
             {
-                lines.Add(new Line(text[from..], Width(text[from..]), start + from));
+                lines.Add(Of(from, text.Length, text.Length));
                 return;
             }
-            int cut = text[end] == ' ' ? end : space >= 0 ? space : Math.Max(end, from + 1);
-            lines.Add(new Line(text[from..cut], Width(text[from..cut]), start + from));
-            from = cut < text.Length && text[cut] == ' ' ? cut + 1 : cut;
+            // At a tab too, which the next line begins with.
+            int tab = end > from ? text.LastIndexOf('\t', end - 1, end - from) : -1;
+            int cut = text[end] == ' ' || (text[end] == '\t' && end > from) ? end : Math.Max(space, tab > from ? tab : -1) is >= 0 and int last ? last : Math.Max(end, from + 1);
+            int next = cut < text.Length && text[cut] == ' ' ? cut + 1 : cut;
+            lines.Add(Of(from, cut, next));
+            from = next;
         }
         while (from < text.Length);
+
+        Line Of(int first, int end, int until) => new(text[first..end], Width(text[first..end]), part, first, end - first, until);
     }
 
     /// <summary>How many of a text's characters from one on there is room for, with what comes after them: by ever longer pieces and then by halves, as measuring one more at a time takes as
@@ -197,19 +258,42 @@ internal sealed class Words
         for (int step = 32; past - fits > 1; step = fits + step < past ? step * 2 : Math.Max(1, (past - fits) / 2))
         {
             int tried = Math.Min(fits + step, past - 1);
-            (fits, past) = Width(string.Concat(text.AsSpan(from, tried), after)) <= room + Slack ? (tried, past) : (fits, tried);
+            (fits, past) = (after.Length == 0 ? Width(text.Substring(from, tried)) : WidthCut(string.Concat(text.AsSpan(from, tried), after))) <= room + Slack ? (tried, past) : (fits, tried);
         }
         return fits;
     }
 
-    private string Trimmed(string text, float room)
+    /// <summary>The last of a part's lines that are shown, or one that isn't wrapped: as many letters as there is room for, or whole words, with dots behind them where the format asks.</summary>
+    private Line Cut(Part part, int from, float room)
     {
-        int length = Fitting(text, 0, room, Ellipsis);
-        int word = format.Trimming == GpFormat.EllipsisWord ? text.LastIndexOf(' ', Math.Max(0, length - 1)) : -1;
-        return string.Concat(text.AsSpan(0, word > 0 ? word : length), Ellipsis);
+        string rest = part.Text[from..], dots = format.Trimming >= GpFormat.EllipsisCharacter ? Ellipsis : string.Empty;
+        int length = Fitting(rest, 0, room, dots);
+        if (length == 0 && dots.Length > 0)
+        {
+            // Where there is no room for a letter with dots behind it, it is cut without them.
+            (dots, length) = (string.Empty, Fitting(rest, 0, room, string.Empty));
+        }
+        if (length < rest.Length)
+        {
+            // A word a tab stands behind is whole.
+            int word = format.Trimming is not (GpFormat.EllipsisWord or GpFormat.TrimWord) ? -1 : rest[length] == '\t' ? length : rest.AsSpan(0, Math.Max(1, length)).LastIndexOfAny(' ', '\t');
+            length = Math.Max(1, word > 0 ? word : length);
+            // The space behind a word goes with it, over the room too.
+            length += length < rest.Length && rest[length] == ' ' ? 1 : 0;
+            // A tab no letter stands behind any more is left to what comes after.
+            for (; dots.Length == 0 && length > 1 && length < rest.Length && rest[length - 1] == '\t'; length--)
+            {
+            }
+        }
+        string shown = rest[..length] + dots;
+        float width = dots.Length == 0 ? Width(shown) : WidthCut(shown);
+        return new Line(shown, width, part, from, length, from + length)
+        {
+            Measured = format.Trimming is GpFormat.EllipsisWord or GpFormat.TrimWord ? Math.Max(width, Width(rest[..Fitting(rest, 0, room, string.Empty)])) : width,
+        };
     }
 
-    private float Height => (lines.Count * spacing) + below;
+    private float Height => (lines.Count * high) + below;
 
     private float Top => Placed(format.LineAlign, area.Y, area.Height, Height);
 
@@ -227,20 +311,26 @@ internal sealed class Words
     {
         get
         {
-            float width = lines.Count == 0 ? 0 : lines.Max(line => line.Width) + (2 * margin);
+            float width = lines.Count == 0 ? 0 : lines.Max(line => line.Measured) + (2 * margin);
             width = area.Width > 0 ? Math.Min(width, area.Width) : width;
-            return new RectF(Placed(Align, area.X, area.Width, width), Top, width, area.Height > 0 ? Math.Min(Height, area.Height) : Height);
+            return new RectF(Placed(Align, area.X, area.Width, width), Top, width, area.Height > 0 && !format.Has(GpFormat.NoClip) ? Math.Min(Height, area.Height) : Height);
         }
     }
 
-    /// <summary>Where characters of the text lie: a rectangle for each line some of them are on.</summary>
+    /// <summary>Where characters of the text lie in its rectangle: one for each line some of them are on, as high as letters are. None where not even a line
+    /// stands in it.</summary>
     public IEnumerable<SKRect> Places(int first, int count)
+    {
+        bool isCut = area.Width > 0 && area.Height > 0 && !format.Has(GpFormat.NoClip);
+        return LinesOf(first, count).Select(place => isCut ? SKRect.Intersect(place, area) : place).Where(place => !place.IsEmpty && (!isCut || area.Height >= spacing * Least));
+    }
+
+    private IEnumerable<SKRect> LinesOf(int first, int count)
     {
         float y = Top;
         foreach (Line line in lines)
         {
-            int from = Math.Clamp(first - line.Start, 0, line.Text.Length);
-            int to = Math.Clamp(first + count - line.Start, 0, line.Text.Length);
+            (int from, int to) = (LetterAt(line, first), LetterAt(line, first + count));
             if (to > from)
             {
                 float left = LeftOf(line.Width);
@@ -248,20 +338,34 @@ internal sealed class Words
                 {
                     int[] order = ReadingOrder.FromLeft(ReadingOrder.Levels(line.Text, FromRight, pairs: false));
                     int[] places = [.. Enumerable.Range(from, to - from).Select(at => Array.IndexOf(order, at))];
-                    yield return new SKRect(left + Plain(seen[..places.Min()]), y, left + Plain(seen[..(places.Max() + 1)]), y + spacing);
+                    yield return new SKRect(left + Plain(seen[..places.Min()]), y, left + Plain(seen[..(places.Max() + 1)]), y + tall);
                 }
                 else if (IsShaped(line.Text) && !line.Text.Contains('\t', StringComparison.Ordinal))
                 {
                     Shaped.Reach[] within = ShapedOf(line.Text).Reaches[from..to];
-                    yield return new SKRect(left + (within.Min(each => each.Left) * apart), y, left + (within.Max(each => each.Right) * apart), y + spacing);
+                    yield return new SKRect(left + (within.Min(each => each.Left) * apart), y, left + (within.Max(each => each.Right) * apart), y + tall);
                 }
                 else
                 {
-                    yield return new SKRect(left + Width(line.Text[..from]), y, left + Width(line.Text[..to]), y + spacing);
+                    yield return new SKRect(left + Reach(line, from), y, left + Reach(line, to), y + tall);
                 }
             }
             y += spacing;
         }
+    }
+
+    /// <summary>How far a line's letters reach up to one of them; the spaces it ends with take no room.</summary>
+    private float Reach(Line line, int letters)
+    {
+        (string last, float at) = Pieces(line.Text[..letters]).Last();
+        return Math.Min(at + Plain(last), line.Width);
+    }
+
+    /// <summary>Which of a line's letters is the first from a place in the program's text on; as many as there are where that lies behind it.</summary>
+    private static int LetterAt(Line line, int place)
+    {
+        int found = Array.BinarySearch(line.Of.Places, place);
+        return Math.Clamp((found < 0 ? ~found : found) - line.From, 0, line.Letters);
     }
 
     public void Draw(GpGraphics graphics, SKPaint paint)

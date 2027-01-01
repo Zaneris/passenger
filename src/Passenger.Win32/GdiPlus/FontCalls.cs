@@ -175,7 +175,7 @@ internal static unsafe class FontCalls
     public static int GdipGetStringFormatMeasurableCharacterRangeCount(nint f, int* n) => Give(n, F(f).Ranges.Length);
 
     private static Words Laid(nint g, nint font, char* text, int length, RectF* area, nint format) =>
-        new(Of<GpFont>(font), Text(text, length), *area, Handles.Of<GpFormat>(format) ?? new GpFormat(), G(g).EmOf(Of<GpFont>(font)));
+        new(Of<GpFont>(font), Text(text, length), *area, Handles.Of<GpFormat>(format) ?? new GpFormat { IsNone = true }, G(g).EmOf(Of<GpFont>(font)));
 
     /// <summary>Where each of a format's ranges of characters lies in the text as it would be drawn, a rectangle a line.</summary>
     public static int GdipMeasureCharacterRanges(nint g, char* text, int length, nint font, RectF* area, nint format, int n, nint* regions)

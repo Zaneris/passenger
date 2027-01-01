@@ -297,7 +297,7 @@ internal static unsafe class PathCalls
     public static int GdipAddPathString(nint p, char* text, int length, nint family, int style, float em, RectF* area, nint format)
     {
         const int Pixel = 2;
-        Words words = new(new GpFont(Of<GpFamily>(family), em, style, Pixel), Text(text, length), *area, Handles.Of<GpFormat>(format) ?? new GpFormat(), em);
+        Words words = new(new GpFont(Of<GpFamily>(family), em, style, Pixel), Text(text, length), *area, Handles.Of<GpFormat>(format) ?? new GpFormat { IsNone = true }, em);
         words.Outline(P(p));
         return Ok;
     }

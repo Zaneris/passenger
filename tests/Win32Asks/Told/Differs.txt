@@ -320,6 +320,22 @@ saves | many colors back from Gif | the error of a pixel is spread otherwise, to
 gone | a bitmap deleted that is chosen | Windows knows the handle on until the bitmap is no longer chosen; here it is gone at once, and only its pixels stay until then
 gone | another chosen for it | as above
 gone | a brush deleted that is chosen | as above
+breaks | CR LF, ranges | a range begins and ends where its letters do, on the line Windows has it on, whose edges stand a few pixels beside them
+breaks | LF, ranges | the same
+breaks | CR, ranges | the same
+breaks | CR, cut by | a carriage return alone takes no room, where Windows has the last line of several end by a letter more or less for it
+breaks | LF CR, ranges | the same
+breaks | two CR LF, ranges | the same
+fitted | CR, places | a carriage return alone takes no room, where Windows has it as wide as a space
+fitted | CR, letters marked, places | the same
+fitted | Arial, of Hebrew | Hebrew letters are of the face this system has them in
+fitted | Segoe UI, of Hebrew | the same
+fitted | Times New Roman, of Hebrew | the same
+fitted | not wrapped, shown in | the last letter of a line cut short has no place, where Windows gives the one that isn't shown one at its end
+fitted | cut with dots, shown in 90 by 75 | the same
+fitted | cut at words, shown in 90 by 75 | the same
+fitted | letters marked, shown in 75 by 50 | the same
+fitted | letters marked, shown in 20 by 100 | a line that begins with a marked letter begins with it, where Windows gives the mark its place
 unseen | cleared to 800AC81E | a color half seen is a step otherwise as Skia rounds it; a GIF of few colors keeps them, where Windows writes every one in the same 252
 unseen | pixels set to 000AC81E | a GIF of few colors keeps them, where Windows writes every one in the same 252
 unseen | written by its bits to 000AC81E | a GIF of few colors keeps them, where Windows writes every one in the same 252

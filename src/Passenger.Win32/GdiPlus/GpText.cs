@@ -58,6 +58,10 @@ internal sealed record GpFormat
     public int Hotkey { get; set; }
 
     public bool IsTypographic { get; init; }
+
+    /// <summary>Whether tabs go on at stops of four ems with none given: only where a text is drawn by no format at all, as a tab takes no room in any other.</summary>
+    public bool IsNone { get; init; }
+
     public float FirstTab { get; set; }
     public float[] Tabs { get; set; } = [];
 
