@@ -55,8 +55,8 @@ public sealed record FormFiles(string Code, string Designer, string Class)
             return null;
         }
         string code = stem + language.Extension;
-        string designerPath = stem + language.DesignerExtension;
-        if (text(designerPath) is not { } designed || text(code) is not { } coded)
+        (string Path, string Text)? designer = Designers(path, stem, language).Select(p => text(p) is { } read ? (p, read) : ((string, string)?)null).FirstOrDefault(d => d is not null);
+        if (designer is not var (designerPath, designed) || text(code) is not { } coded)
         {
             return null;
         }
@@ -65,6 +65,14 @@ public sealed record FormFiles(string Code, string Designer, string Class)
 
     /// <summary>Whether <see cref="Of"/> a file reads <paramref name="other"/>: it is the file, or its code or designer file.</summary>
     public static bool ReadFor(string path, string other) => Stem(path) is { } stem && Stem(other) is { } beside && PathNames.Same(stem, beside) && DesignerLanguage.Of(path) == DesignerLanguage.Of(other);
+
+    /// <summary>The names a form's designer file may have: the one it was asked by, else as its designer spells it or as much older code
+    /// does (Form1.designer.cs), which are two files where the file system tells letter case apart.</summary>
+    private static IEnumerable<string> Designers(string path, string stem, DesignerLanguage language)
+    {
+        string given = path[stem.Length..], spelled = language.DesignerExtension;
+        return given.Equals(spelled, StringComparison.OrdinalIgnoreCase) ? [path] : [stem + spelled, stem + spelled.ToLowerInvariant()];
+    }
 
     /// <summary>A code file's path without its ending, or a designer file's without its own; null for a file of no such language.</summary>
     private static string? Stem(string path) => DesignerLanguage.Of(path) is not { } language ? null

@@ -818,6 +818,8 @@
     <Compile Include="../../src/Passenger.Languages/WinForms/BasicDesignerCode.cs" Link="Languages/BasicDesignerCode.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/DesignerLanguage.cs" Link="Languages/DesignerLanguage.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/LinesOfCode.cs" Link="Languages/LinesOfCode.cs" />
+    <!-- Which files are a form's, by their names and texts alone. -->
+    <Compile Include="../../src/Passenger.App/WinForms/FormFiles.cs" Link="App/FormFiles.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/DesignerWriter.cs" Link="Languages/DesignerWriter.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SnapshotText.cs" Link="Languages/SnapshotText.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/ParameterTypes.cs" Link="Languages/ParameterTypes.cs" />
