@@ -549,3 +549,39 @@ SELECT CAST(CAST(NULL AS int) AS char(12))
 SELECT CAST(CAST(NULL AS int) AS varbinary(20))
 SELECT CAST(CAST(NULL AS int) AS uniqueidentifier)
 SELECT CAST(CAST(NULL AS int) AS text)
+-- A text made bytes by its figures, and bytes a text of them: in CONVERT's styles 1 and 2, and in none beside them.
+SELECT CONVERT(varbinary(max), '0x48656C6C6F', 1) a, CONVERT(varbinary(max), '48656C6C6F', 2) b, CONVERT(varbinary(max), N'0x48656C6C6F', 1) c, CONVERT(varbinary(3), '0x48656C6C6F', 1) d, CONVERT(binary(8), '0x48656C6C6F', 1) e, CONVERT(varbinary(10), '0x', 1) f, CONVERT(varbinary(10), '', 2) g
+SELECT CONVERT(varbinary(10), '0x48656C6C6F', 2)
+SELECT CONVERT(varbinary(10), '48656C6C6F', 1)
+SELECT CONVERT(varbinary(10), '0x486', 1)
+SELECT CONVERT(varbinary(10), '486', 2)
+SELECT CONVERT(varbinary(10), '0xZZ', 1)
+SELECT CONVERT(varbinary(10), '', 1)
+SELECT CONVERT(varbinary(10), '0x48 ', 1)
+SELECT CONVERT(varbinary(10), ' 0x48', 1)
+SELECT CONVERT(varbinary(10), '48 ', 2)
+SELECT CONVERT(varbinary(10), '0X48ab', 1)
+SELECT CONVERT(varbinary(10), 'ab', 0) a, CONVERT(varbinary(10), N'ab') b, CONVERT(varbinary(2), 0x010203, 1) c, CONVERT(varbinary(4), 5, 1) d
+SELECT CONVERT(varbinary(10), 'ab', 3)
+SELECT CONVERT(varbinary(10), 5, 3)
+SELECT TRY_CONVERT(varbinary(10), '0xZZ', 1) a, TRY_CONVERT(varbinary(10), 'xyz', 2) b, TRY_CONVERT(varbinary(10), '0x12', 1) c
+SELECT CONVERT(varchar(10), 0x0102, 1) a, CONVERT(varchar(5), 0x0102, 1) b, CONVERT(varchar(4), 0x0102, 1) c, CONVERT(varchar(3), 0x0102, 2) d, CONVERT(nvarchar(10), 0x0102, 2) e, CONVERT(char(8), 0x0102, 2) f
+SELECT CONVERT(varchar(1), 0x0102, 1) a, CONVERT(varchar(1), 0x, 1) b, CONVERT(varchar(5), 0x, 2) c, CONVERT(varchar(max), 0x01, 1) d
+SELECT CONVERT(varbinary(2), '0x0102ZZ', 1)
+SELECT CONVERT(varbinary(2), '0x01020', 1)
+SELECT CONVERT(varbinary(2), 'ab', 3); SELECT 1
+SELECT CONVERT(varbinary(2), 'zz', 1); SELECT 1
+SELECT CONVERT(varchar(2), 0x01, 3); SELECT 1
+SELECT CONVERT(nvarchar(20), CAST(0x01 AS binary(1)), 3)
+SELECT CONVERT(varbinary(20), N'ab', 3)
+SELECT CONVERT(binary(20), CAST('ab' AS char(2)), 3)
+SELECT CONVERT(varbinary(20), CAST('ab' AS char(2)), 2) a, CONVERT(binary(20), CAST('zz' AS char(2)), 2) b
+SELECT CAST('ab' AS image)
+SELECT CAST(N'ab' AS image)
+DECLARE @t TABLE (i image); INSERT INTO @t VALUES ('ab'); SELECT * FROM @t
+SELECT CONVERT(varchar(3), 0x010203, 1) a, CONVERT(varchar(2), 0x0102, 1) b, CONVERT(varchar(1), 0x0102, 2) c, CONVERT(char(5), 0x010203, 1) d, CONVERT(nvarchar(7), 0x010203, 1) e, CONVERT(varchar(10), CAST(5 AS binary(4)), 1) f
+SELECT CONVERT(binary(2), '0x010203', 1) a, CONVERT(varbinary(1), '0102', 2) b, CONVERT(varbinary(max), N'0102', 2) c, CONVERT(image, '0102', 2) d
+SELECT CONVERT(varbinary(16), CAST('ab' AS char(6)), 2) a, CONVERT(varbinary(16), CAST('0xab' AS nchar(10)), 1) b
+SELECT CONVERT(varbinary(16), '0x0 1', 1)
+DECLARE @t TABLE (b varbinary(5)); INSERT INTO @t VALUES (CONVERT(varbinary(5), '0xFFEE', 1)); SELECT b, CONVERT(varchar(20), b, 1) t, CONVERT(varchar(20), b, 2) u FROM @t WHERE b = CONVERT(varbinary(5), 'ffee', 2)
+SELECT CONVERT(uniqueidentifier, '0x00', 1)

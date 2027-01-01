@@ -16,7 +16,7 @@ internal static class Conversions
         }
         if (from.IsOld || to.IsOld)
         {
-            return from.IsText && !from.IsOld && to.IsText || to.Kind == SqlKind.Image && from.IsBinary || from.Kind == SqlKind.Image && to.IsBinary;
+            return from.IsText && !from.IsOld && to.IsText || to.Kind == SqlKind.Image && (from.IsBinary || from.IsText && !from.IsWide) || from.Kind == SqlKind.Image && to.IsBinary;
         }
         bool isClock = to.Kind is SqlKind.DateTime or SqlKind.SmallDateTime, isNew = to.IsMoment && !isClock;
         return from switch
@@ -39,7 +39,7 @@ internal static class Conversions
         return to switch
         {
             { IsText: true } => Text(value, from, to, style),
-            { IsBinary: true } => Binary(value, from, to),
+            { IsBinary: true } => Binary(value, from, to, style),
             { IsMoment: true } => Moment(value, from, to, style),
             { IsFloat: true } => Float(value, from, to),
             { Kind: SqlKind.UniqueIdentifier } => Identifier(value, from),
@@ -138,9 +138,9 @@ internal static class Conversions
     }
 
     /// <summary>A type as a failed conversion names it: a text's as if its length varied.</summary>
-    private static string Called(SqlType type) => type.Kind switch { SqlKind.Char => "varchar", SqlKind.NChar => "nvarchar", _ => type.Name };
+    private static string Called(SqlType type) => type.Kind switch { SqlKind.Char => "varchar", SqlKind.NChar => "nvarchar", SqlKind.Binary => "varbinary", _ => type.Name };
 
-    private static SqlFault Unread(SqlType from, SqlType to) => new(8114, $"Error converting data type {Called(from)} to {to.NumericName}.");
+    private static SqlFault Unread(SqlType from, SqlType to) => new(8114, $"Error converting data type {Called(from)} to {(to.IsBinary ? Called(to) : to.NumericName)}.");
 
     private static object Float(object value, SqlType from, SqlType to)
     {
@@ -198,10 +198,11 @@ internal static class Conversions
     /// <summary>An identifier's own bytes again.</summary>
     public static byte[] Unordered(byte[] bytes) => [bytes[15], bytes[14], bytes[13], bytes[12], bytes[11], bytes[10], bytes[9], bytes[8], .. bytes[6..8], .. bytes[..6]];
 
-    private static byte[] Binary(object value, SqlType from, SqlType to)
+    private static byte[] Binary(object value, SqlType from, SqlType to, int style)
     {
         byte[] bytes = value switch
         {
+            string text when style != 0 && to.Kind != SqlKind.Image => Figures(text, from, to, style),
             string text => from.IsWide ? Units.Wide(text) : Collation.Western.GetBytes(text),
             byte[] own => from.Kind == SqlKind.UniqueIdentifier ? Unordered(own) : own,
             long number when from.IsWhole || from.IsMoney => OfNumber(number, Bytes(from)),
@@ -217,6 +218,31 @@ internal static class Conversions
             byte[] all = new byte[sizeof(long)];
             BinaryPrimitives.WriteInt64BigEndian(all, number);
             return all[^size..];
+        }
+    }
+
+    /// <summary>The bytes a text names by their figures, two for each: after 0x in style 1, bare in style 2.</summary>
+    private static byte[] Figures(string text, SqlType from, SqlType to, int style)
+    {
+        HoldToStyle(from, to, style);
+        string figures = text.TrimEnd(' ');
+        bool isMarked = style == Marked;
+        if (isMarked && !figures.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+        {
+            throw Unread(from, to);
+        }
+        figures = isMarked ? figures[2..] : figures;
+        return figures.Length % 2 == 0 && figures.All(char.IsAsciiHexDigit) ? Convert.FromHexString(figures) : throw Unread(from, to);
+    }
+
+    /// <summary>The styles bytes are written in by their figures: after 0x, or bare.</summary>
+    private const int Marked = 1, Bare = 2;
+
+    private static void HoldToStyle(SqlType from, SqlType to, int style)
+    {
+        if (style is not (0 or Marked or Bare))
+        {
+            throw new SqlFault(9809, $"The style {style.ToString(CultureInfo.InvariantCulture)} is not supported for conversions from {Called(from)} to {Called(to)}.");
         }
     }
 
@@ -265,6 +291,8 @@ internal static class Conversions
             bool isShort = from.IsWhole && from.Kind != SqlKind.BigInt;
             text = from switch
             {
+                // Of bytes written by their figures none is cut in half.
+                { IsBinary: true } when style is Marked or Bare => text[..(room - room % 2)],
                 { IsText: true } or { IsBinary: true } or { IsMoment: true } => text[..room],
                 _ when isShort && !to.IsWide => "*",
                 { Kind: SqlKind.Decimal } when !to.IsWide => throw SqlFault.Overflow("numeric", to.Name),
@@ -288,7 +316,8 @@ internal static class Conversions
             case byte[] bytes when from.Kind == SqlKind.UniqueIdentifier:
                 return new Guid(Unordered(bytes)).ToString().ToUpperInvariant();
             case byte[] bytes when from.IsBinary:
-                return style switch { 1 => "0x" + Convert.ToHexString(bytes), 2 => Convert.ToHexString(bytes), _ => to.IsWide ? Units.Wide(bytes) : Collation.Western.GetString(bytes) };
+                HoldToStyle(from, to, style);
+                return style switch { Marked => "0x" + Convert.ToHexString(bytes), Bare => Convert.ToHexString(bytes), _ => to.IsWide ? Units.Wide(bytes) : Collation.Western.GetString(bytes) };
         }
         if (from.IsMoment)
         {
