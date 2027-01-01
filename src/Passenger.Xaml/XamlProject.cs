@@ -288,7 +288,7 @@ public sealed class XamlProject
     /// never asked of however the value reaches it (a share's, a device's, one under an automount root: <see cref="FoundPaths"/>).</summary>
     public string? ResolveSource(string source, string fromFile)
     {
-        if (SourceNamed(source) is not { } named)
+        if (SourceName.Of(source) is not { } named)
         {
             return null;
         }
@@ -314,7 +314,7 @@ public sealed class XamlProject
     /// Null for any other.</summary>
     public LibraryFile? LibraryFileOf(string source, string fromFile)
     {
-        if (SourceNamed(source) is not { } named)
+        if (SourceName.Of(source) is not { } named)
         {
             return null;
         }
@@ -337,40 +337,6 @@ public sealed class XamlProject
         return Inputs.References.FirstOrDefault(r => string.Equals(Path.GetFileNameWithoutExtension(r), assembly, named.Compared)) is { } reference
             ? new LibraryFile(Path.GetFileNameWithoutExtension(reference), reference, path)
             : null;
-    }
-
-    /// <summary>What an include's or asset's <c>Source</c> names, as written: a file of an assembly by its name (compared as
-    /// its kind of URI compares it) and its path there, the project's own where it names none, or a path from the file's own
-    /// folder; null for a URI of another scheme, or nothing.</summary>
-    private static (string? Assembly, StringComparison Compared, string Inside, bool FromFile)? SourceNamed(string source)
-    {
-        string value = source.Trim();
-        const string Pack = "pack://application:,,,";
-        if (value.StartsWith(Pack, StringComparison.OrdinalIgnoreCase))
-        {
-            value = "/" + value[Pack.Length..].TrimStart('/');
-        }
-        else if (value.StartsWith(WinUIDialect.AppScheme, StringComparison.OrdinalIgnoreCase))
-        {
-            value = "/" + Uri.UnescapeDataString(value[WinUIDialect.AppScheme.Length..].TrimStart('/'));
-        }
-        int component = value.StartsWith('/') ? value.IndexOf(";component/", StringComparison.OrdinalIgnoreCase) : -1;
-        if (component > 0)
-        {
-            // /Assembly[;Version][;Key];component/path
-            return (value[1..component].Split(';')[0], StringComparison.OrdinalIgnoreCase, Uri.UnescapeDataString(value[(component + ";component/".Length)..]), false);
-        }
-        if (value.StartsWith("avares://", StringComparison.Ordinal))
-        {
-            string rest = value["avares://".Length..];
-            int slash = rest.IndexOf('/');
-            return slash < 0 ? null : (rest[..slash], StringComparison.Ordinal, Uri.UnescapeDataString(rest[(slash + 1)..]), false);
-        }
-        if (value.Contains("://", StringComparison.Ordinal) || value.Length == 0)
-        {
-            return null;
-        }
-        return value.StartsWith('/') ? (null, StringComparison.Ordinal, value.TrimStart('/'), false) : (null, StringComparison.Ordinal, value, true);
     }
 
     /// <summary>The summaries a file's resources come from: itself, what it merges in (and they in turn), and the

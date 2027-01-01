@@ -569,17 +569,14 @@ public sealed class XamlProjectBuilder
 
     /// <summary>Whether a XAML file of a project's own folders, as <paramref name="open"/> gives an open one's text, else as
     /// on disk, may use a C# symbol (<see cref="Features.CodeSymbol.MayBeIn"/>).</summary>
-    public static bool XamlHolds(string projectPath, Features.CodeSymbol symbol, Func<string, string?> open)
+    public static bool XamlHolds(string projectPath, Features.CodeSymbol symbol, Func<string, string?> open) =>
+        XamlIn(projectPath).Any(file => symbol.MayBeIn(open(file) ?? ReadText(file)));
+
+    /// <summary>The XAML files of a project's own folders, whichever dialect it is of.</summary>
+    public static IEnumerable<string> XamlIn(string projectPath)
     {
-        IEnumerable<string> extensions = AvaloniaDialect.Instance.Extensions.Concat(WpfDialect.Instance.Extensions);
-        foreach (string file in ProjectFolders.Under(Path.GetDirectoryName(projectPath)!).SelectMany(f => ProjectInputs.FilesIn(f, "*")))
-        {
-            if (extensions.Contains(Path.GetExtension(file).ToLowerInvariant()) && symbol.MayBeIn(open(file) ?? ReadText(file)))
-            {
-                return true;
-            }
-        }
-        return false;
+        HashSet<string> extensions = [.. AvaloniaDialect.Instance.Extensions, .. WpfDialect.Instance.Extensions];
+        return ProjectFolders.Under(Path.GetDirectoryName(projectPath)!).SelectMany(f => ProjectInputs.FilesIn(f, "*")).Where(f => extensions.Contains(Path.GetExtension(f).ToLowerInvariant()));
     }
 
     /// <summary>The project's own XAML files: those in its own folders (<see cref="ProjectFolders.Under"/>).</summary>

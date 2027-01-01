@@ -68,6 +68,7 @@ public sealed class ExplorerFilesTests : ExplorerRig
             Flow.Step("Delete of a file a folder or several is one command Undo brings back from the Trash and Redo sends again", () => Make().Delete_of_a_file_a_folder_or_several_is_one_command_Undo_brings_back_from_the_Trash_and_Redo_sends_again(ref shared));
             Flow.Step("a delete the Trash refuses keeps the open file and its unsaved edit and one it takes goes with them kept in Local History", () => Make().A_delete_the_Trash_refuses_keeps_the_open_file_and_its_unsaved_edit_and_one_it_takes_goes_with_them_kept_in_Local_History(ref shared));
             Flow.Step("a game engines companion files follow their file renamed moved copied and deleted each one command of Undo", () => Make().A_game_engines_companion_files_follow_their_file_renamed_moved_copied_and_deleted_each_one_command_of_Undo(ref shared));
+            Flow.Step("XAML names a file renamed or moved by its new path in the same command of Undo", () => Make().XAML_names_a_file_renamed_or_moved_by_its_new_path_in_the_same_command_of_Undo(ref shared));
             Flow.Step("the explorers rename delete and reveal run from its menu and from each keymaps keys", () => Make().The_explorers_rename_delete_and_reveal_run_from_its_menu_and_from_each_keymaps_keys(ref shared));
         }
         finally
@@ -542,6 +543,48 @@ public sealed class ExplorerFilesTests : ExplorerRig
             Ui.Run(window, EditorActions.Undo);
             Ui.WaitFor(() => window.Status?.StartsWith("Undone", StringComparison.Ordinal) == true || window.Status?.StartsWith("Cannot", StringComparison.Ordinal) == true,
                 () => $"Undo of the {command}: {window.Status}");
+        }
+    }
+
+    /// <summary>An include and a StartupUri follow the file they name, in a tab or not, and a XAML file moved still names what it did from its
+    /// new folder (#4288); one moved to another project is told.</summary>
+    private void XAML_names_a_file_renamed_or_moved_by_its_new_path_in_the_same_command_of_Undo(ref MainWindow? shared)
+    {
+        const string App = "<Application StartupUri=\"Main.axaml\">\n  <ResourceInclude Source=\"/Styles/Colors.axaml\" />\n</Application>\n", Main = "<Window>\n  <StyleInclude Source=\"Styles/Colors.axaml\" />\n</Window>\n";
+        string shop = PathNames.Canonical(Path.GetDirectoryName(TestFolders.Write(folder, "Shop/Shop.csproj", TestProjects.Library()))!), other = PathNames.Canonical(Path.GetDirectoryName(TestFolders.Write(folder, "Other/Other.csproj", TestProjects.Library()))!);
+        string app = PathNames.Canonical(TestFolders.Write(folder, "Shop/App.axaml", App)), main = PathNames.Canonical(TestFolders.Write(folder, "Shop/Main.axaml", Main)), colors = PathNames.Canonical(TestFolders.Write(folder, "Shop/Styles/Colors.axaml", "<ResourceDictionary />\n"));
+        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Shop/Shop.csproj\" />\n  <Project Path=\"Other/Other.csproj\" />\n</Solution>\n");
+        MainWindow window = OpenOrSwitch(ref shared);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.WaitFor(() => window.Session.Projects.Count == 2, "both projects listed");
+        window.OpenFile(app);
+        Ui.Settle();
+        string Now(string path) => window.EditorArea.TextOf(path)!.ToString();
+
+        Assert.Null(Ui.Await(window.RenameAsync(colors, "Palette.axaml"), "the rename"));
+        Assert.Equal(App.Replace("Colors", "Palette", StringComparison.Ordinal), Now(app));
+        Assert.Equal(Main.Replace("Colors", "Palette", StringComparison.Ordinal), Now(main));
+        Undo();
+        Assert.True(Now(app) == App && Now(main) == Main && File.Exists(colors), $"One Undo did not take back the rename with the names that followed it: {window.Status}");
+
+        string views = Directory.CreateDirectory(Path.Combine(shop, "Views")).FullName, moved = Path.Combine(views, "Main.axaml");
+        Assert.Single(Ui.Await(window.PutAsync([main], views, copy: false), "the move"));
+        Assert.Equal(App.Replace("Main.axaml", "Views/Main.axaml", StringComparison.Ordinal), Now(app));
+        Assert.Equal(Main.Replace("Styles/", "../Styles/", StringComparison.Ordinal), Now(moved));
+        Undo();
+        Assert.True(Now(app) == App && Now(main) == Main, $"One Undo did not take back the move with the names that followed it: {window.Status}");
+
+        Assert.Single(Ui.Await(window.PutAsync([colors], other, copy: false), "the move to another project"));
+        Assert.Equal(App, Now(app));
+        Assert.Contains(Passenger.App.CSharp.AssistWords.XamlSourceLeft(file: Words.Verbatim("App.axaml"), sources: Words.Verbatim("/Styles/Colors.axaml")).Shown, window.Status, StringComparison.Ordinal);
+
+        void Undo()
+        {
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows[0]);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.Exists(main) && File.Exists(colors), () => $"Undo to end: {window.Status}");
+            Ui.Await(window.EditorArea.Commands.WrittenAsync(), "Undo's writes");
+            Ui.Settle();
         }
     }
 

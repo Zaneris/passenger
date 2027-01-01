@@ -782,6 +782,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{model} hat keine Eigenschaft „{name}“, daher bewirkt dieser Name nichts</target>
         <note>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")] or TryUpdateModel(order, new[] { "Title" }), which list the properties a sent form may fill in. {model} the class (Order), {name} the name written.</note>
       </trans-unit>
+      <trans-unit id="XamlSourceLeft">
+        <source>{file} still says {sources}, which is in another project now</source>
+        <target state="translated" state-qualifier="leveraged-mt">In {file} steht weiterhin {sources}, was jetzt in einem anderen Projekt liegt</target>
+        <note>Said after a file is moved to another project: a XAML file ({file}, App.axaml) names it by its path ({sources}, /Styles/Colors.axaml; several may be listed), which Passenger left as written.</note>
+      </trans-unit>
       <trans-unit id="BoundNameShared">
         <source>''{name}'' stays at {places}, shared with {models}</source>
         <target state="translated" state-qualifier="leveraged-mt">„{name}“ bleibt in {places}, gemeinsam genutzt mit {models}</target>

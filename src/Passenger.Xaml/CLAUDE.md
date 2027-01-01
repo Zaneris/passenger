@@ -1,7 +1,7 @@
 # XAML
 
 - `Passenger.Xaml`: Passenger's own XAML core (no Avalonia; WPF shares it; not Avalonia.Ide.CompletionEngine): a
-  file's URI `XamlProject.UriOf`/`PathIn`, a library's file an include names `XamlAssist.LibraryFileAsync`, never a
+  file's URI `XamlProject.UriOf`/`PathIn`, what a `Source` names `SourceName.Of`, followed as files move by `XamlSources`, a library's file an include names `XamlAssist.LibraryFileAsync`, never a
   fetch of its own, Reformat's one layout `XmlFormatter`, a value written as text read as its framework reads it only
   through `XamlValues` (its type through `XamlValues.ReadAs`: a nullable's held type, a source-named type's full
   name); one after the `{}` escape through `MarkupExtension.Unescaped`. MAUI's XAML is a dialect (`MauiDialect`,

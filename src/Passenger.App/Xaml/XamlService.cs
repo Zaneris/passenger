@@ -962,6 +962,43 @@ public sealed class XamlService : IDisposable
         return (files, null);
     }
 
+    /// <summary>What the XAML of the window's projects takes once files and folders moved, the moves made: each path it names a file by
+    /// written anew where that led to one that moved, or led from a XAML file that did (<see cref="XamlSources"/>), by file at its path now with
+    /// the text the edits are in, and the paths that can't be, by theirs. Read off the UI thread, no types among it.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits, IReadOnlyList<string> Left)>> SourcesFollowAsync(IReadOnlyList<(string From, string To)> moved)
+    {
+        UiThread.Check();
+        if (disposed || Projects?.Invoke() is not { Count: > 0 } listed)
+        {
+            return [];
+        }
+        Func<string, TextSnapshot?> open = OpenSnapshots();
+        return await BackgroundWork.Run(() =>
+        {
+            // Listed as they were or, read again by now, as they are.
+            List<string> files = [.. listed.Select(p => PathNames.AfterMoves(p, moved)).Distinct(PathNames.Comparer)];
+            string? Text(string path) => open(path)?.ToString() ?? EditorArea.ReadText(path);
+            List<SourceProject> sources = [.. files.Select(p => new SourceProject(Path.GetDirectoryName(p)!, Path.GetDirectoryName(PathNames.BeforeMoves(p, moved))!,
+                Text(p) is { } project && ProjectEdits.PropertyIn(project, MSBuildNames.AssemblyName) is { Length: > 0 } given ? given : Path.GetFileNameWithoutExtension(p)))];
+            string[] names = [.. moved.Select(m => Path.GetFileName(m.From)).SelectMany(name => new[] { name, Uri.EscapeDataString(name), XmlEntities.Encode(name, '"') }).Distinct(StringComparer.Ordinal)];
+            List<(string, TextSnapshot, IReadOnlyList<TextEdit>, IReadOnlyList<string>)> followed = [];
+            foreach (string file in files.SelectMany(XamlProjectBuilder.XamlIn).Select(PathNames.Canonical).Distinct(PathNames.Comparer))
+            {
+                // One that stayed names one that moved by the name it had, or that of the folder it was in.
+                if (Text(file) is not { } text || !moved.Any(m => PathNames.Within(file, m.To)) && !names.Any(name => text.Contains(name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+                (IReadOnlyList<TextEdit> edits, IReadOnlyList<string> left) = XamlSources.Followed(text, file, moved, sources, path => FoundPaths.Askable(path) && File.Exists(path));
+                if (edits.Count > 0 || left.Count > 0)
+                {
+                    followed.Add((file, TextSnapshot.From(text), edits, left));
+                }
+            }
+            return followed;
+        });
+    }
+
     /// <summary>The projects given whose XAML has been read, each read first where no open file has had it read and its
     /// folders hold XAML (that may use <paramref name="naming"/>, where given, as no other can:
     /// reading a project's XAML reads every C# file of it), with the C# typed in that they have yet to read taken in, and

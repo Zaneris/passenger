@@ -548,24 +548,7 @@ internal sealed partial class CSharpAssist
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         GodotFollowed followed = await GodotFollowedAsync(index, moved, companions);
         left.AddRange(followed.Left);
-        if (followed.Files.Count > 0)
-        {
-            System.Text.Json.JsonElement edit = TypeRename.With(System.Text.Json.JsonSerializer.SerializeToElement(new { changes = new Dictionary<string, object>() }), followed.Files);
-            List<string> dropped = [];
-            try
-            {
-                await context.ChangeFilesAsync([.. followed.Files.Select(f => f.Path)], recording, () => WorkspaceEdits.ApplyAsCommand(context.Editors, edit, recording, asked, dropped));
-            }
-            catch (WorkspaceEditFailed failed)
-            {
-                return failed.Why;
-            }
-            if (dropped.Count > 0)
-            {
-                return AssistWords.CouldNotFollow(Plural.Listed(Words.Names(dropped)), Refusals.EditedMeanwhile(dropped.Count));
-            }
-        }
-        return await GodotRewriteAsync(followed.Binary, followed.Projects, recording);
+        return await FollowedAsync(followed.Files, recording, asked) ?? await GodotRewriteAsync(followed.Binary, followed.Projects, recording);
     }
 
     /// <summary>What the Godot projects' files take once files and folders of theirs moved (<see cref="GodotFollowedAsync"/>):
