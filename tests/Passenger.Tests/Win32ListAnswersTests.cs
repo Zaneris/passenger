@@ -9,6 +9,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("views")]
     [InlineData("view-boxes")]
     [InlineData("framed")]
+    [InlineData("changes")]
     [InlineData("wide")]
     [InlineData("group-keys")]
     [InlineData("scroll-menus")]

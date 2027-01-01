@@ -432,11 +432,9 @@ internal sealed unsafe partial class ListView
                 }
                 return;
             case VirtualKey.Enter:
+                // It opens whether one is chosen or not, and where the keys are at none.
                 Tell(Entered, focused);
-                if (Holds(focused) && IsChosen(focused))
-                {
-                    Tell(Opened, focused);
-                }
+                Tell(Opened, focused);
                 return;
             case VirtualKey.Left or VirtualKey.Right when Kind == ListViewStyle.Details:
                 ScrollAcross(key == VirtualKey.Left ? 0 : 1, 0);
@@ -780,7 +778,7 @@ internal sealed unsafe partial class ListView
     /// <summary>The label written, or none where that was given up: its holder says whether the item takes it.</summary>
     private void Written(string? words)
     {
-        if (writing is null)
+        if (writing is not { } ended)
         {
             return;
         }
@@ -789,7 +787,8 @@ internal sealed unsafe partial class ListView
         {
             Asking asks = new() { Item = new Given { Mask = words is null ? 0 : HasText, Index = index, Text = text, Room = (words?.Length ?? 0) + 1 } };
             bool takes = Send(Wrote, ref asks.Header) != 0;
-            (writing, writes) = (null, -1);
+            // Its holder may have had another label begun meanwhile.
+            (writing, writes) = writing == ended ? (null, -1) : (writing, writes);
             Repaint();
             if (takes && words is not null && !IsAsked && Holds(index))
             {
@@ -845,6 +844,7 @@ internal sealed unsafe partial class ListView
         {
             return 0;
         }
+        writing?.End(taken: false);
         (Item? keys, Item? began) = (Holds(focused) ? Items[focused] : null, Holds(anchor) ? Items[anchor] : null);
         int Compared(Item one, Item other)
         {

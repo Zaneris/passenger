@@ -552,12 +552,19 @@ internal sealed unsafe partial class ListView : SystemControl
                 SetStates((int)w, given->State, given->StateMask);
                 return 1;
             case Lvm.DeleteItem when Holds(w) && !IsAsked:
+                // Windows gives a label up as any item goes, and not as one comes: what is written is of the item that stands at its number then.
+                writing?.End(taken: false);
+                if (!Holds(w))
+                {
+                    return 0;
+                }
                 Set((int)w, 0, Selected | Focused);
                 Items.RemoveAt((int)w);
                 (focused, anchor) = (focused > (int)w ? focused - 1 : focused, anchor > (int)w ? anchor - 1 : anchor);
                 Filled();
                 return 1;
             case Lvm.DeleteAllItems:
+                writing?.End(taken: false);
                 Items.Clear();
                 (focused, anchor, askedCount, chosenCount) = (-1, 0, 0, 0);
                 askedChosen.Clear();
@@ -585,6 +592,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 }
                 return Done((nint)style);
             case Lvm.SetView:
+                writing?.End(taken: true);
                 (Kind, measured, IsTurned) = ((int)w, false, IsTurned || (Kind is ListViewStyle.Details or ListViewStyle.List && (int)w != Kind));
                 return Done(1);
             default:

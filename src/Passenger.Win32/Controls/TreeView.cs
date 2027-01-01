@@ -270,7 +270,12 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
     /// <summary>It is scrolled or of another size, or as many nodes more or fewer are shown as were counted.</summary>
     private void Moved()
     {
-        if (!Window.Has(TreeStyle.NoScroll))
+        if (Window.Has(TreeStyle.NoScroll))
+        {
+            // It never leaves its first row, whatever asks it to.
+            (position, across) = (0, 0);
+        }
+        else
         {
             (Extent? beside, Extent? down) = Settle(room => (Window.Has(TreeStyle.NoScrollAcross) ? null : new Extent(reaches.Farthest, room.Width), new Extent(shownCount, PageIn(room.Height))));
             if (beside is { } wide)
@@ -305,6 +310,8 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
     /// <summary>TVINSERTSTRUCT: the node it goes under, the one it comes after, and what it is.</summary>
     private nint Insert(nint l)
     {
+        // Windows takes the label being written as a node comes, and gives it up as one goes.
+        writing?.End(taken: true);
         Node parent = nodes.GetValueOrDefault(*(nint*)l) ?? root;
         nint after = ((nint*)l)[1];
         Given* given = (Given*)(l + (2 * sizeof(nint)));
@@ -412,9 +419,15 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
             case Tvm.InsertItem:
                 return Insert(l);
             case Tvm.DeleteItem:
+                const nint Root = -0x10000;
+                writing?.End(taken: false);
                 if (nodes.TryGetValue(l, out Node? gone))
                 {
                     Delete(gone);
+                }
+                else if (l is not (0 or Root))
+                {
+                    return 0;
                 }
                 else
                 {

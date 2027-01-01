@@ -505,7 +505,7 @@ internal sealed unsafe partial class TreeView
     /// <summary>The label written, or none where that was given up: its holder says whether the node takes it.</summary>
     private void Written(string? words)
     {
-        if (writing is null)
+        if (writing is not { } ended)
         {
             return;
         }
@@ -514,9 +514,10 @@ internal sealed unsafe partial class TreeView
             Node? node = nodes.GetValueOrDefault(writes);
             Asking asks = new() { Item = new Given { Mask = HasHandle | (words is null ? 0 : HasText), Node = writes, Text = text, Room = (words?.Length ?? 0) + 1, Data = node?.Data ?? 0 } };
             bool takes = Send(Wrote, ref asks.Header) != 0;
-            (writing, writes) = (null, 0);
+            // Its holder may have had another label begun meanwhile, or the node taken out.
+            (writing, writes) = writing == ended ? (null, 0) : (writing, writes);
             Repaint();
-            if (takes && words is not null && node is not null)
+            if (takes && words is not null && node is not null && nodes.ContainsKey(node.Handle))
             {
                 node.Text = words;
                 Renamed(node);

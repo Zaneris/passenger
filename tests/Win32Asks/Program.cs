@@ -64,6 +64,7 @@ internal static class Program
         ["settled"] = Settled.Ask,
         ["saves"] = Saves.Ask,
         ["gone"] = Gone.Ask,
+        ["changes"] = Changes.Ask,
         ["wide"] = Wide.Ask,
         ["group-keys"] = GroupKeys.Ask,
         ["scroll-menus"] = ScrollMenus.Ask,
