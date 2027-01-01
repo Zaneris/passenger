@@ -33,7 +33,8 @@ internal sealed partial class CSharpAssist
     /// one could not; a path that can't, to another project now, said into <paramref name="left"/>.</summary>
     private async Task<Words?> XamlFollowAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left)
     {
-        if (moved.Count == 0 || context.Xaml?.Invoke() is not { } xaml)
+        // XAML names no C# file by its path, and looking for one reads every XAML file of the projects.
+        if (moved.All(m => Languages.Language.ForPath(m.To) == Languages.Language.CSharp) || context.Xaml?.Invoke() is not { } xaml)
         {
             return null;
         }

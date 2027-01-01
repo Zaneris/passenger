@@ -350,7 +350,7 @@ public partial class MainWindow
             return;
         }
         OpenTexts texts = Editors.Texts();
-        (string? text, bool there) = await BackgroundWork.Run(() => (texts.Text(path), File.Exists(path)));
+        (string? text, bool there) = await BackgroundWork.Run(() => (texts.Text(path), File.Exists(path) || RemoteVolume.Of(path)?.Answers() == false));
         if (dependencyMap.Diagram == shown && shown.Path == path && !there && Editors.Find(path) is null)
         {
             dependencyMap.CloseDiagram();
