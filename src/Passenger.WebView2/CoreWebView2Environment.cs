@@ -16,7 +16,7 @@ public partial class CoreWebView2Environment
     private static OwnCookies? cookies;
 
     /// <summary>One lot for the whole program, as its web view keeps the web's.</summary>
-    internal OwnCookies Cookies => cookies ??= new OwnCookies(Browser.Folder is { } folder ? Path.Combine(folder, "own-cookies.json") : null);
+    internal OwnCookies Cookies => cookies ??= new OwnCookies(Browser.Folder is { } folder ? Path.Combine(folder, "own-cookies.json") : null, Lacking.Tell);
 
     public string BrowserVersionString => Edge;
 
