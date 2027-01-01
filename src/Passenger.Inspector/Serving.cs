@@ -230,7 +230,7 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
                 Wire.Tree => new Reply { Id = request.Id, Tree = Watched(request) },
                 Wire.Windows => new Reply { Id = request.Id, Windows = Windows() },
                 Wire.Details => Find(request.Element) is { } element
-                    ? new Reply { Id = request.Id, Details = DetailsOf(element) }
+                    ? new Reply { Id = request.Id, Details = Guarded(element, DetailsOf(element)) }
                     : Gone(request),
                 Wire.Pick => Done(request, () => Pick(request.On == true)),
                 Wire.Highlight => Done(request, () => Outline(Find(request.Element))),
@@ -283,6 +283,15 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
 
     /// <summary>Whether what an element's text says is a password's.</summary>
     protected abstract bool HidesText(T element);
+
+    /// <summary>An element's details as they are given: a password's box with its text as the box shows it, however its
+    /// framework lists it (<see cref="Words.Guarded"/>).</summary>
+    private ElementDetails Guarded(T element, ElementDetails details) => !HidesText(element) ? details
+        : details with { Properties = [.. details.Properties.Select(p => p with { Value = Words.Guarded(p.Name, p.Value) })] };
+
+    /// <summary>The values an agent's look asked for of an element, given as its details are.</summary>
+    protected Dictionary<string, string>? Guarded(T element, Dictionary<string, string>? values) =>
+        values is null || !HidesText(element) ? values : values.ToDictionary(v => v.Key, v => Words.Guarded(v.Key, v.Value));
 
     /// <summary>Whether an element is known by the words in it where it has none of its own: a button, a list's item, a tab.</summary>
     protected abstract bool Captioned(T element);
@@ -839,6 +848,21 @@ internal static class Words
 
     /// <summary>A password's text as its box shows it, a dot for each character, wherever the inspector gives it.</summary>
     public static string Dots(string? text) => new('•', text?.Length ?? 0);
+
+    /// <summary>The names a password's box may list its text under, in whichever framework.</summary>
+    private static readonly string[] TypedIn = ["Text", "SelectedText", "PreeditText", "Password"];
+
+    /// <summary>A shown value of a password's box: its text, by the property's name (Entry.Text too), as <see cref="Dots"/>
+    /// between the quotes it shows in; any other as it is.</summary>
+    public static string Guarded(string name, string shown)
+    {
+        if (shown == ShownValues.None || !TypedIn.Contains(name[(name.LastIndexOf('.') + 1)..]))
+        {
+            return shown;
+        }
+        string typed = Dots(ShownValues.Written(shown));
+        return shown.Length == typed.Length ? typed : $"\"{typed}\"";
+    }
 
     /// <summary>A box as the protocol carries it, to a hundredth of a unit.</summary>
     public static Box Boxed(double x, double y, double width, double height) => new(Math.Round(x, 2), Math.Round(y, 2), Math.Round(width, 2), Math.Round(height, 2));

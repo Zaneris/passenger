@@ -133,6 +133,14 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
 
             PassengerTools agent = new(window);
             Assert.Contains("Button#Go \"Go\"", Ui.Await(agent.AppTree(filter: "Button"), "an agent's look at the app's buttons", Slow), StringComparison.Ordinal);
+            // A password's box is given as it shows, a dot for each character.
+            tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Pin");
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Pin", "the password box's details");
+            string pin = window.LiveDetails.Details!.Properties.Single(p => p.Name == "Password").Value;
+            string looked = Ui.Await(agent.AppTree(control: "#Pin"), "an agent's look at the password box", Slow) + System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.AppDetails(control: "#Pin"), "its details to an agent", Slow));
+            Assert.True(pin == "••••••" && looked.Contains("••••••", StringComparison.Ordinal) && !looked.Contains("sesame", StringComparison.Ordinal), $"The password box is given as {pin}, and to an agent as {looked}");
+            tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Go");
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Go", "the button's details again");
             // Break When Value Changes watches no WinUI element's property: greyed in a property's menu, saying why, and refused to an agent.
             Assert.Equal(LiveTreeWords.BreakWatchesApps.English, window.LiveDetails.WhyNotBreak?.Invoke()?.English);
             ModelContextProtocol.McpException unwatched = Assert.Throws<ModelContextProtocol.McpException>(
@@ -574,6 +582,7 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
                     <StackPanel Spacing="8">
                         <TextBlock x:Name="Heading" Text="{x:Bind ViewModel.Greeting, Mode=OneWay}" Style="{StaticResource TitleTextBlockStyle}" />
                         <Button x:Name="Go" Content="Go" Click="OnGo" Foreground="{ThemeResource Accent}" />
+                        <PasswordBox x:Name="Pin" Password="sesame" />
                         <TextBlock Text="{x:Bind Heading.Text}" HorizontalAlignment="Center" />
                         <TextBlock x:Name="Caption" Text="{Binding Greting}" />
                     </StackPanel>

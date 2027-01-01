@@ -242,7 +242,7 @@ internal sealed class Inspector : Inspecting<MauiElement>
                 OutOfView = box is { Width: > 0, Height: > 0 } && Serving.Overlap(box, where.Clip) is null ? true : null,
             };
         }
-        return look.Properties.Count == 0 ? node : node with { Values = Shown.Values(element, look.Properties) };
+        return look.Properties.Count == 0 ? node : node with { Values = Guarded(element, Shown.Values(element, look.Properties)) };
     }
 
     /// <summary>What an element holds in MAUI's visual tree, in its order.</summary>

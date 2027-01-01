@@ -90,6 +90,16 @@ public sealed class MauiCatalystTests : McpRig
             Typing.Replace(window, "            <Button", "            <Label Text=\"Added by Hot Reload\" />\n\n            <Button");
             MauiApp.XamlApplied(window, "an added element", Slow);
             MauiApp.Shows(window, app, "Added by Hot Reload", "the added label");
+            // A password's entry is given as it shows, a dot for each character, in its details and to an agent's look.
+            Typing.Replace(window, "            <Label Text=\"Added by Hot Reload\" />", "            <Entry IsPassword=\"True\" Text=\"sesame\" />\n            <Label Text=\"Added by Hot Reload\" />");
+            MauiApp.XamlApplied(window, "an added entry", Slow);
+            Element? entry = null;
+            Ui.WaitFor(() => (entry = AppTree.Walk(Ui.AwaitPumped(app.AgentTreeAsync(["Text"]), "the app's tree with its texts", TimeSpan.FromMinutes(1)).Roots)
+                .Select(e => e.Element).FirstOrDefault(e => e.Type == "Entry")) is not null, "the added entry in the app's tree", TimeSpan.FromMinutes(1));
+            string[] given = [entry!.Text ?? string.Empty, .. entry.Values?.Values ?? [],
+                .. Ui.AwaitPumped(app.DetailsAsync(entry.Id), "the entry's details", TimeSpan.FromMinutes(1)).Properties.Where(p => p.Name == "Text").Select(p => p.Value)];
+            Assert.True(given.Length == 3 && given.All(g => g.Contains("••••••", StringComparison.Ordinal) && !g.Contains("sesame", StringComparison.Ordinal)),
+                $"The password's entry is given as {string.Join(", ", given)}");
             Typing.Replace(window, "Style=\"{StaticResource SubHeadline}\"", "Style=\"{StaticResource Headline}\"");
             MauiApp.XamlApplied(window, "a style's edit", Slow);
             MauiApp.Shows(window, app, "Welcome to \n.NET Multi-platform App UI", "the welcome label in the headline's size", ("FontSize", "32"));

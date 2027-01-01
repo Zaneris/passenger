@@ -335,7 +335,7 @@ internal sealed class Inspector : Inspecting<Visual>
                 OutOfView = box is { Width: > 0, Height: > 0 } && (shown.Width <= 0 || shown.Height <= 0) ? true : null,
             };
         }
-        return look.Properties.Count == 0 ? node : node with { Values = Shown.Values(visual, look.Properties) };
+        return look.Properties.Count == 0 ? node : node with { Values = Guarded(visual, Shown.Values(visual, look.Properties)) };
     }
 
     /// <summary>What a visual holds, each before what it holds in turn, in Avalonia's order (<see cref="ElementTrees.Below"/>).</summary>

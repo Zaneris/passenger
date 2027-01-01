@@ -121,7 +121,7 @@ internal sealed class Inspector : Inspecting<Component>
                 OutOfView = box is { Width: > 0, Height: > 0 } && clip.IsEmpty ? true : null,
             };
         }
-        return look.Properties.Count == 0 ? node : node with { Values = Shown.Values(component, look.Properties) };
+        return look.Properties.Count == 0 ? node : node with { Values = Guarded(component, Shown.Values(component, look.Properties)) };
     }
 
     protected override List<AppWindow> Windows() =>

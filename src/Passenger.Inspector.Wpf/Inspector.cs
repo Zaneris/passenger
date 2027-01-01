@@ -363,7 +363,7 @@ internal sealed class Inspector : Inspecting<DependencyObject>
                 OutOfView = box is { Width: > 0, Height: > 0 } && (shown.IsEmpty || shown.Width <= 0 || shown.Height <= 0) ? true : null,
             };
         }
-        return look.Properties.Count == 0 ? node : node with { Values = Shown.Values(element, look.Properties) };
+        return look.Properties.Count == 0 ? node : node with { Values = Guarded(element, Shown.Values(element, look.Properties)) };
     }
 
     /// <summary>An element's visual children, less the inspector's own: an adorner layer that holds the outline alone.</summary>
