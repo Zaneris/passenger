@@ -91,22 +91,22 @@
       },
       "ReactiveUI": {
         "type": "Direct",
-        "requested": "[29.0.0, )",
-        "resolved": "29.0.0",
-        "contentHash": "WR5I3Vq3AuUJdUGYGBR/jq8X7jGNrm3R628ykpWVkF40A3n9Jt0gncb8k9gy33z+99LzeDgxLG8QrEtWVThgxg==",
+        "requested": "[29.0.1, )",
+        "resolved": "29.0.1",
+        "contentHash": "LSpR9mqwlU+uMEjUz1lyk1Q1RHSUZKHPYCvudjE/LhTPMwZtKRyp2G1GxFFUR0FCym1a7oZxYvlgxjci3dBhzA==",
         "dependencies": {
-          "ReactiveUI.Binding": "13.0.0",
-          "ReactiveUI.Core": "29.0.0",
+          "ReactiveUI.Binding": "13.0.1",
+          "ReactiveUI.Core": "29.0.1",
           "ReactiveUI.Primitives": "11.2.0",
-          "ReactiveUI.SourceGenerators": "8.0.0",
+          "ReactiveUI.SourceGenerators": "8.0.1",
           "Splat": "23.1.0"
         }
       },
       "ReactiveUI.SourceGenerators": {
         "type": "Direct",
-        "requested": "[8.0.0, )",
-        "resolved": "8.0.0",
-        "contentHash": "vUBC35RmfxQeWYtVYy3kQAX7LtxAyJOx3GforNE1xqX859BBlK65HMQ0VVF3A2sb/mtiwR3vr0tYueDM1MHGqw=="
+        "requested": "[8.0.1, )",
+        "resolved": "8.0.1",
+        "contentHash": "6Pb52zjE+k61CdhrVAxhfeAFJdnIXBS+yADJlzDEilpyN6ufxqlaAhazKsolnIHUo4QagB69z922n8YtiyBOqg=="
       },
       "Avalonia.Angle.Windows.Natives": {
         "type": "Transitive",
@@ -190,8 +190,8 @@
       },
       "ReactiveUI.Binding": {
         "type": "Transitive",
-        "resolved": "13.0.0",
-        "contentHash": "Cilqg3jHC7eDFBQGwuReX//US3njeL8PVxBUqvzJfH6KwynEyiIGu37S9TWiVzzwspdiPRT1r0VZ9xSlQ853vQ==",
+        "resolved": "13.0.1",
+        "contentHash": "M0wK1VcCHtEqqwA4gc2mcB1AkwOwBUT5Bcp7hTBT6MdDLOxtHxe7EE97a6Bfaj23GgP1HF9M6KOMYXjxseHsCw==",
         "dependencies": {
           "ReactiveUI.Primitives": "11.2.0",
           "Splat": "23.1.0"
@@ -199,11 +199,11 @@
       },
       "ReactiveUI.Core": {
         "type": "Transitive",
-        "resolved": "29.0.0",
-        "contentHash": "pnheR1txe6qHC9AbU5bMWYEzXUXpiXOzJAZH9OIP4JJJz/ZaU6f78FXW/BbBbNPCJoOyXFJDI7NDHAjpkaYeLA==",
+        "resolved": "29.0.1",
+        "contentHash": "F/ZeCUEs/Ds0GzjT/k1t7EgF6OPoSYT0fpNLH6ayCLZ9ZABRmAbkG2kmXX4/NaqNhfN+7cS18zPu2DmDi0pU9w==",
         "dependencies": {
           "ReactiveUI.Primitives": "11.2.0",
-          "ReactiveUI.SourceGenerators": "8.0.0",
+          "ReactiveUI.SourceGenerators": "8.0.1",
           "Splat": "23.1.0"
         }
       },

@@ -727,20 +727,6 @@
       "below": "38"
     },
     {
-      "pin": "nuget:ReactiveUI.SourceGenerators (ReactiveUiGeneratorsVersion)",
-      "why": "8.0.1, out as 1.0.0's third preview was being prepared, waits for the move right after it, as the preview needs nothing of it",
-      "reasoned": "2027-01-01",
-      "below": "8.1.0",
-      "after": "1.0.0-preview.3"
-    },
-    {
-      "pin": "nuget:ReactiveUI (ReactiveUiVersion)",
-      "why": "29.0.1, out as 1.0.0's third preview was being prepared, waits for the move right after it, as the preview needs nothing of it",
-      "reasoned": "2027-01-01",
-      "below": "29.1.0",
-      "after": "1.0.0-preview.3"
-    },
-    {
       "pin": "vim:VimTests' Vim",
       "why": "9.2.1647, a patch of the hour 1.0.0's third preview was being prepared in, waits for the move right after it, as VimTests run on each Vim before it is named",
       "reasoned": "2027-01-01",
