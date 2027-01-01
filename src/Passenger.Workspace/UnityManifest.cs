@@ -103,7 +103,7 @@ public sealed record UnityManifest(IReadOnlyList<UnityDependency> Dependencies, 
     {
         try
         {
-            JsonDocument document = JsonDocument.Parse(utf8, LenientJson.Document);
+            JsonDocument document = Utf8Json.Read(utf8, LenientJson.Document);
             if (document.RootElement.ValueKind == JsonValueKind.Object)
             {
                 return document;

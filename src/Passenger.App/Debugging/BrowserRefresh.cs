@@ -629,7 +629,7 @@ public sealed class BrowserRefresh : IDisposable
     {
         try
         {
-            using JsonDocument read = JsonDocument.Parse(File.ReadAllBytes(keyFile!));
+            using JsonDocument read = Utf8Json.Read(File.ReadAllBytes(keyFile!));
             if (JsonMembers.Object(read.RootElement, "parameters") is not { } parameters)
             {
                 return null;

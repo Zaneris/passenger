@@ -1049,7 +1049,7 @@ internal static class SharedRead
     public static System.Text.Json.JsonDocument Json(string path)
     {
         using FileStream stream = Open(path);
-        return System.Text.Json.JsonDocument.Parse(stream, LenientJson.Document);
+        return Utf8Json.Read(stream, LenientJson.Document);
     }
 
     public static IEnumerable<string> Lines(string path)

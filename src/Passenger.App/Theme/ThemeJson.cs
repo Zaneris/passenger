@@ -30,9 +30,7 @@ public static class ThemeJson
         List<Words> problems = [];
         try
         {
-            // A byte order mark, as Windows' editors may save one, is no JSON of its own.
-            ReadOnlyMemory<byte> text = bytes.Span.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]) ? bytes[3..] : bytes;
-            using JsonDocument document = JsonDocument.Parse(text, options);
+            using JsonDocument document = Utf8Json.Read(bytes, options);
             if (document.RootElement.ValueKind != JsonValueKind.Object)
             {
                 throw new ThemeRefusedException(shape is null ? ThemeWords.NoJsonObject : ThemeWords.NoJsonObjectShaped(shape));

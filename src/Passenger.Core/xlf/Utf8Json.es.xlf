@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../Utf8Json.resx">
+    <body>
+      <trans-unit id="NotUtf8">
+        <source>the file has to be saved as UTF-8, and is not</source>
+        <target state="translated" state-qualifier="leveraged-mt">el archivo tiene que estar guardado como UTF-8 y no lo está</target>
+        <note>Why a JSON file (a theme, a manifest) was not read, after a colon: it was saved in another encoding, as an old editor may do.</note>
+      </trans-unit>
+      <trans-unit id="HalfCharacter">
+        <source>a text in it holds half a character, written as \uD800 to \uDFFF alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">un texto del archivo contiene medio carácter, escrito como \uD800 a \uDFFF suelto</target>
+        <note>Why a JSON file (a theme, a manifest) was not read, after a colon: \uD800 to \uDFFF are escapes of JSON's that mean a character only in twos.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

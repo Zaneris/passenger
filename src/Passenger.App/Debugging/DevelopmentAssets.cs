@@ -43,7 +43,7 @@ public sealed class DevelopmentAssets
         JsonDocument read;
         try
         {
-            read = JsonDocument.Parse(manifest.ToArray());
+            read = Utf8Json.Read(manifest.ToArray());
         }
         catch (JsonException)
         {

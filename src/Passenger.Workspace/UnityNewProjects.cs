@@ -72,7 +72,7 @@ public static class UnityNewProjects
                 {
                     continue;
                 }
-                using JsonDocument manifest = JsonDocument.Parse(data);
+                using JsonDocument manifest = Utf8Json.Read(data);
                 JsonElement root = manifest.RootElement;
                 return root.ValueKind == JsonValueKind.Object && JsonMembers.Text(root, "name") is { Length: > 0 } name
                     ? new UnityProjectTemplate(name, JsonMembers.Text(root, "displayName") is { Length: > 0 } shown ? shown : name, JsonMembers.Text(root, "description"), archive)

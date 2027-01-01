@@ -62,7 +62,7 @@ public static class UnityHub
                 return null;
             }
             using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using JsonDocument document = JsonDocument.Parse(stream);
+            using JsonDocument document = Utf8Json.Read(stream);
             return document.RootElement.Clone();
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or JsonException)

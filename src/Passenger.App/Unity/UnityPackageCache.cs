@@ -48,7 +48,7 @@ public static class UnityPackageCache
     {
         try
         {
-            using JsonDocument manifest = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, UnityPackage.Manifest)));
+            using JsonDocument manifest = Utf8Json.Read(File.ReadAllBytes(Path.Combine(folder, UnityPackage.Manifest)));
             if (JsonMembers.Text(manifest.RootElement, "name") is { Length: > 0 } name && JsonMembers.Text(manifest.RootElement, "version") is { Length: > 0 } version)
             {
                 return $"{name} {version}";

@@ -205,7 +205,7 @@ internal sealed class EfLaunch
         try
         {
             using FileStream stream = new(assets, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return JsonDocument.Parse(stream);
+            return Utf8Json.Read(stream);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Passenger.Core;
 
 /// <summary>A text or value Passenger reads that is not as it must be (a command line, a file it keeps, a file of
@@ -29,4 +31,10 @@ public sealed class PastMostException(Words named, long most) : IOException(Stre
     public long Most { get; } = most;
 
     public Words Why => Streams.UnpacksPast(Named, Sizes.Words(Most));
+}
+
+/// <summary>A file refused as JSON for the characters of its text, its words kept (<see cref="IWordedFailure"/>).</summary>
+public sealed class NotUtf8Exception(Words why) : JsonException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
 }

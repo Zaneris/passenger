@@ -222,7 +222,7 @@ public sealed class CoverageReport
         {
             try
             {
-                using JsonDocument read = JsonDocument.Parse(bytes());
+                using JsonDocument read = Utf8Json.Read(bytes());
                 Take(read.RootElement, runs, fileOf);
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)

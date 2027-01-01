@@ -74,7 +74,7 @@ public static class DockerFiles
         try
         {
             using FileStream stream = File.OpenRead(assets);
-            using JsonDocument read = JsonDocument.Parse(stream);
+            using JsonDocument read = Utf8Json.Read(stream);
             JsonElement root = read.RootElement;
             bool own = JsonMembers.Properties(JsonMembers.Object(root, "project"), "frameworks").Any(f => JsonMembers.Properties(f.Value, "frameworkReferences")
                 .Any(n => n.Name.Equals(AspNetCoreApp, StringComparison.OrdinalIgnoreCase)));

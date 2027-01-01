@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
@@ -40,6 +41,7 @@ public sealed class ThemeSourcesTests : IDisposable
         Flow.StepApart<ThemeSourcesTests>("an address source is read through its index and a theme chosen from it draws at the next start with the address gone", t => t.An_address_source_is_read_through_its_index_and_a_theme_chosen_from_it_draws_at_the_next_start_with_the_address_gone());
         Flow.StepApart<ThemeSourcesTests>("a source or a file that cannot be read says why and changes nothing", t => t.A_source_or_a_file_that_cannot_be_read_says_why_and_changes_nothing());
         Flow.StepApart<ThemeSourcesTests>("a theme chosen in 0 3 is the same from the themes repository said while it is fetched and one out of reach is said never dropped", t => t.A_theme_chosen_in_0_3_is_the_same_from_the_themes_repository_said_while_it_is_fetched_and_one_out_of_reach_is_said_never_dropped());
+        Flow.StepApart<ThemeSourcesTests>("a chosen theme whose kept file is in another encoding is said as the window opens", t => t.A_chosen_theme_whose_kept_file_is_in_another_encoding_is_said_as_the_window_opens());
         Flow.StepApart<ThemeSourcesTests>("the theme list costs what its rows cost however many themes are kept", t => t.The_theme_list_costs_what_its_rows_cost_however_many_themes_are_kept());
         Flow.StepApart<ThemeSourcesTests>("a file a source holds in a later format is taken from the newest copy its git history holds that this passenger reads",
             t => t.A_file_a_source_holds_in_a_later_format_is_taken_from_the_newest_copy_its_git_history_holds_that_this_passenger_reads());
@@ -303,6 +305,12 @@ public sealed class ThemeSourcesTests : IDisposable
             Assert.True(why?.English.Contains("is not JSON as format 1 reads it", StringComparison.Ordinal) == true, $"A file that is no JSON is not refused for it: {why?.English}");
             Assert.StartsWith(why!.Shown, picker.Problems, StringComparison.Ordinal);
             Assert.Equal(before, dialog.Working.Look);
+            string latin = Path.Combine(folder, "Latin.json");
+            File.WriteAllBytes(latin, Encoding.Latin1.GetBytes("{\"format\": 1, \"name\": \"M\u00FCrbe\"}"));
+            why = Ui.Await(picker.AddFileAsync(latin), "a theme in another encoding added");
+            Assert.EndsWith(Utf8Json.NotUtf8.English, why?.English, StringComparison.Ordinal);
+            Assert.StartsWith(why!.Shown, picker.Problems, StringComparison.Ordinal);
+            Assert.Equal(before, dialog.Working.Look);
 
             Assert.Null(Ui.Await(picker.AddFileAsync(mine), "a theme file added"));
             Assert.Equal(new SourcedTheme(ThemeSource.Added.Name, "Mine of the test"), dialog.Working.Look);
@@ -361,6 +369,34 @@ public sealed class ThemeSourcesTests : IDisposable
         {
             window.ApplySettings(new AppSettings());
             window.Close();
+        }
+    }
+
+    /// <summary>A start with a theme chosen whose kept file some editor saved in Latin-1 (#4326) opens in Passenger's own theme and
+    /// says why, the choice kept.</summary>
+    private void A_chosen_theme_whose_kept_file_is_in_another_encoding_is_said_as_the_window_opens()
+    {
+        const string Name = "M\u00FCrbe";
+        string kept = KeptThemes.PathOf(ThemeSource.Added, false, Name);
+        Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+        File.WriteAllBytes(kept, Encoding.Latin1.GetBytes($$"""{"format": 1, "name": "{{Name}}", "dark": {"Frame": "#203040"}, "light": {"Frame": "#E0E8F0"} }"""));
+        Themes.Apply(Application.Current!, null, null);
+        Themes.Reload();
+        MainWindow window = Open();
+        try
+        {
+            SourcedTheme chosen = new(ThemeSource.Added.Name, Name);
+            window.ApplySettings(new AppSettings { Look = chosen });
+            Ui.Settle();
+            Assert.Equal(chosen, window.Settings.Look);
+            Assert.True(Themes.SaidProblem && Themes.Said?.English.Contains(Utf8Json.NotUtf8.English, StringComparison.Ordinal) == true, $"Why the theme isn't drawn is not said: {Themes.Said?.English}");
+            Assert.Equal(Token(TokenKeys.Frame, window), Drawn(window));
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+            Directory.Delete(Path.GetDirectoryName(kept)!, recursive: true);
         }
     }
 

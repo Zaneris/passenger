@@ -96,7 +96,7 @@ public static class OpenVsx
         why = null;
         try
         {
-            using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 16 });
+            using JsonDocument document = Utf8Json.Read(json, new JsonDocumentOptions { MaxDepth = 16 });
             JsonElement root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || JsonMembers.Value(root, "extensions") is not { ValueKind: JsonValueKind.Array } found)
             {
@@ -126,7 +126,7 @@ public static class OpenVsx
         why = null;
         try
         {
-            using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 32 });
+            using JsonDocument document = Utf8Json.Read(json, new JsonDocumentOptions { MaxDepth = 32 });
             if (Entry(document.RootElement) is { } entry)
             {
                 return entry;
