@@ -417,6 +417,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Bekleme süresi (saniye)</target>
         <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how long the call waits.</note>
       </trans-unit>
+      <trans-unit id="DesignChanges">
+        <source>Changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Değişiklikler</target>
+        <note>An argument's name in the question about an agent's call: what it changes in a Windows Forms form's design (ui_design's changes), a list of controls with what is done to each.</note>
+      </trans-unit>
       <trans-unit id="SettingsChanged">
         <source>Settings</source>
         <target state="translated" state-qualifier="leveraged-mt">Ayarlar</target>

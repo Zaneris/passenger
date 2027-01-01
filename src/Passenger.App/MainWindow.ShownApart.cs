@@ -148,17 +148,41 @@ public partial class MainWindow
 
     private async Task<ShownPicture> DrawFormAsync(string path, ShownAs how, CancellationToken cancel)
     {
-        OpenTexts texts = Editors.Texts();
-        if (await BackgroundWork.Run(() => FormFiles.Of(path, texts.Text), cancel) is not { } files)
-        {
-            throw NotDrawn(Path.GetFileName(path));
-        }
+        FormFiles files = await FormAtAsync(path, cancel) ?? throw NotDrawn(Path.GetFileName(path));
         if (how.Dark is not null || how.Size is not null)
         {
             throw new ArgumentException($"{Path.GetFileName(files.Code)} is a form, drawn in its own size and colors: its code sets both");
         }
-        return await apart.DrawAsync((files, how), () => (new ShownForm(DesignOver(files, looks: true), how, file => Editors.Find(file) is { IsModified: true }), Nothing.ToHold), cancel);
+        return await apart.DrawAsync((files, how), () => (FormApart(files, how), Nothing.ToHold), cancel);
     }
+
+    /// <summary>A Windows Forms form changed as its designer changes it, by any of its files, all as one command of Undo, and
+    /// then drawn (<see cref="ShownForm.ChangeAsync"/>); the person's own design of it follows as any change of its code.</summary>
+    internal async Task<ShownPicture> ChangeFormAsync(string path, IReadOnlyList<FormChange> changes, ShownAs how, List<string> said, CancellationToken cancel)
+    {
+        UiThread.Check();
+        FormFiles files = await FormAtAsync(path, cancel) ?? throw NotDesigned(Path.GetFileName(path));
+        ShownPicture shown = await apart.UseAsync((files, how), () => (FormApart(files, how), Nothing.ToHold),
+            (view, ending) => ((ShownForm)view).ChangeAsync(changes, come => Assist.ApplyFileChangesAsync(FormWords.EditForm(Words.Verbatim(Path.GetFileNameWithoutExtension(files.Code))), come), said, ending), cancel);
+        IdeErrors.Observe(XamlWrittenAsync([files.Designer]));
+        return shown with { Unsaved = Editors.Find(shown.File) is { IsModified: true } };
+    }
+
+    private ShownForm FormApart(FormFiles files, ShownAs how)
+    {
+        DraftTexts draft = new(path => Editors.TextOf(path));
+        return new ShownForm(DesignOver(files, looks: true, draft.Of), draft, how, file => Editors.Find(file) is { IsModified: true });
+    }
+
+    private async Task<FormFiles?> FormAtAsync(string path, CancellationToken cancel)
+    {
+        OpenTexts texts = Editors.Texts();
+        return await BackgroundWork.Run(() => FormFiles.Of(path, texts.Text), cancel);
+    }
+
+    [VerbatimWords(ShownViews.AgentsWords)]
+    private static InvalidOperationException NotDesigned(string name) =>
+        new($"{name} is of no Windows Forms form, which alone is changed in a design: {Mcp.McpTools.Edit} changes a page's text, and {Mcp.McpTools.UiShow} shows it");
 
     /// <summary>A .cd's types and their lines, as the code has them now.</summary>
     private async Task<ShownPicture> DrawClassesAsync(string path, ShownAs how, CancellationToken cancel)

@@ -27,20 +27,19 @@ public sealed partial class PassengerTools
     private static TimeSpan GodotPlayLimit => Waits.Of(TimeSpan.FromMinutes(5));
 
     [McpServerTool(Name = McpTools.EngineEditor, Title = "Act in Godot's or Unity's editor"), Description(
-        "Acts in the person's Godot editor or Unity Editor (outside Play mode) through Passenger's plugin, on the folder's " +
-        "project (where it holds both, the one scene is in). scene, where given, is opened first (in Unity never over unsaved " +
-        "changes); each change is one step of the editor's Undo, written to the file only once the scene is saved; open, read and " +
-        "select never ask. object and to are paths from the scene root (. the root; in Unity a second of one name Name[1]). " +
-        "action: open (scene; in Unity a .prefab opens Prefab Mode), read (the scene as the editor holds it, unsaved changes too: " +
-        "in Godot each node with its path, type, script and stored properties, and the connections and selection; in Unity each " +
-        "GameObject with its path and components, or object with its components' serialized properties: path, type, value), set " +
-        "(object's properties), add (object, of type: in Godot a class, script class or res:// scene, in Unity a .prefab or " +
-        "component types joined by commas; with properties), move (object under to, else its parent, at index), remove (object, or " +
-        "in Unity its component type). In Godot also select (object), play (scene, else the main one: played there, debugged here, " +
-        "the app_ tools reaching it) and connect (object's signal to method on to); in Unity save and add_component (type to " +
-        "object, with properties). Values: in Godot as a .tscn writes them (12, true, \"text\", Vector2(4, 8), res://icon.svg); in " +
-        "Unity properties keyed Component.path (Transform.m_LocalPosition, GameObject.m_Name, Type[1] for a second), valued as read " +
-        "gives them (3, true, [1, 2, 3], an enum's name, a path for a reference, null).")]
+        "Acts in the person's Godot editor or Unity Editor (outside Play mode) through Passenger's plugin, on the folder's project " +
+        "(where it holds both, the one scene is in). scene, where given, is opened first (in Unity never over unsaved changes); " +
+        "each change is one step of the editor's Undo, in the file only once the scene is saved; open, read and select never ask. " +
+        "object and to are paths from the scene root (. the root; in Unity a second of one name Name[1]). action: open (scene; in " +
+        "Unity a .prefab opens Prefab Mode), read (the scene with its unsaved changes: in Godot each node's path, type, script and " +
+        "stored properties, the connections and selection; in Unity each GameObject's path and components, or object's serialized " +
+        "properties: path, type, value), set (object's properties), add (object, of type: in Godot a class, script class or res:// " +
+        "scene, in Unity a .prefab or component types joined by commas; with properties), move (object under to, else its parent, " +
+        "at index), remove (object, or in Unity its component type). In Godot also select (object), play (scene, else the main " +
+        "one: played there, debugged here, the app_ tools reaching it) and connect (object's signal to method on to); in Unity " +
+        "save and add_component (type to object, with properties). Values: in Godot as a .tscn writes them (true, Vector2(4, 8), " +
+        "res://icon.svg); in Unity by Component.path (Transform.m_LocalPosition, Type[1] for a second), as read gives them (3, [1, " +
+        "2, 3], an enum's name, a path for a reference, null).")]
     public Task<EngineEditorAnswer> EngineEditor(string action, string? scene = null, string? @object = null, JsonElement? properties = null,
         string? type = null, string? to = null, int? index = null, string? signal = null, string? method = null, CancellationToken cancel = default) =>
         OnUi(cancel, () => window.EditsGodot(scene)

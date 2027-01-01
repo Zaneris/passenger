@@ -218,10 +218,10 @@ public partial class MainWindow
     }
 
     /// <summary>A form's design over its files as the window has them and its project as it stands, not started; with
-    /// <paramref name="looks"/>, telling how each component is drawn.</summary>
-    private FormDesign DesignOver(FormFiles files, bool looks = false)
+    /// <paramref name="looks"/>, telling how each component is drawn; over other <paramref name="texts"/> where given.</summary>
+    private FormDesign DesignOver(FormFiles files, bool looks = false, Func<string, TextSnapshot?>? texts = null)
     {
-        return new FormDesign(files, path => Editors.TextOf(path), () =>
+        return new FormDesign(files, texts ?? (path => Editors.TextOf(path)), () =>
         {
             IReadOnlyList<ProjectModel> projects = session.Projects;
             Func<string, ProjectEvaluation?>? evaluations = session.Xaml.Evaluations;

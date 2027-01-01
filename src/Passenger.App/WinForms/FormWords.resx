@@ -253,6 +253,10 @@
     <value>the Form</value>
     <comment>The form itself as an edit of its design names it (Move button1 into the Form).</comment>
   </data>
+  <data name="EditForm" xml:space="preserve">
+    <value>Change {form}</value>
+    <comment>The Undo name of several changes an agent made to a form's design at once; {form} its name, as OrderForm.</comment>
+  </data>
   <data name="EditAdd" xml:space="preserve">
     <value>Add {type}</value>
     <comment>The Undo name of a component added to a form's design; {type} is its type's short name.</comment>

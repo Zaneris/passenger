@@ -344,6 +344,10 @@
     <value>Seconds to wait</value>
     <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how long the call waits.</comment>
   </data>
+  <data name="DesignChanges" xml:space="preserve">
+    <value>Changes</value>
+    <comment>An argument's name in the question about an agent's call: what it changes in a Windows Forms form's design (ui_design's changes), a list of controls with what is done to each.</comment>
+  </data>
   <data name="SettingsChanged" xml:space="preserve">
     <value>Settings</value>
     <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the settings changed and their new values.</comment>

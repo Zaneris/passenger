@@ -68,12 +68,12 @@ public static partial class McpHost
         Find code
         - {McpTools.Hierarchy}: who calls a method, what it calls, and what implements, overrides or derives from a symbol.
         - {McpTools.Usages}: every use of a symbol. {McpTools.Definition}: where it is declared. {McpTools.SymbolInfo}: its signature and documentation.
-        - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicated code. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
+        - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicates. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
 
         Change code
-        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. Files you write on disk are taken in too.
+        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. Files written on disk count too.
         - {McpTools.Rename}: a symbol, everywhere.
-        - {McpTools.Refactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code and more. With describe true it answers the options to send.
+        - {McpTools.Refactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code. With describe true it answers the options to send.
         - {McpTools.CodeActions}: the fixes and refactorings at a place. {McpTools.ApplyCodeAction} applies one.
 
         Check, build and test
@@ -85,7 +85,7 @@ public static partial class McpHost
         - Why code goes wrong: {McpTools.BreakpointSet} on a line, method or exception, then {McpTools.DebugStart}, {McpTools.DebugAttach}, or {McpTools.TestsRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate}, {McpTools.DebugStep} (back too) and {McpTools.DebugContinue}.
 
         See and use a UI
-        - {McpTools.UiShow}: how pages, forms and diagrams look, by file, and what is cut off or hard to read.
+        - {McpTools.UiShow}: how a page, form or diagram looks, by file, and what is cut off or hard to read. {McpTools.UiDesign} changes a form.
         - An app that runs ({McpTools.Run}, {McpTools.DebugStart}): {McpTools.AppTree} lists its elements, {McpTools.AppScreenshot} shows it, and {McpTools.AppClick}, {McpTools.AppType}, {McpTools.AppKey} and {McpTools.AppScroll} use it. {McpTools.AppDetails}: why an element looks as it does. Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
 
         Also: git (vcs_), packages (nuget_), earlier versions of files ({McpTools.LocalHistory}), {McpTools.Containers}, logs, traces and metrics ({McpTools.Telemetry}), databases, read only ({McpTools.Database}), a shell ({McpTools.TerminalRun}), {McpTools.Settings}, and other IDE commands ({McpTools.IdeAction}, listed by {McpTools.IdeActions}).

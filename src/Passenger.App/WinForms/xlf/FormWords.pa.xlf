@@ -304,6 +304,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਫਾਰਮ</target>
         <note>The form itself as an edit of its design names it (Move button1 into the Form).</note>
       </trans-unit>
+      <trans-unit id="EditForm">
+        <source>Change {form}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{form} ਬਦਲੋ</target>
+        <note>The Undo name of several changes an agent made to a form's design at once; {form} its name, as OrderForm.</note>
+      </trans-unit>
       <trans-unit id="EditAdd">
         <source>Add {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} ਜੋੜੋ</target>

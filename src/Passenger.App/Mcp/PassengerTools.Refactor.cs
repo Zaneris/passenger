@@ -28,22 +28,21 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.Refactor, Title = "Refactor across the solution", Destructive = true), Description(
         "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn). " +
         "options is one JSON object, by kind:\nchange_signature (a method or constructor): {name, returnType, parameters: " +
-        "[{from: \"oldName\", name?, type?, modifier?, defaultValue?} for each kept, in the new order; {type, name, callValue " +
+        "[{from: its old name, name?, type?, modifier?, defaultValue?} for each kept, in the new order; {type, name, callValue " +
         "(what every call passes), modifier?, defaultValue?} for a new one]}; a parameter left out is removed.\nmove (a type): " +
-        "{file: \"Circle.cs\"}, a new file beside its own, or {namespace: \"Shop.Sales\"}.\nextract_interface: " +
+        "{file: Circle.cs}, a new file beside its own, or {namespace: Shop.Sales}.\nextract_interface: " +
         "{name, file, members: [...]}, all public members by default.\npull_members_up: {target: a base type, " +
         "members: [...], abstract: [...]}; push_members_down: {targets: [derived classes], members, abstract}; a member by its " +
-        "text as described (\"Add(int): void\"), its name when that is one member, or its id.\nsafe_delete: refused, " +
+        "name, or where several share it as describe tells it.\nsafe_delete: refused, " +
         "listing the usages that would break, unless {deleteAnyway: true}.\nintroduce_field, " +
         "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
         "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
         "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats any file.\n" +
-        "upgrade_dotnet (.NET Framework too; {release: 10}), forms_anywhere (Windows Forms on macOS and Linux too): path's project, or all; {leaveOut: [project or project:change], take}.\nWithout " +
-        "options, change_signature, move, extract_interface, pull_members_up and push_members_down " +
-        "answer as describe true does for any. Applied, it answers each file changed and what it left alone.\nIn a GDScript: " +
+        "upgrade_dotnet (.NET Framework too; {release: 10}), forms_anywhere (Windows Forms on macOS and Linux too): path's project, or all; {leaveOut: [project or project:change], take}.\nOne that needs " +
+        "options and has none answers as describe true does. Applied, it answers each file changed and what it left alone.\nIn a GDScript: " +
         "extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
-        "safe_delete, change_signature of a function or signal ({name, parameters: [{from, name?, type?, defaultValue?} | " +
-        "{name, type?, defaultValue?, callValue}]}) and move ({script}), scenes' connections and C# followed, refused naming any " +
+        "safe_delete, change_signature of a function or signal (options as in C#, without returnType) " +
+        "and move ({script}), scenes' connections and C# followed, refused naming any " +
         "use it can't see.")]
     public Task<RefactorAnswer> Refactor(
         string kind,

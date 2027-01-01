@@ -23,7 +23,11 @@ internal sealed class ShownViews : IDisposable
 
     /// <summary>A view drawn as it stands now: the last one where it is the one asked for (<paramref name="key"/>), else
     /// one made, with what holds its file open while it is kept.</summary>
-    public async Task<ShownPicture> DrawAsync(object key, Func<(IShownView View, IDisposable Hold)> make, CancellationToken cancel)
+    public Task<ShownPicture> DrawAsync(object key, Func<(IShownView View, IDisposable Hold)> make, CancellationToken cancel) =>
+        UseAsync(key, make, (view, ending) => view.DrawAsync(ending), cancel);
+
+    /// <summary>As <see cref="DrawAsync"/>, what is done with the view said by <paramref name="use"/>.</summary>
+    public async Task<ShownPicture> UseAsync(object key, Func<(IShownView View, IDisposable Hold)> make, Func<IShownView, CancellationToken, Task<ShownPicture>> use, CancellationToken cancel)
     {
         UiThread.Check();
         await turn.WaitAsync(cancel);
@@ -42,7 +46,7 @@ internal sealed class ShownViews : IDisposable
             bool drawn = false;
             try
             {
-                ShownPicture picture = await kept.View.DrawAsync(ending.Token);
+                ShownPicture picture = await use(kept.View, ending.Token);
                 drawn = true;
                 return picture;
             }

@@ -160,6 +160,10 @@
     <value>run tests</value>
     <comment>What an agent's tool tests_run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs unit tests.</comment>
   </data>
+  <data name="UiDesign" xml:space="preserve">
+    <value>change a form's design</value>
+    <comment>What an agent's tool ui_design does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: adds, moves and sets controls of a Windows Forms form.</comment>
+  </data>
   <data name="VcsCheckout" xml:space="preserve">
     <value>check out a branch</value>
     <comment>What an agent's tool vcs_checkout does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's checkout.</comment>

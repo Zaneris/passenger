@@ -80,5 +80,5 @@ public sealed class WrittenSizes
     };
 
     /// <summary>Numbers as the value's converter writes them in a culture, apart by its list separator.</summary>
-    private static string Text(int[] numbers, CultureInfo culture) => string.Join(culture.TextInfo.ListSeparator + " ", numbers.Select(n => n.ToString(culture)));
+    public static string Text(int[] numbers, CultureInfo culture) => string.Join(culture.TextInfo.ListSeparator + " ", numbers.Select(n => n.ToString(culture)));
 }

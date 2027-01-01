@@ -33,7 +33,8 @@
   program draws is an `IShownView` kept by `ShownViews`; a control of Passenger's own is drawn in an `UnseenRoot`, a
   web page in an `UnseenBrowser`, its requests answered by `ServedPage`, never on the person's profile. A tool window
   is told and drawn by `ShownControls` where it stands, or in an `UnseenRoot` for the look alone (`DrawToolWindowAsync`),
-  where it counts as seen (`ToolWindow.IsSeen`), never as shown; a dialog only in an agent's own Passenger. How
+  where it counts as seen (`ToolWindow.IsSeen`), never as shown; a dialog only in an agent's own Passenger. ui_design's
+  changes are made one on another over `DraftTexts` (`ShownForm.ChangeAsync`) and written at once, never one by one. How
   an element is drawn its previewer tells as an `ElementLook` (each framework's own `Looks`); what is wrong with it is
   `ShownFacts`' alone, facts and never taste.
 - **MCP's tool list** is paid for by every agent session (held under 60.5 KB by McpDebuggingTests): say each thing

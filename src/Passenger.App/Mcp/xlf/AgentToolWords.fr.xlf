@@ -187,6 +187,11 @@
         <target state="translated" state-qualifier="leveraged-mt">exécuter des tests</target>
         <note>What an agent's tool tests_run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs unit tests.</note>
       </trans-unit>
+      <trans-unit id="UiDesign">
+        <source>change a form's design</source>
+        <target state="translated" state-qualifier="leveraged-mt">modifier la conception d'un formulaire</target>
+        <note>What an agent's tool ui_design does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: adds, moves and sets controls of a Windows Forms form.</note>
+      </trans-unit>
       <trans-unit id="VcsCheckout">
         <source>check out a branch</source>
         <target state="translated" state-qualifier="leveraged-mt">extraire une branche</target>

@@ -54,6 +54,7 @@ public static class ToolsInWords
         [McpTools.Stop] = AgentToolWords.Stop,
         [McpTools.TerminalRun] = AgentToolWords.TerminalRun,
         [McpTools.TestsRun] = AgentToolWords.TestsRun,
+        [McpTools.UiDesign] = AgentToolWords.UiDesign,
         [McpTools.VcsCheckout] = AgentToolWords.VcsCheckout,
         [McpTools.VcsCommit] = AgentToolWords.VcsCommit,
         [McpTools.VcsResolve] = AgentToolWords.VcsResolve,
@@ -185,6 +186,7 @@ public static class ToolsInWords
         [(McpTools.ReplaceInFiles, "text")] = AgentArgumentWords.Find,
         [(McpTools.VcsResolve, "text")] = AgentArgumentWords.MergedText,
         [(McpTools.SettingsSet, "changes")] = AgentArgumentWords.SettingsChanged,
+        [(McpTools.UiDesign, "changes")] = AgentArgumentWords.DesignChanges,
         [(McpTools.VcsStash, "index")] = AgentArgumentWords.Stash,
     };
 }

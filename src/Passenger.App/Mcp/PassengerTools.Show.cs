@@ -39,15 +39,20 @@ public sealed partial class PassengerTools
         bool picture = true, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         ShownAs how = new(ThemeAsked(theme), SizeAsked(size), scale is null or (>= 0.25 and <= 4) ? scale ?? 2 : throw new ArgumentException("scale is pixels a unit, from 0.25 to 4"), LanguageAsked(language));
-        ShownPicture shown = await DrawnAsync(path, how, cancel);
+        return await ShownAnswerAsync(await DrawnAsync(path, how, cancel), element, scale, picture, string.Empty, cancel);
+    });
+
+    /// <summary>A picture as its tool answers it, words after what is <paramref name="first"/> said.</summary>
+    private async Task<CallToolResult> ShownAnswerAsync(ShownPicture shown, string? element, double? scale, bool picture, string first, CancellationToken cancel)
+    {
         Func<string, string> masking = Masking();
         if (shown.Pixels is null && shown.Parts.Count > 0)
         {
-            return Answer(null, Told(shown, element, masking));
+            return Answer(null, first + Told(shown, element, masking));
         }
         if (shown.Pixels is not { } drawn)
         {
-            return Answer(null, $"{Titled(shown)} can't be drawn as it stands:\n{string.Join('\n', shown.Mistakes.Select(m => $"- {masking(m)}"))}");
+            return Answer(null, $"{first}{Titled(shown)} can't be drawn as it stands:\n{string.Join('\n', shown.Mistakes.Select(m => $"- {masking(m)}"))}");
         }
         using ShownPixels pixels = drawn;
         (List<ShownPart> parts, List<LookBox> secrets) = MaskedParts(shown.Parts, masking);
@@ -60,7 +65,7 @@ public sealed partial class PassengerTools
             // Painted over, a secret's words have no color of their own left to judge.
             return (ShownFacts.Of(parts, (at, size) => secrets.Any(s => s.Shared(at) is { Width: > 0, Height: > 0 }) ? null : pixels.Inks(at, size)), pixels.Cut(part, scale is null ? LongestSide : int.MaxValue));
         }, cancel);
-        StringBuilder said = new(Headed(shown, cut.Scale, cut.Part, picture));
+        StringBuilder said = new(first + Headed(shown, cut.Scale, cut.Part, picture));
         Listed(said, parts, chosen, shown.Origin);
         Pointed(said, shown, parts, facts, chosen, masking);
         if (chosen is null && shown.Opens is { } opens && picture)
@@ -72,7 +77,7 @@ public sealed partial class PassengerTools
             said.Append("\nWhat is painted over in gray shows a secret");
         }
         return Answer(picture ? cut.Png : null, said.ToString());
-    });
+    }
 
     /// <summary>What nothing here draws, told by its parts alone, which have a line and no place.</summary>
     private string Told(ShownPicture shown, string? element, Func<string, string> masking)
