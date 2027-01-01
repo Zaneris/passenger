@@ -418,11 +418,20 @@ public sealed class MergeView : DockPanel
             }
         }
         taking = next;
-        Result.ApplyEdits(edits);
-        if (taking is not null)
+        bool changed;
+        try
+        {
+            Result.ApplyEdits(edits);
+        }
+        finally
+        {
+            // Lines that couldn't be put in are never taken for it at the next edit.
+            changed = taking is null;
+            taking = null;
+        }
+        if (!changed)
         {
             // Nothing in the text changed: only what is done with the changes did.
-            taking = null;
             state = next;
             states[result.Snapshot] = next;
             Show();
@@ -449,7 +458,8 @@ public sealed class MergeView : DockPanel
     }
 
     /// <summary>The changes' places after an edit of the result's own: those below it move with the lines it added or
-    /// took away, and one it falls in grows or shrinks with it.</summary>
+    /// took away, and one it falls in grows or shrinks with it. Of several it reaches the first has its lines, and the next
+    /// what is left of its own behind them, so no two ever hold one line.</summary>
     private static Resolution[] Moved(Resolution[] before, DocumentChangedEventArgs e)
     {
         Resolution[] after = [.. before];
@@ -463,7 +473,8 @@ public sealed class MergeView : DockPanel
             for (int i = 0; i < after.Length; i++)
             {
                 (int start, int end) = Moved(after[i].Start, after[i].End, first, last + 1, shift);
-                after[i] = after[i] with { Start = start, End = end };
+                start = Math.Max(start, i > 0 ? after[i - 1].End : 0);
+                after[i] = after[i] with { Start = start, End = Math.Max(start, end) };
             }
         }
         int lines = ThreeWayMerge.LineCount(e.After);

@@ -49,6 +49,7 @@ public sealed class ConflictsTests : IDisposable
         Flow.StepApart<ConflictsTests>("a merges conflicts are listed and resolved whole or in the merge window and the commit finishes the merge", t => t.A_merges_conflicts_are_listed_and_resolved_whole_or_in_the_merge_window_and_the_commit_finishes_the_merge());
         Flow.StepApart<ConflictsTests>("a file a side deleted is kept or deleted whole from the commit window never merged into an empty file", t => t.A_file_a_side_deleted_is_kept_or_deleted_whole_from_the_commit_window_never_merged_into_an_empty_file());
         Flow.StepApart<ConflictsTests>("resolve simple conflicts merges a lines different words undo takes it back and the keys take a side", t => t.Resolve_simple_conflicts_merges_a_lines_different_words_undo_takes_it_back_and_the_keys_take_a_side());
+        Flow.StepApart<ConflictsTests>("an edit across two changes of a merge leaves each to be taken and none is counted that is not in", t => t.An_edit_across_two_changes_of_a_merge_leaves_each_to_be_taken_and_none_is_counted_that_is_not_in());
         Flow.StepApart<ConflictsTests>("update project stopped by a rebases conflict names each side by its branch and the rebase goes on once it is resolved", t => t.Update_project_stopped_by_a_rebases_conflict_names_each_side_by_its_branch_and_the_rebase_goes_on_once_it_is_resolved());
         Flow.StepApart<ConflictsTests>("an unstash that conflicts opens the conflicts dialog on the stash and accept theirs takes the stashed change", t => t.An_unstash_that_conflicts_opens_the_conflicts_dialog_on_the_stash_and_accept_theirs_takes_the_stashed_change());
     }
@@ -428,6 +429,49 @@ public sealed class ConflictsTests : IDisposable
         Assert.False(merge.Resolved);
         Assert.Equal(["Shop.cs"], Unmerged());
         Assert.True(dialog.IsVisible, "Cancelling the merge closed the Conflicts dialog");
+        window.Close();
+    }
+
+    private void An_edit_across_two_changes_of_a_merge_leaves_each_to_be_taken_and_none_is_counted_that_is_not_in()
+    {
+        const string Lines = "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\n";
+        Write("Lines.txt", Lines);
+        Git("add", "Lines.txt");
+        Git("commit", "-q", "-m", "Lines");
+        Git("switch", "-q", "-c", "feature");
+        Write("Lines.txt", Lines.Replace("three", "three theirs", StringComparison.Ordinal).Replace("eight", "eight theirs", StringComparison.Ordinal));
+        Git("commit", "-q", "-am", "Theirs");
+        Git("switch", "-q", "main");
+        Write("Lines.txt", Lines.Replace("five", "five mine", StringComparison.Ordinal).Replace("eight", "eight mine", StringComparison.Ordinal));
+        Git("commit", "-q", "-am", "Mine");
+        Conflicting("merge", "feature");
+
+        MainWindow window = Open();
+        string path = PathNames.Canonical(Path.Combine(folder, "Lines.txt"));
+        Ui.Landed(() => window.Vcs.Conflicts.Any(c => c.Path == path), "Lines.txt in conflict");
+        Task<bool> merging = window.MergeAsync(path);
+        Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window");
+        MergeWindow merge = (MergeWindow)window.Frontmost;
+        MergeView view = merge.View;
+        Assert.Equal((Lines, 2, 1), (view.ResultText, view.UnresolvedChanges, view.UnresolvedConflicts));
+        view.Result.Focus();
+        // From inside the one's line to inside the other's, typed over.
+        view.Result.Selections = Passenger.Text.SelectionSet.Single(new Passenger.Text.Selection(Lines.IndexOf("ree", StringComparison.Ordinal), Lines.IndexOf("ve", StringComparison.Ordinal)));
+        merge.KeyTextInput("X");
+        Ui.Settle();
+        Assert.Equal(("one\ntwo\nthXve\nsix\nseven\neight\n", 2), (view.ResultText, view.UnresolvedChanges));
+        Press(merge, "Apply All Non-Conflicting Changes");
+        Assert.Equal(("one\ntwo\nthree theirs\nfive mine\nsix\nseven\neight\n", 0, 1), (view.ResultText, view.UnresolvedChanges, view.UnresolvedConflicts));
+        // Taken back, both are to be taken again, whatever is typed elsewhere then.
+        Ui.Press(merge, Ui.Command("Z"));
+        Assert.Equal(2, view.UnresolvedChanges);
+        view.Result.GoTo(new Passenger.Text.TextPosition(0, 0));
+        merge.KeyTextInput("X");
+        Ui.Settle();
+        Assert.Equal(("Xone\ntwo\nthXve\nsix\nseven\neight\n", 2, 1), (view.ResultText, view.UnresolvedChanges, view.UnresolvedConflicts));
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Press(merge, "Cancel");
+        Assert.False(Ui.Landed(merging, "the merge window closed"), "A merge cancelled says that it resolved the file");
         window.Close();
     }
 
