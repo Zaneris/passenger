@@ -268,7 +268,7 @@ public partial class MainWindow
     {
         if (await StopHeldAskedAsync(held, WindowWords.StopAndOpen, Opening, Path.GetFileName(folder)))
         {
-            await OpenAnsweredAsync(path, opened);
+            await OpenAnsweredAsync(path, null, opened);
         }
     }
 }

@@ -21,7 +21,7 @@ public partial class MainWindow
     /// <summary>Opens a folder not trusted once it was looked at: at once where it has no link to another computer, or where the
     /// person was told of each; else as they answer. Given up where another folder opens here meanwhile, or another window
     /// has opened this one.</summary>
-    private async Task OpenOnceLookedAsync(string path, string opening, AgentConnection? opener, Action? opened)
+    private async Task OpenOnceLookedAsync(string path, string opening, AgentOpening? opener, Action? opened)
     {
         using CancellationTokenSource look = new();
         looking = look;
@@ -63,7 +63,7 @@ public partial class MainWindow
 
     /// <summary>The trust question of a folder with links to other computers, once the window shows: whether the folder opens.
     /// With nobody to ask, an agent's open among them, it doesn't, refused saying why.</summary>
-    private async Task<bool> AnswersLinksAsync(string folder, IReadOnlyList<LinkAway> away, CancellationTokenSource look, AgentConnection? opener)
+    private async Task<bool> AnswersLinksAsync(string folder, IReadOnlyList<LinkAway> away, CancellationTokenSource look, AgentOpening? opener)
     {
         if (opener is not null || AgentsOwn)
         {

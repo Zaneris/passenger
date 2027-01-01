@@ -1551,7 +1551,7 @@ public partial class MainWindow
 
     /// <summary>Asks, <paramref name="leaving"/> the folder, whether to stop its database's work under way, and waits for its
     /// end: true to go on, false for Cancel, which is the default.</summary>
-    private async Task<bool> DatabaseWorkAskedAsync(Words leaving)
+    private async Task<bool> DatabaseWorkAskedAsync(Words leaving, Mcp.AgentOpening? opener)
     {
         ProjectSession asked = session;
         List<(Working Work, Words Named)> under = [.. DatabaseWork];
@@ -1559,7 +1559,7 @@ public partial class MainWindow
         {
             return true;
         }
-        if (!await ConfirmAsync(DatabaseWords.WorkUnderWay, DatabaseWords.WorkWouldStop(work: Plural.Listed([.. under.Select(u => u.Named)]), leaving: leaving), DatabaseWords.StopAndGoOn, null, lasting: true))
+        if (!await ConfirmLeavingAsync(DatabaseWords.WorkUnderWay, DatabaseWords.WorkWouldStop(work: Plural.Listed([.. under.Select(u => u.Named)]), leaving: leaving), DatabaseWords.StopAndGoOn, opener))
         {
             return false;
         }
@@ -1573,9 +1573,9 @@ public partial class MainWindow
     /// <summary>Asks, <paramref name="leaving"/> the folder, whether to submit its tables' changes and commit its consoles'
     /// transactions, or discard and roll them back: true to go on once that is done, false for Cancel or a write refused
     /// (said where it was refused); what is under way is asked about first (<see cref="DatabaseWorkAskedAsync"/>).</summary>
-    private async Task<bool> DatabaseAskedAsync(Words leaving)
+    private async Task<bool> DatabaseAskedAsync(Words leaving, Mcp.AgentOpening? opener = null)
     {
-        if (!await DatabaseWorkAskedAsync(leaving))
+        if (!await DatabaseWorkAskedAsync(leaving, opener))
         {
             return false;
         }
@@ -1588,8 +1588,8 @@ public partial class MainWindow
         }
         Words held = Plural.Listed([.. tables.Select(t => DatabaseWords.TableChangesHeld(Containers.ContainerSecrets.InSaid(t.Table.ToString()), t.Edits.Counted(t.Noun))),
             .. consoles.Select(c => DatabaseWords.TransactionHeld(Containers.ContainerSecrets.InSaid(Path.GetFileName(c.Path))))]);
-        Words? answer = await new ChoiceDialog(DatabaseWords.ChangesNotWritten, DatabaseWords.ChangesWouldBeLost(held, leaving),
-            [DatabaseWords.WriteAndCommit, DatabaseWords.Discard], null).ShowDialog<Words?>(this);
+        Words? answer = await AskLeavingAsync(DatabaseWords.ChangesNotWritten, DatabaseWords.ChangesWouldBeLost(held, leaving),
+            [DatabaseWords.WriteAndCommit, DatabaseWords.Discard], null, opener);
         if (answer is null || session != asked || database is not { } controller)
         {
             return false;
@@ -1625,13 +1625,8 @@ public partial class MainWindow
     }
 
     /// <summary>Another folder opened here over database changes not written: asked, it opens once answered, else not at all.</summary>
-    private async Task OpenDatabaseAsync(string path, string folder, Action? opened)
-    {
-        if (await DatabaseAskedAsync(DatabaseWords.AsFolderOpens(Path.GetFileName(folder))))
-        {
-            await OpenAnsweredAsync(path, opened);
-        }
-    }
+    private async Task OpenDatabaseAsync(string path, string folder, Mcp.AgentOpening? opener, Action? opened) =>
+        await OpenOnceAnsweredAsync(await DatabaseAskedAsync(DatabaseWords.AsFolderOpens(Path.GetFileName(folder)), opener), path, opener, opened);
 
     /// <summary>Asks before a tab that holds what its close would lose (a table's changes not submitted, a console's open
     /// transaction) closes, closing it once answered, as leaving the folder asks (<see cref="DatabaseAskedAsync"/>); false

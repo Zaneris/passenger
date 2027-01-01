@@ -216,18 +216,62 @@ public partial class MainWindow
     }
 
     /// <summary>Asks the person whether an agent may open another folder or solution in the window, replacing the one
-    /// open: no answer within <see cref="AgentAnswerLimit"/>, or the agent giving up on the call, takes the question away.</summary>
-    internal async Task<Admission> AllowAgentOpenAsync(Words agent, string opening, string replacing, CancellationToken cancel)
+    /// open: refused where they don't allow it (<see cref="AnswersOpeningAsync"/>).</summary>
+    internal async Task AllowAgentOpenAsync(Mcp.AgentOpening opener, string replacing)
     {
-        UiThread.Check();
-        string name = Path.GetFileName(opening.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        ConfirmDialog dialog = new(McpWords.OpenHere(Words.Verbatim(name)), McpWords.WantsToOpen(agent, Words.Verbatim(opening), Words.Verbatim(replacing)),
+        ConfirmDialog dialog = new(McpWords.OpenHere(NameOf(opener)), McpWords.WantsToOpen(opener.Connection.Agent, Words.Verbatim(opener.Path), Words.Verbatim(replacing)),
             McpWords.Allow, McpWords.DontAllow)
         {
             Lasting = false,
             EnterAgrees = false,
         };
-        return await AskForAgentAsync(dialog, () => Answered(dialog.Answered), McpWords.WaitsToOpen(agent, Words.Verbatim(name)), cancel);
+        await AnswersOpeningAsync(dialog, () => dialog.Answered == true, opener, replacing);
+    }
+
+    private static Words NameOf(Mcp.AgentOpening opener) =>
+        Words.Verbatim(Path.GetFileName(opener.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
+
+    /// <summary>Puts a question of an agent's open to the person as an agent's questions are (<see cref="AskForAgentAsync"/>), and
+    /// goes on where they agreed: a no, no answer within <see cref="AgentAnswerLimit"/> or a folder opened meanwhile refuses the
+    /// open, as does the agent giving up on its call, which takes the question away.</summary>
+    private async Task AnswersOpeningAsync(Window dialog, Func<bool> agreed, Mcp.AgentOpening opener, string replacing)
+    {
+        UiThread.Check();
+        Words agent = opener.Connection.Agent;
+        AgentCall? call = AgentCall.Current;
+        call?.Waits($"Waiting for the person at {AgentConnection.Where(this).English} to let {agent.English} open {opener.Path} (at most {AgentConnection.Limit(this)})");
+        Admission said = await AskForAgentAsync(dialog, () => agreed() ? Admission.Allowed : Admission.NotAllowed, McpWords.WaitsToOpen(agent, NameOf(opener)), opener.Cancel);
+        call?.Waited(said.ToString());
+        opener.Cancel.ThrowIfCancellationRequested();
+        if (said != Admission.Allowed)
+        {
+            throw opener.Refused(this, said, replacing);
+        }
+    }
+
+    /// <summary>A question leaving the folder asks, of several ways to go on: over the window for the person's own leaving, and put to
+    /// them as an agent's questions are for an agent's open (<paramref name="opener"/>), a Cancel of theirs refusing it.</summary>
+    private async Task<Words?> AskLeavingAsync(Words title, Words text, IReadOnlyList<Words> choices, Words? chosen, Mcp.AgentOpening? opener)
+    {
+        if (opener is null)
+        {
+            return await AskAsync(title, text, choices, chosen);
+        }
+        ChoiceDialog dialog = new(title, text, choices, chosen) { EnterAnswers = false };
+        await AnswersOpeningAsync(dialog, () => dialog.Answered is not null, opener, session.Folder ?? string.Empty);
+        return dialog.Answered;
+    }
+
+    /// <summary>As <see cref="AskLeavingAsync"/>, a question whether to go on though what it says is lost.</summary>
+    private async Task<bool> ConfirmLeavingAsync(Words title, Words text, Words yes, Mcp.AgentOpening? opener)
+    {
+        if (opener is null)
+        {
+            return await ConfirmAsync(title, text, yes, null, lasting: true);
+        }
+        ConfirmDialog dialog = new(title, text, yes) { Lasting = true, EnterAgrees = false };
+        await AnswersOpeningAsync(dialog, () => dialog.Answered == true, opener, session.Folder ?? string.Empty);
+        return true;
     }
 
     /// <summary>Asks the person whether an agent's call of a tool that changes something may go on, showing what it would do

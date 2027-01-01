@@ -101,13 +101,13 @@ public partial class MainWindow
     /// <summary>Asks whether leaving the folder as <paramref name="leaving"/> says (<see cref="LeavingSolution"/> and its kin,
     /// opening the folder <paramref name="opening"/>) may end what runs in the terminal, every tab's in one question: true to
     /// go on, false for Cancel, which is the default.</summary>
-    private async Task<bool> TerminalAskedAsync(string leaving, string? opening = null)
+    private async Task<bool> TerminalAskedAsync(string leaving, string? opening = null, Mcp.AgentOpening? opener = null)
     {
         ProjectSession asked = session;
         IReadOnlyList<string> running = terminal?.Programs ?? [];
         Words yes = leaving switch { Quitting => WindowWords.EndAndQuit, Opening => WindowWords.EndAndOpen, _ => WindowWords.EndAndClose };
-        bool agreed = running.Count == 0 || await ConfirmAsync(WindowWords.TerminalProgramsTitle(running.Count),
-            WindowWords.TerminalProgramsEnd(running.Count, Plural.Listed(Words.Names(running)), leaving, opening ?? string.Empty), yes, null, lasting: true) && session == asked;
+        bool agreed = running.Count == 0 || await ConfirmLeavingAsync(WindowWords.TerminalProgramsTitle(running.Count),
+            WindowWords.TerminalProgramsEnd(running.Count, Plural.Listed(Words.Names(running)), leaving, opening ?? string.Empty), yes, opener) && session == asked;
         terminalAgreed = agreed ? asked : null;
         return agreed;
     }
@@ -153,16 +153,13 @@ public partial class MainWindow
     }
 
     /// <summary>Another folder opened here over programs running in the terminal: asked, it opens once agreed, else not at all.</summary>
-    private async Task OpenTerminalAskedAsync(string path, string folder, Action? opened)
+    private async Task OpenTerminalAskedAsync(string path, string folder, Mcp.AgentOpening? opener, Action? opened)
     {
         ProjectSession left = session;
-        if (!await TerminalAskedAsync(Opening, Path.GetFileName(folder)))
-        {
-            return;
-        }
+        bool agreed = await TerminalAskedAsync(Opening, Path.GetFileName(folder), opener);
         try
         {
-            await OpenAnsweredAsync(path, opened);
+            await OpenOnceAnsweredAsync(agreed, path, opener, opened);
         }
         finally
         {

@@ -81,27 +81,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             // The person's folder is theirs: an agent on their window replaces it only with their leave.
             if (connection is { Attached: true } && !window.AgentsUnattended && Session.Folder is { } open && !PathNames.Same(open, opening))
             {
-                AgentCall.Current?.Waits($"Waiting for the person at {AgentConnection.Where(window).English} to let {connection.Agent.English} open {full} (at most {AgentConnection.Limit(window)})");
-                Admission said = await window.AllowAgentOpenAsync(connection.Agent, full, open, cancel);
-                AgentCall.Current?.Waited(said.ToString());
-                cancel.ThrowIfCancellationRequested();
-                if (said != Admission.Allowed)
-                {
-                    throw new RefusedException(said switch
-                    {
-                        Admission.NotAllowed => $"The person at this Passenger window did not let {connection.Agent.English} open {full} in place of {open}. Ask them, or work in {open}.",
-                        Admission.FolderChanged => Refusals.FolderChanged(open),
-                        _ => $"Nobody at {AgentConnection.Where(window).English} answered within {AgentConnection.Limit(window)} whether {connection.Agent.English} may open {full} in place of {open}. A later call asks again.",
-                    });
-                }
+                await window.AllowAgentOpenAsync(new AgentOpening(connection, full, cancel), open);
             }
-            await window.OpenFolder(full, connection).WaitAsync(cancel);
+            await window.OpenFolder(full, connection is null ? null : new AgentOpening(connection, full, cancel)).WaitAsync(cancel);
         }
         else if (File.Exists(full))
         {
             if (Session.Folder is null)
             {
-                await window.OpenFolder(Path.GetDirectoryName(full)!, connection).WaitAsync(cancel);
+                await window.OpenFolder(Path.GetDirectoryName(full)!, connection is null ? null : new AgentOpening(connection, full, cancel)).WaitAsync(cancel);
             }
             // Its disk's text taken first, as every tool naming a file does (refused where the agent may not read it), then shown.
             OpenDocument document = await DocumentAsync(full, cancel);

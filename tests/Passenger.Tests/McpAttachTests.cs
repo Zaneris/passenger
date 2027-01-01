@@ -208,6 +208,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
     [AvaloniaFact]
     public void An_attached_agent_is_let_into_a_folder_only_as_the_person_allows()
     {
+        Flow.StepApart("an agents open over table changes not submitted and a program in the terminal asks the person what their own open asks", () => new McpAttachTests(restored),
+            t => t.An_agents_open_over_table_changes_not_submitted_and_a_program_in_the_terminal_asks_the_person_what_their_own_open_asks());
         Flow.StepApart("an agents open of another folder is the persons to allow on their window and not asked on the agents own", () => new McpAttachTests(restored), t => t.An_agents_open_of_another_folder_is_the_persons_to_allow_on_their_window_and_not_asked_on_the_agents_own());
         Flow.StepApart("a folder let in always from one window stays when another windows settings take back a different one", () => new McpAttachTests(restored), t => t.A_folder_let_in_always_from_one_window_stays_when_another_windows_settings_take_back_a_different_one());
     }
@@ -527,6 +529,97 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         {
             dialog.Close();
             window.Close();
+        }
+    }
+
+    /// <summary>What leaving the folder would lose is asked of the person before an agent's open they allowed goes on (#4263): a
+    /// table's changes, then a program in the terminal, as their own open asks; a Cancel of either refuses the open, the
+    /// folder and what it holds as they were, and agreed to, each is written or ended and the folder opens.</summary>
+    private void An_agents_open_over_table_changes_not_submitted_and_a_program_in_the_terminal_asks_the_person_what_their_own_open_asks()
+    {
+        string theirs = PathNames.Canonical(Plain("mcp-holds-"));
+        string elsewhere = PathNames.Canonical(Plain("mcp-over-"));
+        string shop = Path.Combine(theirs, "shop.db");
+        Assert.Null(Shop("CREATE TABLE Items (Id INTEGER PRIMARY KEY, Name TEXT); INSERT INTO Items VALUES (1, 'as it was')"));
+        TestFolders.Write(theirs, "Shop.csproj", TestProjects.Console());
+        TestFolders.Write(theirs, "appsettings.json", $$$"""{"ConnectionStrings":{"Shop":{{{JsonSerializer.Serialize($"Data Source={shop};Pooling=False")}}}}}""");
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Unseen = false };
+        window.Show();
+        window.OpenFolder(theirs);
+        Ui.Settle();
+        window.ApplySettings(window.Settings with { McpServer = true });
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Database);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), "the shop's connection");
+            DatabaseTests.Open(window, "Shop");
+            DatabaseTests.Open(window, "Tables");
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Title == "Items"));
+            Assert.True(window.Perform(AppActions.DatabaseOpenTable), $"Open Table Data did not run: {window.Status}");
+            Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable?.Rows is { RowCount: 1 }, "the table's rows");
+            global::Passenger.App.Database.DatabaseTableTab table = window.EditorArea.Active!.DatabaseTable!;
+            DatabaseTests.Write(window, Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<global::Passenger.App.Tables.CellGrid>().Single(g => g.Name == "DatabaseTabResults"), (0, 1), "the person's");
+            global::Passenger.Terminal.TerminalSession shell = TerminalRig.OpenTerminal(window, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh", []);
+            TerminalRig.Run(window, OperatingSystem.IsWindows() ? "ping -n 600 127.0.0.1" : "sleep 600");
+            Ui.WaitFor(() => window.TerminalPanel.Programs.Count == 1, "the program to run in the terminal");
+
+            Refused("the table's changes", () => Ui.ClickButton(Changes(), SharedWords.Cancel.Shown));
+            Assert.False(table.Edits.IsEmpty, "The table's changes the person kept the folder for were dropped");
+            Refused("the terminal's program", () =>
+            {
+                Ui.ClickButton(Changes(), global::Passenger.App.Database.DatabaseWords.WriteAndCommit.Shown);
+                Ui.ClickButton(Ends(), SharedWords.Cancel.Shown);
+            });
+            Assert.Equal("the person's", Shop("SELECT Name FROM Items"));
+            Assert.True(shell.IsRunning && window.TerminalPanel.Programs.Count == 1, "The program the person kept the folder for was ended");
+
+            Task<JsonElement> opening = Waiting.Apart(() => Call(client, McpTools.Open, new() { ["path"] = elsewhere }));
+            Press(Question(window, "the open asked again"), McpWords.Allow.English);
+            Ui.ClickButton(Ends(), WindowWords.EndAndOpen.Shown);
+            Assert.Equal(elsewhere, Await(opening, "the open the person agreed to").GetProperty("folder").GetString());
+            Assert.Equal(elsewhere, window.Folder);
+        }
+        finally
+        {
+            Gone(client);
+            window.ApplySettings(window.Settings with { McpServer = false });
+            window.Close();
+        }
+
+        void Refused(string what, Action keeps)
+        {
+            Task<CallToolResult> opening = Waiting.Apart(() => Result(client, McpTools.Open, new() { ["path"] = elsewhere }));
+            Press(Question(window, $"the question for the agent's open over {what}"), McpWords.Allow.English);
+            keeps();
+            CallToolResult no = Await(opening, $"the open the person gave up for {what}");
+            Assert.True(no.IsError == true && Text(no).Contains("did not let Test Agent open", StringComparison.Ordinal), $"An open given up for {what} was answered: {Text(no)}");
+            Assert.Equal(theirs, window.Folder);
+        }
+
+        ChoiceDialog Changes()
+        {
+            WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), "the question about the table's changes");
+            ChoiceDialog asked = DialogButtonsTests.Check(window.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible));
+            Assert.Equal(global::Passenger.App.Database.DatabaseWords.ChangesNotWritten.Shown, asked.Title);
+            Ui.Press(asked, "ENTER");
+            Assert.True(asked.IsVisible, "An Enter answered a question that came by itself");
+            return asked;
+        }
+
+        Window Ends()
+        {
+            WaitFor(() => Questions(window).Any(q => q.Title == WindowWords.TerminalProgramsTitle(1).Shown), "the question about the terminal's program");
+            return Questions(window).Single();
+        }
+
+        object? Shop(string sql)
+        {
+            using Microsoft.Data.Sqlite.SqliteConnection connection = new($"Data Source={shop};Pooling=False");
+            connection.Open();
+            using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+            command.CommandText = sql;
+            return command.ExecuteScalar();
         }
     }
 

@@ -134,18 +134,23 @@ public partial class MainWindow
     /// session left first (the person asked first where that stops a program Hot Reload changed), the new one made once
     /// what it ran has ended. Done once open, given up or taken over by a later open. <paramref name="opener"/>, the agent
     /// whose open it is, stays let in; <paramref name="opened"/> runs once the session has begun or been read again.</summary>
-    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null) => OpenFolder(path, opener, opened, looked: false);
+    public Task OpenFolder(string path, Mcp.AgentOpening? opener = null, Action? opened = null) => OpenFolder(path, opener, opened, looked: false);
 
-    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/> gone on with once the person answered what leaving
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentOpening?, Action?)"/> gone on with once the person answered what leaving
     /// the open folder asked: the folder was looked at for links (<see cref="OpenOnceLookedAsync"/>) before they were asked.</summary>
-    private Task OpenAnsweredAsync(string path, Action? opened) => OpenFolder(path, null, opened, looked: true);
+    private Task OpenAnsweredAsync(string path, Mcp.AgentOpening? opener, Action? opened) => OpenFolder(path, opener, opened, looked: true);
 
-    private Task OpenFolder(string path, Mcp.AgentConnection? opener, Action? opened, bool looked) =>
+    /// <summary><see cref="OpenAnsweredAsync"/> where what leaving asked was answered so that the folder may go
+    /// (<paramref name="goesOn"/>); else it stays open, an agent told so.</summary>
+    private Task OpenOnceAnsweredAsync(bool goesOn, string path, Mcp.AgentOpening? opener, Action? opened) =>
+        goesOn ? OpenAnsweredAsync(path, opener, opened) : opener is null ? Task.CompletedTask : throw opener.Unsettled(session.Folder ?? path);
+
+    private Task OpenFolder(string path, Mcp.AgentOpening? opener, Action? opened, bool looked) =>
         RemoteVolume.Of(path) is { } volume ? OpenOnShareAsync(volume, path, opener, opened, looked) : OpenFolder(path, opener, opened, looked, asked: false);
 
-    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/> of a folder on a share, opened once the share
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentOpening?, Action?)"/> of a folder on a share, opened once the share
     /// says that it is there, at once where it does; the status bar says so where it isn't answering, and nothing opens.</summary>
-    private async Task OpenOnShareAsync(RemoteVolume volume, string path, Mcp.AgentConnection? opener, Action? opened, bool looked)
+    private async Task OpenOnShareAsync(RemoteVolume volume, string path, Mcp.AgentOpening? opener, Action? opened, bool looked)
     {
         Task<bool> answers = volume.AnswersAsync();
         Synchronously.Run(() => answers.EndedWithin(RemoteVolume.AtOnce));
@@ -167,9 +172,9 @@ public partial class MainWindow
         await open;
     }
 
-    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/>, the folder <paramref name="looked"/> at already
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentOpening?, Action?)"/>, the folder <paramref name="looked"/> at already
     /// for links to another computer, the share of the folder left <paramref name="asked"/> already whether it is there.</summary>
-    private Task OpenFolder(string path, Mcp.AgentConnection? opener, Action? opened, bool looked, bool asked)
+    private Task OpenFolder(string path, Mcp.AgentOpening? opener, Action? opened, bool looked, bool asked)
     {
         UiThread.Check();
         StopLooking();
@@ -189,22 +194,26 @@ public partial class MainWindow
         // Another folder's files are its own: this one's are kept with it and close, saved.
         if (session.Folder is not null)
         {
-            // An agent's open is refused first (WhyNotLeave), and nobody is at an agent's own IDE to ask.
+            // Nobody is at an agent's own IDE to ask. An agent's open was refused for it before it was asked of, and is where it came since.
+            if (opener is not null && WhyNotLeave(path) is { } why)
+            {
+                throw new InvalidOperationException(why);
+            }
             if (opener is null && !AgentsOwn && HeldByLeaving() is { Count: > 0 } held)
             {
                 return OpenHeldAsync(held, path, opening, opened);
             }
-            if (opener is null && AsksOfLetGo)
+            if (AsksOfLetGo)
             {
-                return OpenLetGoAsync(path, opening, opened);
+                return OpenLetGoAsync(path, opening, opener, opened);
             }
-            if (opener is null && AsksOfDatabase)
+            if (AsksOfDatabase)
             {
-                return OpenDatabaseAsync(path, opening, opened);
+                return OpenDatabaseAsync(path, opening, opener, opened);
             }
-            if (opener is null && AsksOfTerminal)
+            if (AsksOfTerminal)
             {
-                return OpenTerminalAskedAsync(path, opening, opened);
+                return OpenTerminalAskedAsync(path, opening, opener, opened);
             }
             if (!asked && AskedOfVolume() is { } answers)
             {
@@ -216,7 +225,7 @@ public partial class MainWindow
             }
             EndSession();
         }
-        AgentsGoTo(opening, opener);
+        AgentsGoTo(opening, opener?.Connection);
         Autosave();
         // The session with no folder ends too, with what it ran; its open files stay, the new session's.
         Task none = session.LeaveAsync();
@@ -253,7 +262,7 @@ public partial class MainWindow
         Remember(AskedAt());
     }
 
-    private async Task BeginOnceEndedAsync(int open, string folder, string? named, Mcp.AgentConnection? opener, Task reading, Action? opened)
+    private async Task BeginOnceEndedAsync(int open, string folder, string? named, Mcp.AgentOpening? opener, Task reading, Action? opened)
     {
         // Held while it waits, so a screenshot or a test finds the folder open rather than the moment between.
         using IDisposable held = BackgroundWork.Scope();
@@ -270,7 +279,7 @@ public partial class MainWindow
     /// <summary>The folder's session made and the window bound to it: the Explorer, Git, the language server, the tests
     /// found from code, what the store kept of the folder, the folder among the recent ones, and what is seen of it first
     /// (<see cref="ShowFirst"/>), but for an agent's open (<paramref name="opener"/>).</summary>
-    private void Begin(string folder, string? named, Mcp.AgentConnection? opener)
+    private void Begin(string folder, string? named, Mcp.AgentOpening? opener)
     {
         // Begun, the folder is the session's: kept as opening, a Close Solution after would leave the window holding it.
         opening = null;

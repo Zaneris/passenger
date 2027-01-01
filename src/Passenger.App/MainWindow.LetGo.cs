@@ -16,7 +16,7 @@ public partial class MainWindow
     /// <summary>Asks, where a run let go of still has containers running, whether to stop them or leave them running as the
     /// person's, leaving the folder as <paramref name="leaving"/> says (<see cref="LeavingSolution"/> and its kin, opening
     /// the folder <paramref name="opening"/>): true to go on (either answer, or none running), false for Cancel.</summary>
-    private async Task<bool> LetGoAskedAsync(string leaving, string? opening = null)
+    private async Task<bool> LetGoAskedAsync(string leaving, string? opening = null, Mcp.AgentOpening? opener = null)
     {
         ProjectSession asked = session;
         List<(ContainerRun Run, IReadOnlyList<string> Containers, IReadOnlyList<string> Networks)> up = [];
@@ -38,8 +38,8 @@ public partial class MainWindow
             return true;
         }
         Words names = Plural.Listed(Words.Names(up.Select(u => u.Run.Name)));
-        Words? answer = await AskAsync(WindowWords.ContainersLeftRunning, WindowWords.LetGoAsked(up.Count, names, leaving, opening ?? string.Empty),
-            [WindowWords.StopContainers, WindowWords.LeaveRunning], WindowWords.StopContainers);
+        Words? answer = await AskLeavingAsync(WindowWords.ContainersLeftRunning, WindowWords.LetGoAsked(up.Count, names, leaving, opening ?? string.Empty),
+            [WindowWords.StopContainers, WindowWords.LeaveRunning], WindowWords.StopContainers, opener);
         if (answer is null || session != asked)
         {
             return false;
@@ -87,11 +87,6 @@ public partial class MainWindow
     }
 
     /// <summary>Another folder opened here over runs let go of: asked, it opens once answered, else not at all.</summary>
-    private async Task OpenLetGoAsync(string path, string folder, Action? opened)
-    {
-        if (await LetGoAskedAsync(Opening, Path.GetFileName(folder)))
-        {
-            await OpenAnsweredAsync(path, opened);
-        }
-    }
+    private async Task OpenLetGoAsync(string path, string folder, Mcp.AgentOpening? opener, Action? opened) =>
+        await OpenOnceAnsweredAsync(await LetGoAskedAsync(Opening, Path.GetFileName(folder), opener), path, opener, opened);
 }
