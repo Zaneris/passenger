@@ -470,13 +470,14 @@ internal sealed class ListViewLayout
     public (Rect Whole, Rect Icon, Rect Label) CellOf(int index, int cell)
     {
         (Rect whole, Rect icon, Rect label) = Of(index);
-        if (cell <= 0 || cell >= list.Columns.Count)
+        if (cell <= 0)
         {
             return (whole, icon, label);
         }
-        int left = list.LeftOf(cell);
-        Rect at = new(left, whole.Top, left + list.Columns[cell].Width, whole.Bottom);
-        return (at, new Rect(at.Left, at.Top, at.Left, at.Bottom), at);
+        // One there is no column for has no room, at the list's own edge.
+        (int left, int wide) = cell < list.Columns.Count ? (list.LeftOf(cell), list.Columns[cell].Width) : (0, 0);
+        Rect at = new(left, whole.Top, left + wide, whole.Bottom);
+        return (at, new Rect(at.Left, at.Top, at.Left + (list.HasCellPictures ? picture.Width : 0), at.Bottom), at);
     }
 
     /// <summary>The width a column needs for its cells, and for its heading where asked.</summary>

@@ -68,6 +68,7 @@ internal static class Program
         ["shown-tips"] = ShownTips.Ask,
         ["completes"] = Completes.Ask,
         ["views"] = Views.Ask,
+        ["sub-pictures"] = SubPictures.Ask,
         ["framed"] = Framed.Ask,
         ["settled"] = Settled.Ask,
         ["saves"] = Saves.Ask,

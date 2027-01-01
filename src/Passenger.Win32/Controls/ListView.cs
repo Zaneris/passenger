@@ -40,6 +40,16 @@ internal sealed unsafe partial class ListView : SystemControl
 
         public string Text(int cell) => cell < Cells.Count ? Cells[cell] : string.Empty;
 
+        /// <summary>The pictures and states cells beside its first have of their own, by their columns: few programs give any.</summary>
+        private Dictionary<int, (int Picture, uint State)>? beside;
+
+        public (int Picture, uint State) Of(int cell) => beside?.TryGetValue(cell, out (int, uint) held) == true ? held : (-1, 0);
+
+        public void Keep(int cell, int picture, uint state) => (beside ??= [])[cell] = (picture, state);
+
+        /// <summary>A column has come at a place (<paramref name="by"/> 1), or the one there has gone (-1): what stood behind it goes with its cells.</summary>
+        public void Shift(int at, int by) => beside = beside?.Where(held => by > 0 || held.Key != at).ToDictionary(held => held.Key >= at ? held.Key + by : held.Key, held => held.Value);
+
         /// <summary>How wide its words are, and how large they are broken into two lines in so much room, once that was looked at.</summary>
         public int? Wide { get; set; }
 
@@ -318,9 +328,18 @@ internal sealed unsafe partial class ListView : SystemControl
         Changed();
     }
 
-    /// <summary>What a program gives of an item (LVITEM), told in a structure of its own: kept apart from a tree view's.</summary>
-    private void Take(Item item, Given* given)
+    /// <summary>Whether its cells beside the first have pictures of their own (LVS_EX_SUBITEMIMAGES).</summary>
+    public bool HasCellPictures => (extended & ListViewStyle.CellPictures) != 0;
+
+    /// <summary>What a program gives of an item (LVITEM), told in a structure of its own: kept apart from a tree view's. A cell beside the
+    /// first has words, a picture and a state of its own; the rest is the item's, which one isn't given for it. Whether it was taken.</summary>
+    private bool Take(Item item, Given* given)
     {
+        bool isBeside = given->Cell > 0;
+        if (isBeside && ((given->Mask & ~(HasText | HasPicture | HasState)) != 0 || ((given->Mask & HasPicture) != 0 && given->Cell >= Columns.Count)))
+        {
+            return false;
+        }
         if ((given->Mask & HasText) != 0)
         {
             while (item.Cells.Count <= given->Cell)
@@ -330,11 +349,22 @@ internal sealed unsafe partial class ListView : SystemControl
             item.Cells[given->Cell] = TextAt(given->Text);
             item.Measure();
         }
+        if (isBeside)
+        {
+            (int picture, uint state) = item.Of(given->Cell);
+            (int, uint) now = ((given->Mask & HasPicture) != 0 ? given->Picture : picture, (given->Mask & HasState) != 0 ? (state & ~given->StateMask) | (given->State & given->StateMask) : state);
+            if (now != (picture, state))
+            {
+                item.Keep(given->Cell, now.Item1, now.Item2);
+            }
+            return true;
+        }
         item.Picture = (given->Mask & HasPicture) != 0 ? given->Picture : item.Picture;
         item.Data = (given->Mask & HasData) != 0 ? given->Data : item.Data;
         item.Indent = (given->Mask & HasIndent) != 0 ? given->Indent : item.Indent;
         item.Group = (given->Mask & HasGroup) != 0 ? given->Group : item.Group;
         item.State = (given->Mask & HasState) != 0 ? (item.State & ~given->StateMask) | (given->State & given->StateMask) : item.State;
+        return true;
     }
 
     private void Fill(Item item, uint state, Given* into)
@@ -343,9 +373,11 @@ internal sealed unsafe partial class ListView : SystemControl
         {
             Strings.Put(item.Text(into->Cell), into->Text, into->Room);
         }
-        into->Picture = (into->Mask & HasPicture) != 0 ? item.Picture : into->Picture;
+        // A picture of a cell is told only where cells have any.
+        into->Picture = (into->Mask & HasPicture) == 0 || (into->Cell > 0 && !HasCellPictures) ? into->Picture : into->Cell > 0 ? item.Of(into->Cell).Picture : item.Picture;
         into->Data = (into->Mask & HasData) != 0 ? item.Data : into->Data;
-        into->State = (into->Mask & HasState) != 0 ? state & into->StateMask : into->State;
+        into->Indent = (into->Mask & HasIndent) != 0 && into->Cell <= 0 ? item.Indent : into->Indent;
+        into->State = (into->Mask & HasState) != 0 ? (into->Cell > 0 ? item.Of(into->Cell).State : state) & into->StateMask : into->State;
         into->Group = (into->Mask & HasGroup) != 0 ? item.Group : into->Group;
     }
 
@@ -542,6 +574,8 @@ internal sealed unsafe partial class ListView : SystemControl
                     Send(HasChanged, ref chosen.Header);
                 }
                 return at;
+            case Lvm.SetItem when given->Cell > 0 && Holds(given->Index) && !IsAsked:
+                return Take(Items[given->Index], given) ? Done(1) : 0;
             case Lvm.SetItem when Holds(given->Index) && !IsAsked:
                 uint mask = given->Mask;
                 given->Mask &= ~HasState;
@@ -669,7 +703,11 @@ internal sealed unsafe partial class ListView : SystemControl
                 Take(made, (GivenColumn*)l);
                 Columns.Insert(at, made);
                 // What its items say in a column goes with it.
-                Items.ForEach(item => item.Cells.InsertRange(Math.Min(at, item.Cells.Count), at > 0 && at < item.Cells.Count ? [string.Empty] : []));
+                Items.ForEach(item =>
+                {
+                    item.Cells.InsertRange(Math.Min(at, item.Cells.Count), at > 0 && at < item.Cells.Count ? [string.Empty] : []);
+                    item.Shift(at, at > 0 ? 1 : 0);
+                });
                 TakeMeasure(at, isNew: true);
                 return Done(at);
             case Lvm.SetColumn when known:
@@ -677,6 +715,12 @@ internal sealed unsafe partial class ListView : SystemControl
                 return Done(1);
             case Lvm.DeleteColumn when known:
                 Columns.RemoveAt((int)w);
+                foreach (Item item in Items)
+                {
+                    // The second's picture is the item's own where it comes first.
+                    item.Picture = w == 0 && Columns.Count > 0 ? item.Of(1).Picture : item.Picture;
+                    item.Shift(w == 0 ? 1 : (int)w, -1);
+                }
                 foreach (Item item in Items.Where(item => w < item.Cells.Count && item.Cells.Count > 1))
                 {
                     item.Cells.RemoveAt((int)w);

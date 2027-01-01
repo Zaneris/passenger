@@ -135,7 +135,11 @@ internal sealed unsafe partial class ListView
             {
                 DrawLabel(context, index, label, told, chosen, lit);
             }
-            DrawIcon(context, item, icon, label, lit is null ? 0 : hasKeys ? 0.5f : 0.25f);
+            // In columns an icon is the first one's: none shows where there is none.
+            if (Kind != ListViewStyle.Details || Columns.Count > 0)
+            {
+                DrawIcon(context, item, icon, label, lit is null ? 0 : hasKeys ? 0.5f : 0.25f);
+            }
             if (index == focused && MarksFocus && !shines)
             {
                 // In a dark app a tile is marked whole, a little in from its side.
@@ -179,10 +183,26 @@ internal sealed unsafe partial class ListView
                 continue;
             }
             uint stands = StandsAs(cell == 0 ? 0 : Columns[cell].Format);
-            Rect words = new(cell == 0 ? label.Left + FirstText : whole.Left + CellText, whole.Top, Math.Max(whole.Left, x + Columns[cell].Width - (stands == 0 ? FirstText : CellText)), whole.Bottom);
+            int shifted = DrawCellPicture(context, At(index), cell, whole);
+            Rect words = new(cell == 0 ? label.Left + FirstText : whole.Left + shifted + CellText, whole.Top, Math.Max(whole.Left, x + Columns[cell].Width - (stands == 0 ? FirstText : CellText)), whole.Bottom);
             new Lines(context.Font.Face, At(index).Text(cell), words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis | stands | ReadsAs).Draw(InInk(context, each.Color, lit));
             context.Restore(saved);
         }
+    }
+
+    /// <summary>The picture a cell beside the first has of its own, at its left end; how far its words stand in for it.</summary>
+    private int DrawCellPicture(DeviceContext context, Item item, int cell, Rect at)
+    {
+        const int Beside = 2;
+        if (cell == 0 || !HasCellPictures || Pictures is not { } pictures || item.Of(cell) is var (picture, state) && !pictures.Holds(picture))
+        {
+            return 0;
+        }
+        int saved = context.Save();
+        context.ClipTo(at);
+        DrawPicture(context, pictures, item.Of(cell).Picture, at.Left, at.Top + ((at.Height - pictures.Height) / 2), (item.Of(cell).State & Selected) != 0 ? 0.5f : 0);
+        context.Restore(saved);
+        return pictures.Width + Beside;
     }
 
     private DeviceContext InInk(DeviceContext context, uint color, bool chosen)
@@ -243,17 +263,19 @@ internal sealed unsafe partial class ListView
         {
             int x = icon.Left + (Kind switch { ListViewStyle.LargeIcons => (icon.Width - pictures.Width + Layout.Box) / 2, ListViewStyle.Tiles => TileInset, _ => 0 });
             int y = Kind == ListViewStyle.LargeIcons ? icon.Top + 2 : icon.Top + ((icon.Height - pictures.Height) / 2);
-            context.Draw(canvas =>
-            {
-                SKRect at = SKRect.Create(x, y, pictures.Width, pictures.Height);
-                using SKColorFilter? over = tint > 0 ? SKColorFilter.CreateBlendMode(SystemColors.Of(SystemColor.Highlight).WithAlpha((byte)(tint * byte.MaxValue)), SKBlendMode.SrcATop) : null;
-                using SKPaint paint = new() { ColorFilter = over };
-                int saved = tint > 0 ? canvas.SaveLayer(at, paint) : canvas.Save();
-                pictures.Draw(canvas, item.Picture, at);
-                canvas.RestoreToCount(saved);
-            });
+            DrawPicture(context, pictures, item.Picture, x, y, tint);
         }
     }
+
+    private static void DrawPicture(DeviceContext context, ImageList pictures, int picture, int x, int y, float tint) => context.Draw(canvas =>
+    {
+        SKRect at = SKRect.Create(x, y, pictures.Width, pictures.Height);
+        using SKColorFilter? over = tint > 0 ? SKColorFilter.CreateBlendMode(SystemColors.Of(SystemColor.Highlight).WithAlpha((byte)(tint * byte.MaxValue)), SKBlendMode.SrcATop) : null;
+        using SKPaint paint = new() { ColorFilter = over };
+        int saved = tint > 0 ? canvas.SaveLayer(at, paint) : canvas.Save();
+        pictures.Draw(canvas, picture, at);
+        canvas.RestoreToCount(saved);
+    });
 
     /// <summary>An item's check box: one of its own pictures where it has some, else the theme's.</summary>
     private void DrawCheck(DeviceContext context, Item item, int x, int y)
