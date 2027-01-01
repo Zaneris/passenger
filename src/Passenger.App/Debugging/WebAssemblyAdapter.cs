@@ -57,6 +57,25 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     private int generation;
     private Going going;
 
+    /// <summary>The step under way: its command, and the .NET frames there were and the place in the topmost as it began.</summary>
+    private Step? step;
+
+    private sealed record Step(string Command, int Depth, string Method, int Line, int Column)
+    {
+        /// <summary>Whether a breakpoint that didn't stop ended it in the browser, so that it goes on a command at a time.</summary>
+        public bool GoesOn { get; init; }
+
+        /// <summary>The command that takes it on from a stack: out of what it stepped over or runs out of, then over the rest of its line;
+        /// null where it has ended, as a step into does at the first code it comes to.</summary>
+        public string? NextFrom(IReadOnlyList<WebAssemblyFrame> stack)
+        {
+            int above = stack.Count - Depth;
+            return Command == CdpCommands.StepInto || above < 0 || stack[above].Method != Method ? null
+                : above > 0 || Command == CdpCommands.StepOut ? CdpCommands.StepOut
+                : GoesOn && stack[0].Line == Line && stack[0].Column == Column ? Command : null;
+        }
+    }
+
     private enum Going
     {
         None,
@@ -504,6 +523,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         {
             return true;
         }
+        step = how == Going.Stepping && frames is [var top, ..] ? new Step(command, frames.Count, top.Method, top.Line, top.Column) : null;
         going = how;
         Left();
         await run.Page.SendAsync(command);
@@ -607,7 +627,8 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     }
 
     /// <summary>A stop in .NET code, told to the session as a step's end, a pause, an exception or a breakpoint, where its hit
-    /// stops as every debugger's does (a tracepoint logs and goes on); a stop in the browser's own code alone goes on unseen.</summary>
+    /// stops as every debugger's does (a tracepoint logs and goes on), a step it came in the way of too; a stop in the browser's
+    /// own code alone goes on unseen.</summary>
     private async Task<bool> TakePauseAsync(JsonElement paused)
     {
         IReadOnlyList<WebAssemblyFrame> stack = WebAssemblyValues.Frames(paused);
@@ -632,25 +653,32 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             Stopped(StopReasons.Exception, JsonMembers.Text(JsonMembers.Object(paused, "data"), "description"), null);
             return true;
         }
-        if (was == Going.Stepping || was == Going.Pausing)
-        {
-            Stopped(was == Going.Stepping ? StopReasons.Step : StopReasons.Pause, stack.Count == 0 ? OutsideDotnet : null, null);
-            return true;
-        }
         HashSet<string> hit = [.. JsonMembers.Texts(paused, "hitBreakpoints")];
-        if (placed.Values.SelectMany(p => p).FirstOrDefault(p => hit.Contains(p.BrowserId)) is not { } at)
+        Placed? at = stack.Count == 0 ? null : placed.Values.SelectMany(p => p).FirstOrDefault(p => hit.Contains(p.BrowserId));
+        if (at is null && was is not (Going.Stepping or Going.Pausing))
         {
             Stopped(StopReasons.Breakpoint, null, null);
             return true;
         }
-        if (await StopsAsync(at, stack[0]))
+        if (at is not null && await StopsAsync(at, stack[0]))
         {
             Stopped(StopReasons.Breakpoint, null, [at.Id]);
             return true;
         }
+        string next = CdpCommands.Resume;
+        if (was == Going.Stepping && step is { } under && (at is not null || under.GoesOn) && under.NextFrom(stack) is { } on)
+        {
+            step = under with { GoesOn = true };
+            next = on;
+        }
+        else if (was is Going.Stepping or Going.Pausing)
+        {
+            Stopped(was == Going.Stepping ? StopReasons.Step : StopReasons.Pause, stack.Count == 0 ? OutsideDotnet : null, null);
+            return true;
+        }
         Left();
-        going = Going.Resuming;
-        await run.Page.SendAsync(CdpCommands.Resume);
+        going = was == Going.Stepping ? was : Going.Resuming;
+        await run.Page.SendAsync(next);
         return false;
     }
 

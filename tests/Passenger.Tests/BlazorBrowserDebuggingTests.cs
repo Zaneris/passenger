@@ -592,7 +592,7 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
     }
 
     /// <summary>A tracepoint naming what isn't there, and a breakpoint whose condition is false, in a loop the page runs: the tracepoint's line says
-    /// at each turn that it can't be read, and the page runs on to the next breakpoint (#4163); then Step Over goes over a call of it to the
+    /// at each turn that it can't be read, and the page runs on to the next breakpoint; then Step Over goes over a call of it to the
     /// next line, the tracepoint logging and neither stopping (#4262).</summary>
     private static void BreakpointsThatDontStopArePassed(MainWindow window, string counter)
     {
