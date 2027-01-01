@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Passenger.Core;
 using Passenger.Roslyn.Extension;
+using Passenger.Text;
 
 namespace Passenger.Lsp;
 
@@ -31,14 +32,18 @@ public interface IProjectFeed
 
     /// <summary>The places of an answer as a person is shown them: one in code the client wrote for a project (a page's controls' fields) where
     /// what it is made of stands, or none. Asked on any thread.</summary>
-    IReadOnlyList<LspLocation> Shown(IReadOnlyList<LspLocation> places) => places;
+    Task<IReadOnlyList<LspLocation>> ShownAsync(IReadOnlyList<LspLocation> places) => Task.FromResult(places);
 
     /// <summary>Whether a file is such code, which no edit changes: it is written anew of what it is made of. Asked on any thread.</summary>
     bool IsWritten(string path) => false;
 
+    /// <summary>A symbol's uses without those in such code, and with what that is made of in their place where no one else finds it. Asked on any
+    /// thread.</summary>
+    Task<IReadOnlyList<LspLocation>> UsedAsync(IReadOnlyList<LspLocation> places) => Task.FromResult(places);
+
     /// <summary>A rename's edit without what it changes in such code, and with what that is made of changed in its place where no one else sees to
-    /// it. Asked on any thread.</summary>
-    JsonElement Kept(JsonElement edit) => edit;
+    /// it, in its text as <paramref name="texts"/> has it: the rename fails where that holds it no more. Asked on any thread.</summary>
+    JsonElement Kept(JsonElement edit, Func<string, TextSnapshot?>? texts) => edit;
 }
 
 /// <summary>The projects a feed gives a server as it starts, and when the earliest of the builds among them began reading

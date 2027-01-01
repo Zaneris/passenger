@@ -760,7 +760,7 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     /// <summary>The edit renaming the symbol at a place of a document no editor has open (a source generator's, by its URI);
     /// null where nothing can be renamed.</summary>
     public Task<JsonElement?> RenameAsync(Roslyn.Extension.UriSpan at, string newName, CancellationToken cancel = default) =>
-        LspDocument.RenameAsync(Server, new TextDocumentIdentifier(at.Uri), new LspPosition(at.Start.Line, at.Start.Character), newName, cancel);
+        LspDocument.RenameAsync(Server, new TextDocumentIdentifier(at.Uri), new LspPosition(at.Start.Line, at.Start.Character), newName, null, cancel);
 
     /// <summary>Every place the symbol at a place of a document no editor has open is used, its declaration included.</summary>
     public Task<IReadOnlyList<LspLocation>> ReferencesAsync(Roslyn.Extension.UriSpan at, CancellationToken cancel = default) =>
@@ -1161,14 +1161,14 @@ public sealed class LspDocument : IDisposable
     /// nothing for a symbol that code declares itself, where it declares it (<see cref="Roslyn.Extension.Handlers.LibraryDeclaredHere"/>).</summary>
     public async Task<IReadOnlyList<LspLocation>> DefinitionAsync(int offset, CancellationToken cancel = default)
     {
-        IReadOnlyList<LspLocation> found = Shown(Server, Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))));
+        IReadOnlyList<LspLocation> found = await ShownAsync(Server, Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))));
         return found.Count > 0 || !MetadataAsSource.ReadsDocument(Uri) || Server.ExtensionProblem is not null ? found
             : [.. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(Server, Roslyn.Extension.Handlers.LibraryDeclaredHere,
                 new Roslyn.Extension.LibraryCaret(Uri, PlaceOf(offset)), cancel).ConfigureAwait(false)).Places.Select(Located)];
     }
 
-    /// <summary>The places of an answer as the client shows them (<see cref="IProjectFeed.Shown"/>).</summary>
-    private static IReadOnlyList<LspLocation> Shown(LanguageServer server, IReadOnlyList<LspLocation> places) => server.Feed?.Shown(places) ?? places;
+    /// <summary>The places of an answer as the client shows them (<see cref="IProjectFeed.ShownAsync"/>).</summary>
+    private static Task<IReadOnlyList<LspLocation>> ShownAsync(LanguageServer server, IReadOnlyList<LspLocation> places) => server.Feed?.ShownAsync(places) ?? Task.FromResult(places);
 
     /// <summary>A place Passenger's extension names, as the protocol's.</summary>
     public static LspLocation Located(Roslyn.Extension.UriSpan place) =>
@@ -1193,7 +1193,7 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The implementations of the symbol at an offset: an interface's in a solution may be thousands.</summary>
     public async Task<IReadOnlyList<LspLocation>> ImplementationAsync(int offset, CancellationToken cancel = default) =>
-        Shown(Server, Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Implementation, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))));
+        await ShownAsync(Server, Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Implementation, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))));
 
     /// <summary>Every place the symbol at an offset is used, its declaration included, each once: Roslyn names a place
     /// once for each symbol declared there (a type and its primary constructor, a record's positional property and its
@@ -1216,11 +1216,7 @@ public sealed class LspDocument : IDisposable
             served = [.. served, .. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryUsages,
                 new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places.Select(Located)];
         }
-        if (server.Feed is { } feed && served.Any(p => feed.IsWritten(DocumentUris.ToPath(p.Uri))))
-        {
-            // What such code is made of is found by who reads that.
-            served = [.. served.Where(p => !feed.IsWritten(DocumentUris.ToPath(p.Uri)))];
-        }
+        served = server.Feed is { } feed ? await feed.UsedAsync(served) : served;
         served = await LibraryDeclaredAsync(server, document, at, served, cancel);
         return DocumentUris.Once(served.Concat(await HalvesAsync(server, document, at, cancel)));
     }
@@ -1280,14 +1276,15 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<DocumentHighlight>> HighlightsAsync(int offset, CancellationToken cancel = default) =>
         await Server.RequestAsync<List<DocumentHighlight>>(LspMethods.DocumentHighlight, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel) ?? [];
 
-    public Task<JsonElement?> RenameAsync(int offset, string newName, CancellationToken cancel = default) =>
-        RenameAsync(Server, Identifier, PositionOf(offset), newName, cancel);
+    /// <param name="texts">The files' texts as the caller applies the edit to them (<see cref="IProjectFeed.Kept"/>).</param>
+    public Task<JsonElement?> RenameAsync(int offset, string newName, Func<string, TextSnapshot?>? texts = null, CancellationToken cancel = default) =>
+        RenameAsync(Server, Identifier, PositionOf(offset), newName, texts, cancel);
 
     /// <summary>The edit renaming the symbol at a place of a document to a new name; null where nothing can be renamed.</summary>
-    internal static async Task<JsonElement?> RenameAsync(LanguageServer server, TextDocumentIdentifier document, LspPosition at, string newName, CancellationToken cancel)
+    internal static async Task<JsonElement?> RenameAsync(LanguageServer server, TextDocumentIdentifier document, LspPosition at, string newName, Func<string, TextSnapshot?>? texts, CancellationToken cancel)
     {
         JsonElement result = await server.RequestAsync<JsonElement>(LspMethods.Rename, new RenameParams(document, at, newName), cancel);
-        return result.ValueKind != JsonValueKind.Object ? null : server.Feed is { } feed ? feed.Kept(result) : result;
+        return result.ValueKind != JsonValueKind.Object ? null : server.Feed is { } feed ? feed.Kept(result, texts) : result;
     }
 
     /// <summary>The actions for a range, asked without the whitespace at either end of it: lines selected with Shift+Down

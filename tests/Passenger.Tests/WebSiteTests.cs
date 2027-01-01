@@ -1,5 +1,7 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.CSharp;
 using Passenger.App.Workspace;
 using Passenger.Core;
 
@@ -38,6 +40,73 @@ public sealed class WebSiteTests
         finally
         {
             read.TrySetResult();
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>A Visual Basic page's control is used, declared and renamed where the page has it as it stands, changed and not saved: one that
+    /// is no longer in it isn't renamed in the code alone.</summary>
+    [AvaloniaFact]
+    public void A_Visual_Basic_pages_control_is_found_in_the_page_as_it_stands()
+    {
+        _ = WebFormsFrameworkTests.ReferenceAssemblies();
+        string folder = PathNames.Canonical(TestFolders.Create("web-site-page-"));
+        McpWebSiteTests.WriteSolution(folder);
+        string page = Path.Combine(folder, "Web", "Default.aspx"), code = page + ".vb";
+        MainWindow window = Ui.OpenFolder(folder, autosaves: false);
+        try
+        {
+            window.OpenFile(page);
+            window.OpenFile(code);
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the site's code to be read", TimeSpan.FromMinutes(3));
+            string edited = Now(page).Replace("<form ", "<p>Said, above</p>\n<form ", StringComparison.Ordinal);
+            Flow.Step("its uses have the page's line as it is now", () =>
+            {
+                window.OpenFile(page);
+                Typing.Replace(window, "<form ", "<p>Said, above</p>\n<form ");
+                Assert.Equal(edited, Now(page));
+                window.OpenFile(code);
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "        Sai");
+                Ui.FindUsagesAtCaret(window);
+                Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null && r.Label.Contains("ID=\"Said\"", StringComparison.Ordinal)), () => $"the page's control among the usages: {string.Join("; ", window.Find.Rows.Select(r => r.Label))}",
+                    TimeSpan.FromMinutes(2));
+            });
+            Flow.Step("its rename writes its ID there, and nothing else", () =>
+            {
+                Rename("Said", "Told");
+                Ui.WaitFor(() => Now(code).Contains("Told.Text", StringComparison.Ordinal), () => $"the code's name: {Now(code)}\n{window.Status}", TimeSpan.FromMinutes(1));
+                Assert.Equal(edited.Replace("ID=\"Said\"", "ID=\"Told\"", StringComparison.Ordinal), Now(page));
+            });
+            Flow.Step("taken out of the page, it keeps its name in the code", () =>
+            {
+                Ui.Run(window, AppActions.SaveAll);
+                Ui.Settle();
+                window.OpenFile(page);
+                Typing.Replace(window, "<asp:Label ID=\"Told\" runat=\"server\" />", "<p>gone</p>");
+                string before = Now(page), named = Now(code);
+                Assert.DoesNotContain("Told", before, StringComparison.Ordinal);
+                window.OpenFile(code);
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "        Tol");
+                Rename("Told", "Heard");
+                string why = AssistWords.ControlNotInPage(control: Words.Verbatim("Told"), page: Words.Verbatim("Default.aspx")).Shown;
+                Ui.WaitFor(() => window.Status?.Contains(why, StringComparison.Ordinal) == true, () => $"the rename to be refused: {window.Status}", TimeSpan.FromMinutes(1));
+                Assert.Equal((before, named), (Now(page), Now(code)));
+            });
+
+            string Now(string path) => window.EditorArea.Find(path)?.Text.Snapshot.ToString() ?? File.ReadAllText(path);
+
+            void Rename(string old, string name)
+            {
+                window.EditorArea.CodeEditor.Focus();
+                Ui.Run(window, AppActions.Rename);
+                Ui.WaitFor(() => window.Assist.Renaming == old, () => $"the rename box on {old}: {window.Status}", TimeSpan.FromMinutes(1));
+                window.KeyTextInput(name);
+                Ui.Press(window, "ENTER");
+            }
+        }
+        finally
+        {
             window.Close();
             TestFolders.Delete(folder);
         }

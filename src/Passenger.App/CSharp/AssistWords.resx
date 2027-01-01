@@ -624,6 +624,10 @@
     <value>{file} could not be read: {why}</value>
     <comment>Why a change was not made, as a clause: {file} is a file it needed, {why} the system's words.</comment>
   </data>
+  <data name="ControlNotInPage" xml:space="preserve">
+    <value>{page} has no control named {control} any more, with what is changed in it and not saved yet</value>
+    <comment>Why a control's rename in a Web Forms site's code was not made, as a clause: {page} is the page's file name, {control} the control's name in the code.</comment>
+  </data>
   <data name="YetToRead" xml:space="preserve">
     <value>the C# language server has yet to read {file}</value>
     <comment>Why a rename was not made, as a clause: {file} is the file declaring what it renames.</comment>

@@ -315,6 +315,8 @@ internal sealed class SiteCode(Func<IReadOnlyList<WebSite>> sites, Func<string, 
 
     private static string HashOf(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
 
+    private OpenTexts TextsNow() => texts();
+
     /// <summary>The folder's own projects' feed with the sites' parts in it.</summary>
     public IProjectFeed Feed(IProjectFeed projects) => new WithParts(this, projects);
 
@@ -326,21 +328,34 @@ internal sealed class SiteCode(Func<IReadOnlyList<WebSite>> sites, Func<string, 
 
         public bool IsWritten(string path) => Volatile.Read(ref code.written).ContainsKey(path) || projects.IsWritten(path);
 
-        public IReadOnlyList<LspLocation> Shown(IReadOnlyList<LspLocation> places)
+        public async Task<IReadOnlyList<LspLocation>> ShownAsync(IReadOnlyList<LspLocation> places)
         {
             ImmutableDictionary<string, (string Page, string Text)> pages = Volatile.Read(ref code.written);
-            return pages.IsEmpty ? projects.Shown(places) : projects.Shown([.. places.SelectMany<LspLocation, LspLocation>(p => !pages.TryGetValue(DocumentUris.ToPath(p.Uri), out (string Page, string Text) of) ? [p]
-                : ControlAt(DocumentUris.ToPath(p.Uri), p.Range.Start.Line, of.Text) is { } range ? [new LspLocation(DocumentUris.FromPath(of.Page), ServerLines.Of(TextSnapshot.From(of.Text)).RangeOf(range))] : [])]);
+            if (!places.Any(p => pages.ContainsKey(DocumentUris.ToPath(p.Uri))))
+            {
+                return await projects.ShownAsync(places).ConfigureAwait(false);
+            }
+            // As the editor has them, which the window's thread alone can say.
+            OpenTexts texts = await UiThread.InvokeAsync(code.TextsNow).ConfigureAwait(false);
+            return await projects.ShownAsync([.. places.SelectMany<LspLocation, LspLocation>(p => !pages.TryGetValue(DocumentUris.ToPath(p.Uri), out (string Page, string Text) of) ? [p]
+                : (texts.TextOf(of.Page) ?? TextSnapshot.From(of.Text)) is var text && ControlAt(DocumentUris.ToPath(p.Uri), p.Range.Start.Line, text.ToString()) is { } range
+                    ? [new LspLocation(DocumentUris.FromPath(of.Page), ServerLines.Of(text).RangeOf(range))] : [])]).ConfigureAwait(false);
         }
 
+        /// <summary>A control of a page whose code is C# is found by who follows its symbols into the pages; Visual Basic's are followed into none.</summary>
+        public async Task<IReadOnlyList<LspLocation>> UsedAsync(IReadOnlyList<LspLocation> places) => await projects.UsedAsync(!places.Any(p => IsWritten(DocumentUris.ToPath(p.Uri))) ? places
+            : await ShownAsync([.. places.Where(p => DocumentUris.ToPath(p.Uri) is var path && (!IsWritten(path) || VisualBasicNames.IsFile(path)))]).ConfigureAwait(false)).ConfigureAwait(false);
+
         /// <summary>Visual Basic's code has its page's ID renamed here, as its symbols are followed into no page; C#'s has by who follows them.</summary>
-        public JsonElement Kept(JsonElement edit)
+        public JsonElement Kept(JsonElement edit, Func<string, TextSnapshot?>? texts)
         {
             List<PlacedEdits> pages = [];
-            foreach (FileEdits file in Shapes.WorkspaceEdit(edit).Where(f => IsWritten(DocumentUris.ToPath(f.Uri))))
+            ImmutableDictionary<string, (string Page, string Text)> written = Volatile.Read(ref code.written);
+            foreach (FileEdits file in Shapes.WorkspaceEdit(edit).Where(f => written.ContainsKey(DocumentUris.ToPath(f.Uri))))
             {
                 string path = DocumentUris.ToPath(file.Uri);
-                (string page, string text) = Volatile.Read(ref code.written)[path];
+                (string page, string read) = written[path];
+                TextSnapshot text = texts?.Invoke(page) ?? TextSnapshot.From(read);
                 List<LspTextEdit> renamed = [];
                 if (path.EndsWith(".vb", StringComparison.OrdinalIgnoreCase) && LinesOf(path) is { } before)
                 {
@@ -350,9 +365,10 @@ internal sealed class SiteCode(Func<IReadOnlyList<WebSite>> sites, Func<string, 
                     string[] after = TextEdit.Applied(held, file.Edits.Select(e => new TextEdit(lines.OffsetOf(e.Range.Start), lines.OffsetOf(e.Range.End) - lines.OffsetOf(e.Range.Start), e.NewText))).Split('\n');
                     foreach (int line in file.Edits.Select(e => e.Range.Start.Line).Distinct().Where(l => l < before.Length && after.Length == before.Length))
                     {
-                        if (ControlAt(path, line, text) is { } range && FieldIn(after[line]) is { } name)
+                        if (FieldIn(before[line]) is { } old && FieldIn(after[line]) is { } name && name != old)
                         {
-                            renamed.Add(new LspTextEdit(ServerLines.Of(TextSnapshot.From(text)).RangeOf(range), name));
+                            TextRange range = ControlAt(path, line, text.ToString()) ?? throw new WorkspaceEditFailed(AssistWords.ControlNotInPage(control: Words.Verbatim(old), page: Words.Verbatim(Path.GetFileName(page))));
+                            renamed.Add(new LspTextEdit(ServerLines.Of(text).RangeOf(range), name));
                         }
                     }
                 }
@@ -361,7 +377,7 @@ internal sealed class SiteCode(Func<IReadOnlyList<WebSite>> sites, Func<string, 
                     pages.Add(new PlacedEdits(page, renamed));
                 }
             }
-            JsonElement kept = projects.Kept(Shapes.Without(edit, IsWritten));
+            JsonElement kept = projects.Kept(Shapes.Without(edit, IsWritten), texts);
             return pages.Count > 0 ? TypeRename.With(kept, pages) : kept;
         }
 

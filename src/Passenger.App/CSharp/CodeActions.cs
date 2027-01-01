@@ -654,6 +654,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return await RenameSymbolAsync(document, at, name, renameFiles, patience);
         }
+        catch (WorkspaceEditFailed failed)
+        {
+            // What such code is made of holds the name no more.
+            return RefactorOutcome.Refused(SharedWords.Failed(Renaming, failed.Why));
+        }
         finally
         {
             at.Remove();
@@ -838,7 +843,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         // Asked of the server running now: one there before may have been started again since.
         System.Text.Json.JsonElement? renamed = godot is { Via: not GodotNameVia.Own, Symbol: { Path: { } declaring, At: { } declared } } && context.CSharp?.Session is { } godotServer
             ? await godotServer.RenameAsync(new UriSpan(DocumentUris.FromPath(declaring), declared, declared), own)
-            : component is null ? await context.Now(document).RenameAsync(at.Offset, name)
+            : component is null ? await context.Now(document).RenameAsync(at.Offset, name, WorkspaceEdits.Answered(context.Editors, asked))
             : context.CSharp?.Session is { } session ? await session.RenameAsync(component.Name, name) : null;
         // A server renaming the name with a sigil the name shown leaves out (.card, #main, $accent, @accent) is asked again with it.
         if (renamed is { } bare && context.WebOf(document) is not null && SigilOf(bare, document.Path, text, RenamedAt(document, text, at.Offset), name) is char sigil)

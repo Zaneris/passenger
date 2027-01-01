@@ -767,6 +767,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht gelesen werden: {why}</target>
         <note>Why a change was not made, as a clause: {file} is a file it needed, {why} the system's words.</note>
       </trans-unit>
+      <trans-unit id="ControlNotInPage">
+        <source>{page} has no control named {control} any more, with what is changed in it and not saved yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{page} enthält mit den noch nicht gespeicherten Änderungen kein Steuerelement namens {control} mehr</target>
+        <note>Why a control's rename in a Web Forms site's code was not made, as a clause: {page} is the page's file name, {control} the control's name in the code.</note>
+      </trans-unit>
       <trans-unit id="YetToRead">
         <source>the C# language server has yet to read {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">der C#-Sprachserver hat {file} noch nicht gelesen</target>
