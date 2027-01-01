@@ -65,6 +65,10 @@ public class ModernProjectTests
         Assert.DoesNotContain("GenerateAssemblyInfo>", moved, StringComparison.Ordinal);
         Assert.Contains("\n    <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>\n    <GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute>\n    <Ours>", moved, StringComparison.Ordinal);
         Assert.Contains(own, ModernProject.Written(had, "net10.0", forms: false, wpf: false, [], []), StringComparison.Ordinal);
+        string older = ModernProject.Written(had.Replace("net48", "net6.0-windows", StringComparison.Ordinal), "net10.0-windows", forms: false, wpf: false, [], []);
+        Assert.DoesNotContain("GenerateAssemblyInfo>", older, StringComparison.Ordinal);
+        Assert.Contains("<GenerateAssemblyTitleAttribute>false<", older, StringComparison.Ordinal);
+        Assert.Contains("<GenerateAssemblyCopyrightAttribute>false<", older, StringComparison.Ordinal);
     }
 
     private static readonly (string From, string? To)[] Older =

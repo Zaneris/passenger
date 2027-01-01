@@ -28,6 +28,10 @@ public static class ModernProject
     /// Forms names the folder of a person's settings by it.</summary>
     private static readonly string[] SaidOfAssembly = ["Company", "Configuration", "FileVersion", "InformationalVersion", "Product", "Title", "Version"];
 
+    /// <summary>What the SDK says of it beside that where a project in its format gives it, itself or in a Directory.Build.props: AssemblyInfo.cs may say it too, and said
+    /// twice it doesn't compile.</summary>
+    private static readonly string[] SaidWhereGiven = ["AssemblyCopyright", "AssemblyDescription", "AssemblyTrademark", "NeutralResourcesLanguage"];
+
     /// <summary>Whether a .NET is supported long: each even release, for three years from the November it comes in.</summary>
     public static bool IsLongTerm(int major) => major % 2 == 0;
 
@@ -109,9 +113,10 @@ public static class ModernProject
         List<(int, int, string)> edits = [xml.Replacing(at, $"<{MSBuildNames.TargetFramework}>{target}</{MSBuildNames.TargetFramework}>")];
         edits.AddRange(Properties(xml).Where(p => isFramework && (Framework.Contains(p.Name.LocalName) || (p.Name.LocalName == "DebugType" && p.Value.Trim() is "full" or "pdbonly"))).Select(p => xml.Removing(p)));
         // Among the attributes the SDK writes is that the app is Windows' own, without which every use of Windows Forms is warned of (CA1416).
-        if ((isFramework || FrameworkNames.Major(from) < 5) && FrameworkNames.PlatformOf(target) is not null && Properties(xml).FirstOrDefault(p => p.Name.LocalName == "GenerateAssemblyInfo" && p.Value.Trim() == "false" && !ProjectItems.Conditioned(p)) is { Parent: { } group } written)
+        if (FrameworkNames.PlatformOf(target) is not null && Properties(xml).FirstOrDefault(p => p.Name.LocalName == "GenerateAssemblyInfo" && p.Value.Trim().Equals("false", StringComparison.OrdinalIgnoreCase) && !ProjectItems.Conditioned(p)) is { Parent: { } group } written)
         {
-            edits.Add(xml.Replacing(written, string.Join(xml.NewLine + xml.IndentIn(group), SaidOfAssembly.Select(each => $"<GenerateAssembly{each}Attribute>false</GenerateAssembly{each}Attribute>"))));
+            IEnumerable<string> own = [.. SaidOfAssembly.Select(each => "Assembly" + each), .. isFramework ? [] : SaidWhereGiven];
+            edits.Add(xml.Replacing(written, string.Join(xml.NewLine + xml.IndentIn(group), own.Select(each => $"<Generate{each}Attribute>false</Generate{each}Attribute>"))));
         }
         foreach (XElement item in xml.Root.Elements().Where(ProjectItems.IsItemGroup).SelectMany(g => g.Elements()))
         {
