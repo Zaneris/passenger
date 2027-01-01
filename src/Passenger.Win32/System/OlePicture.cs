@@ -75,7 +75,7 @@ internal partial interface IStreamed
 /// <summary>A picture of OLE's, as Windows Forms reads a cursor's file through one and writes an icon's: the icon it is made of, or that of
 /// the stream it is loaded from.</summary>
 [GeneratedComClass]
-internal sealed unsafe partial class OlePicture(nint icon) : IOlePicture, IStreamed
+internal sealed unsafe partial class OlePicture(nint icon, bool isOwn) : IOlePicture, IStreamed
 {
     private const short Uninitialized = -1, Icon = 3;
 
@@ -83,6 +83,20 @@ internal sealed unsafe partial class OlePicture(nint icon) : IOlePicture, IStrea
     private const int PerInch = 2540, Dpi = 96;
 
     private nint handle = icon;
+
+    /// <summary>Whether the icon is the picture's own, which goes with it: one it was given to keep, or read.</summary>
+    private bool isOwn = isOwn;
+
+    /// <summary>Nobody has it any more; whoever took the icon out of it has a copy.</summary>
+    ~OlePicture() => LetGo();
+
+    private void LetGo()
+    {
+        if (isOwn)
+        {
+            Handles.Remove(handle);
+        }
+    }
 
     private SKBitmap? Picture => Handles.Of<GdiIcon>(handle)?.Picture;
 
@@ -180,7 +194,8 @@ internal sealed unsafe partial class OlePicture(nint icon) : IOlePicture, IStrea
         {
             return Results.Failed;
         }
-        handle = Handles.Add(icon);
+        LetGo();
+        (handle, isOwn) = (Handles.Add(icon), true);
         return Results.Ok;
     }
 

@@ -132,7 +132,7 @@ internal static unsafe class ComCalls
     {
         const uint Icon = 3;
         nint icon = described != null && ((uint*)described)[1] == Icon ? ((nint*)described)[1] : 0;
-        return Face(new OlePicture(icon), face, made);
+        return Face(new OlePicture(icon, own != 0), face, made);
     }
 
     /// <summary>A library of types by its number: Windows Forms asks for the one of its accessible objects as it makes the first of them, and for nothing in it.</summary>

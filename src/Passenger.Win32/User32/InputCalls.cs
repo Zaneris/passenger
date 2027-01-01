@@ -59,7 +59,8 @@ internal static unsafe class InputCalls
 
     public static nint GetCursor() => shown == 0 ? Load(Arrow) : shown;
 
-    public static int DestroyCursor(nint cursor) => 1;
+    /// <summary>One a program made, as an icon is; the system's own stay.</summary>
+    public static int DestroyCursor(nint cursor) => Handles.Of<GdiIcon>(cursor) is null || Handles.Remove(cursor) ? 1 : 0;
 
     public static int GetCursorPos(Point* into)
     {

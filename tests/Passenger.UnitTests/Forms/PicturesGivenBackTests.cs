@@ -20,6 +20,7 @@ public sealed unsafe class PicturesGivenBackTests
         ("A handle made of one and deleted", A_handle_made_of_one_and_deleted),
         ("A bitmap with bits of the program's own goes once it is no longer chosen", A_bitmap_with_bits_goes_once_it_is_no_longer_chosen),
         ("One given back on another thread, or forgotten, is collected", One_given_back_on_another_thread_or_forgotten_is_collected),
+        ("A cursor and the picture it was read from leave nothing", A_cursor_and_the_picture_it_was_read_from_leave_nothing),
         ("A picture that is gone is asked as on Windows", () => Assert.Equal(Flat.InvalidParameter, Failures.Answer(Assert.Throws<ErrorAnsweredException>(() => Flat.I(0)), failed: 1))));
 
     private static void Leaves(Action nothing)
@@ -116,6 +117,32 @@ public sealed unsafe class PicturesGivenBackTests
                 Contexts.SelectObject(context, before);
                 Contexts.DeleteDC(context);
             });
+        }
+    }
+
+    /// <summary>As Windows Forms makes a Cursor of a file: a picture reads it, the cursor takes a copy of that one's icon and destroys it in the end (#3928).</summary>
+    private static void A_cursor_and_the_picture_it_was_read_from_leave_nothing()
+    {
+        const uint Cursor = 2;
+        int before = Handles.Count<GdiIcon>();
+        nint copy = Read(out WeakReference picture);
+        for (int i = 0; i < 4 && picture.IsAlive; i++)
+        {
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+            GC.WaitForPendingFinalizers();
+        }
+        Assert.True(Handles.Count<GdiIcon>() == before + 1, "The picture a cursor was read from keeps its icon after it is gone");
+        Assert.True(Handles.Of<GdiIcon>(copy)?.Picture.Width == Side, "The cursor's own went with the picture it was read from");
+        Assert.Equal(1, InputCalls.DestroyCursor(copy));
+        Assert.True(Handles.Count<GdiIcon>() == before, "A cursor that was disposed of keeps its picture");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static nint Read(out WeakReference picture)
+        {
+            OlePicture made = new(Handles.Add(new GdiIcon(GdiIcon.Blank(Side, Side))), isOwn: true);
+            picture = new WeakReference(made);
+            made.Handle(out uint icon);
+            return IconCalls.CopyImage((nint)icon, Cursor, 0, 0, 0);
         }
     }
 

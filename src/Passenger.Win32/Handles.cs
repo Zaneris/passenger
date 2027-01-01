@@ -31,6 +31,9 @@ internal static class Handles
 
     public static T? Of<T>(nint handle) where T : class => Held.TryGetValue(handle, out object? held) ? held as T : null;
 
+    /// <summary>How many objects of a kind there are, which a test holds to what a program gave back.</summary>
+    public static int Count<T>() => Held.Values.Count(each => each is T);
+
     public static bool Remove(nint handle)
     {
         if (!Held.TryRemove(handle, out object? held))
