@@ -4552,30 +4552,25 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;App Windows Forms con uno screen reader:&lt;/strong&gt; VoiceOver e Orca leggono le finestre, le finestre di messaggio e i controlli di un’app. Su Mac, un messaggio dell’icona di un’app nella barra dei menu viene letto solo mentre l’app è in primo piano.</target>
         <note>previews: li 1</note>
       </trans-unit>
-      <trans-unit id="3112550d6a96">
-        <source>&lt;strong&gt;Dragging out of a Windows Forms app on Linux's GNOME&lt;/strong&gt; into another program doesn't work yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Trascinare da un’app Windows Forms in GNOME, su Linux,&lt;/strong&gt; verso un altro programma non funziona ancora.</target>
-        <note>previews: li 2</note>
-      </trans-unit>
       <trans-unit id="3aeb654645ee">
         <source>&lt;strong&gt;.NET Framework:&lt;/strong&gt; each kind of project was tried on a Windows that never had Visual Studio. Not tried: installing what ClickOnce publishes, and IIS Express with HTTPS or a Windows sign-in. Stepping back needs .NET.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;.NET Framework:&lt;/strong&gt; ogni tipo di progetto è stato provato su un Windows che non ha mai avuto Visual Studio. Non provati: l’installazione di ciò che pubblica ClickOnce e IIS Express con HTTPS o un accesso di Windows. Per tornare indietro nel debugger serve .NET.</target>
-        <note>previews: li 3</note>
+        <note>previews: li 2</note>
       </trans-unit>
       <trans-unit id="759c64948374">
         <source>&lt;strong&gt;Unity 7&lt;/strong&gt; has been tried on a Mac only.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Unity 7&lt;/strong&gt; è stato provato solo su Mac.</target>
-        <note>previews: li 4</note>
+        <note>previews: li 3</note>
       </trans-unit>
       <trans-unit id="44781a1c4804">
         <source>&lt;strong&gt;Coding agents and WPF or MAUI pages:&lt;/strong&gt; seeing one without running the app is there, but not tried yet.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Agenti di programmazione e pagine WPF o MAUI:&lt;/strong&gt; vederne una senza eseguire l’app è possibile, ma non è ancora stato provato.</target>
-        <note>previews: li 5</note>
+        <note>previews: li 4</note>
       </trans-unit>
       <trans-unit id="67e28698b989">
         <source>&lt;strong&gt;Screen readers on Linux&lt;/strong&gt; read the code as you move through it, but not yet menus and completion.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Gli screen reader su Linux&lt;/strong&gt; leggono il codice mentre ti ci sposti, ma non ancora i menu né il completamento.</target>
-        <note>previews: li 6</note>
+        <note>previews: li 5</note>
       </trans-unit>
       <trans-unit id="b99bfb9e588e">
         <source>The preview's release notes say what it brings and what looks different, in English. The &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 milestone&lt;/a&gt; has everything still open.</source>
@@ -4595,12 +4590,12 @@
       <trans-unit id="1b604030f5b6">
         <source>&lt;strong&gt;Run configurations and DB Deck's connections&lt;/strong&gt; are as they were when the preview first opened the folder. What you changed in the preview stays with it.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Le configurazioni di esecuzione e le connessioni di DB Deck&lt;/strong&gt; sono com’erano quando la versione preliminare ha aperto la cartella per la prima volta. Ciò che hai cambiato nella versione preliminare resta lì.</target>
-        <note>previews: li 7</note>
+        <note>previews: li 6</note>
       </trans-unit>
       <trans-unit id="0cb299695c15">
         <source>&lt;strong&gt;Hot Reload's Apply changes when a file is saved&lt;/strong&gt; is on once you changed any setting in the preview. Turn it off in Settings | Build, Run and Debug if you had it off.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;«Applica le modifiche al salvataggio di un file» del Ricaricamento rapido&lt;/strong&gt; è attivo se hai cambiato un’impostazione qualsiasi nella versione preliminare. Disattivalo in Impostazioni | Build, esecuzione e debug se lo avevi disattivato.</target>
-        <note>previews: li 8</note>
+        <note>previews: li 7</note>
       </trans-unit>
       <trans-unit id="319b01cad1d6">
         <source>Not found · Passenger</source>
