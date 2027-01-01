@@ -41,7 +41,9 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     public (int Caret, int Start, int End)? Stands => IsSecret ? null : (caret, start, end);
 
     /// <summary>How many whole lines show, and the last that can be the first of them.</summary>
-    protected virtual int Rows => Math.Max(1, (Client.Height - (2 * Origin.Y)) / Math.Max(1, Face.Height));
+    private int Rows => RowsIn(Client.Height);
+
+    protected virtual int RowsIn(int height) => Math.Max(1, (height - (2 * Origin.Y)) / Math.Max(1, Face.Height));
 
     protected virtual int LastFirst => IsMultiline ? Math.Max(0, Lines.Count - Rows) : 0;
 
@@ -51,7 +53,9 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     protected bool Wraps => IsMultiline && !Window.Has(EditStyle.AutoScrollAcross) && !barAcross;
 
     /// <summary>The room for a line's text, within which the caret stays.</summary>
-    private int RoomAcross => Math.Max(1, Client.Width - (2 * Origin.X) - 1 - left - right);
+    private int RoomAcross => RoomIn(Client.Width);
+
+    private int RoomIn(int width) => Math.Max(1, width - (2 * Origin.X) - 1 - left - right);
 
     /// <summary>The caret at the end of a single line may stand a pixel beyond, and is shown on the last one.</summary>
     private int Beyond => IsMultiline ? 0 : 1;
@@ -153,13 +157,18 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>The scroll bars its style gives it.</summary>
     private void Bars()
     {
-        if (IsMultiline && barDown)
+        if (!IsMultiline || !(barDown || barAcross))
         {
-            Scrolls(upright: true, Lines.Count, Rows, first, KeepsBars);
+            return;
         }
-        if (IsMultiline && barAcross)
+        (Extent? beside, Extent? down) = Settle(room => (barAcross ? new Extent(Widest, RoomIn(room.Width), KeepsBars) : null, barDown ? new Extent(Lines.Count, RowsIn(room.Height), KeepsBars) : null));
+        if (down is { } lines)
         {
-            Scrolls(upright: false, Widest, RoomAcross, across, KeepsBars);
+            Scrolls(upright: true, lines, first);
+        }
+        if (beside is { } wide)
+        {
+            Scrolls(upright: false, wide, across);
         }
     }
 

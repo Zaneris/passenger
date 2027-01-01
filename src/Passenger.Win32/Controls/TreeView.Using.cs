@@ -255,7 +255,9 @@ internal sealed unsafe partial class TreeView
         return false;
     }
 
-    private int Page => Math.Max(1, Client.Height / Math.Max(1, RowHeight));
+    private int Page => PageIn(Client.Height);
+
+    private int PageIn(int height) => Math.Max(1, height / Math.Max(1, RowHeight));
 
     /// <summary>The row a node is in; -1 where it is not shown. They are numbered as far down as somebody asked, and anew from where one came or went.</summary>
     private int RowOf(Node node)

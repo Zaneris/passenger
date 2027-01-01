@@ -246,18 +246,52 @@ internal abstract unsafe class SystemControl(Window window)
         context.State.TextColor = before;
     }
 
-    /// <summary>Shows or takes away its own scroll bar, its range set to what it holds.</summary>
-    protected void Scrolls(bool upright, int most, int page, int position, bool kept = false)
+    /// <summary>What a scroll bar goes through: how much there is, how much of that shows at once, and whether the bar stays where all of it shows.</summary>
+    protected readonly record struct Extent(int Most, int Page, bool Kept = false)
     {
-        ScrollBar bar = Window.Bars[upright ? 1 : 0];
-        bool needed = page < most;
-        (bar.Least, bar.Most, bar.Page, bar.Position, bar.Disabled) = (0, Math.Max(0, most - 1), page, position, !needed);
-        uint style = upright ? Style.VerticalScroll : Style.HorizontalScroll;
-        if (Window.Has(style) != (needed || kept))
+        public bool NeedsBar => Kept || Page < Most;
+
+        /// <summary>A place to scroll to, held to what there is.</summary>
+        public int Within(int place) => Math.Clamp(place, 0, Math.Max(0, Most - Page));
+    }
+
+    /// <summary>Decides both of its scroll bars at once. Each takes room from the other, and what it holds may stand otherwise in less room, so that one's coming makes the other needed and
+    /// its going not: asked of what there is now, the two may take turns without end. So it begins with none, the one down comes first, and none that has come goes again.</summary>
+    /// <param name="holds">What there is to go through in a room, across and down; null for a bar it never has.</param>
+    /// <returns>The same for the room that is left.</returns>
+    protected (Extent? Across, Extent? Down) Settle(Func<Size, (Extent? Across, Extent? Down)> holds)
+    {
+        const uint Both = Style.HorizontalScroll | Style.VerticalScroll;
+        uint bars = 0;
+        (Extent? Across, Extent? Down) held = holds(Left());
+        // Down, across, and down once more, which the one across may have made needed.
+        foreach (uint next in new[] { Style.VerticalScroll, Style.HorizontalScroll, Style.VerticalScroll })
         {
-            Window.Style ^= style;
+            if ((bars & next) == 0 && (next == Style.VerticalScroll ? held.Down : held.Across) is { NeedsBar: true })
+            {
+                bars |= next;
+                held = holds(Left());
+            }
+        }
+        if ((Window.Style & Both) != bars)
+        {
+            Window.Style = (Window.Style & ~Both) | bars;
             WindowKeeper.Reframe(Window);
         }
+        return held;
+
+        Size Left()
+        {
+            Rect inner = Frames.Inner(new Rect(0, 0, Window.Bounds.Width, Window.Bounds.Height), (Window.Style & ~Both) | bars, Window.ExtendedStyle);
+            return new Size(inner.Width, inner.Height);
+        }
+    }
+
+    /// <summary>Has a scroll bar show where it is scrolled to.</summary>
+    protected void Scrolls(bool upright, Extent held, int position)
+    {
+        ScrollBar bar = Window.Bars[upright ? 1 : 0];
+        (bar.Least, bar.Most, bar.Page, bar.Position, bar.Disabled) = (0, Math.Max(0, held.Most - 1), held.Page, position, held.Page >= held.Most);
         Window.FrameWaits |= Window.IsShown;
     }
 }

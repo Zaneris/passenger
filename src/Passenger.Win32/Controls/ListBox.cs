@@ -14,7 +14,7 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
         public bool Chosen { get; set; }
     }
 
-    private const int DefaultHeight = 15, TextLeft = 2;
+    private const int DefaultHeight = 15, OwnColumnWidth = 120, TextLeft = 2;
     private const uint Line = 0xFF828790, White = 0xFFFFFFFF;
 
     private readonly List<Row> rows = [];
@@ -52,7 +52,8 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
 
     private bool ChoosesMany => (Window.Style & (ListStyle.MultipleSelection | ListStyle.ExtendedSelection)) != 0;
 
-    private int ColumnWidth => columnWidth > 0 ? columnWidth : DefaultHeight * Face.AverageWidth;
+    /// <summary>How wide its columns are: where no program says so, fifteen letters of the system's old font, whatever its own is.</summary>
+    private int ColumnWidth => columnWidth > 0 ? columnWidth : OwnColumnWidth;
 
     /// <summary>How many rows a column of several holds.</summary>
     private int PerColumn => Math.Max(1, Client.Height / height);
@@ -83,46 +84,47 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
     private void Changed()
     {
         bool kept = Window.Has(ListStyle.KeepsBar);
-        if (IsMultiColumn)
+        if (!(scrolls && !IsMultiColumn) && !scrollsAcross)
         {
-            if (scrollsAcross)
-            {
-                // The bar takes rows from each column, and so may be what makes another column needed.
-                int columns = (rows.Count + PerColumn - 1) / PerColumn;
-                Scrolls(upright: false, columns, Math.Max(1, Client.Width / ColumnWidth), first / PerColumn, kept);
-            }
+            Repaint();
+            return;
         }
-        else
+        (Extent? beside, Extent? down) = Settle(room => (!scrollsAcross ? null : IsMultiColumn ? ColumnsIn(room, kept) : new Extent(extent, room.Width),
+            scrolls && !IsMultiColumn ? new Extent(rows.Count, FittingIn(room.Height), kept) : null));
+        if (beside is { } wide)
         {
-            if (scrollsAcross)
-            {
-                across = Math.Clamp(across, 0, Math.Max(0, extent - Client.Width));
-                Scrolls(upright: false, extent, Client.Width, across);
-            }
-            if (scrolls)
-            {
-                Scrolls(upright: true, rows.Count, Fitting, first, kept);
-            }
+            across = IsMultiColumn ? across : wide.Within(across);
+            Scrolls(upright: false, wide, IsMultiColumn ? first / PerColumn : across);
+        }
+        if (down is { } shown)
+        {
+            Scrolls(upright: true, shown, first);
         }
         Repaint();
     }
 
-    /// <summary>How many rows fit from the first shown, the last of them whole.</summary>
-    private int Fitting
+    /// <summary>Its rows in columns: the bar takes rows from each, and so may be what makes another one needed.</summary>
+    private Extent ColumnsIn(Size room, bool kept)
     {
-        get
+        int each = Math.Max(1, room.Height / height);
+        return new Extent((rows.Count + each - 1) / each, Math.Max(1, room.Width / ColumnWidth), kept);
+    }
+
+    /// <summary>How many rows fit from the first shown, the last of them whole.</summary>
+    private int Fitting => FittingIn(Client.Height);
+
+    private int FittingIn(int room)
+    {
+        if (!Window.Has(ListStyle.OwnerDrawnVariable))
         {
-            if (!Window.Has(ListStyle.OwnerDrawnVariable))
-            {
-                return Math.Max(1, Client.Height / height);
-            }
-            (int at, int room) = (rows.Count, Client.Height);
-            while (at > 0 && room >= rows[at - 1].Height)
-            {
-                room -= rows[--at].Height;
-            }
-            return Math.Max(1, rows.Count - at);
+            return Math.Max(1, room / height);
         }
+        int at = rows.Count;
+        while (at > 0 && room >= rows[at - 1].Height)
+        {
+            room -= rows[--at].Height;
+        }
+        return Math.Max(1, rows.Count - at);
     }
 
     private Rect RowAt(int index)

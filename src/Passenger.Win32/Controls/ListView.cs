@@ -77,7 +77,9 @@ internal sealed unsafe partial class ListView : SystemControl
     private nint states;
     private int shownDown;
     private int shownAcross;
-    private ListViewLayout? layout;
+
+    /// <summary>How its items stand in the rooms it may have by its bars, until they or what they stand by are others.</summary>
+    private readonly List<ListViewLayout> laid = [];
 
     /// <summary>Its headings, a window of their own over its first rows.</summary>
     private ListHeadings? heads;
@@ -118,10 +120,8 @@ internal sealed unsafe partial class ListView : SystemControl
 
     public Face Shown => Face;
 
-    public Rect Room => Client;
-
-    /// <summary>Whether its bar down takes room from it now.</summary>
-    public bool HasBarDown => Window.Has(Style.VerticalScroll);
+    /// <summary>How wide it is while it has no bar down.</summary>
+    public int WidthWithoutBar => Client.Width + (Window.Has(Style.VerticalScroll) ? Frames.ScrollBar : 0);
 
     /// <summary>How far down it is scrolled, by whole rows where it shows its columns; and how far across, by columns of a list.</summary>
     public int Position => shownDown;
@@ -168,7 +168,23 @@ internal sealed unsafe partial class ListView : SystemControl
         return Done(1);
     }
 
-    private ListViewLayout Layout => layout is { } held && (held.Room.Width, held.Room.Height) == (Client.Width, Client.Height) ? held : layout = new ListViewLayout(this);
+    private ListViewLayout Layout => LaidIn(new Size(Client.Width, Client.Height));
+
+    private ListViewLayout LaidIn(Size room)
+    {
+        if (laid.Find(each => (each.Room.Width, each.Room.Height) == (room.Width, room.Height)) is { } held)
+        {
+            return held;
+        }
+        // With no bar, with one and with both.
+        const int Rooms = 3;
+        if (laid.Count == Rooms)
+        {
+            laid.RemoveAt(0);
+        }
+        laid.Add(new ListViewLayout(this, new Rect(0, 0, room.Width, room.Height)));
+        return laid[^1];
+    }
 
     /// <summary>How many items were looked at to stand them all and to find some among them, which a test holds to what was asked of it.</summary>
     internal int Steps { get; set; }
@@ -240,7 +256,7 @@ internal sealed unsafe partial class ListView : SystemControl
     /// <summary>Its items or what they stand by are others.</summary>
     private void Changed()
     {
-        layout = null;
+        laid.Clear();
         Moved();
         Head();
     }
@@ -258,7 +274,7 @@ internal sealed unsafe partial class ListView : SystemControl
     /// but at once until it has the bar it is gone through by, as that takes room a program may measure itself by.</summary>
     private void Filled()
     {
-        if (layout is { HasMeasure: false } && Window.Has(Kind == ListViewStyle.List ? Style.HorizontalScroll : Style.VerticalScroll))
+        if (laid is [.., { HasMeasure: false }] && Window.Has(Kind == ListViewStyle.List ? Style.HorizontalScroll : Style.VerticalScroll))
         {
             Later();
             return;
@@ -272,15 +288,12 @@ internal sealed unsafe partial class ListView : SystemControl
     protected override bool Fills(uint message) => message is Lvm.InsertItem or Lvm.SetItem or Lvm.SetItemText or Lvm.SetItemState or Lvm.GetItemState or Lvm.GetItem or Lvm.DeleteItem or Lvm.GetItemCount or Lvm.GetNextItem or Lvm.GetSelectedCount
         or Lvm.FindItem or Lvm.SortItems or Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetSelectionMark or Lvm.GetView or Lvm.GetExtendedStyle or Lvm.GetTooltips or Lvm.GetCallbackMask or Wm.SetRedraw or Wm.GetFont || (message == Lvm.SetItemCount && !IsAsked);
 
-    /// <summary>Its scroll bars there only while its items run past it, the one across first as it takes room from the other.</summary>
+    /// <summary>Its scroll bars there only while its items run past it.</summary>
     private void Scroll()
     {
-        (int across, int page) = Layout.Across;
-        shownAcross = Math.Clamp(shownAcross, 0, Math.Max(0, across - page));
-        Scrolls(upright: false, across, page, shownAcross);
-        (int down, int pageDown) = Layout.Down;
-        shownDown = Math.Clamp(shownDown, 0, Math.Max(0, down - pageDown));
-        Scrolls(upright: true, down, pageDown, shownDown);
+        (Extent? beside, Extent? down) = Settle(room => LaidIn(room) is var at ? (new Extent(at.Across.Most, at.Across.Page), new Extent(at.Down.Most, at.Down.Page)) : default);
+        Scrolls(upright: false, beside!.Value, shownAcross = beside.Value.Within(shownAcross));
+        Scrolls(upright: true, down!.Value, shownDown = down.Value.Within(shownDown));
     }
 
     protected override void FontChanged()

@@ -272,23 +272,15 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
     {
         if (!Window.Has(TreeStyle.NoScroll))
         {
-            // Each bar takes room from the other, so the one down is looked at again once the other is there.
-            Down();
-            if (!Window.Has(TreeStyle.NoScrollAcross))
+            (Extent? beside, Extent? down) = Settle(room => (Window.Has(TreeStyle.NoScrollAcross) ? null : new Extent(reaches.Farthest, room.Width), new Extent(shownCount, PageIn(room.Height))));
+            if (beside is { } wide)
             {
-                across = Math.Clamp(across, 0, Math.Max(0, reaches.Farthest - Client.Width));
-                Scrolls(upright: false, reaches.Farthest, Client.Width, across);
-                Down();
+                Scrolls(upright: false, wide, across = wide.Within(across));
             }
+            Scrolls(upright: true, down!.Value, position = down.Value.Within(position));
         }
         Slid();
         Repaint();
-
-        void Down()
-        {
-            position = Math.Clamp(position, 0, Math.Max(0, shownCount - Page));
-            Scrolls(upright: true, shownCount, Page, position);
-        }
     }
 
     protected override void FontChanged()

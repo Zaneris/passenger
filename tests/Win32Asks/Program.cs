@@ -61,6 +61,7 @@ internal static class Program
         ["completes"] = Completes.Ask,
         ["views"] = Views.Ask,
         ["framed"] = Framed.Ask,
+        ["settled"] = Settled.Ask,
         ["wide"] = Wide.Ask,
         ["group-keys"] = GroupKeys.Ask,
         ["scroll-menus"] = ScrollMenus.Ask,

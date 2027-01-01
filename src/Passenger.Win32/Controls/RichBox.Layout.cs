@@ -160,17 +160,14 @@ internal sealed unsafe partial class RichBox
     }
 
     /// <summary>How many whole lines there is room for from the first that shows.</summary>
-    protected override int Rows
+    protected override int RowsIn(int height)
     {
-        get
+        int rows = 0;
+        for (int room = height - Origin.Y; first + rows < Lines.Count && (room -= HeightOf(first + rows)) >= 0;)
         {
-            int rows = 0;
-            for (int room = Client.Height - Origin.Y; first + rows < Lines.Count && (room -= HeightOf(first + rows)) >= 0;)
-            {
-                rows++;
-            }
-            return first + rows < Lines.Count || rows == 0 ? Math.Max(1, rows) : Math.Max(rows, Client.Height / Math.Max(1, FaceOf(own).Height));
+            rows++;
         }
+        return first + rows < Lines.Count || rows == 0 ? Math.Max(1, rows) : Math.Max(rows, height / Math.Max(1, FaceOf(own).Height));
     }
 
     protected override int LastFirst

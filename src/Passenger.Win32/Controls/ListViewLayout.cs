@@ -30,10 +30,10 @@ internal sealed class ListViewLayout
     private int[]? order;
     private int[]? placeOf;
 
-    public ListViewLayout(ListView list)
+    public ListViewLayout(ListView list, Rect room)
     {
         this.list = list;
-        Room = list.Room;
+        Room = room;
         picture = list.Pictures is { } held ? new Size(held.Width, held.Height) : default;
         int line = list.Shown.Height;
         // As wide as sixteen letters beside a picture, and where there is none as that is in the system's own font.
@@ -54,7 +54,8 @@ internal sealed class ListViewLayout
         Across = list.Kind switch
         {
             ListViewStyle.List => ((list.Count + PerColumn - 1) / PerColumn, PerRow), ListViewStyle.Details => (Cell.Width, Room.Width),
-            ListViewStyle.SmallIcons when list.Count > 0 && places.Max(place => place.Whole.Right) is var end && end > Room.Width => (end, Room.Width),
+            // Their cells may be wider than they are, and those alone ask for no bar.
+            ListViewStyle.SmallIcons or ListViewStyle.LargeIcons => (Furthest(place => place.Right) is var end && end > Room.Width ? end : 0, Room.Width),
             _ => (list.Count > 0 && Cell.Width > Room.Width ? Cell.Width : 0, Room.Width),
         };
     }
@@ -233,7 +234,7 @@ internal sealed class ListViewLayout
     }
 
     /// <summary>How many items stand side by side, and how many under one another, where they fill it in cells.</summary>
-    public int PerRow => Math.Max(1, (Room.Width - (IsGrouped && list.Kind == ListViewStyle.SmallIcons && !list.HasBarDown ? Frames.ScrollBar : 0)) / Math.Max(1, Cell.Width));
+    public int PerRow => Math.Max(1, (Room.Width - (IsGrouped && list.Kind == ListViewStyle.SmallIcons && Room.Width == list.WidthWithoutBar ? Frames.ScrollBar : 0)) / Math.Max(1, Cell.Width));
 
     public int PerColumn => Math.Max(1, Room.Height / Math.Max(1, Cell.Height));
 
@@ -252,8 +253,15 @@ internal sealed class ListViewLayout
             return (0, 1);
         }
         int foot = StandInCells(0, list.Count, 0);
-        // Large pictures end with the last label, and not with its cell.
-        return (list.Kind == ListViewStyle.LargeIcons && list.Count > 0 ? places.Max(place => place.Whole.Bottom) + LabelEdges : foot, Room.Height);
+        // Pictures end with the last label, and not with its cell.
+        return (list.Kind switch { ListViewStyle.LargeIcons when list.Count > 0 => Furthest(place => place.Bottom) + LabelEdges, ListViewStyle.SmallIcons => Furthest(place => place.Bottom), _ => foot }, Room.Height);
+    }
+
+    /// <summary>How far its items reach to a side; small pictures in no groups need a little more than that.</summary>
+    private int Furthest(Func<Rect, int> side)
+    {
+        const int PastSmall = 4;
+        return places.Length == 0 ? 0 : places.Max(place => side(place.Whole)) + (list.Kind == ListViewStyle.SmallIcons && !IsGrouped ? PastSmall : 0);
     }
 
     /// <summary>Stands the items from one place to another in rows of cells, from a height down; where the next would begin.</summary>
