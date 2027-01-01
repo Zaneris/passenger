@@ -1868,7 +1868,7 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>The file's language, with the language server's state beside it while it is not ready, or the work it
-    /// reports under way (its projects loading, and how far) whenever there is some; a file no server can check says its
+    /// reports under way (its projects loading, and how far) whenever there is some and there is an SDK to load them; a file no server can check says its
     /// language alone, the status bar's hollow mark saying why (<see cref="WhyFileUnchecked"/>).</summary>
     private Words LanguageLabel()
     {
@@ -1887,7 +1887,9 @@ public partial class MainWindow : IdeWindow
                 : language;
         }
         CSharpService? csharp = session.CSharp;
-        Words? work = csharp?.Progress ?? (csharp is { IsReady: false, State: { IsEmpty: false } state } ? state : null);
+        // Without an SDK its projects take it loads none, whatever it says of its work: the banner says what is missing.
+        Words? work = LoadsNothing && csharp is not ({ IsStopped: true } or { Unavailable: not null }) ? null
+            : csharp?.Progress ?? (csharp is { IsReady: false, State: { IsEmpty: false } state } ? state : null);
         return work is null ? language : language.IsEmpty ? work : WindowWords.LanguageSaying(language, work);
     }
 

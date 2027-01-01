@@ -5563,7 +5563,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>Why the folder's projects cannot load for the C# code tools to search: they have no .NET SDK to load with,
     /// said as workspace says it; null while they have one, or the folder has no project.</summary>
     private string? Unloadable() =>
-        (Session is { Projects.Count: > 0 } session && (window.DotnetWant.NoSdkAtAll || session.Models.MissingSdk is not null) && SdkMissingSaid(session) is { } lacking
+        (Session is { Projects.Count: > 0 } session && window.LoadsNothing && SdkMissingSaid(session) is { } lacking
             ? Refusals.ProjectsUnloadable(ToAgent(lacking))
             : null)?.English;
 

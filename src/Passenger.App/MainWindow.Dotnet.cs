@@ -264,6 +264,8 @@ public partial class MainWindow
         {
             ShowSdk();
         }
+        // A load the C# language server speaks of is said or not by what was found (LanguageLabel).
+        status.ShowLanguage(LanguageLabel());
     }
 
     /// <summary>Whether the folder's projects target a .NET the SDK they were evaluated with does not build, where no
@@ -338,6 +340,10 @@ public partial class MainWindow
     public SdkChosen? ChosenSdk() => DotnetWant is { Lack: DotnetLack.OlderThanProject, ChosenBy: { } asked } && Refusals.Dotnet(DotnetWant, Folder) is { } words
         ? new SdkChosen(words.Shown, PathNames.Canonical(asked.Path), new Text.TextPosition(asked.Line, 0))
         : null;
+
+    /// <summary>Whether the folder's projects can't load for want of an SDK that takes them, as the machine's .NET or the folder's own
+    /// read has it, until one is there.</summary>
+    public bool LoadsNothing => DotnetWant.NoSdkAtAll || session.Models.MissingSdk is not null;
 
     /// <summary>What a person's action that needs a .NET SDK is refused with while the folder has none to load, build and
     /// run its projects with; null while it has one.</summary>

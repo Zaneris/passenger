@@ -204,12 +204,22 @@ public sealed class NoDotnetTests : IAsyncDisposable
     {
         string solution = Shop(folder);
         TestGit.Init(folder);
-        MainWindow window = Ui.OpenFolder(solution);
+        // What the status bar's right end says of the C# language server's work, each time it changes, with whether the banner stood (#3877).
+        List<(bool Lacking, string Said)> work = [];
+        MainWindow window = Ui.OpenFolder(solution, shown: window => window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "LanguageText").PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBlock.TextProperty && e.NewValue is string { Length: > 0 } said)
+            {
+                work.Add((window.DotnetSaid is not null, said));
+            }
+        });
         Ui.WaitFor(() => window.Session.Models.MissingSdk is not null, "the project host to find no .NET", TimeSpan.FromMinutes(1));
         Ui.WaitFor(() => window.CSharpService is { IsReady: true } or { IsStopped: true }, () => $"the C# language server to have tried the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(2));
         Ui.Settle();
         Assert.True(window.DotnetSaid == Refusals.NoDotnet.Shown, $"Over a C# folder with no .NET, the banner said: {window.DotnetSaid}");
         Assert.True(window.Status == Refusals.NoDotnet.Shown, $"Over a C# folder with no .NET, the status bar said: {window.Status}");
+        Assert.True(string.IsNullOrEmpty(window.LanguageShown) && !work.Any(w => w.Lacking),
+            $"While the banner said that no .NET is installed, the status bar said that projects are loading: {string.Join("; ", work.Where(w => w.Lacking).Select(w => w.Said).Append(window.LanguageShown))}");
         ActionContext here = window.Actions.Context();
         foreach (string action in (string[])[AppActions.Build, AppActions.RunProgram, AppActions.Debug, AppActions.RunAllTests, AppActions.NewProject])
         {
@@ -239,6 +249,16 @@ public sealed class NoDotnetTests : IAsyncDisposable
         int hosts = log.Count(l => l.Contains("Project host (process", StringComparison.Ordinal) && l.Contains($"started with the .NET SDK", StringComparison.Ordinal)
             && l.EndsWith($"for {folder}", StringComparison.Ordinal));
         Assert.True(servers == 1 && hosts == 0, $"With no .NET the C# language server started {servers} times and a project host {hosts} times for the folder");
+
+        // The machine's .NET comes while the folder is open, seen as the window comes in front: its load is said as any is.
+        work.Clear();
+        Dotnet.PlacesStandIn = null;
+        OwnEnvironment.Set("PATH", path);
+        OwnEnvironment.Set(RuntimeVariables.Root, root);
+        window.Activate();
+        Ui.WaitFor(() => window.DotnetSaid is null && window.CSharpService is { IsReady: true }, () => $"the projects to load with the .NET that came ({window.DotnetSaid}; {window.CSharpService?.State})", TimeSpan.FromMinutes(2));
+        Ui.WaitFor(() => window.LanguageShown == "C#", () => $"the status bar to say the file's language alone once its project loaded: {window.LanguageShown}", TimeSpan.FromMinutes(1));
+        Assert.True(work.Any(w => w.Said != "C#"), "The projects loaded with the .NET that came, and the status bar said nothing of it");
         window.Close();
     }
 
