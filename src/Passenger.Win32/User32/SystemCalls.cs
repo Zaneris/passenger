@@ -322,7 +322,7 @@ internal static unsafe class SystemCalls
         }
         if ((asked->Asked & AsksPage) != 0)
         {
-            held.Page = (int)Math.Min(asked->Page, (uint)(held.Most - held.Least + 1));
+            held.Page = (int)Math.Min(asked->Page, Math.Min(held.Span, int.MaxValue));
         }
         if ((asked->Asked & AsksPosition) != 0)
         {
@@ -336,7 +336,7 @@ internal static unsafe class SystemCalls
         }
         if ((asked->Asked & (AsksRange | AsksPage)) != 0)
         {
-            bool needed = held.Page <= held.Most - held.Least && held.Most > held.Least;
+            bool needed = held.Page < held.Span && held.Most > held.Least;
             held.Disabled = !needed && (asked->Asked & DisableNoScroll) != 0;
             ShowBar(window, StyleOf(bar), needed || held.Disabled);
         }
@@ -383,7 +383,7 @@ internal static unsafe class SystemCalls
         Rect place = which == Itself ? new Rect(0, 0, window.Client.Width, window.Client.Height).Offset(window.ClientCorner.X, window.ClientCorner.Y) : Frames.BarOf(window, upright);
         uint state = which != Itself && !window.Has(upright ? Style.VerticalScroll : Style.HorizontalScroll) ? Offscreen : 0;
         (into->Place, into->Arrow, into->ThumbAt, into->ThumbEnds) = (place, 0, 0, 0);
-        if (BarParts.Of(held, upright ? place.Height : place.Width, told: true) is { } parts)
+        if (BarParts.Of(held, upright ? place.Height : place.Width) is { } parts)
         {
             (into->Arrow, into->ThumbAt, into->ThumbEnds) = (parts.Arrow, parts.At, parts.At + parts.Thumb);
         }

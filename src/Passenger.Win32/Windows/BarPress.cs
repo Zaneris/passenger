@@ -4,22 +4,23 @@ namespace Passenger.Win32;
 /// is not there where it has no room: how long that is and where from the bar's near end.</summary>
 internal readonly record struct BarParts(int Arrow, int Room, int Thumb, int At)
 {
-    /// <summary>The least a thumb is as it is told to a program that asks (GetScrollBarInfo), which is also the least room one is shown in. Drawn and dragged it
-    /// is no shorter than an arrow, where there is room.</summary>
+    /// <summary>The least a thumb is as it is told to a program that asks (GetScrollBarInfo), which is also the least room one is shown in, and dragged in a bar that is a window.
+    /// Drawn, and dragged in a window's frame, it is no shorter than an arrow, where there is room.</summary>
     private const int LeastTold = 8;
 
     public bool HasThumb => Room >= LeastTold;
 
     /// <summary>None where it has nowhere to go.</summary>
-    public static BarParts? Of(ScrollBar held, int length, bool told = false)
+    public static BarParts? Of(ScrollBar held, int length, bool drawn = false)
     {
-        int span = held.Most - held.Least + 1, arrow = Math.Min(Frames.ScrollBar, length / 2), room = length - (2 * arrow);
+        long span = held.Span;
+        int arrow = Math.Min(Frames.ScrollBar, length / 2), room = length - (2 * arrow);
         if (held.Disabled || held.Page >= span)
         {
             return null;
         }
-        int thumb = Math.Max(told ? LeastTold : Math.Min(Frames.ScrollBar, room), Rounded((double)room * held.Page / span));
-        return new BarParts(arrow, room, thumb, arrow + Rounded((double)(room - thumb) * ((held.Dragged ?? held.Position) - held.Least) / Math.Max(1, held.Last - held.Least)));
+        int thumb = Math.Max(drawn ? Math.Min(Frames.ScrollBar, room) : LeastTold, Rounded((double)room * held.Page / span));
+        return new BarParts(arrow, room, thumb, arrow + Rounded((double)(room - thumb) * ((long)(held.Dragged ?? held.Position) - held.Least) / Math.Max(1, (long)held.Last - held.Least)));
 
         static int Rounded(double length) => (int)Math.Round(length, MidpointRounding.AwayFromZero);
     }
@@ -43,7 +44,7 @@ internal static unsafe partial class BarPress
     {
         int Along(Point at) => upright ? at.Y - place().Top : at.X - place().Left;
         int Length() => upright ? place().Height : place().Width;
-        if (BarParts.Of(bar, Length()) is not { } parts)
+        if (BarParts.Of(bar, Length(), drawn: own == 0) is not { } parts)
         {
             return;
         }
@@ -74,7 +75,7 @@ internal static unsafe partial class BarPress
                 if (pressed != Dragged && Ticks.Now >= due)
                 {
                     due = Ticks.Now + Then;
-                    if (place().Holds(at) && BarParts.Of(bar, Length()) is { } now && PartAt(now, Along(at), Length()) == pressed)
+                    if (place().Holds(at) && BarParts.Of(bar, Length(), drawn: own == 0) is { } now && PartAt(now, Along(at), Length()) == pressed)
                     {
                         Say(pressed, 0);
                     }
@@ -122,7 +123,7 @@ internal static unsafe partial class BarPress
             int aside = upright ? Math.Max(whole.Left - at.X, at.X - whole.Right) : Math.Max(whole.Top - at.Y, at.Y - whole.Bottom);
             int free = Math.Max(1, parts.Room - parts.Thumb), along = Math.Clamp(Along(at) - grip - parts.Arrow, 0, free);
             int past = Math.Max(-Along(at), Along(at) - Length());
-            int to = aside > Aside || past > Past ? started : bar.Least + (int)(((long)along * (bar.Last - bar.Least) + (free / 2)) / free);
+            int to = aside > Aside || past > Past ? started : (int)(bar.Least + (((along * ((long)bar.Last - bar.Least)) + (free / 2)) / free));
             if (to != (bar.Dragged ?? bar.Position))
             {
                 bar.Dragged = to;

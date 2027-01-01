@@ -76,6 +76,7 @@ internal static class Program
         ["timers"] = Timers.Ask,
         ["unseen"] = Unseen.Ask,
         ["formats"] = PixelFormats.Ask,
+        ["shifted"] = Shifted.Ask,
         ["wide"] = Wide.Ask,
         ["group-keys"] = GroupKeys.Ask,
         ["scroll-menus"] = ScrollMenus.Ask,

@@ -119,7 +119,7 @@ internal sealed unsafe partial class DateBox
         {
             Take(form[0] switch
             {
-                'y' => value.AddYears(Math.Clamp(value.Year + by, 1, 9999) - value.Year), 'M' => InMonth(((value.Month - 1 + by + 12) % 12) + 1), 'd' => Wrapped(value.Day - 1 + by, DateTime.DaysInMonth(value.Year, value.Month)) is var day ? value.AddDays(day + 1 - value.Day) : value,
+                'y' => YearsOn(by), 'M' => InMonth(Wrapped(Days.GetMonth(value) - 1 + by, MonthsNow) + 1), 'd' => OnDay(Wrapped(Days.GetDayOfMonth(value) - 1 + by, DaysNow) + 1),
                 'h' or 'H' => AtHour(Wrapped(value.Hour + by, 24)), 'm' => value.AddMinutes(Wrapped(value.Minute + by, 60) - value.Minute), 's' => value.AddSeconds(Wrapped(value.Second + by, 60) - value.Second), _ => AtHour(Wrapped(value.Hour + 12, 24)),
             });
         }
@@ -134,7 +134,7 @@ internal sealed unsafe partial class DateBox
         {
             Take(form[0] switch
             {
-                'M' => InMonth(last ? 12 : 1), 'd' => value.AddDays((last ? DateTime.DaysInMonth(value.Year, value.Month) : 1) - value.Day), 'm' => value.AddMinutes((last ? 59 : 0) - value.Minute), 's' => value.AddSeconds((last ? 59 : 0) - value.Second), _ => AtHour(last ? 23 : 0),
+                'M' => InMonth(last ? MonthsNow : 1), 'd' => OnDay(last ? DaysNow : 1), 'm' => value.AddMinutes((last ? 59 : 0) - value.Minute), 's' => value.AddSeconds((last ? 59 : 0) - value.Second), _ => AtHour(last ? 23 : 0),
             });
         }
     }
@@ -142,7 +142,30 @@ internal sealed unsafe partial class DateBox
     private DateTime AtHour(int hour) => value.AddHours(hour - value.Hour);
 
     /// <summary>The same day of another month, or that month's last.</summary>
-    private DateTime InMonth(int month) => value.AddMonths(month - value.Month);
+    private DateTime InMonth(int month) => Days.AddMonths(value, month - Days.GetMonth(value));
+
+    private DateTime OnDay(int day) => value.AddDays(day - Days.GetDayOfMonth(value));
+
+    /// <summary>The same day some years on or back; as it is where there is none, past the years it can be or the calendar knows.</summary>
+    private DateTime YearsOn(int by)
+    {
+        try
+        {
+            DateTime there = Days.AddYears(value, by);
+            return there.Year < MonthView.Earliest.Year || there.Year > MonthView.Latest.Year ? value : there;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return value;
+        }
+    }
+
+    /// <summary>The calendar its parts are told by, whose years and months needn't be the Gregorian ones.</summary>
+    private static Calendar Days => Names.Calendar;
+
+    private int MonthsNow => Days.GetMonthsInYear(Days.GetYear(value), Days.GetEra(value));
+
+    private int DaysNow => Days.GetDaysInMonth(Days.GetYear(value), Days.GetMonth(value), Days.GetEra(value));
 
     /// <summary>A digit is put to those typed before it until the part is full; one that would make too much begins anew.</summary>
     private void Type(char given)
@@ -183,7 +206,7 @@ internal sealed unsafe partial class DateBox
 
     private (int Least, int Most, int Room) RangeOf(string form) => form[0] switch
     {
-        'y' => form.Length > 2 ? (0, 9999, 4) : (0, 99, 2), 'M' => (1, 12, 2), 'd' => (1, DateTime.DaysInMonth(value.Year, value.Month), 2), 'h' => (1, 12, 2), 'H' => (0, 23, 2), _ => (0, 59, 2),
+        'y' => form.Length > 2 ? (0, 9999, 4) : (0, 99, 2), 'M' => (1, MonthsNow, 2), 'd' => (1, DaysNow, 2), 'h' => (1, 12, 2), 'H' => (0, 23, 2), _ => (0, 59, 2),
     };
 
     /// <summary>What was typed is the part's value from now on, where it can be one.</summary>
@@ -196,14 +219,14 @@ internal sealed unsafe partial class DateBox
         int number = int.Parse(typed, CultureInfo.InvariantCulture);
         typed = string.Empty;
         // A year of up to two digits is one of the hundred round now; there is none before the first or after the last it can be.
-        number = form[0] == 'y' && number < 100 ? Names.Calendar.ToFourDigitYear(number) : number;
-        if (number < RangeOf(form).Least || (form[0] == 'y' && (number < MonthView.Earliest.Year || number > MonthView.Latest.Year)))
+        number = form[0] == 'y' && number < 100 ? Days.ToFourDigitYear(number) : number;
+        if (number < RangeOf(form).Least)
         {
             return;
         }
         Take(form[0] switch
         {
-            'y' => value.AddYears(number - value.Year), 'M' => InMonth(number), 'd' => value.AddDays(number - value.Day), 'h' => AtHour((number % 12) + (value.Hour >= 12 ? 12 : 0)), 'H' => AtHour(number),
+            'y' => YearsOn(number - Days.GetYear(value)), 'M' => InMonth(number), 'd' => OnDay(number), 'h' => AtHour((number % 12) + (value.Hour >= 12 ? 12 : 0)), 'H' => AtHour(number),
             'm' => value.AddMinutes(number - value.Minute), _ => value.AddSeconds(number - value.Second),
         });
     }

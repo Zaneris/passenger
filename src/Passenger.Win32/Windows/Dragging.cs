@@ -50,6 +50,9 @@ internal static unsafe class Dragging
         return Results.Ok;
     }
 
+    /// <summary>What the mouse is over while it is over another program's window: none of this one's, and not nothing either.</summary>
+    private static readonly TakesDrops Elsewhere = new(-1, 0);
+
     /// <summary>How soon the window under the mouse is told again while that rests on it, in milliseconds: some scroll by it.</summary>
     private const int Again = 50;
 
@@ -155,7 +158,8 @@ internal static unsafe class Dragging
             outside = goesOn == Results.Ok ? way?.Over(() => Clip.Read(data, own: false), Wanted(keys, allowed), allowed) : outside;
             if (outside is { } there)
             {
-                before = default(TakesDrops);
+                // Come back from there every window is another than the last, also one that takes nothing.
+                before = Elsewhere;
                 Leave(ref over);
                 takes = goesOn == Results.Ok ? there : DropOutside(way!, allowed);
                 if (goesOn == Results.Ok)

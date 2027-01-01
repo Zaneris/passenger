@@ -57,9 +57,13 @@ internal sealed unsafe partial class ListView
         foreach ((int index, bool was) in framed.Where(each => !touched.Contains(each.Key)).ToArray())
         {
             framed.Remove(index);
-            Set(index, was ? Selected : 0, Selected);
+            // The program may have taken some out since, and may as it hears of each.
+            if (Holds(index))
+            {
+                Set(index, was ? Selected : 0, Selected);
+            }
         }
-        foreach (int index in touched.Where(index => !framed.ContainsKey(index)))
+        foreach (int index in touched.Where(index => !framed.ContainsKey(index) && Holds(index)))
         {
             bool was = framed[index] = IsChosen(index);
             Set(index, turnsOver && was ? 0 : Selected, Selected);

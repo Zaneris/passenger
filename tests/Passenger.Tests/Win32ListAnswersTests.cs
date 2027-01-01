@@ -11,6 +11,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("framed")]
     [InlineData("changes")]
     [InlineData("timers")]
+    [InlineData("shifted")]
     [InlineData("wide")]
     [InlineData("group-keys")]
     [InlineData("scroll-menus")]

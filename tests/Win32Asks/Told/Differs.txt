@@ -326,6 +326,10 @@ breaks | CR, ranges | the same
 breaks | CR, cut by | a carriage return alone takes no room, where Windows has the last line of several end by a letter more or less for it
 breaks | LF CR, ranges | the same
 breaks | two CR LF, ranges | the same
+shifted | opened by a press: nothing before | one that opens by one press does as the button comes up, where Windows tells of it some moments later
+shifted | opened by a press: one put in first | the same
+shifted | opened by a press: the first removed | the same
+shifted | opened by a press: it removed | the same
 fitted | CR, places | a carriage return alone takes no room, where Windows has it as wide as a space
 fitted | CR, letters marked, places | the same
 fitted | Arial, of Hebrew | Hebrew letters are of the face this system has them in

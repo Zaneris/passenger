@@ -87,7 +87,8 @@ internal sealed unsafe partial class ListView : SystemControl
     /// <summary>The columns in the order they stand, where a person or the program put them in another than their own.</summary>
     private int[] stands = [];
 
-    private bool measured;
+    /// <summary>Whether its window has had a size, as it has once it is made: a column that comes later says nothing of small icons any more.</summary>
+    private bool hasStood;
 
     /// <summary>Whether its items stood in rows before it showed them as icons, where Windows stands them a pixel or two aside.</summary>
     public bool IsTurned { get; private set; }
@@ -103,8 +104,16 @@ internal sealed unsafe partial class ListView : SystemControl
 
     public List<Column> Columns { get; } = [];
 
-    /// <summary>Whether its columns say how wide a name's cell is where it shows none of them: only one that came, or was sized, while it stood so.</summary>
-    public bool HasColumnsMeasure => measured && Columns.Count > 0;
+    /// <summary>How wide its columns say a name's cell is where it shows none of them, by one that came, or was sized, while it stood so; 0 where none does.</summary>
+    public int ColumnsMeasure { get; private set; }
+
+    /// <summary>A column of some width says how wide a cell is: the first in a list, the last that came before its window stood among small icons.</summary>
+    private void TakeMeasure(int column, bool isNew)
+    {
+        int width = Columns[column].Width;
+        bool counts = Kind == ListViewStyle.List ? column == 0 : Kind == ListViewStyle.SmallIcons && isNew && !hasStood;
+        ColumnsMeasure = counts && width > 0 ? width : ColumnsMeasure;
+    }
 
     /// <summary>Its groups' headings by their numbers, in their order, and whether its items stand in them.</summary>
     public List<(int Id, string Heading)> Groups { get; } = [];
@@ -122,6 +131,9 @@ internal sealed unsafe partial class ListView : SystemControl
 
     /// <summary>How wide it is while it has no bar down.</summary>
     public int WidthWithoutBar => Client.Width + (Window.Has(Style.VerticalScroll) ? Frames.ScrollBar : 0);
+
+    /// <summary>How high it is while it has no bar across.</summary>
+    public int HeightWithoutBar => Client.Height + (Window.Has(Style.HorizontalScroll) ? Frames.ScrollBar : 0);
 
     /// <summary>How far down it is scrolled, by whole rows where it shows its columns; and how far across, by columns of a list.</summary>
     public int Position => shownDown;
@@ -172,7 +184,7 @@ internal sealed unsafe partial class ListView : SystemControl
 
     private ListViewLayout LaidIn(Size room)
     {
-        if (laid.Find(each => (each.Room.Width, each.Room.Height) == (room.Width, room.Height)) is { } held)
+        if (laid.Find(each => (each.Room.Width, each.Room.Height, each.High) == (room.Width, room.Height, HeightWithoutBar)) is { } held)
         {
             return held;
         }
@@ -285,7 +297,7 @@ internal sealed unsafe partial class ListView : SystemControl
     protected override void CatchUp() => Changed();
 
     /// <summary>What a program fills it by, each of which finds it as it is.</summary>
-    protected override bool Fills(uint message) => message is Lvm.InsertItem or Lvm.SetItem or Lvm.SetItemText or Lvm.SetItemState or Lvm.GetItemState or Lvm.GetItem or Lvm.DeleteItem or Lvm.GetItemCount or Lvm.GetNextItem or Lvm.GetSelectedCount
+    protected override bool Fills(uint message) => message is Lvm.InsertItem or Lvm.SetItem or Lvm.SetItemText or Lvm.GetItemText or Lvm.SetItemState or Lvm.GetItemState or Lvm.GetItem or Lvm.DeleteItem or Lvm.GetItemCount or Lvm.GetNextItem or Lvm.GetSelectedCount
         or Lvm.FindItem or Lvm.SortItems or Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetSelectionMark or Lvm.GetView or Lvm.GetExtendedStyle or Lvm.GetTooltips or Lvm.GetCallbackMask or Wm.SetRedraw or Wm.GetFont || (message == Lvm.SetItemCount && !IsAsked);
 
     /// <summary>Its scroll bars there only while its items run past it.</summary>
@@ -393,6 +405,7 @@ internal sealed unsafe partial class ListView : SystemControl
 
     private nint Sized()
     {
+        hasStood = true;
         Moved();
         Head();
         return 0;
@@ -509,7 +522,7 @@ internal sealed unsafe partial class ListView : SystemControl
             case Lvm.InsertItem:
                 Item made = new();
                 Take(made, given);
-                // Put in with its box ticked it begins with none, which is told: the tick is set after.
+                // Its box is empty as it comes, which is told of any not given so: a tick is set after.
                 uint ticked = HasChecks ? made.State & StateMask : 0;
                 made.State = HasChecks ? (made.State & ~StateMask) | Unchecked : made.State;
                 int at = SortedPlace(made) ?? Math.Clamp(given->Index, 0, Items.Count);
@@ -518,7 +531,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 made.State &= ~Focused;
                 chosenCount += (made.State & Selected) != 0 ? 1 : 0;
                 Filled();
-                if (ticked is not 0 and not Unchecked)
+                if (HasChecks && ticked != Unchecked)
                 {
                     Told begins = new() { Index = at, Now = Unchecked, Before = ticked, Changed = HasState, Data = made.Data };
                     Send(HasChanged, ref begins.Header);
@@ -543,6 +556,10 @@ internal sealed unsafe partial class ListView : SystemControl
             case Lvm.GetItem when Holds(given->Index):
                 Fill(At(given->Index), StateOf(given->Index), given);
                 return 1;
+            case Lvm.GetItemText when Holds(w) && given->Text != null && given->Room > 0:
+                given->Mask = HasText;
+                Fill(At((int)w), 0, given);
+                return new ReadOnlySpan<char>(given->Text, given->Room).IndexOf('\0') is >= 0 and int length ? length : given->Room;
             case Lvm.SetItemText when Holds(w) && !IsAsked:
                 (given->Mask, given->Index) = (HasText, (int)w);
                 Take(Items[(int)w], given);
@@ -569,7 +586,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 (focused, anchor, askedCount, chosenCount) = (-1, 0, 0, 0);
                 askedChosen.Clear();
                 return Done(1);
-            case Lvm.SetItem or Lvm.GetItem or Lvm.SetItemText or Lvm.DeleteItem or Lvm.GetItemRect or Lvm.GetSubItemRect or Lvm.GetItemPosition:
+            case Lvm.SetItem or Lvm.GetItem or Lvm.GetItemText or Lvm.SetItemText or Lvm.DeleteItem or Lvm.GetItemRect or Lvm.GetSubItemRect or Lvm.GetItemPosition:
                 return 0;
             case Lvm.SetBackColor:
                 back = (uint)l;
@@ -593,7 +610,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 return Done((nint)style);
             case Lvm.SetView:
                 writing?.End(taken: true);
-                (Kind, measured, IsTurned) = ((int)w, false, IsTurned || (Kind is ListViewStyle.Details or ListViewStyle.List && (int)w != Kind));
+                (Kind, ColumnsMeasure, IsTurned) = ((int)w, 0, IsTurned || (Kind is ListViewStyle.Details or ListViewStyle.List && (int)w != Kind));
                 return Done(1);
             default:
                 return null;
@@ -651,13 +668,20 @@ internal sealed unsafe partial class ListView : SystemControl
                 Column made = new();
                 Take(made, (GivenColumn*)l);
                 Columns.Insert(at, made);
-                measured |= Kind is ListViewStyle.List or ListViewStyle.SmallIcons;
+                // What its items say in a column goes with it.
+                Items.ForEach(item => item.Cells.InsertRange(Math.Min(at, item.Cells.Count), at > 0 && at < item.Cells.Count ? [string.Empty] : []));
+                TakeMeasure(at, isNew: true);
                 return Done(at);
             case Lvm.SetColumn when known:
                 Take(Columns[(int)w], (GivenColumn*)l);
                 return Done(1);
             case Lvm.DeleteColumn when known:
                 Columns.RemoveAt((int)w);
+                foreach (Item item in Items.Where(item => w < item.Cells.Count && item.Cells.Count > 1))
+                {
+                    item.Cells.RemoveAt((int)w);
+                    item.Measure();
+                }
                 return Done(1);
             case Lvm.GetColumnWidth:
                 return known ? Columns[(int)w].Width : Kind == ListViewStyle.List ? Layout.Cell.Width : 0;
@@ -671,7 +695,7 @@ internal sealed unsafe partial class ListView : SystemControl
                     strip.Size((int)w, width);
                 }
                 Columns[(int)w].Width = heads is null ? width : Columns[(int)w].Width;
-                measured |= Kind is ListViewStyle.List or ListViewStyle.SmallIcons;
+                TakeMeasure((int)w, isNew: false);
                 return Done(1);
             case Lvm.SetColumnOrder when w == Columns.Count:
                 Stand([.. new ReadOnlySpan<int>((int*)l, (int)w)]);

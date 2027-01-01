@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Passenger.Win32;
 using SkiaSharp;
@@ -25,6 +26,9 @@ public sealed unsafe class WindowInputTests
     private static readonly List<string> Log = [];
     private static readonly Dictionary<nint, string> Known = [];
     private static bool eats;
+
+    /// <summary>What a program does as a control of its window first tells it something (WM_NOTIFY) of this number.</summary>
+    private static (int What, Action Does)? hears;
 
     private PlayedSystem system = new();
     private readonly string made = "Asked" + Guid.NewGuid().ToString("N");
@@ -58,6 +62,9 @@ public sealed unsafe class WindowInputTests
         ("A Mac's Command takes back what was typed, once, and deletes a line in every text box", () => Alone(A_Macs_Command_takes_back_what_was_typed_once_and_deletes_a_line_in_every_text_box)),
         ("In a text past what 16 bits count each place is the character it is", () => Alone(In_a_text_past_what_16_bits_count_each_place_is_the_character_it_is)),
         ("A line added to a long text costs what one added to a short text does", () => Alone(A_line_added_to_a_long_text_costs_what_one_added_to_a_short_text_does)),
+        ("A frame drawn over a list that loses items goes on and goes away", () => Alone(A_frame_drawn_over_a_list_that_loses_items_goes_on_and_goes_away)),
+        ("What was dragged over another program and back drops nothing where nothing takes it", () => Alone(What_was_dragged_over_another_program_and_back_drops_nothing_where_nothing_takes_it)),
+        ("A date's year, month and day are typed in the calendar they are shown in", () => Alone(A_dates_year_month_and_day_are_typed_in_the_calendar_they_are_shown_in)),
         ("A window made large fills what its screen leaves free and goes back to where it stood", () => Alone(A_window_made_large_fills_what_its_screen_leaves_free_and_goes_back_to_where_it_stood)));
 
     /// <summary>Runs a case with windows and a system of its own.</summary>
@@ -75,7 +82,7 @@ public sealed unsafe class WindowInputTests
         }
         finally
         {
-            eats = false;
+            (eats, hears) = (false, null);
             Array.ForEach([.. Known.Keys], window => WindowCalls.DestroyWindow(window));
             Known.Clear();
             Log.Clear();
@@ -128,6 +135,10 @@ public sealed unsafe class WindowInputTests
         {
         }
 
+        public DragWay? Way { get; set; }
+
+        public override DragWay? Drags() => Way;
+
         public override void End(nint window) => Asked.Add("end");
     }
 
@@ -139,6 +150,11 @@ public sealed unsafe class WindowInputTests
         {
             // ENLINK, packed: what was done, and the first and the last of the address.
             Log.Add($"link {*(uint*)(l + 24):X} {*(int*)(l + 44)}-{*(int*)(l + 48)}");
+        }
+        if (message == Wm.Notify && hears is var (what, does) && ((Notice*)l)->What == what)
+        {
+            hears = null;
+            does();
         }
         if (Known.TryGetValue(window, out string? name) && Names.TryGetValue(message, out string? said))
         {
@@ -545,6 +561,21 @@ public sealed unsafe class WindowInputTests
             Heard.Moved(top, new Point(Right, 80 + 134 + past), HeldKeys.None);
             Press(top, Right, 80 + 134 + past, down: false);
             Assert.EndsWith($"{comesTo} | 4 {comesTo} | 8 0", Scrolled(), StringComparison.Ordinal);
+        }
+        // Over ranges as wide as 32 bits hold as well.
+        foreach ((int least, int most) in new[] { (0, int.MaxValue), (int.MinValue, int.MaxValue), (int.MinValue, 0), (-2, int.MaxValue) })
+        {
+            Scrolling wide = range with { Least = least, Most = most, Position = least };
+            Assert.Equal(least, SystemCalls.SetScrollInfo(long1, 1, &wide, 1));
+            Told();
+            Press(top, Right, 80 + 100, down: true);
+            Press(top, Right, 80 + 100, down: false);
+            Assert.Equal("3 0 | 8 0", Scrolled());
+            Press(top, Right, 80 + Arrow + 5, down: true);
+            Heard.Moved(top, new Point(Right, 80 + 134 + 6), HeldKeys.None);
+            Press(top, Right, 80 + 134 + 6, down: false);
+            int last = (ushort)(most - (range.Page - 1));
+            Assert.EndsWith($"{last} | 4 {last} | 8 0", Scrolled(), StringComparison.Ordinal);
         }
         Assert.True(Desk.Capture == 0, "the bar holds the mouse though its button is up");
 
@@ -961,6 +992,147 @@ public sealed unsafe class WindowInputTests
         Heard.CloseAsked(top);
         Assert.Equal("top command F060 | top close", string.Join(" | ", Told().Split(" | ").Take(2)));
         Assert.Contains("end", system.Asked);
+    }
+
+    /// <summary>A way out to other programs that is over one of them, and then over the program's own windows again, where the button goes up.</summary>
+    private sealed class OutAndBack(Action comesBack, Action letsGo) : DragWay
+    {
+        private int asked;
+
+        public override bool IsLetGo => false;
+
+        public override uint? Over(Func<Clipped> what, uint wants, uint allowed)
+        {
+            const uint Copies = 1;
+            switch (asked++)
+            {
+                case 0:
+                    comesBack();
+                    return Copies;
+                case 1:
+                    letsGo();
+                    return null;
+                default:
+                    return null;
+            }
+        }
+
+        public override void Drop(uint allowed, Action<uint> done) => Assert.Fail("something is dropped on another program though the mouse came back");
+
+        public override void End()
+        {
+        }
+    }
+
+    private void A_frame_drawn_over_a_list_that_loses_items_goes_on_and_goes_away()
+    {
+        const uint InRows = 0x1, HasWords = 0x1;
+        const int ItemSize = 88, WordsAt = 24, Items = 6, IsOther = -101;
+        nint top = Shown().Top, list = Make("list", Child | Visible | InRows, 10, 70, 300, 200, top, "SysListView32");
+        byte* given = stackalloc byte[ItemSize];
+        for (int i = -1; i < Items; i++)
+        {
+            fixed (char* words = $"Item {i}")
+            {
+                new Span<byte>(given, ItemSize).Clear();
+                // A column first (LVCOLUMN: that it has a width and words, those), then the items.
+                (*(uint*)given, *(int*)(given + (i < 0 ? 8 : 4)), *(nint*)(given + (i < 0 ? 16 : WordsAt))) = (i < 0 ? 0x6u : HasWords, i < 0 ? 90 : i, (nint)words);
+                Desk.Send(Desk.Of(list)!, i < 0 ? Lvm.InsertColumn : Lvm.InsertItem, 0, (nint)given);
+            }
+        }
+        Rect row = new(0, 0, 0, 0);
+        Desk.Send(Desk.Of(list)!, Lvm.GetItemRect, Items - 1, (nint)(&row));
+        hears = (IsOther, () =>
+        {
+            for (int i = 0; i < Items / 2; i++)
+            {
+                Desk.Send(Desk.Of(list)!, Lvm.DeleteItem, Desk.Send(Desk.Of(list)!, Lvm.GetItemCount) - 1);
+            }
+        });
+        // From the ground below the rows up over them, and back down.
+        Point Of(int x, int y) => new(10 + x, 70 + y);
+        Press(top, Of(200, row.Bottom + 15).X, Of(200, row.Bottom + 15).Y, down: true);
+        foreach (int y in new[] { row.Bottom + 5, row.Top + 5, row.Top - 30, row.Top - 60, row.Bottom + 15 })
+        {
+            Heard.Moved(top, Of(20, y), HeldKeys.None);
+            // Moves with nothing between them are one, to the last place.
+            Heard.Key(top, VirtualKey.Control, HeldKeys.None, down: false, string.Empty);
+        }
+        Press(top, Of(200, row.Bottom + 15).X, Of(200, row.Bottom + 15).Y, down: false);
+        Told();
+        Assert.True(hears is null, "the frame touched no item, so the list lost none");
+        Assert.Equal(Items / 2, Desk.Send(Desk.Of(list)!, Lvm.GetItemCount));
+        Assert.Equal(0, Desk.Send(Desk.Of(list)!, Lvm.GetSelectedCount));
+        Assert.Equal(0, Desk.Capture);
+        Press(top, Of(20, 40).X, Of(20, 40).Y, down: true);
+        Press(top, Of(20, 40).X, Of(20, 40).Y, down: false);
+        Told();
+        Assert.Equal(1, Desk.Send(Desk.Of(list)!, Lvm.GetSelectedCount));
+    }
+
+    private void What_was_dragged_over_another_program_and_back_drops_nothing_where_nothing_takes_it()
+    {
+        const uint Copies = 1;
+        nint top = Shown().Top;
+        Press(top, 20, 20, down: true);
+        Told();
+        system.Way = new OutAndBack(() => Heard.Moved(top, new Point(300, 200), HeldKeys.None), () => Press(top, 300, 200, down: false));
+        Heard.Moved(top, new Point(30, 30), HeldKeys.None);
+        nint data, source;
+        Assert.Equal(Results.Ok, ComCalls.Made(new ClippedData(new Clipped("dragged")), typeof(IDataHeld).GUID, &data));
+        Assert.Equal(Results.Ok, ComCalls.Made(new DraggedBySystem(mayDrop: true), typeof(IDragged).GUID, &source));
+        uint done = Copies;
+        int ended = ComCalls.DoDragDrop(data, source, Copies, &done);
+        Marshal.Release(data);
+        Marshal.Release(source);
+        Assert.True((ended, done) == (Dragging.Drops, 0u), $"a drag let go of over nothing ended with {ended:X}, and {done} was done with it");
+        Told();
+        // Away from the first press, or it is the second of a double click.
+        Press(top, 90, 50, down: true);
+        Assert.Contains("one down", Told());
+    }
+
+    private void A_dates_year_month_and_day_are_typed_in_the_calendar_they_are_shown_in()
+    {
+        CultureInfo before = CultureInfo.CurrentCulture;
+        nint top = Shown().Top;
+        DateTime day = new(2026, 3, 5);
+        ushort* time = stackalloc ushort[8];
+        try
+        {
+            foreach (string name in new[] { "en-US", "th-TH", "fa-IR", "ar-SA" })
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
+                Calendar calendar = CultureInfo.CurrentCulture.DateTimeFormat.Calendar;
+                (int year, int month, int of) = (calendar.GetYear(day), calendar.GetMonth(day), calendar.GetDayOfMonth(day));
+                foreach ((string form, string typed, DateTime comes) in new[]
+                {
+                    ("yyyy", $"{year}", day), ("yyyy", $"{year + 1}", calendar.AddYears(day, 1)), ("yyyy", $"{(year + 1) % 100:00}", calendar.AddYears(day, 1)), ("MM", $"{month:00}", day),
+                    ("MM", "01", calendar.AddMonths(day, 1 - month)), ("dd", $"{of:00}", day), ("dd", "20", day.AddDays(20 - of)),
+                })
+                {
+                    nint box = Make("date", Child | Visible, 10, 100, 150, 30, top, "SysDateTimePick32");
+                    fixed (char* given = form)
+                    {
+                        Desk.Send(Desk.Of(box)!, Common.DateSetFormat, 0, (nint)given);
+                    }
+                    MonthView.Write(day, time);
+                    Desk.Send(Desk.Of(box)!, Common.DateSetTime, 0, (nint)time);
+                    InputCalls.SetFocus(box);
+                    foreach (char digit in typed)
+                    {
+                        Desk.Send(Desk.Of(box)!, Wm.Char, digit);
+                    }
+                    Desk.Send(Desk.Of(box)!, Wm.KeyDown, VirtualKey.Right);
+                    Desk.Send(Desk.Of(box)!, Common.DateGetTime, 0, (nint)time);
+                    Assert.True(MonthView.Read(time).Date == comes.Date, $"{typed} typed as {form} under {name} made {day:O} {MonthView.Read(time):O}, and not {comes:O}");
+                }
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 
     private void A_window_made_large_fills_what_its_screen_leaves_free_and_goes_back_to_where_it_stood()

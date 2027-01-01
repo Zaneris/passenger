@@ -640,6 +640,16 @@ internal sealed unsafe partial class ListView
         // One of several chosen is alone only once the button goes up, as they may be dragged together.
         bool waits = item >= 0 && !shift && !control && IsChosen(item), isAgain = waits && item == focused && !right;
         int[] group = item < 0 && !ChoosesOne ? Layout.Headed(at) : [];
+        if (part == OnCheck && !right)
+        {
+            // A box is checked as the button goes down, whatever becomes of the list until it comes up.
+            Tell(Pressed, item, cell, at);
+            if (!Window.Destroyed && Holds(item))
+            {
+                Check(item);
+            }
+            return;
+        }
         if (part != OnCheck && !(right && group.Length > 0))
         {
             Choose(item, shift, control, waits);
@@ -670,10 +680,6 @@ internal sealed unsafe partial class ListView
         if (right)
         {
             Desk.Send(Window, Wm.ContextMenu, Window.Handle, WindowKeeper.Pair(KeysNow.At.X, KeysNow.At.Y));
-        }
-        else if (part == OnCheck && Holds(item))
-        {
-            Check(item);
         }
         else if (Holds(item) && (extended & ListViewStyle.OpensByOne) != 0)
         {

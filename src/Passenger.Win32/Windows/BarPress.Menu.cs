@@ -14,7 +14,7 @@ internal static unsafe partial class BarPress
     public static void Offer(Window window, ScrollBar bar, bool upright, Rect place, Window told, nint own, Point press)
     {
         int length = upright ? place.Height : place.Width, along = upright ? press.Y - place.Top : press.X - place.Left;
-        if (BarParts.Of(bar, length) is not { } parts)
+        if (BarParts.Of(bar, length, drawn: own == 0) is not { } parts)
         {
             return;
         }
@@ -32,7 +32,7 @@ internal static unsafe partial class BarPress
         {
             // As the thumb held and brought there, its middle where it was pressed.
             int free = Math.Max(1, parts.Room - parts.Thumb), from = Math.Clamp(along - parts.Arrow - (parts.Thumb / 2), 0, free);
-            int to = bar.Least + (int)(((long)from * (bar.Last - bar.Least) + (free / 2)) / free);
+            int to = (int)(bar.Least + (((from * ((long)bar.Last - bar.Least)) + (free / 2)) / free));
             foreach (int each in new[] { bar.Position, to })
             {
                 bar.Dragged = each;

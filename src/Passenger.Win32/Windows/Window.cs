@@ -188,6 +188,9 @@ internal sealed class ScrollBar
     /// <summary>Where a person has its thumb now, which its window may not have followed yet; none while nobody drags it.</summary>
     public int? Dragged { get; set; }
 
+    /// <summary>How many places there are from its least to its most, which may be more than 32 bits count.</summary>
+    public long Span => (long)Most - Least + 1;
+
     /// <summary>The last place it scrolls to: its most less all of its page but one.</summary>
     public int Last => Math.Max(Least, Most - Math.Max(Page - 1, 0));
 }

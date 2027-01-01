@@ -33,7 +33,7 @@ internal sealed class ListViewLayout
     public ListViewLayout(ListView list, Rect room)
     {
         this.list = list;
-        Room = room;
+        (Room, High) = (room, list.HeightWithoutBar);
         picture = list.Pictures is { } held ? new Size(held.Width, held.Height) : default;
         int line = list.Shown.Height;
         // As wide as sixteen letters beside a picture, and where there is none as that is in the system's own font.
@@ -42,8 +42,8 @@ internal sealed class ListViewLayout
         Cell = list.Kind switch
         {
             ListViewStyle.LargeIcons => (list.IconCell ?? OwnIconCell) is var own ? new Size(own.Width + Box, own.Height) : default,
-            ListViewStyle.SmallIcons => new Size(list.HasColumnsMeasure ? list.Columns[^1].Width : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
-            ListViewStyle.List => new Size(list.HasColumnsMeasure ? list.Columns[0].Width : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
+            ListViewStyle.SmallIcons => new Size(list.ColumnsMeasure > 0 ? list.ColumnsMeasure : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
+            ListViewStyle.List => new Size(list.ColumnsMeasure > 0 ? list.ColumnsMeasure : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
             ListViewStyle.Tiles => new Size(list.TileCell.Width > 0 ? list.TileCell.Width : tile.Width, list.TileCell.Height > 0 ? list.TileCell.Height : tile.Height),
             _ => new Size(list.Columns.Sum(column => column.Width), Math.Max(line + RowEdges, picture.Height + 1)),
         };
@@ -107,7 +107,7 @@ internal sealed class ListViewLayout
     public bool IsGrouped { get; }
 
     /// <summary>Whether each item stands where its number says, and by nothing of those before it.</summary>
-    public bool HasMeasure => HasRows || (list.Kind == ListViewStyle.List && list.HasColumnsMeasure);
+    public bool HasMeasure => HasRows || (list.Kind == ListViewStyle.List && list.ColumnsMeasure > 0);
 
     /// <summary>Whether they are rows one under another, of one height.</summary>
     private bool HasRows => list.Kind == ListViewStyle.Details && !IsGrouped;
@@ -236,7 +236,11 @@ internal sealed class ListViewLayout
     /// <summary>How many items stand side by side, and how many under one another, where they fill it in cells.</summary>
     public int PerRow => Math.Max(1, (Room.Width - (IsGrouped && list.Kind == ListViewStyle.SmallIcons && Room.Width == list.WidthWithoutBar ? Frames.ScrollBar : 0)) / Math.Max(1, Cell.Width));
 
-    public int PerColumn => Math.Max(1, Room.Height / Math.Max(1, Cell.Height));
+    /// <summary>How high the view is while it has no bar across.</summary>
+    public int High { get; }
+
+    /// <summary>In a list those there is room for over its bar, which is left free where it has none too.</summary>
+    public int PerColumn => Math.Max(1, (list.Kind == ListViewStyle.List ? High - Frames.ScrollBar : Room.Height) / Math.Max(1, Cell.Height));
 
     private (int Most, int Page) Stand()
     {

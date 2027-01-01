@@ -171,6 +171,53 @@ internal static unsafe class Bars
             Each($"press the middle of one {high} high", () => { Clicks.At(brief, Bar / 2, high / 2); Clicks.Press(); });
             DestroyWindow(brief);
         }
+        Ranges(top);
         DestroyWindow(top);
+    }
+
+    /// <summary>Bars over the widest ranges there may be and at both ends of what 32 bits hold (one wider than int.MaxValue Windows doesn't count right itself): where the thumb is, what a press under it asks for, and where a drag to the middle and past the end comes to.</summary>
+    private static void Ranges(nint top)
+    {
+        const int Numbers = 15, ThumbAt = 6, ThumbEnds = 7, OfItself = -4, High = 200;
+        int* told = stackalloc int[Numbers];
+        follows = false;
+        foreach ((int least, int most) in new[] { (0, int.MaxValue), (0, int.MaxValue - 1), (int.MinValue, int.MinValue + 100), (int.MaxValue - 100, int.MaxValue) })
+        {
+            foreach ((uint page, int position) in new[] { (1u, 0), (10u, least), (10u, most) })
+            {
+                nint bar = CreateWindowExW(0, "SCROLLBAR", null, Child | Visible | 1, 340, 10, Bar, High, top, 8, 0, 0);
+                SCROLLINFO given = new() { Size = (uint)sizeof(SCROLLINFO), Mask = 7, Min = least, Max = most, Page = page, Pos = position };
+                int placed = SetScrollInfo(bar, 2, &given, 1);
+                told[0] = Numbers * sizeof(int);
+                string thumb = GetScrollBarInfo(bar, OfItself, told) == 0 ? "none" : $"{told[ThumbAt]}-{told[ThumbEnds]}";
+                SCROLLINFO held = new() { Size = (uint)sizeof(SCROLLINFO), Mask = 7 };
+                GetScrollInfo(bar, 2, &held);
+                string range = $"from {least} to {most}, {page} shown at {position}";
+                Program.Tell($"a bar {range}", $"placed {placed}, held {held.Min} to {held.Max} with {held.Page} at {held.Pos}, thumb {thumb}");
+                Each($"a press by its foot {range}", () => { Clicks.At(bar, Bar / 2, High - Bar - 2); Clicks.Press(); });
+                int grip = (told[ThumbAt] + told[ThumbEnds]) / 2;
+                Each($"its thumb dragged to the middle {range}", () =>
+                {
+                    Clicks.At(bar, Bar / 2, grip);
+                    Clicks.Mouse(LeftDown);
+                    Clicks.Pump(1);
+                    Clicks.At(bar, Bar / 2, High / 2);
+                    Clicks.Pump(1);
+                    Log.Add($"at {Dragged()}");
+                    Clicks.At(bar, Bar / 2, High - 1);
+                    Clicks.Pump(1);
+                    Log.Add($"at {Dragged()}");
+                    Clicks.Mouse(LeftUp);
+                });
+                DestroyWindow(bar);
+
+                int Dragged()
+                {
+                    SCROLLINFO asked = new() { Size = (uint)sizeof(SCROLLINFO), Mask = 0x10 };
+                    GetScrollInfo(bar, 2, &asked);
+                    return asked.Track;
+                }
+            }
+        }
     }
 }

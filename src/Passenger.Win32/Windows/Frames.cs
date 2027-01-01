@@ -237,13 +237,13 @@ internal static class Frames
         Shapes.Box(canvas, bar, ground);
         Shapes.Box(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Left + 1, bar.Bottom) : new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + 1), light);
         float length = upright ? bar.Height : bar.Width;
-        if (held.Disabled || held.Page >= held.Most - held.Least + 1)
+        if (held.Disabled || held.Page >= held.Span)
         {
             Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + ScrollBar) : new SKRect(bar.Left, bar.Top, bar.Left + ScrollBar, bar.Bottom), upright ? Pointing.Up : Pointing.Left, arrows, ArrowHalf);
             Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Bottom - ScrollBar, bar.Right, bar.Bottom) : new SKRect(bar.Right - ScrollBar, bar.Top, bar.Right, bar.Bottom), upright ? Pointing.Down : Pointing.Right, arrows, ArrowHalf);
             return;
         }
-        if (BarParts.Of(held, (int)length) is not { HasThumb: true } parts)
+        if (BarParts.Of(held, (int)length, drawn: true) is not { HasThumb: true } parts)
         {
             return;
         }
