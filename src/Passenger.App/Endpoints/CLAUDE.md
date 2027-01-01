@@ -12,5 +12,6 @@
   side that stays told by `MergeSides`, what was written by hand carried by `EfCarry`;
   Endpoints sends nothing but on Test or Send, asking first where it takes the person's environment, and a route that
   takes a body or a value (`RouteRequests.Asks`) opens its window first; trying a route writes nothing (`RouteDrafts`),
-  only Save does; an .http variable `RequestVariables`, from the session's memory, never disk; an app's OpenAPI document
+  only Save does; the environment requests go with is the person's
+  `EndpointEnvironment`, which no reread replaces, and a file they send goes as its bytes; an .http variable `RequestVariables`, from the session's memory, never disk; an app's OpenAPI document
   `OpenApiAddresses`; `.resx` and `.xlf` only through `ResourceFiles`.

@@ -706,7 +706,8 @@ public sealed class EndpointsTests : IDisposable
         string folder = Folder();
         string outside = Path.Combine(TestFolders.Create("endpoints-outside-"), "secret.json");
         File.WriteAllText(outside, """{ "secret": true }""");
-        File.WriteAllText(Path.Combine(folder, "body.json"), """{ "name": "Inside" }""");
+        byte[] inside = [0xFF, 0xFE, .. Enumerable.Range(0, 256).Select(value => (byte)value)];
+        File.WriteAllBytes(Path.Combine(folder, "body.bin"), inside);
         bool links = !OperatingSystem.IsWindows();
         if (links)
         {
@@ -715,9 +716,9 @@ public sealed class EndpointsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "bodies.http"), $"""
             ### Inside
             POST {"{{base}}"}/items
-            Content-Type: application/json
+            Content-Type: application/octet-stream
 
-            < ./body.json
+            < ./body.bin
 
             ### Outside
             POST {"{{base}}"}/items
@@ -737,7 +738,7 @@ public sealed class EndpointsTests : IDisposable
 
         Ui.Click(RowButton(window, window.Endpoints.Requests.Single(r => r.Name == "Inside"), "endpointTest"));
         Assert.Null(window.Endpoints.Question);
-        Assert.Equal("""{ "name": "Inside" }""", Assert.Single(api.Received).Body);
+        Assert.Equal(inside, Assert.Single(api.Received).Bytes);
 
         Ui.Click(RowButton(window, window.Endpoints.Requests.Single(r => r.Name == "Outside"), "endpointTest"));
         EndpointQuestionDialog question = window.Endpoints.Question ?? throw new Xunit.Sdk.XunitException("A body from outside the folder was sent unasked");
@@ -944,6 +945,9 @@ public sealed class EndpointsTests : IDisposable
     {
         public sealed record Request(int Connection, string Line, IReadOnlyDictionary<string, string> Headers, string Body)
         {
+            /// <summary>The body as it came.</summary>
+            public byte[] Bytes { get; init; } = [];
+
             public string? Header(string name) => Headers.TryGetValue(name, out string? value) ? value : null;
         }
 
@@ -990,7 +994,7 @@ public sealed class EndpointsTests : IDisposable
 
         private async Task AnswerAsync(StandInHttp.Exchange exchange)
         {
-            Request request = new(exchange.Connection, exchange.Line, exchange.Headers, Encoding.UTF8.GetString(exchange.Body));
+            Request request = new(exchange.Connection, exchange.Line, exchange.Headers, Encoding.UTF8.GetString(exchange.Body)) { Bytes = exchange.Body };
             lock (received)
             {
                 received.Add(request);

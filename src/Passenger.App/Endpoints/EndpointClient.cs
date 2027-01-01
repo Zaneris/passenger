@@ -25,7 +25,7 @@ public sealed record EndpointRead(bool IsFile, string Name, bool Missing = false
 /// is sent; what it reads from the person's computer to get there; and the host it goes to.</summary>
 public sealed record EndpointCall(string Method, string Url, IReadOnlyList<KeyValuePair<string, string>> Headers, string Body)
 {
-    /// <summary>The file whose text is the body, read as it is sent, or null when <see cref="Body"/> is it.</summary>
+    /// <summary>The file whose bytes are the body, read as it is sent, or null when <see cref="Body"/> is it.</summary>
     public string? BodyFile { get; init; }
 
     public IReadOnlyList<EndpointRead> Reads { get; init; } = [];
@@ -174,7 +174,7 @@ public static class EndpointClient
     /// highly compressed answer neither fills memory nor holds the test.</summary>
     public const int MostRead = 16 * 1024 * 1024;
 
-    /// <summary>The most of a body's file sent, in characters, so a device or a disk image named as one is refused.</summary>
+    /// <summary>The most of a body's file sent, in bytes, so a device or a disk image named as one is refused.</summary>
     public const int MostSent = 16 * 1024 * 1024;
 
     /// <summary>The most redirects followed, as a browser stops after twenty.</summary>
@@ -269,26 +269,26 @@ public static class EndpointClient
         // The timeout holds the whole exchange, the body's file and the answer's reading included, which HttpClient's own does not.
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(options.Timeout);
-        string body = call.Body;
+        byte[] body = Encoding.UTF8.GetBytes(call.Body);
         if (call.BodyFile is { } file)
         {
             // Not held, on a thread of its own: opening or reading a file of a share that never answers waits for good.
-            Task<(string? Text, Words? Error)> reading = BackgroundWork.UnheldThread(() => ReadText(file));
+            Task<(byte[]? Bytes, Words? Error)> reading = BackgroundWork.UnheldThread(() => ReadBody(file));
             try
             {
-                (string? text, Words? error) = await reading.WaitAsync(limit.Token).ConfigureAwait(false);
-                if (text is null)
+                (byte[]? bytes, Words? error) = await reading.WaitAsync(limit.Token).ConfigureAwait(false);
+                if (bytes is null)
                 {
                     return new EndpointResponse { Error = EndpointWords.BodyFileUnread(file, error!), Elapsed = clock.Elapsed };
                 }
-                body = text;
+                body = bytes;
             }
             catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
             {
                 return new EndpointResponse { Error = EndpointWords.BodyFileNotReadIn(file, Durations.Words(options.Timeout)), Elapsed = clock.Elapsed };
             }
         }
-        string sent = body;
+        string sent = call.BodyFile is null ? call.Body : FileText.Decoded(body);
         try
         {
             using SocketsHttpHandler handler = new()
@@ -348,7 +348,7 @@ public static class EndpointClient
                 if (asGet)
                 {
                     method = "GET";
-                    body = string.Empty;
+                    body = [];
                 }
                 response.Dispose();
                 at = next;
@@ -396,12 +396,12 @@ public static class EndpointClient
     private static string Origin(Uri url) => $"{url.Scheme}://{url.Authority}";
 
     /// <summary>One request of the exchange, or why its headers cannot be sent.</summary>
-    private static (HttpRequestMessage? Message, Words? Refused) Message(string method, Uri url, IReadOnlyList<KeyValuePair<string, string>> headers, string body)
+    private static (HttpRequestMessage? Message, Words? Refused) Message(string method, Uri url, IReadOnlyList<KeyValuePair<string, string>> headers, byte[] body)
     {
         HttpRequestMessage message = new(new HttpMethod(method), url);
         if (body.Length > 0 || headers.Any(h => ContentHeaders.Contains(h.Key)))
         {
-            message.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(body));
+            message.Content = new ByteArrayContent(body);
         }
         foreach ((string name, string value) in headers)
         {
@@ -424,9 +424,9 @@ public static class EndpointClient
             ? next
             : null;
 
-    /// <summary>A body's file as text, or why it could not be read: past <see cref="MostSent"/> characters, or at once,
+    /// <summary>A body's file as it is on disk, or why it could not be read: past <see cref="MostSent"/> bytes, or at once,
     /// unopened, a FIFO, a device or a socket, whose open or reading may never end.</summary>
-    private static (string? Text, Words? Error) ReadText(string file)
+    private static (byte[]? Bytes, Words? Error) ReadBody(string file)
     {
         if (FileKinds.Of(file) is { } kind && kind is not (FileKind.File or FileKind.Folder))
         {
@@ -445,19 +445,18 @@ public static class EndpointClient
             {
                 return (null, EndpointWords.PipeOrDevice);
             }
-            using StreamReader reader = new(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-            StringBuilder text = new();
-            char[] chunk = new char[64 * 1024];
+            using MemoryStream read = new();
+            byte[] chunk = new byte[64 * 1024];
             int count;
-            while ((count = reader.Read(chunk, 0, chunk.Length)) > 0)
+            while ((count = stream.Read(chunk, 0, chunk.Length)) > 0)
             {
-                text.Append(chunk, 0, count);
-                if (text.Length > MostSent)
+                read.Write(chunk, 0, count);
+                if (read.Length > MostSent)
                 {
                     return (null, EndpointWords.OverSize(Sizes.Words(MostSent)));
                 }
             }
-            return (text.ToString(), null);
+            return (read.ToArray(), null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
         {
