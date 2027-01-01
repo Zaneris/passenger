@@ -147,7 +147,16 @@ internal static class TypeMoves
             changed = await Changes.TidiedAsync(changed, cancel, Microsoft.CodeAnalysis.Formatting.Formatter.Annotation).ConfigureAwait(false);
             renamed = changed.Project.Solution;
         }
-        return (await Changes.BetweenAsync(before, renamed, cancel).ConfigureAwait(false)) with { Left = left.Count == 0 ? null : left };
+        bool gone = true;
+        foreach (Project project in renamed.Projects)
+        {
+            gone = gone && Namespace(await project.GetCompilationAsync(cancel).ConfigureAwait(false), from) is null;
+        }
+        return (await Changes.BetweenAsync(before, renamed, cancel).ConfigureAwait(false)) with
+        {
+            Left = left.Count == 0 ? null : left,
+            Moved = new MovedType(type.GetDocumentationCommentId()!, type.Name, from, target, gone && from.Length > 0),
+        };
     }
 
     /// <summary>The type's uses in what generators made of a project's files (a Razor component's markup), which the code's

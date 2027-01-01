@@ -195,6 +195,14 @@ internal sealed class ViewChecks(Func<RoslynSession?> server, Func<OpenDocument,
         return found;
     }
 
+    /// <summary>The folder's views that hold a name, each with its text as an editor or the disk has it, or as it is held.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text)>> NamingAsync(string name, Func<string, TextSnapshot?>? held)
+    {
+        IReadOnlyList<string> asked = Views;
+        Func<string, string?> read = texts().Text;
+        return await BackgroundWork.Run(() => PageChecks.Naming(asked, name, read, held));
+    }
+
     /// <summary>Where the folder's views name a symbol by its documentation id, each as its text stands, or as <paramref name="held"/> has it;
     /// only those that hold its name are read.</summary>
     public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(string name, string id, Func<string, TextSnapshot?>? held = null)

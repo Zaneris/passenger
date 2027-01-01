@@ -190,8 +190,8 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
 
     /// <summary>Where the folder's pages name a symbol of their code (<see cref="PageUses"/>), each read against its project as its text
     /// stands, or as <paramref name="held"/> has it, and its C# by the language server; only those that hold its name are, and none whose class
-    /// has the name of the one <paramref name="declared"/> declares and is another.</summary>
-    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(PageSymbol symbol, string id, string? declared, Func<string, TextSnapshot?>? held = null)
+    /// has the name of the one the files of <paramref name="declared"/> declare and is another.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(PageSymbol symbol, string id, IReadOnlyList<string>? declared, Func<string, TextSnapshot?>? held = null)
     {
         IReadOnlyList<string> asked = Pages;
         if (asked.Count == 0)
@@ -209,7 +209,7 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
             }
             PageRead page = (await ReadAsync(path, text, project)).Read;
             if (declared is not null && page.Controls?.Code is { } own && page.Page.Main?["Inherits"]?.Split(',')[0].Trim() == symbol.Type
-                && !PathNames.Same(own, declared) && !(PageOf?.Invoke(declared) is { } of && PathNames.Same(of, path)))
+                && !declared.Any(d => PathNames.Same(own, d) || PageOf?.Invoke(d) is { } of && PathNames.Same(of, path)))
             {
                 continue;
             }
@@ -221,6 +221,17 @@ internal sealed class PageChecks(XamlService xaml, Func<OpenDocument, WebDocumen
             }
         }
         return found;
+    }
+
+    /// <summary>The folder's pages and sites' configurations that hold a name, each with its text as an editor or the disk has it, or as it
+    /// is held.</summary>
+    public async Task<(IReadOnlyList<(string Path, TextSnapshot Text)> Pages, IReadOnlyList<(string Path, TextSnapshot Text)> Configurations)> NamingAsync(string name, Func<string, TextSnapshot?>? held)
+    {
+        IReadOnlyList<string> asked = Pages;
+        (string? root, IReadOnlyList<string> all) = files();
+        Func<string, string?> read = texts().Text;
+        return await BackgroundWork.Run(() => (Naming(asked, name, read, held),
+            Naming(root is null ? [] : [.. all.Where(f => Path.GetFileName(f).Equals(PageConfig.FileName, StringComparison.OrdinalIgnoreCase)).Select(f => Path.Combine(root, f))], name, read, held)));
     }
 
     /// <summary>Those of some files that hold a name, each with its text as an editor or the disk has it, or as it is held.</summary>

@@ -320,6 +320,12 @@ internal sealed partial class CodeActions
         {
             return RefactorOutcome.Refused(problem.Said);
         }
+        made = await context.Languages.Pages.WithPagesAsync(made, asked);
+        if (context.CSharp?.Session?.Server.Feed is { } feed)
+        {
+            // What a web site's pages are written as is written anew of them.
+            made = made with { Changes = [.. made.Changes.Where(c => !feed.IsWritten(c.Path))] };
+        }
         if (made.Changes.Count == 0)
         {
             return new RefactorOutcome(AssistWords.ChangedNothing(name), null, [], []);

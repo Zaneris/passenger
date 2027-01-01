@@ -1,6 +1,7 @@
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.CSharp;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -101,6 +102,7 @@ public sealed class WebFormsCodeBehindTests : FileColoursFolder
     {
         TestFolders.Write(folder, "Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <Reference Include=\"System.Web\" />\n  </ItemGroup>\n</Project>\n");
         TestFolders.Write(folder, "Web.config", "<configuration><system.web><compilation targetFramework=\"4.8\" /></system.web></configuration>\n");
+        TestFolders.Write(folder, "Terms.aspx", "<%@ Page Language=\"C#\" %>\n<%@ Import Namespace=\"Shop\" %>\n<p><%= typeof(Orders).Name %></p>\n");
         TestFolders.Write(folder, "Orders.aspx", Page.Replace("  \n", "  <asp:Button ID=\"Pay\" OnClick=\"Pay_Click\" runat=\"server\" />\n", StringComparison.Ordinal));
         TestFolders.Write(folder, "Orders.aspx.cs", Code.Replace("        {\n        }\n", "        {\n            Pay.Text = \"Pay\";\n        }\n\n        protected void Pay_Click(object sender, EventArgs e)\n        {\n        }\n", StringComparison.Ordinal));
         TestFolders.Write(folder, "Orders.aspx.designer.cs", Designer.Replace("HtmlForm main;\n", "HtmlForm main;\n\n        /// <summary>\n        /// Pay control.\n        /// </summary>\n        /// <remarks>\n        /// Auto-generated field.\n"
@@ -160,6 +162,28 @@ public sealed class WebFormsCodeBehindTests : FileColoursFolder
                 Rename("Send", "Pay");
                 Ui.WaitFor(() => Now(page).Contains("ID=\"Pay\"", StringComparison.Ordinal) && Now(page).Contains("<%= Pay.Text + Pay.Text%>", StringComparison.Ordinal) && Now(code).Contains("            Pay.Text", StringComparison.Ordinal),
                     () => $"the control's name everywhere again: {Now(page)}\n{Now(code)}\n{window.Status}", TimeSpan.FromMinutes(1));
+            });
+            Flow.Step("the class moved to another namespace, the pages that name it follow, and one Undo takes all of it back", () =>
+            {
+                string terms = PathNames.Canonical(Path.Combine(folder, "Terms.aspx"));
+                window.Confirm = (_, _, _) => Task.FromResult(true);
+                window.OpenFile(code);
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "partial class Ord");
+                (string Page, string Code, string Designer, string Terms) before = (Now(page), Now(code), Now(designer), Now(terms));
+                Ui.Run(window, AppActions.Move);
+                Ui.Press(window, "DOWN");
+                Ui.Press(window, "ENTER");
+                MoveTypeDialog dialog = RefactoringDialogsTests.Shown<MoveTypeDialog>(window, "Move to Namespace");
+                dialog.TargetBox.Focus();
+                dialog.TargetBox.SelectAll();
+                dialog.KeyTextInput("Sales.Web");
+                RefactoringDialogsTests.Next(dialog);
+                Ui.WaitFor(() => Now(code).Contains("namespace Sales.Web", StringComparison.Ordinal) && Now(designer).Contains("namespace Sales.Web", StringComparison.Ordinal), () => $"the class moved: {Now(code)}\n{Now(designer)}\n{window.Status}");
+                Assert.Equal(before.Page.Replace("\"Shop.Orders\"", "\"Sales.Web.Orders\"", StringComparison.Ordinal), Now(page));
+                Assert.Equal(before.Terms.Replace("\"Shop\"", "\"Sales.Web\"", StringComparison.Ordinal), Now(terms));
+                window.EditorArea.CodeEditor.Focus();
+                Ui.Run(window, EditorActions.Undo);
+                Ui.WaitFor(() => (Now(page), Now(code), Now(designer), Now(terms)) == before, () => $"everything as it was: {Now(page)}\n{Now(code)}\n{Now(designer)}\n{Now(terms)}\n{window.Status}");
             });
 
             string Now(string path) => window.EditorArea.Find(path)?.Text.Snapshot.ToString() ?? File.ReadAllText(path);

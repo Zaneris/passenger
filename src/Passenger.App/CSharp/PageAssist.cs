@@ -302,7 +302,7 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
         {
             return [];
         }
-        return [.. (await checks.UsesAsync(symbol, id, named.Path)).Concat(await UsedInViewsAsync(symbol.Name, id, null)).SelectMany(file =>
+        return [.. (await checks.UsesAsync(symbol, id, named.Path is { } declared ? [declared] : null)).Concat(await UsedInViewsAsync(symbol.Name, id, null)).SelectMany(file =>
         {
             ServerLines lines = ServerLines.Of(file.Text);
             string uri = DocumentUris.FromPath(file.Path);
@@ -318,16 +318,70 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
         {
             return [];
         }
+        Dictionary<string, TextSnapshot> held = HeldBy(asked);
+        return [.. (await checks.UsesAsync(symbol, id, [named.Path], held.GetValueOrDefault)).Concat(await UsedInViewsAsync(symbol.Name, id, held.GetValueOrDefault)).Select(file =>
+        {
+            ServerLines lines = ServerLines.Of(file.Text);
+            return (file.Path, (IReadOnlyList<LspTextEdit>)[.. file.Uses.Select(use => new LspTextEdit(lines.RangeOf(use), name))]);
+        })];
+    }
+
+    /// <summary>The open files' texts as a change's request found them.</summary>
+    private static Dictionary<string, TextSnapshot> HeldBy(Asked? asked)
+    {
         Dictionary<string, TextSnapshot> held = new(PathNames.Comparer);
         foreach ((OpenDocument document, ChangeTracker tracker) in asked?.Trackers ?? new Dictionary<OpenDocument, ChangeTracker>())
         {
             held[document.Path] = tracker.Snapshot;
         }
-        return [.. (await checks.UsesAsync(symbol, id, named.Path, held.GetValueOrDefault)).Concat(await UsedInViewsAsync(symbol.Name, id, held.GetValueOrDefault)).Select(file =>
+        return held;
+    }
+
+    /// <summary>A type's move to another namespace with what the folder's pages, views and sites' configurations write of it
+    /// (<see cref="PageMoves"/>), each open one's in its text as the move's request found it, and the uses of it they are left with.</summary>
+    internal async Task<Roslyn.Extension.Refactored> WithPagesAsync(Roslyn.Extension.Refactored made, Asked asked)
+    {
+        if (made.Moved is not { } moved || Checks?.Invoke() is not { } checks)
         {
-            ServerLines lines = ServerLines.Of(file.Text);
-            return (file.Path, (IReadOnlyList<LspTextEdit>)[.. file.Uses.Select(use => new LspTextEdit(lines.RangeOf(use), name))]);
-        })];
+            return made;
+        }
+        Func<string, TextSnapshot?> held = HeldBy(asked).GetValueOrDefault;
+        PageSymbol type = new('T', moved.From.Length > 0 ? $"{moved.From}.{moved.Name}" : moved.Name, moved.Name);
+        Dictionary<string, (TextSnapshot Text, IReadOnlyList<TextRange> Uses)> naming = new(PathNames.Comparer);
+        foreach ((string path, TextSnapshot text, IReadOnlyList<TextRange> uses) in (await checks.UsesAsync(type, moved.Id, [.. made.Changes.Select(c => c.Path)], held)).Concat(await UsedInViewsAsync(type.Name, moved.Id, held)))
+        {
+            naming[path] = (text, uses);
+        }
+        List<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> written = [];
+        if (moved.Gone)
+        {
+            (IReadOnlyList<(string Path, TextSnapshot Text)> pages, IReadOnlyList<(string Path, TextSnapshot Text)> configurations) = await checks.NamingAsync(moved.From, held);
+            foreach ((string path, TextSnapshot text) in pages.Concat(Views?.Invoke() is { } views ? await views.NamingAsync(moved.From, held) : []))
+            {
+                naming.TryAdd(path, (text, []));
+            }
+            written.AddRange(configurations.Select(c => (c.Path, c.Text, PageMoves.OfConfiguration(c.Text.ToString(), moved.From, moved.To))));
+        }
+        List<Roslyn.Extension.UseLeft> left = [.. made.Left ?? []];
+        foreach ((string path, (TextSnapshot text, IReadOnlyList<TextRange> uses)) in naming.OrderBy(n => n.Key, StringComparer.Ordinal))
+        {
+            string code = text.ToString();
+            Languages.Language language = Languages.Language.ForPath(path);
+            PageMoves.Moved page = language == Languages.Language.RazorView ? PageMoves.OfView(code, uses, moved.From, moved.To, moved.Gone, () => context.Languages.Views.ImportOf(code, moved.To))
+                : PageMoves.OfPage(code, uses, moved.From, moved.To, moved.Gone, () => ImportOf(code, moved.To) is var import && language == Languages.Language.WebHandler ? (import.At, $"using {moved.To};") : import);
+            written.Add((path, text, page.Edits));
+            left.AddRange(page.Left.Select(use => new Roslyn.Extension.UseLeft(path, PlaceOf(ServerLines.Of(text).PositionOf(use.Start)), Roslyn.Extension.Wordings.MovedUseLeft(moved.Name))));
+        }
+        return made with
+        {
+            Changes = [.. made.Changes, .. written.Where(f => f.Edits.Count > 0).Select(f => ChangeOf(f.Path, ServerLines.Of(f.Text), f.Edits))],
+            Left = left.Count > 0 ? left : null,
+        };
+
+        static Roslyn.Extension.FileChange ChangeOf(string path, ServerLines lines, IReadOnlyList<TextEdit> edits) =>
+            new(path, false, [.. edits.Select(e => new Roslyn.Extension.Edit(PlaceOf(lines.PositionOf(e.Start)), PlaceOf(lines.PositionOf(e.End)), e.Text))]);
+
+        static Roslyn.Extension.Place PlaceOf(LspPosition at) => new(at.Line, at.Character);
     }
 
     /// <summary>Find Usages of what a page names of its code, as it is found from its declaration there.</summary>

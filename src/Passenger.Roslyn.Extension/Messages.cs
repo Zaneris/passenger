@@ -2153,7 +2153,21 @@ public sealed record FileChange(
 public sealed record Refactored(
     [property: JsonPropertyName("problem")] Wording? Problem,
     [property: JsonPropertyName("changes")] IReadOnlyList<FileChange> Changes,
-    [property: JsonPropertyName("left")] IReadOnlyList<UseLeft>? Left = null);
+    [property: JsonPropertyName("left")] IReadOnlyList<UseLeft>? Left = null)
+{
+    /// <summary>The type Move to Namespace moved, which files the server doesn't read name too; null for any other refactoring.</summary>
+    [JsonPropertyName("moved")]
+    public MovedType? Moved { get; init; }
+}
+
+/// <summary>A type moved to another namespace: its documentation id and name as it was, the two namespaces (an empty one for none), and
+/// whether the solution has nothing of the one it left any more.</summary>
+public sealed record MovedType(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("from")] string From,
+    [property: JsonPropertyName("to")] string To,
+    [property: JsonPropertyName("gone")] bool Gone);
 
 /// <summary>A use a refactoring could not change: its file, its place in the file as it was, and why, as words that
 /// name it ("Circle.Make as a Func&lt;double, Circle&gt;, which the new signature no longer fits").</summary>

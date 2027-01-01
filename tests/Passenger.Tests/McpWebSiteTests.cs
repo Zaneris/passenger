@@ -66,6 +66,15 @@ public sealed class McpWebSiteTests : McpRig
             Assert.Contains("Page_Other", unused, StringComparison.Ordinal);
             Assert.DoesNotContain("Page_Load", unused, StringComparison.Ordinal);
 
+            // A class moved to another namespace takes its page with it, and the half ASP.NET writes of it is written anew of that.
+            TestFolders.Write(folder, "Moved.aspx", "<%@ Page Language=\"C#\" CodeFile=\"Moved.aspx.cs\" Inherits=\"Old.Moved\" %>\n<form id=\"main\" runat=\"server\"><asp:Label ID=\"Here\" runat=\"server\" /></form>\n");
+            TestFolders.Write(folder, "Moved.aspx.cs", "namespace Old\n{\n    public partial class Moved : System.Web.UI.Page\n    {\n        protected void Page_Load(object sender, System.EventArgs e) { Here.Text = \"1\"; }\n    }\n}\n");
+            await Marks("Moved.aspx.cs");
+            await Call(client, McpTools.CodeRefactor, new(At("Moved.aspx.cs", "Moved :")) { ["kind"] = "move", ["options"] = new { @namespace = "New.Place" } });
+            Assert.Contains("Inherits=\"New.Place.Moved\"", Read("Moved.aspx"), StringComparison.Ordinal);
+            Assert.Contains("namespace New.Place", Read("Moved.aspx.cs"), StringComparison.Ordinal);
+            await Marks("Moved.aspx.cs");
+
             // Files come and go, and so does what a class is known by.
             TestFolders.Write(folder, "App_Code/Uses.cs", "public class Uses\n{\n    public int A() { return new Later().Days; }\n}\n");
             await Marks("App_Code/Uses.cs", "CS0246");

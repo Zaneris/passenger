@@ -384,6 +384,55 @@ public sealed class PagesTests
         Assert.EndsWith((each.Symbol == "T:Shop.Orders" ? OrdersPage.Replace("Shop.Orders", "Shop.^", StringComparison.Ordinal) : OrdersPage) + each.Renamed, renamed, StringComparison.Ordinal);
     });
 
+    /// <summary>A type moved from Shop to Sales.Web is named by its new name wherever a page names it in full, and by its name alone where the
+    /// page is given the new namespace beside the old, or in its place where nothing is left in that; each use is between ‹ and ›.</summary>
+    [Fact]
+    public void A_type_moved_to_another_namespace_is_found_from_every_page_that_names_it() => Assert.All((IEnumerable<(bool Gone, string Text, string Moved, int Left)>)
+    [
+        (false, "<%@ Page Inherits=\"Shop.‹Star›\" %>", "<%@ Page Inherits=\"Sales.Web.Star\" %>", 0),
+        (false, "<%@ WebHandler Class=\" Shop.‹Star›, App\" %>", "<%@ WebHandler Class=\" Sales.Web.Star, App\" %>", 0),
+        (false, "<%@ Page %>\n<%= global::Shop.‹Star›.One + Shop.‹Star›.Two %>", "<%@ Page %>\n<%= global::Sales.Web.Star.One + Sales.Web.Star.Two %>", 0),
+        (false, "<%@ Page %>\n<%= My.Shop.‹Star›.One %>", "<%@ Page %>\n<%= My.Shop.Star.One %>", 1),
+        (false, "<%@ Page %>\r\n<%= ‹Star›.One + ‹Star›.Two %>", "<%@ Page %>\r\n<%@ Import Namespace=\"Sales.Web\" %>\r\n<%= Star.One + Star.Two %>", 0),
+        (false, "<%@ Page %>\n<%@ Import Namespace=\"Sales.Web\" %>\n<%= ‹Star›.One %>", "<%@ Page %>\n<%@ Import Namespace=\"Sales.Web\" %>\n<%= Star.One %>", 0),
+        (false, "<%@ Page %>\n<%@ Register TagPrefix=\"s\" Namespace=\"Shop\" Assembly=\"App\" %>\n<s:‹Star› runat=\"server\"></s:‹Star›><s:Moon runat=\"server\" />",
+            "<%@ Page %>\n<%@ Register TagPrefix=\"s\" Namespace=\"Shop\" Assembly=\"App\" %>\n<%@ Register TagPrefix=\"s\" Namespace=\"Sales.Web\" Assembly=\"App\" %>\n<s:Star runat=\"server\"></s:Star><s:Moon runat=\"server\" />", 0),
+        (true, "<%@ Page %>\n<%@ Register TagPrefix=\"s\" Namespace=\"Shop\" Assembly=\"App\" %>\n<%@ Import Namespace=\"Shop\" %>\n<s:‹Star› runat=\"server\" /><%= ‹Star›.One %>",
+            "<%@ Page %>\n<%@ Register TagPrefix=\"s\" Namespace=\"Sales.Web\" Assembly=\"App\" %>\n<%@ Import Namespace=\"Sales.Web\" %>\n<s:Star runat=\"server\" /><%= Star.One %>", 0),
+        (false, "<%@ Page %>\n<s:‹Star› runat=\"server\"></s:‹Star›>", "<%@ Page %>\n<s:Star runat=\"server\"></s:Star>", 1),
+        (true, "<%@ Page %>\n<%@ Import Namespace=\"Shop\" %>\n<%@ Import Namespace=\"Shop.More\" %>\n", "<%@ Page %>\n<%@ Import Namespace=\"Sales.Web\" %>\n<%@ Import Namespace=\"Shop.More\" %>\n", 0),
+    ], each =>
+    {
+        List<TextRange> uses = [];
+        string[] parts = each.Text.Split('‹', '›');
+        string text = string.Concat(parts);
+        for (int i = 0, at = 0; i < parts.Length; at += parts[i++].Length)
+        {
+            if (i % 2 == 1)
+            {
+                uses.Add(new TextRange(at, parts[i].Length));
+            }
+        }
+        PageMoves.Moved moved = PageMoves.OfPage(text, uses, "Shop", "Sales.Web", each.Gone, () => (text.IndexOf('\n', StringComparison.Ordinal) + 1, "<%@ Import Namespace=\"Sales.Web\" %>"));
+        Assert.Equal(each.Moved, TextEdit.Applied(text, moved.Edits));
+        Assert.Equal(each.Left, moved.Left.Count);
+    });
+
+    /// <summary>As a page is, so are a view of .NET Framework's Razor and a site's configuration.</summary>
+    [Fact]
+    public void A_type_moved_to_another_namespace_is_found_from_a_view_and_the_configuration()
+    {
+        const string View = "@model Shop.Star\n@using Shop\n@Star.One\n";
+        IReadOnlyList<TextRange> uses = [new TextRange(View.IndexOf("Star", StringComparison.Ordinal), 4), new TextRange(View.LastIndexOf("Star", StringComparison.Ordinal), 4)];
+        Assert.Equal("@model Sales.Star\n@using Shop\n@using Sales\n@Star.One\n", Moved(gone: false));
+        Assert.Equal("@model Sales.Star\n@using Sales\n@Star.One\n", Moved(gone: true));
+
+        const string Configuration = "<pages>\n  <namespaces><add namespace=\"Shop\" /><add namespace=\"Shop.More\" /></namespaces>\n  <controls><add tagPrefix=\"s\" namespace='Shop' assembly=\"App\" /></controls>\n</pages>";
+        Assert.Equal(Configuration.Replace("\"Shop\"", "\"Sales\"", StringComparison.Ordinal).Replace("'Shop'", "'Sales'", StringComparison.Ordinal), TextEdit.Applied(Configuration, PageMoves.OfConfiguration(Configuration, "Shop", "Sales")));
+
+        string Moved(bool gone) => TextEdit.Applied(View, PageMoves.OfView(View, uses, "Shop", "Sales", gone, () => (View.IndexOf("@Star", StringComparison.Ordinal), "@using Sales")).Edits);
+    }
+
     /// <summary>A page's C# as ASP.NET compiles it: its scripts are members, its statements and values a method in the page's order, each
     /// template's one of its own with what it is made for; no directive, comment, configuration's value or two-way binding.</summary>
     [Fact]
