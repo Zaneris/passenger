@@ -20,10 +20,10 @@ internal static unsafe class Contexts
     public static nint CreateCompatibleDC(nint context) => DeviceContext.Add(new DeviceContext(Surface.Of(1, 1, 1, opaque: true), 0, 0, null) { IsMemory = true }).Handle;
 
     /// <summary>A screen's, or where a device is named that is no display, that printer's; zero where there is none.</summary>
-    public static nint CreateDCW(char* driver, char* device, char* port, nint mode) => device != null && new string(device) is var name && !name.StartsWith(@"\\.\DISPLAY", StringComparison.OrdinalIgnoreCase) ? PrintCalls.ContextOf(name, (PrintMode*)mode)
+    public static nint CreateDCW(char* driver, char* device, char* port, [HasText] nint mode) => device != null && new string(device) is var name && !name.StartsWith(@"\\.\DISPLAY", StringComparison.OrdinalIgnoreCase) ? PrintCalls.ContextOf(name, (PrintMode*)mode)
         : DeviceContext.Add(new DeviceContext(Surface.Of(1, 1, Screen.Scale, opaque: true), 0, 0, null)).Handle;
 
-    public static nint CreateICW(char* driver, char* device, char* port, nint mode) => CreateDCW(driver, device, port, mode);
+    public static nint CreateICW(char* driver, char* device, char* port, [HasText] nint mode) => CreateDCW(driver, device, port, mode);
 
     public static int DeleteDC(nint context)
     {
@@ -88,7 +88,7 @@ internal static unsafe class Contexts
     }
 
     /// <summary>An object as its kind is described: a LOGFONT, a BITMAP, a LOGBRUSH, a LOGPEN.</summary>
-    public static int GetObjectW(nint handle, int size, void* into)
+    public static int GetObjectW(nint handle, int size, [HasText] void* into)
     {
         switch (Handles.Of<GdiObject>(handle))
         {

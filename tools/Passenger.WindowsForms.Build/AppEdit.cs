@@ -92,7 +92,7 @@ public sealed class AppEdit
     internal static IReadOnlyList<Imports.Import> ImportsOf(string path, string? answers)
     {
         using PEReader file = new(File.OpenRead(path));
-        return answers is null || !file.HasMetadata ? [] : [.. Imports.In(file.GetMetadataReader(), Imports.AnsweredBy(answers))];
+        return answers is null || !file.HasMetadata ? [] : [.. Imports.In(file.GetMetadataReader(), new Answered(File.ReadAllBytes(answers)))];
     }
 
     /// <summary>Changes an assembly, written whole to where it goes; what was done, null where it needs nothing and is not written.

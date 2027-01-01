@@ -165,7 +165,7 @@ public sealed class AppEditTests : IDisposable
         ("bytes that only look like a call are left", Bytes_that_look_like_a_call_are_left),
         ("one changed already or needing nothing is not written again", One_needing_nothing_is_not_written),
         ("an import of Windows' names the function that is answered, with the letters that takes", Imports_name_the_functions_answered),
-        ("a structure another library reads too stays as written, with the import that hands it over", A_structure_another_library_reads_stays),
+        ("a structure another library reads too stays as written, and the import that hands it over reaches the function of its letters", A_structure_another_library_reads_stays),
         ("a second assembly of helpers has the calls it stands in for, and an app without its library names nothing of it", Two_assemblies_of_helpers_have_their_own_calls),
         ("an object of a class declared as one of COM's is asked for by that class", A_class_of_com_is_made_by_its_name),
         ("one signed with a strong name is left, and says why", One_signed_is_left),
@@ -256,7 +256,7 @@ public sealed class AppEditTests : IDisposable
             using MemoryStream app = new(File.ReadAllBytes(path));
             Assembly read = context.LoadFromStream(app);
             Type program = read.GetType("Program")!;
-            Assert.Equal(["GetWindowTextW Unicode", "RegisterWindowMessageW Unicode, says what failed", "SetWindowTextW Unicode", "GetClassNameW Unicode", $"GetClassName {Untouched}", $"ReleaseCapture {Untouched}", $"GetProcAddress {Untouched}", "SendMessageW Unicode",
+            Assert.Equal(["GetWindowTextW Unicode", "RegisterWindowMessageW Unicode, says what failed", "SetWindowTextW Unicode", "GetClassNameW Unicode", $"GetClassNameA {Untouched}", $"ReleaseCapture {Untouched}", $"GetProcAddress {Untouched}", "SendMessageW Unicode",
                 $"SendMessageW {Untouched}", $"GetWindowTextLength {Untouched}", "SetWindowTheme Unicode", "GetWindowTextLengthW Unicode", $"GetWindowTextLength {Untouched}", "SetWindowsHookExW Unicode", $"NothingAnswersThis {Untouched}"], program.GetMethods(BindingFlags.NonPublic | BindingFlags.Static).Select(method => method.GetCustomAttribute<System.Runtime.InteropServices.DllImportAttribute>())
                 .OfType<System.Runtime.InteropServices.DllImportAttribute>().Select(import => $"{import.EntryPoint} {(import.CharSet is 0 or System.Runtime.InteropServices.CharSet.None ? Untouched : import.CharSet)}{(import.SetLastError ? ", says what failed" : string.Empty)}"));
             Assert.Equal([true, true, false, true, true], new[] { "Inner", "Told", "Other", "Font", "Read" }.Select(name => read.GetType(name)!.IsUnicodeClass));
@@ -273,7 +273,7 @@ public sealed class AppEditTests : IDisposable
         Assert.True(AppEdit.Make(path, path, helpers, starts: false, answers: answers) is null, "an assembly changed already is changed again");
     }
 
-    /// <summary>A structure whose texts another maker's library reads too: its letters and its size are that library's, and stay with every import that hands it over.</summary>
+    /// <summary>A structure whose texts another maker's library reads too: its letters and its size are that library's, and stay, every import that hands it over being given the function of such letters.</summary>
     private void A_structure_another_library_reads_stays()
     {
         const string Shared = """
@@ -290,10 +290,10 @@ public sealed class AppEditTests : IDisposable
             }
             """;
         string answers = typeof(global::Passenger.Win32.Answers).Assembly.Location, path = Compiled("Shared", Shared), told = AppEdit.Make(path, path, HelpersBuilt(), starts: false, answers: answers)!;
-        Assert.All(["CreateFontIndirect", "Font", "Print", "mine.dll"], name => Assert.Contains(name, told, StringComparison.Ordinal));
+        Assert.All(["CreateFontIndirectA", "SendMessageW"], name => Assert.Contains(name, told, StringComparison.Ordinal));
         using PEReader file = new(File.OpenRead(path));
         MetadataReader metadata = file.GetMetadataReader();
-        Assert.Equal(["CreateFontIndirect", "Print", "SendMessageW"], metadata.MethodDefinitions.Select(metadata.GetMethodDefinition).Where(each => (each.Attributes & MethodAttributes.PinvokeImpl) != 0).Select(each => metadata.GetString(each.GetImport().Name)).Order(StringComparer.Ordinal));
+        Assert.Equal(["CreateFontIndirectA", "Print", "SendMessageW"], metadata.MethodDefinitions.Select(metadata.GetMethodDefinition).Where(each => (each.Attributes & MethodAttributes.PinvokeImpl) != 0).Select(each => metadata.GetString(each.GetImport().Name)).Order(StringComparer.Ordinal));
         Assert.Equal(["Around", "Font"], metadata.TypeDefinitions.Select(metadata.GetTypeDefinition).Where(each => (each.Attributes & TypeAttributes.LayoutMask) == TypeAttributes.SequentialLayout && (each.Attributes & TypeAttributes.StringFormatMask) == TypeAttributes.AnsiClass)
             .Select(each => metadata.GetString(each.Name)).Order(StringComparer.Ordinal));
     }

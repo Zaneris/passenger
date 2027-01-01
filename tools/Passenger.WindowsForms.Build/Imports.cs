@@ -1,38 +1,29 @@
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
-using System.Reflection.PortableExecutable;
 using Passenger.Win32;
 
 namespace Passenger.WindowsForms.Build;
 
 /// <summary>The functions of Windows' an app calls by hand (DllImport). Most are there twice, for letters of one byte and of two, by an A or a W at the name's end,
-/// which .NET adds on Windows alone; those answered elsewhere are the ones of two. Which of an assembly's imports have to say so is found here, with what
-/// they hand over.</summary>
+/// which .NET adds on Windows alone. Elsewhere an import is given the one of two wherever .NET turns each of its texts, and the one of one where the app takes one apart
+/// itself. Which of an assembly's imports have to say so is found here, with what they hand over.</summary>
 internal static class Imports
 {
-    private const string Entries = "Passenger.Win32.Entries", Marked = "UnmanagedCallersOnlyAttribute";
-
     /// <summary>An import to be given another name, and letters of two bytes where it is wide.</summary>
     /// <param name="Row">Its place in the assembly's list of them, from 1.</param>
     /// <param name="Structures">What it hands over whose own texts go with it.</param>
     /// <param name="Texts">Its arguments, and its structures' fields, that say themselves that they are of one byte a letter or as the system has them.</param>
-    /// <param name="Left">Why it is left as it is: a structure of its texts goes elsewhere too, by both names; null where it isn't.</param>
+    /// <param name="Left">Why it is left as it is, where it needs a function of one byte a letter that isn't there; null where it isn't.</param>
     public sealed record Import(int Row, MethodDefinitionHandle Method, string Was, string Name, bool IsWide, IReadOnlyList<TypeDefinitionHandle> Structures, IReadOnlyList<EntityHandle> Texts, string? Left = null);
 
-    /// <summary>The names of the functions answered, as Passenger.Win32 has an entry for each.</summary>
-    public static HashSet<string> AnsweredBy(string answers)
-    {
-        using PEReader file = new(File.OpenRead(answers));
-        MetadataReader metadata = file.GetMetadataReader();
-        TypeDefinition entries = metadata.TypeDefinitions.Select(metadata.GetTypeDefinition).FirstOrDefault(type => $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}" == Entries);
-        return [.. entries.GetMethods().Select(metadata.GetMethodDefinition).Where(method => method.GetCustomAttributes().Any(each => Members.TypeOf(metadata, metadata.GetCustomAttribute(each))?.EndsWith("." + Marked, StringComparison.Ordinal) == true)).Select(method => metadata.GetString(method.Name))];
-    }
+    /// <summary>An import of a function that is there for both kinds of letters, and what it hands over.</summary>
+    private sealed record Paired(int Row, MethodDefinitionHandle Method, string Was, string Stem, bool IsOne, bool IsApart, Handed Handed);
 
-    public static IEnumerable<Import> In(MetadataReader metadata, HashSet<string> answered)
+    public static IEnumerable<Import> In(MetadataReader metadata, Answered answered)
     {
         int row = 0;
-        Dictionary<TypeDefinitionHandle, string> elsewhere = Elsewhere(metadata);
+        List<Paired> paired = [];
         foreach (MethodDefinitionHandle handle in Forwarded(metadata))
         {
             row++;
@@ -44,41 +35,61 @@ internal static class Imports
                 continue;
             }
             MethodImportAttributes letters = import.Attributes & MethodImportAttributes.CharSetMask;
-            bool saysOne = name.EndsWith('A') && !answered.Contains(name) && !answered.Contains(name + "W");
+            bool saysOne = name.EndsWith('A') && answered.Has(name[..^1] + "W");
             string stem = saysOne ? name[..^1] : name;
-            // By default .NET hands over letters of one byte, and those of the system where it is asked to: two on Windows.
-            bool isOne = saysOne || letters is MethodImportAttributes.None or MethodImportAttributes.CharSetAnsi;
-            if (!answered.Contains(stem + "W"))
+            if (!answered.Has(stem + "W"))
             {
-                if (letters == MethodImportAttributes.CharSetAuto && answered.Contains(name) && Handed.By(metadata, method) is var system)
+                if (letters == MethodImportAttributes.CharSetAuto && answered.Has(name) && Handed.By(metadata, method) is var system)
                 {
                     yield return new Import(row, handle, name, name, true, system.Structures, system.Texts);
                 }
                 continue;
             }
-            if (!saysOne && (import.Attributes & MethodImportAttributes.ExactSpelling) != 0 && !answered.Contains(name))
+            if (!saysOne && (import.Attributes & MethodImportAttributes.ExactSpelling) != 0 && !answered.Has(name))
             {
                 // Windows has none of this very name either.
                 continue;
             }
-            Handed handed = Handed.By(metadata, method);
-            if (isOne && handed.HasBytes)
+            // By default .NET hands over letters of one byte, and those of the system where it is asked to: two on Windows.
+            bool isOne = saysOne || letters is MethodImportAttributes.None or MethodImportAttributes.CharSetAnsi;
+            paired.Add(new Paired(row, handle, name, stem, isOne, isOne && answered.TakesApart(stem + "W", metadata, method), Handed.By(metadata, method)));
+        }
+        Dictionary<TypeDefinitionHandle, string> elsewhere = Elsewhere(metadata);
+        HashSet<Paired> ofOne = OfOne(paired, elsewhere);
+        foreach (Paired each in paired)
+        {
+            string one = each.Stem + "A";
+            if (!ofOne.Contains(each))
             {
-                // The program takes the letters apart itself, so only a function of one byte a letter will do.
-                if (!saysOne && answered.Contains(stem + "A"))
-                {
-                    yield return new Import(row, handle, name, stem + "A", false, [], []);
-                }
+                yield return new Import(each.Row, each.Method, each.Was, each.Stem + "W", true, each.Handed.Structures, each.Handed.Texts);
             }
-            else if (handed.Lettered.FirstOrDefault(elsewhere.ContainsKey) is { IsNil: false } shared)
+            else if (!answered.Has(one))
             {
-                yield return new Import(row, handle, name, name, false, [], [], $"{name}, as its {metadata.GetString(metadata.GetTypeDefinition(shared).Name)} goes to {elsewhere[shared]} with letters of one byte");
+                string why = each.IsApart ? "it takes a text of one byte a letter apart itself"
+                    : each.Handed.Lettered.First(elsewhere.ContainsKey) is var shared ? $"its {metadata.GetString(metadata.GetTypeDefinition(shared).Name)} goes to {elsewhere[shared]} with letters of one byte" : string.Empty;
+                yield return new Import(each.Row, each.Method, each.Was, each.Was, false, [], [], $"{each.Was}, as {why}");
             }
-            else
+            else if (each.Was != one)
             {
-                yield return new Import(row, handle, name, stem + "W", true, handed.Structures, handed.Texts);
+                yield return new Import(each.Row, each.Method, each.Was, one, false, [], []);
             }
         }
+    }
+
+    /// <summary>The imports that keep letters of one byte: those whose texts the program takes apart itself, and those a structure of whose texts goes to one of them or to another
+    /// maker's library, as it can only be of one kind. Each structure so found is added with where else it goes.</summary>
+    private static HashSet<Paired> OfOne(IReadOnlyList<Paired> imports, Dictionary<TypeDefinitionHandle, string> elsewhere)
+    {
+        HashSet<Paired> found = [];
+        while (imports.FirstOrDefault(each => each.IsOne && !found.Contains(each) && (each.IsApart || each.Handed.Lettered.Any(elsewhere.ContainsKey))) is { } next)
+        {
+            found.Add(next);
+            foreach (TypeDefinitionHandle shared in next.Handed.Lettered)
+            {
+                elsewhere.TryAdd(shared, next.Was);
+            }
+        }
+        return found;
     }
 
     /// <summary>The structures of one-byte letters that go to a library that isn't Windows' too, where their letters and their size are that library's: by which of its
@@ -105,23 +116,23 @@ internal static class Imports
     /// <summary>The methods with an import, in the order of the assembly's list of those (ImplMap), which is that of the methods.</summary>
     private static IEnumerable<MethodDefinitionHandle> Forwarded(MetadataReader metadata) => metadata.MethodDefinitions.Where(each => (metadata.GetMethodDefinition(each).Attributes & MethodAttributes.PinvokeImpl) != 0 && !metadata.GetMethodDefinition(each).GetImport().Module.IsNil);
 
-    /// <summary>What a method hands a function: whether bytes as they are, which structures of the program's own, those of them with texts of one byte a letter, and which
+    /// <summary>What a method hands a function: which structures of the program's own, those of them with texts of one byte a letter, and which
     /// texts it says itself are.</summary>
-    private sealed record Handed(bool HasBytes, IReadOnlyList<TypeDefinitionHandle> Structures, IReadOnlyList<TypeDefinitionHandle> Lettered, IReadOnlyList<EntityHandle> Texts)
+    private sealed record Handed(IReadOnlyList<TypeDefinitionHandle> Structures, IReadOnlyList<TypeDefinitionHandle> Lettered, IReadOnlyList<EntityHandle> Texts)
     {
         private const byte OneByte = 0x14, ByTheSystem = 0x16, InPlace = 0x17;
 
         public static Handed By(MetadataReader metadata, MethodDefinition method)
         {
             Kinds kinds = new();
-            MethodSignature<string> signature = method.DecodeSignature(kinds, null);
+            method.DecodeSignature(kinds, null);
             HashSet<TypeDefinitionHandle> structures = [], lettered = [], calledBack = [];
             List<EntityHandle> texts = [.. method.GetParameters().Where(each => IsOne(metadata.GetParameter(each).GetMarshallingDescriptor()))];
             foreach (TypeDefinitionHandle each in kinds.Own)
             {
                 Add(each);
             }
-            return new Handed(signature.ParameterTypes.Any(type => type is "System.Byte*" or "System.Byte[]" or "System.Byte&" or "System.SByte*" or "System.SByte[]" or "System.SByte&"), [.. structures], [.. lettered], texts);
+            return new Handed([.. structures], [.. lettered], texts);
 
             bool IsOne(BlobHandle told) => IsOf(told, OneByte) || IsOf(told, ByTheSystem);
 

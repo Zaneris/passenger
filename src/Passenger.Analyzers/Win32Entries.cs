@@ -36,14 +36,16 @@ public sealed class Win32Entries : IIncrementalGenerator
         foreach (IMethodSymbol method in type.GetMembers().OfType<IMethodSymbol>().Where(m => m.IsStatic && m.DeclaredAccessibility == Accessibility.Public && m.MethodKind == MethodKind.Ordinary))
         {
             string returned = method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            string parameters = string.Join(", ", method.Parameters.Select((p, at) => $"{p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)} a{at}"));
+            string parameters = string.Join(", ", method.Parameters.Select((p, at) => $"{(Has(p, "HasText") ? $"[global::{Home}HasText] " : string.Empty)}{p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)} a{at}"));
             string arguments = string.Join(", ", method.Parameters.Select((_, at) => $"a{at}"));
             string types = string.Concat(method.Parameters.Select(p => p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ", ")) + returned;
-            bool same = method.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == Home + "SameAttribute");
-            bool handsOn = method.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == Home + "HandsOnAttribute");
+            bool same = Has(method, "Same");
+            bool handsOn = Has(method, "HandsOn");
             yield return new Entry(method.Name, $"global::{type.ToDisplayString()}.{method.Name}({arguments})", returned, parameters, types, same, handsOn, (int)failed);
         }
     }
+
+    private static bool Has(ISymbol told, string mark) => told.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == $"{Home}{mark}Attribute");
 
     private static string Written(Entry[] entries)
     {

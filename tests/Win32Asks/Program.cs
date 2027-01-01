@@ -46,6 +46,7 @@ internal static class Program
         ["registry"] = Keys.Ask,
         ["counters"] = Counted.Ask,
         ["inis"] = Inis.Ask,
+        ["onebyte"] = OneByte.Ask,
         ["hooks"] = Hooked.Ask,
         ["pages"] = Pages.Ask,
         ["elements"] = Pages.AskParts,

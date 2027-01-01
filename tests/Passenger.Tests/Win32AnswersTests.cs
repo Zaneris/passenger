@@ -27,6 +27,7 @@ public sealed class Win32AnswersTests
     [InlineData("registry")]
     [InlineData("counters")]
     [InlineData("inis")]
+    [InlineData("onebyte")]
     [InlineData(Hooks)]
     [InlineData(Pages)]
     [InlineData("addresses")]

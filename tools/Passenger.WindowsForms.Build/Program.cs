@@ -79,7 +79,7 @@ public static class Program
                     TellPackages(answered, assets, brought, files);
                     return 0;
                 case ["answered", { } library, { } into]:
-                    File.WriteAllLines(into, Imports.AnsweredBy(library).Order(StringComparer.Ordinal));
+                    File.WriteAllLines(into, new Answered(File.ReadAllBytes(library)).Names.Order(StringComparer.Ordinal));
                     return 0;
                 case ["given", ("mac" or "linux") and { } system, { } assembly, { } icon, { } identifier, { } into, .. string[] rest]:
                     Give(system, assembly, icon, identifier, into, rest);
@@ -227,7 +227,7 @@ public static class Program
     private static void TellPackages(string answers, string assets, string brought, string[] files)
     {
         const int Shown = 3;
-        HashSet<string> answered = Imports.AnsweredBy(answers);
+        HashSet<string> answered = [.. new Answered(File.ReadAllBytes(answers)).Names];
         Dictionary<string, string> purposes = Purposes.Read();
         (string Path, string Text)[] texts = [.. files.Where(File.Exists).Select(file => (file, File.ReadAllText(file)))];
         using JsonDocument restored = JsonDocument.Parse(File.ReadAllText(assets));

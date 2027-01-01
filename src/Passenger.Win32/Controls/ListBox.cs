@@ -326,6 +326,9 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
                 int[] chosen = [.. Enumerable.Range(0, rows.Count).Where(index => rows[index].Chosen).Take((int)w)];
                 chosen.CopyTo(new Span<int>((int*)l, (int)w));
                 return chosen.Length;
+            case Lb.GetText when Holds(w) && !HasStrings:
+                *(nint*)l = rows[(int)w].Data;
+                return sizeof(nint);
             case Lb.GetText when Holds(w):
                 return Strings.Put(rows[(int)w].Text, (char*)l, int.MaxValue);
             case Lb.GetTextLen when Holds(w):

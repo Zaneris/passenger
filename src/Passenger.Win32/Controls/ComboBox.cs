@@ -204,6 +204,9 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
             case Cb.SetCurSel:
                 Choose((int)w);
                 return current;
+            case Cb.GetText when Holds(w) && !HasStrings:
+                *(nint*)l = rows[(int)w].Data;
+                return sizeof(nint);
             case Cb.GetText when Holds(w):
                 return Strings.Put(rows[(int)w].Text, (char*)l, int.MaxValue);
             case Cb.GetTextLen when Holds(w):

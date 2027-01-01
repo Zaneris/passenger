@@ -55,7 +55,7 @@ internal static unsafe class SystemCalls
     public static int GetSystemMetricsForDpi(int index, uint dpi) => GetSystemMetrics(index);
 
     /// <summary>The system's settings a program reads (SPI_), as Windows 11 has them where nobody changed one; nothing is set.</summary>
-    public static int SystemParametersInfoW(uint action, uint parameter, void* into, uint update)
+    public static int SystemParametersInfoW(uint action, uint parameter, [HasText] void* into, uint update)
     {
         const uint KeyboardSpeed = 0xA, IconSpacing = 0xD, KeyboardDelay = 0x16, IconVerticalSpacing = 0x18, IconTitleWrap = 0x19, IconTitleFont = 0x1F, DragFullWindows = 0x26, NonClientMetrics = 0x29, IconMetrics = 0x2D,
             WorkArea = 0x30, HighContrast = 0x42, FontSmoothing = 0x4A, SnapToDefault = 0x5F, HoverWidth = 0x62, HoverHeight = 0x64, HoverTime = 0x66, WheelLines = 0x68, MenuShowDelay = 0x6A, WheelCharacters = 0x6C,

@@ -37,7 +37,7 @@ internal static unsafe class SpoolCalls
     public const string Driver = "winspool", Port = "PORTPROMPT:";
 
     /// <summary>The printers, each described as a level says, into the caller's room: its rows first, their words after them.</summary>
-    public static int EnumPrintersW(uint kinds, char* server, uint level, byte* into, uint room, uint* needed, uint* count)
+    public static int EnumPrintersW(uint kinds, char* server, uint level, [HasText] byte* into, uint room, uint* needed, uint* count)
     {
         const uint IsLocal = 0x40, IsDefault = 0x4, HasIcon = 0x00800000;
         (*needed, *count) = (0, 0);
@@ -82,6 +82,14 @@ internal static unsafe class SpoolCalls
         }
     }
 
+    /// <summary>The texts a printer told of has, by where each is.</summary>
+    internal static nint[] TextsOf(uint level, byte* printers, uint at) => level switch
+    {
+        1 => ((Described*)printers)[at] is var told ? [(nint)told.Description, (nint)told.Name, (nint)told.Comment] : [],
+        4 => [(nint)((Named*)printers)[at].Name],
+        _ => [(nint)((Ported*)printers)[at].Name, (nint)((Ported*)printers)[at].Port],
+    };
+
     public static int GetDefaultPrinterW(char* into, uint* room)
     {
         const int NoneSet = 2;
@@ -108,7 +116,7 @@ internal static unsafe class SpoolCalls
     public static int ClosePrinter(nint printer) => Handles.Remove(printer) ? 1 : 0;
 
     /// <summary>What a printer can do, one thing at a time (DC_): a number, or a list written where the caller has room for it.</summary>
-    public static int DeviceCapabilitiesW(char* device, char* port, ushort what, void* into, PrintMode* mode)
+    public static int DeviceCapabilitiesW(char* device, char* port, ushort what, [HasText] void* into, PrintMode* mode)
     {
         const int PaperNameLength = 64, Turn = 90;
         if (device == null || Printers.Find(new string(device)) is not { } printer)

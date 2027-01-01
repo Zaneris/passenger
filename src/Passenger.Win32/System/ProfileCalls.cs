@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace Passenger.Win32;
 
@@ -9,19 +8,7 @@ internal static unsafe class ProfileCalls
 {
     private static string? TextOf(char* text) => text == null ? null : new string(text);
 
-    private static string? TextOf(byte* text)
-    {
-        if (text == null)
-        {
-            return null;
-        }
-        int length = 0;
-        while (text[length] != 0)
-        {
-            length++;
-        }
-        return LetterCalls.PageOf(LetterCalls.Western).GetString(text, length);
-    }
+    private static string? TextOf(byte* text) => OneByte.Read(text);
 
     /// <summary>What is asked for: a value, or, where a key or a section isn't named, all the names there are, each with an end of its own.</summary>
     private static (string Text, bool IsList) Asked(string? section, string? key, string? otherwise, string? file)
@@ -69,12 +56,23 @@ internal static unsafe class ProfileCalls
     public static uint GetPrivateProfileStringA(byte* section, byte* key, byte* otherwise, byte* into, uint room, byte* file)
     {
         (string text, bool isList) = Asked(TextOf(section), TextOf(key), TextOf(otherwise), TextOf(file));
-        return Give<byte>(LetterCalls.PageOf(LetterCalls.Western).GetBytes(text), isList, into, room);
+        return Give<byte>(Bytes(text), isList, into, room);
     }
 
-    public static uint GetPrivateProfileIntW(char* section, char* key, int otherwise, char* file)
+    private static byte[] Bytes(string text)
     {
-        if (ProfileFile.Of(TextOf(file) ?? string.Empty).Value(TextOf(section) ?? string.Empty, TextOf(key) ?? string.Empty) is not { Length: > 0 } text)
+        byte[] made = new byte[text.Length];
+        OneByte.Write(text, made);
+        return made;
+    }
+
+    public static uint GetPrivateProfileIntW(char* section, char* key, int otherwise, char* file) => Number(TextOf(section), TextOf(key), otherwise, TextOf(file));
+
+    public static uint GetPrivateProfileIntA(byte* section, byte* key, int otherwise, byte* file) => Number(TextOf(section), TextOf(key), otherwise, TextOf(file));
+
+    private static uint Number(string? section, string? key, int otherwise, string? file)
+    {
+        if (ProfileFile.Of(file ?? string.Empty).Value(section ?? string.Empty, key ?? string.Empty) is not { Length: > 0 } text)
         {
             return (uint)otherwise;
         }
@@ -95,9 +93,15 @@ internal static unsafe class ProfileCalls
         return ends == digits || !long.TryParse(text.AsSpan(0, ends), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number) ? 0 : (uint)number;
     }
 
-    public static uint GetPrivateProfileSectionW(char* section, char* into, uint room, char* file) => Give(string.Concat(ProfileFile.Of(TextOf(file) ?? string.Empty).Lines(TextOf(section) ?? string.Empty).Select(line => line + '\0')).AsSpan(), true, into, room);
+    public static uint GetPrivateProfileSectionW(char* section, char* into, uint room, char* file) => Give(LinesOf(TextOf(section), TextOf(file)).AsSpan(), true, into, room);
+
+    public static uint GetPrivateProfileSectionA(byte* section, byte* into, uint room, byte* file) => Give<byte>(Bytes(LinesOf(TextOf(section), TextOf(file))), true, into, room);
+
+    private static string LinesOf(string? section, string? file) => string.Concat(ProfileFile.Of(file ?? string.Empty).Lines(section ?? string.Empty).Select(line => line + '\0'));
 
     public static uint GetPrivateProfileSectionNamesW(char* into, uint room, char* file) => Give(Asked(null, null, null, TextOf(file)).Text.AsSpan(), true, into, room);
+
+    public static uint GetPrivateProfileSectionNamesA(byte* into, uint room, byte* file) => Give<byte>(Bytes(Asked(null, null, null, TextOf(file)).Text), true, into, room);
 
     public static int WritePrivateProfileStringW(char* section, char* key, char* value, char* file) => Write(TextOf(section), TextOf(key), TextOf(value), TextOf(file));
 
@@ -113,5 +117,11 @@ internal static unsafe class ProfileCalls
             with.Add(new string(at));
         }
         return ProfileFile.Change(TextOf(file) ?? string.Empty, read => read.SetSection(new string(section), with?.ToArray())) ? 1 : 0;
+    }
+
+    public static int WritePrivateProfileSectionA(byte* section, byte* lines, byte* file)
+    {
+        using Lent name = Lent.Of(section), with = Lent.OfList(lines), into = Lent.Of(file);
+        return WritePrivateProfileSectionW(name.At, with.At, into.At);
     }
 }

@@ -78,6 +78,19 @@ internal static unsafe class FontCalls
 
     public static int GdipCreateFontFromLogfontW(nint context, FontDescribed* described, nint* font) => Made(Of(*described), font);
 
+    public static int GdipCreateFontFromLogfontA(nint context, FontDescribed* described, nint* font) => Made(Of(LetteredShapes.FontOf(described)), font);
+
+    public static int GdipGetLogFontA(nint f, nint g, FontDescribed* into)
+    {
+        FontDescribed told = default;
+        int answered = GdipGetLogFontW(f, g, into == null ? null : &told);
+        if (answered == 0)
+        {
+            LetteredShapes.Give(told, into);
+        }
+        return answered;
+    }
+
     public static int GdipCreateFontFromDC(nint context, nint* font) => DeviceContext.Of(context) is { } held ? Made(Of(held.Font.Described), font) : InvalidParameter;
 
     private static GpFont Of(FontDescribed described)

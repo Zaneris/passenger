@@ -143,7 +143,12 @@ internal static unsafe class ByHandDrawingCalls
     }
 
     /// <summary>Tells of each font there is, or of a family's styles, until the program says it has enough; what it said last.</summary>
-    public static int EnumFontFamiliesExW(nint context, FontDescribed* asked, delegate* unmanaged<FontTold*, MetricsTold*, uint, nint, int> each, nint given, uint none)
+    public static int EnumFontFamiliesExW(nint context, FontDescribed* asked, delegate* unmanaged<FontTold*, MetricsTold*, uint, nint, int> each, nint given, uint none) =>
+        EachFont(asked, (told, metrics, kind) => each(told, metrics, kind, given));
+
+    internal delegate int TellsFont(FontTold* told, MetricsTold* metrics, uint kind);
+
+    internal static int EachFont(FontDescribed* asked, TellsFont each)
     {
         const uint TrueType = 4;
         const int Normal = 400, Bold = 700, Cell = 40;
@@ -162,7 +167,7 @@ internal static unsafe class ByHandDrawingCalls
                 Strings.Put(style == Regular ? name : $"{name} {style}", told.FullName, FontTold.FullLength);
                 Strings.Put(style, told.Style, FontTold.StyleLength);
                 MetricsTold metrics = new() { Metrics = TextCalls.MetricsOf(font.Face) };
-                said = each(&told, &metrics, TrueType, given);
+                said = each(&told, &metrics, TrueType);
                 if (said == 0)
                 {
                     return 0;

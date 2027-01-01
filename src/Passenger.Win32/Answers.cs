@@ -21,6 +21,11 @@ internal sealed class SameAttribute : Attribute;
 [AttributeUsage(AttributeTargets.Method)]
 internal sealed class HandsOnAttribute : Attribute;
 
+/// <summary>A parameter behind which a text may lie though its type doesn't say so, as a message's second: where a program hands an address of its own there and means letters of
+/// one byte, the package's build step gives it the function of that kind.</summary>
+[AttributeUsage(AttributeTargets.Parameter)]
+internal sealed class HasTextAttribute : Attribute;
+
 /// <summary>The answers put in place of the system libraries a program names in its P/Invokes: the native library whose
 /// exports are the functions answered, its table filled once.</summary>
 public static unsafe class Answers

@@ -5,7 +5,7 @@ namespace Passenger.Win32;
 internal static unsafe class HelpCalls
 {
     [HandsOn]
-    public static nint HtmlHelpW(nint caller, char* file, uint command, nint with)
+    public static nint HtmlHelpW(nint caller, char* file, uint command, [HasText] nint with)
     {
         const uint ShowsText = 0xE, EndsAll = 0x12;
         // HH_POPUP: after its size, the program's instance and the number of a text in it.

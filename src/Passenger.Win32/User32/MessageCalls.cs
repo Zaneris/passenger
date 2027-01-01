@@ -37,7 +37,7 @@ internal static unsafe class MessageCalls
     }
 
     [HandsOn]
-    public static nint SendMessageW(nint handle, uint message, nint w, nint l) => Desk.Of(handle) is { } window ? Desk.Send(window, message, w, l) : 0;
+    public static nint SendMessageW(nint handle, uint message, nint w, [HasText] nint l) => Desk.Of(handle) is { } window ? Desk.Send(window, message, w, l) : 0;
 
     /// <summary>SendMessage as a library names it with no letter; text it gives is .NET's own there, UTF-8, so a message that carries
     /// some is given it as Windows' own procedures read it.</summary>
@@ -55,7 +55,7 @@ internal static unsafe class MessageCalls
         }
     }
 
-    public static nint SendMessageTimeoutW(nint handle, uint message, nint w, nint l, uint flags, uint timeout, nint* answer)
+    public static nint SendMessageTimeoutW(nint handle, uint message, nint w, [HasText] nint l, uint flags, uint timeout, nint* answer)
     {
         if (Desk.Of(handle) is null)
         {
@@ -70,17 +70,17 @@ internal static unsafe class MessageCalls
     }
 
     /// <summary>Sends a message and has the caller told of the answer (SENDASYNCPROC) once it next looks for messages.</summary>
-    public static int SendMessageCallbackW(nint handle, uint message, nint w, nint l, delegate* unmanaged<nint, uint, nint, nint, void> told, nint data)
+    public static int SendMessageCallbackW(nint handle, uint message, nint w, [HasText] nint l, delegate* unmanaged<nint, uint, nint, nint, void> told, nint data)
     {
         if (Desk.Of(handle) is null)
         {
             return 0;
         }
-        nint answer = SendMessageW(handle, message, w, l);
-        nint call = (nint)told;
-        Desk.Mine.Tell(() => ((delegate* unmanaged<nint, uint, nint, nint, void>)call)(handle, message, data, answer));
+        TellAnswer(handle, message, SendMessageW(handle, message, w, l), told, data);
         return 1;
     }
+
+    internal static void TellAnswer(nint handle, uint message, nint answer, delegate* unmanaged<nint, uint, nint, nint, void> told, nint data) => Desk.Mine.Tell(() => told(handle, message, data, answer));
 
     /// <summary>A message left for a window's thread, or for the calling thread where it names no window.</summary>
     public static int PostMessageW(nint handle, uint message, nint w, nint l)

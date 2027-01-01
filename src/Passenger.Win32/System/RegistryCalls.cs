@@ -270,7 +270,7 @@ internal static unsafe class RegistryCalls
         });
     }
 
-    public static int RegQueryValueExW(nint key, char* name, int* reserved, int* kind, byte* data, uint* length)
+    public static int RegQueryValueExW(nint key, char* name, int* reserved, int* kind, [HasText] byte* data, uint* length)
     {
         string named = name == null ? string.Empty : new string(name);
         if ((uint)key == Counts)
@@ -318,7 +318,7 @@ internal static unsafe class RegistryCalls
     /// <summary>Asks something of an opened key, what is its own first and what Windows has of it second.</summary>
     private static int Reads(nint key, Func<RegistryNode?, RegistryNode?, int> asks) => Of(key) is not { } from ? Invalid : from.IsGone ? Gone : Trying(() => Asked(from, from.Path, asks));
 
-    public static int RegSetValueExW(nint key, char* name, int reserved, int kind, byte* data, int length)
+    public static int RegSetValueExW(nint key, char* name, int reserved, int kind, [HasText] byte* data, int length)
     {
         string named = name == null ? string.Empty : new string(name);
         if (Of(key) is not { } from || !RegistryText.Holds(named))
@@ -400,7 +400,7 @@ internal static unsafe class RegistryCalls
         return Ok;
     }
 
-    public static int RegEnumValueW(nint key, int index, char* name, int* room, nint reserved, int* kind, byte* data, int* length) => Reads(key, (own, given) =>
+    public static int RegEnumValueW(nint key, int index, char* name, int* room, nint reserved, int* kind, [HasText] byte* data, int* length) => Reads(key, (own, given) =>
     {
         RegistryValue[] values = ValuesOf(own, given);
         if (index < 0 || index >= values.Length)

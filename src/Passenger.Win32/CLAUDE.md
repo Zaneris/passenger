@@ -18,6 +18,10 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
 - What an app's own code throws while an answer calls it (`Desk.Call`) is never an answer's failure: it goes on out of a
   function marked `[HandsOn]`, which Windows does in the app's own mode, and ends the app out of any other, as there
   (`Failures.Leaves`, FormsExceptionsTests, asked of Windows on a runner).
+- A function with a text in it is answered for both kinds of letters: the one of two bytes (W), and its twin of one (A) in
+  `OneByte/`, which the build step gives an import that takes its text apart itself (`Answered.TakesApart`, by our own
+  declaration's types: a text is `char*`, and a `nint` or `void*` behind which one may lie is `[HasText]`). A new one comes
+  with its twin, its room watched (OneByteRoomTests) (#4015).
 - **Windows inside an app's window** (MDI, #3755) are the layer's own, frame and all, as no system draws them: which is
   active, large or closed is `MdiClient`'s, how a child stands `ChildStand`'s, its title bar's parts are placed once, in
   `ChildFrame`, and pressed through `ChildPress`; its own menu is `WindowMenu`'s. Windows 11 still frames them as

@@ -17,7 +17,7 @@ internal static unsafe class DialogCalls
 
     public static int GetDlgCtrlID(nint window) => (int)(Desk.Of(window)?.Id ?? 0);
 
-    public static nint SendDlgItemMessageW(nint dialog, int id, uint message, nint w, nint l) => Item(dialog, id) is not 0 and nint item ? MessageCalls.SendMessageW(item, message, w, l) : 0;
+    public static nint SendDlgItemMessageW(nint dialog, int id, uint message, nint w, [HasText] nint l) => Item(dialog, id) is not 0 and nint item ? MessageCalls.SendMessageW(item, message, w, l) : 0;
 
     public static int CheckDlgButton(nint dialog, int id, uint check)
     {
