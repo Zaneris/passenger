@@ -29,7 +29,7 @@ namespace Passenger.Tests;
 /// second server's schema (SQL Server's a second database) compared with it and made as it is by the script, and SQL
 /// Server 2025's vectors read, shown, written and made again, each through its own driver. Skipped, naming the image, where
 /// the engine lacks it, as it is never pulled.</summary>
-public sealed class DatabaseServersTests
+public sealed partial class DatabaseServersTests
 {
     private const string Password = "Passenger-db-7c1d";
     private const string SshPassword = "Passenger-ssh-4e2a";
@@ -2032,7 +2032,7 @@ public sealed class DatabaseServersTests
                 orders.InsertMany([
                     MongoDB.Bson.BsonDocument.Parse("{ name: 'most', qty: 2147483647 }"),
                     MongoDB.Bson.BsonDocument.Parse("{ name: 'huge', price: NumberDecimal('1E+100') }"),
-                    MongoDB.Bson.BsonDocument.Parse("{ name: 'exact', price: NumberDecimal('2.50') }"),
+                    MongoDB.Bson.BsonDocument.Parse("{ name: 'exact', price: NumberDecimal('2.50'), due: ISODate('2026-01-01T00:00:00Z') }"),
                 ]);
                 Ui.Await(data.ReadAgainAsync(), "the orders read again");
                 Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 6, () => $"the orders with a Decimal128 of 1E+100 read ({data.Said.English})");
@@ -2048,7 +2048,13 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.True(Order("exact")!["price"] is MongoDB.Bson.BsonDecimal128 { Value: var written } && written.ToString() == "2.75",
                     $"A Decimal128 written as {Order("exact")!["price"].BsonType} {Order("exact")!["price"]}");
-                orders.DeleteMany(new MongoDB.Bson.BsonDocument("name", new MongoDB.Bson.BsonDocument("$in", new MongoDB.Bson.BsonArray { "most", "huge", "exact" })));
+                // What is typed into a new document is of the kind the others hold there: digits a name, a date a date.
+                Write(window, grid, (data.Shown!.RowCount - 1, named), "02134");
+                Write(window, grid, (data.Shown.RowCount - 2, Array.IndexOf(data.Rows.Columns, "due")), "2027-01-01");
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
+                Assert.Equal(MongoDB.Bson.BsonType.DateTime, Order("02134")?["due"].BsonType);
+                orders.DeleteMany(new MongoDB.Bson.BsonDocument("name", new MongoDB.Bson.BsonDocument("$in", new MongoDB.Bson.BsonArray { "most", "huge", "exact", "02134" })));
                 Ui.Await(data.ReadAgainAsync(), "the orders read again");
 
                 // A console of MongoDB's shell: a find and a pipeline, the documents' tree beside the rows.
@@ -2201,7 +2207,7 @@ public sealed class DatabaseServersTests
                 // A submission an insert's conflict stops partway keeps what it did not write waiting, saying what it wrote.
                 int idAt = Array.IndexOf(data.Rows.Columns, "id");
                 int categoryAt = Array.IndexOf(data.Rows.Columns, "category");
-                foreach ((string key, string item) in (ReadOnlySpan<(string, string)>)[("9", "juice"), ("2", "again")])
+                foreach ((string key, string item) in (ReadOnlySpan<(string, string)>)[("9", "02134"), ("2", "again")])
                 {
                     Write(window, grid, (data.Shown!.RowCount - 1, idAt), key);
                     Write(window, grid, (data.Shown.RowCount - 2, categoryAt), "drink");
@@ -2212,7 +2218,10 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said.English);
                 Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("1 document added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
-                Ui.Await(orders.DeleteItemAsync<Dictionary<string, object>>("9", new Microsoft.Azure.Cosmos.PartitionKey("drink")), "juice taken out");
+                // Digits in a field of names stay the name they are.
+                object kept = Ui.Await(orders.ReadItemAsync<Dictionary<string, object>>("9", new Microsoft.Azure.Cosmos.PartitionKey("drink")), "the document written").Resource["name"];
+                Assert.Equal("02134", kept);
+                Ui.Await(orders.DeleteItemAsync<Dictionary<string, object>>("9", new Microsoft.Azure.Cosmos.PartitionKey("drink")), "it taken out");
 
                 // An item whose partition value is null and one that has none are each found in its own partition.
                 Ui.Await(orders.CreateItemAsync(new Dictionary<string, object?> { ["id"] = "n1", ["category"] = null, ["name"] = "nil", ["qty"] = 1 },
@@ -2601,14 +2610,14 @@ public sealed class DatabaseServersTests
                 grid.Choose((Row("milk"), named), (Row("milk"), named));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, grid, (data.Shown.RowCount - 1, Array.IndexOf(data.Rows.Columns, "id")), "0004");
-                Write(window, grid, (data.Shown.RowCount - 2, named), "water");
+                Write(window, grid, (data.Shown.RowCount - 2, named), "02134");
                 Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 items changed, 1 item deleted, 1 item added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal("7", Order("1")!["qty"].N);
                 Assert.Equal("decaf", Order("2")!["note"].S);
                 Assert.Null(Order("3"));
-                Assert.Equal("water", Order("0004")!["name"].S);
+                Assert.Equal("02134", Order("0004")!["name"].S);
                 Ui.Await(dynamo.UpdateItemAsync(new Amazon.DynamoDBv2.Model.UpdateItemRequest
                 {
                     TableName = "orders", Key = new() { ["id"] = new Amazon.DynamoDBv2.Model.AttributeValue { S = "2" } }, UpdateExpression = "SET qty = :q",

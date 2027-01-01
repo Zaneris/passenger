@@ -127,16 +127,19 @@ public static class RowImport
             rows.Add(record);
         }
         int width = Math.Max(header?.Length ?? 0, rows.Count == 0 ? 0 : rows.Max(r => r.Length));
-        names.AddRange(Enumerable.Range(0, width).Select(i => header is not null && i < header.Length && header[i] is { Length: > 0 } name
-            ? name : $"column{(i + 1).ToString(CultureInfo.InvariantCulture)}"));
+        names.AddRange(Named(header, width));
         return new ImportPreview(names, rows)
         {
             Samples = [.. Enumerable.Range(0, width).Select(i => (IReadOnlyList<string>)[.. rows.Select(r => i < r.Length ? r[i] : null).OfType<string>()])],
         };
     }
 
-    /// <summary>Each row of the file, its cells in the order of <paramref name="columns"/> (a JSON member it lacks is none),
-    /// read as they come.</summary>
+    /// <summary>A CSV's columns by its first row where that names them, column1 and on for one it doesn't.</summary>
+    private static IEnumerable<string> Named(string?[]? header, int width) => Enumerable.Range(0, width).Select(i => header is not null && i < header.Length && header[i] is { Length: > 0 } name
+        ? name : $"column{(i + 1).ToString(CultureInfo.InvariantCulture)}");
+
+    /// <summary>Each row of the file, its cells in the order of <paramref name="columns"/> (a JSON member it lacks is none), read as they come; refused where the
+    /// file names other columns than those by now, or the same in another order.</summary>
     private static async IAsyncEnumerable<string?[]> RowsAsync(ImportFile file, IReadOnlyList<string> columns, [EnumeratorCancellation] CancellationToken cancel)
     {
         if (file.Json)
@@ -148,10 +151,7 @@ public static class RowImport
                 string?[] cells = new string?[columns.Count];
                 foreach ((string name, string? value) in row)
                 {
-                    if (at.TryGetValue(name, out int place))
-                    {
-                        cells[place] = value;
-                    }
+                    cells[at.TryGetValue(name, out int place) ? place : throw Moved()] = value;
                 }
                 yield return cells;
             }
@@ -159,33 +159,31 @@ public static class RowImport
         }
         using StreamReader reader = new(FileText.OpenRead(file.Path), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         CsvRecords records = new(reader, file.Separator);
-        if (file.Header)
+        if (file.Header && records.Next() is { } header && !Named(header, Math.Max(header.Length, columns.Count)).SequenceEqual(columns))
         {
-            records.Next();
+            throw Moved();
         }
         while (records.Next() is { } record)
         {
             cancel.ThrowIfCancellationRequested();
             yield return record;
         }
+
+        RefusedException Moved() => new(Refusals.ImportColumnsMoved(Path.GetFileName(file.Path)));
     }
 
-    /// <summary>The rows of a file holding a value that doesn't fit the column it goes into, the whole file read for them, the
-    /// first <paramref name="named"/> with why; none, with nothing read, where no column's type can tell.</summary>
+    /// <summary>The rows of a file holding a value that doesn't fit the column it goes into, or more cells than the file has columns, the whole file read for
+    /// them, the first <paramref name="named"/> with why.</summary>
     public static async Task<UnfitRows> CheckAsync(DatabaseKind kind, ImportFile file, IReadOnlyList<ImportColumn> columns, int named, CancellationToken cancel)
     {
         (int Place, ColumnFit Fit)[] judged = [.. Fits(kind, columns).Where(c => c.Fit.Judges)];
         long count = 0;
         List<(long Row, Words Why)> first = [];
-        if (judged.Length == 0)
-        {
-            return new UnfitRows(count, first);
-        }
         long row = 0;
         await foreach (string?[] cells in RowsAsync(file, [.. columns.Select(c => c.Name)], cancel))
         {
             row++;
-            if (WhyUnfit(judged, cells) is { } why)
+            if (WhyUnfit(judged, cells, columns.Count) is { } why)
             {
                 count++;
                 if (first.Count < named)
@@ -201,9 +199,14 @@ public static class RowImport
     public static IEnumerable<(int Place, ColumnFit Fit)> Fits(DatabaseKind kind, IReadOnlyList<ImportColumn> columns) =>
         Enumerable.Range(0, columns.Count).Where(i => columns[i].Into is not null).Select(i => (i, new ColumnFit(kind, columns[i].Into!, columns[i].Type, inFile: true)));
 
-    /// <summary>Why the first of a row's cells that doesn't fit its column doesn't; null where all do.</summary>
-    private static Words? WhyUnfit((int Place, ColumnFit Fit)[] fits, string?[] cells)
+    /// <summary>Why the first of a row's cells that doesn't fit its column doesn't, or those past the file's <paramref name="columns"/> that hold anything; null
+    /// where all do.</summary>
+    private static Words? WhyUnfit((int Place, ColumnFit Fit)[] fits, string?[] cells, int columns)
     {
+        if (cells.Skip(columns).Any(cell => !string.IsNullOrEmpty(cell)))
+        {
+            return Refusals.ImportCellsBeyond(cells.Length - columns, TextCuts.To(Containers.ContainerSecrets.InSaid(string.Join(", ", cells.Skip(columns))), 61));
+        }
         foreach ((int place, ColumnFit fit) in fits)
         {
             if (place < cells.Length && !fit.Fits(cells[place]))
@@ -270,7 +273,7 @@ public static class RowImport
             await foreach (string?[] cells in RowsAsync(choice.File, [.. choice.Columns.Select(c => c.Name)], cancel))
             {
                 row++;
-                if (choice.Unfit != UnfitRow.Written && WhyUnfit(fits, cells) is { } why)
+                if (choice.Unfit != UnfitRow.Written && WhyUnfit(fits, cells, choice.Columns.Count) is { } why)
                 {
                     if (choice.Unfit == UnfitRow.LeftOut)
                     {
@@ -325,7 +328,7 @@ public static class RowImport
                     {
                         DbParameter parameter = insert.CreateParameter();
                         parameter.ParameterName = DatabaseClient.Placed(connection, Named(i), i).Bound;
-                        Give(parameter, values[i]);
+                        Give(parameter, values[i], types[i].Name);
                         command.Parameters.Add(parameter);
                     }
                     batch.BatchCommands.Add(command);
@@ -355,7 +358,7 @@ public static class RowImport
             {
                 for (int i = 0; i < values.Length; i++)
                 {
-                    Give(parameters[i], values[i]);
+                    Give(parameters[i], values[i], types[i].Name);
                 }
                 try
                 {
@@ -424,7 +427,7 @@ public static class RowImport
         // Bytes as bytes; the rest as its engine takes a value of the column.
         Type Wanted((Type Type, string Name) type) => ImportTypes.IsBinary(type.Type, type.Name) ? typeof(byte[]) : kind.Engine.ImportedAs(type.Type, type.Name);
 
-        static void Give(DbParameter parameter, Cell cell)
+        void Give(DbParameter parameter, Cell cell, string type)
         {
             if (parameter is NpgsqlParameter literal)
             {
@@ -435,6 +438,7 @@ public static class RowImport
                 }
             }
             parameter.Value = cell.Value;
+            source.Sql.Fit(parameter, type, compared: false);
         }
 
         static string Named(int column) => $"p{column.ToString(CultureInfo.InvariantCulture)}";

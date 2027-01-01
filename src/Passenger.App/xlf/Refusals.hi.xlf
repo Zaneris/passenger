@@ -3047,6 +3047,16 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">दूसरे पेज की पंक्ति {key}: {why}</target>
         <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
       </trans-unit>
+      <trans-unit id="ImportCellsBeyond">
+        <source>It has {cells, plural, one {# cell} other {# cells}} more than the file has columns, which would be left out: {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसमें फ़ाइल के कॉलमों से {cells, plural, one {# सेल} other {# सेल}} ज़्यादा हैं, जो छोड़ दिए जाएँगे: {text}</target>
+        <note>Why a row of a file to import doesn't fit, under its row's number: a separator left unquoted in a text parts it in two cells. {text} is what those cells hold.</note>
+      </trans-unit>
+      <trans-unit id="ImportColumnsMoved">
+        <source>The columns of {file} have changed since they were read. Look them over as they are now, then import.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} के कॉलम पढ़े जाने के बाद बदल गए हैं। उन्हें अब जैसे हैं वैसे देखें, फिर इंपोर्ट करें।</target>
+        <note>Said in Import Data, and as why an import stopped, where another program wrote the file with other columns, or in another order, after its first rows were shown; the dialog has read it again.</note>
+      </trans-unit>
       <trans-unit id="OneCellToWrite">
         <source>Choose one cell to write in it</source>
         <target state="translated" state-qualifier="leveraged-mt">लिखने के लिए एक ही सेल चुनें</target>

@@ -570,6 +570,9 @@ public sealed class SqlTextTests
             ("dates", DatabaseKind.Sqlite, ["2024-05-01", "1999-12-31"], "DATE"),
             ("dates and times, one with its zone", DatabaseKind.Postgres, ["2024-05-01 13:45:00", "2024-05-01T13:45:00Z"], "timestamptz"),
             ("text where they agree on nothing else", DatabaseKind.SqlServer, ["1", "two"], "nvarchar(max)"),
+            ("postal codes, whose zeros a number would drop", DatabaseKind.SqlServer, ["00501", "10001"], "nvarchar(max)"),
+            ("phone numbers with their plus", DatabaseKind.Postgres, ["+420777123456"], "text"),
+            ("fractions and zeros, numbers all the same", DatabaseKind.MySql, ["0", "0.5", "-0.25"], "DECIMAL(3,2)"),
         }, row => Assert.Equal(row.Type, ImportTypes.Proposed(row.Values, row.Kind)), row => row.Holds);
         Cases.Each(new (string Text, Type Type, object? Value)[]
         {
@@ -581,6 +584,8 @@ public sealed class SqlTextTests
             ("0x0aff", typeof(byte[]), new byte[] { 10, 255 }),
             ("forty", typeof(int), null),
             ("300", typeof(byte), null),
+            ("1234567890123456789012345678.0123456789", typeof(decimal), null),
+            ("0.0000000001234567890123456789", typeof(decimal), 0.0000000001234567890123456789m),
         }, row => Assert.Equal(row.Value, ImportTypes.TryConvert(row.Text, row.Type, out object value) ? value : null), row => $"{row.Text} as {row.Type.Name}");
         Cases.Each(new (DatabaseKind Kind, string Sql, bool May)[]
         {

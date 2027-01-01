@@ -3047,6 +3047,16 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">別のページの行 {key}: {why}</target>
         <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
       </trans-unit>
+      <trans-unit id="ImportCellsBeyond">
+        <source>It has {cells, plural, one {# cell} other {# cells}} more than the file has columns, which would be left out: {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ファイルの列よりセルが {cells, plural, other {# 個}}多く、その分は取り込まれません: {text}</target>
+        <note>Why a row of a file to import doesn't fit, under its row's number: a separator left unquoted in a text parts it in two cells. {text} is what those cells hold.</note>
+      </trans-unit>
+      <trans-unit id="ImportColumnsMoved">
+        <source>The columns of {file} have changed since they were read. Look them over as they are now, then import.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} の列は、読み込んだあとに変わりました。今の列を確かめてからインポートしてください。</target>
+        <note>Said in Import Data, and as why an import stopped, where another program wrote the file with other columns, or in another order, after its first rows were shown; the dialog has read it again.</note>
+      </trans-unit>
       <trans-unit id="OneCellToWrite">
         <source>Choose one cell to write in it</source>
         <target state="translated" state-qualifier="leveraged-mt">書き込むセルを 1 つだけ選択してください</target>

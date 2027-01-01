@@ -716,7 +716,13 @@ internal static partial class DatabaseClient
         {
             for (int i = 0; i < key.Values.Length; i++)
             {
-                Add(command, string.Create(CultureInfo.InvariantCulture, $"@k{i}"), key.Values[i]);
+                DbParameter parameter = Add(command, string.Create(CultureInfo.InvariantCulture, $"@k{i}"), key.Values[i]);
+                if (parameter is NpgsqlParameter { Value: string } literal)
+                {
+                    // Read as the key's own type, or a char's trailing blanks would count.
+                    literal.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
+                }
+                source.Sql.Fit(parameter, TypeOf(keys[i]), compared: true);
             }
         }
 
@@ -775,8 +781,11 @@ internal static partial class DatabaseClient
                 // PostgreSQL reads the text as it reads a literal of the column's type.
                 literal.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
             }
+            source.Sql.Fit(parameter, TypeOf(cell.Column), compared: false);
             command.Parameters.Add(parameter);
         }
+
+        string TypeOf(string column) => schema.Columns.FirstOrDefault(c => c.Name == column)?.Type ?? string.Empty;
 
         // The value a text is for its column, as an import gives it; the text itself where it is none, for the database to judge.
         object Typed(string column, object? like, string text)
@@ -785,7 +794,7 @@ internal static partial class DatabaseClient
             {
                 return text;
             }
-            string type = schema.Columns.FirstOrDefault(c => c.Name == column)?.Type ?? string.Empty;
+            string type = TypeOf(column);
             Type? bound = source.Engine.Takes(type) == ColumnTakes.TrueOrFalse ? typeof(bool) : like is IConvertible and not string ? like.GetType() : null;
             return bound is not null && new ColumnFit(source.Kind, column, type).Fits(text) && ImportTypes.TryConvert(text, bound, out object value) ? value : text;
         }
@@ -995,11 +1004,12 @@ internal static partial class DatabaseClient
         }
     })];
 
-    private static void Add(DbCommand command, string name, object? value)
+    private static DbParameter Add(DbCommand command, string name, object? value)
     {
         DbParameter parameter = command.CreateParameter();
         parameter.ParameterName = name;
         parameter.Value = value ?? DBNull.Value;
         command.Parameters.Add(parameter);
+        return parameter;
     }
 }

@@ -165,7 +165,7 @@ internal static class DynamoClient
                 foreach ((int column, string? text) in row.Written)
                 {
                     names[string.Create(CultureInfo.InvariantCulture, $"#a{at}")] = page.Columns[column];
-                    values[string.Create(CultureInfo.InvariantCulture, $":w{at}")] = Written(text, row.Read[column]);
+                    values[string.Create(CultureInfo.InvariantCulture, $":w{at}")] = Written(text, DocumentClient.Like(schema, page, column, row.Read[column]));
                     sets.Add(string.Create(CultureInfo.InvariantCulture, $"#a{at} = :w{at}"));
                     if (row.Read[column] is AbsentField)
                     {
@@ -233,7 +233,7 @@ internal static class DynamoClient
             foreach (AddedRow added in edits.Added)
             {
                 Dictionary<string, AttributeValue> item = added.Written.Where(w => w.Value is not null)
-                    .ToDictionary(w => page.Columns[w.Key], w => Written(w.Value, null), StringComparer.Ordinal);
+                    .ToDictionary(w => page.Columns[w.Key], w => Written(w.Value, DocumentClient.Like(schema, page, w.Key, null)), StringComparer.Ordinal);
                 if (keys.FirstOrDefault(k => !item.ContainsKey(k)) is { } lacking)
                 {
                     throw new RefusedException(Refusals.ItemLacksKey(lacking));

@@ -1343,6 +1343,24 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => told.Contains(DatabaseWords.Imported(1, "lots.csv", "Orchards").Shown), () => string.Join("; ", told));
                 Assert.Equal("text", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 20"));
 
+                // A separator left unquoted past the rows shown makes a cell too many, whose words are not dropped unasked.
+                File.WriteAllText(Path.Combine(imports, "beyond.csv"), $"Id,Acres,Name\n{string.Concat(Enumerable.Range(100, 100).Select(id => $"{id},1,Plain\n"))}200,2,hello, world\n201,2,empty,\n");
+                Ui.ClickButton(Asked(Importing("beyond.csv")), DatabaseWords.LeaveRowsOut(1).Shown);
+                Ui.WaitFor(() => told.Contains(DatabaseWords.ImportedLeavingOut(DatabaseWords.Imported(101, "beyond.csv", "Orchards"), 1).Shown), () => string.Join("; ", told));
+                Assert.Equal("201", Scalar(folder, "SELECT group_concat(Id) FROM Orchards WHERE Id > 199"));
+
+                // Written again by another program with its columns in another order, the file is read again for the person to look over.
+                File.WriteAllText(Path.Combine(imports, "moved.csv"), "Id,Name,Acres\n300,First,1.5\n");
+                dialog = Importing("moved.csv");
+                File.WriteAllText(Path.Combine(imports, "moved.csv"), "Id,Acres,Name\n300,1.5,First\n");
+                Ui.ClickButton(dialog, DatabaseWords.ImportButton.Shown);
+                Ui.WaitFor(() => dialog.Problem == Refusals.ImportColumnsMoved("moved.csv").Shown, () => $"the file said to have moved: {dialog.Problem}");
+                Assert.True(dialog.IsVisible && !dialog.IsReading, "The dialog closed on a file whose columns moved");
+                Assert.Equal(["Id", "Acres", "Name"], dialog.Columns.Select(c => c.Name));
+                Ui.ClickButton(dialog, DatabaseWords.ImportButton.Shown);
+                Ui.WaitFor(() => told.Contains(DatabaseWords.Imported(1, "moved.csv", "Orchards").Shown), () => string.Join("; ", told));
+                Assert.Equal("First", Scalar(folder, "SELECT Name FROM Orchards WHERE Id = 300 AND Acres = 1.5"));
+
                 window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, data.Document);
                 Sql(folder, "DROP TABLE Orchards");
                 window.EditorArea.Activate(window.EditorArea.Documents.Single(d => d.Name == "Shop.sql"));

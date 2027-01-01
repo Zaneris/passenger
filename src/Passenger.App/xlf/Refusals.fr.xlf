@@ -3047,6 +3047,16 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">La ligne {key}, sur une autre page : {why}</target>
         <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
       </trans-unit>
+      <trans-unit id="ImportCellsBeyond">
+        <source>It has {cells, plural, one {# cell} other {# cells}} more than the file has columns, which would be left out: {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elle a {cells, plural, one {# cellule} other {# cellules}} de plus que le fichier n’a de colonnes, qui seraient laissées de côté : {text}</target>
+        <note>Why a row of a file to import doesn't fit, under its row's number: a separator left unquoted in a text parts it in two cells. {text} is what those cells hold.</note>
+      </trans-unit>
+      <trans-unit id="ImportColumnsMoved">
+        <source>The columns of {file} have changed since they were read. Look them over as they are now, then import.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les colonnes de {file} ont changé depuis leur lecture. Vérifiez-les telles qu’elles sont maintenant, puis importez.</target>
+        <note>Said in Import Data, and as why an import stopped, where another program wrote the file with other columns, or in another order, after its first rows were shown; the dialog has read it again.</note>
+      </trans-unit>
       <trans-unit id="OneCellToWrite">
         <source>Choose one cell to write in it</source>
         <target state="translated" state-qualifier="leveraged-mt">Choisissez une seule cellule pour y écrire</target>

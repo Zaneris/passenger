@@ -2441,6 +2441,14 @@ The databases its files name</value>
     <value>The row {key}, on another page: {why}</value>
     <comment>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</comment>
   </data>
+  <data name="ImportCellsBeyond" xml:space="preserve">
+    <value>It has {cells, plural, one {# cell} other {# cells}} more than the file has columns, which would be left out: {text}</value>
+    <comment>Why a row of a file to import doesn't fit, under its row's number: a separator left unquoted in a text parts it in two cells. {text} is what those cells hold.</comment>
+  </data>
+  <data name="ImportColumnsMoved" xml:space="preserve">
+    <value>The columns of {file} have changed since they were read. Look them over as they are now, then import.</value>
+    <comment>Said in Import Data, and as why an import stopped, where another program wrote the file with other columns, or in another order, after its first rows were shown; the dialog has read it again.</comment>
+  </data>
   <data name="OneCellToWrite" xml:space="preserve">
     <value>Choose one cell to write in it</value>
     <comment>A character typed, Enter or F2 in a table with whole rows, whole columns or all of it chosen.</comment>

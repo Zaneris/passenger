@@ -355,6 +355,13 @@ public sealed class DatabaseImportDialog : IdeWindow
             {
                 return;
             }
+            catch (RefusedException moved)
+            {
+                // The file as it is now, for the person to look over.
+                await ReadAsync(choice.File.Path, fromName: false);
+                Tell(moved.Why, wrong: true);
+                return;
+            }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or FormatException or NotSupportedException)
             {
                 Tell(Words.Verbatim(Containers.ContainerSecrets.InSaid(unread.Message)), wrong: true);

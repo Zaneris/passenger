@@ -30,6 +30,11 @@ public static class ImportTypes
             {
                 number = false;
             }
+            // A postal code's zeros and a phone number's plus are lost to a number.
+            if (text[0] == '+' || text.TrimStart('-') is ['0', >= '0' and <= '9', ..])
+            {
+                whole = number = false;
+            }
             date &= DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
             bool dated = text.Length >= 16 && text[4] == '-' && text[7] == '-' && text[10] is ' ' or 'T'
                 && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _);
@@ -91,7 +96,7 @@ public static class ImportTypes
                 _ when type == typeof(TimeOnly) => TimeOnly.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(TimeSpan) => TimeSpan.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(Guid) => Guid.Parse(trimmed),
-                _ when type == typeof(decimal) => decimal.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
+                _ when type == typeof(decimal) && Digits(trimmed) <= MostDigits => decimal.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ when type == typeof(double) => double.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ when type == typeof(float) => float.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ when type.IsPrimitive && type != typeof(char) => Convert.ChangeType(long.Parse(trimmed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture), type, CultureInfo.InvariantCulture),
@@ -105,6 +110,12 @@ public static class ImportTypes
             return false;
         }
     }
+
+    /// <summary>How many digits a decimal surely holds: of more it drops the last without a word, where a database's may hold them.</summary>
+    private const int MostDigits = 28;
+
+    /// <summary>How many digits a number is written with, its leading zeros and its power of ten apart.</summary>
+    private static int Digits(string number) => number.Split('e', 'E')[0].Where(char.IsAsciiDigit).SkipWhile(digit => digit == '0').Count();
 
     /// <summary>Bytes as a file holds them: 0x and hex, else Base64.</summary>
     public static byte[] Bytes(string text) => text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || text.StartsWith("\\x", StringComparison.Ordinal)

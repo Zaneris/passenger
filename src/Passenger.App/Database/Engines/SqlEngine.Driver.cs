@@ -34,6 +34,12 @@ public abstract partial class SqlEngine
     /// <summary>A read-only connection made again for a database its open was refused to write; null where none is.</summary>
     internal virtual DbConnection? Apart(DbConnection refused) => null;
 
+    /// <summary>Readies a parameter whose value is set for a column of the type named, one <paramref name="compared"/> with it or written to it, where its
+    /// driver would send the value as another type that holds less.</summary>
+    internal virtual void Fit(DbParameter parameter, string type, bool compared)
+    {
+    }
+
     /// <summary>What is done on a connection just opened, before what it reaches of this machine is held.</summary>
     internal virtual Task OpenedAsync(DbConnection connection, SqlOpening opening, CancellationToken cancel) => Task.CompletedTask;
 

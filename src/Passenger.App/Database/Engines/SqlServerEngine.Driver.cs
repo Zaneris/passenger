@@ -66,6 +66,21 @@ public sealed partial class SqlServerEngine
     internal override PlanStep Plan(DatabaseRows rows, IReadOnlyList<string> notices) =>
         SqlPlans.FromSqlServer(Said(rows, 0, 0));
 
+    /// <summary>A date is sent as datetime2, which holds every one, where its driver sends the old datetime, rounded and none before 1753; only what is compared
+    /// with an old one goes as that, as the two differ in the fraction they keep.</summary>
+    internal override void Fit(DbParameter parameter, string type, bool compared)
+    {
+        if (parameter is not Microsoft.Data.SqlClient.SqlParameter given)
+        {
+            return;
+        }
+        given.ResetSqlDbType();
+        if (given.Value is DateTime && !(compared && Named(type).ToLowerInvariant() is "datetime" or "smalldatetime"))
+        {
+            given.SqlDbType = System.Data.SqlDbType.DateTime2;
+        }
+    }
+
     /// <summary>A connection, a read-only one asking for a read-only session, which an availability
     /// group's listener gives on a readable secondary that holds every change away (a server standing alone has none).</summary>
     internal override DbConnection Connect(SqlOpening opening)
