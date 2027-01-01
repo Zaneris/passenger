@@ -86,7 +86,8 @@ public sealed class RunOffersPopup : SearchPopup<RunOffer>
         {
             return false;
         }
-        Otherwise = true;
+        // With no row to take the popup stays, and the next Enter is a plain one.
+        Otherwise = Selected is not null;
         Choose();
         return true;
     }

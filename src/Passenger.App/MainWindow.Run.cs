@@ -422,7 +422,8 @@ public partial class MainWindow
         }
         (RunConfiguration? now, Words done) = await SaveAsLaunchProfileAsync(listed.Name);
         RunConfigurations configurations = session.Configurations;
-        dialog.Took([.. configurations.All.Where(c => c.Generated)], configurations.Own, now, done);
+        // As it was opened: the person's runs of several parts are listed among the solution's.
+        dialog.Took([.. configurations.All.Where(c => c.Generated)], [.. configurations.Own.Where(c => !c.IsMultiple)], now, done);
     }
 
     /// <summary>What Save as Launch Profile did, with what the configuration saved keeps with the folder, by the store's

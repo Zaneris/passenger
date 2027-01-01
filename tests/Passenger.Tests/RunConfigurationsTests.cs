@@ -12,6 +12,7 @@ using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -119,6 +120,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         StepApart("a generated configurations arguments changed in place are run kept with the folder and stay over its launch profile as it changes", t => t.A_generated_configurations_arguments_changed_in_place_are_run_kept_with_the_folder_and_stay_over_its_launch_profile_as_it_changes());
         StepApart("write to launch profile puts the changes into launchSettings json the rest as it was and Undo takes it back", t => t.Write_to_launch_profile_puts_the_changes_into_launchSettings_json_the_rest_as_it_was_and_Undo_takes_it_back());
         StepApart("save as launch profile adds a configuration made here to launchSettings json which dotnet run runs and Undo takes it back", t => t.Save_as_launch_profile_adds_a_configuration_made_here_to_launchSettings_json_which_dotnet_run_runs_and_Undo_takes_it_back());
+        StepApart("a run of several parts of the persons own is listed once after another is saved as a launch profile", t => t.A_run_of_several_parts_is_listed_once_after_another_is_saved_as_a_launch_profile());
         StepApart("save as launch profile in a project with no launchSettings json makes it as dotnet new does and Undo takes it away", t => t.Save_as_launch_profile_in_a_project_with_no_launchSettings_json_makes_it_as_dotnet_new_does_and_Undo_takes_it_away());
     }
 
@@ -374,6 +376,15 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
                 Assert.True(offers.Zip(beside).All(o => o.Second is null || o.First.Detail.Shown.Contains(o.Second, StringComparison.Ordinal)), $"{action} says nothing beside a configuration of what the toolbar's list says there");
                 Assert.Equal([false, true, false, false], offers.Select(r => r.IsRefused));
                 Assert.True(popup.Selected?.Configuration?.Name == "Mine", $"{action} opened on {popup.Selected?.Label}, not the configuration chosen, so Enter runs another");
+                if (action == AppActions.ChooseRunConfiguration)
+                {
+                    // Nothing is found to take, so the popup stays as it was and the next Enter is a plain one (#3953).
+                    window.KeyTextInput("no such name");
+                    Ui.WaitFor(() => popup.Rows.Count == 0, "nothing to be found by it");
+                    Ui.Press(window, "shift ENTER");
+                    Assert.Same(popup, window.Popup);
+                    Assert.False(popup.Otherwise, "the next Enter debugs what it should run");
+                }
                 Ui.Press(window, "ESCAPE");
             }
         }
@@ -1137,6 +1148,36 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             greet = window.Configurations.Single(c => c.Name == "Hello: Greet");
             Assert.True((greet.Arguments, greet.Environment.GetValueOrDefault("NEW"), greet.Console) == ("--name \"Grace Hopper\"", "1", ConsoleKind.Terminal),
                 $"Undo did not put the configuration's changes back over its launch profile: {greet.Arguments}, NEW={greet.Environment.GetValueOrDefault("NEW")}, {greet.Console}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A person's own run of several parts is among the solution's in the dialog, and stays there alone once another configuration was saved as a launch profile
+    /// from it: the dialog closes, which refuses two of one name (#3952).</summary>
+    private void A_run_of_several_parts_is_listed_once_after_another_is_saved_as_a_launch_profile()
+    {
+        SharedHello();
+        Write("Hello/Properties/launchSettings.json", Profiles);
+        MainWindow window = Keeping();
+        try
+        {
+            // A command is what a solution's own file can't hold, so the run is kept with the person's.
+            RunPart part = new(string.Empty, ProjectLaunchAction.Start, string.Empty) { Kind = RunPartKind.Command, Command = "echo one", Name = "One" };
+            window.Session.Configurations.SetOwnRuns([new RunConfiguration { Name = "Both", Kind = RunKind.Projects, Starts = [part] }]);
+            RunConfigurationsDialog dialog = window.ShowRunConfigurations();
+            string[] listed = [.. dialog.Rows.Select(r => r.Name)];
+            Assert.Single(listed, "Both");
+            Add(dialog);
+            Type(dialog.NameBox, "Hello: Staging");
+            Ui.Click(dialog.SaveAsProfileButton);
+            Assert.True(dialog.Problem.Length == 0, $"Save as Launch Profile was refused: {dialog.Problem}");
+            Assert.Equal(listed.Append("Hello: Staging").Order(StringComparer.Ordinal), dialog.Rows.Select(r => r.Name).Order(StringComparer.Ordinal));
+            Ui.Click(dialog.OkButton);
+            Assert.True(window.RunConfigurationsDialog is null, $"OK left the dialog open: {dialog.Problem}");
+            Assert.Single(Names(window), "Both");
         }
         finally
         {
