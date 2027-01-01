@@ -1353,6 +1353,7 @@ public sealed partial class EditorArea : UserControl
                 return EditorWords.SavedBeforeMove(document.Name);
             }
         }
+        bool free = !Path.Exists(to);
         try
         {
             if (Directory.Exists(from))
@@ -1366,11 +1367,29 @@ public sealed partial class EditorArea : UserControl
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
+            if (free && File.Exists(from) && File.Exists(to))
+            {
+                TakeAwayHalf(to);
+            }
             return RefusedException.Of(error);
         }
         made = new FileMove(source, PathNames.Canonical(to), moving);
         Relocate(made, Moved);
         return null;
+    }
+
+    /// <summary>Deletes what a refused move left where nothing was: on Linux .NET links a file at its new place before it takes the old one away,
+    /// and leaves both where it may not.</summary>
+    private static void TakeAwayHalf(string made)
+    {
+        try
+        {
+            File.Delete(made);
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            IdeErrors.Write($"A move that was refused left {made}: {kept.Message}");
+        }
     }
 
     /// <summary>Open files under a folder another program moved or renamed (mv, git mv, Finder) follow it, each that the

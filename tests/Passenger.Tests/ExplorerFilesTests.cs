@@ -58,6 +58,8 @@ public sealed class ExplorerFilesTests : ExplorerRig
             Flow.Step("Delete greys on a project chosen with a file saying the project is removed chosen alone", () => Make().Delete_greys_on_a_project_chosen_with_a_file_saying_the_project_is_removed_chosen_alone(ref shared));
             Flow.Step("Delete on a file a project links from elsewhere removes only the link one command of Undo and leaves the file", () => Make().Delete_on_a_file_a_project_links_from_elsewhere_removes_only_the_link_one_command_of_Undo_and_leaves_the_file(ref shared));
             Flow.Step("a file or folder pasted where its name is the folder holding it is refused before any question and nothing moves", () => Make().A_file_or_folder_pasted_where_its_name_is_the_folder_holding_it_is_refused_before_any_question_and_nothing_moves(ref shared));
+            Flow.Step("a folder is copied off the windows thread and Stop takes the copy away", () => Make().A_folder_is_copied_off_the_windows_thread_and_Stop_takes_the_copy_away(ref shared));
+            Flow.Step("a move that fails once Replace was answered puts the file it replaced back", () => Make().A_move_that_fails_once_Replace_was_answered_puts_the_file_it_replaced_back(ref shared));
             Flow.Step("the explorers keys open and close a folder go up from its file and open a file on enter", () => Make().The_explorers_keys_open_and_close_a_folder_go_up_from_its_file_and_open_a_file_on_enter(ref shared));
             Flow.Step("a folder with nothing in it shows no chevron and gets one as a file comes and loses it as the file goes", () => Make().A_folder_with_nothing_in_it_shows_no_chevron_and_gets_one_as_a_file_comes_and_loses_it_as_the_file_goes(ref shared));
             Flow.Step("files dropped from outside on a folders row are copied into it as one command and elsewhere they open", () => Make().Files_dropped_from_outside_on_a_folders_row_are_copied_into_it_as_one_command_and_elsewhere_they_open(ref shared));
@@ -295,6 +297,115 @@ public sealed class ExplorerFilesTests : ExplorerRig
             Trash.Folder = trash;
             window.Autosaves = true;
         }
+    }
+
+    /// <summary>A folder pasted as a copy (#4118): the window goes on meanwhile, saying what it copies; stopped, nothing of it stays and nothing
+    /// is kept to undo, and let go, it is one command of Undo.</summary>
+    private void A_folder_is_copied_off_the_windows_thread_and_Stop_takes_the_copy_away(ref MainWindow? shared)
+    {
+        string models = PathNames.Canonical(Path.Combine(folder, "Models"));
+        string into = Path.Combine(folder, "Copies");
+        string copy = Path.Combine(into, "Models");
+        TestFolders.Write(models, "deep/Part.txt", "part\n");
+        Directory.CreateDirectory(into);
+        string beside = TestFolders.Write(folder, "Beside.txt", "beside\n");
+        MainWindow window = OpenOrSwitch(ref shared);
+        window.OpenFile(beside);
+        foreach (bool stops in new[] { true, false })
+        {
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                Task holding = MadeFolders.HoldNextCarry(release.Task);
+                Task<IReadOnlyList<string>> put = window.PutAsync([models], into, copy: true);
+                Ui.PumpUntil(() => holding.IsCompleted || put.IsCompleted, "the copy to be held on its way");
+                Assert.False(put.IsCompleted, $"The folder was copied before the window went on: {window.Status}");
+                Assert.Equal(WindowWords.CopyingTo("Models", "Copies").Shown, window.Status);
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                editor.Focus();
+                int typed = editor.Document.Snapshot.Length;
+                window.KeyTextInput("a");
+                Assert.True(editor.Document.Snapshot.Length == typed + 1, "A key typed while a folder was copied did not reach the editor");
+                if (stops)
+                {
+                    Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
+                }
+                release.SetResult();
+                Assert.Equal(stops ? 0 : 1, Ui.Await(put, "the paste to end").Count);
+            }
+            finally
+            {
+                release.TrySetResult();
+            }
+            Assert.True(File.Exists(Path.Combine(copy, "deep", "Part.txt")) != stops, $"The copy is {(stops ? "there though it was stopped" : "not there")}: {window.Status}");
+            if (stops)
+            {
+                Assert.Equal(WindowWords.StoppedCopying("Models").Shown, window.Status);
+                Assert.False(Directory.Exists(copy), "A copy stopped left a part of it");
+                Assert.NotEqual(WindowWords.CopyCommand("Models", "Copies"), window.EditorArea.Commands.ToUndo(null)?.Name);
+            }
+        }
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.ClickRow(window, Row(window, "Shop.csproj"));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => !Directory.Exists(copy), () => $"one Undo to take the copy away: {window.Status}");
+        Assert.True(File.Exists(Path.Combine(models, "deep", "Part.txt")), "Undo of a copy took the folder copied");
+    }
+
+    /// <summary>A file moved over another of its name (#4119): one that can't be moved is refused before any question, and where the move fails
+    /// after Replace was answered, the file there is back in its place.</summary>
+    private void A_move_that_fails_once_Replace_was_answered_puts_the_file_it_replaced_back(ref MainWindow? shared)
+    {
+        string from = Path.Combine(folder, "From");
+        string into = Path.Combine(folder, "Into");
+        string moving = TestFolders.Write(from, "same.txt", "the one moved\n");
+        string there = TestFolders.Write(into, "same.txt", "the one there\n");
+        MainWindow window = OpenOrSwitch(ref shared);
+        int asked = 0;
+        IDisposable? held = null;
+        window.Confirm = (_, _, _) =>
+        {
+            asked++;
+            held = Kept();
+            return Task.FromResult(true);
+        };
+        try
+        {
+            Assert.Empty(Ui.Await(window.PutAsync([moving], into, copy: false), "the move refused once Replace was answered"));
+            Assert.Equal(1, asked);
+            Assert.True(File.Exists(moving) && File.Exists(there) && File.ReadAllText(there) == "the one there\n", $"The file Replace was answered for is not back where it was: {window.Status}");
+
+            Assert.Empty(Ui.Await(window.PutAsync([moving], into, copy: false), "the move refused again"));
+            Assert.True(asked == 1, "A file that can't be moved was asked about first");
+        }
+        finally
+        {
+            held?.Dispose();
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+        }
+
+        // Another program has the file on Windows; elsewhere its folder lets nothing out.
+        IDisposable Kept()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return new FileStream(moving, FileMode.Open, FileAccess.Read, FileShare.Read);
+            }
+            UnixFileMode mode = File.GetUnixFileMode(from);
+            File.SetUnixFileMode(from, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            return new LetGo(() =>
+            {
+                if (!OperatingSystem.IsWindows())
+                {
+                    File.SetUnixFileMode(from, mode);
+                }
+            });
+        }
+    }
+
+    private sealed class LetGo(Action run) : IDisposable
+    {
+        public void Dispose() => run();
     }
 
     /// <summary>A folder or file cut or copied and pasted where its name is the folder holding it (Docs/Docs beside Docs) is

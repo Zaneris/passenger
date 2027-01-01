@@ -1606,6 +1606,14 @@ Make them writable?</value>
     <value>Copied {names} to {folder}</value>
     <comment>The status bar once files and folders were copied.</comment>
   </data>
+  <data name="CopyingTo" xml:space="preserve">
+    <value>Copying {name} to {folder}…</value>
+    <comment>The status bar while the Explorer's Paste, or a drop, copies a file or folder; Stop ends it, what was copied taken away.</comment>
+  </data>
+  <data name="StoppedCopying" xml:space="preserve">
+    <value>Stopped copying {name}</value>
+    <comment>The status bar once Stop ended a file's or folder's copy (CopyingTo), what was copied of it taken away.</comment>
+  </data>
   <data name="MovedTo" xml:space="preserve">
     <value>Moved {names} to {folder}</value>
     <comment>The status bar once files and folders were moved.</comment>

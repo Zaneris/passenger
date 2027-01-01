@@ -2002,6 +2002,16 @@ Torná-los graváveis?</target>
         <target state="translated" state-qualifier="leveraged-mt">Copiado para {folder}: {names}</target>
         <note>The status bar once files and folders were copied.</note>
       </trans-unit>
+      <trans-unit id="CopyingTo">
+        <source>Copying {name} to {folder}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Copiando {name} para {folder}…</target>
+        <note>The status bar while the Explorer's Paste, or a drop, copies a file or folder; Stop ends it, what was copied taken away.</note>
+      </trans-unit>
+      <trans-unit id="StoppedCopying">
+        <source>Stopped copying {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cópia de {name} interrompida</target>
+        <note>The status bar once Stop ended a file's or folder's copy (CopyingTo), what was copied of it taken away.</note>
+      </trans-unit>
       <trans-unit id="MovedTo">
         <source>Moved {names} to {folder}</source>
         <target state="translated" state-qualifier="leveraged-mt">Movido para {folder}: {names}</target>

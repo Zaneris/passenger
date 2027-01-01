@@ -2002,6 +2002,16 @@ Yazılabilir yapılsınlar mı?</target>
         <target state="translated" state-qualifier="leveraged-mt">{names}, {folder} klasörüne kopyalandı</target>
         <note>The status bar once files and folders were copied.</note>
       </trans-unit>
+      <trans-unit id="CopyingTo">
+        <source>Copying {name} to {folder}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, {folder} içine kopyalanıyor…</target>
+        <note>The status bar while the Explorer's Paste, or a drop, copies a file or folder; Stop ends it, what was copied taken away.</note>
+      </trans-unit>
+      <trans-unit id="StoppedCopying">
+        <source>Stopped copying {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} kopyalaması durduruldu</target>
+        <note>The status bar once Stop ended a file's or folder's copy (CopyingTo), what was copied of it taken away.</note>
+      </trans-unit>
       <trans-unit id="MovedTo">
         <source>Moved {names} to {folder}</source>
         <target state="translated" state-qualifier="leveraged-mt">{names}, {folder} klasörüne taşındı</target>

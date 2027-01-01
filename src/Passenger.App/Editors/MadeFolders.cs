@@ -87,7 +87,58 @@ public static class MadeFolders
         {
             return;
         }
-        using Working? held = carrying();
+        await ApartAsync(carrying, stop => FolderMoves.Carry(from, to, stop));
+    }
+
+    /// <summary>Copies a file, or a folder with all it holds, off the window's thread, under the work <paramref name="copying"/> begins until it
+    /// ends. A copy refused or stopped (an OperationCanceledException) leaves what it made by then, for the caller to take away.</summary>
+    public static Task CopyAsync(string from, string to, Func<Working?> copying) => ApartAsync(copying, stop =>
+    {
+        if (Directory.Exists(from))
+        {
+            CopyFolder(from, to, stop);
+        }
+        else
+        {
+            HeldFiles.Copy(from, to);
+        }
+        stop.ThrowIfCancellationRequested();
+    });
+
+    /// <summary>A folder's copy, a link inside it copied as the link it is rather than followed (it may loop); <paramref name="stop"/>
+    /// heard before each entry.</summary>
+    private static void CopyFolder(string from, string to, CancellationToken stop)
+    {
+        Directory.CreateDirectory(to);
+        foreach (FileSystemInfo entry in new DirectoryInfo(from).EnumerateFileSystemInfos())
+        {
+            stop.ThrowIfCancellationRequested();
+            string target = Path.Combine(to, entry.Name);
+            if (entry.LinkTarget is { } link)
+            {
+                if (entry is DirectoryInfo)
+                {
+                    Directory.CreateSymbolicLink(target, link);
+                }
+                else
+                {
+                    File.CreateSymbolicLink(target, link);
+                }
+            }
+            else if (entry is DirectoryInfo)
+            {
+                CopyFolder(entry.FullName, target, stop);
+            }
+            else
+            {
+                HeldFiles.Copy(entry.FullName, target);
+            }
+        }
+    }
+
+    private static async Task ApartAsync(Func<Working?> begins, Action<CancellationToken> run)
+    {
+        using Working? held = begins();
         CancellationToken stop = held?.Stopping ?? CancellationToken.None;
         (Task Until, TaskCompletionSource Reached)? hold = holdNext;
         holdNext = null;
@@ -98,11 +149,11 @@ public static class MadeFolders
                 waiting.Reached.TrySetResult();
                 await waiting.Until;
             }
-            FolderMoves.Carry(from, to, stop);
+            run(stop);
         });
     }
 
-    /// <summary>The next carry from one volume to another (<see cref="MoveAsync"/>) waits until <paramref name="until"/> has
+    /// <summary>The next carry from one volume to another (<see cref="MoveAsync"/>), or copy (<see cref="CopyAsync"/>), waits until <paramref name="until"/> has
     /// ended before it copies, as a large folder keeps it, for a test of what goes on meanwhile: done once it is waiting.</summary>
     public static Task HoldNextCarry(Task until)
     {
