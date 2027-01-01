@@ -13,7 +13,7 @@ internal sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 20 };
     private readonly AutoResetEvent free = new(false);
     private int ticks;
-    private NotifyIcon? tray;
+    private NotifyIcon? tray, secondTray;
 
     public MainForm()
     {
@@ -261,6 +261,14 @@ internal sealed class MainForm : Form
                 ToolStripMenuItem late = new("late");
                 menu.Items.Add(late);
                 menu.Opening += (_, _) => late.Text = "As it opens";
+                // A list of what was opened last, filled as a person goes to it.
+                ToolStripMenuItem recent = new("Recent") { DropDownItems = { new ToolStripMenuItem("Nothing yet") } };
+                recent.DropDownOpening += (_, _) =>
+                {
+                    recent.DropDownItems.Clear();
+                    recent.DropDownItems.Add("letter.txt", null, (_, _) => Program.Say("tray letter opened"));
+                };
+                menu.Items.Add(recent);
                 menu.Opened += (_, _) => Program.Say($"tray menu at {Told(menu.Bounds)}");
                 menu.Closed += (_, closed) => Program.Say($"tray menu closed, {closed.CloseReason}");
                 NotifyIcon icon = tray = new() { Icon = SystemIcons.Information, Text = "Watching", ContextMenuStrip = menu, Visible = true };
@@ -278,6 +286,16 @@ internal sealed class MainForm : Form
             case "tray-note":
                 // tray-note KIND TITLE WORDS...: told by that icon.
                 tray!.ShowBalloonTip(1000, asked[2], string.Join(' ', asked[3..]), Enum.Parse<ToolTipIcon>(asked[1]));
+                break;
+            case "tray-second":
+                ContextMenuStrip otherMenu = new();
+                otherMenu.Items.Add("Exit", null, (_, _) => Program.Say("tray second exit"));
+                secondTray = new NotifyIcon() { Icon = SystemIcons.Error, Text = "Second", ContextMenuStrip = otherMenu, Visible = true };
+                Program.Say("tray second there");
+                break;
+            case "tray-second-gone":
+                secondTray!.Dispose();
+                Program.Say("tray second gone");
                 break;
             case "tray-gone":
                 tray!.Visible = false;

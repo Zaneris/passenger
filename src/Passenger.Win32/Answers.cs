@@ -81,10 +81,10 @@ public static unsafe class Answers
     public static Action<string> PanelUsed { get; set; } = _ => { };
 
     /// <summary>The menu the program gives an icon in the notification area, by the icon's window, for a panel that shows such menus itself: its
-    /// rows, asked as it opens or before; and that a person chose one of them. Both on that window's thread.</summary>
-    public static Func<nint, bool, IReadOnlyList<IconMenuRow>?> IconMenu { get; set; } = (_, _) => null;
+    /// rows, asked as it or one of its rows opens (by its number, 0 for the whole) or before, by none; and that a person chose one of them. Both on that window's thread.</summary>
+    public static Func<nint, int?, IReadOnlyList<IconMenuRow>?> IconMenu { get; set; } = (_, _) => null;
 
-    public static Action<int> IconMenuChosen { get; set; } = _ => { };
+    public static Action<nint, int> IconMenuChosen { get; set; } = (_, _) => { };
 
     /// <summary>Makes a web browser as Windows Forms holds Internet Explorer's, to be let go of as any of COM's objects; null where the host has none.</summary>
     public static Func<nint>? BrowserMade { get; set; }

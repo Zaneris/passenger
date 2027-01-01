@@ -59,11 +59,24 @@ internal sealed class Icons : TrayIcons
     }
 
     /// <summary>The last icon's own menu as a panel that shows menus itself reads it: what holds rows by brackets, a greyed one by a dash.</summary>
-    public async Task<string> RowsAsync() => Written(await Tray.MenuAsync(shown[^1].Key, opens: true) ?? []);
+    public async Task<string> RowsAsync() => Written(await Tray.MenuAsync(shown[^1].Key, opens: 0) ?? []);
 
     public async Task<string> ChooseAsync(string text)
     {
-        Tray.Choose(shown[^1].Key, All(await Tray.MenuAsync(shown[^1].Key, opens: false) ?? []).First(row => row.Text == text).Id);
+        Tray.Choose(shown[^1].Key, await NumberAsync(text));
+        return "done";
+    }
+
+    /// <summary>The number of one of its rows, as a panel keeps it while the menu is open.</summary>
+    public async Task<int> NumberAsync(string text) => All(await Tray.MenuAsync(shown[^1].Key, opens: null) ?? []).First(row => row.Text == text).Id;
+
+    /// <summary>The rows once the menu of one of them opens.</summary>
+    public async Task<string> OpenAsync(string text) => Written(await Tray.MenuAsync(shown[^1].Key, await NumberAsync(text)) ?? []);
+
+    /// <summary>A press on a row, by its number, of the icon that says this.</summary>
+    public string PressRow(string tip, int number)
+    {
+        Tray.Choose(shown.First(icon => icon.Tip == tip).Key, number);
         return "done";
     }
 

@@ -146,12 +146,13 @@ internal sealed class PageScript
         return ask.call(window,at,{method:full.method,headers:headers,body:sent&&sent.byteLength?sent:undefined,signal:full.signal,mode:full.mode==='navigate'?'cors':full.mode,credentials:full.credentials}).then(function(answer){return plain!==null&&answer.headers.get('{{{Left}}}')!==null?ask.call(window,plain,how):read(answer);});});
         };
         var opens=XMLHttpRequest.prototype.open,sends=XMLHttpRequest.prototype.send;
-        XMLHttpRequest.prototype.open=function(how,u){var at=/^https?:$/.test(location.protocol)?null:to(u),all=[].slice.call(arguments);this.asksOwn=!!at;this.waits=all.length<3||all[2]!==false;if(at)all[1]=at;return opens.apply(this,all);};
+        XMLHttpRequest.prototype.open=function(how,u){var at=/^https?:$/.test(location.protocol)?null:to(u),all=[].slice.call(arguments);this.asksOwn=!!at;this.saysKind=false;this.waits=all.length<3||all[2]!==false;if(at)all[1]=at;return opens.apply(this,all);};
+        var puts=XMLHttpRequest.prototype.setRequestHeader;XMLHttpRequest.prototype.setRequestHeader=function(name){puts.apply(this,arguments);if(/^content-type$/i.test(name))this.saysKind=true;};
         XMLHttpRequest.prototype.send=function(what){var it=this;
         if(!it.asksOwn)return sends.apply(it,arguments);
         it.setRequestHeader('{{{Mark}}}','{{{Fetched}}}');
         if(!it.waits||!(what instanceof Blob||what instanceof FormData))return sends.call(it,what);
-        var read=new Response(what),kind=read.headers.get('content-type');if(kind)it.setRequestHeader('content-type',kind);
+        var read=new Response(what),kind=read.headers.get('content-type');if(kind&&!it.saysKind)puts.call(it,'content-type',kind);
         read.arrayBuffer().then(function(bytes){sends.call(it,bytes);});};
         if(window.EventSource){var Hears=window.EventSource;window.EventSource=class EventSource extends Hears{constructor(u,how){super(to(u)||u,how);}get url(){return known(super.url);}};}
         if(mine&&window.WebSocket){var Talks=window.WebSocket;window.WebSocket=class WebSocket extends Talks{constructor(u,how){var a=u;try{a=new URL(u,known(document.baseURI)).href.replace(/^http/,'ws');}catch(e){}

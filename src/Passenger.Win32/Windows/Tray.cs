@@ -118,8 +118,8 @@ internal static class Tray
         }
     }
 
-    /// <summary>The rows of an icon's own menu, read on its window's thread; those read are none where the program is too busy to say.</summary>
-    public static async Task<IReadOnlyList<IconMenuRow>?> MenuAsync(IconKey key, bool opens)
+    /// <summary>The rows of an icon's own menu, read on its window's thread as it <paramref name="opens"/>, or the menu of its row of that number (0 the whole); those read are none where the program is too busy to say.</summary>
+    public static async Task<IReadOnlyList<IconMenuRow>?> MenuAsync(IconKey key, int? opens)
     {
         TaskCompletionSource<IReadOnlyList<IconMenuRow>?> read = new(TaskCreationOptions.RunContinuationsAsynchronously);
         if (Desk.Of(key.Window) is not { } window)
@@ -136,7 +136,7 @@ internal static class Tray
     {
         if (Desk.Of(key.Window) is { } window)
         {
-            Desk.Queue(window.Thread).Tell(() => Answers.IconMenuChosen(row));
+            Desk.Queue(window.Thread).Tell(() => Answers.IconMenuChosen(key.Window, row));
         }
     }
 

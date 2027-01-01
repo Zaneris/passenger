@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Reflection;
 using Passenger.Win32;
@@ -11,30 +12,62 @@ internal static class IconMenus
 {
     private const string Forms = "System.Windows.Forms", Items = "Items", Held = "DropDownItems";
 
-    /// <summary>The rows shown last, by their numbers, for a press on one.</summary>
-    private static readonly Dictionary<int, object> Shown = [];
+    /// <summary>The rows of an icon's menu shown last, by their numbers, for a press on one: a row keeps its number for as long as it is there.</summary>
+    private sealed class Shown
+    {
+        private int last;
 
-    /// <summary>The rows as they are now, the program having been told that the menu opens, as it may fill it only then; null where the icon has
-    /// no menu. For the thread of the icon's window.</summary>
-    public static IReadOnlyList<IconMenuRow>? Rows(nint window, bool opens)
+        public Dictionary<int, object> Items { get; private set; } = [];
+
+        private Dictionary<object, int> numbers = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>Numbers rows, of which those not met again are forgotten.</summary>
+        public T Read<T>(Func<Func<object, int>, T> reads)
+        {
+            (Dictionary<object, int> before, Items, numbers) = (numbers, [], new(ReferenceEqualityComparer.Instance));
+            return reads(item =>
+            {
+                int id = before.TryGetValue(item, out int held) ? held : ++last;
+                (Items[id], numbers[item]) = (item, id);
+                return id;
+            });
+        }
+    }
+
+    /// <summary>Those of each icon, by its window.</summary>
+    private static readonly ConcurrentDictionary<nint, Shown> Icons = new();
+
+    /// <summary>The rows as they are now, the program having been told that the menu <paramref name="opens"/> (0), or that of the row of that number, as it may fill it only then; null where
+    /// the icon has no menu. For the thread of the icon's window.</summary>
+    public static IReadOnlyList<IconMenuRow>? Rows(nint window, int? opens)
     {
         if (StripOf(window) is not { } strip)
         {
+            Icons.TryRemove(window, out _);
             return null;
         }
-        Shown.Clear();
+        Shown shown = Icons.GetOrAdd(window, _ => new Shown());
         CancelEventArgs opening = new();
-        if (opens)
+        if (opens == 0)
         {
             Run(strip, "OnOpening", opening);
         }
-        return opening.Cancel ? [] : RowsOf(strip, Items);
+        else if (opens is int id && shown.Items.TryGetValue(id, out object? row))
+        {
+            // As Windows Forms does before it shows one: the row is told, then its menu.
+            Run(row, "OnDropDownShow", EventArgs.Empty);
+            if (Of<object>(row, "DropDown") is { } menu)
+            {
+                Run(menu, "OnOpening", new CancelEventArgs());
+            }
+        }
+        return opening.Cancel ? [] : shown.Read(number => RowsOf(strip, Items, number));
     }
 
-    /// <summary>A person chose a row.</summary>
-    public static void Chosen(int id)
+    /// <summary>A person chose a row of an icon's menu.</summary>
+    public static void Chosen(nint window, int id)
     {
-        if (Shown.TryGetValue(id, out object? item))
+        if (Icons.TryGetValue(window, out Shown? shown) && shown.Items.TryGetValue(id, out object? item))
         {
             Run(item, "PerformClick");
         }
@@ -62,7 +95,7 @@ internal static class IconMenus
         return icon is null ? null : Of<object>(icon, "ContextMenuStrip");
     }
 
-    private static List<IconMenuRow> RowsOf(object holder, string held)
+    private static List<IconMenuRow> RowsOf(object holder, string held, Func<object, int> number)
     {
         List<IconMenuRow> rows = [];
         foreach (object item in Of<IEnumerable>(holder, held) ?? Array.Empty<object>())
@@ -71,13 +104,12 @@ internal static class IconMenus
             {
                 continue;
             }
-            int id = Shown.Count + 1;
-            Shown[id] = item;
+            int id = number(item);
             bool isRow = item.GetType().GetProperty("Checked") is not null;
             rows.Add(new IconMenuRow(id, Of<string>(item, "Text") ?? string.Empty)
             {
                 IsEnabled = Of<object>(item, "Enabled") is true, IsChecked = isRow && (Of<object>(item, "Checked") is true || Of<object>(item, "CheckOnClick") is true) ? Of<object>(item, "Checked") is true : null,
-                IsLine = item.GetType().Name == "ToolStripSeparator", Rows = isRow ? RowsOf(item, Held) : [],
+                IsLine = item.GetType().Name == "ToolStripSeparator", Rows = isRow ? RowsOf(item, Held, number) : [],
             });
         }
         return rows;

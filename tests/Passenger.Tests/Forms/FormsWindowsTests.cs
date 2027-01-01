@@ -1341,12 +1341,31 @@ public sealed class FormsWindowsTests
         });
         await Flow.StepAsync("a panel that shows menus itself reads the program's rows as they open, and what is chosen there reaches it", async () =>
         {
-            Assert.Equal("Tell,line,&More[Loud+,Never-],As it opens", await hands.OfIconsAsync("icon-rows"));
+            Assert.Equal("Tell,line,&More[Loud+,Never-],As it opens,Recent[Nothing yet]", await hands.OfIconsAsync("icon-rows"));
             await hands.OfIconsAsync("icon-choose Loud");
             await app.SaysAsync("tray Loud chosen");
-            Assert.Equal("Tell,line,&More[Loud0,Never-],As it opens", await hands.OfIconsAsync("icon-rows"));
+            Assert.Equal("Tell,line,&More[Loud0,Never-],As it opens,Recent[Nothing yet]", await hands.OfIconsAsync("icon-rows"));
             await hands.OfIconsAsync("icon-choose Tell");
             await app.SaysAsync("tray told");
+        });
+        await Flow.StepAsync("a row's own menu is filled as it opens there, and what it holds then can be chosen", async () =>
+        {
+            Assert.Equal("Tell,line,&More[Loud0,Never-],As it opens,Recent[letter.txt]", await hands.OfIconsAsync("icon-opens Recent"));
+            await hands.OfIconsAsync("icon-choose letter.txt");
+            await app.SaysAsync("tray letter opened");
+        });
+        await Flow.StepAsync("a press in one icon's menu is that icon's, though another's was read since", async () =>
+        {
+            string tell = await hands.OfIconsAsync("icon-number Tell");
+            await app.AskAsync("tray-second");
+            await app.SaysAsync("tray second there");
+            await UntilAsync(async () => await hands.OfIconsAsync("icon-rows") == "Exit", "the second icon has its own rows");
+            await hands.OfIconsAsync($"icon-press-row Watching {tell}");
+            List<string> before = [];
+            await app.SaysAsync("tray told", before);
+            Assert.DoesNotContain("tray second exit", before);
+            await app.AskAsync("tray-second-gone");
+            await app.SaysAsync("tray second gone");
         });
         await Flow.StepAsync("a note is the system's, and a press on it is heard", async () =>
         {

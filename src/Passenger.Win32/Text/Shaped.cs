@@ -33,6 +33,9 @@ internal sealed class Shaped
 
     public float Width { get; private set; }
 
+    /// <summary>How many glyphs were looked at to find where its letters stand, which a test holds to how long it is.</summary>
+    internal long Steps { get; private set; }
+
     /// <summary>Where each glyph stands, from the text's left.</summary>
     internal IEnumerable<float> Places => runs.SelectMany((run, i) => run.Places.Select(place => runs.Take(i).Sum(before => before.Width) + place.X));
 
@@ -227,16 +230,14 @@ internal sealed class Shaped
         for (int i = 0; i < infos.Length;)
         {
             uint cluster = infos[i].Cluster;
+            int begins = i;
             float from = x;
-            for (; i < infos.Length && infos[i].Cluster == cluster; i++)
+            for (; i < infos.Length && infos[i].Cluster == cluster; i++, Steps++)
             {
                 x += positions[i].XAdvance / (float)Units;
             }
-            int first = (int)cluster, end = stretch.Start + stretch.Length;
-            foreach (GlyphInfo other in infos)
-            {
-                end = other.Cluster > cluster ? Math.Min(end, (int)other.Cluster) : end;
-            }
+            // The glyphs come in the order of their letters, or the other way round where they are read from the right: the next letter's are beside them.
+            int first = (int)cluster, beside = stretch.IsTurned ? begins - 1 : i, end = beside >= 0 && beside < infos.Length ? (int)infos[beside].Cluster : stretch.Start + stretch.Length;
             int letters = 0;
             for (int at = first; at < end; at++)
             {

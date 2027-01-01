@@ -120,6 +120,10 @@ internal static class Hands
                 "page" when words is [_, "calls", ..] => await UnseenPage.CallAsync(string.Join(' ', words[2..])),
                 "page" => await Dispatcher.UIThread.InvokeAsync(() => UnseenPage.Do(words[1..])),
                 "icon-rows" => await Icons.Held.RowsAsync(),
+                "icon-number" => (await Icons.Held.NumberAsync(words[1])).ToString(CultureInfo.InvariantCulture),
+                "icon-opens" => await Icons.Held.OpenAsync(words[1]),
+                // icon-press-row TIP NUMBER: as a panel whose menu has been open since that number was read.
+                "icon-press-row" => Icons.Held.PressRow(words[1], int.Parse(words[2], CultureInfo.InvariantCulture)),
                 "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
                 _ => await InTurnAsync(words),
             };

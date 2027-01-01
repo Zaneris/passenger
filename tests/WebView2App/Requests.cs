@@ -47,6 +47,9 @@ internal static class Requests
             "fetch('none.json').then(r=>r.text().then(t=>[r.status,r.statusText,t]))", "fetch('left-out').then(r=>[r.status])", "fetch('late.txt').then(r=>r.text())", "fetch('empty').then(r=>r.text().then(t=>[r.status,t.length]))",
             "fetch('moved').then(r=>[r.status,r.url,r.redirected])", "fetch('https://other.example/x').then(r=>[r.status])",
             $"new Promise(d=>{{var x=new XMLHttpRequest();x.open('GET','{Own}data.json?q=a b#c');x.onloadend=()=>d([x.status,x.responseText,x.responseURL]);x.send();}})",
+            // A file sent as most pages do, with its kind said by the page, and by none but the file.
+            "new Promise(d=>{var x=new XMLHttpRequest();x.open('POST','data.json?sends');x.setRequestHeader('X-Its','a kind');x.setRequestHeader('Content-Type','image/png');x.onloadend=()=>d(x.status);x.send(new File(['it'],'it.png',{type:'image/png'}));})",
+            "new Promise(d=>{var x=new XMLHttpRequest();x.open('POST','data.json?sends');x.setRequestHeader('X-Its','a kind');x.onloadend=()=>d(x.status);x.send(new Blob(['it'],{type:'text/its'}));})",
         ];
         for (int i = 0; i < asks.Length; i++)
         {
@@ -142,6 +145,7 @@ internal static class Requests
             sent = $" sent '{reads.ReadToEnd()}'";
         }
         string own = request.Headers.Contains("X-Its") ? $" its {request.Headers.GetHeader("X-Its")}" : string.Empty;
+        own += request.Headers.Contains("X-Its") && request.Headers.GetHeader("X-Its") == "a kind" ? $" {request.Headers.GetHeader("Content-Type")}" : string.Empty;
         own += request.Headers.Contains("Cookie") ? $" cookie '{string.Join("; ", request.Headers.GetHeader("Cookie").Split("; ").Order(StringComparer.Ordinal))}'" : string.Empty;
         Log.Add($"{asked.ResourceContext} {asked.RequestedSourceKind} {request.Method} {request.Uri}{sent}{own} had {asked.Response is not null}");
         CoreWebView2Environment makes = ((CoreWebView2)sender!).Environment;

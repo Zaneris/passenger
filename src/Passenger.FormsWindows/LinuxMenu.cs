@@ -30,7 +30,7 @@ internal sealed class LinuxMenu(IconKey icon) : IPathMethodHandler
     public bool HandlesChildPaths => false;
 
     /// <summary>Reads the program's rows; whether there is a menu at all.</summary>
-    public async Task<bool> ReadAsync(bool opens)
+    public async Task<bool> ReadAsync(int? opens)
     {
         if (await Tray.MenuAsync(icon, opens) is not { } now)
         {
@@ -62,9 +62,11 @@ internal sealed class LinuxMenu(IconKey icon) : IPathMethodHandler
                 break;
             case (Menu, "AboutToShow"):
                 uint before = revision;
-                if (context.Request.GetBodyReader().ReadInt32() == 0)
+                // A row's own menu is filled as it opens too.
+                int opens = context.Request.GetBodyReader().ReadInt32();
+                if (opens == 0 || Find(opens) is { Rows.Count: > 0 })
                 {
-                    await ReadAsync(opens: true);
+                    await ReadAsync(opens);
                 }
                 using (MessageWriter shows = context.CreateReplyWriter("b"))
                 {

@@ -261,7 +261,7 @@ internal sealed class LinuxIcon(ShownIcon icon, int number) : IPathMethodHandler
             string name = $"{Item}-{Environment.ProcessId}-{number}";
             await connection.ConnectAsync();
             connection.AddMethodHandlers([this, menu]);
-            hasMenu = LinuxIcons.IsGnome && await menu.ReadAsync(opens: false);
+            hasMenu = LinuxIcons.IsGnome && await menu.ReadAsync(opens: null);
             await connection.RequestNameAsync(name, RequestNameOptions.None);
             await connection.CallMethodAsync(Registers(name));
         }

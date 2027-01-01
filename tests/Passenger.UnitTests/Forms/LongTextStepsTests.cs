@@ -19,6 +19,7 @@ public sealed unsafe class LongTextStepsTests
         ("A path is cut in its middle", () => HoldsToLength("cutting a path in its middle", Laid(Short, TextFormat.SingleLine | TextFormat.PathEllipsis), Laid(Long, TextFormat.SingleLine | TextFormat.PathEllipsis))),
         ("One is broken into lines", () => HoldsToLength("breaking it into lines", Laid(Short, TextFormat.WordBreak), Laid(Long, TextFormat.WordBreak))),
         ("One with other signs among its letters is broken into lines", () => HoldsToLength("breaking one with emoji into lines", Wrapped(Short), Wrapped(Long))),
+        ("A line of Hebrew, its letters shaped together", () => HoldsToLength("finding where the letters of a line of Hebrew stand", Hebrew(Short), Hebrew(Long))),
         ("The letter found is the one under the mouse", The_letter_found_is_the_one_under_the_mouse));
 
     private static void HoldsToLength(string what, long few, long many) =>
@@ -46,6 +47,18 @@ public sealed unsafe class LongTextStepsTests
         long before = face.Steps;
         Assert.True(new Lines(face, text, new Rect(0, 0, 300, 400), TextFormat.WordBreak).Height > face.Height * 10, "Nothing of the paragraph is broken");
         return face.Steps - before;
+    }
+
+    /// <summary>Every fifth letter with a mark on it, which has no place of its own.</summary>
+    private static long Hebrew(int length)
+    {
+        string text = string.Concat(Enumerable.Range(0, length).Select(each => each % 5 == 4 ? '\u05B8' : (char)('\u05D0' + (each % 27))));
+        Shaped line = Shaped.Of(text, Face.Of("Segoe UI", -12, 400, italic: false));
+        for (int i = 1; i < text.Length; i++)
+        {
+            Assert.True(i % 5 == 4 ? line.Reaches[i] == line.Reaches[i - 1] : line.Reaches[i].Right <= line.Reaches[i - 1].Left + 0.5f, $"Letter {i} of a line of Hebrew doesn't stand to the left of the one before it");
+        }
+        return line.Steps;
     }
 
     private static long PressedIn(int length)
