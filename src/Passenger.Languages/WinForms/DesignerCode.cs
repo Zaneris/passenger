@@ -418,6 +418,8 @@ public static partial class DesignerCode
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: uint and 2147483648 } }:
                 // int.MinValue, whose digits alone are a uint's.
                 return new DesignerValue(DesignerValueKinds.Literal) { Type = "int", Text = int.MinValue.ToString(CultureInfo.InvariantCulture) };
+            case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: ulong and 9223372036854775808 } }:
+                return new DesignerValue(DesignerValueKinds.Literal) { Type = "long", Text = long.MinValue.ToString(CultureInfo.InvariantCulture) };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression } negated:
                 return new DesignerValue(DesignerValueKinds.Negate) { Arguments = [Value(negated.Operand)] };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryPlusExpression } plus:

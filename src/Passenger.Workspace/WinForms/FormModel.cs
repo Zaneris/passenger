@@ -355,9 +355,9 @@ public sealed class FormModel
     /// <summary>Names sorted as the designer sorts a component's properties and events.</summary>
     public static int Compare(string left, string right) => string.Compare(left, right, StringComparison.InvariantCulture);
 
-    /// <summary>A number as code writes it.</summary>
+    /// <summary>A number as code writes it: a negative one as its magnitude negated, but the least of all, which has none, as a whole.</summary>
     public static DesignerValue Number(int number) =>
-        number < 0 ? new DesignerValue(DesignerValueKinds.Negate) { Arguments = [Number(-number)] }
+        number is < 0 and > int.MinValue ? new DesignerValue(DesignerValueKinds.Negate) { Arguments = [Number(-number)] }
             : new DesignerValue(DesignerValueKinds.Literal) { Type = "int", Text = number.ToString(CultureInfo.InvariantCulture) };
 
     /// <summary>A pair of numbers as a value of their type (a Point, a Size) makes them.</summary>
@@ -374,7 +374,7 @@ public sealed class FormModel
     private static int? Whole(DesignerValue value) => value switch
     {
         { Kind: DesignerValueKinds.Literal, Type: "int", Text: { } text } when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number) => number,
-        { Kind: DesignerValueKinds.Negate, Arguments: [var negated] } when Whole(negated) is int number => -number,
+        { Kind: DesignerValueKinds.Negate, Arguments: [var negated] } when Whole(negated) is int number and > int.MinValue => -number,
         _ => null,
     };
 }

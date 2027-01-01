@@ -41,6 +41,7 @@ public sealed class WinFormsDesignModelTests
                 + "text by GetString, and reads back as the plain form; in French only what differs is kept, with every control's tool tip, and a French value reset goes", Localized),
             ("a character, a cursor, a moment, a tag, a font's part and a flat look's part are written as their converters make them, a colour reset leaves the button off "
                 + "the system's colour, and a hooked event's handler is the code's", Valued),
+            ("the least whole number, which has no positive of its own, and a whole decimal below zero, whose sign is that number, are written and read back", LeastNumbers),
             ("a field's access, a member made a local and back, a control locked in the .resx, and controls added at once ordered a line each", DesignedOnly),
             ("a control moved into a flow before the one it is dropped before, into a table's cell and into a split container's panel, and one resized in its flow", MovedIntoLayouts),
             ("an item known only by the code Windows Forms writes of a new one in its owner's collection is added as that code adds it, twice renamed", ItemsMadeByTemplates));
@@ -138,6 +139,33 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal(Tree.Replace("Count.UseVisualStyleBackColor = true;", "Count.UseVisualStyleBackColor = false;"), Edited(red, model => FormEdits.Reset(model, "Count", "BackColor")?.Changes));
         Assert.Equal("OnCount", FormEdits.HandlerOf(Model(Tree), "Count", "Click"));
         Assert.Null(FormEdits.HandlerOf(Model(Tree), "Counter", "Click"));
+    }
+
+    /// <summary>The least a 32-bit number holds typed for a property, or for one part of a value, in either style of C# and in Visual Basic.</summary>
+    private static void LeastNumbers()
+    {
+        CultureInfo english = CultureInfo.GetCultureInfo("en-US");
+        FormCode modern = Model(Tree).Code, qualified = Model(DesignedForms.Every, "Shop.EveryControl").Code, basic = new FormModel([], [], qualified: false, basic: true).Code;
+        const string Least = "-2147483648";
+        foreach ((string type, string written, string text, string code, string read) in new[]
+        {
+            ("Int32", "int", Least, Least, Least), ("Int64", "long", Least, Least, Least), ("Int64", "long", "-9223372036854775808", "-9223372036854775808", "-9223372036854775808"),
+            ("Point", "Point", $"{Least}, 0", $"new Point({Least}, 0)", $"{Least}, 0"), ("Size", "Size", $"1, {Least}", $"new Size(1, {Least})", $"1, {Least}"),
+            ("Padding", "Padding", $"1, 2, {Least}, 4", $"new Padding(1, 2, {Least}, 4)", $"1, 2, {Least}, 4"), ("Padding", "Padding", Least, $"new Padding({Least})", $"{Least}, {Least}, {Least}, {Least}"),
+            ("Decimal", "decimal", "-5", $"new decimal(new int[] {{ 5, 0, 0, {Least} }})", "-5"), ("Decimal", "decimal", "-100", $"new decimal(new int[] {{ 100, 0, 0, {Least} }})", "-100"),
+        })
+        {
+            DesignProperty property = new("Given", "Behavior", type, "0") { TypeWritten = written };
+            DesignerValue value = FormValues.Of(property, text, false, english) ?? throw new InvalidOperationException($"{text} is no {type}");
+            Assert.Equal(code, modern.Value(value));
+            Assert.Equal(read, FormValues.Text(property, value));
+            Assert.Contains(Least[1..8], qualified.Value(FormValues.Of(property, text.Replace("9223372036854775808", Least[1..], StringComparison.Ordinal), true, english)!));
+            Assert.DoesNotContain("--", basic.Value(value));
+            // The code read again is the same value.
+            string set = Edited(Tree, model => FormEdits.Set(model, "Count", property, text, value, [property]));
+            Assert.Contains($"        Count.Given = {code};\n", set);
+            Assert.Equal(read, FormValues.Text(property, Model(set).ValueOf("Count", "Given")!));
+        }
     }
 
     private static void DesignedOnly()

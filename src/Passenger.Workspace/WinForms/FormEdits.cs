@@ -1328,8 +1328,8 @@ public static partial class FormEdits
         {
             return ([], null);
         }
-        bool wide = typed.Width is int across && Math.Abs(after.Width - across) <= off.Width;
-        bool high = typed.Height is int down && Math.Abs(after.Height - down) <= off.Height;
+        bool wide = typed.Width is int across && Math.Abs((long)after.Width - across) <= off.Width;
+        bool high = typed.Height is int down && Math.Abs((long)after.Height - down) <= off.Height;
         string? untaken = typed.Width is int asked && !wide && asked != width ? "Width" : typed.Height is int wanted && !high && wanted != height ? "Height" : null;
         return (Given(model, component, "Size", FormModel.Pair(type, wide ? typed.Width!.Value : before.Width == after.Width ? width : after.Width,
             high ? typed.Height!.Value : before.Height == after.Height ? height : after.Height)), untaken);

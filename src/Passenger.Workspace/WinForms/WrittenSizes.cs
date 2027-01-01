@@ -44,7 +44,7 @@ public sealed class WrittenSizes
         {
             Text = Text(code, culture),
             Drawn = code.SequenceEqual(drawn) ? null : Text(drawn, culture),
-            DrawnByLayout = !Scaled(code, scale).Zip(drawn).All(n => Math.Abs(n.First - n.Second) <= 1),
+            DrawnByLayout = !Scaled(code, scale).Zip(drawn).All(n => Math.Abs((long)n.First - n.Second) <= 1),
             Parts = property.Parts is { } parts ? [.. parts.Select(p => Part(p.Name[(p.Name.LastIndexOf('.') + 1)..], code) is { } number ? p with { Text = number.ToString(culture) } : p)] : null,
         };
     }
