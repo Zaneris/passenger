@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.IO.Enumeration;
 using System.Text;
@@ -11,7 +12,8 @@ public sealed record LinkAway(string Link, string Address, string Computer);
 /// <summary>The links of a folder that lead to another computer (<see cref="FoundPaths"/>' shares and automount roots), told
 /// with none of them followed, as following one reaches it: every name under the folder is listed, no link entered, and of
 /// each link only what is written in it is read. On macOS and Linux .NET's own listing follows every link it meets, so a
-/// plain listing already reaches the other computer. Looked for before anything of a folder not trusted is read. Any thread
+/// plain listing already reaches the other computer. There a name is bytes, and one that is no UTF-8 is followed as any
+/// other (<see cref="PathOf"/>), made readable only where it is told. Looked for before anything of a folder not trusted is read. Any thread
 /// but the window's.</summary>
 public static class LinksAway
 {
@@ -48,7 +50,7 @@ public static class LinksAway
         else
         {
             Walk(Encoding.UTF8.GetBytes(top), Libc.FoldersAndLinks,
-                (link, target) => Judge(Encoding.UTF8.GetString(link), Encoding.UTF8.GetString(target)), cancel);
+                (link, target) => Judge(PathOf(link), PathOf(target)), cancel);
         }
         string? own = AddressIn(top)?.Computer;
         return [.. found.Values.Where(link => !string.Equals(link.Computer, own, StringComparison.OrdinalIgnoreCase)).OrderBy(link => link.Link, StringComparer.Ordinal)];
@@ -73,7 +75,7 @@ public static class LinksAway
     {
         if (away is { } to)
         {
-            LinkAway one = new(link, to.Address, to.Computer);
+            LinkAway one = new(Readable(link), Readable(to.Address), Readable(to.Computer));
             found.AddOrUpdate(to.Computer, one, (_, other) => string.CompareOrdinal(one.Link, other.Link) < 0 ? one : other);
         }
     }
@@ -165,13 +167,65 @@ public static class LinksAway
     {
         try
         {
-            return new FileInfo(path).LinkTarget;
+            return OperatingSystem.IsWindows() ? new FileInfo(path).LinkTarget : Libc.TargetOf(BytesOf(path)) is { } target ? PathOf(target) : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return null;
         }
     }
+
+    /// <summary>What a byte of a name that is no UTF-8 stands as in a path: itself above this, a surrogate alone, which no text
+    /// of a name's own holds.</summary>
+    private const int Undecoded = 0xDC00;
+
+    /// <summary>A path's bytes as text that gives each of them back (<see cref="BytesOf"/>), where UTF-8's own reading makes one
+    /// name of all it can't read, and so of a link there a name that isn't.</summary>
+    internal static string PathOf(ReadOnlySpan<byte> bytes)
+    {
+        StringBuilder path = new(bytes.Length);
+        while (bytes.Length > 0)
+        {
+            bool read = Rune.DecodeFromUtf8(bytes, out Rune one, out int length) == OperationStatus.Done;
+            if (read)
+            {
+                path.Append(one);
+            }
+            else
+            {
+                foreach (byte unread in bytes[..length])
+                {
+                    path.Append((char)(Undecoded + unread));
+                }
+            }
+            bytes = bytes[length..];
+        }
+        return path.ToString();
+    }
+
+    /// <summary>The bytes of a path as the disk is asked of it.</summary>
+    internal static byte[] BytesOf(string path)
+    {
+        List<byte> bytes = new(path.Length);
+        Span<byte> written = stackalloc byte[4];
+        for (ReadOnlySpan<char> left = path; left.Length > 0;)
+        {
+            bool read = Rune.DecodeFromUtf16(left, out Rune one, out int length) == OperationStatus.Done;
+            if (!read && left[0] is >= (char)(Undecoded + 0x80) and <= (char)(Undecoded + 0xFF) and var undecoded)
+            {
+                bytes.Add((byte)(undecoded - Undecoded));
+            }
+            else
+            {
+                bytes.AddRange(written[..one.EncodeToUtf8(written)]);
+            }
+            left = left[length..];
+        }
+        return [.. bytes];
+    }
+
+    /// <summary>A path, or a part of one, as a person reads it and a file keeps it.</summary>
+    private static string Readable(string path) => OperatingSystem.IsWindows() ? path : Encoding.UTF8.GetString(BytesOf(path));
 
     /// <summary>The other computer a link in <paramref name="folder"/> (which no link leads through) leads to, a name at a time
     /// as the system follows it, each path asked of the disk only once known to be this machine's; null where it leads to

@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Text;
 using Passenger.Core;
 
 namespace Passenger.UnitTests.Core;
@@ -34,6 +36,7 @@ public sealed class LinksAwayTests : IDisposable
         ("A link that stays in the folder or on this disk or leads nowhere or round is none", test => test.A_link_that_stays_on_this_disk_is_none()),
         ("A link anywhere in the folder is found and each computer told once by its first link", test => test.A_link_anywhere_in_the_folder_is_found()),
         ("A link that reaches another computer through others is found by where they end", test => test.A_link_that_leads_through_others_is_found()),
+        ("A link is followed through names that are no UTF-8, which alone lead nowhere else", test => test.A_link_is_followed_through_names_that_are_no_text()),
         ("The links of many folders are all found", test => test.The_links_of_many_folders_are_all_found()),
         ("The addresses the system takes for another computers are told and never asked", test => test.The_systems_own_addresses_are_told()),
         ("A git folder above the folder that is a link away is found and makes no repository until trusted", test => test.A_git_folder_above_is_found()),
@@ -84,6 +87,60 @@ public sealed class LinksAwayTests : IDisposable
         LinkFile(Path.Combine(shop, "Program.cs"), Path.Combine("inner", "..", "far", "Program.cs"));
 
         Assert.Equal(["one", "two"], Under(shop).Select(link => link.Computer));
+    }
+
+    /// <summary>Names as an old repository has them, in Latin-1: a link through such a link, one in such a folder, and one that
+    /// stays here. Linux alone: macOS' disks and Windows take no such name.</summary>
+    private void A_link_is_followed_through_names_that_are_no_text()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+        byte[] up = Raw(shop, "caf\u00E9"), stays = Raw(shop, "d\u00E9j\u00E0"), within = Raw(shop, "\u00E9t\u00E9"), deep = Raw(shop, "\u00E9t\u00E9/code");
+        try
+        {
+            Assert.Equal(0, symlink([.. ".."u8, 0], up));
+            Assert.Equal(0, symlink([.. "../beside"u8, 0], stays));
+            Assert.Equal(0, mkdir(within, 0x1FF));
+            Assert.Equal(0, symlink([.. "../../share/two/code"u8, 0], deep));
+            Assert.Equal(0, symlink([.. Encoding.Latin1.GetBytes("caf\u00E9/share/one/App.slnx"), 0], Raw(shop, "App.slnx")));
+
+            Assert.Equal([(Path.Combine(shop, "App.slnx"), "one"), (Path.Combine(shop, "\uFFFDt\uFFFD", "code"), "two")], Under(shop).Select(link => (link.Link, link.Computer)));
+        }
+        finally
+        {
+            // .NET's own delete finds none of them.
+            foreach (byte[] made in (byte[][])[deep, up, stays])
+            {
+                _ = unlink(made);
+            }
+            _ = rmdir(within);
+        }
+
+        static byte[] Raw(string folder, string name) => [.. Encoding.UTF8.GetBytes(folder + "/"), .. Encoding.Latin1.GetBytes(name), 0];
+
+        [DllImport("libc")] static extern int symlink(byte[] target, byte[] link);
+        [DllImport("libc")] static extern int mkdir(byte[] path, uint mode);
+        [DllImport("libc")] static extern int unlink(byte[] path);
+        [DllImport("libc")] static extern int rmdir(byte[] path);
+    }
+
+    /// <summary>A path's text gives back the bytes it was made of, whatever they are, and is the name itself where that is text.</summary>
+    [Fact]
+    public void A_paths_text_gives_back_its_bytes()
+    {
+        Random random = new(5);
+        for (int round = 0; round < 2000; round++)
+        {
+            byte[] bytes = new byte[random.Next(12)];
+            random.NextBytes(bytes);
+            Assert.Equal(bytes, LinksAway.BytesOf(LinksAway.PathOf(bytes)));
+        }
+        foreach (string name in (string[])["/home/ann/caf\u00E9", "/\u65E5\u672C/\U0001F600.cs", string.Empty])
+        {
+            Assert.Equal(name, LinksAway.PathOf(Encoding.UTF8.GetBytes(name)));
+        }
     }
 
     private void The_links_of_many_folders_are_all_found()

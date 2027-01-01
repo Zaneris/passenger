@@ -61,6 +61,17 @@ public static partial class Libc
         }
     }
 
+    /// <summary>The target written in a link, neither it nor the path turned into text; null for what is no link, is not there or
+    /// can't be read.</summary>
+    public static unsafe byte[]? TargetOf(byte[] path)
+    {
+        byte* target = stackalloc byte[LongestTarget];
+        fixed (byte* named = (byte[])[.. path, 0])
+        {
+            return ReadLink(named, target, LongestTarget) is >= 0 and var length ? new ReadOnlySpan<byte>(target, (int)length).ToArray() : null;
+        }
+    }
+
     /// <summary>Whether the C library is macOS's on x64, whose listing with 64-bit numbers has names of its own.</summary>
     private static bool Mac64 => OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.X64;
 
@@ -81,6 +92,9 @@ public static partial class Libc
 
     [LibraryImport("libc", EntryPoint = "readlinkat")]
     private static unsafe partial nint TargetOf(int folder, byte* name, byte* target, nuint size);
+
+    [LibraryImport("libc", EntryPoint = "readlink")]
+    private static unsafe partial nint ReadLink(byte* path, byte* target, nuint size);
 
     [LibraryImport("libc", EntryPoint = "closedir")]
     private static partial int CloseFolder(nint listing);
