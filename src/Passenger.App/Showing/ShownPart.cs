@@ -29,6 +29,25 @@ public sealed record ShownPart(string Type, LookBox Box)
 
     public ElementLook Look { get; init; } = new();
 
+    /// <summary>The parts with room in the view, and those nothing holds; one whose holder is left out stands under the nearest around it that isn't.</summary>
+    public static IReadOnlyList<ShownPart> InSight(IReadOnlyList<ShownPart> parts, LookBox whole)
+    {
+        List<ShownPart> kept = [];
+        // Where each part is among those kept, or of one left out, where its holder is: a part is told after what holds it.
+        int?[] places = new int?[parts.Count];
+        for (int i = 0; i < parts.Count; i++)
+        {
+            int? holder = parts[i].Holder is { } at ? places[at] : null;
+            places[i] = holder;
+            if (parts[i].Holder is null || parts[i].Box.Shared(whole) is { Width: > 0, Height: > 0 })
+            {
+                places[i] = kept.Count;
+                kept.Add(parts[i] with { Holder = holder });
+            }
+        }
+        return kept;
+    }
+
     /// <summary>How a sentence names it: by its name, else by what it is and says.</summary>
     public string Called => Name ?? (Text is { } text ? $"{Type} \"{TextCuts.To(text, 40)}\"" : Line is { } line ? $"{Type} on line {Numbers.Said(line)}" : Type);
 }

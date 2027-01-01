@@ -18,7 +18,20 @@ public sealed class ShownFactsTests
         ("what is scrolled away lies over nothing", What_is_scrolled_away_lies_over_nothing),
         ("words short of room are told", Words_short_of_room_are_told),
         ("faint words are told but a disabled controls and large ones as WCAG has it", Faint_words_are_told_but_a_disabled_controls_and_large_ones_as_wcag_has_it),
-        ("words another control lies over are not judged by its colors", Words_another_control_lies_over_are_not_judged_by_its_colors));
+        ("words another control lies over are not judged by its colors", Words_another_control_lies_over_are_not_judged_by_its_colors),
+        ("with parts out of sight left out each other stands under what held it", With_parts_out_of_sight_left_out_each_other_stands_under_what_held_it));
+
+    private static void With_parts_out_of_sight_left_out_each_other_stands_under_what_held_it()
+    {
+        IReadOnlyList<ShownPart> parts = ShownPart.InSight(
+        [
+            Part("Window", 0, 0, 100, 100), Part("Button", 0, 0, 0, 0, holder: 0), Part("List", 0, 20, 100, 200, holder: 0),
+            Part("Row", 0, 20, 100, 20, holder: 2), Part("Button", 80, 20, 20, 20, holder: 3),
+            Part("Row", 0, 120, 100, 20, holder: 2), Part("Button", 80, 90, 20, 50, holder: 5),
+        ], new LookBox(0, 0, 100, 100));
+        // The last button's row is out of sight, so it stands under the list.
+        Assert.Equal([("Window", (int?)null), ("List", 0), ("Row", 1), ("Button", 2), ("Button", 1)], parts.Select(part => (part.Type, part.Holder)));
+    }
 
     private static void A_button_past_its_windows_edge_is_cut_off_by_the_window_and_not_by_the_panel_between()
     {

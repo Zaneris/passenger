@@ -44,7 +44,7 @@ internal static class ShownControls
             Pixels = drawn(),
             Width = whole.Width,
             Height = whole.Height,
-            Parts = [.. parts.Where(p => p.Box.Shared(whole) is { Width: > 0, Height: > 0 } || p.Holder is null)],
+            Parts = ShownPart.InSight(parts, whole),
             Covered = [.. Secrets(view, masking, readable)],
         };
     }
