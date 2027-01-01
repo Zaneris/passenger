@@ -629,6 +629,19 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             await Call(client, McpTools.BreakpointSet, new(place) { ["remove"] = true });
         }
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 5, ["remove"] = true });
+        // An exception's as well, its scenarios with it.
+        const string Thrown = "System.FormatException";
+        Dictionary<string, object?> thrown = new() { ["exception"] = Thrown };
+        JsonElement caught = OfThrown(await Call(client, McpTools.BreakpointSet, new(thrown) { ["condition"] = "true", ["hitCondition"] = ">=2", ["logMessage"] = "traced", ["suspend"] = false, ["scenarios"] = new[] { "unhandled" } }));
+        Assert.Equal("unhandled", Assert.Single(caught.GetProperty("scenarios").EnumerateArray()).GetString());
+        foreach (bool on in (bool[])[false, true])
+        {
+            JsonElement turned = OfThrown(await Call(client, McpTools.BreakpointSet, new(thrown) { ["enabled"] = on }));
+            Assert.Equal((on, Does(caught), caught.GetProperty("scenarios").GetRawText()), (turned.GetProperty("enabled").GetBoolean(), Does(turned), turned.GetProperty("scenarios").GetRawText()));
+        }
+        await Call(client, McpTools.BreakpointSet, new(thrown) { ["remove"] = true });
+
+        static JsonElement OfThrown(JsonElement breakpoints) => breakpoints.EnumerateArray().Single(b => Has(b, "exception") && b.GetProperty("exception").GetString() == Thrown);
 
         // The breakpoint of a place as debug_state lists it.
         async Task<JsonElement> Only(Dictionary<string, object?> place) => Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" })).EnumerateArray(),

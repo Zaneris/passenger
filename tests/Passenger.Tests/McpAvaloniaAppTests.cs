@@ -293,6 +293,15 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         Assert.True((await Call(client, McpTools.AppDetails, new() { ["control"] = "#Counter", ["properties"] = "Text" })).GetProperty("properties").EnumerateArray()
             .Any(p => p.GetProperty("name").GetString() == "Text" && p.TryGetProperty("breakpoint", out JsonElement marked) && marked.GetBoolean()),
             "The counter's details do not mark its watched text");
+        // What a call doesn't name of it stays as it was (#4178).
+        Dictionary<string, object?> counter = new() { ["control"] = watched.GetProperty("control").GetString(), ["property"] = "Text" };
+        await Call(client, McpTools.BreakpointSet, new(counter) { ["hitCondition"] = ">=50", ["logMessage"] = "traced", ["suspend"] = false });
+        foreach (bool enabled in (bool[])[false, true])
+        {
+            JsonElement turned = Assert.Single((await Call(client, McpTools.BreakpointSet, new(counter) { ["enabled"] = enabled })).EnumerateArray());
+            Assert.Equal((enabled, ">=50", "traced", false), (turned.GetProperty("enabled").GetBoolean(), turned.GetProperty("hitCondition").GetString(), turned.GetProperty("logMessage").GetString(), turned.GetProperty("suspend").GetBoolean()));
+        }
+        await Call(client, McpTools.BreakpointSet, new(counter) { ["hitCondition"] = string.Empty, ["logMessage"] = string.Empty, ["suspend"] = true });
         clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" }));
         Assert.True(clicked.Contains("and that paused the program", StringComparison.Ordinal) && clicked.Contains($"at MainWindow.axaml.cs:{counted + 1}:", StringComparison.Ordinal),
             $"The click did not stop where the code-behind sets the watched text: {clicked}");
@@ -306,7 +315,7 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             $"The binding values at the stop are not those the editor shows: {stop}");
 
         // By the breakpoint's own id for its element, since the paused app answers no query.
-        await Call(client, McpTools.BreakpointSet, new() { ["control"] = watched.GetProperty("control").GetString(), ["property"] = "Text", ["remove"] = true });
+        await Call(client, McpTools.BreakpointSet, new(counter) { ["remove"] = true });
         Assert.DoesNotContain((await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" })).EnumerateArray(), b => b.TryGetProperty("property", out _));
         await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 1 });
         Assert.Contains("\"Clicked 2 times\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);

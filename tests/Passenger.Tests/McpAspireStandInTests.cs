@@ -218,6 +218,12 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             Assert.Contains("restart", File.ReadAllLines(Path.Combine(engine, "calls")));
             Assert.Equal(2, resources.Commands.Length);
             Assert.Equal("cache: resource-restart Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = $"{host}::cache", ["action"] = "restart" })));
+            // A Compose project's name is told apart by its services.
+            resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "shop", DisplayName = "shop", Uid = "shop", ResourceType = "Container", State = "Running" });
+            string shared = string.Empty;
+            Assert.True(await Waiting.UntilAsync(async () => (shared = Text(await Result(client, McpTools.ContainerAction, new() { ["container"] = "shop", ["action"] = "restart" })))
+                .Contains($"{host}::shop", StringComparison.Ordinal) && shared.Contains("shop/web", StringComparison.Ordinal), TimeSpan.FromSeconds(30)),
+                $"container_action on a name a Compose project and a resource have answered: {shared}");
             File.WriteAllText(Path.Combine(engine, "state"), "down");
         }
 
