@@ -35,13 +35,15 @@ internal static class ShownControls
     {
         UiThread.Check();
         view.UpdateLayout();
+        // First, as what draws itself may know its parts only once it has.
+        ShownPixels pixels = drawn();
         List<ShownPart> parts = [];
         Tell(view, view, null, parts, masking, within: false);
         LookBox whole = new(0, 0, view.Bounds.Width, view.Bounds.Height);
         return new ShownPicture(string.Empty)
         {
             Title = title,
-            Pixels = drawn(),
+            Pixels = pixels,
             Width = whole.Width,
             Height = whole.Height,
             Parts = ShownPart.InSight(parts, whole),
@@ -78,6 +80,9 @@ internal static class ShownControls
             ListBoxItem row => ("Row", WordsIn(row, view), row.IsSelected ? "chosen" : null),
             TextBlock { Text: var text } block when !within => ("Text", OneLine(block.Inlines is { Count: > 0 } inlines ? inlines.Text : text), null),
             ListBox { ItemCount: > 0 } list => ("List", null, Counted(list)),
+            Charts.ValueChart chart => ("Chart", chart.Said?.English, null),
+            // Its name says how long the run is and what it tells of.
+            Profiling.Timeline => ("Chart", null, null),
             _ => null,
         };
         int? now = holder;

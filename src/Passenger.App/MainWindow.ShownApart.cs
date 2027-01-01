@@ -5,12 +5,15 @@ using Passenger.App.DependencyMap;
 using Passenger.App.Editors;
 using Passenger.App.Run;
 using Passenger.App.Showing;
+using Passenger.App.Vcs;
 using Passenger.App.WinForms;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Lsp;
+using Passenger.Text;
+using Passenger.Vcs;
 
 namespace Passenger.App;
 
@@ -219,21 +222,93 @@ public partial class MainWindow
         return ShownGraph.OfProjects(path, await csharp.DependenciesAsync(null).WaitAsync(cancel), how, LineOf);
     }
 
-    /// <summary>The tool window a name says, as its action or its title has it (<c>git</c>, <c>DB Deck</c>); null for none.</summary>
-    internal Docking.ToolWindow? ToolWindowNamed(string name)
+    /// <summary>Every tool window's name, in English, as an agent names one.</summary>
+    internal IReadOnlyList<string> ToolWindowNames => [.. Dock.Windows.Select(w => w.Title.English)];
+
+    /// <summary>What an agent does instead to see a view that is no page of its own, where an action has its name (the debugger's Timeline):
+    /// runs that action, or hears why it can't; null for no such view. A query's plan is told in words, by the database's own statement.</summary>
+    /// <param name="persons">Whether the window is the person's, whose actions an agent runs beside them.</param>
+    [VerbatimWords(ShownViews.AgentsWords)]
+    internal string? Instead(string name, bool persons)
     {
         string asked = name.Trim();
-        return Dock.Windows.FirstOrDefault(w => string.Equals(w.Id, asked, StringComparison.OrdinalIgnoreCase))
-            ?? Dock.Windows.FirstOrDefault(w => w.Title.English is var title && (string.Equals(title, asked, StringComparison.OrdinalIgnoreCase)
-                || title.StartsWith(asked + " ", StringComparison.OrdinalIgnoreCase)));
+        if (asked.EndsWith("plan", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"A query's plan is in words: {Mcp.McpTools.DatabaseRead} answers the database's own EXPLAIN before the query (explain query plan select … in SQLite)";
+        }
+        if (Actions.All.FirstOrDefault(a => string.Equals(a.Title.English.TrimEnd('…'), asked, StringComparison.OrdinalIgnoreCase)) is not { } shows)
+        {
+            return null;
+        }
+        string title = shows.Title.English.TrimEnd('…');
+        return shows.WhyNot(persons ? Actions.Context().ForAgent() : Actions.Context()) is { } why ? $"{title} can't be shown here now: {why.English}"
+            : $"{Mcp.McpTools.IdeAction} {shows.Id} shows {title}, and {Mcp.McpTools.UiShow} with app ide then the window it stands in";
     }
 
-    /// <summary>A tool window as it stands: drawn in its place where it is shown, else apart from the window for the look, in
-    /// which it reads what it shows but comes to no stripe and moves nothing the person arranged.</summary>
+    /// <summary>A file's changes since the last commit, side by side as its diff shows them, unsaved ones too.</summary>
     /// <param name="masking">What a text is told as, a secret in it hidden.</param>
     /// <param name="readable">Whether an editor's text is a file's the agent reads as it is.</param>
     [VerbatimWords(ShownViews.AgentsWords)]
-    internal async Task<ShownPicture> DrawToolWindowAsync(Docking.ToolWindow shown, ShownAs how, Func<string, string> masking, Func<CodeEditor, bool> readable, CancellationToken cancel)
+    internal async Task<ShownPicture> DrawDiffAsync(string path, string named, ShownAs how, Func<string, string> masking, Func<CodeEditor, bool> readable, CancellationToken cancel)
+    {
+        UiThread.Check();
+        string title = $"{named}'s changes since the last commit";
+        if (how.Beyond(themed: true, sized: true, spoken: false) is { Length: > 0 } refused)
+        {
+            throw NotSo(title, refused);
+        }
+        VcsController vcs = session.VcsFor(path);
+        if (!await session.IsFollowedAsync(path))
+        {
+            throw new RefusedException(VcsWords.NotInRepository(named));
+        }
+        await vcs.KnownHeadAsync(path);
+        if (await vcs.BinaryChangeAsync(path) is { } binary)
+        {
+            throw new RefusedException(binary.Said(named));
+        }
+        string? head = await vcs.HeadTextAsync(path);
+        OpenTexts texts = Editors.Texts();
+        string? mine = await BackgroundWork.Run(() => texts.Text(path), cancel);
+        if (head == mine)
+        {
+            throw new InvalidOperationException(head is null ? $"No file is at {named}, nor was one in the last commit" : $"{named} has no changes since the last commit");
+        }
+        TextDocument now = new(mine ?? string.Empty);
+        MergeSide? noFile = head is null ? MergeSide.Left : mine is null ? MergeSide.Right : null;
+        int before = BackgroundWork.Pending;
+        DiffView view = Diffs.ForFile(Words.Verbatim(named), await ComparedAsync(head ?? string.Empty, now.Snapshot), now, null, (Words.Verbatim("HEAD"), VcsWords.YourVersion), path, path, (null, null), noFile);
+        using UnseenRoot seen = new(view, how);
+        seen.Lay(how.Size is { } size ? new Avalonia.Size(size.Width, size.Height) : new Avalonia.Size(1400, 700));
+        bool loaded = await seen.LoadedAsync(before, cancel);
+        ShownPicture picture = ShownControls.Of(seen, title, masking, readable);
+        return loaded ? picture : picture with { Notes = [StillRead] };
+    }
+
+    /// <summary>The tool window a name says, as its action or its title has it (<c>git</c>, <c>DB Deck</c>), and the page named after
+    /// it (<c>debug timeline</c>); null for none.</summary>
+    internal (Docking.ToolWindow Window, string? Page)? ToolWindowNamed(string name)
+    {
+        string asked = name.Trim();
+        if ((Dock.Windows.FirstOrDefault(w => string.Equals(w.Id, asked, StringComparison.OrdinalIgnoreCase))
+            ?? Dock.Windows.FirstOrDefault(w => w.Title.English is var title && (string.Equals(title, asked, StringComparison.OrdinalIgnoreCase)
+                || title.StartsWith(asked + " ", StringComparison.OrdinalIgnoreCase)))) is { } whole)
+        {
+            return (whole, null);
+        }
+        // The longest name first, as one may begin as another does.
+        (Docking.ToolWindow Window, string Named) paged = Dock.Windows.SelectMany(w => new[] { w.Id, w.Title.English }.Select(n => (Window: w, Named: n)))
+            .Where(n => asked.StartsWith(n.Named + " ", StringComparison.OrdinalIgnoreCase)).OrderByDescending(n => n.Named.Length).FirstOrDefault();
+        return paged.Window is null ? null : (paged.Window, asked[paged.Named.Length..].Trim());
+    }
+
+    /// <summary>A tool window as it stands, or at a <paramref name="page"/> named: drawn in its place where it is shown, else apart for the
+    /// look, in which it reads what it shows but comes to no stripe and moves nothing the person arranged.</summary>
+    /// <param name="persons">Whether the window is the person's, where a page on their screen isn't turned.</param>
+    /// <param name="masking">What a text is told as, a secret in it hidden.</param>
+    /// <param name="readable">Whether an editor's text is a file's the agent reads as it is.</param>
+    [VerbatimWords(ShownViews.AgentsWords)]
+    internal async Task<ShownPicture> DrawToolWindowAsync(Docking.ToolWindow shown, string? page, bool persons, ShownAs how, Func<string, string> masking, Func<CodeEditor, bool> readable, CancellationToken cancel)
     {
         UiThread.Check();
         if (shown.Unserved is { } unserved)
@@ -245,9 +320,12 @@ public partial class MainWindow
         {
             throw NotSo(title, refused);
         }
+        using IDisposable turned = page is null ? Nothing.ToHold : ShownPages.Turned(shown, page, stays: persons && InPlace(shown) is not null, named => Instead(named, persons));
+        title = page is null ? title : $"{shown.Title.English}'s page {page}";
         if (InPlace(shown) is { } place)
         {
-            return ShownControls.Of(place, title, how.Scale, masking, readable) with { Notes = how.Dark is null && how.Size is null ? [] : ["It shows in Passenger's window, so it is drawn as it stands there: neither theme nor size changes it"] };
+            bool read = page is null || await MetricsReadAsync(place, cancel);
+            return ShownControls.Of(place, title, how.Scale, masking, readable) with { Notes = [.. (string[])(how.Dark is null && how.Size is null ? [] : ["It shows in Passenger's window, so it is drawn as it stands there: neither theme nor size changes it"]), .. read ? [] : (string[])[StillRead]] };
         }
         if (shown.Id == ToolWindowIds.Terminal && terminal?.ActiveTab is null)
         {
@@ -270,7 +348,7 @@ public partial class MainWindow
             using UnseenRoot seen = new(new DockPanel { Children = { tools, body } }, how, TokenKeys.Panel);
             shown.IsLookedAt = true;
             seen.Lay(how.Size is { } size ? new Avalonia.Size(size.Width, size.Height) : shown.Anchor is Docking.ToolAnchor.BottomLeft or Docking.ToolAnchor.BottomRight ? new Avalonia.Size(1100, 420) : new Avalonia.Size(440, 760));
-            loaded = await seen.LoadedAsync(before, cancel);
+            loaded = await seen.LoadedAsync(before, cancel) && await MetricsReadAsync(shown.Content, cancel);
             if (InPlace(shown) is { } come)
             {
                 return ShownControls.Of(come, title, how.Scale, masking, readable);
@@ -283,7 +361,7 @@ public partial class MainWindow
             Take(body, was, shown.Content);
             Take(tools, toolsWas, shown.HeaderTools);
         }
-        return loaded ? picture : picture with { Notes = ["Something in it was still being read"] };
+        return loaded ? picture : picture with { Notes = [StillRead] };
 
         // Put back only where it still is: opened by the person meanwhile, its pane has it.
         static void Take(ContentControl? from, ContentControl? to, Control? view)
@@ -300,6 +378,30 @@ public partial class MainWindow
             {
                 to.Content = view;
             }
+        }
+    }
+
+    /// <summary>What a look says of a view that had not loaded all it shows.</summary>
+    private const string StillRead = "Something in it was still being read";
+
+    /// <summary>Waits for a program's first metrics where a view shows them, as they are read only while they are seen; false where none
+    /// came in time.</summary>
+    private static async Task<bool> MetricsReadAsync(Control view, CancellationToken cancel)
+    {
+        Deadline limit = Deadline.In(Waits.Of(TimeSpan.FromSeconds(15)));
+        while (true)
+        {
+            // A page just turned to is in the tree only once laid out.
+            await UiThread.InvokeAsync(view.UpdateLayout, Avalonia.Threading.DispatcherPriority.Background);
+            if (!view.GetVisualDescendants().OfType<Telemetry.MetricsPane>().Any(pane => pane.IsEffectivelyVisible && pane.IsWaiting))
+            {
+                return true;
+            }
+            if (limit.Passed)
+            {
+                return false;
+            }
+            await Task.Delay(TimeSpan.FromMilliseconds(100), cancel);
         }
     }
 

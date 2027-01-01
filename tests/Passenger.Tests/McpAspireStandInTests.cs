@@ -4,6 +4,7 @@ using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Passenger.App.Mcp;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 
 namespace Passenger.Tests;
@@ -197,6 +198,12 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("aspireApps").EnumerateArray()
             .Any(a => a.GetProperty("resources").EnumerateArray().Any(resource => resource.GetProperty("name").GetString() == "cache")),
             TimeSpan.FromSeconds(30), Cancel), $"workspace never listed the cache the AppHost added.{Said()}");
+        // Its graph, by the window's name and the page's, each resource where it stands in it.
+        CallToolResult graph = default!;
+        Assert.True(await Waiting.UntilAsync(async () => (graph = await Result(client, McpTools.UiShow, new() { ["path"] = $"aspire {ToolWindowWords.GraphTab.English}" })).IsError != true
+            && new[] { "api", "cache" }.All(name => System.Text.RegularExpressions.Regex.IsMatch(Text(graph), $@"Node ""[^""]*{name}[^""]*"" \d")), TimeSpan.FromSeconds(30), Cancel),
+            $"The AppHost's graph is shown an agent as: {Text(graph)}");
+        Assert.Single(graph.Content.OfType<ImageContentBlock>());
         JsonElement cacheRan = await Call(client, McpTools.RunStart, new() { ["resource"] = "cache", ["waitSeconds"] = 10 });
         string status = cacheRan.GetProperty("status").GetString()!;
         Assert.True(cacheRan.GetProperty("stillRunning").GetBoolean() && status.StartsWith($"cache of {StandInAppHost.Configuration} is up\nResources of {StandInAppHost.Configuration}:\n", StringComparison.Ordinal)
@@ -615,6 +622,13 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             JsonElement duration = heard.GetProperty("metrics").EnumerateArray().Single(m => m.GetProperty("instrument").GetString() == "http.server.request.duration");
             Assert.Equal(("Microsoft.AspNetCore.Hosting", "s"), (duration.GetProperty("meter").GetString(), duration.GetProperty("unit").GetString()));
             Assert.Matches(@"^[0-9.,]+/s, median ", duration.GetProperty("value").GetString()!);
+            if (held is null)
+            {
+                // The same as the window charts it, whose first resource is the one chosen.
+                CallToolResult seen = default!;
+                Assert.True(await Waiting.UntilAsync(async () => (seen = await Result(client, McpTools.UiShow, new() { ["path"] = $"aspire {ToolWindowWords.StatsTab.English}", ["picture"] = false })).IsError != true
+                    && Text(seen).Contains("http.server.request.duration", StringComparison.Ordinal), TimeSpan.FromMinutes(1), Cancel), $"The Aspire window's metrics are shown an agent as: {Text(seen)}");
+            }
             // The requests under way as the agent asked are in no count its runtime tells, so it hears how many more or fewer there are.
             string active = heard.GetProperty("metrics").EnumerateArray().Single(m => m.GetProperty("instrument").GetString() == "http.server.active_requests").GetProperty("value").GetString()!;
             Assert.Contains(active, Enumerable.Range(-20, 41).Select(since => new Passenger.App.Telemetry.MetricValue(string.Empty, string.Empty, "{request}",

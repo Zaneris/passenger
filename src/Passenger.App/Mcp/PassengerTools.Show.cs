@@ -32,7 +32,7 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.UiShow, Title = "How a file or an app looks", ReadOnly = true), Description(
         "Shows how a file (path) looks as it stands, or an app that runs.\n" +
         "path: a XAML page, a Windows Forms form (any of its files), HTML, Markdown, Mermaid, an SVG, image, font, class diagram (.cd), Godot scene (words alone), solution (its projects) " +
-        "or database (its file or connection); or one of Passenger's tool windows by name (git, problems, database), shown or not, moving nothing. " +
+        "or database (its file or connection); or one of Passenger's tool windows by name (git, problems, database), a page of it after its name (profiler flame graph), shown or not, moving nothing; or diff and a file, its changes side by side. " +
         "A picture, and in words each element's name, type, text, place and line, what is cut off, covered, short of room or faint, or the mistake that " +
         "keeps it from being drawn. theme: light, dark. size: phone, tablet, 800x600. language: fr. picture false: words alone.\n" +
         "With no path, a window of app (as ui_tree takes it), its popups drawn over it, as the app draws it, off-screen too (a Godot game's whole window, " +
@@ -123,7 +123,8 @@ public sealed partial class PassengerTools
         }
         if (!there)
         {
-            throw new FileNotFoundException($"No file is at {Relative(full)}: code_find_text finds where a text is", full);
+            throw new FileNotFoundException(Path.HasExtension(path) ? $"No file is at {Relative(full)}: code_find_text finds where a text is"
+                : $"No file, tool window or connection is named {path}. A tool window's page goes after its name (profiler flame graph); the tool windows: {string.Join(", ", window.ToolWindowNames)}{(window.Instead(path, Beside) is { } instead ? $". {instead}" : string.Empty)}", full);
         }
         // An agent's own file tools write to disk and ask at once: what is open takes it first.
         await Editors.TakeDiskTextsAsync(Editors.Documents.Where(d => PathNames.Same(d.Path, full) || FormFiles.ReadFor(full, d.Path)), cancel);
@@ -138,6 +139,9 @@ public sealed partial class PassengerTools
     /// Editor</c>), by the names ui_show takes them by.</summary>
     private const string OpenDialog = "dialog", SettingsNamed = "settings";
 
+    /// <summary>A file's changes side by side, by the file after it (<c>diff Shop.cs</c>).</summary>
+    private const string SideBySide = "diff";
+
     /// <summary>What draws the part of Passenger a name says: a tool window, or in an agent's own Passenger a dialog; null for
     /// no such name.</summary>
     private Func<ShownAs, CancellationToken, Task<ShownPicture>>? ViewNamed(string name)
@@ -151,7 +155,12 @@ public sealed partial class PassengerTools
         {
             return (how, _) => Task.FromResult(SettingsDrawn(asked[SettingsNamed.Length..].Trim(), how));
         }
-        return window.ToolWindowNamed(asked) is { } shown ? (how, cancel) => window.DrawToolWindowAsync(shown, how, Masking(), ReadsIn, cancel) : null;
+        if (asked.StartsWith(SideBySide + " ", StringComparison.OrdinalIgnoreCase))
+        {
+            string changed = Resolve(asked[SideBySide.Length..].Trim());
+            return (how, cancel) => window.DrawDiffAsync(changed, Relative(changed), how, Masking(), ReadsIn, cancel);
+        }
+        return window.ToolWindowNamed(asked) is { } shown ? (how, cancel) => window.DrawToolWindowAsync(shown.Window, shown.Page, Beside, how, Masking(), ReadsIn, cancel) : null;
     }
 
     /// <summary>A dialog as it stands. One in a person's window is their question, not the agent's.</summary>

@@ -693,6 +693,10 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         view.ShowPage(Passenger.App.Profiling.ProfilerPage.FlameGraph);
         Passenger.App.Profiling.FlameGraph flame = view.Flame;
         (long Bytes, int Bars) whole = Frame();
+        // Told by its bars, each where it is drawn, to who reads the picture's words alone.
+        (Words Name, Rect Box)[] told = [.. ((ITellsNodes)flame).Told];
+        Assert.True(told.Length == flame.BarsDrawn && told.All(b => new Rect(flame.Bounds.Size).Inflate(1).Contains(b.Box.Center)) && told[0].Name.English == flame.WordsOf(flame.Root!).English,
+            $"The flame graph draws {flame.BarsDrawn} bars and tells of {told.Length}");
         (CallNode? Node, int Bars) narrow = Narrowest(flame.Root!, 0, (int)(flame.Bounds.Width / 25));
         CallNode leaf = flame.Root!;
         while (leaf.Ordered.Count > 0)

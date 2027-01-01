@@ -19,7 +19,7 @@ namespace Passenger.App.Profiling;
 /// spans is what it says to a screen reader, each time in its scale's words. A bar's colour and label are worked out once
 /// for its node, its text laid out again only when its width changes, so a frame draws each bar as its rectangle and its
 /// label's one glyph run alone.</summary>
-public sealed class FlameGraph : ValueChart
+public sealed class FlameGraph : ValueChart, ITellsNodes
 {
     private const double RowHeight = 20;
     private const double Dim = 0.3;
@@ -94,6 +94,8 @@ public sealed class FlameGraph : ValueChart
 
     /// <summary>How many bars the last frame drew.</summary>
     public int BarsDrawn => bars.Count;
+
+    IEnumerable<(Words Name, Rect Box)> ITellsNodes.Told => bars.Select(b => (WordsOf(b.Node), b.Bar));
 
     /// <summary>Zooms into a node, or back out to the root with null.</summary>
     public void ZoomTo(CallNode? node)

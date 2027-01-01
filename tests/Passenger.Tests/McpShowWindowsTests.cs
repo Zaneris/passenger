@@ -1,5 +1,7 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using ModelContextProtocol.Client;
@@ -7,6 +9,7 @@ using ModelContextProtocol.Protocol;
 using Passenger.App;
 using Passenger.App.Docking;
 using Passenger.App.Mcp;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using SkiaSharp;
@@ -17,7 +20,7 @@ namespace Passenger.Tests;
 /// that isn't apart from it, nothing of the window's arrangement moving either way and nothing left behind; and in a
 /// Passenger of its own the dialog it opened, Settings, which it can close.</summary>
 [Collection(ProcessAlone.Name)]
-public sealed class McpShowWindowsTests : McpRig
+public sealed class McpShowWindowsTests(RestoredFolders folders) : McpRig(folders), IClassFixture<RestoredFolders>
 {
     [AvaloniaFact]
     public void An_agent_is_shown_a_tool_window_on_the_screen_or_off_it_and_nothing_the_person_arranged_moves()
@@ -88,6 +91,15 @@ public sealed class McpShowWindowsTests : McpRig
             Ui.Settle();
             Assert.True(TopLevel.GetTopLevel(problems.Content) == window && problems.Content.IsEffectivelyVisible, "Problems doesn't show in the window once an agent looked at it");
 
+            // On their screen it is seen at the page they have it at, and turned to no other.
+            stood = Stands(window);
+            ToggleButton[] pages = [.. problems.HeaderTools!.GetVisualDescendants().Prepend(problems.HeaderTools).OfType<IChoices>().First().Toggles];
+            ToggleButton chosen = Assert.Single(pages, p => p.IsChecked == true);
+            string build = ToolWindowWords.BuildTab.English;
+            Assert.True(Asked($"problems {build}") is { IsError: true } theirs && Text(theirs).Contains(build, StringComparison.Ordinal) && chosen.IsChecked == true,
+                "Problems, on the person's screen, was turned to another page for a look");
+            Assert.Equal(stood, Stands(window));
+
             // Passenger speaks the person's language, which a look doesn't change: refused rather than drawn as if it had been.
             Assert.True(Asked("Problems", ("language", "fr")) is { IsError: true } spoken && Text(spoken).Contains("language", StringComparison.Ordinal), "A tool window asked for in French is drawn as it is, unsaid");
 
@@ -133,6 +145,24 @@ public sealed class McpShowWindowsTests : McpRig
         Assert.True(dark.IsError == true && Text(dark).Contains("theme", StringComparison.Ordinal) && Text(dark).Contains("size", StringComparison.Ordinal), $"Settings asked for dark and on a phone is answered: {Text(dark)}");
         Assert.True((await Shown("dialog")).IsError == true, "Settings stayed open after the look");
 
+        // A page of a tool window is turned to for the look, and back after it.
+        (string file, string build) = (ToolWindowWords.FileTab.English, ToolWindowWords.BuildTab.English);
+        CallToolResult built = await Shown($"problems {build}");
+        Assert.True(built.IsError != true && IsOn(built, build) && !IsOn(built, file), $"Problems' page {build} is answered: {Text(built)}");
+        CallToolResult after = await Shown("problems");
+        Assert.True(IsOn(after, file) && !IsOn(after, build), $"Problems stays at a page an agent looked at: {Text(after)}");
+        CallToolResult without = await Shown("problems nowhere");
+        Assert.True(without.IsError == true && Text(without).Contains(build, StringComparison.Ordinal), $"A page Problems lacks is answered: {Text(without)}");
+        // What no tool window or page is named is answered with what shows it.
+        CallToolResult timeline = await Shown("timeline");
+        string why = Text(timeline);
+        bool runs = why.Contains(AppActions.ShowDebugTimeline, StringComparison.Ordinal);
+        CallToolResult run = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.ShowDebugTimeline });
+        Assert.True(timeline.IsError == true && why.Contains("Timeline", StringComparison.Ordinal) && runs == (run.IsError != true), $"The debugger's Timeline, asked for alone, is answered: {why}; its action, run: {Text(run)}");
+        // A query's plan can't be drawn for an agent, and the tool named for it instead is one that tells it.
+        CallToolResult plan = await Shown("explain plan");
+        Assert.True(plan.IsError == true && Text(plan).Contains(McpTools.DatabaseRead, StringComparison.Ordinal) && !Text(plan).Contains(McpTools.IdeAction, StringComparison.Ordinal), $"A query's plan is answered: {Text(plan)}");
+
         // Find Action's keys are the same on every system, where Settings' own are not.
         await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["keys"] = "primary+shift+A", ["app"] = "ide" });
         Assert.True(await Waiting.UntilAsync(async () => !Text(await Result(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "ActionPopup" })).StartsWith("Nothing in", StringComparison.Ordinal),
@@ -144,7 +174,37 @@ public sealed class McpShowWindowsTests : McpRig
         await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["keys"] = "Escape", ["app"] = "ide" });
         Assert.True((await Shown("dialog")).IsError == true, "Escape left Settings open");
 
+        static bool IsOn(CallToolResult shown, string page) => Text(shown).Split('\n').Any(line => line.Contains($"\"{page}\"", StringComparison.Ordinal) && line.EndsWith("[on]", StringComparison.Ordinal));
+
         Task<CallToolResult> Shown(string name) => Result(client, McpTools.UiShow, new() { ["path"] = name });
+    }
+
+    /// <summary>A program's metrics are read only while their page is seen, so a look at it, a page within the Run window's Telemetry, waits
+    /// for the first of them, and the window is at its console again after it.</summary>
+    [Fact]
+    public async Task An_agents_look_at_a_programs_metrics_waits_for_the_first_of_them()
+    {
+        await TakeFolderAsync();
+        (_, string helper) = SnapshotSum();
+        ResetSum("""
+            using System.Diagnostics.Metrics;
+
+            Meter shop = new("Shop");
+            Counter<int> sold = shop.CreateCounter<int>("shop.sold");
+            while (true)
+            {
+                sold.Add(1);
+                Thread.Sleep(50);
+            }
+            """, helper);
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 2 });
+        Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The program that counts what is sold ended: {ran}");
+        string console = ToolWindowWords.ConsoleTab.English;
+        CallToolResult seen = await Result(client, McpTools.UiShow, new() { ["path"] = $"run {ToolWindowWords.TelemetryTab.English} {Passenger.App.Telemetry.TelemetryWords.Metrics.English}", ["picture"] = false });
+        Assert.True(seen.IsError != true && Text(seen).Contains("shop.sold", StringComparison.Ordinal), $"The program's metrics are shown an agent as: {Text(seen)}");
+        Assert.Matches($@"""{console}"" .*\[on\]", Text(await Result(client, McpTools.UiShow, new() { ["path"] = "run", ["picture"] = false })));
+        await Call(client, McpTools.RunStop);
     }
 
     private static byte[] Picture(CallToolResult shown) => Assert.Single(shown.Content.OfType<ImageContentBlock>()).DecodedData.ToArray();

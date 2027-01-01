@@ -488,7 +488,7 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys, ITellsNo
 }
 
 /// <summary>A graph's picture, whatever its nodes are, told by them.</summary>
-internal interface ITellsNodes
+public interface ITellsNodes
 {
     IEnumerable<(Words Name, Rect Box)> Told { get; }
 }

@@ -88,6 +88,7 @@ public sealed class McpShowFilesTests(RestoredFolders folders) : McpRig(folders)
         }
         File.Copy(Path.Combine(XamlTests.Repository, "src", "Passenger.Editor", "Fonts", "JetBrainsMono-Regular.ttf"), Path.Combine(Folder, "docs", "face.ttf"), overwrite: true);
         MakeDatabase(Path.Combine(Folder, "shop.db"));
+        await TestGit.InitAsync(Folder);
         await using McpClient client = await Start(["--mcp", Folder]);
 
         // Half its view box a unit: the circle passes the drawing's right edge, 200, by 10.
@@ -148,6 +149,13 @@ public sealed class McpShowFilesTests(RestoredFolders folders) : McpRig(folders)
         Assert.True(scene.IsError != true && !scene.Content.OfType<ImageContentBlock>().Any() && Regex.IsMatch(nodes, @"\nTill Node2D :5 \[script res://till\.gd\]\n  Coin Sprite2D :8 \[position = Vector2\(12, 30\)[^\n]*\]\n    Clock Timer :12\n")
             && nodes.Contains("Coin/Clock.timeout -> Till._on_clock", StringComparison.Ordinal), $"A Godot scene is told as: {nodes}");
         Assert.DoesNotContain("hunter2secret", nodes, StringComparison.Ordinal);
+
+        // A file's changes side by side, unsaved or not, and none of one that has none.
+        File.WriteAllText(Path.Combine(Folder, "Orders.cs"), Orders + "// Added since.\n");
+        string changes = Text(await Shown("diff Orders.cs"));
+        string[] sides = changes.Split("\nEditor ");
+        Assert.True(sides.Length == 3 && !sides[1].Contains("Added since", StringComparison.Ordinal) && sides[2].Contains("Added since", StringComparison.Ordinal), $"A file's diff is told as: {changes}");
+        Assert.True((await Result(client, McpTools.UiShow, new() { ["path"] = "diff Helper.cs" })).IsError, "A file with no changes has a diff");
 
         CallToolResult code = await Result(client, McpTools.UiShow, new() { ["path"] = "Helper.cs" });
         Assert.True(code.IsError == true && !code.Content.OfType<ImageContentBlock>().Any(), $"A file that isn't drawn is answered: {Text(code)}");

@@ -113,6 +113,9 @@ public sealed class MetricsPane : DockPanel
 
     public bool HasCharts => charts.Count > 0;
 
+    /// <summary>Whether it reads a program whose first metrics are still to come, which it does only while it is shown.</summary>
+    public bool IsWaiting => charts.Count == 0 && (asking is not null || live is not null);
+
     /// <summary>A chart's row as laid out, its room round it included.</summary>
     private const double RowHigh = 44 + (2 * Gaps.Hair);
 
