@@ -230,6 +230,18 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
             at = NearestTo(held, reaches, x - from);
             return (at, at == ends && line + 1 < Lines.Count && Lines[line + 1].Start == ends);
         }
+        // By halves to where the line reaches the place, and from a little before that by one character after the other, as each is measured from the line's beginning.
+        (int before, int past) = (0, held.Length);
+        while (past - before > 1)
+        {
+            int middle = (before + past) / 2;
+            (before, past) = Along(held, middle) <= x - from ? (middle, past) : (before, middle);
+        }
+        for (int back = 0; back < 2 && before > 0; back++)
+        {
+            before = Math.Max(0, Previous(held.Start + before) - held.Start);
+        }
+        at += before;
         while (at < ends)
         {
             int next = Math.Min(ends, Following(at));

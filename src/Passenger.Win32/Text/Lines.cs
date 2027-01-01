@@ -147,19 +147,13 @@ internal sealed class Lines
         int start = 0;
         while (true)
         {
-            int end = start;
-            int space = -1;
-            while (end < line.Length && face.Width(line.AsSpan(start, end - start + 1), kerned: true) <= room)
-            {
-                space = line[end] == ' ' ? end : space;
-                end++;
-            }
+            int end = start + face.Fitting(line.AsSpan(start), room);
             if (end >= line.Length)
             {
                 Add(line[start..], 0);
                 return;
             }
-            space = line[end] == ' ' ? end : space;
+            int space = line.LastIndexOf(' ', end, end - start + 1);
             if (space < 0 && Asks(TextFormat.EditControl))
             {
                 end = Math.Max(end, start + 1);
@@ -184,13 +178,8 @@ internal sealed class Lines
 
     private string Cut(string text, int room)
     {
-        int dots = face.Width(Dots, kerned: true);
-        int length = text.Length;
-        while (length > 0 && face.Width(text.AsSpan(0, length), kerned: true) + dots > room)
-        {
-            length--;
-        }
-        return string.Concat(text.AsSpan(0, Math.Max(length, 1)), Dots);
+        int length = face.Fitting(text, room - face.Width(Dots, kerned: true));
+        return string.Concat(text.AsSpan(0, Math.Clamp(length, Math.Min(1, text.Length), text.Length)), Dots);
     }
 
     /// <summary>A path cut in its middle, its last name kept after the dots.</summary>
@@ -202,7 +191,9 @@ internal sealed class Lines
             return Cut(text, room);
         }
         string last = text[name..];
-        int from = name;
+        // Nearer than that the last letters may stand to the dots, and no more.
+        const int Nearer = 2;
+        int from = Math.Min(name, face.Fitting(text.AsSpan(0, name), room - face.Width(string.Concat(Dots, last), kerned: true)) + Nearer);
         while (from > 0 && face.Width(string.Concat(text.AsSpan(0, from), Dots, last), kerned: true) > room)
         {
             from--;

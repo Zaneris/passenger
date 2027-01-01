@@ -175,13 +175,8 @@ internal sealed class Words
         int from = 0;
         do
         {
-            int end = from;
-            int space = -1;
-            while (end < text.Length && Width(text[from..(end + 1)]) <= room + Slack)
-            {
-                space = text[end] == ' ' ? end : space;
-                end++;
-            }
+            int end = from + Fitting(text, from, room, string.Empty);
+            int space = end > from ? text.LastIndexOf(' ', end - 1, end - from) : -1;
             if (end >= text.Length)
             {
                 lines.Add(new Line(text[from..], Width(text[from..]), start + from));
@@ -194,13 +189,22 @@ internal sealed class Words
         while (from < text.Length);
     }
 
+    /// <summary>How many of a text's characters from one on there is room for, with what comes after them: by ever longer pieces and then by halves, as measuring one more at a time takes as
+    /// long as the square of a long text.</summary>
+    private int Fitting(string text, int from, float room, string after)
+    {
+        (int fits, int past) = (0, text.Length - from + 1);
+        for (int step = 32; past - fits > 1; step = fits + step < past ? step * 2 : Math.Max(1, (past - fits) / 2))
+        {
+            int tried = Math.Min(fits + step, past - 1);
+            (fits, past) = Width(string.Concat(text.AsSpan(from, tried), after)) <= room + Slack ? (tried, past) : (fits, tried);
+        }
+        return fits;
+    }
+
     private string Trimmed(string text, float room)
     {
-        int length = text.Length;
-        while (length > 0 && Width(string.Concat(text.AsSpan(0, length), Ellipsis)) > room + Slack)
-        {
-            length--;
-        }
+        int length = Fitting(text, 0, room, Ellipsis);
         int word = format.Trimming == GpFormat.EllipsisWord ? text.LastIndexOf(' ', Math.Max(0, length - 1)) : -1;
         return string.Concat(text.AsSpan(0, word > 0 ? word : length), Ellipsis);
     }

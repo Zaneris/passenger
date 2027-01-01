@@ -164,9 +164,13 @@ internal sealed class Face
     /// <summary>How much nearer (or further) two characters stand than their advances say.</summary>
     private int Kern(char before, char after) => kerning.GetValueOrDefault((before, after));
 
+    /// <summary>How many letters were measured, which a test holds to how long a text is.</summary>
+    internal long Steps { get; set; }
+
     /// <summary>How wide a run is: with the kerning DrawText applies, or with none, as TextOut lays one out.</summary>
     public int Width(ReadOnlySpan<char> text, bool kerned)
     {
+        Steps += text.Length;
         if (Shapes(text))
         {
             return (int)MathF.Round(Shaped.Of(text, this).Width);
@@ -177,6 +181,32 @@ internal sealed class Face
             width += Advance(text[i]) + (kerned && i > 0 ? Kern(text[i - 1], text[i]) : 0);
         }
         return width;
+    }
+
+    /// <summary>How many of a run's first characters are no wider than a room, kerned. It goes once along the run: measured anew for each character a long one takes as long as the square of
+    /// it, and a cell of a grid is cut short each time it is drawn.</summary>
+    public int Fitting(ReadOnlySpan<char> text, int room)
+    {
+        if (Shapes(text))
+        {
+            (int fits, int past) = (0, text.Length + 1);
+            while (past - fits > 1)
+            {
+                int middle = (fits + past) / 2;
+                (fits, past) = Width(text[..middle], kerned: true) <= room ? (middle, past) : (fits, middle);
+            }
+            return fits;
+        }
+        int width = 0;
+        for (int i = 0; i < text.Length; i++, Steps++)
+        {
+            width += Advance(text[i]) + (i > 0 ? Kern(text[i - 1], text[i]) : 0);
+            if (width > room)
+            {
+                return i;
+            }
+        }
+        return text.Length;
     }
 
     /// <summary>The glyphs of a run and where each stands from its start, for one whose characters this face has all.</summary>
