@@ -193,8 +193,8 @@ internal static unsafe partial class FileOperations
             {
                 string? goes = into ? Path.Combine(target!, Path.GetFileName(item)) : target;
                 (string at, string? place) = (Real(item), goes is null ? null : Real(goes));
-                bool isSame = place == at, respells = isSame && kind != Copy && goes != item;
-                if ((isSame && !respells && (kind != Copy || (flags & NewNames) == 0)) || place?.StartsWith(at + Path.DirectorySeparatorChar, StringComparison.Ordinal) == true)
+                bool isSame = goes is not null && IsOne(item, goes), respells = isSame && kind != Copy && goes != item;
+                if ((isSame && !respells && (kind != Copy || (flags & NewNames) == 0)) || place?.StartsWith(at + Path.DirectorySeparatorChar, StringComparison.Ordinal) == true || IsWithin(goes, item))
                 {
                     throw new IOException($"{item} can't go into itself");
                 }
@@ -214,6 +214,79 @@ internal static unsafe partial class FileOperations
         }
         string name = Path.GetFileName(path);
         return Path.Combine(OnDisk(folder) ?? Real(folder), new FileInfo(path).LinkTarget is null && OnDisk(path) is { } there ? Path.GetFileName(there) : name);
+    }
+
+    /// <summary>Whether two paths are one place, by what the disk says and not by their letters: a drive on Linux may take two cases for one and tells
+    /// either as it is asked. Two names a file has on purpose are two places.</summary>
+    private static bool IsOne(string path, string other) => Real(path) == Real(other)
+        || (EntryOf(path) is { } entry && EntryOf(other) is { } second && entry.Id == second.Id && (!entry.HasNames || !IsListed(path) || !IsListed(other)));
+
+    /// <summary>Whether a path lies below a folder, by the disk as well.</summary>
+    private static bool IsWithin(string? path, string folder)
+    {
+        if (!OperatingSystem.IsLinux() || !IsFolder(folder))
+        {
+            return false;
+        }
+        for (string? above = Path.GetDirectoryName(path); above is not null; above = Path.GetDirectoryName(above))
+        {
+            if (IsOne(above, folder))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Whether its folder holds it by exactly this name.</summary>
+    private static bool IsListed(string path) => Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(path) ?? path).Contains(path, StringComparer.Ordinal);
+
+    /// <summary>What tells an entry of a disk from every other on Linux, a link being one itself, and whether it is a file of several names; null
+    /// elsewhere, where the system tells a path as the disk has it, and where nothing is there.</summary>
+    private static ((ulong Disk, ulong Number) Id, bool HasNames)? EntryOf(string path)
+    {
+        // struct statx, alike on every processor: how many names, the kind, the number, and the disk's two.
+        const int Here = -100, NoFollow = 0x100, Size = 256, Names = 16, Kind = 28, Number = 32, Disk = 136, KindMask = 0xF000, Folder = 0x4000;
+        const uint Asked = 0x1 | 0x4 | 0x100;
+        byte* told = stackalloc byte[Size];
+        if (!OperatingSystem.IsLinux() || StatusOf(Here, path, NoFollow, Asked, told) != 0)
+        {
+            return null;
+        }
+        return ((*(ulong*)(told + Disk), *(ulong*)(told + Number)), *(uint*)(told + Names) > 1 && (*(ushort*)(told + Kind) & KindMask) != Folder);
+    }
+
+    [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int StatusOf(int folder, string path, int flags, uint asked, byte* told);
+
+    /// <summary>Gives what is there its other spelling. Linux takes that for nothing to do on a drive that has one name for both, so there it goes by
+    /// way of a name of neither.</summary>
+    private static void Respelled(string from, string to)
+    {
+        Named(from, to);
+        if (!OperatingSystem.IsLinux() || IsListed(to))
+        {
+            return;
+        }
+        string between = Staged(Path.GetDirectoryName(to)!);
+        Named(from, between);
+        try
+        {
+            Named(between, to);
+        }
+        catch (IOException)
+        {
+            Named(between, from);
+            throw;
+        }
+
+        static void Named(string was, string now)
+        {
+            if (Respell(was, now) != 0)
+            {
+                throw new IOException(Marshal.GetLastPInvokeErrorMessage());
+            }
+        }
     }
 
     private static string? OnDisk(string path)
@@ -376,10 +449,7 @@ internal static unsafe partial class FileOperations
         if (step.IsRespelled)
         {
             // Copied over itself and then deleted it would be gone.
-            if (Respell(step.From, to) != 0)
-            {
-                throw new IOException(Marshal.GetLastPInvokeErrorMessage());
-            }
+            Respelled(step.From, to);
             return;
         }
         Directory.CreateDirectory(Path.GetDirectoryName(to)!);
@@ -462,6 +532,11 @@ internal static unsafe partial class FileOperations
             if (Directory.Exists(place))
             {
                 throw new IOException($"{place} is a folder");
+            }
+            if (!leaves && IsOne(own, place))
+            {
+                // Reached by a link below the folder it goes to: what is written over itself is not to be deleted after.
+                throw new IOException($"{own} can't go into itself");
             }
             if (!places.Take(Real(place)) && !overlaps)
             {

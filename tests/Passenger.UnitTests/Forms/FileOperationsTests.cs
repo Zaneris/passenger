@@ -1,15 +1,20 @@
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Passenger.Win32;
 
 namespace Passenger.UnitTests.Forms;
 
 /// <summary>SHFileOperation on real files, with every question left out as a program may ask: what is one file by two spellings is never
-/// copied over itself and then deleted.</summary>
+/// copied over itself and then deleted. They hold on any disk, and are run on a drive on Linux that takes two cases for one by naming a folder there
+/// (<see cref="DiskVariable"/>).</summary>
 public sealed class FileOperationsTests : IDisposable
 {
     private const uint Move = 1, Copy = 2, Rename = 4;
 
-    private readonly string folder = Directory.CreateTempSubdirectory("operations-").FullName;
+    private const string DiskVariable = "PASSENGER_TEST_DISK";
+
+    private readonly string folder = Environment.GetEnvironmentVariable(DiskVariable) is { Length: > 0 } disk
+        ? Directory.CreateDirectory(Path.Combine(disk, $"operations-{Guid.NewGuid():N}")).FullName : Directory.CreateTempSubdirectory("operations-").FullName;
 
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
@@ -46,12 +51,53 @@ public sealed class FileOperationsTests : IDisposable
         }
     }
 
+    /// <summary>A folder given other letters is into itself to a disk that has one name for both: that is refused, and nothing in it is gone.</summary>
+    [Fact]
+    public void A_folder_moved_to_its_own_name_in_other_letters_keeps_what_it_holds()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has the function itself");
+        Make("Held/One.txt", "Held/in/Two.txt");
+        bool isOne = Directory.Exists(At("held"));
+        Assert.Equal(isOne, Does(Move, "Held", "held") != 0);
+        Assert.Equal(["Held/One.txt", "Held/in/Two.txt"], Held().Select(file => file[(file.IndexOf('=', StringComparison.Ordinal) + 1)..]));
+        Assert.Equal(isOne, Does(Copy, isOne ? "Held" : "held", "HELD/below") != 0);
+    }
+
+    [Fact]
+    public void A_file_of_two_names_moved_from_one_to_the_other_keeps_that_one()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has the function itself");
+        Make("one", "First");
+        Assert.SkipUnless(Link(At("one"), At("two")) == 0, "the disk gives a file one name");
+        Assert.Equal(0, Does(Move, "one", "two"));
+        if (Link(At("First"), At("first")) == 0)
+        {
+            Assert.Equal(0, Does(Move, "First", "first"));
+        }
+        Assert.Equal(["first=First", "two=one"], Held().Select(file => file.Replace("First=", "first=", StringComparison.Ordinal)));
+    }
+
+    [DllImport("libc", EntryPoint = "link")]
+    private static extern int Link([MarshalAs(UnmanagedType.LPUTF8Str)] string own, [MarshalAs(UnmanagedType.LPUTF8Str)] string made);
+
+    /// <summary>A folder of the one moved to may be a link back into the one that is moved: its files would be written over themselves and then deleted.</summary>
+    [Fact]
+    public void A_folder_moved_over_a_link_that_leads_back_to_it_loses_nothing()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has the function itself");
+        Make("from/in/list.txt");
+        Directory.CreateDirectory(At("to"));
+        Leads("to/in", "from/in");
+        Assert.NotEqual(0, Does(Move, "from/in", "to"));
+        Assert.Equal("from/in/list.txt", File.ReadAllText(At("from/in/list.txt")));
+    }
+
     [Fact]
     public void A_file_moved_to_where_it_is_by_way_of_a_link_stays()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has the function itself");
         Directory.CreateDirectory(At("real"));
-        Directory.CreateSymbolicLink(At("other"), At("real"));
+        Leads("other", "real");
         File.WriteAllText(At("real/list.txt"), "kept");
         Does(Move, "real/list.txt", "other/list.txt");
         Assert.Equal("kept", File.ReadAllText(At("real/list.txt")));
@@ -93,6 +139,7 @@ public sealed class FileOperationsTests : IDisposable
             File.WriteAllText(At("to/a.txt"), "was");
         }
         File.SetUnixFileMode(At("from/in/c.txt"), UnixFileMode.None);
+        Assert.SkipUnless(File.GetUnixFileMode(At("from/in/c.txt")) == UnixFileMode.None, "the disk keeps no permissions");
         Assert.ThrowsAny<UnauthorizedAccessException>(() => FileOperations.Carry(At("from"), At("to"), leaves: false, overlaps: false));
         File.SetUnixFileMode(At("from/in/c.txt"), UnixFileMode.UserRead | UnixFileMode.UserWrite);
         Assert.Equal(held, held.Select(name => File.ReadAllText(At($"from/{name}"))));
@@ -103,6 +150,19 @@ public sealed class FileOperationsTests : IDisposable
         Assert.False(Directory.Exists(At("from")), "what was moved is still where it was");
         Assert.Equal(held, held.Select(name => File.ReadAllText(At($"to/{name}"))));
         Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(At("to/in")));
+    }
+
+    /// <summary>A link to a folder, where the disk holds links.</summary>
+    private void Leads(string link, string to)
+    {
+        try
+        {
+            Directory.CreateSymbolicLink(At(link), At(to));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Assert.Skip("the disk holds no links");
+        }
     }
 
     /// <summary>Each file below the folder, by its path there, with what it holds.</summary>
