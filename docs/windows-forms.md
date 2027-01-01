@@ -113,7 +113,8 @@ On a Mac, Quit in the app's menu or the Dock, and Command with Q, ask the app's 
 app is told to end by `SIGTERM`, on macOS and Linux, all its windows are asked as at the end of a Windows session (`CloseReason.WindowsShutDown`), and one that refuses
 keeps the app. What your `Main` does after `Application.Run`, as saving settings, is done in each case: it has 30 seconds, after which the app is ended.
 
-An app started by `dotnet` stands in a Mac's Dock as "dotnet"; a published one is an app of its own.
+An app started by `dotnet` stands in a Mac's Dock as "dotnet"; a published one is an app of its own. Its picture there is your project's `ApplicationIcon` either way, or
+macOS' picture for any app where the project names none.
 
 ## Tests
 

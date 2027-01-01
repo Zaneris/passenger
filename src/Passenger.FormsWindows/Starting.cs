@@ -24,7 +24,7 @@ public static class Starting
         }
         AvaloniaWindows.Beeps = Attention.Beep;
         AvaloniaWindows.Icons = OperatingSystem.IsMacOS() ? new MacIcons(() => WindowSystem.It?.Screens.FirstOrDefault().Whole.Height ?? 0) : new LinuxIcons();
-        Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative().With(new MacOSPlatformOptions { DisableDefaultApplicationMenuItems = true }) : builder.UseX11().With(X11()).AfterPlatformServicesSetup(_ => ComposedKeys.Keep()));
+        Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative().With(new MacOSPlatformOptions { DisableDefaultApplicationMenuItems = true }).AfterSetup(_ => DockIcon.Show()) : builder.UseX11().With(X11()).AfterPlatformServicesSetup(_ => ComposedKeys.Keep()));
     }
 
     /// <summary>What the app is called where the desktop names it: its assembly's name, as in a publish of it.</summary>
