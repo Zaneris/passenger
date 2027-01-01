@@ -259,6 +259,7 @@ public sealed class ProjectSession : IAsyncDisposable
             RecordsCalls = setup.Settings().RecordCalls,
             CallsASecond = setup.Settings().RecordedCallsASecond,
             SymbolServers = () => setup.Settings().SymbolServersInForce(),
+            KeptText = KeptTextAsync,
             // A game's own session, or the GDScript tab beside its C#'s.
             ReloadsScripts = scripts => games.Any(g => g.ReloadsScripts
                 && (g.Debugged == scripts || (g.Debugged is not null && Debug?.TabOf(scripts)?.Name == DebugController.ScriptsTab(g.Name)))),
@@ -2101,6 +2102,12 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The other repositories found, or the folder's own taken in or let go.</summary>
     public event EventHandler? RepositoriesChanged;
+
+    /// <summary>A file's text as it was by the hashes a program's symbols record of it: Local History's, else the one a commit checked
+    /// out lately holds; null where neither has it.</summary>
+    private async Task<byte[]?> KeptTextAsync(string path, IReadOnlyList<Dap.DapChecksum> recorded) =>
+        LocalHistory is { } history && await BackgroundWork.Run(() => recorded.Where(sum => sum.Algorithm == "SHA256").Select(sum => history.ContentHashed(sum.Checksum)).FirstOrDefault(bytes => bytes is not null)) is { } seen ? seen
+            : VcsFor(path).Repository is { } git ? await git.LatelyAsync(path, bytes => Debugging.BuiltTexts.Matches(recorded, bytes)) : null;
 
     /// <summary>The Git of the repository holding a path: the innermost of the others holding it, else the folder's own.</summary>
     public VcsController VcsFor(string path) =>

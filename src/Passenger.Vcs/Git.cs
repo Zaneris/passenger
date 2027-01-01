@@ -1918,6 +1918,31 @@ public sealed partial class Git
     /// reads them; null when it had no such file, a <see cref="GitUnreadException"/> where git could not say.</summary>
     public async Task<byte[]?> BytesAtAsync(string revision, string path) => (await BytesAtAsync(revision, [path]))[path].Known;
 
+    /// <summary>Where the working tree's files may have come from lately, the likeliest first: where HEAD stood, a rebase's or a merge's
+    /// start, and the last stash.</summary>
+    private static readonly IReadOnlyList<string> Lately = ["HEAD@{1}", "HEAD", "ORIG_HEAD", "stash@{0}", "HEAD@{2}", "HEAD@{3}", "HEAD@{4}", "HEAD@{5}"];
+
+    /// <summary>A file's bytes as the working tree lately had them from a commit, the first that are those <paramref name="wanted"/>; null
+    /// where none is.</summary>
+    public async Task<byte[]?> LatelyAsync(string path, Func<byte[], bool> wanted)
+    {
+        foreach (string revision in Lately)
+        {
+            try
+            {
+                if (await BytesAtAsync(revision, path) is { } bytes && wanted(bytes))
+                {
+                    return bytes;
+                }
+            }
+            catch (GitUnreadException)
+            {
+                // No such commit: HEAD moved less often, nothing is stashed.
+            }
+        }
+        return null;
+    }
+
     /// <summary>Files' bytes at a revision as checking each out would write it (its filters and line breaks: smudged by
     /// LFS or git-crypt, CRLF under core.autocrlf), or as git keeps it where a filter cannot run here (git-lfs not
     /// installed); none for each where the revision has no such file, and why for each git could not say of. Two gits read

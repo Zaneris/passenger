@@ -653,8 +653,13 @@ public sealed partial class LocalHistory
         }
     }
 
+    /// <summary>The version of any file whose bytes have a SHA-256, in hex; null where none is kept.</summary>
+    public byte[]? ContentHashed(string sha256) => Content(sha256.ToLowerInvariant()[..HashLength]);
+
     /// <summary>The content hash Local History names bytes by.</summary>
-    public static string Hash(ReadOnlySpan<byte> bytes) => FileNames.Hash(bytes, 32);
+    public static string Hash(ReadOnlySpan<byte> bytes) => FileNames.Hash(bytes, HashLength);
+
+    private const int HashLength = 32;
 
     /// <summary>Whether the history keeps a path: a file under the folder, outside the folders every walk passes over and
     /// outside the state store, and neither what is there for a moment alone (a save's temporary file, a build's) nor the

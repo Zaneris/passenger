@@ -32,6 +32,11 @@
         <target state="translated" state-qualifier="leveraged-mt">La asociación a {name} se detuvo</target>
         <note>Attach to a program that Stop ended before the debugger had it.</note>
       </trans-unit>
+      <trans-unit id="BuiltFromAnother">
+        <source>The program was built from another version of this file: lines marked here may not match</source>
+        <target state="translated" state-qualifier="leveraged-mt">Programa compilado con otra versión de este archivo: las líneas marcadas pueden variar</target>
+        <note>A banner over a file while the program debugged was built from another text of it that is nowhere to be had: its breakpoints and the line it stopped at may stand at other lines than those that run. One line, seen whole in a narrow window: keep it short.</note>
+      </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">No se puede soltar {name}: Recarga activa cambió su código, tras lo cual su runtime no deja ir a ningún depurador; reinícielo para ejecutarlo sin el depurador</target>

@@ -225,6 +225,9 @@ public sealed class DebugAdapter
                     }))],
                     [.. lines.Lines.Index().Where(line => line.Item.Next != int.MaxValue).Select(line => new LineMoment(line.Index, line.Item.Next))])
                 : new LinesResponse([], [], [], []));
+        connection.Handle<BuiltTextsArguments, BuiltTextsResponse>(DapCommands.BuiltTexts, async arguments =>
+            new BuiltTextsResponse([.. (await Read(() => debugger.BuiltTexts(arguments.Paths)))
+                .Select(text => new BuiltText([.. text.Hashes.Select(sum => new DapChecksum(sum.Algorithm, sum.Hash))], text.Embedded))]));
         connection.Handle<WhenChangedArguments, WhenChangedResponse>(DapCommands.WhenChanged, async arguments =>
         {
             ChangeFound found = await Read(() => debugger.WhenChanged(arguments.Expression, arguments.FrameId, arguments.Moment, arguments.MomentFrame, arguments.Line));

@@ -4,7 +4,7 @@ namespace Passenger.Dap;
 /// for both ends, so a name one end misspells is a build error rather than a request the other never answers. Passenger's
 /// own extend the protocol: <see cref="ResolveStackFrame"/>, <see cref="HotReloadState"/>, <see cref="ApplyChanges"/>,
 /// <see cref="HotReloadRelease"/>, <see cref="Input"/>, <see cref="MarkObject"/>, <see cref="UnmarkObject"/>, <see cref="Record"/>,
-/// <see cref="Timeline"/>, <see cref="Moment"/>, <see cref="Lines"/>, <see cref="WhenChanged"/>, <see cref="Calls"/>, <see cref="TimelineBins"/>, <see cref="Trend"/>, <see cref="Ahead"/> and
+/// <see cref="Timeline"/>, <see cref="Moment"/>, <see cref="Lines"/>, <see cref="BuiltTexts"/>, <see cref="WhenChanged"/>, <see cref="Calls"/>, <see cref="TimelineBins"/>, <see cref="Trend"/>, <see cref="Ahead"/> and
 /// <see cref="JustMyCode"/>.</summary>
 [IdentifierHome]
 public static class DapCommands
@@ -79,6 +79,9 @@ public static class DapCommands
 
     /// <summary>Passenger's own: the lines a recorded call came to (<see cref="LinesResponse"/>).</summary>
     public const string Lines = "lines";
+
+    /// <summary>Passenger's own: what the program's symbols record of files' texts (<see cref="BuiltTextsResponse"/>).</summary>
+    public const string BuiltTexts = "builtTexts";
 
     /// <summary>Passenger's own: where a value shown at a stop last changed (<see cref="WhenChangedResponse"/>).</summary>
     public const string WhenChanged = "whenChanged";

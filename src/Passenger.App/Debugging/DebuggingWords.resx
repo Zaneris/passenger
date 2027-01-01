@@ -36,6 +36,10 @@
     <value>Attaching to {name} was stopped</value>
     <comment>Attach to a program that Stop ended before the debugger had it.</comment>
   </data>
+  <data name="BuiltFromAnother" xml:space="preserve">
+    <value>The program was built from another version of this file: lines marked here may not match</value>
+    <comment>A banner over a file while the program debugged was built from another text of it that is nowhere to be had: its breakpoints and the line it stopped at may stand at other lines than those that run. One line, seen whole in a narrow window: keep it short.</comment>
+  </data>
   <data name="CannotLetGo" xml:space="preserve">
     <value>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</value>
     <comment>Detach, or a tab's close, of a program Hot Reload changed, whose runtime would hold it for good once let go.</comment>

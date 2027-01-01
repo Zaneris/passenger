@@ -32,6 +32,11 @@
         <target state="translated" state-qualifier="leveraged-mt">附加到 {name} 的操作已停止</target>
         <note>Attach to a program that Stop ended before the debugger had it.</note>
       </trans-unit>
+      <trans-unit id="BuiltFromAnother">
+        <source>The program was built from another version of this file: lines marked here may not match</source>
+        <target state="translated" state-qualifier="leveraged-mt">程序由此文件的另一版本生成：此处标记的行可能不一致</target>
+        <note>A banner over a file while the program debugged was built from another text of it that is nowhere to be had: its breakpoints and the line it stopped at may stand at other lines than those that run. One line, seen whole in a narrow window: keep it short.</note>
+      </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">无法释放 {name}：热重载已更改其代码，此后其运行时不会释放任何调试器；请重新启动它，以在不使用调试器的情况下运行</target>

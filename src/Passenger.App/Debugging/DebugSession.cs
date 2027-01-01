@@ -436,6 +436,9 @@ public sealed class DebugSession
     /// the IDE names it.</summary>
     public IReadOnlyList<DapModule> Modules => modules;
 
+    /// <summary>How many times a module has come with its symbols, or they came after it.</summary>
+    public int SymbolsLoaded { get; private set; }
+
     /// <summary>A module loaded, unloaded, or had its symbols loaded.</summary>
     public event EventHandler? ModulesChanged;
 
@@ -1580,6 +1583,10 @@ public sealed class DebugSession
         return moment with { Frames = [.. moment.Frames.Select(f => f with { Frame = Named(f.Frame) })] };
     }
 
+    /// <summary>What the program's symbols record of files' texts as it was built.</summary>
+    public async Task<IReadOnlyList<BuiltText>> BuiltTextsAsync(IReadOnlyList<string> paths) =>
+        (await connection.RequestAsync<BuiltTextsResponse>(DapCommands.BuiltTexts, new BuiltTextsArguments([.. paths.Select(ToProgram)])).ConfigureAwait(false)).Texts;
+
     /// <summary>The lines the recorded call of a moment came to, their sources named as a stop's are.</summary>
     public async Task<LinesResponse> LinesAsync(int moment)
     {
@@ -2466,6 +2473,7 @@ public sealed class DebugSession
                 {
                     modules.Add(module);
                 }
+                SymbolsLoaded += loaded.Reason != EventReasons.Removed && module.SymbolStatus == DapSymbolStatus.Loaded ? 1 : 0;
                 ModulesChanged?.Invoke(this, EventArgs.Empty);
                 break;
             case DapEvents.FirstCallFailed:

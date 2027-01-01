@@ -14,6 +14,19 @@ public sealed record LibrarySource(int? Reference, string? SourceLink, (string A
 /// show it: its documents' text and Source Link, and the debugger's long work (a decompile) said while it lasts.</summary>
 public partial class ManagedDebugger
 {
+    /// <summary>What the symbols of the modules loaded record of files' texts as they were built, each file in turn: the hashes, one for
+    /// each text modules were built from, and the text where one's symbols carry it.</summary>
+    public List<(List<(string Algorithm, string Hash)> Hashes, string? Embedded)> BuiltTexts(IReadOnlyList<string> paths) =>
+    [
+        .. paths.Select(path =>
+        {
+            List<(ModuleMetadataReader Reader, string Document)> built = [.. _modules.Values.Where(module => module.MetadataReader.HasSymbols)
+                .Select(module => (module.MetadataReader, Document: module.MetadataReader.NamedAs(path))).Where(named => named.Document is not null).Select(named => (named.MetadataReader, named.Document!))];
+            return (built.Select(at => at.Reader.ChecksumOf(at.Document)).OfType<(string, string)>().Distinct().ToList(),
+                built.Select(at => at.Reader.EmbeddedSource(at.Document)).FirstOrDefault(text => text is not null));
+        }),
+    ];
+
     /// <summary>Each document given a reference, by its module and name, and the reference's place among them, from 1.</summary>
     private readonly Dictionary<(ModuleInfo Module, string Document), LibrarySource?> _librarySources = [];
     private readonly List<(ModuleInfo Module, string Document)> _sourceReferences = [];

@@ -32,6 +32,11 @@
         <target state="translated" state-qualifier="leveraged-mt">A anexação a {name} foi parada</target>
         <note>Attach to a program that Stop ended before the debugger had it.</note>
       </trans-unit>
+      <trans-unit id="BuiltFromAnother">
+        <source>The program was built from another version of this file: lines marked here may not match</source>
+        <target state="translated" state-qualifier="leveraged-mt">Programa compilado de outra versão deste arquivo: as linhas marcadas podem divergir</target>
+        <note>A banner over a file while the program debugged was built from another text of it that is nowhere to be had: its breakpoints and the line it stopped at may stand at other lines than those that run. One line, seen whole in a narrow window: keep it short.</note>
+      </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} não pode ser liberado: a Recarga Dinâmica alterou o código dele e, depois disso, o runtime dele não libera nenhum depurador; reinicie-o para executá-lo sem o depurador</target>

@@ -32,6 +32,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} ਨਾਲ ਅਟੈਚ ਹੋਣਾ ਰੋਕ ਦਿੱਤਾ ਗਿਆ</target>
         <note>Attach to a program that Stop ended before the debugger had it.</note>
       </trans-unit>
+      <trans-unit id="BuiltFromAnother">
+        <source>The program was built from another version of this file: lines marked here may not match</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਇਸ ਫ਼ਾਈਲ ਦੇ ਹੋਰ ਸੰਸਕਰਣ ਤੋਂ ਬਣਿਆ ਹੈ: ਇੱਥੇ ਨਿਸ਼ਾਨਬੱਧ ਲਾਈਨਾਂ ਵੱਖਰੀਆਂ ਹੋ ਸਕਦੀਆਂ ਹਨ</target>
+        <note>A banner over a file while the program debugged was built from another text of it that is nowhere to be had: its breakpoints and the line it stopped at may stand at other lines than those that run. One line, seen whole in a narrow window: keep it short.</note>
+      </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਨੂੰ ਛੱਡਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ: Hot Reload ਨੇ ਇਸ ਦਾ ਕੋਡ ਬਦਲਿਆ, ਜਿਸ ਤੋਂ ਬਾਅਦ ਇਸ ਦਾ ਰਨਟਾਈਮ ਕਿਸੇ ਡੀਬੱਗਰ ਨੂੰ ਨਹੀਂ ਛੱਡਦਾ; ਇਸ ਨੂੰ ਡੀਬੱਗਰ ਤੋਂ ਬਿਨਾਂ ਚਲਾਉਣ ਲਈ ਮੁੜ-ਚਾਲੂ ਕਰੋ</target>

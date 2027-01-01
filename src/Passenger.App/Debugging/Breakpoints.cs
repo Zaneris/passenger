@@ -1543,6 +1543,16 @@ public sealed class BreakpointStore
         }
     }
 
+    /// <summary>Another program changed a closed file from <paramref name="was"/>: its breakpoints go with its lines as an edit carries an open one's.</summary>
+    public void Carry(string path, string was, string now)
+    {
+        TextDocument text = new(was);
+        Attach(path, text);
+        text.SetText(now, SelectionSet.Single(0));
+        Follow(path);
+        Detach(path);
+    }
+
     /// <summary>The session ended with files still open, which the next session follows: every file is let go as if
     /// closed, its breakpoints kept on the lines they were carried to.</summary>
     public void DetachAll()

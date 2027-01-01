@@ -59,7 +59,31 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
     public DebugState State => HasEnded ? DebugState.Ended : Session?.State ?? DebugState.Starting;
 
     /// <summary>The session's built lines, from its start to its end.</summary>
-    internal BuiltLines? Lines { get; set; }
+    internal BuiltLines? Lines
+    {
+        get;
+        set
+        {
+            field = value;
+            if (texts?.Lines != value)
+            {
+                texts?.LetGo();
+                LookedAhead = 0;
+            }
+        }
+    }
+
+    /// <summary>What holds them to files changed with no edit followed, as long.</summary>
+    internal BuiltTexts? Texts => Lines is { } lines ? texts?.Lines == lines ? texts : texts = MakesTexts?.Invoke(lines) : null;
+
+    private BuiltTexts? texts;
+
+    /// <summary>Whether its files are being looked at as its modules come, and how many had come at the last look.</summary>
+    internal bool LooksAhead { get; set; }
+
+    internal int LookedAhead { get; set; }
+
+    internal Func<BuiltLines, BuiltTexts>? MakesTexts { get; set; }
 
     /// <summary>The session's Hot Reload, when it has one.</summary>
     internal Debugging.HotReload? HotReload { get; set; }

@@ -1067,6 +1067,199 @@ public sealed partial class DebugController : IDisposable
         {
             browser.Changed(paths);
         }
+        if (IsDebugging && paths.Select(PathNames.Canonical).Where(path => editors.Find(path) is null
+            && (closed.ContainsKey(path) || view.Sessions.Any(t => t is { IsLive: true, Lines: { } lines } && lines.Known(path) is not null))).ToList() is { Count: > 0 } changed)
+        {
+            IdeErrors.Observe(FollowClosedAsync(changed));
+        }
+    }
+
+    /// <summary>A file's text by the hashes a program's symbols record of it, where the folder keeps it (Local History, Git); null where it doesn't.</summary>
+    public Func<string, IReadOnlyList<DapChecksum>, Task<byte[]?>> KeptText { get; set; } = (_, _) => Task.FromResult<byte[]?>(null);
+
+    /// <summary>The closed files breakpoints stand in while a program is debugged, each with the text its breakpoints' lines are of.</summary>
+    private readonly Dictionary<string, TextSnapshot> closed = new(StringComparer.Ordinal);
+
+    /// <summary>Takes the closed files breakpoints stand in as they are as a session begins, its build's texts until its symbols say otherwise.</summary>
+    private async Task SeeClosedAsync(DebugTab tab)
+    {
+        if (!view.Sessions.Any(t => t != tab && t.IsLive))
+        {
+            closed.Clear();
+        }
+        List<string> files = [.. Breakpoints.Files.Where(path => editors.Find(path) is null)];
+        foreach ((string path, TextSnapshot text) in await ReadAsync(files))
+        {
+            if (!disposed && editors.Find(path) is null)
+            {
+                closed.TryAdd(path, text);
+                tab.Lines?.Take(path, text);
+            }
+        }
+    }
+
+    private static Task<List<(string Path, TextSnapshot Text)>> ReadAsync(IReadOnlyList<string> files) => files.Count == 0 ? Task.FromResult<List<(string, TextSnapshot)>>([])
+        : BackgroundWork.Run(() => files.Select(path => (path, CSharp.ServerPlaces.Read(path))).Where(read => read.Item2 is not null).Select(read => (read.path, read.Item2!)).ToList());
+
+    /// <summary>Another program changed closed files: the lines of every program debugged go with what it changed, as an open file's
+    /// with its edits, then the breakpoints in them, and the stop shown with both.</summary>
+    private async Task FollowClosedAsync(IReadOnlyList<string> files)
+    {
+        bool moved = false;
+        foreach (DebugTab tab in view.Sessions.Where(t => t.IsLive).ToList())
+        {
+            if (tab.Texts is { } texts)
+            {
+                moved |= await texts.LookAsync(files);
+                IdeErrors.Observe(texts.SearchAsync([]));
+            }
+        }
+        foreach ((string path, TextSnapshot now) in await ReadAsync([.. files.Where(closed.ContainsKey)]))
+        {
+            if (!disposed && editors.Find(path) is null)
+            {
+                CarryClosed(path, now);
+            }
+        }
+        if (moved && !disposed)
+        {
+            LinesMoved();
+        }
+    }
+
+    /// <summary>The breakpoints of a file changed while it was closed go to where their lines are now.</summary>
+    private void CarryClosed(string path, TextSnapshot now)
+    {
+        if (closed.TryGetValue(path, out TextSnapshot? was) && !BuiltLines.Same(was, now))
+        {
+            closed[path] = now;
+            Breakpoints.Carry(path, was.ToString(), now.ToString());
+        }
+    }
+
+    /// <summary>How long a stop waits to be shown for what its files' hashes say of its lines; what comes later moves it.</summary>
+    private static readonly TimeSpan LookedWithin = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>Waits for what a look says of the file of a stop's topmost own frame, where the arrow goes, as far as that is soon told:
+    /// for <paramref name="looked"/>, at the files <paramref name="marked"/> as its stack was read, where it is one of them.</summary>
+    private async Task LookAtTopAsync(BuiltTexts texts, Task<bool> looked, IReadOnlyList<string> marked, IReadOnlyList<LiveFrame> stack)
+    {
+        string? top = stack.FirstOrDefault(f => FrameRow.IsOwn(f) && f.Source?.Path is not null)?.Source?.Path;
+        Task<bool> look = top is null || marked.Contains(top, StringComparer.Ordinal) ? looked : texts.LookAsync([FoundPaths.Canonical(top)]);
+        IdeErrors.Observe(look.IsCompleted || await Task.WhenAny(look, Task.Delay(LookedWithin)) == look ? look : MoveOnceAsync(look));
+        if (look != looked)
+        {
+            IdeErrors.Observe(MoveOnceAsync(looked));
+        }
+    }
+
+    /// <summary>With a stop shown, looks at the files of its other frames, then for the texts not at hand.</summary>
+    private async Task LookOnAsync(BuiltTexts texts, IReadOnlyList<LiveFrame> stack)
+    {
+        List<string> files = FilesOf(stack);
+        await MoveOnceAsync(texts.LookAsync(files));
+        await texts.SearchAsync(files);
+    }
+
+    /// <summary>Looks at the files marked, and for the texts of those not at hand, as a program's modules come, before its first stop
+    /// would have to wait for it: one look at a time, another where more came meanwhile.</summary>
+    private void LookAhead(DebugTab tab)
+    {
+        if (tab is { LooksAhead: false, Texts: { } texts, Session: { } session } && session.SymbolsLoaded != tab.LookedAhead)
+        {
+            tab.LooksAhead = true;
+            IdeErrors.Observe(LookAheadAsync(tab, texts, session));
+        }
+    }
+
+    private async Task LookAheadAsync(DebugTab tab, BuiltTexts texts, DebugSession session)
+    {
+        try
+        {
+            while (tab.LookedAhead != session.SymbolsLoaded && tab.Texts == texts)
+            {
+                tab.LookedAhead = session.SymbolsLoaded;
+                await MoveOnceAsync(texts.LookAsync(FilesMarked()));
+            }
+        }
+        finally
+        {
+            tab.LooksAhead = false;
+        }
+        await texts.SearchAsync([]);
+    }
+
+    private async Task MoveOnceAsync(Task<bool> look)
+    {
+        if (await look)
+        {
+            LinesMoved();
+        }
+    }
+
+    /// <summary>A program was found to be built from another text of a file than it was taken to be: its breakpoints there are bound at
+    /// their lines of that one, and what is shown already goes to where its lines are.</summary>
+    private void OnTextFound(DebugTab tab, string path, bool late)
+    {
+        if (tab is { IsLive: true, Session: { } session })
+        {
+            IdeErrors.Observe(session.SendBreakpointsAgainAsync([path]));
+        }
+        if (late)
+        {
+            LinesMoved();
+        }
+    }
+
+    /// <summary>The lines of files moved under what is shown of a stop: its marks, its values and its frames' places go with them, and
+    /// the editor does while it stands where the stop took it.</summary>
+    private void LinesMoved()
+    {
+        if (disposed)
+        {
+            return;
+        }
+        UpdateAllMarks();
+        if (view.Frames.Count > 0)
+        {
+            view.ShowPlacesAgain();
+        }
+        ShowInlineValuesAgain();
+        if (wentTo is { } went && went.Stop == shown && went.Frame == frame && editors.ActiveFile?.Path == went.Path && editors.CodeEditor.CaretPosition == went.Place
+            && Current(went.Path, went.Frame) is var now && now != went.Place)
+        {
+            wentTo = went with { Place = now };
+            Navigate?.Invoke(this, (went.Path, now));
+        }
+    }
+
+    /// <summary>Where a stop's frame last took the editor.</summary>
+    private (int Stop, DapStackFrame Frame, string Path, TextPosition Place)? wentTo;
+
+    /// <summary>The files of code whose lines a stop shows or may be in: the open ones, and those breakpoints stand in.</summary>
+    private List<string> FilesMarked() => [.. editors.Documents.Where(d => d.HoldsText).Select(d => d.Path).Concat(Breakpoints.Files).Where(IsCode).Distinct(StringComparer.Ordinal)];
+
+    private static List<string> FilesOf(IReadOnlyList<LiveFrame> stack) => [.. stack.Where(FrameRow.IsOwn).Select(f => f.Source?.Path).OfType<string>().Select(FoundPaths.Canonical)];
+
+    private static bool IsCode(string path) => Path.GetExtension(path).ToLowerInvariant() is ".cs" or ".vb" or RazorFiles.Component or RazorFiles.Page;
+
+    /// <summary>What the banner over an open file says while the chosen program was built from another text of it that isn't at hand.</summary>
+    private readonly Dictionary<OpenDocument, Words> differing = [];
+
+    /// <summary>Says over a file, never over another's notice, that the chosen program was built from another text of it, or takes that back.</summary>
+    private void SayDiffers(OpenDocument document)
+    {
+        if (chosen is not { IsLive: true, Texts: { } texts } || !texts.Differs(document.Path))
+        {
+            if (differing.Remove(document, out Words? said) && ReferenceEquals(document.Notice, said))
+            {
+                document.Notice = null;
+            }
+        }
+        else if (document.Notice is null)
+        {
+            document.Notice = differing[document] = DebuggingWords.BuiltFromAnother;
+        }
     }
 
     /// <summary>Why a program in a container or on another machine shows an update only as its code next runs.</summary>
@@ -1730,6 +1923,7 @@ public sealed partial class DebugController : IDisposable
         tab.Lines = built;
         tab.HotReload = reload;
         PagesOf(tab);
+        IdeErrors.Observe(SeeClosedAsync(tab));
         await FollowClosedLambdasAsync();
         // A companion's tab is chosen once its program stops there, its program's own staying in front until then.
         if (companion is null)
@@ -1822,6 +2016,7 @@ public sealed partial class DebugController : IDisposable
                 tab.Session = made;
                 made.SnapshotTaken += (taken, point) => KeepSnapshot(tab, taken, point);
                 made.ProgressChanged += (_, _) => OnEngineWork(tab);
+                made.ModulesChanged += (_, _) => LookAhead(tab);
                 made.FirstCallFailed += (_, why) => tab.App?.NotLoaded(why);
                 RecordFromStart(made);
                 made.InBrowser = inBrowser ?? (plan is { InBrowser.Count: > 0, Project: { } project, Browser: null } ? (plan.InBrowser, project) : null);
@@ -2222,6 +2417,13 @@ public sealed partial class DebugController : IDisposable
         console.Input = null;
         console.Clear();
         DebugTab tab = new(name, console) { AttachedAs = attachedAs };
+        tab.MakesTexts = lines =>
+        {
+            BuiltTexts texts = new(lines, editors, () => tab.Session?.SymbolsLoaded ?? 0,
+                async paths => tab.Session is { Engine: DebugEngine.Managed } session ? await session.BuiltTextsAsync(paths) : [], (path, hashes) => KeptText(path, hashes));
+            texts.Found += found => OnTextFound(tab, found.Path, found.Searched);
+            return texts;
+        };
         view.Sessions.Insert(Math.Min(at, view.Sessions.Count), tab);
         placed.Add(tab);
         TabsChanged?.Invoke(this, EventArgs.Empty);
@@ -2998,7 +3200,7 @@ public sealed partial class DebugController : IDisposable
         EventHandler<DocumentChangedEventArgs> follow = (_, change) =>
         {
             // The built lines first, each session's: a breakpoint's move asks them what it now asks of the debugger.
-            bool code = change.Edits.Count > 0 && Path.GetExtension(document.Path).ToLowerInvariant() is ".cs" or ".vb" or RazorFiles.Component or RazorFiles.Page;
+            bool code = change.Edits.Count > 0 && IsCode(document.Path);
             foreach (DebugTab tab in view.Sessions)
             {
                 tab.Lines?.Follow(document.Path, change);
@@ -3037,6 +3239,12 @@ public sealed partial class DebugController : IDisposable
             }
         };
         following[document] = follow;
+        foreach (DebugTab tab in view.Sessions)
+        {
+            tab.Lines?.CarryTo(document.Path, document.Text.Snapshot);
+        }
+        CarryClosed(document.Path, document.Text.Snapshot);
+        closed.Remove(document.Path);
         Breakpoints.Attach(document.Path, document.Text);
         document.Text.Changed += follow;
         document.Saved += OnSaved;
@@ -3136,6 +3344,20 @@ public sealed partial class DebugController : IDisposable
             document.Text.Changed -= follow;
             document.Saved -= OnSaved;
             Breakpoints.Detach(document.Path);
+            differing.Remove(document);
+            // Changes not saved go with it.
+            foreach (DebugTab tab in view.Sessions)
+            {
+                tab.Lines?.CarryTo(document.Path, document.Text.Saved);
+            }
+            if (IsDebugging && document.HoldsText && Breakpoints.In(document.Path).Count > 0)
+            {
+                closed[document.Path] = document.Text.Saved;
+                if (document.IsModified)
+                {
+                    Breakpoints.Carry(document.Path, document.Text.Snapshot.ToString(), document.Text.Saved.ToString());
+                }
+            }
         }
     }
 
@@ -4007,8 +4229,17 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         int stop = shown;
+        // Looked at while the stack is read, which takes longer, so the stop waits for a file only where none of these is its.
+        BuiltTexts? texts = TabOf(session)?.Texts;
+        List<string> marked = FilesMarked();
+        Task<bool> looked = texts?.LookAsync(marked) ?? Task.FromResult(false);
+        IdeErrors.Observe(looked);
         IReadOnlyList<DapThread> threads = await session.ThreadsAsync();
         IReadOnlyList<LiveFrame> stack = await session.StackTraceAsync(thread);
+        if (stop == shown && texts is not null)
+        {
+            await LookAtTopAsync(texts, looked, marked, stack);
+        }
         if (stop != shown)
         {
             return;
@@ -4062,6 +4293,10 @@ public sealed partial class DebugController : IDisposable
         }
         placed?.Dispose();
         await values;
+        if (texts is not null)
+        {
+            IdeErrors.Observe(LookOnAsync(texts, stack));
+        }
     }
 
     private async Task ChooseFrame(DapStackFrame chosen, bool navigate, bool resolve = false)
@@ -4110,7 +4345,9 @@ public sealed partial class DebugController : IDisposable
     {
         if (await FoundPaths.FileAsync(path) is { } file && frame == chosen)
         {
-            Navigate?.Invoke(this, (file, Current(file, chosen)));
+            TextPosition place = Current(file, chosen);
+            wentTo = (shown, chosen, file, place);
+            Navigate?.Invoke(this, (file, place));
         }
     }
 
@@ -4375,11 +4612,16 @@ public sealed partial class DebugController : IDisposable
             if (showsElapsed != value)
             {
                 showsElapsed = value;
-                if (inlineShown is { Frame: LiveFrame } shown && Session is { State: DebugState.Paused })
-                {
-                    ShowInlineValues(shown.Frame, shown.Values);
-                }
+                ShowInlineValuesAgain();
             }
+        }
+    }
+
+    private void ShowInlineValuesAgain()
+    {
+        if (inlineShown is { Frame: LiveFrame } shown && Session is { State: DebugState.Paused })
+        {
+            ShowInlineValues(shown.Frame, shown.Values);
         }
     }
 
@@ -5060,6 +5302,7 @@ public sealed partial class DebugController : IDisposable
         {
             return;
         }
+        SayDiffers(document);
         bool debugging = IsDebugging;
         bool muted = Breakpoints.Muted;
         TextSnapshot text = document.Text.Snapshot;

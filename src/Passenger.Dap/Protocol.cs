@@ -938,6 +938,17 @@ public sealed record LinesGap(int Line, string Why);
 /// <summary>The first moment recorded at a line of a call's.</summary>
 public sealed record LineMoment(int Line, int Moment);
 
+/// <summary>Passenger's own request: what the symbols of the modules loaded record of the texts of files, by their paths as breakpoints
+/// are set in them.</summary>
+public sealed record BuiltTextsArguments(IReadOnlyList<string> Paths);
+
+/// <summary>Each file asked after, in turn.</summary>
+public sealed record BuiltTextsResponse(IReadOnlyList<BuiltText> Texts);
+
+/// <summary>The hashes recorded of a file's text, one for each text modules were built from, none where no module knows the file; and
+/// the text, where the symbols carry it.</summary>
+public sealed record BuiltText(IReadOnlyList<DapChecksum> Checksums, string? Text = null);
+
 /// <summary>Passenger's own request: where the value an expression has at a stop last changed, as the recording tells it: in the
 /// live stop's frame <see cref="FrameId"/>, or in frame <see cref="MomentFrame"/> (0 its own) of the recorded
 /// <see cref="Moment"/>. What a step's call, or a recorded return, gave is asked about by its row's name for an expression.</summary>

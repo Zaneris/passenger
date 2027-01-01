@@ -593,6 +593,7 @@ public abstract class DebuggerRig : IAsyncLifetime
                     case "branches": CaseBranches.Runner.Run(); break;
                     case "hover": CaseHover.Runner.Run(); break;
                     case "held-start": CaseHeldStart.Runner.Run(); break;
+                    case "changed": CaseChanged.Runner.Run(); break;
                     case "bad-ex-cond":
                         for (int turn = 1; turn <= 2; turn++)
                         {
@@ -834,6 +835,46 @@ public abstract class DebuggerRig : IAsyncLifetime
                     public static void Run()
                     {
                         Console.WriteLine("other ran");
+                    }
+                }
+
+                """);
+            WriteCase("Changed.cs", """
+                namespace CaseChanged;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Console.ReadLine();
+                        ChangedFollowed.Say(21);
+                        ChangedUnseen.Say(21);
+                    }
+                }
+
+                """);
+            WriteCase("ChangedFollowed.cs", """
+                namespace CaseChanged;
+
+                static class ChangedFollowed
+                {
+                    public static void Say(int half)
+                    {
+                        int whole = half * 2;
+                        Console.WriteLine($"followed {whole}");
+                    }
+                }
+
+                """);
+            WriteCase("ChangedUnseen.cs", """
+                namespace CaseChanged;
+
+                static class ChangedUnseen
+                {
+                    public static void Say(int half)
+                    {
+                        int whole = half * 2;
+                        Console.WriteLine($"unseen {whole}");
                     }
                 }
 

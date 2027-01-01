@@ -67,11 +67,133 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
             Flow.Step("a Debug window that came by itself goes with nothing to read and one the person opened stays", () => A_Debug_window_that_came_by_itself_goes_with_nothing_to_read_and_one_the_person_opened_stays(casesWindow));
             ResetWindow(casesWindow);
             Flow.Step("a breakpoint set while debugging starts reaches the program and stops it", () => A_breakpoint_set_while_debugging_starts_reaches_the_program_and_stops_it(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a stop in a file another program changed is at its code or says it was built from another text", () => A_stop_in_a_file_another_program_changed_is_at_its_code_or_says_it_was_built_from_another_text(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a stop is shown while the text its file was built from is looked for and goes with its lines once found", () => A_stop_is_shown_while_the_text_its_file_was_built_from_is_looked_for_and_goes_with_its_lines_once_found(casesWindow));
         }
         finally
         {
             casesWindow.Close();
             OpenWindows.CloseAll();
+        }
+    }
+
+    /// <summary>Files no editor has open changed on disk while their program is debugged, as a branch switched changes them (#4254): one
+    /// with a breakpoint has it, the stop and the steps after at their code, three lines further down; one whose text from before
+    /// isn't kept anywhere says over it that the program was built from another, until it is as it was.</summary>
+    private void A_stop_in_a_file_another_program_changed_is_at_its_code_or_says_it_was_built_from_another_text(MainWindow window)
+    {
+        string followed = PathNames.Canonical(Shared.Cases.FilePath("ChangedFollowed.cs"));
+        string unseen = PathNames.Canonical(Shared.Cases.FilePath("ChangedUnseen.cs"));
+        string[] before = [File.ReadAllText(followed), File.ReadAllText(unseen)];
+        const string Added = "// One\n// Two\n// Three\n";
+        SelectCase(window, "changed", "ChangedFollowed.cs");
+        int first = LineIn(followed, "int whole");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(first, 8));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        string runner = Shared.Cases.FilePath("Changed.cs");
+        int into = LineIn(runner, "ChangedUnseen.Say");
+        window.OpenFile(runner);
+        Ui.Settle();
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(into, 8));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Find(followed)!), "The file's tab did not close");
+        try
+        {
+            StartDebugging(window);
+            WaitDebugging(window, () => window.Debugger.Breakpoints.In(followed) is [{ Status: BreakpointStatus.Bound }], "the breakpoint to be bound");
+            TestFolders.Write(Path.GetDirectoryName(followed)!, Path.GetFileName(followed), Added + before[0]);
+            TestFolders.Write(Path.GetDirectoryName(unseen)!, Path.GetFileName(unseen), Added + before[1]);
+            WaitDebugging(window, () => window.Debugger.Breakpoints.In(followed)[0].Line == first + 3, "the closed file's breakpoint to go with its line");
+            _ = window.Debugger.Session!.InputAsync("\n");
+            WaitDebugging(window, () => At(followed) is not null, "the program to stop in the closed file");
+            Assert.Equal(first + 3, At(followed));
+            Assert.Null(window.EditorArea.Find(followed)!.Notice);
+            Assert.Equal(first + 3, window.Debugger.Breakpoints.In(followed)[0].Line);
+            Ui.Run(window, AppActions.StepOver);
+            WaitDebugging(window, () => At(followed) == first + 4, "the step to the next line of the closed file's code");
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => At(runner) == into, "the stop before the call into the other file");
+            Ui.Run(window, AppActions.StepInto);
+            WaitDebugging(window, () => At(unseen) is not null && window.EditorArea.Find(unseen) is not null, "the step into the other file");
+            Passenger.App.Workspace.OpenDocument differs = window.EditorArea.Find(unseen)!;
+            WaitDebugging(window, () => differs.Notice?.English == DebuggingWords.BuiltFromAnother.English, "the file to say that the program was built from another");
+
+            TestFolders.Write(Path.GetDirectoryName(unseen)!, Path.GetFileName(unseen), before[1]);
+            Ui.WaitFor(() => differs.Text.Snapshot.ToString() == before[1], "the file as it was taken from the disk");
+            Ui.Run(window, AppActions.StepOver);
+            WaitDebugging(window, () => At(unseen) == LineIn(unseen, "int whole") && differs.Notice is null, "the step at its line of the file as it was, which says no more that it isn't");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            File.WriteAllText(followed, before[0]);
+            File.WriteAllText(unseen, before[1]);
+        }
+
+        int? At(string path) => ArrowIn(window, path);
+    }
+
+    /// <summary>The line the stop's arrow stands on in a file, while the program is paused.</summary>
+    private static int? ArrowIn(MainWindow window, string path) => window.Debugger.Session?.State == DebugState.Paused
+        ? window.EditorArea.Find(path)?.LineMarks.Where(m => m.Kind == LineMarkKind.ExecutionPoint).Select(m => (int?)m.Line).FirstOrDefault() : null;
+
+    /// <summary>A step into a file changed on disk, whose built text is looked for in Local History and Git: its arrow and its values come
+    /// with the search still under way, then the arrow, the caret and a breakpoint set meanwhile go to the lines the text found gives.</summary>
+    private void A_stop_is_shown_while_the_text_its_file_was_built_from_is_looked_for_and_goes_with_its_lines_once_found(MainWindow window)
+    {
+        string unseen = PathNames.Canonical(Shared.Cases.FilePath("ChangedUnseen.cs"));
+        string before = File.ReadAllText(unseen);
+        int entered = LineIn(unseen, "Say(int half)") + 1;
+        string runner = Shared.Cases.FilePath("Changed.cs");
+        SelectCase(window, "changed", "Changed.cs");
+        int into = LineIn(runner, "ChangedUnseen.Say");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(into, 8));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        if (window.EditorArea.Find(unseen) is { } open)
+        {
+            Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, open), "The file's tab did not close");
+        }
+        TaskCompletionSource<byte[]?> found = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        List<string> searched = [];
+        Func<string, IReadOnlyList<DapChecksum>, Task<byte[]?>> kept = window.Debugger.KeptText;
+        window.Debugger.KeptText = (path, _) =>
+        {
+            searched.Add(path);
+            return found.Task;
+        };
+        try
+        {
+            StartDebugging(window);
+            WaitDebugging(window, () => window.Debugger.Breakpoints.In(runner) is [{ Status: BreakpointStatus.Bound }], "the breakpoint to be bound");
+            TestFolders.Write(Path.GetDirectoryName(unseen)!, Path.GetFileName(unseen), "// One\n// Two\n// Three\n" + before);
+            _ = window.Debugger.Session!.InputAsync("\n");
+            WaitDebugging(window, () => ArrowIn(window, runner) == into, "the stop before the call into the changed file");
+            Ui.Run(window, AppActions.StepInto);
+            WaitDebugging(window, () => ArrowIn(window, unseen) == entered && searched.Count > 0
+                && window.BottomPanel.Debug.Tree.Rows.Any(r => r.Name == "half" && r.Value == "21"), "the step to be shown while the built text is looked for");
+            Assert.Equal([unseen], searched);
+            Assert.Null(window.EditorArea.Find(unseen)!.Notice);
+            Assert.Equal(entered, window.EditorArea.CodeEditor.CaretPosition.Line);
+            int written = LineIn(unseen, "Console.WriteLine");
+            window.Debugger.Breakpoints.Toggle(unseen, written);
+
+            found.SetResult(System.Text.Encoding.UTF8.GetBytes(before));
+            WaitDebugging(window, () => ArrowIn(window, unseen) == entered + 3 && window.EditorArea.CodeEditor.CaretPosition.Line == entered + 3, "the arrow and the caret to go with the lines");
+            Assert.Null(window.EditorArea.Find(unseen)!.Notice);
+            WaitDebugging(window, () => window.Debugger.Breakpoints.In(unseen) is [{ Status: BreakpointStatus.Bound } bound] && bound.Line == written, "the breakpoint to be bound at its line");
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => ArrowIn(window, unseen) == written, "the stop at the breakpoint set while the text was looked for");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            found.TrySetResult(null);
+            window.Debugger.KeptText = kept;
+            File.WriteAllText(unseen, before);
         }
     }
 

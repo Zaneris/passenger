@@ -32,6 +32,11 @@
         <target state="translated" state-qualifier="leveraged-mt">L’attachement à {name} a été arrêté</target>
         <note>Attach to a program that Stop ended before the debugger had it.</note>
       </trans-unit>
+      <trans-unit id="BuiltFromAnother">
+        <source>The program was built from another version of this file: lines marked here may not match</source>
+        <target state="translated" state-qualifier="leveraged-mt">Programme issu d’une autre version de ce fichier : les lignes marquées peuvent différer</target>
+        <note>A banner over a file while the program debugged was built from another text of it that is nowhere to be had: its breakpoints and the line it stopped at may stand at other lines than those that run. One line, seen whole in a narrow window: keep it short.</note>
+      </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ne peut pas être détaché : le rechargement à chaud a modifié son code, après quoi son runtime ne libère plus aucun débogueur ; redémarrez-le pour l’exécuter sans le débogueur</target>

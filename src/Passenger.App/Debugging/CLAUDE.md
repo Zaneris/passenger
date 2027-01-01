@@ -10,7 +10,7 @@ The engine is src/Passenger.Debugger.
   thread moves `ThreadChosen`; a tab is found by its name, one attached to told apart by `TellApart`; a hover evaluates
   only inside the stopped frame's method (`MethodBounds`), nothing that needs code to run. A row's expression is the
   debugger's `evaluateName`; a type is written through `TypeNames.Short`, a frame `FrameNames` (`FrameRow.IsOwn`,
-  `NameOf`), both in a Visual Basic file by `VisualBasicNames`, a place `DebugModel.PlaceShown`, a thread `ThreadNames`,
+  `NameOf`), both in a Visual Basic file by `VisualBasicNames`, a place `DebugModel.PlaceShown`, its line held to a file changed with no edit followed by `BuiltTexts` (a stop waits for its top frame's file alone, and never for a search of Local History or Git), a thread `ThreadNames`,
   a value's text `ManagedDebugger_ValueTexts`, a value with its name `InlineValues`, a [DebuggerDisplay] `DisplayFormat`
   (DebuggerRulesTests); own code is `ModuleInfo.IsOwn`; an exception is read from what it stores, a getter or `ToString`
   only where that can't be; a step through a recording goes by `MomentSteps`, where Step Back goes said by its tip, over
