@@ -43,7 +43,8 @@ public sealed record ProfilerParts(
     Func<string, System.Diagnostics.ProcessStartInfo, Task<TerminalRun>>? InTerminal = null,
     Func<bool>? RecordsAsync = null,
     Action<bool>? RecordAsync = null,
-    Action<Words, string, Func<string, Words?>>? AskName = null);
+    Action<Words, string, Func<string, Words?>>? AskName = null,
+    Func<IReadOnlyList<INamedRun>>? ShownRuns = null);
 
 /// <summary>The window's profiler: Profile builds and starts the chosen configuration under the sampling profiler (an
 /// Avalonia app with the inspector in it, which records its frames), or Attach Profiler profiles the program Run or Debug
@@ -131,7 +132,7 @@ public sealed class ProfilerCommands
         // Nothing of the folder's running, it offers the programs of the engine's running containers to choose from.
         parts.Actions.Add(new IdeAction(AppActions.AttachProfiler, ActionTitles.AttachProfiler, ActionGroups.Run, context => IdeErrors.Observe(AttachReportingAsync()))
         {
-            WhyNot = _ => Busy(Session) ?? (Attachable(out string? _) is { } target ? Paused(target) : null),
+            WhyNot = _ => Busy(Session) ?? (Attachable(out Words? _) is { } target ? Paused(target) : null),
             Menus = [new MenuPlace("Run", 3, 0)],
         });
         parts.Actions.Add(new IdeAction(AppActions.MemorySnapshot, ActionTitles.MemorySnapshot, ActionGroups.Run, context => IdeErrors.Observe(MemorySnapshotAsync()))
@@ -939,7 +940,7 @@ public sealed class ProfilerCommands
             AttachTarget there = InContainer(inContainer, ContainerPaths.None, resume: true);
             return Paused(there) is { } held ? Task.FromResult<Words?>(held) : AttachTargetAsync(there);
         }
-        AttachTarget? target = Attachable(out string? problem);
+        AttachTarget? target = Attachable(out Words? problem);
         if ((problem ?? (target is null ? null : Paused(target))) is { } refused)
         {
             return Task.FromResult<Words?>(refused);
@@ -1220,9 +1221,9 @@ public sealed class ProfilerCommands
     /// <summary>The program Attach Profiler profiles, of those the folder runs (<see cref="ProjectSession.Running"/>): the
     /// selected Aspire service, else the chosen Debug tab's (in its container, too), else the container run's service Profile
     /// records, else the one Profile started that goes on after its snapshot, else the one Run runs, in the Run console or the
-    /// terminal (an Avalonia app by the process its inspector said it is; under Hot Reload, the app dotnet watch started,
+    /// terminal, of several parts the one whose tab is shown (an Avalonia app by the process its inspector said it is; under Hot Reload, the app dotnet watch started,
     /// found as the attach begins).</summary>
-    private AttachTarget? Attachable(out string? problem)
+    private AttachTarget? Attachable(out Words? problem)
     {
         ProjectSession current = Session;
         IReadOnlyList<RunningProgram> running = current.Running;
@@ -1232,7 +1233,7 @@ public sealed class ProfilerCommands
             if (selected.ProcessId is not > 0 || selected.Stopping.IsCancellationRequested
                 || running.FirstOrDefault(p => p.Service == selected)?.Services is not { } app)
             {
-                problem = $"The selected Aspire service {selected.Plan.Name} is no longer available to profile";
+                problem = ProfilingWords.SelectedServiceGone(selected.Plan.Name);
                 return null;
             }
             return new(selected.ProcessId.Value, ((IRunService)selected).Name, FileName(selected.Plan.ProgramName)) { Run = app };
@@ -1263,12 +1264,20 @@ public sealed class ProfilerCommands
         {
             return new(profiling, profile.Name, profiled.File);
         }
-        if (running.FirstOrDefault(p => p.Kind == RunningKind.Run) is { Plan: { } plan } ran && (ran.App?.ProcessId ?? ran.Process) is int run)
+        // Of several parts, the one whose tab is shown; of several with none shown, the person says which by showing it.
+        RunningProgram[] runs = [.. running.Where(p => p.Kind == RunningKind.Run)];
+        RunningProgram? alone = runs.FirstOrDefault(p => p.Part is { } part && parts.ShownRuns?.Invoke().Contains(part) == true) ?? runs.FirstOrDefault(p => p.Part is null) ?? (runs is [var only] ? only : null);
+        if (alone is null && runs.Length > 0)
+        {
+            problem = ProfilingWords.SeveralRun(Plural.Listed(Words.Names(runs.Select(p => p.Name))));
+            return null;
+        }
+        if (alone is { Plan: { } plan } ran && (ran.App?.ProcessId ?? ran.Process) is int run)
         {
             string name = ran.App?.Name ?? plan.Name;
             string program = ran.App?.Plan?.Built is { } built ? Path.GetFileNameWithoutExtension(built) : plan.ProgramName;
             // Under Hot Reload the process Run started is dotnet watch's own, and the app one it started in turn.
-            return new(run, name, FileName(program), parts.Builds().WatchesHotReload ? program : null);
+            return new(run, name, FileName(program), ran.Part is null && parts.Builds().WatchesHotReload ? program : null);
         }
         // A game Godot's editor plays, heard through Passenger's addon there: its process sampled, Godot's frames relayed.
         if (current.Game is { Relayed: true, State: LiveTree.LiveAppState.Connected, ProcessId: int played } game)

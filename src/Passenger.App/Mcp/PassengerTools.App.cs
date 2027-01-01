@@ -620,6 +620,9 @@ public sealed partial class PassengerTools
     /// <summary>Whether the folder runs a program of that kind now (<see cref="ProjectSession.Running"/>).</summary>
     private bool Runs(RunningKind kind) => Session.Running.Any(p => p.Kind == kind);
 
+    /// <summary>Whether an app is the one named run: Run's own, not a part of a run of several, which has its project's name.</summary>
+    private bool IsRuns(InspectedApp app) => app.App == Session.RunApp;
+
     /// <summary>The app Run started last, inspected; null when it started none.</summary>
     private LiveApp? RunApp() => Session.Inspecting.FirstOrDefault(a => a.Kind == RunningKind.Run)?.App;
 
@@ -643,11 +646,11 @@ public sealed partial class PassengerTools
         {
             return tab.App ?? throw new InvalidOperationException($"{tab.Name} is debugged, and is not {Inspectable}");
         }
-        IReadOnlyList<InspectedApp> others = [.. Session.Inspecting.Where(a => a.Tab is null && a.Kind != RunningKind.Run)];
+        IReadOnlyList<InspectedApp> others = [.. Session.Inspecting.Where(a => a.Tab is null && !IsRuns(a))];
         return (others.FirstOrDefault(a => a.Name == name) ?? others.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))?.App
             ?? throw new ArgumentException($"No app '{name}': name run, debug, ide or an app the folder runs{Listed()}");
 
-        string Listed() => Session.Inspecting.Where(a => a.Kind != RunningKind.Run).Select(a => a.Tab?.Name ?? a.Name)
+        string Listed() => Session.Inspecting.Where(a => !IsRuns(a)).Select(a => a.Tab?.Name ?? a.Name)
             .Concat(Session.Games.Select(g => g.Name)).Distinct().ToList() is { Count: > 0 } names
             ? $" ({string.Join(", ", names)})"
             : string.Empty;

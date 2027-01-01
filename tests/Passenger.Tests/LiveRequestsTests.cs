@@ -11,6 +11,7 @@ using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Profiler;
 using Passenger.Roslyn.Extension;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -120,6 +121,11 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
         Flow.StepApart("the requests window follows a web app Run runs in the terminal", () => new LiveRequestsTests(fixture), t =>
         {
             t.The_requests_window_follows_a_web_app_Run_runs_in_the_terminal();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart("the requests window follows each web app of a run of several", () => new LiveRequestsTests(fixture), t =>
+        {
+            t.The_requests_window_follows_each_web_app_of_a_run_of_several();
             OpenWindows.CloseAll();
         });
         Flow.StepApart("the requests window follows a web app Debug launches as it follows Run's", () => new LiveRequestsDebuggingTests(fixture), t =>
@@ -470,6 +476,59 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
             {
                 return false;
             }
+        }
+    }
+
+    /// <summary>A run of several web apps, each in a tab of its own, has the requests of each followed under its own name.</summary>
+    private void The_requests_window_follows_each_web_app_of_a_run_of_several()
+    {
+        using HeldPort first = new(), second = new();
+        string gates = TestFolders.Create("requests-several-gate-");
+        (string Name, HeldPort Port, string Gate)[] apps = [("first", first, Path.Combine(gates, "first")), ("second", second, Path.Combine(gates, "second"))];
+        MainWindow window = Ui.OpenFolder(fixture.CounterFolder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Requests);
+            string project = window.Configurations.FirstOrDefault(c => c.Name == "Counter: http")?.Project ?? throw new Xunit.Sdk.XunitException("No configuration of the app was found");
+            window.Session.Configurations.SetOwnRuns([new RunConfiguration
+            {
+                Name = "Several",
+                Kind = RunKind.Projects,
+                Starts = [.. apps.Select(app => new RunPart(project, ProjectLaunchAction.Start, string.Empty)
+                {
+                    Name = app.Name,
+                    Environment = new Dictionary<string, string>
+                    {
+                        [AspNetCoreVariables.Urls] = $"http://127.0.0.1:{app.Port.Port.ToString(System.Globalization.CultureInfo.InvariantCulture)}", [HeldPort.GateVariable] = app.Gate,
+                    },
+                })],
+            }]);
+            Assert.True(window.SelectConfiguration("Several"));
+            Ui.Launched(window, window.RunAsync(), "the apps to start", TimeSpan.FromMinutes(2));
+            using HttpClient client = new();
+            foreach ((string name, HeldPort port, string gate) in apps)
+            {
+                port.LetGo(gate);
+                PartRun tab = window.RunParts.Single(p => p.Name == name);
+                Ui.WaitFor(() => tab.Console.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), $"the {name} app to listen", TimeSpan.FromMinutes(2));
+            }
+            // Asked until heard: the window follows a program once its runtime takes a session.
+            foreach ((string name, HeldPort port, _) in apps)
+            {
+                Ui.WaitFor(() =>
+                {
+                    Get(client, $"http://127.0.0.1:{port.Port}/items/{port.Port}");
+                    return window.RequestLog.Requests.Any(r => r.Path == $"/items/{port.Port}" && r.Status == 200 && r.From == name);
+                }, () => $"a request of the {name} app, listed as its own; the window says {window.RequestLog.Following} and lists [{string.Join("; ", window.RequestLog.Requests.Select(r => $"{r.From} {r.Path} {r.Status}"))}]",
+                    TimeSpan.FromMinutes(1));
+            }
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Builds.IsRunning, "the apps to stop");
+            window.Close();
+            TestFolders.Delete(gates);
         }
     }
 

@@ -1557,6 +1557,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>Those of <see cref="PartRuns"/> that run in a console of their own, beside the Run console's program.</summary>
     private IEnumerable<PartRun> OwnParts => PartRuns.Where(part => part.Runner != Runner && part.IsRunning);
 
+    /// <summary>Those of a run of several parts whose projects run in the terminal, each in a tab of its own there, while they run.</summary>
+    public List<TerminalRun> PartsInTerminal { get; } = [];
+
     /// <summary>The program Run last started in a tab of the Terminal window, until a run in the Run console comes after it.</summary>
     public TerminalRun? InTerminal { get; set; }
 
@@ -2025,17 +2028,21 @@ public sealed class ProjectSession : IAsyncDisposable
         .. Aspire.Apps.Where(app => !app.IsTest && !app.IsStopped)];
 
     /// <summary>What the folder runs now, a program once: Run's (in the Run console or the terminal, while Run's plan is its),
-    /// Profile's until its end has landed, each live Debug tab's, and each started .NET service of the runs of services under
+    /// each project of a run of several parts and each copy of a game in a tab of its own, Profile's until its end has landed, each live Debug tab's, and each started .NET service of the runs of services under
     /// way. The one list the Requests window, the routes' addresses and Attach Profiler read.</summary>
     public IReadOnlyList<RunningProgram> Running
     {
         get
         {
             List<RunningProgram> running = [];
-            if (RunProgram is { IsRunning: true } run && RunPlan is { } plan)
+            if (RunProgram is { IsRunning: true } run && RunPlan is { } plan && !PartsInTerminal.Any(part => part == run))
             {
                 running.Add(new RunningProgram(RunningKind.Run, plan.Name, plan.Project) { Process = run.ProcessId, Plan = plan, App = RunApp });
             }
+            running.AddRange(OwnParts.Where(part => part.Plan is not null).Select(part =>
+                new RunningProgram(RunningKind.Run, part.Name, part.Plan!.Project) { Process = part.ProcessId, Plan = part.Plan, App = part.App, Part = part }));
+            running.AddRange(PartsInTerminal.Where(part => part is { IsRunning: true, Plan: not null }).Select(part =>
+                new RunningProgram(RunningKind.Run, part.Name, part.Plan!.Project) { Process = part.ProcessId, Plan = part.Plan, Part = part }));
             if (Profiled is { } program && !program.Landed.IsCompleted)
             {
                 running.Add(new RunningProgram(RunningKind.Profile, program.Name, null)

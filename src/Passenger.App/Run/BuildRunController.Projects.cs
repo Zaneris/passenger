@@ -782,6 +782,8 @@ public sealed partial class BuildRunController
         run.StartedBy = Mcp.AgentCall.Current?.Connection;
         copyRuns.Add((profile.Name, place, run));
         profileRuns[run] = (profile, configuration, place);
+        ProjectSession its = session;
+        its.PartsInTerminal.Add(run);
         started.Add(run);
         IdeErrors.Observe(ProjectEnded());
         RunningChanged?.Invoke(this, EventArgs.Empty);
@@ -800,6 +802,7 @@ public sealed partial class BuildRunController
             await run.Ended;
             copyRuns.RemoveAll(c => c.Run == run);
             profileRuns.Remove(run);
+            its.PartsInTerminal.Remove(run);
             RunningChanged?.Invoke(this, EventArgs.Empty);
         }
     }

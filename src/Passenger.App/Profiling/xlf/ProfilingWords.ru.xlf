@@ -1194,6 +1194,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Временная шкала, {duration}: {threads, plural, one {{threads, number} поток} few {{threads, number} потока} many {{threads, number} потоков} other {{threads, number} потока}}</target>
         <note>What a screen reader hears the Profiler's timeline called over a program on .NET Framework, which tells of no garbage collections.</note>
       </trans-unit>
+      <trans-unit id="SelectedServiceGone">
+        <source>The selected Aspire service {service} is no longer available to profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выбранная служба Aspire {service} больше недоступна для профилирования</target>
+        <note>Why Attach Profiler has nothing to attach to: the service chosen in the Aspire window has ended; {service} is its name.</note>
+      </trans-unit>
+      <trans-unit id="SeveralRun">
+        <source>Several programs run ({names}): show the tab of the one to profile, then attach</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выполняется несколько программ ({names}): покажите вкладку нужной и затем подключитесь</target>
+        <note>Why Attach Profiler has nothing to attach to: a run configuration runs several projects, each in a tab of the Run window or the terminal, and none of their tabs is shown; {names} lists them.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

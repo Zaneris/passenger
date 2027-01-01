@@ -140,7 +140,7 @@ public partial class MainWindow
         {
             if (program.Kind != RunningKind.Service)
             {
-                if (program is { Kind: RunningKind.Run, Process: int watch, Plan: { } plan } && buildRun.WatchesHotReload)
+                if (program is { Kind: RunningKind.Run, Part: null, Process: int watch, Plan: { } plan } && buildRun.WatchesHotReload)
                 {
                     if (await WatchedTargetAsync(program, watch, plan.ProgramName) is { } watched)
                     {
@@ -150,7 +150,8 @@ public partial class MainWindow
                 }
                 if (program.Process is int process)
                 {
-                    targets.Add(new RequestTarget(program.Kind == RunningKind.Debug ? $"debug:{program.Name}" : program.Kind == RunningKind.Run ? "run" : "profile",
+                    targets.Add(new RequestTarget(program.Kind == RunningKind.Debug ? $"debug:{program.Name}" : program.Kind != RunningKind.Run ? "profile"
+                            : program.Part is null ? "run" : $"run:{program.Name}",
                         program.Name, program.Kind == RunningKind.Run ? program.Project : null, process, null) { Address = program.Plan is { } running ? AddressOf(running) : null });
                 }
                 else if (program.Starting is { } started && waitedStarts.Add(started))

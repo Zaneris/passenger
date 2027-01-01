@@ -1194,6 +1194,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{duration} 的时间线：{threads, plural, other {{threads, number} 个线程}}</target>
         <note>What a screen reader hears the Profiler's timeline called over a program on .NET Framework, which tells of no garbage collections.</note>
       </trans-unit>
+      <trans-unit id="SelectedServiceGone">
+        <source>The selected Aspire service {service} is no longer available to profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选的 Aspire 服务 {service} 已无法进行性能分析</target>
+        <note>Why Attach Profiler has nothing to attach to: the service chosen in the Aspire window has ended; {service} is its name.</note>
+      </trans-unit>
+      <trans-unit id="SeveralRun">
+        <source>Several programs run ({names}): show the tab of the one to profile, then attach</source>
+        <target state="translated" state-qualifier="leveraged-mt">多个程序正在运行（{names}）：请显示要分析的程序的选项卡，然后附加</target>
+        <note>Why Attach Profiler has nothing to attach to: a run configuration runs several projects, each in a tab of the Run window or the terminal, and none of their tabs is shown; {names} lists them.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

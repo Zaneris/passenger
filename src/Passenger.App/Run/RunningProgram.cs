@@ -67,6 +67,9 @@ public sealed record RunningProgram(RunningKind Kind, string Name, string? Proje
 
     public DebugTab? Tab { get; init; }
 
+    /// <summary>The part of a run of several, or the copy of a game, that it is, in a tab of its own; null for any other.</summary>
+    public INamedRun? Part { get; init; }
+
     public ServiceRun? Services { get; init; }
 
     public IRunService? Service { get; init; }
