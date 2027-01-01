@@ -1085,14 +1085,22 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return null;
         }
-        IReadOnlyDictionary<string, ResxValue> neutral = FormLocalization.Values(resx);
-        IReadOnlyDictionary<string, ResxValue> spoken = FormLocalization.Values(culture is null ? null : texts(files.ResourcesOf(culture))?.ToString());
+        // What a rename left under a component's old name goes with this edit, in every language: else it is lost to all but the one designed in.
+        string standing = was;
+        IReadOnlyList<(string Old, string Name)> left = localizable ? FormLocalization.LeftBehind(source.Model()) : [];
+        if (left.Count > 0)
+        {
+            was = TextEdit.Applied(was, left.SelectMany(l => DesignerWriter.Rekeyed(was, source, l.Old, l.Name)));
+            source = cls.Read(was) ?? source;
+        }
+        IReadOnlyDictionary<string, ResxValue> neutral = FormLocalization.Values(Followed(resx, left));
+        IReadOnlyDictionary<string, ResxValue> spoken = FormLocalization.Values(culture is null ? null : Followed(texts(files.ResourcesOf(culture))?.ToString(), left));
         string newline = Newline(was);
         if (culture is not null && edit is { Kind: DesignEditKinds.Reset, Components: [.., var reset], Member: { } member })
         {
             IReadOnlyList<DesignResourceChange> unspoken = [.. edit.Components.SelectMany(c => FormLocalization.Unspoken(spoken, culture, c, member))];
             return unspoken.Count == 0 ? new DesignEdited(Refusals.DesignChangesNothing, null)
-                : new DesignEdited(await write(name, [.. Resourced(files, unspoken, newline)]), reset) { Together = edit.Components };
+                : new DesignEdited(await write(name, [.. Coded(was), .. Resourced(files, unspoken, newline, left)]), reset) { Together = edit.Components };
         }
         FormModel model = source.Model();
         if (!await KnowsKindsAsync(was, FormLocalization.KindsOf(model)))
@@ -1125,7 +1133,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (making && localizable)
         {
             FormModel unlocalized = await BackgroundWork.Run(() => cls.Read(plain) is { } read ? read.Model() : model);
-            return new DesignEdited(await write(name, [Whole(files.Designer, was, plain), .. Resourced(files, FormLocalization.Unlocalized(unlocalized, neutral), newline)]), string.Empty);
+            return new DesignEdited(await write(name, [.. Coded(plain), .. Resourced(files, FormLocalization.Unlocalized(unlocalized, neutral), newline, left)]), string.Empty);
         }
         ModelEdit? modelled = making ? new ModelEdit(source, [], string.Empty, null) : await MadeAsync(edit, plain);
         if (modelled?.Refused is { } kept)
@@ -1164,10 +1172,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return new DesignEdited(misread, null);
         }
-        List<XamlFileChange> changes = localizedText == was ? [] : [Whole(files.Designer, was, localizedText)];
-        changes.AddRange(Declared(made));
-        changes.AddRange(Resourced(files, [.. own, .. localizedResources], newline));
+        List<XamlFileChange> changes = [.. Coded(localizedText), .. Declared(made), .. Resourced(files, [.. own, .. localizedResources], newline, left)];
         return await WrittenAsync(made, changes, name, write);
+
+        IEnumerable<XamlFileChange> Coded(string now) => now == standing ? [] : [Whole(files.Designer, standing, now)];
 
         // Code that says what the file's says already leaves the file as it is written.
         string? Written(string after, DesignerSource edited, IReadOnlyList<DesignerStatement> statements) =>
@@ -1816,16 +1824,20 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>What an edit of the model writes in the form's .resx files, a culture's file at a time: its elements put in and
     /// taken out of a file there, a file made whole, as Windows Forms' resource writer makes one, where none is and the edit
-    /// puts any in.</summary>
-    private IEnumerable<XamlFileChange> Resourced(FormFiles files, IReadOnlyList<DesignResourceChange> resources, string newline)
+    /// puts any in; in every language what a rename <paramref name="left"/> under a component's old name.</summary>
+    private IEnumerable<XamlFileChange> Resourced(FormFiles files, IReadOnlyList<DesignResourceChange> resources, string newline, IReadOnlyList<(string Old, string Name)>? left = null)
     {
-        foreach (IGrouping<string, DesignResourceChange> culture in resources.GroupBy(c => c.Culture))
+        left ??= [];
+        foreach (string culture in resources.Select(r => r.Culture).Concat(left.Count > 0 ? files.Cultures().Prepend(string.Empty) : []).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            string path = files.ResourcesOf(culture.Key);
-            List<DesignResourceChange> elements = [.. culture];
+            string path = files.ResourcesOf(culture);
+            List<DesignResourceChange> elements = [.. resources.Where(r => r.Culture.Equals(culture, StringComparison.OrdinalIgnoreCase))];
             if (texts(path)?.ToString() is { } resx)
             {
-                yield return new XamlFileChange(path, now => now == resx ? [TextEdit.Between(now, ResourceFiles.WithElements(now, elements, newline))] : []);
+                if (elements.Count > 0 || Followed(resx, left) != resx)
+                {
+                    yield return new XamlFileChange(path, now => now == resx ? [TextEdit.Between(now, ResourceFiles.WithElements(Followed(now, left), elements, newline))] : []);
+                }
             }
             else if (elements.Any(e => e.Xml is not null))
             {
@@ -1833,6 +1845,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             }
         }
     }
+
+    /// <summary>A .resx's text with what a rename left under components' old names under their own.</summary>
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(resx))]
+    private static string? Followed(string? resx, IReadOnlyList<(string Old, string Name)> left) =>
+        resx is null || left.Count == 0 ? resx : TextEdit.Applied(resx, ResourceFiles.Rekeyed(resx, left, values: true));
 
     /// <summary>The lines of licensed kinds put in the file their project's build takes licences by, made where there is none; nothing for
     /// those named there already, whatever version that says.</summary>

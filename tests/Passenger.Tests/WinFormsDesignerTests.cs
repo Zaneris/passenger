@@ -65,6 +65,8 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Flow.StepApart("the structure window lists the components and a property typed or reset there is written", () => new WinFormsDesignerTests(app), t => t.The_structure_window_lists_the_components_and_a_property_typed_or_reset_there_is_written());
         Flow.StepApart("a double click goes to the default events handler and an event chosen is hooked and declared in the code", () => new WinFormsDesignerTests(app), t => t.A_double_click_goes_to_the_default_events_handler_and_an_event_chosen_is_hooked_and_declared_in_the_code());
         Flow.StepApart("a name given as (Name) renames the components field its uses its Name and its section", () => new WinFormsDesignerTests(app), t => t.A_name_given_as_Name_renames_the_components_field_its_uses_its_Name_and_its_section());
+        Flow.StepApart("a control named anew takes its texts along in every language as does an edit after an older rename", () => new WinFormsDesignerTests(app),
+            t => t.A_control_named_anew_takes_its_texts_along_in_every_language_as_does_an_edit_after_an_older_rename());
         Flow.StepApart("a hand edit of the designer code is drawn and what it cannot draw is said at its line", () => new WinFormsDesignerTests(app), t => t.A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line());
         Flow.StepApart("only what the code sets is bold and a values part a flag and a colour are written", () => new WinFormsDesignerTests(app), t => t.Only_what_the_code_sets_is_bold_and_a_values_part_a_flag_and_a_colour_are_written());
         Flow.StepApart("a timer from the toolbox goes to the tray and is chosen there", () => new WinFormsDesignerTests(app), t => t.A_timer_from_the_toolbox_goes_to_the_tray_and_is_chosen_there());
@@ -1850,6 +1852,10 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
     [System.Text.RegularExpressions.GeneratedRegex("\r\n|\n|\r")]
     private static partial System.Text.RegularExpressions.Regex LineEnd();
 
+    /// <summary>Counter where the code names the control, and not where a text says it.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex("(?<!\")\\bCounter\\b")]
+    private static partial System.Text.RegularExpressions.Regex Counted();
+
     /// <summary>A menu strip chosen on the form has a field with the keys, where each text and Enter makes the next item, one typed
     /// before the last is made among them, named from it; a chosen item its menu open with the field at its foot, two deep; the
     /// arrows walk them, F2 types a text over, Delete takes an item out, and a press elsewhere closes the menus. What was
@@ -2665,15 +2671,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         DesignedBox counter = Component(pane, "Counter");
         window.ShowToolWindow(ToolWindowIds.Structure);
         Ui.Click(pane.Frame, new Point(counter.X + 2, counter.Y + 2));
-        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
-        Ui.WaitFor(() => properties.Rows.Any(r => r.Naming && r.Property!.Text == "Counter"), () => $"Counter's (Name) to be listed, not \"{properties.Said}\"");
-        properties.Choose("Name");
-        ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
-        Keyed(rows, properties.Chosen!);
-        Ui.Press(window, "ENTER");
-        Ui.WaitFor(() => properties.Typing is { IsFocused: true }, "Enter to open (Name) to type");
-        window.KeyTextInput("Tally");
-        Ui.Press(window, "ENTER");
+        Named(window, "Counter", "Tally");
         Ui.WaitFor(() => window.EditorArea.TextOf(code)?.ToString().Contains("Tally.Text = clicks == 1", StringComparison.Ordinal) == true,
             () => $"the rename to reach the form's code, where the status bar says {window.Status}", TimeSpan.FromMinutes(3));
         string renamed = (window.EditorArea.TextOf(designer)?.ToString() ?? File.ReadAllText(designer)).ReplaceLineEndings("\n");
@@ -2695,17 +2693,80 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Undone("Counter");
         window.StructureView.ChooseRow(r => r.Name == "Bold");
         Ui.Click((Control)window.StructureView.GetVisualDescendants().OfType<ListBox>().First().ContainerFromItem(window.StructureView.Rows.First(r => r.Name == "Bold"))!);
-        Ui.WaitFor(() => properties.Rows.Any(r => r.Naming && r.Property!.Text == "Bold"), () => $"Bold's (Name) to be listed, not \"{properties.Said}\"");
-        properties.Choose("Name");
-        Keyed(properties.GetVisualDescendants().OfType<ListBox>().First(), properties.Chosen!);
-        Ui.Press(window, "ENTER");
-        Ui.WaitFor(() => properties.Typing is { IsFocused: true }, "Enter to open Bold's (Name) to type");
-        window.KeyTextInput("Flank");
-        Ui.Press(window, "ENTER");
+        Named(window, "Bold", "Flank");
         Ui.WaitFor(() => (window.EditorArea.TextOf(designer)?.ToString() ?? File.ReadAllText(designer)).Contains("Flank.Name = \"Flank\"", StringComparison.Ordinal),
             () => $"Bold to be renamed, where the status bar says {window.Status}", TimeSpan.FromMinutes(3));
         Undone("Bold");
         window.Close();
+    }
+
+    private void A_control_named_anew_takes_its_texts_along_in_every_language_as_does_an_edit_after_an_older_rename()
+    {
+        string designer = app.PathOf("MainForm.Designer.cs"), resx = app.PathOf("MainForm.resx"), code = PathNames.Canonical(app.PathOf("MainForm.cs"));
+        string[] languages = [app.PathOf("MainForm.fr.resx"), app.PathOf("MainForm.de.resx")];
+        MainWindow window = app.Open(code);
+        FormDesignPane pane = Drawn(window);
+        window.ShowToolWindow(ToolWindowIds.Structure);
+        Ui.Click(pane.Frame, new Point(400, 200));
+        Ui.WaitFor(() => pane.Chosen?.Field == string.Empty && window.FormProperties?.EditorOf("Localizable") is ComboBox, "the form's Localizable to offer True and False");
+        Pick(window.FormProperties!, "Localizable", "True");
+        Ui.WaitFor(() => File.Exists(resx) && Now(designer).Contains("resources.ApplyResources(Counter, \"Counter\");", StringComparison.Ordinal), () => $"the form to be localizable, where the status bar says {window.Status}");
+        // A translator's own files, each with what they noted, one of a text another component gives.
+        foreach (string language in languages)
+        {
+            File.WriteAllText(language, Xaml.Localization.ResourceFiles.Made(
+            [
+                ("data", $"<data name=\"Counter.Text\" xml:space=\"preserve\">\n    <value>{Path.GetFileName(language)}</value>\n    <comment>Kept short.</comment>\n  </data>"),
+                ("data", "<data name=\"Counter.ToolTip\" xml:space=\"preserve\">\n    <value>Tip</value>\n  </data>"),
+            ], "\n"));
+        }
+        string[] files = [designer, resx, code, .. languages];
+        string[] before = [.. files.Select(Now)];
+        Ui.WaitFor(() => !pane.Design.Editing && pane.Design.Components.Any(c => c.Field == "Counter"), "the form to be drawn from its .resx");
+        Chosen("Counter");
+        Named(window, "Counter", "Tally");
+        Ui.WaitFor(() => pane.Chosen?.Field == "Tally" && languages.All(l => Now(l).Contains("\"Tally.Text\"", StringComparison.Ordinal)),
+            () => $"every language's texts to go with the name, where the status bar says {window.Status} and French has\n{Now(languages[0])}", TimeSpan.FromMinutes(3));
+        Assert.Contains("resources.ApplyResources(Tally, \"Tally\");", Now(designer));
+        Assert.All([designer, resx, .. languages], file => Assert.DoesNotContain("Counter", Now(file), StringComparison.Ordinal));
+        pane.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => files.Select(Now).SequenceEqual(before), () => $"one Undo to take the name back in every file, where the status bar says {window.Status}");
+
+        // A form whose control was renamed without them, as a preview left it: the next edit, of another control, takes them along.
+        Ui.WaitFor(() => !pane.Design.Editing && pane.Design.Components.Any(c => c.Field == "Counter"), "Counter to be drawn again under its name");
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.WaitFor(() => !window.EditorArea.Documents.Any(d => d.IsModified), "every file to be saved");
+        File.WriteAllText(designer, Counted().Replace(before[0], "Tally").Replace("Name = \"Counter\"", "Name = \"Tally\"", StringComparison.Ordinal));
+        Ui.WaitFor(() => pane.Design.Components.Any(c => c.Field == "Tally"), () => $"the renamed control to be drawn, not \"{pane.Design.Status}\"");
+        Chosen("Count");
+        Ui.Press(window, "RIGHT");
+        Ui.WaitFor(() => languages.All(l => Now(l).Contains("\"Tally.Text\"", StringComparison.Ordinal)), () => $"the edit to take every language's texts along, where the status bar says {window.Status}");
+        Assert.All(languages, language => Assert.Contains($"<value>{Path.GetFileName(language)}</value>\n    <comment>Kept short.</comment>", Now(language).ReplaceLineEndings("\n")));
+        Assert.Contains("resources.ApplyResources(Tally, \"Tally\");", Now(designer));
+        window.Close();
+
+        string Now(string path) => window.EditorArea.TextOf(path)?.ToString() ?? File.ReadAllText(path);
+
+        void Chosen(string field)
+        {
+            DesignedBox box = Component(pane, field);
+            Ui.Click(pane.Frame, new Point(box.X + 2, box.Y + 2));
+            Ui.WaitFor(() => pane.Chosen?.Field == field, () => $"{field} to be chosen, not {pane.Chosen?.Field ?? "nothing"}");
+        }
+    }
+
+    /// <summary>A component's (Name) typed in the Properties window, over the one it has.</summary>
+    private static void Named(MainWindow window, string from, string name)
+    {
+        FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");
+        Ui.WaitFor(() => properties.Rows.Any(r => r.Naming && r.Property!.Text == from), () => $"{from}'s (Name) to be listed, not \"{properties.Said}\"");
+        properties.Choose("Name");
+        Keyed(properties.GetVisualDescendants().OfType<ListBox>().First(), properties.Chosen!);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => properties.Typing is { IsFocused: true }, $"Enter to open {from}'s (Name) to type");
+        window.KeyTextInput(name);
+        Ui.Press(window, "ENTER");
     }
 
     private void A_toolbox_item_added_by_enter_is_written_where_the_designer_writes_it_and_undo_takes_it_back()

@@ -285,8 +285,14 @@ public static class FormLocalization
     /// <summary>The name a .resx keeps a component's values under: its own, the form's <see cref="Root"/>.</summary>
     private static string Key(string component) => component.Length == 0 ? Root : component;
 
+    /// <summary>The names a form's code still has its .resx's values by, each with the component they are of now: one a rename gave another name alone, its
+    /// values left behind. None that is another component's own.</summary>
+    public static IReadOnlyList<(string Old, string Name)> LeftBehind(FormModel model) =>
+        [.. Enumerable.Range(0, model.Statements.Count).Select(i => AppliedTo(model, i)).OfType<(string Component, string Key)>()
+            .Where(a => a.Component.Length > 0 && a.Key != a.Component && a.Key != Root && !model.Components.Contains(a.Key)).Select(a => (a.Key, a.Component)).DistinctBy(a => a.Key)];
+
     /// <summary>The component an ApplyResources applies the .resx to and the name it reads it by; null for any other statement.</summary>
-    private static (string Component, string Key)? AppliedTo(FormModel model, int statement) =>
+    public static (string Component, string Key)? AppliedTo(FormModel model, int statement) =>
         model.Statements[statement] is { Act: DesignerAct.Call, Target.Length: 0, Member: Applies, Arguments: [{ Kind: DesignerValueKinds.Name, Name: { } on }, { Kind: DesignerValueKinds.Literal, Text: { } key }] }
             ? (on == FormModel.This ? string.Empty : on, key)
             : null;
@@ -351,7 +357,7 @@ public static class FormLocalization
         }
         foreach ((string name, string xml) in kept)
         {
-            if (values.GetValueOrDefault(name)?.Xml is not { } was || Normalized(was) != Normalized(xml))
+            if (values.GetValueOrDefault(name)?.Xml is not { } was || !Same(was, xml))
             {
                 yield return new DesignResourceChange("data", name, xml) { Culture = culture };
             }
@@ -404,7 +410,17 @@ public static class FormLocalization
         return $"{type[..assembly]}, {(version < 0 ? named : named[..version])}";
     }
 
-    private static string Normalized(string xml) => XElement.Parse(xml.ReplaceLineEndings("\n"), LoadOptions.PreserveWhitespace).ToString(SaveOptions.DisableFormatting);
+    /// <summary>Whether two elements of a .resx keep one value of one type, however each is laid out and whatever a person noted on it.</summary>
+    private static bool Same(string was, string xml)
+    {
+        (XElement held, XElement written) = (Parsed(was), Parsed(xml));
+        return Kept(held) == Kept(written);
+
+        static XElement Parsed(string xml) => XElement.Parse(xml.ReplaceLineEndings("\n"), LoadOptions.PreserveWhitespace);
+
+        static (string? Value, string? Type, string? Bytes) Kept(XElement element) =>
+            (element.Element("value")?.Value, element.Attribute("type")?.Value is { } type ? Aliased(type) : null, element.Attribute("mimetype")?.Value);
+    }
 
     /// <summary>A statement put among a component's in its section at its place by name, its section's as written there.</summary>
     private static List<DesignerStatement> Inserted(List<DesignerStatement> statements, FormModel plain, string component, string key, DesignerStatement statement)

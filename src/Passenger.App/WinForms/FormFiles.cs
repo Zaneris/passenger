@@ -1,5 +1,6 @@
 using Passenger.Core;
 using Passenger.Languages.WinForms;
+using Passenger.Text;
 using Passenger.Xaml.Localization;
 
 namespace Passenger.App.WinForms;
@@ -42,6 +43,19 @@ public sealed record FormFiles(string Code, string Designer, string Class)
         {
             // A folder that cannot be listed gives none: the form is drawn in its own language.
             return [];
+        }
+    }
+
+    /// <summary>What has its .resx files, every language's, keep what they have of components under their new names (<see cref="ResourceFiles.Rekeyed"/>),
+    /// each with the text it is an edit of; none for a file that has nothing of them.</summary>
+    public IEnumerable<(string Path, string Text, IReadOnlyList<TextEdit> Edits)> Rekeyed(IReadOnlyList<(string Old, string Name)> renames, bool values, Func<string, string?> text)
+    {
+        foreach (string path in Cultures().Select(ResourcesOf).Prepend(Resources))
+        {
+            if (text(path) is { } kept && ResourceFiles.Rekeyed(kept, renames, values) is { Count: > 0 } edits)
+            {
+                yield return (path, kept, edits);
+            }
         }
     }
 

@@ -40,6 +40,8 @@ public sealed class WinFormsDesignModelTests
             ("a control given no point stands a step from the one chosen, never just where another stands, and at the corner where it has no room", StoodApart),
             ("a form made localizable keeps each value, and each component's name, type, holder and place, in its .resx, read by ApplyResources first in its section and a tool tip's "
                 + "text by GetString, and reads back as the plain form; in French only what differs is kept, with every control's tool tip, and a French value reset goes", Localized),
+            ("a control of a localizable form named anew takes its values, its structure and a tool tip's text along, its note on each kept, and one kept under that name before gives way", RenamedInResources),
+            ("a value an edit leaves as it is keeps its element as written, one it changes its note", NotesKept),
             ("a character, a cursor, a moment, a tag, a font's part and a flat look's part are written as their converters make them, a colour reset leaves the button off "
                 + "the system's colour, and a hooked event's handler is the code's", Valued),
             ("a whole decimal below zero, as a NumericUpDown's Minimum of -5, is written and read back", WholeDecimalBelowZero),
@@ -325,6 +327,84 @@ public sealed class WinFormsDesignModelTests
         Assert.Empty(FormLocalization.Unspoken(FormLocalization.Values(fr), "fr", "button1", "Size"));
     }
 
+    private static void RenamedInResources()
+    {
+        const string Code = """
+            namespace Shop;
+            partial class MainForm
+            {
+                private void InitializeComponent()
+                {
+                    System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
+                    ok = new Button();
+                    okay = new Button();
+                    // 
+                    // ok
+                    // 
+                    resources.ApplyResources(ok, "ok");
+                    ok.Name = "ok";
+                    tips.SetToolTip(ok, resources.GetString("ok.ToolTip"));
+                    // 
+                    // okay
+                    // 
+                    resources.ApplyResources(okay, "okay");
+                    okay.Name = "okay";
+                }
+                private Button ok;
+                private Button okay;
+                private ToolTip tips;
+            }
+            """;
+        const string Kept = """
+            <root>
+              <data name="ok.Text"><value>OK</value><comment>Kept short.</comment></data>
+              <data name="ok.ToolTip"><value>ok</value></data>
+              <data name="okay.Text"><value>ok</value></data>
+              <data name="accept.Text"><value>long gone</value></data>
+              <data name="accept.Size"><value>1, 1</value></data>
+              <data name="&gt;&gt;ok.Name"><value>ok</value></data>
+              <data name="&gt;&gt;ok.Parent"><value>panel</value></data>
+              <data name="&gt;&gt;okay.Parent"><value>ok</value></data>
+              <metadata name="ok.Locked"><value>True</value></metadata>
+            </root>
+            """;
+        DesignerSource source = DesignerCode.Read(Code, "Shop.MainForm") ?? throw new InvalidOperationException("The designer code was not read");
+        Assert.Equal(Code.Replace("(ok, \"ok\")", "(ok, \"accept\")").Replace("\"ok.ToolTip\"", "\"accept.ToolTip\"").Replace("// ok\n", "// accept\n").Replace("ok.Name = \"ok\"", "ok.Name = \"accept\""),
+            TextEdit.Applied(Code, DesignerWriter.Renamed(Code, source, "ok", "accept")));
+        string named = Kept.Replace("  <data name=\"accept.Text\"><value>long gone</value></data>\n", string.Empty).Replace("\"ok.", "\"accept.").Replace(";ok.", ";accept.")
+            .Replace("accept.Name\"><value>ok<", "accept.Name\"><value>accept<").Replace("okay.Parent\"><value>ok<", "okay.Parent\"><value>accept<");
+        Assert.Equal(named, TextEdit.Applied(Kept, ResourceFiles.Rekeyed(Kept, [("ok", "accept")], values: true)));
+        // A plain form's values are read by the names its code says, so only what the designer notes goes along.
+        Assert.Equal(Kept.Replace("\"ok.Locked", "\"accept.Locked"), TextEdit.Applied(Kept, ResourceFiles.Rekeyed(Kept, [("ok", "accept")], values: false)));
+        // Named anew without them, its values are still under the name the code reads them by.
+        string left = Code.Replace("ok = new", "accept = new").Replace("(ok,", "(accept,").Replace("ok.Name = \"ok\"", "accept.Name = \"accept\"").Replace("Button ok;", "Button accept;");
+        DesignerSource behind = DesignerCode.Read(left, "Shop.MainForm") ?? throw new InvalidOperationException("The renamed designer code was not read");
+        Assert.Equal([("ok", "accept")], FormLocalization.LeftBehind(behind.Model()));
+        Assert.Equal("ok", DesignerWriter.KeyOf(behind, "accept"));
+        Assert.Empty(FormLocalization.LeftBehind(source.Model()));
+    }
+
+    private static void NotesKept()
+    {
+        const string cls = "FormsTreeApp.Blank";
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        string plain = Made(m => FormEdits.Add(m, FormKinds.All["System.Windows.Forms.Button"], string.Empty, 23, 23, modern)?.Changes);
+        FormModel model = Model(plain, cls);
+        Collapsed made = FormLocalization.Collapsed(model, cls, FormLocalization.Values(null), null, null, model, KindOf, out _) ?? throw new InvalidOperationException("The form was not made localizable");
+        string noted = ResourceFiles.WithElements(null, made.Resources, "\n");
+        foreach ((string name, string note) in new[] { ("button1.Text", "Kept short."), ("button1.Location", "Beside the &lt;list&gt;") })
+        {
+            int end = noted.IndexOf("</data>", noted.IndexOf($"name=\"{name}\"", StringComparison.Ordinal), StringComparison.Ordinal);
+            noted = noted[..end] + $"  <comment>{note}</comment>\n  " + noted[end..];
+        }
+        FormModel back = Model(Rewritten(plain, cls, made.Statements), cls);
+        string moved = plain.Replace("new Point(23, 23)", "new Point(30, 23)");
+        Assert.NotEqual(plain, moved);
+        Collapsed edited = FormLocalization.Collapsed(Model(moved, cls), cls, FormLocalization.Values(noted), null, null, back, KindOf, out _) ?? throw new InvalidOperationException("The moved form was not written");
+        Assert.Equal(["button1.Location"], edited.Resources.Where(r => r.Kind == "data").Select(r => r.Name));
+        Assert.Equal(noted.Replace("<value>23, 23</value>", "<value>30, 23</value>"), ResourceFiles.WithElements(noted, edited.Resources, "\n"));
+    }
+
     /// <summary>A form's designer code with its InitializeComponent written whole from statements.</summary>
     private static string Rewritten(string text, string cls, IReadOnlyList<DesignerStatement> statements)
     {
@@ -499,6 +579,13 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal("new Font(\"Consolas\", 10.5F, FontStyle.Bold | FontStyle.Italic)", code.Value(FormValues.Of(font, "Consolas, 10.5pt, style=Italic, Bold", false, english)!));
         Assert.Equal("new Font(\"Segoe UI\", 12F, FontStyle.Regular, GraphicsUnit.Pixel)", code.Value(FormValues.Of(font, "Segoe UI, 12px", false, english)!));
         Assert.Null(FormValues.Of(font, "Segoe UI, 12 apples", false, english));
+        // A number past its type is none, as the code giving it would not build.
+        foreach ((string type, string least, string most, string past) in new[] { ("Byte", "0", "255", "300"), ("SByte", "-128", "127", "128"), ("Int16", "-32768", "32767", "-32769"), ("UInt16", "0", "65535", "-1") })
+        {
+            DesignProperty level = new("Level", "Appearance", type, "1") { TypeWritten = type };
+            Assert.Equal([least, most], [.. new[] { least, most }.Select(text => code.Value(FormValues.Of(level, text, false, english)!))]);
+            Assert.Null(FormValues.Of(level, past, false, english));
+        }
     }
 
     /// <summary>Two buttons, one at the corner and one a step on, and a flow of its own places.</summary>

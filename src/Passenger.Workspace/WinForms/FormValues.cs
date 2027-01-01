@@ -41,7 +41,7 @@ public static class FormValues
             "String" => Literal("string", text),
             "Boolean" when bool.TryParse(text, out bool truth) => Literal("bool", truth ? "true" : "false"),
             "Int32" when int.TryParse(text, NumberStyles.Integer, culture, out int number) => FormModel.Number(number),
-            "Byte" or "SByte" or "Int16" or "UInt16" or "Int64" when long.TryParse(text, NumberStyles.Integer, culture, out long number) =>
+            "Byte" or "SByte" or "Int16" or "UInt16" or "Int64" when long.TryParse(text, NumberStyles.Integer, culture, out long number) && Holds(property.Type, number) =>
                 Narrowed(property.Type, number, qualified),
             "UInt32" when uint.TryParse(text, NumberStyles.Integer, culture, out uint number) => Literal("uint", number.ToString(CultureInfo.InvariantCulture)),
             "Single" when float.TryParse(text, NumberStyles.Float, culture, out float number) && float.IsFinite(number) =>
@@ -121,6 +121,16 @@ public static class FormValues
     /// <summary>A number as code writes it: a negative one as its magnitude negated.</summary>
     private static DesignerValue Signed(string type, string text) =>
         text.StartsWith('-') ? new DesignerValue(DesignerValueKinds.Negate) { Arguments = [Literal(type, text[1..])] } : Literal(type, text);
+
+    /// <summary>Whether an integer's type goes as far as a number: code giving it more doesn't build.</summary>
+    private static bool Holds(string type, long number) => type switch
+    {
+        "Byte" => number is >= byte.MinValue and <= byte.MaxValue,
+        "SByte" => number is >= sbyte.MinValue and <= sbyte.MaxValue,
+        "Int16" => number is >= short.MinValue and <= short.MaxValue,
+        "UInt16" => number is >= ushort.MinValue and <= ushort.MaxValue,
+        _ => true,
+    };
 
     /// <summary>A small or long integer: cast in a qualified file, as CodeDOM writes it; bare in any other.</summary>
     private static DesignerValue Narrowed(string type, long number, bool qualified)

@@ -1,5 +1,6 @@
 using Passenger.Core;
 using Passenger.Text;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.Languages.WinForms;
 
@@ -63,10 +64,12 @@ public static class DesignerWriter
     }
 
     /// <summary>A component renamed from <paramref name="old"/> to <paramref name="name"/> where no rename of its field reaches:
-    /// the string its Name is set to and the name its section's comment says, each where it says the old one.</summary>
+    /// the string its Name is set to, the name its section's comment says and, in a localizable form, the one its .resx's values
+    /// are read by (<see cref="Rekeyed"/>), each where it says the old one.</summary>
     public static IReadOnlyList<TextEdit> Renamed(string text, DesignerSource source, string old, string name)
     {
         List<TextEdit> edits = [];
+        FormModel model = source.Model();
         string quoted = $"\"{old}\"";
         for (int i = 0; i < source.Statements.Count; i++)
         {
@@ -76,7 +79,7 @@ public static class DesignerWriter
             {
                 edits.Add(new TextEdit(literal + 1, old.Length, name));
             }
-            if (statement.Target == old && (i == 0 || source.Statements[i - 1].Target != old) && Header(text, TextNavigation.LineStart(text, start), source.Language.Comment) is int header)
+            if (Of(i) && (i == 0 || !Of(i - 1)) && Header(text, TextNavigation.LineStart(text, start), source.Language.Comment) is int header)
             {
                 int named = TextNavigation.NextLineStart(text, header);
                 int mark = text.IndexOf(source.Language.Comment, named, StringComparison.Ordinal) + source.Language.Comment.Length;
@@ -85,6 +88,35 @@ public static class DesignerWriter
                 {
                     edits.Add(new TextEdit(mark + said.IndexOf(old, StringComparison.Ordinal), old.Length, name));
                 }
+            }
+        }
+        return [.. edits.Concat(KeyOf(source, old) is { } key ? Rekeyed(text, source, key, name) : []).OrderBy(e => e.Start)];
+
+        // A localizable form's sections begin with what gives a component its values.
+        bool Of(int at) => source.Statements[at].Target == old || FormLocalization.AppliedTo(model, at)?.Component == old;
+    }
+
+    /// <summary>The name a localizable form's .resx keeps a component's values under: the one its code applies them by, which a rename may have left
+    /// behind, else its own. Null where the code applies none.</summary>
+    public static string? KeyOf(DesignerSource source, string component)
+    {
+        FormModel model = source.Model();
+        return !Enumerable.Range(0, model.Statements.Count).Any(i => FormLocalization.AppliedTo(model, i) is not null) ? null
+            : FormLocalization.LeftBehind(model).Where(l => l.Name == component).Select(l => l.Old).FirstOrDefault(component);
+    }
+
+    /// <summary>The name a localizable form's code reads a component's values of its .resx by, each written anew: ApplyResources' and each value's read by itself (<c>"button1.ToolTip"</c>).</summary>
+    public static IReadOnlyList<TextEdit> Rekeyed(string text, DesignerSource source, string old, string name)
+    {
+        FormModel model = source.Model();
+        List<TextEdit> edits = [];
+        for (int i = 0; i < source.Statements.Count; i++)
+        {
+            (int start, int end) = source.Layout.Statements[i];
+            string? quoted = FormLocalization.AppliedTo(model, i)?.Key == old ? $"\"{old}\"" : model.ResourcesRead(source.Statements[i]).Any(k => k.StartsWith(old + ".", StringComparison.Ordinal)) ? $"\"{old}." : null;
+            for (int at = quoted is null ? -1 : text.IndexOf(quoted, start, end - start, StringComparison.Ordinal); at >= 0; at = text.IndexOf(quoted!, at + 1, end - at - 1, StringComparison.Ordinal))
+            {
+                edits.Add(new TextEdit(at + 1, old.Length, name));
             }
         }
         return edits;

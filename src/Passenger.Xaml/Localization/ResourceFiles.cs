@@ -583,7 +583,10 @@ public static class ResourceFiles
         string written = element.ReplaceLineEndings(newline);
         if (ElementNamed(root, kind, name) is { } held)
         {
-            return text[..held.Start] + written + text[held.End..];
+            string replaced = text[..held.Start] + written + text[held.End..];
+            // What a person noted on the value stays with it.
+            return held.Children.FirstOrDefault(c => c.Name == "comment") is { } note && XmlTree.Parse(replaced).Root is { } now && ElementNamed(now, kind, name) is { } put && !put.Children.Any(c => c.Name == "comment")
+                ? Inside(replaced, put, text[note.Start..note.End]) : replaced;
         }
         if (root.Children.LastOrDefault(c => c.Name == kind) is { } last)
         {
@@ -598,6 +601,50 @@ public static class ResourceFiles
         return text.AsSpan(lineStart, rootEnd - lineStart).IsWhiteSpace()
             ? text[..lineStart] + "  " + written + newline + text[lineStart..]
             : text[..rootEnd] + newline + "  " + written + newline + text[rootEnd..];
+    }
+
+    /// <summary>What has a form's .resx keep what it has of components under their new names, every other character kept: what its designer
+    /// says of each there and, where it keeps their <paramref name="values"/>, those, with the name and the holder their structure
+    /// says. What is kept under a new name already, of a component long gone, gives way where both are.</summary>
+    public static IReadOnlyList<TextEdit> Rekeyed(string text, IReadOnlyList<(string Old, string Name)> renames, bool values)
+    {
+        const string Structure = ">>";
+        List<TextEdit> edits = [];
+        HashSet<(string Kind, string Name)> taken = [];
+        List<(XmlElement Element, string Name)> others = [];
+        foreach (XmlElement element in XmlTree.Parse(text).Root is { Name: "root" } root ? root.Children.Where(c => c.Name == "metadata" || (values && c.Name == "data")) : [])
+        {
+            if (element.Attribute("name") is not { HasValue: true, Value: { } key } named)
+            {
+                continue;
+            }
+            int from = key.StartsWith(Structure, StringComparison.Ordinal) ? Structure.Length : 0, dot = key.IndexOf('.', from);
+            string? name = dot > from ? Given(key[from..dot]) : null;
+            if (from > 0 && ((name is not null && key[dot..] == ".Name") || key.EndsWith(".Parent", StringComparison.Ordinal))
+                && element.Children.FirstOrDefault(c => c.Name == "value") is { IsSelfClosing: false } value && Given(text[value.Content.Start..value.Content.End]) is { } said)
+            {
+                edits.Add(new TextEdit(value.Content.Start, value.Content.Length, said));
+            }
+            if (name is not null)
+            {
+                // The name alone, as what stands before it may be written in more ways than one.
+                int at = text.IndexOf(key[from..(dot + 1)], named.ValueStart, StringComparison.Ordinal);
+                edits.Add(new TextEdit(at, dot - from, name));
+                taken.Add((element.Name, key[..from] + name + key[dot..]));
+            }
+            else
+            {
+                others.Add((element, key));
+            }
+        }
+        foreach ((int start, int end) in others.Where(o => taken.Contains((o.Element.Name, o.Name))).Select(o => Cut(text, o.Element.Start, o.Element.End)))
+        {
+            edits.RemoveAll(e => e.Start >= start && e.End <= end);
+            edits.Add(new TextEdit(start, end - start, string.Empty));
+        }
+        return [.. edits.OrderBy(e => e.Start)];
+
+        string? Given(string component) => renames.Where(r => r.Old == component).Select(r => r.Name).FirstOrDefault();
     }
 
     /// <summary>A .resx's text without an element a designer wrote, by its kind and name, taken away with its line where it has

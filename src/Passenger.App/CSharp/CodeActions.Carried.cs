@@ -1,4 +1,5 @@
 using Passenger.App.Editors;
+using Passenger.App.WinForms;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Languages.WinForms;
@@ -115,8 +116,9 @@ internal sealed partial class CodeActions
         new([.. WorkspaceEdits.Paths(edit).Where(p => DesignerLanguage.Of(p) == DesignerLanguage.VisualBasic).SelectMany(p => DesignedRenames(PathNames.Canonical(p), old, name))], null);
 
     /// <summary>A component of a Windows Forms class's designer code renamed from <paramref name="old"/> to <paramref name="name"/>,
-    /// in the file declaring its field: the string its Name is set to and its section's comment (<see cref="DesignerWriter.Renamed"/>),
-    /// placed in the text they were read from; none for any other field.</summary>
+    /// in the file declaring its field: the string its Name is set to, its section's comment and what reads its .resx's values
+    /// (<see cref="DesignerWriter.Renamed"/>), and what every language's .resx of the form keeps of it, each placed in the text
+    /// it was read from; none for any other field.</summary>
     private List<PlacedEdits> DesignedRenames(string path, string old, string name)
     {
         List<PlacedEdits> placed = [];
@@ -128,9 +130,14 @@ internal sealed partial class CodeActions
                 && DesignerWriter.Renamed(text, source, old, name) is { Count: > 0 } edits)
             {
                 placed.Add(new PlacedEdits(path, ServerPlaces.EditsOf(TextSnapshot.From(text), edits), text));
+                string? key = DesignerWriter.KeyOf(source, old);
+                placed.AddRange((FormFiles.Of(path, Text) ?? new FormFiles(path, path, designed)).Rekeyed([(key ?? old, name)], values: key is not null, Text)
+                    .Select(file => new PlacedEdits(file.Path, ServerPlaces.EditsOf(TextSnapshot.From(file.Text), file.Edits), file.Text)));
             }
         }
         return placed;
+
+        string? Text(string file) => context.Editors.TextOf(file)?.ToString();
     }
 
     /// <summary>What the types and members a code action's edit renames carry (<c>CarriedAsync</c>), asked before the
