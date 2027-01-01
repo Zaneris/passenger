@@ -955,7 +955,7 @@ public static partial class FormEdits
     {
         DesignerStatement adding = new(DesignerAct.Call, holder, "Controls.Add", 0) { Arguments = [new DesignerValue(DesignerValueKinds.Name) { Name = control }] };
         int first = Enumerable.Range(0, model.Statements.Count)
-            .FirstOrDefault(i => model.Statements[i].Act == DesignerAct.Call && model.Owner(i) == holder && model.MemberOf(i) == "Controls.Add", -1);
+            .FirstOrDefault(i => model.Statements[i].Act == DesignerAct.Call && model.Owner(i) == holder && model.MemberOf(i) is "Controls.Add" or "Controls.AddRange", -1);
         return first >= 0 ? new DesignerChange(DesignerChangeKinds.Insert, first) { Text = code.Statement(adding), Before = true }
             : Placed(model, holder, "Controls", code.Statement(adding)!, hook: false);
     }

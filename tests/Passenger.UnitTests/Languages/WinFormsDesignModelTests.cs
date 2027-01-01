@@ -235,6 +235,9 @@ public sealed class WinFormsDesignModelTests
         string fronted = Edited(DesignedForms.Ranged, model => FormEdits.Order(model, "button1", front: true), "FormsTreeApp.Ranged");
         Assert.Contains("            this.Controls.Add(this.button1);\n            this.Controls.Add(this.label1);\n            this.Name = \"Ranged\";", fronted);
         Assert.DoesNotContain("AddRange", fronted);
+        // One that comes to them is in front of all.
+        string covered = Edited(DesignedForms.Ranged, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.Button"], string.Empty, 0, 0, type => type)?.Changes, "FormsTreeApp.Ranged");
+        Assert.InRange(covered.IndexOf("this.Controls.Add(this.button2);", StringComparison.Ordinal), 0, covered.IndexOf("this.Controls.AddRange(", StringComparison.Ordinal));
     }
 
     private static void MovedIntoLayouts()
