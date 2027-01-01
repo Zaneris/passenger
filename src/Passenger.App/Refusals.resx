@@ -1713,6 +1713,10 @@ The databases its files name</value>
     <value>Git tracks this file: only an unversioned file is added to .gitignore</value>
     <comment>Add to .gitignore on a file Git tracks, where only an unversioned one is ignored.</comment>
   </data>
+  <data name="TrackedNotIgnored" xml:space="preserve">
+    <value>Git tracks this file, so no line ignores it</value>
+    <comment>Go to Ignoring Line on a changed file Git tracks: what is tracked is never ignored, whatever .gitignore says.</comment>
+  </data>
   <data name="NotUnversioned" xml:space="preserve">
     <value>Git tracks it or ignores it already: only an unversioned file or folder is added to .gitignore</value>
     <comment>Add to .gitignore on what the Commit window does not list as unversioned: tracked, or ignored already.</comment>

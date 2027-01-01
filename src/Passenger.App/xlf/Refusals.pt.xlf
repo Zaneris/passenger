@@ -2137,6 +2137,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">O Git rastreia este arquivo: somente um arquivo não versionado é adicionado ao .gitignore</target>
         <note>Add to .gitignore on a file Git tracks, where only an unversioned one is ignored.</note>
       </trans-unit>
+      <trans-unit id="TrackedNotIgnored">
+        <source>Git tracks this file, so no line ignores it</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Git rastreia este arquivo, portanto nenhuma linha o ignora</target>
+        <note>Go to Ignoring Line on a changed file Git tracks: what is tracked is never ignored, whatever .gitignore says.</note>
+      </trans-unit>
       <trans-unit id="NotUnversioned">
         <source>Git tracks it or ignores it already: only an unversioned file or folder is added to .gitignore</source>
         <target state="translated" state-qualifier="leveraged-mt">O Git já o rastreia ou o ignora: somente um arquivo ou pasta não versionado é adicionado ao .gitignore</target>

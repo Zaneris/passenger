@@ -112,6 +112,7 @@ public sealed class VcsCommitTests : VcsRig
         Ui.Click(Ui.Row(list, Listed(shop)));
         string[] offered = [.. list.ContextMenu!.Items.OfType<MenuItem>().Select(i => Ui.WordsOf(i))];
         Assert.Equal([ActionTitles.CopyPath.English, MenuTitles.OpenIn.English, MenuTitles.LocalHistory.English, MenuTitles.Git.English], offered[^4..]);
+        Assert.Equal(Refusals.TrackedNotIgnored, window.Actions.WhyNot(AppActions.GoToIgnoringLine, window.Actions.Context()));
         Ui.Press(window, Ui.Shortcut(AppActions.CopyPath));
         Ui.WaitFor(() => Ui.Clipboard(window) == shop, () => $"the row's path on the clipboard, which holds {Ui.Clipboard(window)}");
 

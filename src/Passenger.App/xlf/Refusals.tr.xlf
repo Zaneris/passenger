@@ -2137,6 +2137,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Git bu dosyayı izliyor: yalnızca sürümü denetlenmeyen bir dosya .gitignore’a eklenir</target>
         <note>Add to .gitignore on a file Git tracks, where only an unversioned one is ignored.</note>
       </trans-unit>
+      <trans-unit id="TrackedNotIgnored">
+        <source>Git tracks this file, so no line ignores it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git bu dosyayı izliyor, bu yüzden hiçbir satır onu yok saymaz</target>
+        <note>Go to Ignoring Line on a changed file Git tracks: what is tracked is never ignored, whatever .gitignore says.</note>
+      </trans-unit>
       <trans-unit id="NotUnversioned">
         <source>Git tracks it or ignores it already: only an unversioned file or folder is added to .gitignore</source>
         <target state="translated" state-qualifier="leveraged-mt">Git onu zaten izliyor veya yok sayıyor: yalnızca sürümü denetlenmeyen bir dosya veya klasör .gitignore’a eklenir</target>

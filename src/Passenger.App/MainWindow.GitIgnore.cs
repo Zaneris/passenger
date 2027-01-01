@@ -19,10 +19,14 @@ public partial class MainWindow
         });
         actions!.Add(new IdeAction(AppActions.GoToIgnoringLine, ActionTitles.GoToIgnoringLine, ActionGroups.Git, context => IdeErrors.Observe(GoToIgnoringLineAsync(Target(context, fileOnly: false)!)))
         {
-            WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNoTarget(context, fileOnly: false)),
+            WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNoTarget(context, fileOnly: false))
+                ?? (TrackedChange(Target(context, fileOnly: false)!) ? Refusals.TrackedNotIgnored : null),
             Menus = [new MenuPlace("Git", 2, 11)],
             Words = ["Why ignored", "check-ignore", ".gitignore"],
         });
+
+        // Listed as changed, it is tracked; one unchanged is asked of git as it is gone to.
+        bool TrackedChange(string path) => session.VcsFor(path).Changes.Any(c => c.Kind != ChangeKind.Unversioned && PathNames.Same(c.Path, path));
 
         // Unversioned as the Commit window lists it: the path itself, or a file under the folder.
         bool Unversioned(string path) => session.Vcs.Changes.Any(c => c.Kind == ChangeKind.Unversioned && (PathNames.Same(c.Path, path) || PathNames.IsUnder(c.Path, path)));
