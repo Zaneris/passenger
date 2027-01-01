@@ -445,16 +445,40 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>Where a file let go of at a point of <paramref name="window"/> would open, lit up: the group there, or with no file open
     /// the whole of the editors' place; null anywhere else.</summary>
-    internal DropZone? ZoneOver(TopLevel window, Point at)
+    internal DropZone? ZoneOver(TopLevel window, Point at) => Over(window, at) is { } over ? new DropZone(over.Place, Overlay: over.Frame.Drop) : null;
+
+    /// <summary>The group at a point of <paramref name="window"/>, where <see cref="ZoneOver"/> lights it, made the active one, its window brought to
+    /// the front with it where <paramref name="raise"/>; away from the editors, the group last worked in there.</summary>
+    internal void Front(TopLevel window, Point at, bool raise = false)
+    {
+        if (Over(window, at) is not { } over)
+        {
+            Front(window);
+            return;
+        }
+        SetActiveGroup(over.Group ?? over.Frame.Current);
+        if (raise)
+        {
+            Raise(over.Frame);
+        }
+    }
+
+    /// <summary>The editors at a point of a window: the group there, none with no file open, and its place in their frame, else the whole of it.</summary>
+    private (EditorFrame Frame, EditorGroup? Group, Rect Place)? Over(TopLevel window, Point at)
     {
         foreach (EditorFrame frame in frames.Where(f => TopLevel.GetTopLevel(f.Surface) == window))
         {
             Rect whole = new(frame.Surface.Bounds.Size);
             if (window.TranslatePoint(at, frame.Surface) is { } there && whole.Contains(there))
             {
-                Rect? group = frame.Groups.Where(g => g.IsEffectivelyVisible && g.TranslatePoint(default, frame.Surface) is not null)
-                    .Select(g => (Rect?)new Rect(g.TranslatePoint(default, frame.Surface)!.Value, g.Bounds.Size)).FirstOrDefault(r => r!.Value.Contains(there));
-                return new DropZone(group ?? whole, Overlay: frame.Drop);
+                foreach (EditorGroup group in frame.Groups.Where(g => g.IsEffectivelyVisible))
+                {
+                    if (group.TranslatePoint(default, frame.Surface) is { } corner && new Rect(corner, group.Bounds.Size) is var place && place.Contains(there))
+                    {
+                        return (frame, group, place);
+                    }
+                }
+                return (frame, null, whole);
             }
         }
         return null;

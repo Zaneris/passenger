@@ -29,9 +29,10 @@ public partial class MainWindow
         Explorer.Outside = (items, at) => OutsideZone(FilesOf(items), at);
         Explorer.DroppedOutside += (_, dropped) =>
         {
-            if (OutsideZone(FilesOf(dropped.Items), dropped.At) is not null)
+            if (OutsideZone(FilesOf(dropped.Items), dropped.At) is not null && Under(dropped.At) is ({ } window, var at))
             {
-                TakeFiles(this.InputHitTest(dropped.At) as Visual, FilesOf(dropped.Items));
+                Editors.Front(window, at, raise: true);
+                TakeFiles(window.InputHitTest(at) as Visual, FilesOf(dropped.Items));
             }
         };
         Explorer.NestingAsked += (_, _) => IdeErrors.Observe(AskNestingAsync());

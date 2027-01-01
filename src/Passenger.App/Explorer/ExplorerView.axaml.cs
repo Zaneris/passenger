@@ -946,15 +946,15 @@ public partial class ExplorerView : UserControl
             || target.Kind == NodeKind.Solution && items.Any(i => i.IsSolutionItem) ? null : target;
     }
 
-    /// <summary>What a drag past the Explorer's own rows is over, by the point in the window: where it would open or be typed; null for
-    /// where nothing takes files. The window's.</summary>
-    public Func<IReadOnlyList<ExplorerNode>, Point, DropZone?>? Outside { get; set; }
+    /// <summary>What a drag past the Explorer's own rows is over, by the point on the screen, as the Explorer may be in a window of its own:
+    /// where it would open or be typed; null for where nothing takes files. The window's.</summary>
+    public Func<IReadOnlyList<ExplorerNode>, PixelPoint, DropZone?>? Outside { get; set; }
 
-    /// <summary>Files dragged out of the Explorer, dropped at a point of the window.</summary>
-    public event EventHandler<(IReadOnlyList<ExplorerNode> Items, Point At)>? DroppedOutside;
+    /// <summary>Files dragged out of the Explorer, dropped at a point on the screen.</summary>
+    public event EventHandler<(IReadOnlyList<ExplorerNode> Items, PixelPoint At)>? DroppedOutside;
 
-    /// <summary>Where a point of the surface past its edge is in the window; null within it.</summary>
-    private Point? OutsideAt(Point at) => new Rect(Surface.Bounds.Size).Contains(at) || TopLevel.GetTopLevel(this) is not { } window ? null : Surface.TranslatePoint(at, window);
+    /// <summary>Where a point of the surface past its edge is on the screen; null within it.</summary>
+    private PixelPoint? OutsideAt(Point at) => new Rect(Surface.Bounds.Size).Contains(at) || TopLevel.GetTopLevel(this) is null ? null : Surface.PointToScreen(at);
 
     /// <summary>Where a drop lights up: the folder's row with the rows under it that show, as one place.</summary>
     private DropZone? DropZoneAt(IReadOnlyList<ExplorerNode> items, Point at)

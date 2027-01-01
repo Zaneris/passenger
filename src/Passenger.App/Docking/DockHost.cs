@@ -410,6 +410,9 @@ public sealed class DockHost : Grid
     /// <summary>Docks a window where it was let go, at a point on the screen, as a drag of its icon docks it.</summary>
     public void DropAt(ToolWindow window, PixelPoint at) => drag.Drop(window, this.PointToClient(at));
 
+    /// <summary>The tool windows' own windows, those that float among them.</summary>
+    public IEnumerable<Window> OwnWindows => floats.Values;
+
     /// <summary>The editor area's place in the frame, where a window dropped goes into an editor tab.</summary>
     internal Rect EditorBounds => center.Bounds;
 

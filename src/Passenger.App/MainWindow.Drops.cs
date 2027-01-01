@@ -52,21 +52,32 @@ public partial class MainWindow
             IdeErrors.Observe(PutAsync(Outermost(paths), into, copy: true));
             return;
         }
-        Editors.Front(window);
+        Editors.Front(window, e.GetPosition(window));
         TakeFiles(e.Source as Visual, paths);
     }
 
     /// <summary>The paths of rows dragged out of the Explorer, each once.</summary>
     private static IReadOnlyList<string> FilesOf(IReadOnlyList<Passenger.App.Explorer.ExplorerNode> items) => [.. items.Select(i => i.Path).OfType<string>().Distinct(PathNames.Comparer)];
 
-    /// <summary>Where files dragged out of the Explorer would go at a point of the window: the terminal's shell, or a group of editors,
-    /// lit up; null anywhere else, and over the editors for folders alone.</summary>
-    private Docking.DropZone? OutsideZone(IReadOnlyList<string> paths, Point at)
+    /// <summary>Where files dragged out of the Explorer would go at a point on the screen: the terminal's shell, or a group of editors,
+    /// lit up, in whichever window is there; null anywhere else, and over the editors for folders alone.</summary>
+    private Docking.DropZone? OutsideZone(IReadOnlyList<string> paths, PixelPoint at) =>
+        paths.Count == 0 || Under(at) is not ({ } window, var there) ? null
+            : (window.InputHitTest(there) as Visual)?.FindAncestorOfType<TerminalView>(includeSelf: true) is { Session: not null } ? new Docking.DropZone(null)
+            : paths.Any(File.Exists) ? Editors.ZoneOver(window, there) : null;
+
+    /// <summary>The window of Passenger's at a point on the screen, and the point in it: the editors' and the tool windows' own before the
+    /// main one, which they may stand over; null for none.</summary>
+    private (Window Window, Point At)? Under(PixelPoint at)
     {
-        Visual? over = this.InputHitTest(at) as Visual;
-        return paths.Count == 0 ? null
-            : over?.FindAncestorOfType<TerminalView>(includeSelf: true) is { Session: not null } ? new Docking.DropZone(null)
-            : paths.Any(File.Exists) ? Editors.ZoneOver(this, at) : null;
+        foreach (Window window in Editors.Windows.Select(w => w.Window).Concat(Dock.OwnWindows).Append(this).Where(w => w.IsVisible && w.WindowState != WindowState.Minimized))
+        {
+            if (window.PointToClient(at) is var there && new Rect(window.ClientSize).Contains(there))
+            {
+                return (window, there);
+            }
+        }
+        return null;
     }
 
     /// <summary>Files let go of over a part of the window: typed for the shell of a terminal, else opened, a folder, solution or project

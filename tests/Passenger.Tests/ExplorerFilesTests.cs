@@ -669,7 +669,8 @@ public sealed class ExplorerFilesTests : ExplorerRig
     private void Files_dropped_from_outside_on_a_folders_row_are_copied_into_it_as_one_command_and_elsewhere_they_open(ref MainWindow? shared)
     {
         Directory.CreateDirectory(Path.Combine(folder, "into"));
-        File.WriteAllText(Path.Combine(folder, "beside.txt"), "beside\n");
+        string[] own = ["beside.txt", "left.txt", "apart.txt"];
+        Array.ForEach(own, name => File.WriteAllText(Path.Combine(folder, name), name + "\n"));
         string outside = PathNames.Canonical(TestFolders.Create("dropped-"));
         string[] dropped = [TestFolders.Write(outside, "one.txt", "one\n"), TestFolders.Write(outside, "two.txt", "two\n")];
         try
@@ -692,6 +693,27 @@ public sealed class ExplorerFilesTests : ExplorerRig
 
             Drop(Row(window, "beside.txt"));
             Ui.WaitFor(() => dropped.All(path => window.EditorArea.Documents.Any(d => d.Path == path)), "the files dropped on a file's row to open");
+
+            // In the group under the pointer, which lights, not the one worked in last; from outside too (#4300).
+            Assert.True(window.Perform(AppActions.SplitRight), $"The editors were not split: {window.Status}");
+            Ui.Settle();
+            Passenger.App.Editors.EditorGroup left = window.EditorArea.Groups[0], right = window.EditorArea.Groups[1];
+            Assert.Same(right, window.EditorArea.ActiveGroup);
+            Ui.Drag(window, Middle(Ui.Row(window.ExplorerView, Row(window, "left.txt"))), Middle(left));
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "left.txt", () => $"the file dragged onto the left group to open: {window.Status}");
+            Assert.True(window.EditorArea.ActiveGroup == left && left.Tabs.Any(t => t.Document.Name == "left.txt") && !right.Tabs.Any(t => t.Document.Name == "left.txt"), "A file dragged onto the left group opened in the other");
+            string third = TestFolders.Write(outside, "three.txt", "three\n");
+            Ui.Drop(window, right, third);
+            Ui.WaitFor(() => right.Tabs.Any(t => t.Document.Path == third), "the file dropped from outside on the right group to open there");
+
+            // An editor window of its own takes what is let go over it, as it stands over the main one.
+            window.EditorArea.OpenInNewWindow(right, window.EditorArea.Active!);
+            Ui.Settle();
+            Passenger.App.Editors.EditorWindow apart = Assert.Single(window.EditorArea.Windows);
+            window.EditorArea.SetActiveGroup(left);
+            PixelPoint over = apart.Groups[0].PointToScreen(new Point(apart.Groups[0].Bounds.Width / 2, apart.Groups[0].Bounds.Height / 2));
+            Ui.Drag(window, Middle(Ui.Row(window.ExplorerView, Row(window, "apart.txt"))), window.PointToClient(over));
+            Ui.WaitFor(() => apart.Groups[0].Tabs.Any(t => t.Document.Name == "apart.txt"), () => $"the file dragged onto the editor window to open in it, where [{string.Join(", ", left.Tabs.Select(t => t.Document.Name))}] are in the main one");
 
             Point Middle(Control of) => of.TranslatePoint(new Point(of.Bounds.Width / 2, of.Bounds.Height / 2), window)!.Value;
 
