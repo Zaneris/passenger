@@ -84,6 +84,10 @@
     <value>{done}, but left {count, plural, one {# use as it was} other {# uses as they were}}: {uses}</value>
     <comment>What a refactoring did ({done}), and the uses it left as they were, each its file and line and why.</comment>
   </data>
+  <data name="ShareTakenAsLastRead" xml:space="preserve">
+    <value>{count, plural, one {# open file is on a share that doesn't answer: its text from before was used} other {# open files are on a share that doesn't answer: their text from before was used}}</value>
+    <comment>Said after what a rename or another refactoring did, in the status bar. Open files on a network share could not be read again first, so a change another program made in them may be missed.</comment>
+  </data>
   <data name="UseLeftAt" xml:space="preserve">
     <value>{place}, {why}</value>
     <comment>A use a refactoring left as it was, in its list; {place} its file and line (Shop.cs:12), {why} why it was left.</comment>

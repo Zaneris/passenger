@@ -385,7 +385,7 @@ public partial class MainWindow
             TypeRename.Named? named = null;
             TypeRename.Markup markup = new([], null);
             // Asked again once the server has read a file not open written a moment before (by Undo, another change).
-            (Words? refused, System.Text.Json.JsonElement made) = await assist.PatientlyAsync(AppActions.Rename, async patience =>
+            ((Words? refused, System.Text.Json.JsonElement made), Words? unread) = await assist.PatientlyAsync(AppActions.Rename, async patience =>
             {
                 // A file not open is shown to the server for the question alone, never opened in a tab.
                 using Lsp.LspDocument? shown = component is null && opened is null
@@ -449,6 +449,7 @@ public partial class MainWindow
             Words said = applied?.Unmoved is { } unmoved
                 ? WindowWords.RenamedButUnmoved(Refusals.EditedMeanwhile(WindowWords.TypeRenamedIn(type.Name, renamed, files), dropped), dropped.Count > 0 ? "and" : "but", unmoved)
                 : Refusals.EditedMeanwhile(WindowWords.FileAndTypeRenamed(Path.GetFileName(path), name, type.Name, renamed, files), dropped);
+            said = unread is null ? said : Clauses.Then(said, unread);
             status.Text = (unfollowed is null ? said : Clauses.Then(said, unfollowed));
             return null;
         }

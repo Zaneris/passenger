@@ -246,9 +246,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     private async Task<bool> Apply(OpenDocument document, CodeAction action, string? scope, Words what, Asked? listed, string? id)
     {
         using BodyLeftToWrite? body = document.Syntax is null ? null : new BodyLeftToWrite(document.Text);
-        (RefactorOutcome made, bool applied) = id is not null && (action.Edit is null || scope is not null)
+        ((RefactorOutcome made, bool applied), Words? unread) = id is not null && (action.Edit is null || scope is not null)
             ? await context.PatientlyAsync(id, patience => ApplyAsync(document, action, scope, what, listed, patience), done => done.Outcome.Problem is not null)
-            : await ApplyAsync(document, action, scope, what, listed);
+            : (await ApplyAsync(document, action, scope, what, listed), null);
+        made = made.Telling(unread);
         if (!Applied(made, what))
         {
             return false;

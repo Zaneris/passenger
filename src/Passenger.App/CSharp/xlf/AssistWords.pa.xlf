@@ -92,6 +92,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{done}, ਪਰ {count, plural, one {# ਵਰਤੋਂ ਜਿਵੇਂ ਸੀ ਉਵੇਂ ਛੱਡੀ} other {# ਵਰਤੋਂ ਜਿਵੇਂ ਸਨ ਉਵੇਂ ਛੱਡੀਆਂ}}: {uses}</target>
         <note>What a refactoring did ({done}), and the uses it left as they were, each its file and line and why.</note>
       </trans-unit>
+      <trans-unit id="ShareTakenAsLastRead">
+        <source>{count, plural, one {# open file is on a share that doesn't answer: its text from before was used} other {# open files are on a share that doesn't answer: their text from before was used}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ਖੁੱਲ੍ਹੀ ਫ਼ਾਈਲ ਅਜਿਹੇ ਸ਼ੇਅਰ ਤੇ ਹੈ ਜੋ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ: ਉਸ ਦਾ ਪਹਿਲਾਂ ਵਾਲਾ ਟੈਕਸਟ ਵਰਤਿਆ ਗਿਆ} other {# ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਅਜਿਹੇ ਸ਼ੇਅਰ ਤੇ ਹਨ ਜੋ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ: ਉਨ੍ਹਾਂ ਦਾ ਪਹਿਲਾਂ ਵਾਲਾ ਟੈਕਸਟ ਵਰਤਿਆ ਗਿਆ}}</target>
+        <note>Said after what a rename or another refactoring did, in the status bar. Open files on a network share could not be read again first, so a change another program made in them may be missed.</note>
+      </trans-unit>
       <trans-unit id="UseLeftAt">
         <source>{place}, {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{place}, {why}</target>

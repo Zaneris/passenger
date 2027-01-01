@@ -684,6 +684,9 @@ public sealed record RefactorOutcome(Words Said, Words? Problem, IReadOnlyList<R
     public FixConfirmed? Anyway { get; init; }
 
     public static RefactorOutcome Refused(Words problem) => new(problem, problem, [], []);
+
+    /// <summary>The same, saying this too after what it came to, where it changed a file.</summary>
+    public RefactorOutcome Telling(Words? more) => more is null || Problem is not null || Files.Count == 0 ? this : this with { Said = Said.IsEmpty ? more : Clauses.Then(Said, more) };
 }
 
 /// <summary>A use a refactoring left as it was, which the change leaves wrong: its file, its line and column from one as

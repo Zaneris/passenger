@@ -261,13 +261,16 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>A change the window makes of a server's edit, run in a <see cref="Patience"/>: made again once the server has
     /// read the files not open written a moment before it was asked (by Undo, another change, another program), what it
     /// waits for said as the work of the <paramref name="action"/> that asked for it.</summary>
-    public Task<RefactorOutcome> PatientlyAsync(string action, Func<Patience, Task<RefactorOutcome>> attempt) =>
-        PatientlyAsync(action, attempt, made => made.Problem is not null);
+    public async Task<RefactorOutcome> PatientlyAsync(string action, Func<Patience, Task<RefactorOutcome>> attempt)
+    {
+        (RefactorOutcome made, Words? unread) = await PatientlyAsync(action, attempt, made => made.Problem is not null);
+        return made.Telling(unread);
+    }
 
-    /// <summary>As <see cref="PatientlyAsync(string, Func{Patience, Task{RefactorOutcome}})"/>, for an answer
-    /// <paramref name="refused"/> tells a refusal of. Every open file first takes what another program wrote in it, as the
+    /// <summary>As <see cref="PatientlyAsync(string, Func{Patience, Task{RefactorOutcome}})"/>, for an answer <paramref name="refused"/>
+    /// tells a refusal of, with what is to be told beside it of open files on a share that did not answer, null for none. Every open file first takes what another program wrote in it, as the
     /// server is asked of each as the editor holds it (<see cref="EditorArea.TakeDiskTextsAsync(CancellationToken)"/>).</summary>
-    public async Task<T> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused)
+    public async Task<(T Answer, Words? Unread)> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused)
     {
         Action<Words?> waits = Work?.Waits(action, Say) ?? (stage =>
         {
@@ -276,9 +279,10 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
                 Say(stage);
             }
         });
-        await Editors.TakeDiskTextsAsync(CancellationToken.None);
-        return await Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None,
+        int unread = (await Editors.TakeDiskTextsAsync(CancellationToken.None)).Unanswered.Count;
+        T answer = await Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None,
             stages: waits);
+        return (answer, unread == 0 ? null : AssistWords.ShareTakenAsLastRead(unread));
     }
 
     private static Words? NotTakenIn(IReadOnlyList<(string Path, string Project)> left) =>

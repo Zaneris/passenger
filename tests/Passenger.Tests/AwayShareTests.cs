@@ -95,6 +95,8 @@ public sealed class AwayShareTests : IDisposable
             t => t.A_file_of_a_share_open_beside_a_folder_of_this_machines_has_the_windows_thread_wait_for_no_host());
         Flow.StepApart<AwayShareTests>("a look at the open files is held by no share that does not answer and takes what was written there once it does",
             t => t.A_look_at_the_open_files_is_held_by_no_share_that_does_not_answer_and_takes_what_was_written_there_once_it_does());
+        Flow.StepApart<AwayShareTests>("a rename with its share not answering is made and says how many open files went by their text from before",
+            t => t.A_rename_with_its_share_not_answering_is_made_and_says_how_many_open_files_went_by_their_text_from_before());
         Flow.StepApart<AwayShareTests>("a path taken as written while the host was away is no second file once it is back",
             t => t.A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back());
         Flow.StepApart<AwayShareTests>("a folder on a share that does not answer is not opened and opens once it does",
@@ -217,6 +219,40 @@ public sealed class AwayShareTests : IDisposable
         Back();
         Assert.Empty(Ui.AwaitPumped(window.EditorArea.TakeDiskTextsAsync(CancellationToken.None), "the look at the open files, their share's host there again", TimeSpan.FromMinutes(1)).Unanswered);
         Ui.WaitFor(() => Text(window, Two) == "class TwoWritten;\n", () => $"what was written on the share taken: {Text(window, Two)}");
+        window.Close();
+    }
+
+    /// <summary>A person's Rename, agreed to once the host answers nothing: made in the text as the editor holds it, what it came to ending
+    /// with how many open files could not be read again first, as a change made in one of them may be missed.</summary>
+    private void A_rename_with_its_share_not_answering_is_made_and_says_how_many_open_files_went_by_their_text_from_before()
+    {
+        TestFolders.Write(Code, "project.godot", "config_version=5\n");
+        string player = TestFolders.Write(Code, "player.gd", "extends Node\n\n\nfunc _ready() -> void:\n\tvar speed := 1\n\tprint(speed)\n");
+        MainWindow window = Opened();
+        window.OpenFile(One);
+        window.OpenFile(player);
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "var spe");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, AppActions.Rename);
+        Ui.WaitFor(() => window.Assist.Renaming is not null, "Rename's box");
+        window.KeyTextInput("pace");
+
+        using ManualResetEventSlim answers = new();
+        unanswered = answers;
+        try
+        {
+            Ui.Press(window, "ENTER", settle: false);
+            Ui.PumpUntil(() => window.Status?.EndsWith(Passenger.App.CSharp.AssistWords.ShareTakenAsLastRead(2).Shown, StringComparison.Ordinal) == true,
+                "the Rename to say that two open files were not read again", TimeSpan.FromMinutes(1));
+            Assert.Contains("\tvar pace := 1\n\tprint(pace)\n", Text(window, player), StringComparison.Ordinal);
+        }
+        finally
+        {
+            unanswered = null;
+            answers.Set();
+        }
+        Back();
         window.Close();
     }
 

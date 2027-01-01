@@ -434,7 +434,7 @@ public sealed class CodeAssist
 
     /// <summary>A change of the window's made of a server's edit, worked out again once the server has read a file not open
     /// written a moment before (<see cref="AssistContext.PatientlyAsync{T}"/>).</summary>
-    public Task<T> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused) =>
+    public Task<(T Answer, Words? Unread)> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused) =>
         context.PatientlyAsync(action, attempt, refused);
 
     /// <summary>A page to open in the browser: an ESLint rule's, an image's registry page.</summary>
