@@ -803,13 +803,13 @@ public static partial class FormEdits
         return null;
     }
 
-    /// <summary>The resource manager's local taken out once the statements <paramref name="removed"/> were all that read it.</summary>
+    /// <summary>The locals taken out that the statements <paramref name="removed"/> were the last to read, as the resource manager; none that they never read.</summary>
     public static IEnumerable<DesignerChange> Unread(FormModel model, IReadOnlySet<int> removed)
     {
         for (int i = 0; i < model.Statements.Count; i++)
         {
             if (model.Statements[i] is { Act: DesignerAct.Other, Target: { Length: > 0 } local } && !removed.Contains(i) && !model.Components.Contains(local)
-                && !Enumerable.Range(0, model.Statements.Count).Any(j => j != i && !removed.Contains(j) && model.Reads(model.Statements[j], local)))
+                && Enumerable.Range(0, model.Statements.Count).Where(j => j != i && FormModel.Reads(model.Statements[j], local)).ToList() is { Count: > 0 } readers && readers.All(removed.Contains))
             {
                 yield return new DesignerChange(DesignerChangeKinds.Remove, i);
             }

@@ -298,14 +298,10 @@ public sealed class FormModel
         }
     }
 
-    /// <summary>Whether a statement reads a local, by a value or as what it calls a method of.</summary>
-    public bool Reads(DesignerStatement statement, string local) =>
+    /// <summary>Whether a statement reads a local: in a value, as what it calls a method of, or in code the reader doesn't take apart.</summary>
+    public static bool Reads(DesignerStatement statement, string local) =>
         statement is { Act: DesignerAct.Call, Target.Length: 0, Member: { } member } && member.StartsWith(local + ".", StringComparison.Ordinal)
-        || ((DesignerValue?[])[statement.Value, .. statement.Arguments ?? []]).Any(v => Names(v, local) || Calls(v, local));
-
-    /// <summary>Whether a value calls a method of a local, itself or within it.</summary>
-    private static bool Calls(DesignerValue? value, string local) => value is not null
-        && (value is { Kind: DesignerValueKinds.Call, Name: { } name } && name.StartsWith(local + ".", StringComparison.Ordinal) || (value.Arguments ?? []).Any(a => Calls(a, local)));
+        || ((DesignerValue?[])[statement.Value, .. statement.Arguments ?? []]).Any(v => v?.Names().Contains(local) == true);
 
     /// <summary>Whether a statement calls a method of one of the code's locals (the resource manager's <c>ApplyResources</c>).</summary>
     public bool CallsLocal(int statement) => Statements[statement] is { Act: DesignerAct.Call, Target.Length: 0, Member: { } member }

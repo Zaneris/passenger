@@ -22,6 +22,7 @@ public sealed class WinFormsDesignModelTests
             ("an arrow's move, a resize, Bring to Front and Send to Back write only the lines they change, a new property at its place by name", Placed),
             ("a delete takes a control's every line, its section's comment and its field, and what it holds, and a holder left empty its layout's brackets",
                 Deleted),
+            ("a local goes with the last line that reads it and with no other: one read in an if, a lambda or a sum stays, and one the edit never touched", LocalsStay),
             ("a value typed, a part of one, a reset, a handler hooked and unhooked write the lines the designer writes, in either style", PropertiesAndEvents),
             ("a Toolbox kind added to the form, a panel's first control and one dropped in a qualified form are written where the designer writes them", Added),
             ("a panel copied with its label is pasted renamed, centred and after the others' tab order, as the designer pastes it", CopiedAndPasted),
@@ -844,6 +845,33 @@ public sealed class WinFormsDesignModelTests
         string listed = Edited(Tree, model => FormEdits.Items(model, "List", "Items", "One\r\nTwo\r\n"));
         Assert.Equal(Tree.Replace("        List.ItemHeight = 15;\n", "        List.ItemHeight = 15;\n        List.Items.AddRange(new object[] { \"One\", \"Two\" });\n"), listed);
         Assert.Equal(Tree, Edited(listed, model => FormEdits.Items(model, "List", "Items", string.Empty)));
+    }
+
+    /// <summary>A local goes only with the last line that reads it: one the edit took nothing from stays, as does one that code no designer writes still names.</summary>
+    private static void LocalsStay()
+    {
+        const string First = "        Strip = new MenuStrip();\n", Colored = "        Count.BackColor = shade;\n", Shade = "        Color shade = Color.FromArgb(1, 2, 3);\n";
+        foreach ((string declared, string read) in new[]
+        {
+            ("        var version = Application.ProductVersion;\n", "        Text = \"Viewer \" + version;\n"),
+            ("        var version = Application.ProductVersion;\n", "        if (version.Length > 3)\n        {\n            Counter.Visible = false;\n        }\n"),
+            ("        var version = Application.ProductVersion;\n", "        Counter.Click += (_, _) => MessageBox.Show(version);\n"),
+            ("        var version = Application.ProductVersion;\n", string.Empty),
+            (Shade, "        Text = \"Viewer \" + shade;\n"),
+        })
+        {
+            string held = Tree.Replace(First, declared + (declared == Shade ? string.Empty : Shade) + First).Replace("        Count.Location = ", Colored + "        Count.Location = ")
+                .Replace("        ResumeLayout(false);\n", read + "        ResumeLayout(false);\n");
+            foreach ((string what, string edited) in new[]
+            {
+                ("a control deleted", Edited(held, model => FormEdits.Delete(model, ["Count"])?.Changes)), ("a property reset", Edited(held, model => FormEdits.Reset(model, "Count", "BackColor")?.Changes)),
+            })
+            {
+                Assert.DoesNotContain(Colored, edited);
+                Assert.True(edited.Contains(declared, StringComparison.Ordinal) && edited.Contains(read, StringComparison.Ordinal), $"{what} took out a local that the code still reads, or never touched: {declared}{read}");
+                Assert.True((declared == Shade) == edited.Contains(Shade, StringComparison.Ordinal), $"{what} left a local only its line read, or took one still read: {read}");
+            }
+        }
     }
 
     private static FormModel Model(string text, string cls = "FormsTreeApp.MainForm")

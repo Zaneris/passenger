@@ -460,11 +460,7 @@ public static class FormLocalization
     }
 
     /// <summary>Whether statements read the resource manager.</summary>
-    private static bool Reads(IReadOnlyList<DesignerStatement> statements)
-    {
-        FormModel reading = new(statements, [], qualified: false);
-        return Enumerable.Range(0, statements.Count).Any(i => statements[i].Act != DesignerAct.Other && reading.Reads(statements[i], Manager));
-    }
+    private static bool Reads(IReadOnlyList<DesignerStatement> statements) => statements.Any(s => s.Act != DesignerAct.Other && FormModel.Reads(s, Manager));
 
     /// <summary>A form's .resx read for what a designer keeps there: its values by name, its metadata's texts by name.</summary>
     private static (IReadOnlyDictionary<string, ResxValue> Values, IReadOnlyDictionary<string, string> Metadata) Read(string? resx)
