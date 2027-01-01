@@ -134,11 +134,15 @@ public sealed class PushDialog : IdeWindow
             Close(null);
             commits.Open(path);
         };
+        // The title stands over its list as the other two do, a bar's own padding left out.
+        filesTitle.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(files.GroupBy.Button, Dock.Right);
+        DockPanel filesBar = new() { Children = { files.GroupBy.Button, filesTitle } };
         filesPane = new StackPanel
         {
             Spacing = Gaps.Tight,
             IsVisible = false,
-            Children = { ToolBars.Flow(filesTitle, ToolFlow.Spring(), files.GroupBy.Button), new Border { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = files.List } },
+            Children = { filesBar, new Border { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = files.List } },
         };
         cancel = DialogFooter.Cancel(() => Close(null));
         PushButton = DialogFooter.Default(VcsWords.PushButton);
