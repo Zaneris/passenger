@@ -463,6 +463,7 @@ public sealed class ConflictsTests : IDisposable
         Press(merge, "Apply All Non-Conflicting Changes");
         Assert.Equal(("one\ntwo\nthree theirs\nfive mine\nsix\nseven\neight\n", 0, 1), (view.ResultText, view.UnresolvedChanges, view.UnresolvedConflicts));
         // Taken back, both are to be taken again, whatever is typed elsewhere then.
+        view.Result.Focus();
         Ui.Press(merge, Ui.Command("Z"));
         Assert.Equal(2, view.UnresolvedChanges);
         view.Result.GoTo(new Passenger.Text.TextPosition(0, 0));
