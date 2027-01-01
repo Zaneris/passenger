@@ -952,6 +952,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// amended with the message of the one before it; one the person wrote over stays.</summary>
     private async Task FollowLastAsync(VcsController git, CommitDraft of)
     {
+        if (Amends(of) && await WentElsewhereAsync(git, of))
+        {
+            EndAmend(of);
+            TakeGivenBack(of);
+            return;
+        }
         if (!Amends(of) || of.AmendGave is not { } gave || Typed(of) != gave.Given)
         {
             return;
@@ -971,6 +977,25 @@ public sealed class CommitView : DockPanel, IOwnKeys
             Type(of, last);
             of.AmendGave = (gave.Before, Typed(of));
         }
+    }
+
+    /// <summary>Whether another branch's last commit, or one that does not follow it with no branch checked out, stands where the one
+    /// Amend was ticked for did: that one alone is to be amended. A branch made or named anew at it is no other.</summary>
+    private async Task<bool> WentElsewhereAsync(VcsController git, CommitDraft of)
+    {
+        if (of.AmendsOn is not { } on)
+        {
+            return false;
+        }
+        (string? Branch, string? Commit) now = (git.Branch, git.HeadCommit);
+        bool went = now.Commit != on.Commit && (now.Branch != on.Branch
+            || now.Branch is null && on.Commit is { } was && git.Repository is { } repository && !await repository.IsMergedAsync(was));
+        if (!Amends(of) || of.AmendsOn != on)
+        {
+            return false;
+        }
+        of.AmendsOn = now;
+        return went;
     }
 
     /// <summary>What the form says of Amend as it is ticked: the buttons' words, and what it would change.</summary>
@@ -1013,6 +1038,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     {
         if (Amends(of))
         {
+            of.AmendsOn = (git.Branch, git.HeadCommit);
             string typed = Typed(of);
             string? read;
             try
@@ -1032,7 +1058,16 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 of.AmendGave = (typed, Typed(of));
             }
         }
-        else if (of.AmendGave is { } gave)
+        else
+        {
+            TakeGivenBack(of);
+        }
+    }
+
+    /// <summary>The message Amend gave taken away again, for what was typed before it; what was written over it since stays.</summary>
+    private void TakeGivenBack(CommitDraft of)
+    {
+        if (of.AmendGave is { } gave)
         {
             of.AmendGave = null;
             if (Typed(of) == gave.Given)

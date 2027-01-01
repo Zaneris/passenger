@@ -14,6 +14,9 @@ internal sealed class CommitDraft
     /// <summary>How often the person turned Amend, by which a commit tells that it was turned since it was pressed.</summary>
     public int AmendTurns { get; set; }
 
+    /// <summary>What Amend was ticked for: the branch checked out (null for none) and its last commit, which follows a commit made on it.</summary>
+    public (string? Branch, string? Commit)? AmendsOn { get; set; }
+
     /// <summary>The message Amend put in the box as it was ticked, and what the box held before; null while it gave none.</summary>
     public (string? Before, string? Given)? AmendGave { get; set; }
 

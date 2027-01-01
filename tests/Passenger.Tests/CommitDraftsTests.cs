@@ -35,6 +35,8 @@ public sealed class CommitDraftsTests : IDisposable
             t => t.Each_repository_keeps_its_message_its_Amend_and_its_new_files_boxes_as_another_is_looked_at());
         Flow.StepApart<CommitDraftsTests>("the message Amend gave follows a commit made elsewhere",
             t => t.The_message_Amend_gave_follows_a_commit_made_elsewhere());
+        Flow.StepApart<CommitDraftsTests>("Amend is of the commit it was ticked for and ends as another branch is checked out",
+            t => t.Amend_is_of_the_commit_it_was_ticked_for_and_ends_as_another_branch_is_checked_out());
     }
 
     private void A_message_typed_while_a_commit_runs_stays_and_the_history_has_the_one_committed()
@@ -166,6 +168,56 @@ public sealed class CommitDraftsTests : IDisposable
         Ui.Settle();
         Assert.Equal("Mine", view.Message);
         window.Close();
+    }
+
+    /// <summary>Amend ticked, then another branch checked out: the box is unticked and what was typed before it comes back, or
+    /// what was typed over its message stays; so it is with its repository's tab not shown, and from one commit to another
+    /// with no branch. A branch made at the same commit leaves it (#4255).</summary>
+    private void Amend_is_of_the_commit_it_was_ticked_for_and_ends_as_another_branch_is_checked_out()
+    {
+        string one = Repository("one"), two = Repository("two");
+        string main = TestGit.Run(one, "branch", "--show-current").Trim();
+        TestGit.Run(one, "checkout", "-q", "-b", "other");
+        TestGit.Run(one, "commit", "-q", "--allow-empty", "-m", "Of the other");
+        TestGit.Run(one, "checkout", "-q", main);
+        (MainWindow window, CommitView view) = Opened(2);
+        Show(window, one);
+        Tick("First");
+        Moved("checkout", "-q", "-b", "same");
+        Assert.True(view.Amend && view.Message == "First", "A branch made at the commit unticked Amend, which is of that commit still");
+        Moved("checkout", "-q", "other");
+        Ui.WaitFor(() => !view.Amend && view.Message.Length == 0, () => $"Amend unticked on the other branch, where it is {view.Amend} with '{view.Message}'");
+
+        Tick("Of the other");
+        view.Message = "Mine";
+        Moved("checkout", "-q", main);
+        Ui.WaitFor(() => !view.Amend && view.Message == "Mine", () => $"Amend unticked and what was typed kept, where it is {view.Amend} with '{view.Message}'");
+        view.Message = string.Empty;
+
+        Tick("First");
+        Show(window, two);
+        Moved("checkout", "-q", "other");
+        Show(window, one);
+        Ui.WaitFor(() => !view.Amend && view.Message.Length == 0, () => $"Amend unticked as its tab is shown again, where it is {view.Amend} with '{view.Message}'");
+
+        Moved("checkout", "-q", "--detach");
+        Tick("Of the other");
+        Moved("checkout", "-q", "--detach", main);
+        Ui.WaitFor(() => !view.Amend, "Amend unticked as another commit is checked out with no branch");
+        window.Close();
+
+        void Tick(string message)
+        {
+            view.Amend = true;
+            Ui.WaitFor(() => view.Message == message, () => $"the last commit's message for Amend, where the box has '{view.Message}'");
+        }
+
+        void Moved(params string[] git)
+        {
+            TestGit.Run(one, git);
+            Ui.Await(Git(window, one).RefreshAsync(), "the status read again");
+            Ui.Settle();
+        }
     }
 
     /// <summary>A repository with a first commit, a changed file and a new one.</summary>
