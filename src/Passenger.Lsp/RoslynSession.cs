@@ -853,9 +853,9 @@ public sealed class LspDocument : IDisposable
     private (long Asked, long Came) coloured;
     private (long Asked, long Came) diagnosed;
 
-    /// <summary>A pull of the document's diagnostics, with the text's version and the server's count of changes it was
-    /// asked at (<see cref="LastDiagnosticsAsync"/>).</summary>
-    private sealed record Pulled(IReadOnlyList<Diagnostic> Items, int Version, long Changes);
+    /// <summary>A pull of the document's diagnostics, with the text's version, the server's count of changes and the project
+    /// (<see cref="Context"/>) it was asked at and in (<see cref="LastDiagnosticsAsync"/>).</summary>
+    private sealed record Pulled(IReadOnlyList<Diagnostic> Items, int Version, long Changes, ProjectContext? In);
 
     /// <summary>The last pull of each part (<see cref="DiagnosticPull"/>, by its value).</summary>
     private readonly Pulled?[] pulled = new Pulled?[3];
@@ -1770,15 +1770,16 @@ public sealed class LspDocument : IDisposable
         DiagnosticsAsync(DiagnosticPull.All, cancel);
 
     /// <summary>Every diagnostic the server has for the document as <see cref="DiagnosticsAsync(CancellationToken)"/> pulls
-    /// them, answered from the last such pull where neither the text nor anything the server was told has changed since
-    /// (<see cref="LanguageServer.Changes"/>): an agent's second ask of a file costs the server nothing. Pulled afresh
+    /// them, answered from the last such pull where neither the text, nor the framework it is answered in, nor anything the
+    /// server was told has changed since (<see cref="LanguageServer.Changes"/>): an agent's second ask costs the server nothing. Pulled afresh
     /// for a Razor file, another server's, and with solution-wide analysis on (<paramref name="wholeSolution"/>), whose
     /// project-wide part comes later.</summary>
     public async Task<(IReadOnlyList<Diagnostic> Diagnostics, int Version)> LastDiagnosticsAsync(bool wholeSolution, CancellationToken cancel = default)
     {
         int version = Text.Version;
         long changes = Server.Changes;
-        bool Stands(Pulled? last) => last is not null && last.Version == version && last.Changes == changes;
+        // Another framework chosen is told the server by the next request alone, so nothing it was told says so.
+        bool Stands(Pulled? last) => last is not null && last.Version == version && last.Changes == changes && last.In == Context;
         if (!wholeSolution && Stands(pulled[(int)DiagnosticPull.All]))
         {
             return (pulled[(int)DiagnosticPull.All]!.Items, version);
@@ -1849,7 +1850,7 @@ public sealed class LspDocument : IDisposable
         Came(ref diagnosed, asked);
         if (session is RoslynSession && !IsRazor)
         {
-            pulled[(int)part] = new Pulled(distinct, version, changes);
+            pulled[(int)part] = new Pulled(distinct, version, changes, identifier.ProjectContext);
         }
         return (distinct, version);
     }

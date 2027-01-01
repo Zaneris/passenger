@@ -90,6 +90,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
                 t => t.A_package_the_chosen_configuration_alone_references_is_restored_by_the_language_server_once()),
             ("a first build of a project a solution filter leaves out takes its assembly in and each build after it what it added",
                 t => t.A_first_build_of_a_project_a_solution_filter_leaves_out_takes_its_assembly_in_and_each_build_after_it_what_it_added()),
+            ("diagnostics after the framework is switched are those of the framework chosen",
+                t => t.Diagnostics_after_the_framework_is_switched_are_those_of_the_framework_chosen()),
             ("diagnostics asked while a build goes on do not outlast it once it has answered with what it wrote",
                 t => t.Diagnostics_asked_while_a_build_goes_on_do_not_outlast_it_once_it_has_answered_with_what_it_wrote()));
     }
@@ -1487,6 +1489,31 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
                     && !server.Contains(parts[0]);
             }, TimeSpan.FromSeconds(10).Scaled(), Cancel),
             $"The language server was last told open {string.Join(", ", server)}, where the agent left open Program.cs, Locked.cs and at most {PassengerTools.FilesKept} of the files it asked about last, Helper.cs among them");
+    }
+
+    /// <summary>In a project of two frameworks whose code differs, an agent's diagnostics of a file answer for the framework
+    /// chosen, each time another is, with no edit between: the answer kept from the last ask is another framework's (#4203).</summary>
+    private async Task Diagnostics_after_the_framework_is_switched_are_those_of_the_framework_chosen()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-switched-"));
+        DeleteAtEnd(folder);
+        string lib = Path.Combine(folder, "Lib.csproj");
+        File.WriteAllText(lib, $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFrameworks>net11.0;{TestProjects.Framework}</TargetFrameworks>\n  </PropertyGroup>\n</Project>\n");
+        File.WriteAllText(Path.Combine(folder, "Only.cs"), "static class Only\n{\n#if NET11_0_OR_GREATER\n    public static int Of() => inNewer;\n#else\n    public static int Of() => inOlder;\n#endif\n}\n");
+        await Restore.RunAsync(lib);
+        await using McpClient client = await Start(["--mcp", folder]);
+        await Call(client, McpTools.Diagnostics, new() { ["path"] = "Only.cs" });
+        foreach (string framework in (string[])["net11.0", TestProjects.Framework, "net11.0", TestProjects.Framework])
+        {
+            await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.TargetFramework, ["input"] = framework });
+            (string its, string others) = framework == "net11.0" ? ("inNewer", "inOlder") : ("inOlder", "inNewer");
+            // Asked twice, so the switch after it finds an answer kept from an ask of the agent's own.
+            for (int ask = 0; ask < 2; ask++)
+            {
+                string found = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "Only.cs" }));
+                Assert.True(found.Contains(its, StringComparison.Ordinal) && !found.Contains(others, StringComparison.Ordinal), $"With {framework} chosen, diagnostics of Only.cs answered {found}");
+            }
+        }
     }
 
     /// <summary>A file an agent asks diagnostics of stays open in the language server after the call, so a second ask of it,
