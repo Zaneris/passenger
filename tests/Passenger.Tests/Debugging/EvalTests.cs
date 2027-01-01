@@ -386,6 +386,18 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
         Assert.Equal("\"ThirdValue\"", enumInterpolationResponse.Result);
         EvaluateResponse? structInterpolationResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "$\"{structVar}\"");
         Assert.Equal("\"DebuggableConsoleApp.MyStruct\"", structInterpolationResponse.Result);
+        // What the expression works out is written as its type, which the evaluation stack forgets (#4161).
+        (string Expression, string Written)[] evaluated =
+        [
+            ("$\"{myInt > 0}|{!(myInt > 0),6}|{'x'}|{(char)(myInt - myInt + 65)}\"", "True| False|x|A"),
+            ("$\"{System.DayOfWeek.Monday}|{(System.DayOfWeek)(myInt - myInt + 2):D}\"", "Monday|2"), ("$\"{uint.MaxValue - (uint)(myInt - myInt)}\"", "4294967295"),
+            ("$\"{ulong.MaxValue - (ulong)(myInt - myInt)}|{(sbyte)(myInt - myInt - 1)}\"", "18446744073709551615|-1"), ("System.DayOfWeek.Monday.ToString()", "Monday"), ("(myInt > 0).ToString()", "True"),
+        ];
+        foreach ((string expression, string written) in evaluated)
+        {
+            string result = (await debugProtocolHost.EvaluateAsync(stackFrameId, expression)).Result;
+            Assert.True(result == $"\"{written}\"", $"{expression} was answered {result}, where the program writes {written}");
+        }
         EvaluateResponse? nullConcatenationResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "anotherVar + nullableRefType");
         Assert.Equal("\"asdf\"", nullConcatenationResponse.Result);
 
