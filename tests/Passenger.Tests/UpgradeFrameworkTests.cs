@@ -319,6 +319,19 @@ public sealed class UpgradeFrameworkTests
             Tick(dialog, "Stats", FrameworkUpgrade.ModernChange, true);
             Ui.WaitFor(() => Plan("Report").Target == "net11.0", "Report to move with the library it uses");
             Same(before, folder, "The look alone changed");
+
+            // Code another program writes under the open dialog is read anew, its changes made where they belong in it now (#4239).
+            string code = Path.Combine(folder, "Report", "Program.cs"), written = "// Written beside Passenger, which moves every line.\r\n" + File.ReadAllText(code);
+            File.WriteAllText(code, written, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            before = Files(folder);
+            Tick(dialog, "Stats", FrameworkUpgrade.ModernChange, false);
+            Ui.WaitFor(() => Plan("Report").Target is null, "Report to stay again");
+            Tick(dialog, "Stats", FrameworkUpgrade.ModernChange, true);
+            Ui.WaitFor(() => Plan("Report").Target == "net11.0", "Report to move again");
+            PlannedWrite anew = Plan("Report").Writes.Single(w => PathNames.Same(w.Path, code));
+            Assert.Equal(written, anew.Before);
+            Assert.Contains("new ProcessStartInfo(page) { UseShellExecute = true }", anew.After, StringComparison.Ordinal);
+            Assert.Equal(written.Split('\n').Where(line => !line.Contains("Process.Start", StringComparison.Ordinal)), anew.After!.Split('\n').Where(line => written.Contains(line, StringComparison.Ordinal) && !line.Contains("Process.Start", StringComparison.Ordinal)));
             // Each says its lines as they are written, whatever the move changed after the conversion.
             Assert.All(dialog.Agreed.Select(p => (p.Changes[0], File: p.Writes[0])), each => Assert.Equal(
                 ConversionWords.ProjectRewritten(file: Path.GetFileName(each.File.Path), before: Lines(each.File.Before), after: Lines(each.File.After)), each.Item1.What));

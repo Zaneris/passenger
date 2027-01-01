@@ -170,8 +170,16 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
             if (shared is not null && project == served[0])
             {
                 string? had = look.Read(shared);
-                beside.Add(new PlannedWrite(shared, had, had is null ? NewProps : ProjectEdits.WithProperty(had, shared, MSBuildNames.EnableWindowsTargeting, "true").Text));
-                changes.Add(new PlannedChange(TargetingChange, StepWords.FormsTargetingShared(property: MSBuildNames.EnableWindowsTargeting, file: Path.GetFileName(shared)), StepWords.FormsTargetingWhy));
+                (string? with, Words? problem) = had is null ? (NewProps, null) : ProjectEdits.WithProperty(had, shared, MSBuildNames.EnableWindowsTargeting, "true");
+                if (with is null)
+                {
+                    notes.Add(new PlannedNote(shared, 0, problem!) { Breaks = true });
+                }
+                else
+                {
+                    beside.Add(new PlannedWrite(shared, had, with));
+                    changes.Add(new PlannedChange(TargetingChange, StepWords.FormsTargetingShared(property: MSBuildNames.EnableWindowsTargeting, file: Path.GetFileName(shared)), StepWords.FormsTargetingWhy));
+                }
             }
             if ((shared is null ? lacking : own).Contains(project) && ProjectEdits.WithProperty(after, project.Path, MSBuildNames.EnableWindowsTargeting, "true") is { Text: { } targeting })
             {

@@ -67,11 +67,11 @@ public sealed record PlannedWrite(string Path, string? Before, string? After)
         new(path, before, fixes.OrderByDescending(f => f.Start).Aggregate(before, (made, fix) => made.Remove(fix.Start, fix.Length).Insert(fix.Start, fix.With))) { Fixes = fixes };
 
     /// <summary>Plans' writes where several compile one file, each with fixes of its own: the file is written the same way by all,
-    /// with what each of them fixes, once.</summary>
+    /// with what each of them fixes, once. One that changed between their looks stays each one's own, which is written over nothing.</summary>
     internal static IReadOnlyList<ProjectPlan> Together(IReadOnlyList<ProjectPlan> plans)
     {
         Dictionary<string, PlannedWrite> shared = plans.SelectMany(plan => plan.Writes).Where(write => write.Fixes is not null).GroupBy(write => write.Path, PathNames.Comparer)
-            .Where(file => file.Select(write => write.After).Distinct(StringComparer.Ordinal).Skip(1).Any()).ToDictionary(file => file.Key, file => Joined([.. file]), PathNames.Comparer);
+            .Where(file => file.Select(write => write.After).Distinct(StringComparer.Ordinal).Skip(1).Any() && file.All(write => write.Before == file.First().Before)).ToDictionary(file => file.Key, file => Joined([.. file]), PathNames.Comparer);
         return shared.Count == 0 ? plans
             : [.. plans.Select(plan => plan with { Writes = [.. plan.Writes.Select(write => write.Fixes is not null && shared.TryGetValue(write.Path, out PlannedWrite? whole) ? whole : write)] })];
     }

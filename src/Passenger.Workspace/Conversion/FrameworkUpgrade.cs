@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using Passenger.Core;
 using Passenger.Host;
 
@@ -20,7 +22,8 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
 
     private readonly ClassicProjects classic = new();
 
-    /// <summary>What was found of each project, by its text and the .NET it would move to, as the person's choices change neither.</summary>
+    /// <summary>What was found of each project, by its text and the .NET it would move to, as the person's choices change neither; found again
+    /// once a file it was read from changed (<see cref="FoundAsync"/>).</summary>
     private readonly ConcurrentDictionary<(string Project, string Text, int Major), Task<Found>> found = new();
 
     /// <summary>What MSBuild made of the projects it hadn't evaluated for the solution, one beside it that it doesn't hold among them, as the person's choices don't change it.</summary>
@@ -111,7 +114,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         Dictionary<string, Found> each = new(PathNames.Comparer);
         foreach ((ProjectModel model, string text) in movable)
         {
-            each[model.Path] = await found.GetOrAdd((model.Path, text, major), _ => FindAsync(look, model, text, major, host.Sdk, new CodeContext(there, [], declared, components), cancel)).ConfigureAwait(false);
+            each[model.Path] = await FoundAsync(look, model, text, major, host.Sdk, new CodeContext(there, [], declared, components), cancel).ConfigureAwait(false);
         }
         foreach (List<string> group in Groups(look, [.. movable.Select(m => m.Model)]))
         {
@@ -143,7 +146,35 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
 
     /// <summary>What one project uses that modern .NET hasn't, and what it takes to move.</summary>
     private sealed record Found(string Text, IReadOnlyList<CodeRead> Code, bool Forms, bool Wpf, bool Runs, IReadOnlyList<MovedPackage> Moves, IReadOnlyList<(string Id, string Version)> Added,
-        IReadOnlyList<PlannedNote> NotLookedUp, IReadOnlyList<PlannedNote> Notes, IReadOnlyList<MadeItem> Items, int? NamedAgain);
+        IReadOnlyList<PlannedNote> NotLookedUp, IReadOnlyList<PlannedNote> Notes, IReadOnlyList<MadeItem> Items, int? NamedAgain)
+    {
+        /// <summary>The text of each file of code that may be written, which its fixes' places are in.</summary>
+        public required IReadOnlyDictionary<string, string> Texts { get; init; }
+
+        /// <summary>What every file read for it held, by its hash; null for one that wasn't there.</summary>
+        public required IReadOnlyDictionary<string, string?> Read { get; init; }
+
+        /// <summary>What the solution's own code declared.</summary>
+        public required CodeContext Solution { get; init; }
+
+        /// <summary>Whether a look would find the same.</summary>
+        public bool Holds(SolutionLook look, CodeContext solution) => Solution.Declared.SetEquals(solution.Declared) && Solution.Components.SetEquals(solution.Components)
+            && Read.AsParallel().All(file => HashOf(look.Read(file.Key)) == file.Value);
+    }
+
+    private static string? HashOf(string? text) => text is null ? null : Convert.ToHexString(SHA256.HashData(MemoryMarshal.AsBytes(text.AsSpan())));
+
+    /// <summary>What was found of a project, found again where a file it was read from, or what the solution's code declares, is no longer as
+    /// it was then: a program beside Passenger may write the code while the person looks at the step.</summary>
+    private async Task<Found> FoundAsync(SolutionLook look, ProjectModel model, string text, int major, string sdk, CodeContext solution, CancellationToken cancel)
+    {
+        (string, string, int) of = (model.Path, text, major);
+        if (found.TryGetValue(of, out Task<Found>? before) && !(await before.ConfigureAwait(false)).Holds(look, solution))
+        {
+            found.TryRemove(KeyValuePair.Create(of, before));
+        }
+        return await found.GetOrAdd(of, _ => FindAsync(look, model, text, major, sdk, solution, cancel)).ConfigureAwait(false);
+    }
 
     /// <summary>The names of every type the solution's own code declares, and those of its components.</summary>
     private static async Task<(IReadOnlySet<string> Declared, IReadOnlySet<string> Components)> DeclaredAsync(SolutionLook look, ModernTypes there, CancellationToken cancel)
@@ -244,8 +275,19 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
             ? ConversionWords.ModernNamedAgain(file: Path.GetFileName(named.Project), line: line) : null;
     }
 
-    private async Task<Found> FindAsync(SolutionLook look, ProjectModel model, string text, int major, string sdk, CodeContext solution, CancellationToken cancel)
+    private async Task<Found> FindAsync(SolutionLook looked, ProjectModel model, string text, int major, string sdk, CodeContext solution, CancellationToken cancel)
     {
+        ConcurrentDictionary<string, string?> read = new(PathNames.Comparer);
+        ConcurrentDictionary<string, string> texts = new(PathNames.Comparer);
+        SolutionLook look = looked with
+        {
+            Read = path =>
+            {
+                string? held = looked.Read(path);
+                read[path] = HashOf(held);
+                return held;
+            },
+        };
         MakesAnswer now = await classic.MakesAsync(look, model.Path, Builds, text, cancel).ConfigureAwait(false);
         IReadOnlyList<MadeItem> items = now.Each.Count > 0 ? now.Each[0].Items : [];
         string[] symbols = [.. now.Each.Count > 0 ? now.Each[0].Properties[MSBuildNames.DefineConstants].Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [],
@@ -258,7 +300,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
             Wpf = saysWpf || items.Any(i => i.Type == MSBuildNames.Reference && OfWpf.Contains(i.Include.Split(',', 2)[0].Trim())),
         };
         List<CodeRead> code = [.. items.Where(i => i.Type == MSBuildNames.Compile && i.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).DistinctBy(i => i.Path, PathNames.Comparer)
-            .AsParallel().AsOrdered().WithCancellation(cancel).Select(i => look.Read(i.Path) is { } file ? look.Code.Read(i.Path, file, context) : null).OfType<CodeRead>()];
+            .AsParallel().AsOrdered().WithCancellation(cancel).Select(i => look.Read(i.Path) is { } file ? look.Code.Read(i.Path, texts[i.Path] = file, context) : null).OfType<CodeRead>()];
         List<FrameworkUse> uses = [.. code.SelectMany(c => c.Uses)];
         bool forms = text.Contains($"<{MSBuildNames.UseWindowsForms}>true", StringComparison.OrdinalIgnoreCase) || uses.Any(u => u.Place is { Desktop: TypePlace.Forms, Package: null, Hollow: false });
         bool wpf = saysWpf || uses.Any(u => u.Place is { Desktop: TypePlace.Wpf, Package: null });
@@ -316,7 +358,11 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         // A using of what nothing brings goes where the file takes nothing from it.
         code = [.. code.Select(c => c with { Fixes = [.. c.Fixes, .. c.Usings.Where(u => !u.Named && !Brings(u.Namespace)).Select(u => new CodeFix(CodeFixes.Usings, u.Start, u.Length, string.Empty))] })];
         bool runs = now.Each.Count > 0 && now.Each[0].Properties[MSBuildNames.OutputType] is { } output && output.EndsWith("exe", StringComparison.OrdinalIgnoreCase);
-        return new Found(text, code, forms, wpf, runs, moves, added, notLookedUp, notes, items, ModernProject.NamedAgain(text));
+        return new Found(text, code, forms, wpf, runs, moves, added, notLookedUp, notes, items, ModernProject.NamedAgain(text))
+        {
+            Texts = code.Where(c => c.Fixes.Count > 0 || c.Entry is not null).ToDictionary(c => c.Path, c => texts[c.Path], PathNames.Comparer),
+            Read = read, Solution = solution,
+        };
 
         bool Brings(string space) => there.In(space).Values.Any(p => p.IsIn(forms, wpf)
             || (p.Package is { } package && (added.Any(a => a.Item1 == package) || packages.Any(had => had.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))));
@@ -416,12 +462,12 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         }
         // Every property is marked as it was taken before; which of them a designer should save is the person's to say.
         List<PlannedNote> done = !choices.Takes(project, CodeFixes.DesignerSaves, true) ? [] : [.. of.Code.Select(c => (c.Path, Marked: c.Fixes.Where(f => f.Kind == CodeFixes.DesignerSaves).ToList())).Where(c => c.Marked.Count > 0)
-            .Select(c => new PlannedNote(c.Path, look.Read(c.Path)!.AsSpan(0, c.Marked.Min(f => f.Start)).Count('\n') + 1, ConversionWords.DesignerSavesDone(count: c.Marked.Count, from: ModernProject.Left(from), framework: ModernProject.Release(major))) { Named = CodeFixes.DesignerSavesMark })];
+            .Select(c => new PlannedNote(c.Path, of.Texts[c.Path].AsSpan(0, c.Marked.Min(f => f.Start)).Count('\n') + 1, ConversionWords.DesignerSavesDone(count: c.Marked.Count, from: ModernProject.Left(from), framework: ModernProject.Release(major))) { Named = CodeFixes.DesignerSavesMark })];
         List<PlannedWrite> writes = [.. plan.Writes.Where(w => !PathNames.Same(w.Path, project)),
             new PlannedWrite(project, plan.Writes.FirstOrDefault(w => PathNames.Same(w.Path, project))?.Before ?? of.Text, text)];
         foreach ((string path, List<CodeFix> fixes) in edits)
         {
-            writes.Add(PlannedWrite.Fixed(path, look.Read(path)!, fixes));
+            writes.Add(PlannedWrite.Fixed(path, of.Texts[path], fixes));
         }
         return plan with { Changes = changes, Notes = [.. plan.Notes, .. of.Notes, .. of.NotLookedUp, .. unplaced], Done = done, Writes = [writes.First(w => PathNames.Same(w.Path, project)), .. writes.Where(w => !PathNames.Same(w.Path, project))], Target = target };
 
@@ -437,7 +483,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
 
         CodeFix Begin((int At, string Indent) entry, string kind, string statement)
         {
-            string line = look.Read(of.Code.First(c => c.Entry is not null).Path)!.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string line = of.Texts[of.Code.First(c => c.Entry is not null).Path].Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
             return new CodeFix(kind, entry.At, 0, statement + line + entry.Indent);
         }
     }

@@ -201,6 +201,12 @@ public sealed class FormsAnywhereTests
         Assert.Equal((had, had.Replace("</Company>\n", "</Company>\n\t\t<EnableWindowsTargeting>true</EnableWindowsTargeting>\n", StringComparison.Ordinal)), (one.Before, one.After));
         Assert.DoesNotContain(once.Projects, p => p.Name == "Tests");
 
+        // Half typed, that file is left as it is, never written as gone, which a step deletes (#4239).
+        SolutionPlan typed = await step.LookAsync(shared with { Read = path => PathNames.Same(path, props) ? "<Project>\n\t<Prop" : shared.Read(path) }, PlanChoices.Proposed, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(typed.Projects.SelectMany(p => p.Writes), w => w.After is null || PathNames.Same(w.Path, props));
+        Assert.Contains(Of(typed, "Till").Notes, n => n.Breaks && PathNames.Same(n.Path, props));
+        Assert.Equal([FormsAnywhere.PackageChange], Of(typed, "Till").Changes.Select(c => c.Id));
+
         SolutionPlan without = await step.LookAsync(look, new PlanChoices(new HashSet<string>(PathNames.Comparer) { goods.Path }, new Dictionary<(string, string), bool>()), TestContext.Current.CancellationToken);
         Assert.Equal(StepWords.FormsHeldBy("Goods"), Of(without, "Till").Left);
         Assert.Empty(without.Projects.SelectMany(p => p.Writes));
