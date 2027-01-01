@@ -1815,6 +1815,68 @@ public sealed partial class DatabaseServersTests
         }
     }
 
+    /// <summary>A MySQL or MariaDB server keeping names in lowercase, as on Windows, and a connection that names its database with capitals (#4304): only a
+    /// USE of another moves the console, its session held over a Commit, and no question of Passenger's stands between the person's statements.</summary>
+    [AvaloniaTheory]
+    [InlineData(MySqlImage)]
+    [InlineData(MariaDbImage)]
+    public void A_console_in_manual_commit_moves_only_by_a_USE_of_another_database_and_asks_nothing_between_its_statements(string image)
+    {
+        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
+        Assert.SkipWhen(Docker.Said("image", "inspect", image) is null, $"The engine lacks {image}, which this test never pulls: pull it to run the test");
+        string maker = image == MariaDbImage ? "MARIADB" : "MYSQL";
+        string name = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}dbcase{maker}".ToLowerInvariant();
+        try
+        {
+            Docker.Run("run", "-d", "--name", name, "--label", Docker.RunLabel, "-p", "127.0.0.1::3306", "-e", $"{maker}_ROOT_PASSWORD={Password}", "-e", $"{maker}_DATABASE=MyShop",
+                image, "--lower-case-table-names=1");
+            string connection = $"Server=127.0.0.1;Port={Published(name, 3306)};Database=MyShop;User ID=root;Password={Password}";
+            Ui.WaitFor(() => TakesConnections(DatabaseKind.MySql, connection), $"{image} to take connections", TimeSpan.FromMinutes(3));
+            Execute(DatabaseKind.MySql, connection, "CREATE DATABASE Other");
+            string folder = TestFolders.Create("database-case");
+            TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+            TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+            TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Server":"{{{connection}}}"}}""");
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            try
+            {
+                window.ShowToolWindow(ToolWindowIds.Database);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Server"));
+                Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console is not null, "the console with its results under it");
+                SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
+                window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 1;
+
+                Ran("CREATE TEMPORARY TABLE kept (id int)", null);
+                Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+                Ran("INSERT INTO kept VALUES (1), (2), (3)", null);
+                Ran("SELECT ROW_COUNT()", null);
+                Assert.Equal("3", console.Results[0].Sets[0].Cell(0, 0));
+                Ran("USE Other", "other");
+                Ran("USE MYSHOP", null);
+                Ran("SELECT COUNT(*) FROM kept", null);
+                Assert.Equal("3", console.Results[0].Sets[0].Cell(0, 0));
+
+                void Ran(string statement, string? within)
+                {
+                    Run(window, statement);
+                    Assert.True(console.Results is [{ Error: null }], $"{statement}: {console.Said.English}");
+                    Assert.Equal((statement, within), (statement, console.Database));
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            Docker.Remove(name);
+        }
+    }
+
     /// <summary>Whether the server takes a connection, as it does once it has made its own databases.</summary>
     private static bool TakesConnections(DatabaseKind kind, string connection)
     {

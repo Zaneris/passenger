@@ -77,8 +77,8 @@ public abstract partial class DatabaseEngine
     /// has no savepoints to tell it by; null where it has.</summary>
     public virtual string? OpenTransactionQuery => null;
 
-    /// <summary>What its server answers a session's current database to, where its driver may not hear of a USE; null where the
-    /// connection's own word holds.</summary>
+    /// <summary>What its server answers a session's current database to, asked after a USE alone, and only where the server tells its driver
+    /// of none; null where the connection's own word always holds.</summary>
     public virtual string? StandingQuery => null;
 
     /// <summary>The .NET type an imported value is given as for a column read as <paramref name="type"/>, named <paramref name="name"/>.</summary>

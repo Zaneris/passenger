@@ -56,8 +56,37 @@ public sealed partial class MySqlEngine
     internal override string OwnSchemaQuery =>
         "SELECT DATABASE()";
 
-    /// <summary>Its server tells a driver of a USE only while session_track_schema is on, which a server or a session may turn off.</summary>
+    /// <summary>Its server tells a driver of a USE only while session_track_schema is on, which the person may turn off, and an older one never does.</summary>
     public override string? StandingQuery => OwnSchemaQuery;
+
+    /// <summary>Its server has the driver told of each USE from here on, where it can (session_track_schema), and keeps names in lowercase or compares them
+    /// so unless lower_case_table_names is 0. One that refuses a question, as what speaks MySQL's protocol without being MySQL may, tells of none.</summary>
+    internal override async Task<(bool ToldOfUse, StringComparison Names)> SessionOpenedAsync(DbConnection connection, CancellationToken cancel)
+    {
+        bool told = false;
+        StringComparison names = StringComparison.Ordinal;
+        try
+        {
+            DatabaseRows kept = await DatabaseClient.ReadAsync(connection,
+                "SHOW SESSION VARIABLES WHERE Variable_name IN ('lower_case_table_names','session_track_schema')", [], cancel, limit: 2);
+            names = Of(kept, "lower_case_table_names") is null or "0" ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            string? tracks = Of(kept, "session_track_schema");
+            if (tracks == "OFF")
+            {
+                await using DbCommand command = connection.CreateCommand();
+                command.CommandText = "SET SESSION session_track_schema = ON";
+                await command.ExecuteNonQueryAsync(cancel);
+            }
+            told = tracks is not null;
+        }
+        catch (DbException refused) when (connection.State == System.Data.ConnectionState.Open)
+        {
+            IdeLog.Write(IdeLog.Ide, $"Database: a console's server doesn't say how it tells of a USE, so it is asked after each: {refused.Message}");
+        }
+        return (told, names);
+
+        static string? Of(DatabaseRows kept, string name) => kept.Rows.Where(r => DatabaseClient.Text(r[0]) == name).Select(r => DatabaseClient.Text(r[1])).FirstOrDefault();
+    }
 
     internal override PlanStep Plan(DatabaseRows rows, IReadOnlyList<string> notices) =>
         SqlPlans.FromMySql(Said(rows, 0, 0));

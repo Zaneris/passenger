@@ -77,6 +77,10 @@ public abstract partial class SqlEngine
     /// <summary>The read of every table's and view's columns, for completion: each one's schema, table, name and type.</summary>
     internal abstract string CatalogQuery { get; }
 
+    /// <summary>As a console's session opens: whether its server tells the driver of each USE, and how it tells databases' names apart.</summary>
+    internal virtual Task<(bool ToldOfUse, StringComparison Names)> SessionOpenedAsync(DbConnection connection, CancellationToken cancel) =>
+        Task.FromResult((true, StringComparison.Ordinal));
+
     /// <summary>What <see cref="CatalogQuery"/> gives: a table's schema, its name, and a column's name and type on each row, one of a table whose columns
     /// can't be read with neither.</summary>
     internal virtual Task<DatabaseRows> CatalogRowsAsync(DbConnection connection, (string, object?)[] named, int limit, CancellationToken cancel) =>

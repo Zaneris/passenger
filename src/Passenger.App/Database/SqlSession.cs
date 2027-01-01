@@ -6,12 +6,29 @@ namespace Passenger.App.Database;
 /// <summary>A console's connection held open in manual commit: its statements run in a transaction begun by the first of
 /// them, which stays open across runs until Commit or Rollback ends it, the connection kept for the next. Used by one run
 /// at a time, off the window's thread; let go of, an open transaction is rolled back as the connection closes.</summary>
-public sealed class SqlSession(DatabaseSource source, DbConnection connection) : IAsyncDisposable
+public sealed class SqlSession : IAsyncDisposable
 {
+    private readonly DbConnection connection;
+
+    /// <summary>The database the connection stood in as it was opened, as its connection spells it.</summary>
+    private readonly string opened;
+
+    /// <summary>How its server tells databases' names apart.</summary>
+    private readonly StringComparison names;
+
+    /// <summary>Whether the server tells the connection's driver of each USE.</summary>
+    private bool toldOfUse;
+
+    private SqlSession(DatabaseSource source, DbConnection connection, bool toldOfUse, StringComparison names)
+    {
+        (Source, this.connection, this.toldOfUse, this.names) = (source, connection, toldOfUse, names);
+        Standing = opened = connection.Database;
+    }
+
     private DbTransaction? transaction;
 
     /// <summary>The connection it was opened on, its mark as it was then.</summary>
-    public DatabaseSource Source { get; } = source;
+    public DatabaseSource Source { get; }
 
     /// <summary>Whether a transaction is open, begun by a statement and not yet committed or rolled back.</summary>
     public bool InTransaction => transaction is not null;
@@ -37,8 +54,20 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
         return InTransaction ? DatabaseWords.TransactionOpenSaid(said, Statements, Changed) : said;
     }
 
-    internal static async Task<SqlSession> OpenAsync(DatabaseSource source, CancellationToken cancel) =>
-        new(source, await DatabaseClient.OpenAsync(source, cancel, transacted: false));
+    internal static async Task<SqlSession> OpenAsync(DatabaseSource source, CancellationToken cancel)
+    {
+        DbConnection connection = await DatabaseClient.OpenAsync(source, cancel, transacted: false);
+        try
+        {
+            (bool toldOfUse, StringComparison names) = await source.Sql.SessionOpenedAsync(connection, cancel);
+            return new SqlSession(source, connection, toldOfUse, names);
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+    }
 
     /// <summary>Whether its runs are marked read-only where the engine holds a read-only connection's reads in a read-only
     /// transaction (<see cref="SqlEngine.ReadsInReadOnlyTransaction"/>), each in one of its own, which its driver's transactions
@@ -47,11 +76,8 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
 
     private const string Savepoint = "passenger_open";
 
-    /// <summary>The database the connection stood in as it was opened.</summary>
-    private readonly string opened = connection.Database;
-
     /// <summary>The database its next statement runs in, which a USE may have changed since it was opened; empty where it stands in none.</summary>
-    internal string Standing { get; private set; } = connection.Database;
+    internal string Standing { get; private set; }
 
     /// <summary>Whether it stands in another database than it was opened in.</summary>
     internal bool Moved => Standing != opened;
@@ -174,21 +200,36 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
         }
         finally
         {
-            Standing = await StandingNowAsync();
+            string now = await StandingNowAsync(runs);
+            Standing = now.Equals(opened, names) ? opened : now;
         }
     }
 
-    /// <summary>The session's database, asked of the server where its driver may not know.</summary>
-    private async Task<string> StandingNowAsync()
+    /// <summary>The session's database as its driver was told. Asked of the server only where it tells of none, and after a USE alone: a question of
+    /// Passenger's takes the place of the person's last statement, which their next ROW_COUNT() or FOUND_ROWS() is about.</summary>
+    private async Task<string> StandingNowAsync(IReadOnlyList<string> runs)
     {
+        if (Source.Engine.StandingQuery is not { } query)
+        {
+            return connection.Database;
+        }
+        toldOfUse &= !runs.Any(run => run.Contains("session_track_schema", StringComparison.OrdinalIgnoreCase));
+        if (toldOfUse)
+        {
+            return connection.Database;
+        }
+        if (!runs.Any(run => SqlText.Tokens(run, Source.Kind).Any(t => t is { Quoted: false, Word: "USE" })))
+        {
+            return Standing;
+        }
         try
         {
-            return Source.Engine.StandingQuery is { } query ? await AnswerAsync(query, CancellationToken.None) as string ?? string.Empty : connection.Database;
+            return await AnswerAsync(query, CancellationToken.None) as string ?? string.Empty;
         }
         catch (Exception gone) when (gone is DbException or InvalidOperationException)
         {
             IdeLog.Write(IdeLog.Ide, $"Database: a console's session could not be asked its database: {gone.Message}");
-            return connection.Database;
+            return Standing;
         }
     }
 
