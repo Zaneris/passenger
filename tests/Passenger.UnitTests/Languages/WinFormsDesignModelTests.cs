@@ -376,6 +376,9 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal(named, TextEdit.Applied(Kept, ResourceFiles.Rekeyed(Kept, [("ok", "accept")], values: true)));
         // A plain form's values are read by the names its code says, so only what the designer notes goes along.
         Assert.Equal(Kept.Replace("\"ok.Locked", "\"accept.Locked"), TextEdit.Applied(Kept, ResourceFiles.Rekeyed(Kept, [("ok", "accept")], values: false)));
+        // A name written with a character by its number is one all the same.
+        const string Numbered = "<root>\n  <data name=\"&#111;k.Text\"><value>OK</value></data>\n  <data name=\"ok.Size\"><value>1, 1</value></data>\n</root>";
+        Assert.Equal(Numbered.Replace("&#111;k", "accept").Replace("ok.", "accept."), TextEdit.Applied(Numbered, ResourceFiles.Rekeyed(Numbered, [("ok", "accept")], values: true)));
         // Named anew without them, its values are still under the name the code reads them by.
         string left = Code.Replace("ok = new", "accept = new").Replace("(ok,", "(accept,").Replace("ok.Name = \"ok\"", "accept.Name = \"accept\"").Replace("Button ok;", "Button accept;");
         DesignerSource behind = DesignerCode.Read(left, "Shop.MainForm") ?? throw new InvalidOperationException("The renamed designer code was not read");

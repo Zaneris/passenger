@@ -627,9 +627,9 @@ public static class ResourceFiles
             }
             if (name is not null)
             {
-                // The name alone, as what stands before it may be written in more ways than one.
-                int at = text.IndexOf(key[from..(dot + 1)], named.ValueStart, StringComparison.Ordinal);
-                edits.Add(new TextEdit(at, dot - from, name));
+                // The name alone, as what stands before it may be written in more ways than one; all of it where the name itself is.
+                int at = text.IndexOf(key[from..(dot + 1)], named.ValueStart, named.ValueEnd - named.ValueStart, StringComparison.Ordinal);
+                edits.Add(at >= 0 ? new TextEdit(at, dot - from, name) : new TextEdit(named.ValueStart, named.ValueEnd - named.ValueStart, XmlEntities.Encode(key[..from] + name + key[dot..], named.Quote)));
                 taken.Add((element.Name, key[..from] + name + key[dot..]));
             }
             else
