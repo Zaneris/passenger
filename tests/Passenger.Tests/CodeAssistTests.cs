@@ -7558,8 +7558,21 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => File.ReadAllText(shapes).Contains("<FileName>Figures.cs</FileName>", StringComparison.Ordinal),
             () => $"Figure added to Shapes.cd naming Figures.cs, not:\n{File.ReadAllText(shapes)}");
 
-        window.Actions.Run(AppActions.DiagramClose);
-        Ui.WaitFor(() => map.Diagram is null, "Shapes.cd closed");
+        // Its file renamed, the diagram is of it under its new name, and its changes go there; its file gone, it closes (#4289).
+        string renamedTo = Path.Combine(folder, "Forms.cd");
+        Assert.Null(Ui.Await(window.RenameAsync(shapes, "Forms.cd"), "the rename of Shapes.cd"));
+        Assert.True(map.Diagram?.Path is { } named && PathNames.Same(named, renamedTo), $"The diagram shown is of {map.Diagram?.Path} once its file is Forms.cd");
+        string beforeStep = File.ReadAllText(renamedTo);
+        window.ShowCodeQuality(CodeQualityTab.Map);
+        Ui.WaitFor(() => map.Diagram is { Read: true } && !map.IsReading, "Forms.cd's diagram read");
+        Ui.Settle();
+        box = map.Picture.Shown(map.Graph.Roots.Single(r => r.Name == "Square"))!.Value;
+        Ui.Click(map.Picture, new Point(box.X + (box.Width / 2), box.Y + 10));
+        Ui.Press(window, "alt RIGHT");
+        Ui.WaitFor(() => File.ReadAllText(renamedTo) != beforeStep, () => $"a type moved in the renamed diagram to be written: {window.Status}");
+        Assert.False(File.Exists(shapes), "The renamed diagram's change was written under its old name");
+        File.Delete(renamedTo);
+        Ui.WaitFor(() => map.Diagram is null, () => $"the diagram to close with its file: {window.Status}");
 
         // One made by Show in Class Diagram alone closes unasked; one built on is let go of by Discard.
         foreach (bool built in (bool[])[false, true])

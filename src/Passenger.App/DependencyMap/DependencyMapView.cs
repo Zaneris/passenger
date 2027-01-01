@@ -323,6 +323,16 @@ public sealed class DependencyMapView : DockPanel
         }
     }
 
+    /// <summary>The class diagram's file moved, with a folder it is in or by itself: the diagram is of it where it is now.</summary>
+    public void MoveDiagram(string from, string to)
+    {
+        if (Diagram is { Path: { } path } diagram && PathNames.Moved(path, from, to) is var now && now != path)
+        {
+            diagram.Path = now;
+            NameDiagram(diagram);
+        }
+    }
+
     /// <summary>The class diagram put away, the map shown in its place, read again where the code changed meanwhile.</summary>
     public void CloseDiagram()
     {
@@ -361,13 +371,15 @@ public sealed class DependencyMapView : DockPanel
     /// <summary>A class diagram's name: its file's, else a new one's.</summary>
     public static string DiagramName(MapDiagram diagram) => diagram.Path is { } path ? Path.GetFileName(path) : MapWords.NewDiagram.Shown;
 
+    private void NameDiagram(MapDiagram diagram) => ShownWords.Set(diagramTitle, TextBlock.TextProperty, MapWords.DiagramHeading(Core.Words.Verbatim(DiagramName(diagram))));
+
     /// <summary>The class diagram shown again as it now stands: its bar, the types the code no longer declares, its picture
     /// and its rows.</summary>
     private void DiagramShown()
     {
         MapDiagram diagram = Diagram!;
         diagramBar.IsVisible = true;
-        ShownWords.Set(diagramTitle, TextBlock.TextProperty, MapWords.DiagramHeading(Core.Words.Verbatim(DiagramName(diagram))));
+        NameDiagram(diagram);
         IReadOnlyList<string> gone = diagram.Missing;
         missing.Say(gone.Count == 0 ? null : MapWords.TypesMissing(Core.Words.Verbatim(string.Join(", ", gone.Select(MapDiagram.Short))), gone.Count));
         if (diagram.File.Shapes.Count == 0)

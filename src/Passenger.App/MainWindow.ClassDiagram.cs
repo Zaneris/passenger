@@ -46,17 +46,19 @@ public partial class MainWindow
         diagramFollowing = new Debounce(Passenger.App.Editors.TypingPauses.DependencyMap, FollowDiagramFileAsync);
         Editors.Opened += (_, document) =>
         {
-            if (document.Path is { } path && ClassDiagramFile.Is(path))
+            if (ClassDiagramFile.Is(document.Path))
             {
                 document.Text.Changed += (_, _) =>
                 {
-                    if (dependencyMap?.Diagram is { Path: { } shown } && PathNames.Same(shown, path))
+                    if (dependencyMap?.Diagram is { Path: { } shown } && PathNames.Same(shown, document.Path))
                     {
                         diagramFollowing.Restart();
                     }
                 };
             }
         };
+        Editors.Moved += (_, move) => dependencyMap?.MoveDiagram(move.From, move.To);
+        Editors.Followed += (_, move) => dependencyMap?.MoveDiagram(move.From, move.To);
         actions!.Add(new IdeAction(AppActions.ShowInClassDiagram, ActionTitles.ShowInClassDiagram, ActionGroups.Ide, context => IdeErrors.Observe(ShowInClassDiagramAsync(context)))
         {
             WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
@@ -339,7 +341,8 @@ public partial class MainWindow
         return await csharp.DiagramAsync(asked);
     }
 
-    /// <summary>The class diagram's file read again where it changed from the text shown.</summary>
+    /// <summary>The class diagram's file read again where it changed from the text shown; one deleted closes the diagram, said, as it closes
+    /// its tab.</summary>
     private async Task FollowDiagramFileAsync()
     {
         if (dependencyMap?.Diagram is not { Path: { } path } shown)
@@ -347,7 +350,13 @@ public partial class MainWindow
             return;
         }
         OpenTexts texts = Editors.Texts();
-        string? text = await BackgroundWork.Run(() => texts.Text(path));
+        (string? text, bool there) = await BackgroundWork.Run(() => (texts.Text(path), File.Exists(path)));
+        if (dependencyMap.Diagram == shown && shown.Path == path && !there && Editors.Find(path) is null)
+        {
+            dependencyMap.CloseDiagram();
+            Refuse(MapWords.NoDiagramFile(Words.Verbatim(Path.GetFileName(path))));
+            return;
+        }
         if (dependencyMap.Diagram != shown || text is null || text == shown.Text || ReadDiagram(path, text).Diagram is not { } read)
         {
             return;
@@ -360,10 +369,10 @@ public partial class MainWindow
     private bool DiagramTakes(string action, object? focused) => action is EditorActions.Undo or EditorActions.Redo
         && dependencyMap is { Diagram: not null } map && focused is Visual inside && map.IsVisualAncestorOf(inside) && UndoCommand(action == EditorActions.Redo, null);
 
-    /// <summary>The class diagram's file changed on disk (or every file may have): read again once it rests.</summary>
+    /// <summary>The class diagram's file changed on disk, or it went or a folder it is in (or every file may have): read again once it rests.</summary>
     private void DiagramFilesChanged(IEnumerable<string> paths, bool every)
     {
-        if (dependencyMap?.Diagram is { Path: { } shown } && (every || paths.Any(p => PathNames.Same(p, shown))))
+        if (dependencyMap?.Diagram is { Path: { } shown } && (every || paths.Any(p => PathNames.Within(shown, p))))
         {
             diagramFollowing?.Restart();
         }
