@@ -140,10 +140,72 @@ public sealed class GitDifferentialTests
                 return $"staging {(byLines ? "lines" : "changes")} of {file.Name} adding {meant.Added} and deleting {meant.Deleted} of its {whole.Added} and {whole.Deleted} "
                     + $"left git reading {cached.Added} and {cached.Deleted} staged and {left.Added} and {left.Deleted} not";
             }
+            if (await StagedOnTopDifferenceAsync(git, file.Name, path, diff, chosen, choosing) is { } differs)
+            {
+                return differs;
+            }
             await GitAsync(git.Root, "reset", "-q", "--", file.Name);
         }
         return null;
     }
+
+    /// <summary>More of a file's changes, by lines, staged and unstaged in turn on top of what is staged of it, git reading
+    /// back after each as many lines staged and not as were; then each line left staged one at a time, which git reads as the
+    /// whole file staged, and each unstaged again, as none.</summary>
+    private static async Task<string?> StagedOnTopDifferenceAsync(Git git, string name, string path, FileDiff diff, IReadOnlyList<DiffHunk> first, Random choosing)
+    {
+        // Which of lines alike is staged can't be read back from the index: PartialCommitTests holds those.
+        if (Repeats(diff.Head) || Repeats(diff.Text.ToString()))
+        {
+            return null;
+        }
+        HashSet<DiffHunk> every = [.. LinesTaken(diff, diff.Hunks)], staged = [.. LinesTaken(diff, first)];
+        for (int turn = 0; turn < 4; turn++)
+        {
+            bool stages = choosing.Next(3) > 0;
+            DiffHunk[] chosen = [.. every.Where(_ => choosing.Next(3) == 0)];
+            string? refused = await StagedAsync(chosen, stages);
+            staged = [.. stages ? staged.Union(chosen) : staged.Except(chosen)];
+            string held = await GitAsync(git.Root, "show", $":{name}");
+            string meant = LineEndings.In(new PartialCommit(diff, [.. staged]).Content(), "\n");
+            if (refused is not null || LineEndings.In(held, "\n") != meant)
+            {
+                return refused ?? $"{(stages ? "staging" : "unstaging")} [{string.Join(", ", chosen.AsEnumerable())}] of {name} on top of what was staged left the index holding\n{held}\nnot\n{meant}";
+            }
+        }
+        foreach (bool stages in (bool[])[true, false])
+        {
+            foreach (DiffHunk line in every.OrderBy(_ => choosing.Next()).ToArray())
+            {
+                if (staged.Contains(line) != stages && await StagedAsync([line], stages) is { } refused)
+                {
+                    return refused;
+                }
+            }
+            staged = stages ? every : [];
+            if (await GitAsync(git.Root, ["diff", .. stages ? Array.Empty<string>() : ["--cached"], "--", name]) is { Length: > 0 } left)
+            {
+                return $"{(stages ? "staging" : "unstaging")} every line of {name} one at a time left\n{left}";
+            }
+        }
+        return null;
+
+        async Task<string?> StagedAsync(IReadOnlyList<DiffHunk> chosen, bool stages)
+        {
+            PartialCommit part = new(diff, chosen);
+            GitResult ran = chosen.Count == 0 ? new GitResult(0, string.Empty, string.Empty) : stages ? await git.StageChangesAsync(path, part) : await git.UnstageChangesAsync(path, part);
+            return ran.Succeeded ? null : $"{(stages ? "staging" : "unstaging")} lines of {name} on top of what was staged was refused: {ran.Message}";
+        }
+
+        static bool Repeats(string text) => text.Split('\n') is var lines && lines.Distinct().Count() < lines.Length;
+    }
+
+    /// <summary>Changes as the lines a person can choose each by itself.</summary>
+    private static IEnumerable<DiffHunk> LinesTaken(FileDiff diff, IReadOnlyList<DiffHunk> changes) =>
+        changes.SelectMany(change => Enumerable.Range(change.NewStart, change.NewCount).SelectMany(line => PartialCommit.LinesChosen(diff, [(line, line)], []))
+            .Concat(Enumerable.Range(change.OldStart, change.OldCount).SelectMany(line => PartialCommit.LinesChosen(diff, [], [(line, line)]))))
+            // The only line of a side takes the change whole, its parts being those of the other side's lines.
+            .Where(part => part.OldCount <= 1 && part.NewCount <= 1).Distinct();
 
     /// <summary>Whether git stores a committed file alike with LF or CRLF ending its lines, as Passenger asks git and as
     /// git's own diff of the last commit's text written either way says.</summary>
@@ -279,7 +341,8 @@ public sealed class GitDifferentialTests
             foreach (string name in Names.Where(_ => random.Next(4) > 0))
             {
                 string lineBreak = random.Next(2) == 0 ? "\n" : "\r\n";
-                string[] head = Lines(random, random.Next(9));
+                bool apart = random.Next(2) == 0;
+                string[] head = Lines(random, random.Next(9), apart);
                 (string[]? work, bool committed, string asked) = random.Next(8) switch
                 {
                     0 => ((string[]?)null, true, "deleted"),
@@ -287,8 +350,8 @@ public sealed class GitDifferentialTests
                     2 => (Lines(random, 1 + random.Next(6)), false, "made new"),
                     3 => (Lines(random, 1 + random.Next(6)), false, "made new and added"),
                     4 => (head, true, "moved by git mv"),
-                    5 => (Edited(head, random), true, "edited and staged whole"),
-                    _ => (Edited(head, random), true, "edited"),
+                    5 => (Edited(head, random, apart), true, "edited and staged whole"),
+                    _ => (Edited(head, random, apart), true, "edited"),
                 };
                 files.Add(new FileMade(name, committed ? head : [], work, lineBreak, committed, asked));
             }
@@ -367,10 +430,13 @@ public sealed class GitDifferentialTests
             File.WriteAllBytes(path, Encoding.UTF8.GetBytes(text));
         }
 
-        private static string[] Lines(Random random, int count) => [.. Enumerable.Range(0, count).Select(_ => Words[random.Next(Words.Length)])];
+        private static string[] Lines(Random random, int count, bool apart = false) => [.. Enumerable.Range(0, count).Select(_ => Line(random, apart))];
+
+        /// <summary>A line of one word, or with <paramref name="apart"/> one like no other of its file.</summary>
+        private static string Line(Random random, bool apart) => Words[random.Next(Words.Length)] + (apart ? random.Next(1_000_000).ToString(CultureInfo.InvariantCulture) : string.Empty);
 
         /// <summary>The lines with a few replaced, put in or taken out at random.</summary>
-        private static string[] Edited(string[] lines, Random random)
+        private static string[] Edited(string[] lines, Random random, bool apart)
         {
             List<string> edited = [.. lines];
             for (int edits = 1 + random.Next(4); edits > 0; edits--)
@@ -379,13 +445,13 @@ public sealed class GitDifferentialTests
                 switch (random.Next(3))
                 {
                     case 0 when at < edited.Count:
-                        edited[at] = Words[random.Next(Words.Length)].ToUpperInvariant();
+                        edited[at] = Line(random, apart).ToUpperInvariant();
                         break;
                     case 1 when at < edited.Count:
                         edited.RemoveAt(at);
                         break;
                     default:
-                        edited.Insert(at, Words[random.Next(Words.Length)]);
+                        edited.Insert(at, Line(random, apart));
                         break;
                 }
             }

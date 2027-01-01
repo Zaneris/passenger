@@ -2949,7 +2949,7 @@ public sealed class VcsController : IDisposable
     /// <summary>Unstages some of a file's changes, by their lines in the last commit (<see cref="Git.UnstageChangesAsync"/>),
     /// then reads the status again.</summary>
     public Task<VcsOutcome> UnstageChangesAsync(FileChange change, FileDiff diff, IReadOnlyList<DiffHunk> changes) =>
-        IndexChangeAsync(stage: false, repository => repository.UnstageChangesAsync(change.Path, change.From, changes), VcsWords.ChangesOf(Said(diff, changes), Words.Verbatim(change.Name)));
+        IndexChangeAsync(stage: false, repository => repository.UnstageChangesAsync(change.Path, new PartialCommit(diff, changes, change.From)), VcsWords.ChangesOf(Said(diff, changes), Words.Verbatim(change.Name)));
 
     /// <summary>Changes of a diff as a person names them: "change 2", "2 changes", or "3 lines" where some are parts of one.</summary>
     public static Words Said(FileDiff diff, IReadOnlyList<DiffHunk> changes) =>
