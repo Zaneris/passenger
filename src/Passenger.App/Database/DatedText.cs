@@ -78,7 +78,8 @@ public sealed class DateOrder
         }
         first |= one > 12;
         second |= two > 12;
-        if (one != two && one <= 12 && two <= 12)
+        // One that is no day, as 00.05.2025, is no question either.
+        if (one != two && DatedText.YearBefore(text, dayFirst: true) is not null && DatedText.YearBefore(text, dayFirst: false) is not null)
         {
             TwoWays ??= text!.Trim();
         }

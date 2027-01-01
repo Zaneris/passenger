@@ -621,6 +621,7 @@ public sealed class SqlTextTests
             ("both", ["25.04.2025", "04.25.2025", "03.04.2025"], null, false, [null, null, null]),
             ("no day at all", ["tomorrow", "", null], null, false, [null, null, null]),
             ("two kinds of separator", ["03.04/2025"], null, false, [null]),
+            ("no day either way", ["00.05.2025", "01/02/0000"], null, false, [null, null]),
         }, row =>
         {
             DateOrder order = new();
