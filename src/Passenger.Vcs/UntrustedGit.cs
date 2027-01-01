@@ -211,7 +211,7 @@ internal static class UntrustedGit
         }
         ChildResult top = await ReadAsync(git, folder, null, ["rev-parse", "--show-toplevel"]);
         string named = top.Output.TrimEnd('\n', '\r');
-        return top.Succeeded && named.Length > 0 && !PathNames.Same(PathNames.Canonical(named), PathNames.Canonical(own)) ? named : null;
+        return top.Succeeded && named.Length > 0 && !PathNames.Same(PathNames.Canonical(named), PathNames.Canonical(own)) ? PathNames.Unslashed(named) : null;
     }
 
     /// <summary>The folder a repository's .git (its folder, or a file naming one) is in, looked for from

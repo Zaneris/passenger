@@ -1460,7 +1460,7 @@ public sealed partial class Git
             if (named is not null)
             {
                 found.Add(new BranchInfo(named, field[3].Length > 0 ? field[3] : field[2], field[0] == "*",
-                    field[4].Length > 0 ? field[4] : null, field[5].Length > 0 ? field[5] : null, field.Length > 7 && field[7].Length > 0 ? field[7] : null)
+                    field[4].Length > 0 ? field[4] : null, field[5].Length > 0 ? field[5] : null, field.Length > 7 && field[7].Length > 0 ? PathNames.Unslashed(field[7]) : null)
                 {
                     // A remote with no branch here was never fetched, or not listed: nothing is known gone from it.
                     UpstreamGone = field.Length > 8 && field[8].Split('/') is ["refs", "remotes", var its, _, ..] && fetched.Contains(its) && !remote.Contains(field[8]),

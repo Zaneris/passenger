@@ -354,14 +354,17 @@ public class GitTests
     /// one on a branch, and one whose folder is gone; and the folder New Worktree… offers, beside the main one.</summary>
     private void Worktrees_are_read_as_git_lists_them_and_a_new_ones_folder_goes_beside_the_main_one_named_for_its_branch()
     {
-        string listed = "worktree /src/shop\nHEAD 0285f32\nbranch refs/heads/main\n\nworktree /src/shop-old\nHEAD caa5eae\ndetached\nlocked on a USB stick\n\n"
-            + "worktree /src/shop-feature\nHEAD 0285f32\nbranch refs/heads/feature\n\nworktree /src/shop-gone\nHEAD 0285f32\nbranch refs/heads/gone\nprunable gitdir file points to non-existent location\n\n";
+        // Git writes forward slashes on every system, and a person reads the system's own.
+        string src = OperatingSystem.IsWindows() ? @"C:\src\" : "/src/";
+        string listed = ("worktree /src/shop\nHEAD 0285f32\nbranch refs/heads/main\n\nworktree /src/shop-old\nHEAD caa5eae\ndetached\nlocked on a USB stick\n\n"
+            + "worktree /src/shop-feature\nHEAD 0285f32\nbranch refs/heads/feature\n\nworktree /src/shop-gone\nHEAD 0285f32\nbranch refs/heads/gone\nprunable gitdir file points to non-existent location\n\n")
+            .Replace("/src/", OperatingSystem.IsWindows() ? "C:/src/" : "/src/", StringComparison.Ordinal);
         Assert.Equal(
             [
-                new WorktreeInfo("/src/shop", "0285f32", "refs/heads/main", true),
-                new WorktreeInfo("/src/shop-old", "caa5eae", null, false, "on a USB stick"),
-                new WorktreeInfo("/src/shop-feature", "0285f32", "refs/heads/feature", false),
-                new WorktreeInfo("/src/shop-gone", "0285f32", "refs/heads/gone", false, Gone: "gitdir file points to non-existent location"),
+                new WorktreeInfo(src + "shop", "0285f32", "refs/heads/main", true),
+                new WorktreeInfo(src + "shop-old", "caa5eae", null, false, "on a USB stick"),
+                new WorktreeInfo(src + "shop-feature", "0285f32", "refs/heads/feature", false),
+                new WorktreeInfo(src + "shop-gone", "0285f32", "refs/heads/gone", false, Gone: "gitdir file points to non-existent location"),
             ], Worktrees.Read(listed));
         Assert.Equal("feature", Worktrees.Read(listed)[2].BranchName);
         string main = Path.Combine(Path.GetTempPath(), "shop");

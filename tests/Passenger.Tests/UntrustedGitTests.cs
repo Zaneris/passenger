@@ -190,7 +190,7 @@ public sealed class UntrustedGitTests : IDisposable
             GitLookup found = await Git.OpenAsync(tree);
             Git git = found.Tree ?? throw new InvalidOperationException($"No working tree was found at {tree}: {found.Refused}");
             Assert.True(PathNames.Same(tree, git.Root), $"Git's working tree in a folder not trusted is {git.Root}, where the folder is {tree}");
-            Assert.True(found.WorkTreeNamed is { } named && PathNames.Same(elsewhere, PathNames.Canonical(named)),
+            Assert.True(found.WorkTreeNamed is { } named && PathNames.Same(elsewhere, PathNames.Canonical(named)) && named == PathNames.Unslashed(named),
                 $"The working tree the repository names, {elsewhere}, was not said: {found.WorkTreeNamed}");
             FileChange changed = Assert.Single((await git.StatusAsync()).Changes);
             Assert.Equal(Path.Combine(tree, "a.txt"), changed.Path);

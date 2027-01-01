@@ -178,6 +178,10 @@ public static partial class PathNames
     /// names, and kept elsewhere, where they are letters of one.</summary>
     public static string Slashed(string path) => OperatingSystem.IsWindows() ? path.Replace('\\', '/') : path;
 
+    /// <summary>A path another program wrote with forward slashes on every system, as git does, with the system's own
+    /// between its names: the other way of <see cref="Slashed"/>, its text alone, nothing asked of the disk.</summary>
+    public static string Unslashed(string path) => OperatingSystem.IsWindows() ? path.Replace('/', '\\') : path;
+
     /// <summary>Whether a path is a file or folder, or under it.</summary>
     public static bool Within(string path, string place) => Same(path, place) || IsUnder(path, place);
 

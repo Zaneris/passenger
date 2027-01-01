@@ -283,7 +283,7 @@ public static class Worktrees
             switch (key)
             {
                 case "worktree":
-                    folder = value;
+                    folder = PathNames.Unslashed(value);
                     break;
                 case "HEAD":
                     head = value;

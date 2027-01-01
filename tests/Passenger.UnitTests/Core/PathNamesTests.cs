@@ -63,6 +63,7 @@ public class PathNamesTests
         Assert.Equal("src/A.cs", PathNames.Route(At("app", "src", "A.cs"), At("app")));
         Assert.Equal(".", PathNames.Route(At("app"), At("app")));
         Assert.Equal(OperatingSystem.IsWindows() ? "a/b.css" : @"a\b.css", PathNames.Slashed(@"a\b.css"));
+        Assert.Equal(OperatingSystem.IsWindows() ? @"\\nas\src\a b" : "//nas/src/a b", PathNames.Unslashed("//nas/src/a b"));
     }
 
     private void A_moved_folder_takes_the_paths_in_it_along_and_leaves_one_beside_it_whose_name_begins_the_same()

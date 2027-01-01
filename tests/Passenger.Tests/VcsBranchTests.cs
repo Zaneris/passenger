@@ -999,6 +999,9 @@ public sealed class VcsBranchTests : VcsRig
                 return question;
             }
 
+            string? elsewhere = Ui.Await(window.Vcs.LocalBranchesAsync(), "the branches").Single(b => b.Name == "one").CheckedOutElsewhere;
+            Assert.True(elsewhere == one, $"The branch one is said to be checked out in {elsewhere}, not as the system writes {one}");
+
             WorktreesPopup popup = Listed();
             Assert.Equal($"Open a worktree; {KeyWords.Of(WorktreesPopup.ApartKey).Shown} for a new window, {KeyWords.Of(deletes[0]).Shown} to remove it",
                 popup.GetVisualDescendants().OfType<TextBox>().Single().PlaceholderText);
