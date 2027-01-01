@@ -740,13 +740,13 @@ internal static partial class DatabaseClient
             }
             if (now.RowCount != 1)
             {
-                throw new RefusedException(Refusals.RowGone(schema.Table.ToString(), key.ToString()));
+                throw new RefusedException(Refusals.RowGone(key: key.ToString(), table: schema.Table.ToString()));
             }
             for (int i = 0; i < columns.Length; i++)
             {
                 if (Array.IndexOf(now.Columns, columns[i]) is not (>= 0 and int at) || !PendingEdits.Same(now.Rows[0][at], read[i]))
                 {
-                    throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), key.ToString()));
+                    throw new RefusedException(Refusals.RowChanged(key: key.ToString(), table: schema.Table.ToString()));
                 }
             }
         }
@@ -763,7 +763,7 @@ internal static partial class DatabaseClient
             int affected = await command.ExecuteNonQueryAsync(cancel);
             if (affected != 1)
             {
-                throw new RefusedException(Refusals.RowChanged(schema.Table.ToString(), key.ToString()));
+                throw new RefusedException(Refusals.RowChanged(key: key.ToString(), table: schema.Table.ToString()));
             }
         }
 

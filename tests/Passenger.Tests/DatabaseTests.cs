@@ -1328,6 +1328,20 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
                 Assert.Equal("real", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 2"));
 
+                // A row changed or deleted elsewhere since is named by its key, and then its table.
+                foreach ((string meanwhile, string back, Words refused) in ((string, string, Words)[])[
+                    ("UPDATE Orchards SET Acres = 9 WHERE Id = 2", "UPDATE Orchards SET Acres = 4.5 WHERE Id = 2", Refusals.RowChanged(key: "2", table: data.Table.ToString())),
+                    ("UPDATE Orchards SET Id = 99 WHERE Id = 2", "UPDATE Orchards SET Id = 2 WHERE Id = 99", Refusals.RowGone(key: "2", table: data.Table.ToString()))])
+                {
+                    Write(window, grid, (1, 2), "5.5");
+                    Sql(folder, meanwhile);
+                    Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run on a row changed elsewhere");
+                    Ui.WaitFor(() => !data.Reading, () => data.Said.English);
+                    Assert.Contains(refused.English, data.Said.English, StringComparison.Ordinal);
+                    Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
+                    Sql(folder, back);
+                }
+
                 // Submit's keys in a cell still being written submit it too, asking of one that doesn't fit as of one left.
                 void SubmitUnleft(string text)
                 {
