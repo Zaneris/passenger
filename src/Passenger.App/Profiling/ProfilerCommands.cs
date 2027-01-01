@@ -183,9 +183,9 @@ public sealed class ProfilerCommands
             }
         };
         made.OpenRequested += (_, method) => IdeErrors.Observe(OpenMethodAsync(method));
-        made.FramesPage.ControlOpened += (_, control) => OpenControl(control);
-        made.GamePage.FunctionOpened += (_, opened) => OpenScript(opened.Function, opened.Folder);
-        made.ScriptOpened += (_, opened) => OpenScript(opened.Function, opened.Folder);
+        made.FramesPage.ControlOpened += (_, control) => IdeErrors.Observe(OpenControlAsync(control));
+        made.GamePage.FunctionOpened += (_, opened) => IdeErrors.Observe(OpenScriptAsync(opened.Function, opened.Folder));
+        made.ScriptOpened += (_, opened) => IdeErrors.Observe(OpenScriptAsync(opened.Function, opened.Folder));
         made.UnityPage.MethodOpened += (_, method) => IdeErrors.Observe(OpenMethodAsync(new ProfiledMethod(method.Name, method.Code)));
         made.GamePage.MethodOpened += (_, method) => IdeErrors.Observe(OpenMethodAsync(new ProfiledMethod(method.Name, method.Code)));
         made.OpenSnapshotRequested += (_, _) => IdeErrors.Observe(PickSnapshotAsync());
@@ -1272,13 +1272,13 @@ public sealed class ProfilerCommands
 
     /// <summary>A control the Frames page names: its XAML opened at its element, and, when the snapshot is of the app the
     /// Live Visual Tree follows, the control chosen there.</summary>
-    private void OpenControl(UiControl control)
+    private async Task OpenControlAsync(UiControl control)
     {
         bool revealed = shownProcess is int process && parts.RevealControl(process, control.Id);
-        if (control.File is { } file && File.Exists(file))
+        if (control.File is { } named && await FoundPaths.FileAsync(named) is { } file)
         {
             int line = AppPlaces.LineOf(control, path => CSharp.ServerPlaces.TextOf(parts.Editors, path));
-            parts.Navigate(PathNames.Canonical(file), new TextPosition(Math.Max(0, line - 1), 0));
+            parts.Navigate(file, new TextPosition(Math.Max(0, line - 1), 0));
         }
         else if (!revealed)
         {
@@ -1325,7 +1325,7 @@ public sealed class ProfilerCommands
         {
             if (!asked.TryGetValue(file, out bool own))
             {
-                string named = PathNames.Canonical(file);
+                string named = FoundPaths.Canonical(file);
                 asked[file] = own = folders.Any(folder => PathNames.IsUnder(named, folder)) && !named.Split('/', '\\').Contains("obj", StringComparer.OrdinalIgnoreCase);
             }
             return own;
@@ -1663,17 +1663,17 @@ public sealed class ProfilerCommands
     }
 
     /// <summary>A Godot script function opened at its line, its <c>res://</c> path under the game's folder.</summary>
-    private void OpenScript(ScriptFunction function, string folder)
+    private async Task OpenScriptAsync(ScriptFunction function, string folder)
     {
-        string file = function.File.StartsWith(Passenger.Workspace.GodotResPaths.Scheme, StringComparison.Ordinal) && folder.Length > 0
+        string named = function.File.StartsWith(Passenger.Workspace.GodotResPaths.Scheme, StringComparison.Ordinal) && folder.Length > 0
             ? Passenger.Workspace.GodotResPaths.ScriptFileOf(folder, function.File) ?? function.File
             : function.File;
-        if (!File.Exists(file))
+        if (await FoundPaths.FileAsync(named) is not { } file)
         {
             parts.Refuse(ProfilingWords.ScriptNotAmongFiles(function.Name, function.File));
             return;
         }
-        parts.Navigate(PathNames.Canonical(file), new TextPosition(Math.Max(0, function.Line - 1), 0));
+        parts.Navigate(file, new TextPosition(Math.Max(0, function.Line - 1), 0));
     }
 
     /// <summary>A method a row names opened at its source: by its module's PDB where it has one (read in its container for
@@ -1689,9 +1689,8 @@ public sealed class ProfilerCommands
             {
                 place = (lines.File, method.Offsets is { } offsets ? lines.Costliest(offsets) : lines.First);
             }
-            if (place is { } at && File.Exists(at.File))
+            if (place is { } at && await FoundPaths.FileAsync(at.File) is { } file)
             {
-                string file = PathNames.Canonical(at.File);
                 // The PDB's line is its compiler's, counted apart from the editor's in a file holding a break only it counts.
                 parts.Navigate(file, CSharp.ServerPlaces.PositionOfCompiled(file, CSharp.ServerPlaces.TextOf(parts.Editors, file), new Lsp.LspPosition(at.Line - 1, 0)));
                 return;
