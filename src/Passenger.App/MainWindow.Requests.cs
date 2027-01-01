@@ -106,7 +106,7 @@ public partial class MainWindow
             }
             IdeErrors.Observe(FollowRequestsAsync());
         };
-        view.RequestOpened += (_, request) => OpenRequest(request);
+        view.RequestOpened += (_, request) => IdeErrors.Observe(OpenRequestAsync(request));
         view.RouteRequested += (_, request) => OpenRouteOf(request);
         view.SendRequested += (_, request) => IdeErrors.Observe(SendAgainAsync(request));
         view.CopyRequested += (_, request) => IdeErrors.Observe(CopyAsync(request.Url));
@@ -451,9 +451,15 @@ public partial class MainWindow
     }
 
     /// <summary>A request opened: where the exception that ended it was thrown in the folder's code, else its route's handler.</summary>
-    private void OpenRequest(LiveRequest request)
+    private async Task OpenRequestAsync(LiveRequest request)
     {
-        if (request.Error is { } error && ThrownAt(error) is { } thrown)
+        ProjectSession asked = session;
+        (string Path, int Line)? at = request.Error is { } error ? await ThrownAtAsync(error) : null;
+        if (session != asked)
+        {
+            return;
+        }
+        if (at is { } thrown)
         {
             NavigateTo(thrown.Path, new TextPosition(thrown.Line - 1, 0));
             return;
@@ -490,15 +496,19 @@ public partial class MainWindow
         await SendToAsync(route, draft, found.File, null);
     }
 
-    /// <summary>The first frame of an exception's stack in a file of the open folder.</summary>
-    private (string Path, int Line)? ThrownAt(string error)
+    /// <summary>The first frame of an exception's stack in a file of the open folder, the disk asked off the window's thread.</summary>
+    private async Task<(string Path, int Line)?> ThrownAtAsync(string error)
     {
+        if (session.Folder is not { } folder)
+        {
+            return null;
+        }
         foreach (Match frame in StackFrame().Matches(error))
         {
-            string path = frame.Groups["path"].Value.Trim();
-            if (session.Folder is { } folder && File.Exists(path) && PathNames.IsUnder(PathNames.Canonical(path), folder))
+            if (int.TryParse(frame.Groups["line"].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int line) && line > 0
+                && await FoundPaths.FileAsync(frame.Groups["path"].Value.Trim()) is { } path && PathNames.IsUnder(path, folder))
             {
-                return (PathNames.Canonical(path), int.Parse(frame.Groups["line"].Value, System.Globalization.CultureInfo.InvariantCulture));
+                return (path, line);
             }
         }
         return null;
