@@ -33,6 +33,7 @@ internal static unsafe partial class ByHand
     [LibraryImport("user32", StringMarshalling = StringMarshalling.Utf16)] private static partial int TabbedTextOutW(nint context, int x, int y, string text, int count, int stops, int* places, int from);
     [LibraryImport("user32", StringMarshalling = StringMarshalling.Utf16)] private static partial uint GetTabbedTextExtentW(nint context, string text, int count, int stops, int* places);
     [LibraryImport("kernel32", SetLastError = true)] private static partial int GetVersionExW(int* told);
+    [LibraryImport("ntdll")] private static partial int RtlGetVersion(int* told);
     [LibraryImport("comctl32")] private static partial int DllGetVersion(int* told);
     [LibraryImport("kernel32")] private static partial int GetSystemTimes(long* idle, long* kernel, long* user);
     [LibraryImport("dwmapi")] private static partial int DwmDefWindowProc(nint window, uint message, nint w, nint l, nint* answer);
@@ -131,6 +132,13 @@ internal static unsafe partial class ByHand
         Program.Tell("which Windows, told more", $"{GetVersionExW(told)} {((ushort*)told)[138]} {((ushort*)told)[139]} {((byte*)told)[282]}");
         told[0] = 7;
         Program.Tell("which Windows, asked wrongly", $"{GetVersionExW(told)} {Marshal.GetLastPInvokeError()}");
+        int major = told[1], minor = told[2], build = told[3];
+        foreach (int size in new[] { Size, WithMore, 7, 0 })
+        {
+            new Span<int>(told, 80).Fill(-1);
+            told[0] = size;
+            Program.Tell($"which Windows by ntdll, asked with a size of {size}", $"{RtlGetVersion(told)}, {((told[1], told[2], told[3]) == (major, minor, build) ? "the same" : "another")} {told[4]}, its service pack {(int)((char*)told)[10]}, more {((byte*)told)[276]} {((byte*)told)[282]}, size {told[0]}");
+        }
         told[0] = 20;
         Program.Tell("which controls", $"{DllGetVersion(told)} {told[1]}.{told[2]} {told[4]}");
         long idle, kernel, user;

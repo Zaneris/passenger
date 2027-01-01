@@ -19,18 +19,28 @@ internal static unsafe class MachineCalls
 
     public static int GetVersionExW(Version* told)
     {
-        const uint Short = 276, Long = 284, Major = 10, Build = 26100, OfNt = 2;
-        const byte Workstation = 1;
-        if (told->Size is not (Short or Long))
+        const uint Short = 276;
+        if (told->Size is not (Short or Longer))
         {
             return LastError.Is(LastError.TooLittleRoom);
         }
+        RtlGetVersion(told);
+        return 1;
+    }
+
+    private const uint Longer = 284;
+
+    /// <summary>The same by ntdll, which programs ask where the other may tell an app an older Windows by its manifest. It looks at the size for what comes after alone.</summary>
+    public static int RtlGetVersion(Version* told)
+    {
+        const uint Major = 10, Build = 26100, OfNt = 2;
+        const byte Workstation = 1;
         (told->Major, told->Minor, told->Build, told->Platform, told->ServicePack[0]) = (Major, 0, Build, OfNt, '\0');
-        if (told->Size == Long)
+        if (told->Size == Longer)
         {
             (told->ServicePackMajor, told->ServicePackMinor, told->Suites, told->Product) = (0, 0, 0, Workstation);
         }
-        return 1;
+        return 0;
     }
 
     /// <summary>Which common controls there are (comctl32's and the shell's own): those with visual styles.</summary>
