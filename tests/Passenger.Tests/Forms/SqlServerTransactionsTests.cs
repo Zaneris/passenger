@@ -131,6 +131,7 @@ public sealed class SqlServerTransactionsTests
         rig.Instance.LeavesWithin = Soon;
         Assert.Equal(5070, SqlServerRig.Refused(() => SqlServerRig.Do(master, "ALTER DATABASE Shop SET SINGLE_USER WITH NO_WAIT")));
         Assert.Equal(5070, SqlServerRig.Refused(() => SqlServerRig.Do(master, "ALTER DATABASE Shop SET SINGLE_USER")));
+        Assert.Equal(5011, SqlServerRig.Refused(() => SqlServerRig.Do(master, "ALTER DATABASE Nowhere SET SINGLE_USER")));
         Assert.Equal(3702, SqlServerRig.Refused(() => SqlServerRig.Do(master, "DROP DATABASE Shop")));
         SqlServerRig.Do(master, Take);
         // The older client says so as it lets go of the half it hasn't read.

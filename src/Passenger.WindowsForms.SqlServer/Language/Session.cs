@@ -757,7 +757,7 @@ internal sealed partial class Session : IDisposable
             case AlterDatabaseSetStatement set when set.Options.Any(each => each.OptionKind is DatabaseOptionKind.SingleUser or DatabaseOptionKind.RestrictedUser):
                 // SQL Server waits for the others until its client gives up, which over a pipe it never does: here they are waited for as elsewhere.
                 string asked = set.UseCurrent ? Database : set.DatabaseName.Value;
-                return IsLeft(FileOf(asked)!) ? Flow.On : throw InUse(asked);
+                return IsLeft(FileOf(asked) ?? throw Unaltered(asked)) ? Flow.On : throw InUse(asked);
             case var _ when IsForNothing(statement):
                 return Flow.On;
             case ExecuteStatement execute:
