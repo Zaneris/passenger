@@ -89,7 +89,8 @@ internal static unsafe class CodecCalls
     {
         using SKPixmap held = pixels.PeekPixels();
         using SKPixmap told = new(held.Info.WithAlphaType(image.Format == PixelFormat.Rgb24 ? SKAlphaType.Opaque : SKAlphaType.Premul), held.GetPixels(), held.RowBytes);
-        using SKData data = told.Encode(new SKPngEncoderOptions()) ?? throw TooLarge(pixels, "PNG");
+        // Options made empty pack nothing: a photo was as large as its pixels.
+        using SKData data = told.Encode(SKPngEncoderOptions.Default) ?? throw TooLarge(pixels, "PNG");
         return Resolution.Into(data.ToArray(), image.DpiX, image.DpiY);
     }
 

@@ -35,6 +35,7 @@ public sealed unsafe class PicturesSavedTests
                     SKColor middle = back.GetPixel(50, 30);
                     Assert.True(Math.Abs(middle.Green - SKColors.Teal.Green) < 4 && middle.Red < 4, $"It is {middle} in its middle at a scale of {scale} by {encoder}");
                     Assert.True(surface.Scale == scale, "A picture that was saved is shown less finely from then on");
+                    Assert.True(encoder != Png || new FileInfo(file).Length < 100 * 60 * 4 / 10, $"A PNG of one color has {new FileInfo(file).Length} bytes, as if nothing packed it");
                 }
                 finally
                 {
