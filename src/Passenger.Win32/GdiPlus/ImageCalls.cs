@@ -61,13 +61,17 @@ internal static unsafe class ImageCalls
     private static SKBitmap SeenThrough(SKBitmap over, SKBitmap picture)
     {
         SKBitmap seen = GdiIcon.Blank(picture.Width, picture.Height);
-        for (int y = 0; y < picture.Height; y++)
+        uint[] solid = new uint[picture.Width * picture.Height];
+        PixelRows.Read(picture, (y, pixels) => pixels.CopyTo(solid.AsSpan(y * picture.Width)));
+        uint[] colors = new uint[over.Width * over.Height];
+        PixelRows.Read(over, (y, pixels) => pixels.CopyTo(colors.AsSpan(y * over.Width)));
+        PixelRows.Fill(seen, (y, pixels) =>
         {
-            for (int x = 0; x < picture.Width; x++)
+            for (int x = 0; x < pixels.Length; x++)
             {
-                seen.SetPixel(x, y, over.GetPixel(x, y).WithAlpha(picture.GetPixel(x, y).Alpha));
+                pixels[x] = (colors[(y * over.Width) + x] & 0xFFFFFF) | (solid[(y * picture.Width) + x] & 0xFF000000);
             }
-        }
+        });
         return seen;
     }
 
@@ -149,18 +153,7 @@ internal static unsafe class ImageCalls
     {
         const int Quarters = 3, Mirrored = 4;
         GpImage held = I(image);
-        SKBitmap from = held.Surface.Plain;
-        int quarters = kind & Quarters;
-        bool upright = quarters % 2 == 0;
-        SKBitmap turned = new(new SKImageInfo(upright ? from.Width : from.Height, upright ? from.Height : from.Width, from.ColorType, from.AlphaType));
-        for (int y = 0; y < from.Height; y++)
-        {
-            for (int x = 0; x < from.Width; x++)
-            {
-                (int across, int down) = quarters switch { 1 => (from.Height - 1 - y, x), 2 => (from.Width - 1 - x, from.Height - 1 - y), 3 => (y, from.Width - 1 - x), _ => (x, y) };
-                turned.SetPixel((kind & Mirrored) != 0 ? turned.Width - 1 - across : across, down, from.GetPixel(x, y));
-            }
-        }
+        SKBitmap turned = PixelRows.Turned(held.Surface.Plain, kind & Quarters, (kind & Mirrored) != 0);
         return Set(held.Surface = new Surface(turned, opaque: held.Surface.IsOpaque));
     }
 
@@ -253,7 +246,7 @@ internal static unsafe class ImageCalls
         {
             return InvalidParameter;
         }
-        I(image).Surface.Plain.SetPixel(x, y, new SKColor(argb));
+        PixelRows.Set(I(image).Surface.Plain, x, y, new SKColor(argb));
         return Ok;
     }
 
@@ -313,29 +306,8 @@ internal static unsafe class ImageCalls
     private static void GiveRows(GpImage image, SKRectI part, int format, byte* scan, int stride)
     {
         int bytes = PixelFormat.BitsOf(format) / 8;
-        for (int y = 0; y < part.Height; y++)
-        {
-            byte* row = scan + (y * stride);
-            for (int x = 0; x < part.Width; x++)
-            {
-                SKColor color = image.Surface.Plain.GetPixel(part.Left + x, part.Top + y);
-                if (format == PixelFormat.PremultipliedArgb32)
-                {
-                    SKPMColor times = SKPMColor.PreMultiply(color);
-                    color = new SKColor(times.Red, times.Green, times.Blue, times.Alpha);
-                }
-                byte* at = row + (x * bytes);
-                (at[0], at[1], at[2]) = (color.Blue, color.Green, color.Red);
-                if (bytes == 4)
-                {
-                    at[3] = color.Alpha;
-                }
-            }
-        }
+        PixelRows.Give(image.Surface.Plain, part, bytes, format == PixelFormat.PremultipliedArgb32 ? SKAlphaType.Premul : SKAlphaType.Unpremul, scan, stride);
     }
-
-    /// <summary>A part of a color as it is before its alpha thins it.</summary>
-    private static byte Whole(byte thinned, byte alpha) => alpha == 0 ? (byte)0 : (byte)Math.Min(byte.MaxValue, ((thinned * byte.MaxValue) + (alpha / 2)) / alpha);
 
     private static void TakeRows(GpImage image, SKRectI part, int format, byte* scan, int stride)
     {
@@ -344,19 +316,6 @@ internal static unsafe class ImageCalls
         {
             throw new NotSupportedException($"pixels of format {format}");
         }
-        for (int y = 0; y < part.Height; y++)
-        {
-            byte* row = scan + (y * stride);
-            for (int x = 0; x < part.Width; x++)
-            {
-                byte* at = row + (x * bytes);
-                SKColor color = new(at[2], at[1], at[0], PixelFormat.IsOpaque(format) ? byte.MaxValue : at[3]);
-                if (format == PixelFormat.PremultipliedArgb32)
-                {
-                    color = new SKColor(Whole(color.Red, color.Alpha), Whole(color.Green, color.Alpha), Whole(color.Blue, color.Alpha), color.Alpha);
-                }
-                image.Surface.Plain.SetPixel(part.Left + x, part.Top + y, color);
-            }
-        }
+        PixelRows.Take(image.Surface.Plain, part, bytes, format == PixelFormat.PremultipliedArgb32 ? SKAlphaType.Premul : PixelFormat.IsOpaque(format) ? SKAlphaType.Opaque : SKAlphaType.Unpremul, scan, stride);
     }
 }

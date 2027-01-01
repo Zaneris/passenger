@@ -114,21 +114,17 @@ internal sealed class GpAttributes
             return picture;
         }
         SKBitmap changed = picture.Copy();
-        for (int y = 0; y < changed.Height; y++)
+        PixelRows.Change(changed, (_, pixels) =>
         {
-            for (int x = 0; x < changed.Width; x++)
+            for (int x = 0; x < pixels.Length; x++)
             {
-                SKColor color = changed.GetPixel(x, y);
-                if (Remapped.TryGetValue((uint)color, out uint other))
-                {
-                    changed.SetPixel(x, y, new SKColor(other));
-                }
-                else if (Key is var (low, high) && color.Red >= low.Red && color.Red <= high.Red && color.Green >= low.Green && color.Green <= high.Green && color.Blue >= low.Blue && color.Blue <= high.Blue)
-                {
-                    changed.SetPixel(x, y, SKColors.Transparent);
-                }
+                SKColor color = new(pixels[x]);
+                pixels[x] = Remapped.TryGetValue(pixels[x], out uint other) ? other : Key is var (low, high) && IsBetween(color, low, high) ? 0 : pixels[x];
             }
-        }
+        });
         return changed;
     }
+
+    private static bool IsBetween(SKColor color, SKColor low, SKColor high) =>
+        color.Red >= low.Red && color.Red <= high.Red && color.Green >= low.Green && color.Green <= high.Green && color.Blue >= low.Blue && color.Blue <= high.Blue;
 }

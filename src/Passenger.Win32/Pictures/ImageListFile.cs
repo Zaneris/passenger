@@ -41,18 +41,15 @@ internal static class ImageListFile
     private static SKBitmap Picture(SKBitmap from, SKBitmap? hidden, int left, int top, int width, int height, bool sees)
     {
         SKBitmap picture = GdiIcon.Blank(width, height);
-        for (int y = 0; y < height && top + y < from.Height; y++)
+        const uint Red = 0xFF0000, Solid = 0xFF000000;
+        uint[] colors = PixelRows.Part(from, left, top, width, height), mask = hidden is null ? [] : PixelRows.Part(hidden, left, top, width, height);
+        PixelRows.Fill(picture, (y, pixels) =>
         {
-            for (int x = 0; x < width && left + x < from.Width; x++)
+            for (int x = 0, place = y * width; x < pixels.Length && left + x < from.Width && top + y < from.Height; x++, place++)
             {
-                SKColor color = from.GetPixel(left + x, top + y);
-                bool shown = hidden is null || left + x >= hidden.Width || top + y >= hidden.Height || hidden.GetPixel(left + x, top + y).Red == 0;
-                if (shown)
-                {
-                    picture.SetPixel(x, y, sees ? color : color.WithAlpha(byte.MaxValue));
-                }
+                pixels[x] = mask.Length > 0 && (mask[place] & Red) != 0 ? 0 : colors[place] | (sees ? 0 : Solid);
             }
-        }
+        });
         return picture;
     }
 

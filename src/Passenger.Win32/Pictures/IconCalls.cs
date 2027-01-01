@@ -140,13 +140,14 @@ internal static unsafe class IconCalls
     internal static Surface MaskOf(SKBitmap picture)
     {
         Surface mask = Surface.Of(picture.Width, picture.Height, 1, opaque: true);
-        for (int y = 0; y < picture.Height; y++)
+        uint[] colors = PixelRows.Part(picture, 0, 0, picture.Width, picture.Height);
+        PixelRows.Fill(mask.Bitmap, (y, pixels) =>
         {
-            for (int x = 0; x < picture.Width; x++)
+            for (int x = 0; x < pixels.Length; x++)
             {
-                mask.Bitmap.SetPixel(x, y, picture.GetPixel(x, y).Alpha == 0 ? SKColors.White : SKColors.Black);
+                pixels[x] = colors[(y * pixels.Length) + x] >> 24 == 0 ? 0xFFFFFFFF : 0xFF000000;
             }
-        }
+        });
         return mask;
     }
 

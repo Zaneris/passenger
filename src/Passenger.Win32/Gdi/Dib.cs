@@ -37,13 +37,14 @@ internal static unsafe class Dib
     public static void Read(SKBitmap into, byte* bits, int depth, uint* colors, bool bottomUp)
     {
         int stride = StrideOf(into.Width, depth);
-        for (int y = 0; y < into.Height; y++)
+        int height = into.Height;
+        PixelRows.Fill(into, (y, pixels) =>
         {
-            byte* row = bits + ((bottomUp ? into.Height - 1 - y : y) * stride);
-            for (int x = 0; x < into.Width; x++)
+            byte* row = bits + ((nint)(bottomUp ? height - 1 - y : y) * stride);
+            for (int x = 0; x < pixels.Length; x++)
             {
-                into.SetPixel(x, y, new SKColor(At(row, x, depth, colors) | 0xFF000000));
+                pixels[x] = At(row, x, depth, colors) | 0xFF000000;
             }
-        }
+        });
     }
 }

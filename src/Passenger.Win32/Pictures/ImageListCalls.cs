@@ -66,7 +66,7 @@ internal static unsafe class ImageListCalls
     /// <summary>A bitmap cut into pictures of the list's size, what its mask has white left out of each.</summary>
     private static IEnumerable<SKBitmap> Cut(ImageList list, nint bitmap, nint mask)
     {
-        const int White = 128;
+        const uint White = 128 << 16, Red = 0xFF0000;
         if (Handles.Of<GdiBitmap>(bitmap) is not { } given)
         {
             yield break;
@@ -76,16 +76,14 @@ internal static unsafe class ImageListCalls
         for (int at = 0; at == 0 || at + list.Width <= from.Width; at += list.Width)
         {
             SKBitmap picture = GdiIcon.Blank(list.Width, list.Height);
-            for (int y = 0; y < Math.Min(list.Height, from.Height); y++)
+            uint[] colors = PixelRows.Part(from, at, 0, list.Width, list.Height), left = hidden is null ? [] : PixelRows.Part(hidden, at, 0, list.Width, list.Height);
+            PixelRows.Fill(picture, (y, pixels) =>
             {
-                for (int x = 0; x < Math.Min(list.Width, from.Width - at); x++)
+                for (int x = 0, place = y * list.Width; x < pixels.Length; x++, place++)
                 {
-                    if (hidden is null || at + x >= hidden.Width || y >= hidden.Height || hidden.GetPixel(at + x, y).Red < White)
-                    {
-                        picture.SetPixel(x, y, from.GetPixel(at + x, y));
-                    }
+                    pixels[x] = left.Length > 0 && (left[place] & Red) >= White ? 0 : colors[place];
                 }
-            }
+            });
             yield return picture;
         }
     }

@@ -23,13 +23,13 @@ internal static unsafe class Bitmaps
                 Failures.Tell($"CreateBitmap does not read {bits} bits a pixel");
                 return 0;
             }
-            for (int y = 0; y < height; y++)
+            PixelRows.Fill(surface.Bitmap, (y, pixels) =>
             {
-                for (int x = 0; x < width; x++)
+                for (int x = 0; x < pixels.Length; x++)
                 {
-                    surface.Bitmap.SetPixel(x, y, new SKColor(Dib.At(from + (y * stride), x, (int)bits, monochrome) | 0xFF000000));
+                    pixels[x] = Dib.At(from + (y * stride), x, (int)bits, monochrome) | 0xFF000000;
                 }
-            }
+            });
         }
         return Handles.Add(new GdiBitmap(surface) { BitCount = (int)bits });
     }
