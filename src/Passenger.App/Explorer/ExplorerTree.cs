@@ -994,7 +994,7 @@ public sealed class ExplorerTree
         SolutionFolder folder => new ExplorerNode(NodeKind.SolutionFolder, folder.Name, null, depth, false,
             node => Entries(folder.Children, node.Depth + 1, folder.Path)) { SolutionPath = folder.Path, Projects = [.. ProjectsIn(folder)] },
         ProjectModel project => Project(project, depth),
-        SolutionItem item => new ExplorerNode(NodeKind.File, item.Name, item.Path, depth, !File.Exists(item.Path), null) { SolutionPath = parent },
+        SolutionItem item => new ExplorerNode(NodeKind.File, item.Name, item.Path, depth, !item.IsThere, null) { SolutionPath = parent },
         _ => throw new UnreachableException($"Unknown solution entry {entry}"),
     };
 
@@ -1038,6 +1038,10 @@ public sealed class ExplorerTree
         ? new(NodeKind.Project, given.Name, given.Path, depth, dimmed: true, null, ExplorerWords.Unloaded)
         : new(NodeKind.Project, given.Name, given.Path, depth, !given.Exists, node =>
         {
+            if (Current(given).IsElsewhere)
+            {
+                return [];
+            }
             // A Docker Compose project and a shared project reference nothing: they hold files alone.
             List<ExplorerNode> children = Containers.ContainerConfigurations.IsComposeProject(given.Path) || SharedProjects.Is(given.Path) ? []
                 : [Dependencies(given, node.Depth + 1)];
@@ -1056,6 +1060,10 @@ public sealed class ExplorerTree
     /// not.</summary>
     private Words? DetailOf(ProjectModel project)
     {
+        if (project.IsElsewhere)
+        {
+            return ExplorerWords.Elsewhere;
+        }
         if (SharedProjects.Is(project.Path))
         {
             return ExplorerWords.Shared;
@@ -1082,7 +1090,7 @@ public sealed class ExplorerTree
 
     /// <summary>What hovering a project's row says: why the folder has no SDK; else, for a Windows-only one, why, and
     /// what Passenger still does with it here.</summary>
-    private Words? TipOf(ProjectModel project) => SharedProjects.Is(project.Path) ? SharedTip(project)
+    private Words? TipOf(ProjectModel project) => project.IsElsewhere ? ExplorerWords.ElsewhereTip(Words.Verbatim(project.Name)) : SharedProjects.Is(project.Path) ? SharedTip(project)
         : noSdk ?? (project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
             ? ExplorerWords.WindowsOnlyTip(why, Words.Verbatim(project.Name))
             : null);

@@ -151,5 +151,5 @@ public sealed partial class DuckDbEngine
     /// <summary>A file it names made whole, a database in memory as it is.</summary>
     internal override string? Found(FoundConnection found, string folder) =>
         DatabaseKinds.Value(found.Value, "Data Source", "DataSource") is { Length: > 0 } file && file != ":memory:"
-            ? DatabaseKinds.With(found.Value, "Data Source", PathNames.Canonical(Path.GetFullPath(file, folder))) : found.Value;
+            ? DatabaseKinds.With(found.Value, "Data Source", FoundPaths.Canonical(Path.GetFullPath(file, folder))) : found.Value;
 }

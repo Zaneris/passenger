@@ -292,7 +292,7 @@ public sealed record TrustedFolders
         {
             return true;
         }
-        string canonical = PathNames.Canonical(path);
+        string canonical = FoundPaths.Canonical(path);
         return canonical != path && TrustsAsGiven(canonical);
     }
 

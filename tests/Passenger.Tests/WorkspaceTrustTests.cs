@@ -3,11 +3,13 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Explorer;
 using Passenger.App.ToolWindows;
 using Passenger.App.Vcs;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Vcs;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -32,6 +34,7 @@ public sealed class WorkspaceTrustTests
         Flow.StepApart<WorkspaceTrustTests>("a mobile project kept from before is shown in a folder not trusted and none of its targets run until trusted", t => t.A_mobile_project_kept_from_before_is_shown_in_a_folder_not_trusted_and_none_of_its_targets_run_until_trusted());
         Flow.StepApart<WorkspaceTrustTests>("a folder not trusted never runs the SDK its global.json names until trusted", t => t.A_folder_not_trusted_never_runs_the_sdk_its_global_json_names_until_trusted());
         Flow.StepApart<WorkspaceTrustTests>("a trusted folder never runs the SDK a global.json above it names until that folder is trusted too", t => t.A_trusted_folder_never_runs_the_sdk_a_global_json_above_it_names_until_that_folder_is_trusted_too());
+        Flow.StepApart<WorkspaceTrustTests>("a project that a solution names on another computer is listed as being there and found once the folder is trusted", t => t.A_project_on_another_computer_is_listed_as_there_and_found_once_trusted());
         Flow.StepApart<WorkspaceTrustTests>("a folder not trusted builds and runs nothing of its own from a XAML preview or a compose file's run icon", t => t.A_folder_not_trusted_builds_and_runs_nothing_of_its_own_from_a_XAML_preview_or_a_compose_files_run_icon());
     }
 
@@ -342,6 +345,43 @@ public sealed class WorkspaceTrustTests
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>A share's stand-in, whose files are there for whoever asks: what the solution, its profiles and its shared and
+    /// Compose projects name there is not found before the folder is trusted, and is after, with nobody reading it again.</summary>
+    private void A_project_on_another_computer_is_listed_as_there_and_found_once_trusted()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("elsewhere-")), share = PathNames.Canonical(TestFolders.Create("elsewhere-share-"));
+        string far = TestFolders.Write(share, "one/Far/Far.csproj", TestProjects.Library()), compose = TestFolders.Write(share, "one/compose.yml", "services: {}\n");
+        TestFolders.Write(folder, "Near/Near.csproj", TestProjects.Library());
+        string run = TestFolders.Write(folder, "Run/Run.dcproj", $"<Project Sdk=\"Microsoft.Docker.Sdk\"><PropertyGroup><DockerComposeBaseFilePath>{compose[..^4]}</DockerComposeBaseFilePath></PropertyGroup></Project>\n");
+        TestFolders.Write(folder, "Shop.slnx", $"<Solution><Project Path=\"Near/Near.csproj\" /><Project Path=\"{far}\" /><Project Path=\"Run/Run.dcproj\" /></Solution>\n");
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        FoundPaths.StandInShare = share;
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.Settle();
+            ProjectModel Far() => window.Session.Workspace!.Projects.Single(p => p.Name == "Far");
+            Assert.Equal((false, true), (Far().Exists, Far().IsElsewhere));
+            ExplorerNode row = window.ExplorerView.Tree.Rows.Single(r => r.Name == "Far");
+            Assert.Equal(ExplorerWords.Elsewhere, row.Detail);
+            Assert.Empty(Passenger.App.Containers.ContainerConfigurations.ItemsOf(run));
+
+            WorkspaceTrust.Trust([folder]);
+            window.Session.Trust();
+            Ui.WaitFor(() => Far().Exists, "the project on the other computer to be found once the folder is trusted");
+            Assert.False(Far().IsElsewhere);
+            Assert.NotEqual(ExplorerWords.Elsewhere, window.ExplorerView.Tree.Rows.Single(r => r.Name == "Far").Detail);
+            Assert.Single(Passenger.App.Containers.ContainerConfigurations.ItemsOf(run));
+        }
+        finally
+        {
+            window.Close();
+            FoundPaths.StandInShare = null;
+            WorkspaceTrust.TakeBack(folder);
         }
     }
 

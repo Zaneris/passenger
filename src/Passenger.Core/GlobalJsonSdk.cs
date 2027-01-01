@@ -22,6 +22,10 @@ public sealed partial record GlobalJsonSdk(string Path, string? Version, string?
     /// other from this global.json's folder.</summary>
     public string Place(string path) => System.IO.Path.IsPathFullyQualified(path) ? path : System.IO.Path.Join(System.IO.Path.GetDirectoryName(Path), path);
 
+    /// <summary>Whether the folder one of <see cref="Paths"/> names may be asked of the disk: any on this machine, and one on
+    /// another computer (<see cref="NamedPaths"/>) once the file's folder is trusted, as dotnet itself runs there only then.</summary>
+    public bool Asks(string path) => NamedPaths.MayAsk(Place(path), Path) || WorkspaceTrust.Trusts(Path);
+
     /// <summary>Whether dotnet would take an installed SDK of this version for what this global.json asks, as the host's
     /// resolver matches one: the version asked itself, else one at or above it as far as rollForward lets it go (patch, the
     /// default, within its feature band; feature within its minor; minor within its major; major anywhere; disable nowhere),

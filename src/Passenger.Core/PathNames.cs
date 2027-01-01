@@ -447,6 +447,12 @@ public static partial class PathNames
     /// itself does (one made case-sensitive says so); null for one that is not there. One that cannot say ignores it.</summary>
     private static unsafe bool? IgnoresCase(string folder)
     {
+        bool onAnother = false;
+        FindOnAnother(folder, ref onAnother);
+        if (onAnother)
+        {
+            return true;
+        }
         if (!OperatingSystem.IsWindows())
         {
             nint told = PathConf(folder, CaseSensitive);
@@ -460,6 +466,10 @@ public static partial class PathNames
         uint flags = 0;
         return !Kernel32.GetFileInformationByHandleEx(handle, CaseSensitiveInfo, &flags, sizeof(uint)) || (flags & CaseSensitiveFolder) == 0;
     }
+
+    /// <summary>Whether a folder is on another computer, which comparing two paths is not to reach: its names are taken as most
+    /// shares tell them. What an app inspected carries of this compares its own machine's alone, and has no body for it.</summary>
+    static partial void FindOnAnother(string folder, ref bool onAnother);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", SetLastError = true)]
     private static unsafe partial uint GetFinalPathNameByHandle(SafeFileHandle file, char* buffer, uint length, uint flags);

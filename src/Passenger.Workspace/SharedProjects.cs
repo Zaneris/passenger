@@ -35,10 +35,10 @@ public static class SharedProjects
                 .Select(i => (i.Labelled, i.Path!))];
             if (imports.Count > 0)
             {
-                return PathNames.Canonical(imports.OrderByDescending(i => i.Labelled).First().Path);
+                return NamedPaths.Canonical(imports.OrderByDescending(i => i.Labelled).First().Path, shproj);
             }
         }
-        return PathNames.Canonical(Path.ChangeExtension(shproj, EvaluatedItem.SharedItemsExtension));
+        return NamedPaths.Canonical(Path.ChangeExtension(shproj, EvaluatedItem.SharedItemsExtension), shproj);
     }
 
     /// <summary>The id a shared project gives itself (its ProjectGuid, braced, in capitals), which a solution lists it by
@@ -85,10 +85,10 @@ public static class SharedProjects
                 {
                     continue;
                 }
-                IEnumerable<string> found = named.Glob ? filesUnder(named.Path).Where(Matching(named)) : [named.Whole];
+                IEnumerable<string> found = !named.Glob ? [named.Whole] : NamedPaths.MayAsk(named.Path, projitems) ? filesUnder(named.Path).Where(Matching(named)) : [];
                 foreach (string path in found.Where(p => !excluded.Any(e => e(p))))
                 {
-                    if (!items.Any(i => i.Type == type && PathNames.Same(i.Path, path)) && (FileTypes.Contains(type) || File.Exists(path)))
+                    if (!items.Any(i => i.Type == type && PathNames.Same(i.Path, path)) && (FileTypes.Contains(type) || NamedPaths.IsFile(path, projitems)))
                     {
                         items.Add(new EvaluatedItem(type, path, named.Glob ? null : link, dependent));
                     }
@@ -302,7 +302,7 @@ public static class SharedProjects
     {
         try
         {
-            return FileText.Load(path)?.Text;
+            return NamedPaths.IsUnasked(path) ? null : FileText.Load(path)?.Text;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

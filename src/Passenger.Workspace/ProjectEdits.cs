@@ -506,7 +506,7 @@ public static class ProjectEdits
             if (ProjectItems.PathOf(folder, (string?)import.Attribute("Project") ?? string.Empty, once: true) is { Glob: false } named
                 && named.Path.EndsWith(EvaluatedItem.SharedItemsExtension, StringComparison.OrdinalIgnoreCase))
             {
-                found.Add((import, PathNames.Canonical(named.Path)));
+                found.Add((import, NamedPaths.Canonical(named.Path, project)));
             }
         }
         return found;
@@ -946,7 +946,7 @@ public static class ProjectEdits
     {
         string folder = Path.GetDirectoryName(project)!;
         return [.. xml.Root.Descendants().Where(e => e.Name.LocalName == MSBuildNames.ProjectReference && e.Attribute("Include") is not null)
-            .Select(e => (e, ProjectItems.PathOf(folder, e.Attribute("Include")!.Value) is { Glob: false } named ? PathNames.Canonical(named.Path) : null))];
+            .Select(e => (e, ProjectItems.PathOf(folder, e.Attribute("Include")!.Value) is { Glob: false } named ? NamedPaths.Canonical(named.Path, project) : null))];
     }
 
     /// <summary>The project's references to assemblies, in the file's order, each with the assembly's name and its file: its
@@ -964,10 +964,10 @@ public static class ProjectEdits
             string include = ItemPaths.Unescaped(reference.Attribute("Include")!.Value).Trim();
             if (AssemblyFiles.Is(include))
             {
-                found.Add((reference, Path.GetFileNameWithoutExtension(named.Path), PathNames.Canonical(named.Path)));
+                found.Add((reference, Path.GetFileNameWithoutExtension(named.Path), NamedPaths.Canonical(named.Path, project)));
                 continue;
             }
-            string? hint = ProjectItems.Value(reference, MSBuildNames.HintPath) is { } written && ProjectItems.PathOf(folder, written) is { Glob: false } file ? PathNames.Canonical(file.Path) : null;
+            string? hint = ProjectItems.Value(reference, MSBuildNames.HintPath) is { } written && ProjectItems.PathOf(folder, written) is { Glob: false } file ? NamedPaths.Canonical(file.Path, project) : null;
             found.Add((reference, include.Split(',', 2)[0].Trim(), hint));
         }
         return found;

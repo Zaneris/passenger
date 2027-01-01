@@ -174,12 +174,12 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         if (read is { ProjectFile: { } alone } && named is null && Walk(folder, null, games) is var walked
             && walked.Any(p => IsProject(p) && !PathNames.Same(p, alone)))
         {
-            return new WorkspaceModel(folder, null, [.. walked.Select(ProjectModel.Unevaluated)]) { GodotGames = games }.InUnity(folder);
+            return new WorkspaceModel(folder, null, [.. walked.Select(p => ProjectModel.Unevaluated(p, folder))]) { GodotGames = games }.InUnity(folder);
         }
         games.Clear();
         return (read is not null
             ? read.WithPrograms(Walk(folder, [.. read.Projects.Where(p => !p.IsProgram).Select(p => p.Folder)], games)) with { GodotGames = games }
-            : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(ProjectModel.Unevaluated)]) { Unread = unread, NoSolution = none, GodotGames = games })
+            : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(p => ProjectModel.Unevaluated(p, folder))]) { Unread = unread, NoSolution = none, GodotGames = games })
             .InUnity(folder);
     }
 
@@ -286,13 +286,13 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         none = null;
         if (named is not null && IsProject(named) && File.Exists(named))
         {
-            return new WorkspaceModel(folder, null, [ProjectModel.Unevaluated(named)]) { ProjectFile = named };
+            return new WorkspaceModel(folder, null, [ProjectModel.Unevaluated(named, named)]) { ProjectFile = named };
         }
         string? path = named is not null && IsSolution(named) && File.Exists(named) ? named : SolutionModel.Find(folder, out none);
         if (path is null && named is null && LoneProject(TopFiles(folder)) is { } alone)
         {
             none = null;
-            return new WorkspaceModel(folder, null, [ProjectModel.Unevaluated(alone)]) { ProjectFile = PathNames.Canonical(alone) };
+            return new WorkspaceModel(folder, null, [ProjectModel.Unevaluated(alone, folder)]) { ProjectFile = PathNames.Canonical(alone) };
         }
         if (path is null && named is not null && !File.Exists(named))
         {
@@ -304,7 +304,12 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         {
             none = filter is null ? $"the solution filter {path} did not read, or names no solution" : null;
             path = filter?.Solution;
-            if (path is not null)
+            if (path is not null && NamedPaths.IsElsewhere(path, filter!.Path))
+            {
+                none = $"the solution that {filter.Path} narrows is on another computer, which is asked for it once the folder is trusted";
+                path = null;
+            }
+            else if (path is not null)
             {
                 stamped.Add(Stamps.File(path));
             }
@@ -342,7 +347,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>A folder without a solution read again through the projects found before: those still there, as quick as
     /// a solution's read. Only the walk finds those added since.</summary>
     public WorkspaceModel Reread() =>
-        new(Folder, null, [.. Projects.Where(p => File.Exists(p.Path)).Select(p => ProjectModel.Unevaluated(p.Path))]) { GodotGames = GamesStill(this), Unity = Unity, UnityCompiledAs = UnityCompiledAs };
+        new(Folder, null, [.. Projects.Where(p => File.Exists(p.Path)).Select(p => ProjectModel.Unevaluated(p.Path, Folder))]) { GodotGames = GamesStill(this), Unity = Unity, UnityCompiledAs = UnityCompiledAs };
 
     /// <summary>The Godot projects of GDScript alone a read before found, those still there, until the walk for them lands.</summary>
     private static IReadOnlyList<string> GamesStill(WorkspaceModel before) =>
@@ -355,7 +360,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
 
     /// <summary>The same workspace with these programs in place of those it had, after its solution's or folder's projects.</summary>
     public WorkspaceModel WithPrograms(IEnumerable<string> programs) =>
-        this with { Projects = [.. Projects.Where(p => !p.IsProgram), .. programs.Distinct(PathNames.Comparer).Select(ProjectModel.Unevaluated)] };
+        this with { Projects = [.. Projects.Where(p => !p.IsProgram), .. programs.Distinct(PathNames.Comparer).Select(p => ProjectModel.Unevaluated(p, Folder))] };
 
     /// <summary>Its file-based programs, which no solution lists: those beside a solution's or project's, or among a folder's.</summary>
     public IEnumerable<ProjectModel> Programs => Projects.Where(p => p.IsProgram);
@@ -454,7 +459,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         {
             foreach (string referenced in ProgramFiles.IsProgram(found[i]) ? Named(found[i], "ref").ToList() : [])
             {
-                if (File.Exists(referenced) && !found.Contains(referenced, PathNames.Comparer))
+                if (NamedPaths.IsFile(referenced, found[i]) && !found.Contains(referenced, PathNames.Comparer))
                 {
                     found.Add(referenced);
                 }
@@ -471,7 +476,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
             if (ProgramFiles.Parse(directive) is ({ } named, { Length: > 0 } value) && named == kind && value.IndexOfAny(['*', '?', '$']) < 0
                 && ProgramFiles.IsProgram(value))
             {
-                yield return PathNames.Canonical(Path.GetFullPath(value, Path.GetDirectoryName(program)!));
+                yield return NamedPaths.Canonical(Path.Combine(Path.GetDirectoryName(program)!, value), program);
             }
         }
     }

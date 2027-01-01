@@ -495,7 +495,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
         // Only a project outside the folder is named by its folder, and asks the disk whether its file is there.
         IEnumerable<string> Folders(IEnumerable<string> projects) => projects.Where(p => IsProjectFile(p) && !PathNames.IsUnder(p, open)).Select(p => (Project: p, Folder: Path.GetDirectoryName(p)!))
-            .Where(p => !PathNames.Within(p.Folder, open) && File.Exists(p.Project) && WorkspaceTrust.Lends(p.Folder, open)).Select(p => p.Folder).Distinct(PathNames.Comparer);
+            .Where(p => !PathNames.Within(p.Folder, open) && !NamedPaths.IsUnasked(p.Project) && File.Exists(p.Project) && WorkspaceTrust.Lends(p.Folder, open)).Select(p => p.Folder).Distinct(PathNames.Comparer);
 
         // Any of MSBuild's project files (.csproj, .esproj, .sqlproj), never another file a solution names as one.
         static bool IsProjectFile(string path) => Path.GetExtension(path) is { Length: > 5 } extension && extension.EndsWith("proj", StringComparison.OrdinalIgnoreCase);
@@ -614,6 +614,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Web?.Trust();
         Stylesheets.DownloadsChanged();
         TrustChanged?.Invoke(this, EventArgs.Empty);
+        LookElsewhere();
     }
 
     /// <summary>The folder's trust was taken back: what trusting began is held back where it can be, the language server
@@ -2210,7 +2211,7 @@ public sealed class ProjectSession : IAsyncDisposable
             ReadAgain();
             return;
         }
-        HashSet<string> back = [.. (Workspace?.Projects ?? []).Where(p => !p.Exists && paths.Any(c => PathNames.Within(p.Path, c)) && File.Exists(p.Path)).Select(p => p.Path)];
+        HashSet<string> back = [.. (Workspace?.Projects ?? []).Where(p => !p.Exists && !p.IsElsewhere && paths.Any(c => PathNames.Within(p.Path, c)) && File.Exists(p.Path)).Select(p => p.Path)];
         if (back.Count > 0)
         {
             Reload(Workspace!.WithProjects(p => back.Contains(p.Path) ? ProjectModel.Unevaluated(p.Path) : p));
@@ -2694,6 +2695,7 @@ public sealed class ProjectSession : IAsyncDisposable
         opensOn = buildChoicesRead;
         // Once the files it opens with are open, so the one shown's project is evaluated first.
         UiThread.Post(Evaluate);
+        LookElsewhere();
     }
 
     /// <summary>Walks the folder for its projects off the window's thread, as background work, or takes the walk given
@@ -2779,6 +2781,25 @@ public sealed class ProjectSession : IAsyncDisposable
         ReadBuildChoices();
         // Each project whose evaluation no longer stands (its file or an import changed) is evaluated again.
         Evaluate();
+        LookElsewhere();
+    }
+
+    /// <summary>Has what the files of a folder trusted name on other computers looked for, off the window's thread, as one may be
+    /// away, and the folder read again where that found anything otherwise than it was known (<see cref="NamedPaths"/>).</summary>
+    private void LookElsewhere()
+    {
+        if (Trusted && !IsEnded)
+        {
+            IdeErrors.Observe(LookElsewhereAsync());
+        }
+    }
+
+    private async Task LookElsewhereAsync()
+    {
+        if (await BackgroundWork.Run(NamedPaths.Look) && !IsEnded && Trusted)
+        {
+            ReadAgain();
+        }
     }
 
     /// <summary>What the folder's watcher saw: the reads of C# files come in its folders put off again (<see cref="ProgramArrivals"/>),

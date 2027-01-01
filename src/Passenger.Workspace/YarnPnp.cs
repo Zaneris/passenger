@@ -48,7 +48,7 @@ public static class YarnPnp
         {
             return null;
         }
-        return read.Resolve(file, name);
+        return read.Resolve(file, name) is { } placed && (NamedPaths.MayAsk(Unvirtual(placed), manifest) || WorkspaceTrust.Trusts(manifest)) ? placed : null;
     }
 
     /// <summary>NODE_OPTIONS that load a project's Plug'n'Play runtime into Node.js and each program it starts, as Yarn gives

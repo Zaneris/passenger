@@ -326,6 +326,10 @@ public sealed record ProjectInputs(
     /// person's folders (<c>UseArtifactsOutput</c>'s <c>artifacts/obj/&lt;project&gt;/</c>, <see cref="FoldersUp"/>).</summary>
     public static string? FindAssets(string projectPath)
     {
+        if (NamedPaths.IsUnasked(projectPath))
+        {
+            return null;
+        }
         string folder = Path.GetDirectoryName(projectPath)!;
         string own = Path.Combine(folder, "obj", "project.assets.json");
         if (File.Exists(own))

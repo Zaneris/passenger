@@ -283,7 +283,9 @@ public static class BreakpointFiles
         string file = JsonMembers.Text(breakpoint, "file") is { Length: > 0 } named ? named : throw new MalformedException(DebuggingWords.BreakpointNamesNoFile(what, method));
         int line = JsonMembers.Number(breakpoint, "line") is int written and >= 1 ? written - 1
             : throw new MalformedException(DebuggingWords.BreakpointHasNoLine(what, method, file));
-        return (PathNames.Canonical(Path.GetFullPath(Path.IsPathRooted(file) ? file : Path.Combine(folder, file))), line);
+        string at = Path.IsPathRooted(file) ? file : Path.Combine(folder, file);
+        return FoundPaths.WhyNotAsked(at) is FoundPathRefusal.Malformed ? throw new MalformedException(DebuggingWords.BreakpointNamesNoFile(what, method))
+            : (FoundPaths.Canonical(Path.GetFullPath(at)), line);
     }
 
     private static ExceptionScenarios ScenariosOf(KeptExceptionBreakpoint e) =>
