@@ -1,13 +1,14 @@
 <script module>
     export const title = "Passenger previews: try the next release of a free C# IDE early";
     export const description = "What a preview of Passenger, a free C# and .NET IDE, is, the newest one for Windows, macOS and Linux, what isn't finished in it, and how to go back.";
-    export const modified = "2026-12-31";
+    export const modified = "2027-01-01";
     // Its own share card's words (tools/social-card-previews.html).
     export const cardAlt = "A Windows Forms app in Passenger's designer, next to the words: Try the next Passenger before it's finished.";
     export const nav = {
         label: "Pages",
         links: [
             ["/", "Home"],
+            ["#windows-forms", "Windows Forms"],
             ["#what", "What a preview is"],
             ["#back", "Going back"],
         ],
@@ -74,6 +75,30 @@
                         and history. Linux's archive is portable the same way.</p>
                 </div>
             </div>
+        </section>
+
+        <section id="windows-forms" data-with-preview>
+            <h2>Have a Windows Forms app? Try it on a Mac or Linux</h2>
+            <p class="intro">We'd like to hear how yours does, whether it runs or not.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Open its solution</dt>
+                    <dd>Once you trust the folder, Passenger asks whether the app should run on macOS and Linux too. Choose Show What
+                        Changes… to see every change before anything is written. Undo takes it back.</dd>
+                </div>
+                <div>
+                    <dt>Press Run</dt>
+                    <dd>The app starts on the system you are on, with Microsoft's own Windows Forms. An app for .NET Framework or an
+                        older .NET moves to a newer .NET first, and Passenger shows you that too.</dd>
+                </div>
+                <div>
+                    <dt>Tell us what you see</dt>
+                    <dd>Help | Report a Problem… is the quickest way. What looks or works differently than on Windows helps us, and so
+                        does a picture of it.</dd>
+                </div>
+            </dl>
+            <p>More about it is in the <a href="https://github.com/Zaneris/passenger/blob/main/docs/windows-forms.md">guide to
+                Windows Forms apps on macOS and Linux</a>, in English.</p>
         </section>
 
         <section id="what">

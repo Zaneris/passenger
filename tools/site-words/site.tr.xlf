@@ -3495,7 +3495,7 @@
       <trans-unit id="22c22f50ec61">
         <source>Windows Forms</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms</target>
-        <note>designers: a 3</note>
+        <note>designers: a 3 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="2e22c11f3ff2">
         <source>The running app</source>
@@ -4460,12 +4460,12 @@
       <trans-unit id="c41cdb2f9eda">
         <source>What a preview is</source>
         <target state="translated" state-qualifier="leveraged-mt">Ön sürüm nedir</target>
-        <note>previews: a 3</note>
+        <note>previews: a 4</note>
       </trans-unit>
       <trans-unit id="ed1a42a11adc">
         <source>Going back</source>
         <target state="translated" state-qualifier="leveraged-mt">Geri dönme</target>
-        <note>previews: a 4</note>
+        <note>previews: a 5</note>
       </trans-unit>
       <trans-unit id="399a60050f70">
         <source>Try the next Passenger before it's finished</source>
@@ -4507,45 +4507,90 @@
         <target state="translated" state-qualifier="leveraged-mt">Elinizdeki Passenger’ı tutup ön sürümü onun yanında denemek için bunu herhangi bir yere açın ve verdiği Passenger klasöründe &lt;code&gt;data&lt;/code&gt; adlı bir klasör oluşturun; ayarlarını ve geçmişini orada tutar. Linux’un arşivi de aynı şekilde taşınabilirdir.</target>
         <note>previews: p 7</note>
       </trans-unit>
+      <trans-unit id="12329e3d5696">
+        <source>Have a Windows Forms app? Try it on a Mac or Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir Windows Forms uygulamanız mı var? Onu Mac’te veya Linux’ta deneyin</target>
+        <note>previews: h2 2</note>
+      </trans-unit>
+      <trans-unit id="51b46836f4f3">
+        <source>We'd like to hear how yours does, whether it runs or not.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışsa da çalışmasa da sizinkinin nasıl gittiğini duymak isteriz.</target>
+        <note>previews: p 8</note>
+      </trans-unit>
+      <trans-unit id="a93d841651e7">
+        <source>Open its solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çözümünü açın</target>
+        <note>previews: dt 1</note>
+      </trans-unit>
+      <trans-unit id="9eb9656178ca">
+        <source>Once you trust the folder, Passenger asks whether the app should run on macOS and Linux too. Choose Show What Changes… to see every change before anything is written. Undo takes it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Klasöre güvendiğinizde Passenger, uygulamanın macOS ve Linux’ta da çalışıp çalışmayacağını sorar. Hiçbir şey yazılmadan önce her değişikliği görmek için Nelerin Değişeceğini Göster… seçeneğini seçin. Geri Al, değişikliği geri alır.</target>
+        <note>previews: dd 1</note>
+      </trans-unit>
+      <trans-unit id="a023678209c2">
+        <source>Press Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çalıştırın</target>
+        <note>previews: dt 2</note>
+      </trans-unit>
+      <trans-unit id="a9a15614eaeb">
+        <source>The app starts on the system you are on, with Microsoft's own Windows Forms. An app for .NET Framework or an older .NET moves to a newer .NET first, and Passenger shows you that too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uygulama, Microsoft’un kendi Windows Forms’uyla, kullandığınız sistemde başlar. .NET Framework veya daha eski bir .NET için olan bir uygulama önce daha yeni bir .NET’e geçer; Passenger bunu da size gösterir.</target>
+        <note>previews: dd 2</note>
+      </trans-unit>
+      <trans-unit id="74d492a97818">
+        <source>Tell us what you see</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ne gördüğünüzü bize söyleyin</target>
+        <note>previews: dt 3</note>
+      </trans-unit>
+      <trans-unit id="761cfdbc406e">
+        <source>Help | Report a Problem… is the quickest way. What looks or works differently than on Windows helps us, and so does a picture of it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">En hızlı yol Yardım | Sorun Bildir… seçeneğidir. Windows’takinden farklı görünen veya çalışan şeyler ve bunların bir resmi bize yardımcı olur.</target>
+        <note>previews: dd 3</note>
+      </trans-unit>
+      <trans-unit id="2fdb3dadec87">
+        <source>More about it is in the &lt;a href="https://github.com/Zaneris/passenger/blob/main/docs/windows-forms.md"&gt;guide to Windows Forms apps on macOS and Linux&lt;/a&gt;, in English.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Daha fazlası İngilizce olarak &lt;a href="https://github.com/Zaneris/passenger/blob/main/docs/windows-forms.md"&gt;macOS ve Linux’ta Windows Forms uygulamaları kılavuzunda&lt;/a&gt;.</target>
+        <note>previews: p 9</note>
+      </trans-unit>
       <trans-unit id="03a8a52c03e7">
         <source>A version of Passenger published before it's finished, for people who want to try what comes next.</source>
         <target state="translated" state-qualifier="leveraged-mt">Sırada ne olduğunu denemek isteyenler için, Passenger’ın bitmeden yayımlanan bir sürümü.</target>
-        <note>previews: p 8</note>
+        <note>previews: p 10</note>
       </trans-unit>
       <trans-unit id="ddb6cf632e3d">
         <source>It takes your Passenger's place</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger’ınızın yerini alır</target>
-        <note>previews: dt 1</note>
+        <note>previews: dt 4</note>
       </trans-unit>
       <trans-unit id="82a8d78fcb70">
         <source>Installed, it replaces the Passenger you have and keeps your settings, your layout and the folders you trust. Windows' own list of apps shows a preview as 1.0.0.</source>
         <target state="translated" state-qualifier="leveraged-mt">Yüklendiğinde elinizdeki Passenger’ın yerine geçer; ayarlarınızı, düzeninizi ve güvendiğiniz klasörleri korur. Windows’un uygulama listesi bir ön sürümü 1.0.0 olarak gösterir.</target>
-        <note>previews: dd 1</note>
+        <note>previews: dd 4</note>
       </trans-unit>
       <trans-unit id="5de80e9df0ab">
         <source>It updates itself</source>
         <target state="translated" state-qualifier="leveraged-mt">Kendini güncelleştirir</target>
-        <note>previews: dt 2</note>
+        <note>previews: dt 5</note>
       </trans-unit>
       <trans-unit id="cc6772bfc97b">
         <source>First to each newer preview, then to the finished release. After that you get stable releases again, unless you turn on Settings | General | Get preview releases. Homebrew, WinGet and the AUR don't carry previews.</source>
         <target state="translated" state-qualifier="leveraged-mt">Önce her yeni ön sürüme, sonra bitmiş sürüme. Ondan sonra, Ayarlar | Genel | Ön sürümleri al seçeneğini açmadıkça yeniden kararlı sürümleri alırsınız. Homebrew, WinGet ve AUR ön sürümleri sunmaz.</target>
-        <note>previews: dd 2</note>
+        <note>previews: dd 5</note>
       </trans-unit>
       <trans-unit id="94bba7d9d8f0">
         <source>Tell us what goes wrong</source>
         <target state="translated" state-qualifier="leveraged-mt">Neyin ters gittiğini bize söyleyin</target>
-        <note>previews: dt 3</note>
+        <note>previews: dt 6</note>
       </trans-unit>
       <trans-unit id="3b98f12f097f">
         <source>Help | Report a Problem… opens an issue with your version filled in, which you read before you send it. A small project that shows the problem helps most.</source>
         <target state="translated" state-qualifier="leveraged-mt">Yardım | Sorun Bildir… sürümünüzün yazılı olduğu bir kayıt açar; göndermeden önce onu okursunuz. En çok, sorunu gösteren küçük bir proje yardımcı olur.</target>
-        <note>previews: dd 3</note>
+        <note>previews: dd 6</note>
       </trans-unit>
       <trans-unit id="1557e5e6c12c">
         <source>What isn't finished in 1.0.0 yet</source>
         <target state="translated" state-qualifier="leveraged-mt">1.0.0’da henüz bitmeyenler</target>
-        <note>previews: h2 3</note>
+        <note>previews: h2 4</note>
       </trans-unit>
       <trans-unit id="d6a4ae18b863">
         <source>&lt;strong&gt;Windows Forms apps with a screen reader:&lt;/strong&gt; VoiceOver and Orca read an app's windows, message boxes and controls. On a Mac, a message from an app's icon in the menu bar is read only while the app is in front.</source>
@@ -4575,17 +4620,17 @@
       <trans-unit id="b99bfb9e588e">
         <source>The preview's release notes say what it brings and what looks different, in English. The &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 milestone&lt;/a&gt; has everything still open.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ön sürümün sürüm notları neler getirdiğini ve nelerin farklı göründüğünü İngilizce olarak anlatır. Hâlâ açık olan her şey &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 kilometre taşında&lt;/a&gt;.</target>
-        <note>previews: p 9</note>
+        <note>previews: p 11</note>
       </trans-unit>
       <trans-unit id="936bd13323eb">
         <source>Going back to the stable release</source>
         <target state="translated" state-qualifier="leveraged-mt">Kararlı sürüme geri dönme</target>
-        <note>previews: h2 4</note>
+        <note>previews: h2 5</note>
       </trans-unit>
       <trans-unit id="346205f55bd7">
         <source>Install the &lt;a href="/#download"&gt;stable release&lt;/a&gt; over the preview, as you installed the preview. Windows' installer warns that a newer version is there: choose Downgrade. Your settings, layout and trusted folders stay. Going back from a preview of 1.0.0, two things to know:</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;a href="/#download"&gt;Kararlı sürümü&lt;/a&gt;, ön sürümü yüklediğiniz gibi onun üzerine yükleyin. Windows’un yükleyicisi daha yeni bir sürüm bulunduğu konusunda uyarır: “Downgrade”i seçin. Ayarlarınız, düzeniniz ve güvenilen klasörleriniz kalır. 1.0.0’ın bir ön sürümünden dönerken bilinmesi gereken iki şey var:</target>
-        <note>previews: p 10</note>
+        <note>previews: p 12</note>
       </trans-unit>
       <trans-unit id="1b604030f5b6">
         <source>&lt;strong&gt;Run configurations and DB Deck's connections&lt;/strong&gt; are as they were when the preview first opened the folder. What you changed in the preview stays with it.</source>

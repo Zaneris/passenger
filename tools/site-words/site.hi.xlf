@@ -3495,7 +3495,7 @@
       <trans-unit id="22c22f50ec61">
         <source>Windows Forms</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms</target>
-        <note>designers: a 3</note>
+        <note>designers: a 3 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="2e22c11f3ff2">
         <source>The running app</source>
@@ -4460,12 +4460,12 @@
       <trans-unit id="c41cdb2f9eda">
         <source>What a preview is</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू रिलीज़ क्या है</target>
-        <note>previews: a 3</note>
+        <note>previews: a 4</note>
       </trans-unit>
       <trans-unit id="ed1a42a11adc">
         <source>Going back</source>
         <target state="translated" state-qualifier="leveraged-mt">वापस जाना</target>
-        <note>previews: a 4</note>
+        <note>previews: a 5</note>
       </trans-unit>
       <trans-unit id="399a60050f70">
         <source>Try the next Passenger before it's finished</source>
@@ -4507,45 +4507,90 @@
         <target state="translated" state-qualifier="leveraged-mt">अपना मौजूदा Passenger रखते हुए प्रीव्यू रिलीज़ को साथ में आज़माने के लिए, इसे कहीं भी अनपैक करें और मिलने वाले Passenger फ़ोल्डर में &lt;code&gt;data&lt;/code&gt; नाम का फ़ोल्डर बनाएँ, जो फिर इसकी सेटिंग्स और इतिहास रखता है। Linux का आर्काइव भी इसी तरह पोर्टेबल है।</target>
         <note>previews: p 7</note>
       </trans-unit>
+      <trans-unit id="12329e3d5696">
+        <source>Have a Windows Forms app? Try it on a Mac or Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपके पास Windows Forms ऐप है? उसे Mac या Linux पर आज़माएँ</target>
+        <note>previews: h2 2</note>
+      </trans-unit>
+      <trans-unit id="51b46836f4f3">
+        <source>We'd like to hear how yours does, whether it runs or not.</source>
+        <target state="translated" state-qualifier="leveraged-mt">चाहे वह चले या न चले, हम जानना चाहेंगे कि आपके ऐप के साथ क्या हुआ।</target>
+        <note>previews: p 8</note>
+      </trans-unit>
+      <trans-unit id="a93d841651e7">
+        <source>Open its solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">उसका सॉल्यूशन खोलें</target>
+        <note>previews: dt 1</note>
+      </trans-unit>
+      <trans-unit id="9eb9656178ca">
+        <source>Once you trust the folder, Passenger asks whether the app should run on macOS and Linux too. Choose Show What Changes… to see every change before anything is written. Undo takes it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">जब आप फ़ोल्डर पर भरोसा कर लेते हैं, तो Passenger पूछता है कि क्या ऐप macOS और Linux पर भी चलना चाहिए। कुछ भी लिखे जाने से पहले हर बदलाव देखने के लिए “क्या बदलेगा, दिखाएँ…” चुनें। पूर्ववत करने से यह वापस हो जाता है।</target>
+        <note>previews: dd 1</note>
+      </trans-unit>
+      <trans-unit id="a023678209c2">
+        <source>Press Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">उसे चलाएँ</target>
+        <note>previews: dt 2</note>
+      </trans-unit>
+      <trans-unit id="a9a15614eaeb">
+        <source>The app starts on the system you are on, with Microsoft's own Windows Forms. An app for .NET Framework or an older .NET moves to a newer .NET first, and Passenger shows you that too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐप उसी सिस्टम पर शुरू होता है जिस पर आप हैं, Microsoft के अपने Windows Forms के साथ। .NET Framework या पुराने .NET का ऐप पहले नए .NET पर जाता है, और Passenger आपको वह भी दिखाता है।</target>
+        <note>previews: dd 2</note>
+      </trans-unit>
+      <trans-unit id="74d492a97818">
+        <source>Tell us what you see</source>
+        <target state="translated" state-qualifier="leveraged-mt">हमें बताएँ कि आपने क्या देखा</target>
+        <note>previews: dt 3</note>
+      </trans-unit>
+      <trans-unit id="761cfdbc406e">
+        <source>Help | Report a Problem… is the quickest way. What looks or works differently than on Windows helps us, and so does a picture of it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">सहायता | समस्या रिपोर्ट करें… सबसे तेज़ तरीका है। जो Windows से अलग दिखता या काम करता है, उसे जानने से हमें मदद मिलती है, और उसकी तस्वीर से भी।</target>
+        <note>previews: dd 3</note>
+      </trans-unit>
+      <trans-unit id="2fdb3dadec87">
+        <source>More about it is in the &lt;a href="https://github.com/Zaneris/passenger/blob/main/docs/windows-forms.md"&gt;guide to Windows Forms apps on macOS and Linux&lt;/a&gt;, in English.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके बारे में और जानकारी अंग्रेज़ी में &lt;a href="https://github.com/Zaneris/passenger/blob/main/docs/windows-forms.md"&gt;macOS और Linux पर Windows Forms ऐप्स की गाइड&lt;/a&gt; में है।</target>
+        <note>previews: p 9</note>
+      </trans-unit>
       <trans-unit id="03a8a52c03e7">
         <source>A version of Passenger published before it's finished, for people who want to try what comes next.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger का वह वर्शन जो पूरा होने से पहले प्रकाशित होता है, उनके लिए जो आगे आने वाली चीज़ें आज़माना चाहते हैं।</target>
-        <note>previews: p 8</note>
+        <note>previews: p 10</note>
       </trans-unit>
       <trans-unit id="ddb6cf632e3d">
         <source>It takes your Passenger's place</source>
         <target state="translated" state-qualifier="leveraged-mt">यह आपके Passenger की जगह लेता है</target>
-        <note>previews: dt 1</note>
+        <note>previews: dt 4</note>
       </trans-unit>
       <trans-unit id="82a8d78fcb70">
         <source>Installed, it replaces the Passenger you have and keeps your settings, your layout and the folders you trust. Windows' own list of apps shows a preview as 1.0.0.</source>
         <target state="translated" state-qualifier="leveraged-mt">इंस्टॉल होने पर यह आपके मौजूदा Passenger की जगह ले लेता है और आपकी सेटिंग्स, आपका लेआउट और आपके भरोसेमंद फ़ोल्डर बनाए रखता है। Windows की ऐप सूची प्रीव्यू रिलीज़ को 1.0.0 के रूप में दिखाती है।</target>
-        <note>previews: dd 1</note>
+        <note>previews: dd 4</note>
       </trans-unit>
       <trans-unit id="5de80e9df0ab">
         <source>It updates itself</source>
         <target state="translated" state-qualifier="leveraged-mt">यह ख़ुद अपडेट होता है</target>
-        <note>previews: dt 2</note>
+        <note>previews: dt 5</note>
       </trans-unit>
       <trans-unit id="cc6772bfc97b">
         <source>First to each newer preview, then to the finished release. After that you get stable releases again, unless you turn on Settings | General | Get preview releases. Homebrew, WinGet and the AUR don't carry previews.</source>
         <target state="translated" state-qualifier="leveraged-mt">पहले हर नए प्रीव्यू रिलीज़ पर, फिर पूरे हो चुके रिलीज़ पर। उसके बाद आपको फिर से स्थिर रिलीज़ मिलते हैं, जब तक आप सेटिंग्स | सामान्य | प्रीव्यू रिलीज़ पाएँ चालू न करें। Homebrew, WinGet और AUR पर प्रीव्यू रिलीज़ नहीं मिलते।</target>
-        <note>previews: dd 2</note>
+        <note>previews: dd 5</note>
       </trans-unit>
       <trans-unit id="94bba7d9d8f0">
         <source>Tell us what goes wrong</source>
         <target state="translated" state-qualifier="leveraged-mt">हमें बताएँ कि क्या ग़लत हुआ</target>
-        <note>previews: dt 3</note>
+        <note>previews: dt 6</note>
       </trans-unit>
       <trans-unit id="3b98f12f097f">
         <source>Help | Report a Problem… opens an issue with your version filled in, which you read before you send it. A small project that shows the problem helps most.</source>
         <target state="translated" state-qualifier="leveraged-mt">सहायता | समस्या रिपोर्ट करें… एक issue खोलता है जिसमें आपका वर्शन पहले से भरा होता है और जिसे आप भेजने से पहले पढ़ते हैं। समस्या दिखाने वाला छोटा प्रोजेक्ट सबसे ज़्यादा मदद करता है।</target>
-        <note>previews: dd 3</note>
+        <note>previews: dd 6</note>
       </trans-unit>
       <trans-unit id="1557e5e6c12c">
         <source>What isn't finished in 1.0.0 yet</source>
         <target state="translated" state-qualifier="leveraged-mt">1.0.0 में अभी क्या पूरा नहीं है</target>
-        <note>previews: h2 3</note>
+        <note>previews: h2 4</note>
       </trans-unit>
       <trans-unit id="d6a4ae18b863">
         <source>&lt;strong&gt;Windows Forms apps with a screen reader:&lt;/strong&gt; VoiceOver and Orca read an app's windows, message boxes and controls. On a Mac, a message from an app's icon in the menu bar is read only while the app is in front.</source>
@@ -4575,17 +4620,17 @@
       <trans-unit id="b99bfb9e588e">
         <source>The preview's release notes say what it brings and what looks different, in English. The &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 milestone&lt;/a&gt; has everything still open.</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रीव्यू रिलीज़ के रिलीज़ नोट्स अंग्रेज़ी में बताते हैं कि वह क्या लाता है और क्या अलग दिखता है। &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 माइलस्टोन&lt;/a&gt; में वह सब है जो अभी खुला है।</target>
-        <note>previews: p 9</note>
+        <note>previews: p 11</note>
       </trans-unit>
       <trans-unit id="936bd13323eb">
         <source>Going back to the stable release</source>
         <target state="translated" state-qualifier="leveraged-mt">स्थिर रिलीज़ पर वापस जाना</target>
-        <note>previews: h2 4</note>
+        <note>previews: h2 5</note>
       </trans-unit>
       <trans-unit id="346205f55bd7">
         <source>Install the &lt;a href="/#download"&gt;stable release&lt;/a&gt; over the preview, as you installed the preview. Windows' installer warns that a newer version is there: choose Downgrade. Your settings, layout and trusted folders stay. Going back from a preview of 1.0.0, two things to know:</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;a href="/#download"&gt;स्थिर रिलीज़&lt;/a&gt; को प्रीव्यू रिलीज़ के ऊपर वैसे ही इंस्टॉल करें जैसे आपने प्रीव्यू इंस्टॉल किया था। Windows का इंस्टॉलर चेतावनी देता है कि नया वर्शन मौजूद है: “Downgrade” चुनें। आपकी सेटिंग्स, लेआउट और भरोसेमंद फ़ोल्डर बने रहते हैं। 1.0.0 के प्रीव्यू रिलीज़ से वापस जाते समय दो बातें जानने लायक हैं:</target>
-        <note>previews: p 10</note>
+        <note>previews: p 12</note>
       </trans-unit>
       <trans-unit id="1b604030f5b6">
         <source>&lt;strong&gt;Run configurations and DB Deck's connections&lt;/strong&gt; are as they were when the preview first opened the folder. What you changed in the preview stays with it.</source>
