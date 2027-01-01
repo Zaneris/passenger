@@ -1252,9 +1252,10 @@ public sealed class VcsController : IDisposable
     /// signed as <paramref name="signing"/> says (null: as git's config says), then pushes when asked (<see cref="PushAsync"/>): the
     /// commit's outcome with the commit made, and the push's. Given <paramref name="movesFirst"/>, the moves of the files chosen whole
     /// are a commit of their own first, with that message (<see cref="Git.CommitMovesAsync"/>), unless amending or finishing a merge.
-    /// Its work is <paramref name="begun"/> where the caller began it (<see cref="BeginCommit"/>), ended before the push.</summary>
+    /// Its work is <paramref name="begun"/> where the caller began it (<see cref="BeginCommit"/>), ended before the push, as <paramref name="committed"/> is told.</summary>
     public async Task<CommitResult> CommitAsync(IReadOnlyList<FileChange> chosen, string message, bool amend, bool push, bool ask = true, CommitSigning? signing = null,
-        IReadOnlyDictionary<string, PartialCommit>? partial = null, string? movesFirst = null, Working? begun = null)
+        IReadOnlyDictionary<string, PartialCommit>? partial = null, string? movesFirst = null, Working? begun = null,
+        Action? committed = null)
     {
         UiThread.Check();
         if (git is not { } repository)
@@ -1318,6 +1319,10 @@ public sealed class VcsController : IDisposable
         }, refused => new CommitResult(refused, null, null));
         // Pushed once the commit has let go of the tree and ended its work, so a remote that does not answer holds neither.
         held?.Dispose();
+        if (result.Commit.Succeeded)
+        {
+            committed?.Invoke();
+        }
         return push && result.Commit.Succeeded ? result with { Push = await PushAsync(ask) } : result;
 
         static IEnumerable<string> Paths(IEnumerable<FileChange> changes) => changes.SelectMany(c => c.From is { } from ? new[] { c.Path, from } : [c.Path]);

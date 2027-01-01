@@ -149,13 +149,7 @@ public partial class MainWindow
         view.RepositoryChosen += (_, _) => ShowGitStatus();
         view.UpdateRequested += (_, repository) => ObserveGit(UpdateProjectAsync(repository));
         view.PushRequested += (_, repository) => ObserveGit(ShowPushAsync(null, elsewhere: false, repository));
-        view.Committed += (_, made) =>
-        {
-            if (made.Git.Repository is { } repository)
-            {
-                session.CommitMessages.Committed(repository.Root, made.Message);
-            }
-        };
+        view.Committed += (_, made) => session.CommitMessages.Committed(made.Top, made.Message);
         view.ShowRepositories(session.Repositories);
         view.StashDiffRequested += (_, asked) => ObserveGit(ShowStashDiffAsync(asked.Stash, asked.File));
         view.DropStash = AskDropStashAsync;

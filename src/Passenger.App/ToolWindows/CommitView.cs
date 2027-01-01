@@ -220,8 +220,18 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     private VcsController vcs;
     private readonly TreeRows<ITreeRow> rows = [];
-    /// <summary>Each file's box as last listed, and whether it was a new file then.</summary>
-    private readonly Dictionary<string, (bool Chosen, bool New)> chosen = [];
+
+    /// <summary>What is typed and chosen for each repository's commit, by its top, and the one shown, with its top: none before the
+    /// folder's repository is found.</summary>
+    private readonly Dictionary<string, CommitDraft> drafts = new(PathNames.Comparer);
+    private CommitDraft draft = new();
+    private string? draftOf;
+
+    /// <summary>Whether the boxes are being set as the window has them, by no person.</summary>
+    private bool showing;
+
+    /// <summary>The rows of a commit pressed, whose changes held back are found though another repository is listed meanwhile.</summary>
+    private readonly HashSet<CommitRow> going = [];
 
     /// <summary>The rows whose changes held back are being found in their files, until they are.</summary>
     private readonly Dictionary<CommitRow, Task> resolving = [];
@@ -289,21 +299,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly Button skipCommit;
     private readonly Button abort;
 
-    /// <summary>The message Amend put in the box as it was ticked, and what the box held before; null while it gave none.</summary>
-    private (string? Before, string? Given)? amendGave;
-
-    /// <summary>The merge's message the box was given, taken away again if the merge ends some other way.</summary>
-    private string? prefilled;
-
     /// <summary>The offer to commit the chosen files' moves first, shown where git would lose one: the box, why, and the
     /// first commit's message, which the person may change.</summary>
     private readonly StackPanel movesOffer;
     private readonly CheckBox movesFirst;
     private readonly TextBlock movesSaid;
     private readonly TextBox movesMessage;
-
-    /// <summary>The first commit's message as the window last wrote it, kept until the person types another.</summary>
-    private string movesWritten = string.Empty;
 
     /// <summary>What the last look for lost moves was of (the status and the chosen files), and how many have begun.</summary>
     private (IReadOnlyList<FileChange> Changes, string Chosen)? lostOf;
@@ -399,7 +400,15 @@ public sealed class CommitView : DockPanel, IOwnKeys
         underWay = new StackPanel { Margin = new Thickness(ListRow.TextStart, Gaps.Small, ListRow.TextStart, 0), Spacing = Gaps.Hair, IsVisible = false, Children = { underWayText, steps } };
 
         amend = new CheckBox { [ShownWords.ContentProperty] = ToolWindowWords.Amend };
-        amend.IsCheckedChanged += (_, _) => IdeErrors.Observe(AmendChangedAsync());
+        amend.IsCheckedChanged += (_, _) =>
+        {
+            ShowAmend();
+            if (!showing)
+            {
+                draft.AmendTurns++;
+                IdeErrors.Observe(AmendChangedAsync(vcs, draft));
+            }
+        };
         signOff = new CheckBox { [ShownWords.ContentProperty] = ToolWindowWords.SignOff, [ShownWords.TipProperty] = ToolWindowWords.SignOffTip };
         signOff.IsCheckedChanged += (_, _) =>
         {
@@ -707,6 +716,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
         vcs.SigningChanged -= OnSigning;
         vcs.KeptChanged -= OnKept;
         vcs.Lines.Edited -= OnEdited;
+        KeepDraft();
+        // The rows left are the other repository's, whose boxes are kept with what is typed for it.
+        groups = [];
+        branches = [];
         vcs = next;
         vcs.Changed += OnChanged;
         vcs.HistoryChanged += OnHistoryChanged;
@@ -715,11 +728,96 @@ public sealed class CommitView : DockPanel, IOwnKeys
         vcs.SigningChanged += OnSigning;
         vcs.KeptChanged += OnKept;
         vcs.Lines.Edited += OnEdited;
-        signTurned = false;
-        unsigned.IsVisible = false;
+        TakeDraft();
         Fill();
         ShowSigning();
         IdeErrors.Observe(WarnOfPushedAsync());
+        IdeErrors.Observe(FollowLastAsync(vcs, draft));
+    }
+
+    /// <summary>What the boxes say kept in the draft they are of.</summary>
+    private void KeepDraft()
+    {
+        KeepBoxes();
+        draft.Message = Message;
+        draft.Amend = Amend;
+        draft.Sign = signTurned ? Sign : null;
+        draft.Unsigned = Unsigned;
+        draft.MovesFirst = MovesFirst;
+        draft.MovesMessage = MovesMessage;
+    }
+
+    private void KeepBoxes()
+    {
+        // A box is a choice but a conflicted file's, which has none yet.
+        foreach (CommitRow row in Files.Where(r => r.CanChoose))
+        {
+            draft.Boxes[row.Change.Path] = (row.Partial is null && row.IsChosen, row.Change.Kind is ChangeKind.Unversioned);
+        }
+    }
+
+    /// <summary>Shows what is typed and chosen for the repository listed now, a new one's empty. What was typed before the repository
+    /// was found is its own.</summary>
+    private void TakeDraft()
+    {
+        string? top = vcs.Repository?.Root;
+        CommitDraft next = top is null ? new CommitDraft() : drafts.GetValueOrDefault(top) ?? (draftOf is null && draft.Boxes.Count == 0 ? draft : new CommitDraft());
+        if (top is not null)
+        {
+            drafts[top] = next;
+        }
+        draftOf = top;
+        draft = next;
+        showing = true;
+        try
+        {
+            message.Text = next.Message;
+            if (next.AmendGave is { } gave && gave.Given == next.Message)
+            {
+                next.AmendGave = (gave.Before, message.Text);
+            }
+            amend.IsChecked = next.Amend;
+            movesFirst.IsChecked = next.MovesFirst;
+            movesMessage.Text = next.MovesMessage;
+            unsigned.Text = next.Unsigned;
+            unsigned.IsVisible = next.Unsigned is not null;
+        }
+        finally
+        {
+            showing = false;
+        }
+        signTurned = next.Sign is not null;
+        showingSigning = true;
+        sign.IsChecked = next.Sign ?? sign.IsChecked;
+        showingSigning = false;
+    }
+
+    private string Typed(CommitDraft of) => of == draft ? Message : of.Message;
+
+    private void Type(CommitDraft of, string text)
+    {
+        if (of == draft)
+        {
+            message.Text = text;
+        }
+        else
+        {
+            of.Message = text;
+        }
+    }
+
+    private bool Amends(CommitDraft of) => of == draft ? Amend : of.Amend;
+
+    /// <summary>Unticks Amend for a draft, as no person does: what is typed stays.</summary>
+    private void EndAmend(CommitDraft of)
+    {
+        of.Amend = false;
+        if (of == draft)
+        {
+            showing = true;
+            amend.IsChecked = false;
+            showing = false;
+        }
     }
 
     private void OnSigning(object? sender, EventArgs e) => ShowSigning();
@@ -816,7 +914,46 @@ public sealed class CommitView : DockPanel, IOwnKeys
     public string? AmendsPushed => pushed.IsVisible ? pushed.Text : null;
 
     /// <summary>The last commit moved: whether what Amend changes is pushed is looked at again.</summary>
-    private void OnHistoryChanged(object? sender, EventArgs e) => IdeErrors.Observe(WarnOfPushedAsync());
+    private void OnHistoryChanged(object? sender, EventArgs e)
+    {
+        IdeErrors.Observe(WarnOfPushedAsync());
+        IdeErrors.Observe(FollowLastAsync(vcs, draft));
+    }
+
+    /// <summary>The message Amend gave follows the last commit where another was made meanwhile (an agent's, a terminal's), so none is
+    /// amended with the message of the one before it; one the person wrote over stays.</summary>
+    private async Task FollowLastAsync(VcsController git, CommitDraft of)
+    {
+        if (!Amends(of) || of.AmendGave is not { } gave || Typed(of) != gave.Given)
+        {
+            return;
+        }
+        string? last;
+        try
+        {
+            last = await git.LastMessageAsync();
+        }
+        catch (GitUnreadException)
+        {
+            // Read again as the history moves; a commit is refused by git itself where it can't be amended.
+            return;
+        }
+        if (last is not null && Amends(of) && of.AmendGave == gave && Typed(of) == gave.Given && last != gave.Given)
+        {
+            Type(of, last);
+            of.AmendGave = (gave.Before, Typed(of));
+        }
+    }
+
+    /// <summary>What the form says of Amend as it is ticked: the buttons' words, and what it would change.</summary>
+    private void ShowAmend()
+    {
+        ShownWords.Set(commit, ContentControl.ContentProperty, Amend ? ToolWindowWords.Amend : ToolWindowWords.CommitButton);
+        ShownWords.Set(commitAndPush, ContentControl.ContentProperty, Amend ? ToolWindowWords.AmendAndPush : ActionTitles.CommitAndPush);
+        IdeErrors.Observe(WarnOfPushedAsync());
+        UpdateButtons();
+        LookForLostMoves();
+    }
 
     /// <summary>With Amend ticked, warns of a last commit a remote's branch has, which only a force push changes there: it stops
     /// nobody, so where git cannot say, nothing is said.</summary>
@@ -844,42 +981,37 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     /// <summary>Amend checked starts from the last commit's message, unless something is typed before git answers or Amend
     /// is unchecked by then, and unchecked takes that message away again; what was written over it since stays.</summary>
-    private async Task AmendChangedAsync()
+    private async Task AmendChangedAsync(VcsController git, CommitDraft of)
     {
-        ShownWords.Set(commit, ContentControl.ContentProperty, Amend ? ToolWindowWords.Amend : ToolWindowWords.CommitButton);
-        ShownWords.Set(commitAndPush, ContentControl.ContentProperty, Amend ? ToolWindowWords.AmendAndPush : ActionTitles.CommitAndPush);
-        IdeErrors.Observe(WarnOfPushedAsync());
-        if (amend.IsChecked == true)
+        if (Amends(of))
         {
-            string? typed = message.Text;
+            string typed = Typed(of);
             string? read;
             try
             {
-                read = await vcs.LastMessageAsync();
+                read = await git.LastMessageAsync();
             }
             catch (GitUnreadException unread)
             {
                 // Not amended with a message the person never saw.
-                vcs.Refuse(unread.Why);
-                amend.IsChecked = false;
+                git.Refuse(unread.Why);
+                EndAmend(of);
                 return;
             }
-            if (read is { } last && (typed ?? string.Empty).Trim().Length == 0 && amend.IsChecked == true && message.Text == typed)
+            if (read is { } last && typed.Trim().Length == 0 && Amends(of) && Typed(of) == typed)
             {
-                message.Text = last;
-                amendGave = (typed, message.Text);
+                Type(of, last);
+                of.AmendGave = (typed, Typed(of));
             }
         }
-        else if (amendGave is { } gave)
+        else if (of.AmendGave is { } gave)
         {
-            amendGave = null;
-            if (message.Text == gave.Given)
+            of.AmendGave = null;
+            if (Typed(of) == gave.Given)
             {
-                message.Text = gave.Before;
+                Type(of, gave.Before ?? string.Empty);
             }
         }
-        UpdateButtons();
-        LookForLostMoves();
     }
 
     private void OnBusyChanged(object? sender, EventArgs e) => UpdateButtons();
@@ -1099,49 +1231,84 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>Whether what has the keys is the message box, where the history's keys are its.</summary>
     public bool HasMessageKeys(object? focused) => focused is Visual inside && (inside == message || message.IsVisualAncestorOf(inside));
 
-    /// <summary>A commit was made, with the message it took and the Git it was made in.</summary>
-    public event EventHandler<(VcsController Git, string Message)>? Committed;
+    /// <summary>A commit was made, with the message it took and the top of the repository it was made in.</summary>
+    public event EventHandler<(string Top, string Message)>? Committed;
 
-    /// <summary>Commits the chosen files with the message (pushing after when asked), then empties the message. Whether the
-    /// commit was made, whatever came of the push.</summary>
+    /// <summary>Commits the chosen files with the message (pushing after when asked), as the window stands at the press, whichever
+    /// repository is listed and whatever is typed by the time it is made; then empties the message where it is still that one
+    /// (<see cref="Took"/>). Whether the commit was made, whatever came of the push.</summary>
     public async Task<bool> CommitAsync(bool push)
     {
+        Pressed pressed = new(vcs, draft, vcs.Repository?.Root, Message, Amend, draft.AmendTurns, signTurned ? Sign : null);
+        VcsController git = vcs;
+        CommitSigning signs = Signing;
+        CommitRow[] listed = [.. Files];
+        string? first = movesOffer.IsVisible && MovesFirst && !Amend ? (MovesMessage.Trim().Length > 0 ? MovesMessage : draft.MovesWritten) : null;
         // A merge's commit takes in every change but those left out, which stay changes, once the person agrees.
-        bool excluding = vcs.Merge.CommitsWhole && !Amend && vcs.Conflicts.Count == 0
-            && Files.Any(r => r.CanChoose && r.CheckState != true && r.Change.Kind is not ChangeKind.Unversioned);
+        bool excluding = git.Merge.CommitsWhole && !pressed.Amends && git.Conflicts.Count == 0
+            && listed.Any(r => r.CanChoose && r.CheckState != true && r.Change.Kind is not ChangeKind.Unversioned);
         if (excluding && Confirm is { } ask
             && !await ask(ToolWindowWords.ExcludedFromMerge, ToolWindowWords.ExcludeFromMerge, ToolWindowWords.CommitButton))
         {
             return false;
         }
         // Begun before what is held back is waited for: a commit pressed meanwhile shows under way at once.
-        if (vcs.BeginCommit(Files.Count(r => r.IsChosen || resolving.ContainsKey(r)), out Working? work) is not null)
+        if (git.BeginCommit(listed.Count(r => r.IsChosen || resolving.ContainsKey(r)), out Working? work) is not null)
         {
             return false;
         }
         using Working? held = work;
-        await Task.WhenAll([.. resolving.Values]);
-        foreach (CommitRow row in unfound.Keys.Where(Files.Contains).ToArray())
+        going.UnionWith(listed);
+        try
         {
-            Resolve(row);
+            await Task.WhenAll([.. resolving.Values]);
+            foreach (CommitRow row in vcs == git ? unfound.Keys.Where(Files.Contains).ToArray() : [])
+            {
+                Resolve(row);
+            }
+            while (RowsNow().Any(resolving.ContainsKey))
+            {
+                await Task.WhenAll([.. resolving.Values]);
+            }
         }
-        await Task.WhenAll([.. resolving.Values]);
-        if (unfound.FirstOrDefault(u => Files.Contains(u.Key)) is { Key: { } unknown, Value: var why })
+        finally
         {
-            vcs.Refuse(VcsWords.HeldBackUnread(Words.Verbatim(unknown.Change.Name), why));
+            going.ExceptWith(listed);
+        }
+        CommitRow[] rowsNow = RowsNow();
+        if (unfound.FirstOrDefault(u => rowsNow.Contains(u.Key)) is { Key: { } unknown, Value: var why })
+        {
+            git.Refuse(VcsWords.HeldBackUnread(Words.Verbatim(unknown.Change.Name), why));
             return false;
         }
-        Dictionary<string, PartialCommit> partial = Partial();
-        string? first = movesOffer.IsVisible && movesFirst.IsChecked == true && !Amend
-            ? (movesMessage.Text is { } typed && typed.Trim().Length > 0 ? typed : movesWritten) : null;
-        CommitResult made = await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, partial: partial, movesFirst: first, begun: work);
-        bool notSigned = !made.Commit.Succeeded && SigningFailure.Begins(made.Commit.Message);
-        unsigned.Text = notSigned ? made.Commit.Message : null;
-        unsigned.IsVisible = notSigned;
-        if (!made.Commit.Succeeded)
+        Dictionary<string, PartialCommit> partial = PartialOf(rowsNow);
+        CommitResult made = await git.CommitAsync([.. rowsNow.Where(r => r.IsChosen).Select(r => r.Change)], pressed.Message, pressed.Amends, push, signing: signs, partial: partial,
+            movesFirst: first, begun: work, committed: () => Took(pressed, partial));
+        pressed.Draft.Unsigned = !made.Commit.Succeeded && SigningFailure.Begins(made.Commit.Message) ? made.Commit.Message : null;
+        if (pressed.Draft == draft)
         {
-            return false;
+            unsigned.Text = draft.Unsigned;
+            unsigned.IsVisible = draft.Unsigned is not null;
         }
+        return made.Commit.Succeeded;
+
+        // The list may have been filled again since the press, or with another repository's files.
+        CommitRow[] RowsNow() => draft == pressed.Draft ? [.. Files] : listed;
+    }
+
+    /// <summary>A commit as it was pressed: where, and what the form said then.</summary>
+    private sealed record Pressed(VcsController Git, CommitDraft Draft, string? Top, string Message, bool Amends, int Turns, bool? Sign)
+    {
+        /// <summary>Whether the message is one the person wrote, not a merge's as git wrote it.</summary>
+        public bool Wrote { get; } = Message != Draft.Prefilled;
+    }
+
+    /// <summary>A commit was made, its push still to come: its message goes to the history and out of the box, and Amend and Sign go back,
+    /// but what was typed or turned since the press stays, as it is the next commit's. Amend ticked since means the commit just
+    /// made, whose message stays for it.</summary>
+    private void Took(Pressed pressed, Dictionary<string, PartialCommit> partial)
+    {
+        CommitDraft of = pressed.Draft;
         // What a part left out of the commit is held back as stays so.
         restoring = true;
         try
@@ -1156,20 +1323,34 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             restoring = false;
         }
-        // A merge's message as git wrote it is git's, not one the person wrote.
-        if (Message != prefilled)
+        if (pressed.Wrote && pressed.Top is { } top)
         {
-            Committed?.Invoke(this, (vcs, Message));
+            Committed?.Invoke(this, (top, pressed.Message));
         }
-        amendGave = null;
-        amend.IsChecked = false;
-        message.Text = string.Empty;
-        signTurned = false;
-        ShowSigning();
-        return true;
+        if (pressed.Amends && of.AmendTurns == pressed.Turns)
+        {
+            EndAmend(of);
+        }
+        bool same = Typed(of) == pressed.Message;
+        of.AmendGave = Amends(of) ? same ? (string.Empty, pressed.Message) : of.AmendGave : null;
+        if (same && !Amends(of))
+        {
+            Type(of, string.Empty);
+        }
+        if (of != draft)
+        {
+            of.Sign = of.Sign == pressed.Sign ? null : of.Sign;
+        }
+        else if ((signTurned ? Sign : null) == pressed.Sign)
+        {
+            signTurned = false;
+            ShowSigning();
+        }
     }
 
-    private Dictionary<string, PartialCommit> Partial() => Files.Where(r => r.IsChosen && r.Partial is not null)
+    private Dictionary<string, PartialCommit> Partial() => PartialOf(Files);
+
+    private static Dictionary<string, PartialCommit> PartialOf(IEnumerable<CommitRow> files) => files.Where(r => r.IsChosen && r.Partial is not null)
         .ToDictionary(r => r.Change.Path, r => r.Partial!, PathNames.Comparer);
 
     /// <summary>Whether the window offers to commit the chosen files' moves first, as git would lose one of them.</summary>
@@ -1223,11 +1404,11 @@ public sealed class CommitView : DockPanel, IOwnKeys
         string written = moves is [{ } only] ? $"{(InPlace(only) ? "Rename" : "Move")} {Path.GetFileName(only.From)} to {(InPlace(only) ? only.Name : Shown(only.Path))}"
             : $"{(moves.All(InPlace) ? "Rename" : "Move")} {Plural.Of(moves.Count, "file")}";
         // The window's own words follow the moves, in English as a commit's message stays; what the person typed stays.
-        if (MovesMessage.Length == 0 || MovesMessage == movesWritten)
+        if (MovesMessage.Length == 0 || MovesMessage == draft.MovesWritten)
         {
             MovesMessage = written;
         }
-        movesWritten = written;
+        draft.MovesWritten = written;
 
         Words Moved(FileChange change) => InPlace(change) ? ToolWindowWords.RenamedFrom(Words.Verbatim(Path.GetFileName(change.From) ?? string.Empty)) : ToolWindowWords.MovedFrom(Words.Verbatim(Shown(change.From!)));
         static bool InPlace(FileChange change) => Path.GetDirectoryName(change.From) == Path.GetDirectoryName(change.Path);
@@ -1297,16 +1478,20 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// Group by Directory each group's files are listed under their folders; a group or folder closed stays closed.</summary>
     private void Fill()
     {
+        if (!PathNames.Comparer.Equals(vcs.Repository?.Root, draftOf))
+        {
+            // The folder's repository found, or another in its place.
+            KeepDraft();
+            groups = [];
+            branches = [];
+            TakeDraft();
+        }
         HashSet<string> selected = [.. list.SelectedItems?.OfType<CommitRow>().Select(r => r.Change.Path) ?? []];
         Dictionary<FileChange, CommitRow> kept = [];
         Dictionary<string, CommitBranch> was = branches.ToDictionary(b => b.Key);
+        KeepBoxes();
         foreach (CommitRow row in Files)
         {
-            // A box is a choice but a conflicted file's, which has none yet.
-            if (row.CanChoose)
-            {
-                chosen[row.Change.Path] = (row.Partial is null && row.IsChosen, row.Change.Kind is ChangeKind.Unversioned);
-            }
             kept.TryAdd(row.Change, row);
         }
         IReadOnlyList<FileChange> changes = vcs.Changes;
@@ -1314,9 +1499,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
         if (vcs.Repository is { } repository && vcs.ChangesOf is { } of && PathNames.Same(of, repository.Root))
         {
             HashSet<string> listed = new(changes.Select(c => c.Path), PathNames.Comparer);
-            foreach (string gone in chosen.Keys.Where(path => !listed.Contains(path)).ToArray())
+            foreach (string gone in draft.Boxes.Keys.Where(path => !listed.Contains(path)).ToArray())
             {
-                chosen.Remove(gone);
+                draft.Boxes.Remove(gone);
             }
         }
         List<CommitGroup> filled = [];
@@ -1368,18 +1553,18 @@ public sealed class CommitView : DockPanel, IOwnKeys
         ShownWords.Set(abort, ContentControl.ContentProperty, AbortOf(vcs.Merge.Operation)?.Title);
         // A merge under way gives the commit that finishes it the message git wrote for it, until it ends.
         string? merging = vcs.Merge.CommitsWhole ? vcs.Merge.Message : null;
-        if (merging is not null && Message.Trim().Length == 0 && merging != prefilled)
+        if (merging is not null && Message.Trim().Length == 0 && merging != draft.Prefilled)
         {
             Message = merging;
-            prefilled = merging;
+            draft.Prefilled = merging;
         }
-        else if (merging is null && prefilled is not null)
+        else if (merging is null && draft.Prefilled is not null)
         {
-            if (Message == prefilled)
+            if (Message == draft.Prefilled)
             {
                 Message = string.Empty;
             }
-            prefilled = null;
+            draft.Prefilled = null;
         }
         Recount();
         WantLines();
@@ -1401,7 +1586,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             }
             // Never in: conflicted, nothing to commit here, or held back whole or in a merge; held in part: in but for its changes, once found.
             CommitRow row = new(change, held is not null ? held.Changes is not null && !whole
-                : chosen.TryGetValue(change.Path, out (bool Chosen, bool New) before) && before.New == (change.Kind is ChangeKind.Unversioned) ? before.Chosen
+                : draft.Boxes.TryGetValue(change.Path, out (bool Chosen, bool New) before) && before.New == (change.Kind is ChangeKind.Unversioned) ? before.Chosen
                 // A new file git began tracking since, or a file it stopped tracking, takes its new group's box.
                 : byDefault)
             {
@@ -1564,7 +1749,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                     return;
                 }
                 unfound.Remove(row);
-                if (HoldingBack is null || !Files.Contains(row))
+                if (!going.Contains(row) && (HoldingBack is null || !Files.Contains(row)))
                 {
                     return;
                 }
