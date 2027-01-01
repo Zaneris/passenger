@@ -72,8 +72,19 @@ public sealed partial class PassengerTools
         AgentCall.Say($"Running in {one.Name}: {command}");
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
         ChildResult result = await BackgroundWork.Unheld(() => engine.RunAsync(["exec", one.Id, "sh", "-c", command], TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 600)), cancel), cancel);
-        return new ContainerExec(result.ExitCode, Masked(result.Output), result.Error.Length > 0 ? Masked(result.Error) : null);
+        Func<string, string> masking = Masking();
+        return await BackgroundWork.Unheld(() => Task.FromResult(Held(result.ExitCode, masking(result.Output), result.Error.Length > 0 ? masking(result.Error) : null)), cancel);
     });
+
+    /// <summary>A command's answer, the end of what it wrote to its output and to its errors, which share the room where both are
+    /// long, its exit code always there.</summary>
+    private static ContainerExec Held(int exitCode, string output, string? errors)
+    {
+        int[] shares = AgentAnswers.Shares([Size(output), errors is null ? 0 : Size(errors)], AgentAnswers.MostCharacters - WordsRoom);
+        (string kept, int left) = AgentAnswers.LastLines(output, shares[0], Size);
+        (string? wrong, int leftWrong) = errors is null ? (null, 0) : AgentAnswers.LastLines(errors, shares[1], Size);
+        return new ContainerExec(exitCode, kept, wrong) { More = left + leftWrong == 0 ? null : AgentAnswers.More(left + leftWrong, "line", AgentAnswers.RunAgain) };
+    }
 
     // An AppHost resource's commands are this tool's too: a parameter costs every session's tool list less than a tool.
     [McpServerTool(Name = McpTools.ContainerAction, Title = "Start, stop, restart or remove a container", Destructive = true), Description(
@@ -154,4 +165,8 @@ public sealed record ContainerSummary(string Name, string Id, string Image, stri
     IReadOnlyList<string> Ports, bool? Testcontainers);
 
 /// <summary>A command run in a container: its exit code, output and errors.</summary>
-public sealed record ContainerExec(int ExitCode, string Output, string? Errors);
+public sealed record ContainerExec(int ExitCode, string Output, string? Errors)
+{
+    /// <summary>How many lines before those given were left out, and how to read them; null for none.</summary>
+    public string? More { get; init; }
+}

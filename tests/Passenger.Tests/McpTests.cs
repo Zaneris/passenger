@@ -489,7 +489,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             {
                 // Past the scrollback's limit, where each line printed drops the oldest.
                 int beyond = global::Passenger.Terminal.TerminalScreen.ScrollbackLimit + 100;
-                await Call(client, McpTools.TerminalRun, new() { ["command"] = $"seq 1 {beyond}" });
+                string counted = (await Call(client, McpTools.TerminalRun, new() { ["command"] = $"seq 1 {beyond}", ["waitSeconds"] = 60 })).GetString()!;
+                Assert.True(counted.Length <= AgentAnswers.MostCharacters && counted.Contains(AgentAnswers.RunAgain, StringComparison.Ordinal) && counted.Contains($"\n{beyond - 1}\n{beyond}", StringComparison.Ordinal),
+                    $"terminal_run of a command printing {beyond} lines answered {counted.Length} characters, beginning {counted[..200]} and ending {counted[^60..]}");
                 string past = (await Call(client, McpTools.TerminalRun, new() { ["command"] = "echo one; echo two" })).GetString()!;
                 Assert.True(past.Contains("one\ntwo", StringComparison.Ordinal), $"past the scrollback's limit, terminal_run answered a command that printed one and two with:\n{past}");
             }

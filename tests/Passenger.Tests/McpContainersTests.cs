@@ -147,6 +147,11 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
             JsonElement ran = Await(running, "the command in the container");
             Assert.Equal(0, ran.GetProperty("exitCode").GetInt32());
             Assert.Equal("42\n", ran.GetProperty("output").GetString());
+            // However much it writes, its answer is one an agent's client takes: the end of it, and its exit code.
+            JsonElement counted = Unasked(window, client, McpTools.ContainerExec, new() { ["container"] = name, ["command"] = "seq 1 20000; seq 1 20000 >&2; exit 3" });
+            Assert.True(counted.GetRawText().Length <= AgentAnswers.MostCharacters && counted.GetProperty("exitCode").GetInt32() == 3 && counted.GetProperty("output").GetString()!.EndsWith("\n20000\n", StringComparison.Ordinal)
+                && counted.GetProperty("errors").GetString()!.EndsWith("\n20000\n", StringComparison.Ordinal) && counted.GetProperty("more").GetString()!.Contains(AgentAnswers.RunAgain, StringComparison.Ordinal),
+                $"container_exec of a command writing 40,000 lines answered {counted.GetRawText().Length} characters: {counted.GetRawText()[..300]}");
         }
         finally
         {

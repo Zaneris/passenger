@@ -27,7 +27,22 @@ public sealed class AgentAnswersTests : IDisposable
         ("five thousand files named in a sentence are held to the first ones saying how many more and how to read them", Five_thousand_files_named_in_a_sentence_are_held_to_the_first_ones_saying_how_many_more_and_how_to_read_them),
         ("a list held to a size keeps its first entries that fit and says how many more", A_list_held_to_a_size_keeps_its_first_entries_that_fit_and_says_how_many_more),
         ("groups held to a size name every group that fits and give the first whole", Groups_held_to_a_size_name_every_group_that_fits_and_give_the_first_whole),
-        ("room shared among lists gives the small ones all they need and splits the rest among those needing more", Room_shared_among_lists_gives_the_small_ones_all_they_need_and_splits_the_rest_among_those_needing_more));
+        ("room shared among lists gives the small ones all they need and splits the rest among those needing more", Room_shared_among_lists_gives_the_small_ones_all_they_need_and_splits_the_rest_among_those_needing_more),
+        ("what a command wrote is held to its last lines and a last line longer than all the room to its end", What_a_command_wrote_is_held_to_its_last_lines_and_a_last_line_longer_than_all_the_room_to_its_end));
+
+    private void What_a_command_wrote_is_held_to_its_last_lines_and_a_last_line_longer_than_all_the_room_to_its_end()
+    {
+        Assert.Equal(("one\ntwo\n", 0), AgentAnswers.LastLines("one\ntwo\n", 8));
+        Assert.Equal(("two\nthree\n", 1), AgentAnswers.LastLines("one\ntwo\nthree\n", 11));
+        Assert.Equal(("three", 2), AgentAnswers.LastLines("one\ntwo\nthree", 8));
+        Assert.Equal(("…6789\n", 1), AgentAnswers.LastLines("one\n0123456789\n", 4));
+        // By another measure of a line, and never from between a pair's surrogates.
+        Assert.Equal(("two", 1), AgentAnswers.LastLines("one\ntwo", 7, line => line.Length * 2));
+        Assert.Equal(("…b", 0), AgentAnswers.LastLines("a\U0001F600b", 2));
+        string counted = string.Join('\n', Enumerable.Range(0, 20_000));
+        (string kept, int left) = AgentAnswers.LastLines(counted, AgentAnswers.MostCharacters);
+        Assert.True(kept.Length <= AgentAnswers.MostCharacters && kept.EndsWith("\n19999", StringComparison.Ordinal) && kept.Split('\n').Length + left == 20_000, $"{kept.Length} characters kept, {left} lines left out");
+    }
 
     /// <summary>Lists of findings held to a total keep every list's errors before any list's warnings, each list in its own
     /// order, and count what each severity left out: two errors of the second list come before the first list's warnings.</summary>

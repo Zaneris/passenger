@@ -1368,7 +1368,8 @@ public sealed partial class PassengerTools
                 EndsWith(shell, running);
                 running = null;
             }
-            return Masked(printed);
+            (string shown, int left) = AgentAnswers.LastLines(Masked(printed), AgentAnswers.MostCharacters - WordsRoom);
+            return left == 0 ? shown : $"{AgentAnswers.More(left, "line", AgentAnswers.RunAgain)}\n{shown}";
         }
         finally
         {
