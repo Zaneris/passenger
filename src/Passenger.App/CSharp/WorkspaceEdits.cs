@@ -672,6 +672,9 @@ public sealed record RefactorOutcome(Words Said, Words? Problem, IReadOnlyList<R
     /// <summary>Why a file the change takes along could not be moved, the change made all the same; null once each was.</summary>
     public Words? Unmoved { get; init; }
 
+    /// <summary>What a rename went without, which <see cref="Said"/> says too: the uses in a project that did not load; null where none.</summary>
+    public Words? Without { get; init; }
+
     /// <summary>Where the server that made it asked a name it wrote be renamed at once (TypeScript's Extract to function's
     /// new function), in the text as it left it; null where it asked none.</summary>
     public LspLocation? RenameAt { get; init; }

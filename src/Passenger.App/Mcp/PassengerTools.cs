@@ -1408,7 +1408,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>A symbol's rename's answer, its files saved: the files it changed and moved, those left as edited meanwhile,
-    /// and a file that could not follow its type.</summary>
+    /// a file that could not follow its type, and the project whose uses it could not see.</summary>
     private async Task<string> SymbolRenamed(RefactorOutcome renaming, CancellationToken cancel)
     {
         if (renaming.Problem is { } notRenamed)
@@ -1423,7 +1423,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<string> changed = [.. renaming.Files.Where(f => f.Change == RefactoredChange.Changed).Select(f => Relative(f.Path))];
         List<string> moved = [.. renaming.Files.Where(f => f.Change == RefactoredChange.Moved).Select(f => $"{Relative(f.Path)} to {Relative(f.To!)}")];
         string renamed = moved.Count > 0 ? $"; renamed {string.Join(", ", moved)}" : string.Empty;
-        return $"{Refusals.EditedMeanwhile(ToAgent($"Renamed in {Plural.Of(changed.Count, "file")}: {string.Join(", ", changed)}{renamed}"), renaming.Left).English}{(renaming.Unmoved is { } unmoved ? $"; but {unmoved.English}" : string.Empty)}";
+        return $"{Refusals.EditedMeanwhile(ToAgent($"Renamed in {Plural.Of(changed.Count, "file")}: {string.Join(", ", changed)}{renamed}"), renaming.Left).English}{(renaming.Unmoved is { } unmoved ? $"; but {unmoved.English}" : string.Empty)}"
+            + (renaming.Without is { } without ? $". {without.English}" : string.Empty);
     }
 
     [McpServerTool(Name = McpTools.CodeFixes, Title = "Fixes and refactorings", ReadOnly = true), Description(

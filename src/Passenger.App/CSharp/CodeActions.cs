@@ -906,7 +906,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, overtaken));
         }
         RefactorOutcome outcome = await MadeAsync(old, name, edit, moves, edited, asked, carried.Left);
-        return outcome.Problem is null ? outcome with { Said = With(outcome.Said, without) } : outcome;
+        return outcome.Problem is null ? outcome with { Said = With(outcome.Said, without), Without = without } : outcome;
     }
 
     /// <summary>A rename's edit with the views of an action that go along, and what names them.</summary>

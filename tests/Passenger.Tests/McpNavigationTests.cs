@@ -1222,6 +1222,10 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(found.IsError != true && Text(found).Contains(declaring[0], StringComparison.Ordinal) && Text(found).Contains("Web is broken on purpose", StringComparison.Ordinal),
                 $"hierarchy's {direction} of IShape, which Web may implement but did not load, answered {Text(found)}, not that it went without what Web declares");
         }
+
+        // A rename changes what it sees, and says that Web's uses keep the old name.
+        CallToolResult renamed = await Result(client, McpTools.CodeRename, new() { ["path"] = "Lib/Service.cs", ["line"] = 5, ["column"] = 23, ["newName"] = "Double" });
+        Assert.True(renamed.IsError != true && Without(Text(renamed)), $"The rename of Twice, which Web uses but did not load, answered {Text(renamed)}, not that it went without Web's uses");
     }
 
     /// <summary>An agent reads the dependency map a level at a time, as the compiler binds the code: the projects, a project's
