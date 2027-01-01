@@ -35,7 +35,7 @@ committed with its change.
 
 **Use Passenger on itself.** `.mcp.json` starts its MCP server over this repository (a clone of the main checkout's last
 Debug build, which a landing in a worktree never rebuilds). Ask Roslyn with `diagnostics`, `find_symbol`, `outline` and
-`usages`. Lines and columns count from 1. Anything it gets wrong is a Passenger bug.
+`code_usages`. Lines and columns count from 1. Anything it gets wrong is a Passenger bug.
 
 **Look at UI changes** with a headless screenshot at `--scale 2`, dark and light, before calling them done.
 

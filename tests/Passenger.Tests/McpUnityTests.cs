@@ -126,7 +126,7 @@ public sealed class McpUnityTests : McpRig
             await using McpClient client = await Start(["--mcp", project], environment: new() { [StateStore.Variable] = FreshState() });
             foreach ((string symbol, string place) in ((string, string)[])[("Mover", "11:38"), ("Mover.speed", "14:3")])
             {
-                JsonElement used = await Call(client, McpTools.Usages, new() { ["symbol"] = symbol });
+                JsonElement used = await Call(client, McpTools.CodeUsages, new() { ["symbol"] = symbol });
                 string[] places = [.. JsonMembers.Items(used, "files").SelectMany(file => JsonMembers.Texts(file, "places").Select(p => $"{JsonMembers.Text(file, "path")} {p.Split(' ')[0]}"))];
                 Assert.True(places.Contains($"{Path.Combine(UnityProject.Assets, "Main.unity")} {place}", StringComparer.Ordinal),
                     $"An agent's usages of {symbol} did not list where the scene stores it, by the script's .meta's guid: {used}");
@@ -491,7 +491,7 @@ public sealed class McpUnityTests : McpRig
             string[] both = [$"{source} 3:25", $"{Path.Combine(UnityProject.Assets, "Mover.cs")} 5:12"];
             foreach ((string path, int line, int column) in ((string, int, int)[])[(source, 3, 25), ("Assets/Mover.cs", 5, 12)])
             {
-                JsonElement used = await Call(client!, McpTools.Usages, new() { ["path"] = path, ["line"] = line, ["column"] = column });
+                JsonElement used = await Call(client!, McpTools.CodeUsages, new() { ["path"] = path, ["line"] = line, ["column"] = column });
                 string[] places = [.. JsonMembers.Items(used, "files").SelectMany(file => JsonMembers.Texts(file, "places")
                     .Select(place => $"{JsonMembers.Text(file, "path")} {place.Split(' ')[0]}"))];
                 Assert.True(places.Order(StringComparer.Ordinal).SequenceEqual(both.Order(StringComparer.Ordinal)),

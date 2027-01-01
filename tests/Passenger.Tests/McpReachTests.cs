@@ -598,7 +598,7 @@ public sealed class McpReachTests : McpRig
         string brought = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "Caller.cs", ["line"] = 5, ["column"] = 43 })).EnumerateArray())
             .GetProperty("path").GetString()!;
         Assert.True(PathNames.IsUnder(brought, PathNames.Canonical(packages)), $"definition of the package's class led to {brought}, not its file in {packages}");
-        (string Path, int Line, int Column, string Text) copied = Used(await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 }))[^1];
+        (string Path, int Line, int Column, string Text) copied = Used(await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 }))[^1];
         Assert.EndsWith($"{Path.DirectorySeparatorChar}RegexGenerator.g.cs", copied.Path, StringComparison.Ordinal);
         string ofPackage = $" is {Refusals.PackagesOwn("Passenger.Sample 1.0.0").English}, so nothing changed";
         foreach ((string file, string text, string changed, string refused) in new[]

@@ -122,6 +122,12 @@ public sealed partial class CSharpService
     internal Task<Roslyn.Extension.DependenciesFound> DependenciesAsync(string? of) =>
         session is { } running ? running.DependenciesAsync(of, AnalysedFrameworks(), Layers) : throw new RefusedException(NotRunning);
 
+    /// <summary>What a symbol or lines changed reach, from the server running now (<see cref="Roslyn.Extension.ReachAsked"/>),
+    /// each multi-targeted project read in the framework its files are answered for in.</summary>
+    internal Task<Roslyn.Extension.ReachFound> ReachAsync(Roslyn.Extension.PathPlace? of, IReadOnlyList<Roslyn.Extension.LinesTouched> changed, int levels, IReadOnlyList<string> tests, int seconds,
+        int enough, CancellationToken cancel) =>
+        session is { } running ? running.ReachAsync(new Roslyn.Extension.ReachAsked(of, changed, levels, tests, seconds, AnalysedFrameworks(), enough), cancel) : throw new RefusedException(NotRunning);
+
     /// <summary>A class diagram's types from the server running now, each multi-targeted project read in the framework its
     /// files are answered for in, and the types deriving from the one <paramref name="derivedOf"/> names.</summary>
     internal Task<Roslyn.Extension.DiagramFound> DiagramAsync(IReadOnlyList<Roslyn.Extension.DiagramTypeAsked> types, string? derivedOf = null) =>

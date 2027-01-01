@@ -910,7 +910,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(pushed, Files(await Call(client, McpTools.Refactor, push)));
         // The server reads Square.cs as pushed, so the reset is what it has yet to hear.
         string uses = string.Empty;
-        Assert.True(await Waiting.UntilAsync(async () => (uses = Text(await Call(client, McpTools.Usages, new() { ["symbol"] = "Shape.Area" }))).Contains("Square.cs", StringComparison.Ordinal),
+        Assert.True(await Waiting.UntilAsync(async () => (uses = Text(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Shape.Area" }))).Contains("Square.cs", StringComparison.Ordinal),
             TimeSpan.FromSeconds(30), Cancel, TimeSpan.FromMilliseconds(100)), $"The language server never read the Area pushed down into Square.cs: {uses}");
 
         await TestGit.RunAsync(Folder, "reset", "-q", "--hard");
@@ -1114,7 +1114,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         File.WriteAllText(PathOf("Square.cs"), Square);
         File.WriteAllText(PathOf("UseSquare.cs"), UseSquare);
         (line, column) = LineColumn(Square, "Make", Square.IndexOf("Make", StringComparison.Ordinal));
-        JsonElement usages = await Call(client, McpTools.Usages, new() { ["path"] = "Square.cs", ["line"] = line, ["column"] = column });
+        JsonElement usages = await Call(client, McpTools.CodeUsages, new() { ["path"] = "Square.cs", ["line"] = line, ["column"] = column });
         Assert.True(Used(usages).Select(u => u.Path).Order(StringComparer.Ordinal).SequenceEqual(["Square.cs", "UseSquare.cs"]),
             $"usages right after the agent wrote Square.cs and its caller missed the caller, so a change made by it would leave the caller behind: {Text(usages)}");
     }
@@ -1158,7 +1158,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         (int line, int column) = LineColumn(Shape, "Make", Shape.IndexOf("Make", StringComparison.Ordinal));
         Dictionary<string, object?> make = new() { ["path"] = "Lib/Shape.cs", ["line"] = line, ["column"] = column };
         Heard heard = new();
-        CallToolResult asked = await Result(client, McpTools.Usages, make, heard: heard);
+        CallToolResult asked = await Result(client, McpTools.CodeUsages, make, heard: heard);
         Assert.True(asked.IsError != true, $"usages of Lib's method, while App's build was held with a new file in it, did not answer: {Text(asked)}");
         string caller = Path.Combine("App", "Caller.cs");
         Assert.True(!heard.Told.Any(t => t.Message?.Contains("Caller.cs", StringComparison.Ordinal) == true),

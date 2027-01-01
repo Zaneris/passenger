@@ -18,6 +18,7 @@ public static class McpTools
     public const string Build = "build";
     public const string Clones = "clones";
     public const string CodeActions = "code_actions";
+    public const string CodeUsages = "code_usages";
     public const string ContainerAction = "container_action";
     public const string ContainerExec = "container_exec";
     public const string Containers = "containers";
@@ -40,7 +41,6 @@ public static class McpTools
     public const string FindInFiles = "find_in_files";
     public const string FindSymbol = "find_symbol";
     public const string Format = "format";
-    public const string Hierarchy = "hierarchy";
     public const string HotReload = "hot_reload";
     public const string IdeAction = "ide_action";
     public const string IdeActions = "ide_actions";
@@ -69,7 +69,6 @@ public static class McpTools
     public const string TestsRun = "tests_run";
     public const string UiDesign = "ui_design";
     public const string UiShow = "ui_show";
-    public const string Usages = "usages";
     public const string VcsCheckout = "vcs_checkout";
     public const string VcsCommit = "vcs_commit";
     public const string VcsLog = "vcs_log";
@@ -77,6 +76,15 @@ public static class McpTools
     public const string VcsStash = "vcs_stash";
     public const string VcsStatus = "vcs_status";
     public const string Workspace = "workspace";
+
+    /// <summary>The names tools had before, each with the tool that does its work now and how what it was given is given there:
+    /// one called by an agent that learned it is answered with them (<see cref="McpHost.AnswerFormer"/>), never run, as what it
+    /// was given may mean another thing.</summary>
+    public static IReadOnlyDictionary<string, (string Tool, string Given)> Former { get; } = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+    {
+        ["hierarchy"] = (CodeUsages, "direction callers, which was what it did unasked, callees, supertypes, subtypes or implementations; the rest as before"),
+        ["usages"] = (CodeUsages, "all as before"),
+    };
 
     /// <summary>The tools that mean something only beside a person, on their window (<c>--mcp-attach</c>): asking them for
     /// every tool at once. An agent's own Passenger (<c>--mcp</c>), which asks nobody, lists the rest.</summary>
@@ -128,8 +136,7 @@ public static class McpTools
             AppActions.PushMembersDown, AppActions.IntroduceField, AppActions.IntroduceParameter, AppActions.EncapsulateField,
             AppActions.OptimizeUsings, AppActions.CodeCleanup]),
         (Definition, [AppActions.GoToDeclaration]),
-        (Usages, [AppActions.FindUsages, AppActions.ShowUsages]),
-        (Hierarchy, [AppActions.CallHierarchy, AppActions.TypeHierarchy, AppActions.GoToImplementation]),
+        (CodeUsages, [AppActions.FindUsages, AppActions.ShowUsages, AppActions.CallHierarchy, AppActions.TypeHierarchy, AppActions.GoToImplementation]),
         (SymbolInfo, [AppActions.QuickDocumentation]),
         (FindSymbol, [AppActions.GoToSymbol]),
         (Outline, [AppActions.FileStructure]),

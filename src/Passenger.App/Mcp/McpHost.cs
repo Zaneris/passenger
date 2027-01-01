@@ -66,8 +66,8 @@ public static partial class McpHost
         Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file. In another Git worktree of its repository, give full paths (path, or within with symbol); a call that names none, {McpTools.Build} and {McpTools.TestsRun} too, is about the open folder.
 
         Find code
-        - {McpTools.Hierarchy}: who calls a method, what it calls, and what implements, overrides or derives from a symbol.
-        - {McpTools.Usages}: every use of a symbol. {McpTools.Definition}: where it is declared. {McpTools.SymbolInfo}: its signature and documentation.
+        - {McpTools.CodeUsages}: who uses, calls or derives from a symbol, what it calls, and the tests that reach it or (changes) your uncommitted work.
+        - {McpTools.Definition}: where it is declared. {McpTools.SymbolInfo}: its signature and documentation.
         - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicates. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
 
         Change code
@@ -231,8 +231,15 @@ public static partial class McpHost
             ServerInfo = ServerInfo,
             ServerInstructions = Instructions(connection.Attached),
             ToolCollection = collection,
+            Handlers = new McpServerHandlers { CallToolHandler = AnswerFormer },
         };
     }
+
+    /// <summary>A call of a tool there is none of: one that had that name before is answered with what does its work now.</summary>
+    internal static ValueTask<CallToolResult> AnswerFormer(RequestContext<CallToolRequestParams> request, CancellationToken cancel) =>
+        request.Params?.Name is { } name && McpTools.Former.TryGetValue(name, out (string Tool, string Given) now)
+            ? ValueTask.FromResult(new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = $"{name} is {now.Tool} now: {now.Given}. Nothing was done" }] })
+            : throw new McpProtocolException($"Unknown tool: '{request.Params?.Name}'", McpErrorCode.InvalidParams);
 
     /// <summary>The tools an agent is offered, by how it reaches Passenger: beside a person (<paramref name="attached"/>) every
     /// one, else those that mean something with nobody there (<see cref="McpTools.AttachedOnly"/>).</summary>

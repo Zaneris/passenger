@@ -125,7 +125,7 @@ public sealed class StyleNamesAgentTests : McpRig
 
         string before = File.ReadAllText(Path.Combine(site, "index.html"));
         Dictionary<string, object?> title = new(At(before, "index.html", "card card-ti")) { ["newName"] = "card-head" };
-        JsonElement uses = await Call(client, McpTools.Usages, new(title.Where(a => a.Key != "newName")));
+        JsonElement uses = await Call(client, McpTools.CodeUsages, new(title.Where(a => a.Key != "newName")));
         Assert.Equal("2 places may use it too: theme.scss:4 &-title; site.js:2 card-", uses.GetProperty("note").GetString());
         CallToolResult held = await Result(client, McpTools.Rename, title);
         Assert.True(held.IsError == true && Text(held) == "Rename was not applied: 2 places may use it too: theme.scss:4 &-title; site.js:2 card-; force: true renames it anyway",
@@ -163,7 +163,7 @@ public sealed class StyleNamesAgentTests : McpRig
     }
 
     private async Task<string[]> UsesAsync(McpClient client, string path, string text, string after) =>
-        [.. Used(await Call(client, McpTools.Usages, At(text, Slashed(path), after))).Select(u => $"{u.Path}:{u.Line}:{u.Column}").Order(StringComparer.Ordinal)];
+        [.. Used(await Call(client, McpTools.CodeUsages, At(text, Slashed(path), after))).Select(u => $"{u.Path}:{u.Line}:{u.Column}").Order(StringComparer.Ordinal)];
 
     private static string Slashed(string path) => path.Replace('/', Path.DirectorySeparatorChar);
 }

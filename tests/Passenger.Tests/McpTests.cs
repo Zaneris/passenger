@@ -2986,11 +2986,11 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
     private static IEnumerable<(string Tool, Dictionary<string, object?> Arguments)> CodeAsks(string greeter, string caller) =>
     [
         (McpTools.FindSymbol, new() { ["query"] = "Greeter" }),
-        (McpTools.Usages, new() { ["symbol"] = "Greeter" }),
-        (McpTools.Usages, new() { ["path"] = greeter, ["line"] = 3, ["column"] = 14 }),
+        (McpTools.CodeUsages, new() { ["symbol"] = "Greeter" }),
+        (McpTools.CodeUsages, new() { ["path"] = greeter, ["line"] = 3, ["column"] = 14 }),
         (McpTools.Definition, new() { ["path"] = caller, ["line"] = 5, ["column"] = 42 }),
         (McpTools.Outline, new() { ["path"] = greeter }),
-        (McpTools.Hierarchy, new() { ["path"] = greeter, ["line"] = 5, ["column"] = 19 }),
+        (McpTools.CodeUsages, new() { ["direction"] = "callers", ["path"] = greeter, ["line"] = 5, ["column"] = 19 }),
         (McpTools.SymbolInfo, new() { ["path"] = greeter, ["line"] = 5, ["column"] = 19 }),
     ];
 

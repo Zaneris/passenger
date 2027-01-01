@@ -555,7 +555,7 @@ public abstract class McpRig : IDisposable
     {
         McpTools.Build or McpTools.DebugStart or McpTools.Run or McpTools.TestsRun or McpTools.Profile or McpTools.NugetInstall => TimeSpan.FromMinutes(5),
         McpTools.IdeAction when arguments?.GetValueOrDefault("action") is string action && Builds.Contains(action) => TimeSpan.FromMinutes(5),
-        McpTools.Diagnostics or McpTools.SymbolInfo or McpTools.Definition or McpTools.Usages or McpTools.Hierarchy or McpTools.Rename or McpTools.CodeActions
+        McpTools.Diagnostics or McpTools.SymbolInfo or McpTools.Definition or McpTools.CodeUsages or McpTools.Rename or McpTools.CodeActions
             or McpTools.ApplyCodeAction or McpTools.Format or McpTools.FindSymbol or McpTools.Outline or McpTools.Refactor => TimeSpan.FromMinutes(3),
         _ => TimeSpan.FromMinutes(1),
     };

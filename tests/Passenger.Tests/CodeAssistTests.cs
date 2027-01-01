@@ -3494,7 +3494,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
             Passenger.App.Mcp.PassengerTools agent = new(window);
             ModelContextProtocol.McpException refused = Assert.Throws<ModelContextProtocol.McpException>(() => Ui.Await(
-                agent.Usages(Path.Combine("Loose", "Outside.cs"), 5, 23), "usages' answer on a method of a file in no project"));
+                agent.CodeUsages(Path.Combine("Loose", "Outside.cs"), 5, 23), "usages' answer on a method of a file in no project"));
             Assert.Equal(new Passenger.Lsp.LanguageServerFailed(Passenger.Lsp.LspWords.InNoProject).Message, refused.Message);
             // What the symbol is stands, its documentation id said not to be had and why (#3377).
             string card = Ui.Await(agent.SymbolInfo(Path.Combine("Loose", "Outside.cs"), 5, 23), "symbol_info's answer on a method of a file in no project");
@@ -4573,7 +4573,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Passenger.App.Mcp.Place declared = Assert.Single(Await(tools.Definition("Separated.cs", 14, 39), "the declaration an agent asks for"));
         Assert.Equal(("Separators.cs", 4, 23, "public static int Value()"), (declared.Path, declared.Line, declared.Column, declared.Text));
         Assert.Contains("14:38 public int Value() => Separators.Value();",
-            Assert.Single(Await(tools.Usages("Separators.cs", 4, 23), "the usages an agent asks for").Files, f => f.Path == "Separated.cs").Places!);
+            Assert.Single(Assert.IsType<Passenger.App.Mcp.UsagesFound>(Await(tools.CodeUsages("Separators.cs", 4, 23), "the usages an agent asks for")).Files, f => f.Path == "Separated.cs").Places!);
         ModelContextProtocol.Protocol.CallToolResult symbols = Await(tools.FindSymbol("FirstSeparated"), "the symbol an agent looks for");
         Assert.Contains(System.Text.Json.JsonDocument.Parse(((ModelContextProtocol.Protocol.TextContentBlock)symbols.Content[0]).Text).RootElement.EnumerateArray(),
             s => s.GetProperty("line").GetInt32() == 7);

@@ -150,7 +150,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Dictionary<string, object?>[] windowAt = [At(File.ReadAllText(library), library, "class Win"), At(File.ReadAllText(Path.Combine(gallery, "MainWindow.axaml.cs")), "MainWindow.axaml.cs", " : Win")];
         foreach (Dictionary<string, object?> asked in windowAt)
         {
-            JsonElement windowUses = await Call(client, McpTools.Usages, asked);
+            JsonElement windowUses = await Call(client, McpTools.CodeUsages, asked);
             IReadOnlyList<(string Path, int Line, int Column, string Text)> used = Used(windowUses);
             Assert.True(windowUses.GetProperty("symbol").GetString() == "Window (class)" && used.Any(u => u.Path == "MainWindow.axaml.cs" && u.Line == 5)
                 && used.Any(u => u.Path == "MainWindow.axaml" && u.Line == 1) && Declared(used) == library,
@@ -164,15 +164,15 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             && setUp.GetProperty("text").GetString()!.Contains("SetupWithLifetime", StringComparison.Ordinal),
             $"definition of the call the decompiled {lifetime} makes of SetupWithLifetime answered {setUp.GetRawText()}, so an agent can't follow a library's code on from a call in it");
         int[] creating = [.. lifetimeCode.Split('\n').Select((text, i) => (Text: text, Line: i + 1)).Where(l => l.Text.Contains("CreateLifetime(", StringComparison.Ordinal)).Select(l => l.Line)];
-        JsonElement created = await Call(client, McpTools.Usages, At(lifetimeCode, lifetime, "= CreateLif"));
+        JsonElement created = await Call(client, McpTools.CodeUsages, At(lifetimeCode, lifetime, "= CreateLif"));
         Assert.True(Used(created).Where(u => u.Path == lifetime).Select(u => u.Line).Order().SequenceEqual(creating),
             $"usages of the library's own CreateLifetime from a call of it in {lifetime} did not list its declaration and each call there once, lines {string.Join(", ", creating)}: {created.GetRawText()}");
-        JsonElement buttonUses = await Call(client, McpTools.Usages, At(window, "MainWindow.axaml", "<Butt"));
+        JsonElement buttonUses = await Call(client, McpTools.CodeUsages, At(window, "MainWindow.axaml", "<Butt"));
         string button = Declared(Used(buttonUses)) ?? string.Empty;
         JsonElement goneTo = await Call(client, McpTools.Definition, At(window, "MainWindow.axaml", "<Butt"));
         Assert.True(Used(buttonUses).Any(u => u.Path == "MainWindow.axaml" && u.Line == 12) && goneTo.EnumerateArray().Any(d => d.GetProperty("path").GetString() == button),
             $"usages of the library's Button from XAML did not list the button and its declaration where definition goes, {goneTo.GetRawText()}: {buttonUses.GetRawText()}");
-        buttonUses = await Call(client, McpTools.Usages, At(File.ReadAllText(button), button, "class Butt"));
+        buttonUses = await Call(client, McpTools.CodeUsages, At(File.ReadAllText(button), button, "class Butt"));
         Assert.True(Used(buttonUses).Any(u => u.Path == "MainWindow.axaml" && u.Line == 12) && Declared(Used(buttonUses)) == button,
             $"usages of the decompiled Button from its own code did not list the button its window's XAML names and its declaration in {button}: {buttonUses.GetRawText()}");
 
@@ -188,7 +188,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.Equal([(Path.Combine("Styles", "Palette.axaml"), 5), (Path.Combine("Styles", "Palette.axaml"), 9)],
             accents.Select(a => (a.GetProperty("path").GetString(), a.GetProperty("line").GetInt32())));
 
-        string[] uses = [.. Used(await Call(client, McpTools.Usages, At(window, "MainWindow.axaml", "Name=\"G"))).Select(u => $"{u.Path}:{u.Line}")];
+        string[] uses = [.. Used(await Call(client, McpTools.CodeUsages, At(window, "MainWindow.axaml", "Name=\"G"))).Select(u => $"{u.Path}:{u.Line}")];
         Assert.True(uses.Contains("MainWindow.axaml:12") && uses.Contains("MainWindow.axaml:13") && uses.Contains("MainWindow.axaml.cs:10"),
             $"The button's name was not found where its file and its code-behind use it: {string.Join(", ", uses)}");
         // A bound property and a handler have their XAML among their usages, which Safe Delete names before deleting either.
@@ -197,7 +197,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Dictionary<string, object?>[] boundAt = [property, At(window, "MainWindow.axaml", "{Binding Gree")];
         foreach (Dictionary<string, object?> asked in boundAt)
         {
-            string[] bound = [.. Used(await Call(client, McpTools.Usages, asked)).Select(u => $"{u.Path}:{u.Line}")];
+            string[] bound = [.. Used(await Call(client, McpTools.CodeUsages, asked)).Select(u => $"{u.Path}:{u.Line}")];
             Assert.True(bound.Contains("MainWindow.axaml:11") && bound.Contains($"{viewModel}:5"),
                 $"The bound property's usages from {asked["path"]} are not its declaration and the binding: {string.Join(", ", bound)}");
         }
@@ -205,7 +205,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         JsonElement field = Assert.Single((await Call(client, McpTools.Definition, At(XamlTests.Gallery.HandlingCodeBehind, "MainWindow.axaml.cs", "        G"))).EnumerateArray());
         Assert.Equal(("MainWindow.axaml", 12), (field.GetProperty("path").GetString(), field.GetProperty("line").GetInt32()));
         Dictionary<string, object?> handler = At(XamlTests.Gallery.HandlingCodeBehind, "MainWindow.axaml.cs", "void On");
-        Assert.Contains("MainWindow.axaml:12", Used(await Call(client, McpTools.Usages, handler)).Select(u => $"{u.Path}:{u.Line}"));
+        Assert.Contains("MainWindow.axaml:12", Used(await Call(client, McpTools.CodeUsages, handler)).Select(u => $"{u.Path}:{u.Line}"));
         JsonElement described = await Call(client, McpTools.Refactor, new(property) { ["kind"] = "safe_delete", ["describe"] = true });
         Assert.Equal($"Safe Delete would take the property 'Greeting' out of {viewModel}, leaving 1 usage that would no longer compile",
             described.GetProperty("said").GetString());
@@ -340,17 +340,17 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.True(textBlock.EndsWith($"{Path.DirectorySeparatorChar}TextBlock.cs", StringComparison.Ordinal) && !PathNames.IsUnder(textBlock, PathNames.Canonical(OwnState)),
             $"definition from WPF's XAML at a library type answered {textBlock}, not the language server's code of it, which it reads on from");
 
-        string[] keyed = [.. Used(await Call(client, McpTools.Usages, At(window, "MainWindow.xaml", "{StaticResource Acc"))).Select(u => $"{u.Path}:{u.Line}")];
+        string[] keyed = [.. Used(await Call(client, McpTools.CodeUsages, At(window, "MainWindow.xaml", "{StaticResource Acc"))).Select(u => $"{u.Path}:{u.Line}")];
         Assert.True(keyed.Contains("App.xaml:12") && keyed.Contains("MainWindow.xaml:30") && keyed.Contains($"{Path.Combine("Themes", "Brushes.xaml")}:4"),
             $"The brush's key was not found where the project's XAML uses and defines it: {string.Join(", ", keyed)}");
-        string[] named = [.. Used(await Call(client, McpTools.Usages, At(window, "MainWindow.xaml", "x:Name=\"G"))).Select(u => u.Text)];
+        string[] named = [.. Used(await Call(client, McpTools.CodeUsages, At(window, "MainWindow.xaml", "x:Name=\"G"))).Select(u => u.Text)];
         Assert.True(named.Any(u => u.Contains("Go.Content = \"Start\";", StringComparison.Ordinal)) && named.Any(u => u.Contains("ElementName=Go", StringComparison.Ordinal)),
             $"The button's name was not found where its file and its code-behind use it: {string.Join(" | ", named)}");
         // A binding WPF resolves at run time is found where the XAML says its data context's type: here its d:DataContext.
-        string[] bound = [.. Used(await Call(client, McpTools.Usages, At(WpfXamlTests.Gallery.MainViewModel, Path.Combine("ViewModels", "MainViewModel.cs"), "string Gree")))
+        string[] bound = [.. Used(await Call(client, McpTools.CodeUsages, At(WpfXamlTests.Gallery.MainViewModel, Path.Combine("ViewModels", "MainViewModel.cs"), "string Gree")))
             .Select(u => $"{u.Path}:{u.Line}")];
         Assert.True(bound.Contains("MainWindow.xaml:29"), $"The property bound under the window's design-time data context was not found where it is bound: {string.Join(", ", bound)}");
-        Assert.Contains("MainWindow.xaml:30", Used(await Call(client, McpTools.Usages, At(WpfXamlTests.Gallery.CodeBehind, "MainWindow.xaml.cs", "void On"))).Select(u => $"{u.Path}:{u.Line}"));
+        Assert.Contains("MainWindow.xaml:30", Used(await Call(client, McpTools.CodeUsages, At(WpfXamlTests.Gallery.CodeBehind, "MainWindow.xaml.cs", "void On"))).Select(u => $"{u.Path}:{u.Line}"));
 
         Dictionary<string, object?> margin = At(window, "MainWindow.xaml", "<StackPanel Margin=\"1");
         Assert.Contains("Extract Resource… [refactor.extract], choices: MainWindow.xaml <Window.Resources>; App.xaml <Application.Resources>; Brushes.xaml <ResourceDictionary>",
@@ -406,7 +406,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.Contains("function greet(name: any): string", (await Call(client, McpTools.SymbolInfo, call)).GetString(), StringComparison.Ordinal);
         JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, call)).EnumerateArray());
         Assert.Equal((app, 1), (declared.GetProperty("path").GetString(), declared.GetProperty("line").GetInt32()));
-        Assert.Equal([1, 4], Used(await Call(client, McpTools.Usages, call)).Select(u => u.Line).Order());
+        Assert.Equal([1, 4], Used(await Call(client, McpTools.CodeUsages, call)).Select(u => u.Line).Order());
 
         JsonElement problem = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = app })).EnumerateArray(),
             d => d.GetProperty("message").GetString()!.Contains("(prefer-const)", StringComparison.Ordinal));
@@ -439,7 +439,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
 
         string manifest = File.ReadAllText(Path.Combine(web, "package.json"));
         Assert.Equal("Nothing is known about this position", (await Call(client, McpTools.SymbolInfo, At(manifest, "package.json", "\"bui"))).GetString());
-        CallToolResult none = await Result(client, McpTools.Usages, At(manifest, "package.json", "\"bui"));
+        CallToolResult none = await Result(client, McpTools.CodeUsages, At(manifest, "package.json", "\"bui"));
         Assert.True(none.IsError == true && Text(none).Contains("JSON has no usages", StringComparison.Ordinal), $"usages in package.json answered: {Text(none)}");
         JsonElement package = Assert.Single((await Call(client, McpTools.Definition, At(manifest, "package.json", "\"esl"))).EnumerateArray());
         Assert.Equal(Path.Combine("node_modules", "eslint", "package.json"), package.GetProperty("path").GetString());
@@ -601,7 +601,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
 
         foreach ((string tool, Dictionary<string, object?> arguments) in new (string, Dictionary<string, object?>)[]
         {
-            (McpTools.Usages, company),
+            (McpTools.CodeUsages, company),
             (McpTools.Rename, new(company) { ["newName"] = "Maker" }),
             (McpTools.CodeActions, company),
         })
@@ -703,7 +703,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             (member.GetProperty("path").GetString(), member.GetProperty("line").GetInt32(), member.GetProperty("column").GetInt32(), member.GetProperty("id").GetString()));
         JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, new() { ["symbol"] = "Salutation.Clicked" })).EnumerateArray());
         Assert.Equal((razor, 6), (declared.GetProperty("path").GetString(), declared.GetProperty("line").GetInt32()));
-        Assert.Equal([1, 6], Used(await Call(client, McpTools.Usages, new() { ["symbol"] = "Salutation.Clicked" })).Select(u => u.Line).Order());
+        Assert.Equal([1, 6], Used(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Salutation.Clicked" })).Select(u => u.Line).Order());
         string component = (await Call(client, McpTools.SymbolInfo, new() { ["symbol"] = "Salutation" })).GetString()!;
         Assert.StartsWith($"Salutation (class) at {razor}:1:1, T:Shop.Components.Salutation", component, StringComparison.Ordinal);
     }
@@ -939,7 +939,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         string[] matched = [.. (await Call(client, McpTools.Definition, At(EditorConfig, ".editorconfig", "[*.m"))).EnumerateArray()
             .Select(p => $"{p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(matched.SequenceEqual(["README.md:1", "notes.md:1"]), $"definition from an .editorconfig section did not list the files its glob matches: {string.Join(", ", matched)}");
-        CallToolResult lacking = await Result(client, McpTools.Usages, new() { ["path"] = ".gitignore", ["line"] = 1, ["column"] = 2 });
+        CallToolResult lacking = await Result(client, McpTools.CodeUsages, new() { ["path"] = ".gitignore", ["line"] = 1, ["column"] = 2 });
         Assert.True(lacking.IsError == true && Text(lacking).Contains("have no Find Usages", StringComparison.Ordinal)
             && Text(lacking).Contains("symbol_info says what an .editorconfig's key", StringComparison.Ordinal), $"usages in a .gitignore answered: {Text(lacking)}");
     }

@@ -357,7 +357,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
         // Asked of the code-behind first, which waits for the load after the restore bringing MAUI's generator.
         await Call(client, McpTools.Definition, new() { ["path"] = "MainPage.xaml.cs", ["line"] = 9, ["column"] = 9 });
-        JsonElement answer = await Call(client, McpTools.Usages, new() { ["path"] = read.Path, ["line"] = read.Line, ["column"] = read.Column + 2 });
+        JsonElement answer = await Call(client, McpTools.CodeUsages, new() { ["path"] = read.Path, ["line"] = read.Line, ["column"] = read.Column + 2 });
         (string, int, int, string)[] expected =
         [
             At("MainPage.xaml", lines, "x:Name=\"label\"", "label"), read, At("MainPage.xaml", lines, "{label.(Grid.Column)", "label"),
@@ -966,7 +966,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             && path.EndsWith($"{Path.DirectorySeparatorChar}RegexGenerator.g.cs", StringComparison.Ordinal) && File.Exists(path)
             && File.ReadAllLines(path)[symbol.GetProperty("line").GetInt32() - 1].Contains(symbol.GetProperty("name").GetString()!, StringComparison.Ordinal);
 
-        JsonElement used = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 });
+        JsonElement used = await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 });
         (string Path, int Line, int Column, string Text)[] uses = [.. Used(used)];
         Assert.Equal(["Words.cs:6", "Words.cs:8", "Words.cs:10"], uses.Take(3).Select(u => $"{u.Path}:{u.Line}"));
         // The generator's declaration last, in a copy of its code the agent can read, at its line with that line's code.
@@ -980,23 +980,23 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             $"definition of a JSON context's Default answered no place in the generator's code with its text: {made.GetRawText()}");
 
         // By file, each named once, then line, whichever the server found first, after the symbol the place took.
-        JsonElement counted = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 23 });
+        JsonElement counted = await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 23 });
         Assert.Equal(["Aaa.cs:3:48", "Aaa.cs:5:67", "Words.cs:8:23"], Used(counted).Select(u => $"{u.Path}:{u.Line}:{u.Column}"));
         Assert.Equal(("Words.Count(string) (method)", 2, 2), (counted.GetProperty("symbol").GetString(), counted.GetProperty("count").GetInt32(), counted.GetProperty("files").GetArrayLength()));
         // Its declaration is listed and marked, and counted apart, as the Find window's count holds uses alone (#3581).
         Assert.Equal((1, "Words.cs:8"), (counted.GetProperty("declarations").GetInt32(), string.Join(", ", Used(counted).Where(u => Declares(u.Text)).Select(u => $"{u.Path}:{u.Line}"))));
 
         // A column off the name, on the line that declares it, still finds it.
-        JsonElement fromStart = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 1 });
+        JsonElement fromStart = await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 1 });
         Assert.Equal(counted.GetRawText(), fromStart.GetRawText());
         string declared = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Words.cs", ["line"] = 10, ["column"] = 2 })).GetString()!;
         Assert.Contains("int Words.Count(string text, int from)", declared, StringComparison.Ordinal);
 
-        CallToolResult nothing = await Result(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 2, ["column"] = 1 });
+        CallToolResult nothing = await Result(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 2, ["column"] = 1 });
         Assert.True(nothing.IsError == true && Text(nothing).Contains("No symbol at Words.cs:2:1", StringComparison.Ordinal),
             $"usages where no symbol is answered: {Text(nothing)}");
         // A symbol that has no uses, a discard, has none, never no symbol there.
-        JsonElement dropped = await Call(client, McpTools.Usages, new() { ["path"] = "Drop.cs", ["line"] = 5, ["column"] = 9 });
+        JsonElement dropped = await Call(client, McpTools.CodeUsages, new() { ["path"] = "Drop.cs", ["line"] = 5, ["column"] = 9 });
         Assert.True(dropped.GetProperty("count").GetInt32() == 0 && dropped.TryGetProperty("note", out JsonElement none) && none.GetString()!.Contains("has no usages", StringComparison.Ordinal),
             $"usages of a discard answered {dropped.GetRawText()}, not that it has no usages");
     }
@@ -1070,10 +1070,10 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             ("Made.cs", "// <auto-generated/>\nstatic class Made\n{\n    public static int Of(string text) => Words.Count(text);\n}\n"),
             ("Tool.g.cs", "static class Tool\n{\n    public static int Of(string text) => Words.Count(text);\n}\n"));
 
-        JsonElement counted = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 23 });
+        JsonElement counted = await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 23 });
         Assert.Equal(["Hand.cs", "Words.cs", "Made.cs generated", "Tool.g.cs generated"], Files(counted));
         Assert.Equal((1, 2), (counted.GetProperty("count").GetInt32(), counted.GetProperty("inGenerated").GetInt32()));
-        JsonElement word = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 });
+        JsonElement word = await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 });
         string[] files = Files(word);
         Assert.True(files is ["Words.cs", var made] && made.EndsWith($"{Path.DirectorySeparatorChar}RegexGenerator.g.cs generated", StringComparison.Ordinal),
             $"usages of a GeneratedRegex method did not say its generator's file is generated code: {word.GetRawText()}");
@@ -1089,7 +1089,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     private async Task An_agent_asking_about_a_generators_code_where_usages_led_it_is_answered_from_its_text_or_refused_at_once(McpClient client, string program, string helper)
     {
         ResetSum(program, helper, ("Words.cs", Words));
-        (string path, int line, int column, _) = Used(await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 }))[^1];
+        (string path, int line, int column, _) = Used(await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 }))[^1];
         Assert.EndsWith($"{Path.DirectorySeparatorChar}RegexGenerator.g.cs", path, StringComparison.Ordinal);
 
         const string Refused = $"RegexGenerator.g.cs is a source generator's code, made by RegexGenerator for Sum ({TestProjects.Framework}), copied to read: "
@@ -1125,17 +1125,17 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     private async Task An_agent_follows_the_hierarchy_from_a_place_in_a_generators_code(McpClient client, string program, string helper)
     {
         ResetSum(program, helper, ("Words.cs", Words), ("Shapes.cs", Shapes), ("Deep.cs", "sealed class DeepContext : ShapeContext\n{\n}\n"));
-        (string regex, int line, int column, _) = Used(await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 }))[^1];
+        (string regex, int line, int column, _) = Used(await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 }))[^1];
 
-        JsonElement callers = await Call(client, McpTools.Hierarchy, new() { ["path"] = regex, ["line"] = line, ["column"] = column });
+        JsonElement callers = await Call(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["path"] = regex, ["line"] = line, ["column"] = column });
         Assert.Equal(["Words.Count(string)", "Words.Count(string, int)"], callers.EnumerateArray().Select(c => c.GetProperty("name").GetString()).Order(StringComparer.Ordinal));
-        JsonElement callee = Assert.Single((await Call(client, McpTools.Hierarchy, new() { ["path"] = regex, ["line"] = line, ["column"] = column, ["direction"] = "callees" })).EnumerateArray());
+        JsonElement callee = Assert.Single((await Call(client, McpTools.CodeUsages, new() { ["path"] = regex, ["line"] = line, ["column"] = column, ["direction"] = "callees" })).EnumerateArray());
         Assert.True(callee.GetProperty("path").GetString() == regex && callee.GetProperty("name").GetString()!.EndsWith(".Instance", StringComparison.Ordinal),
             $"callees of the generator's half of Word answered no place in its code: {callee.GetRawText()}");
 
         string context = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "Shapes.cs", ["line"] = 10, ["column"] = 48 })).EnumerateArray()).GetProperty("path").GetString()!;
         int declared = Array.FindIndex(File.ReadAllLines(context), l => l.Contains("partial class ShapeContext", StringComparison.Ordinal)) + 1;
-        JsonElement derived = await Call(client, McpTools.Hierarchy, new() { ["path"] = context, ["line"] = declared, ["column"] = 25, ["direction"] = "subtypes" });
+        JsonElement derived = await Call(client, McpTools.CodeUsages, new() { ["path"] = context, ["line"] = declared, ["column"] = 25, ["direction"] = "subtypes" });
         Assert.Equal(["DeepContext Deep.cs:1"], derived.EnumerateArray().Select(d => $"{d.GetProperty("name").GetString()} {d.GetProperty("path").GetString()}:{d.GetProperty("line").GetInt32()}"));
     }
 
@@ -1166,7 +1166,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             new() { ["path"] = "Lib/Shape.cs", ["line"] = 3, ["column"] = 23, ["direction"] = "subtypes" },
         })
         {
-            Assert.Equal(every, (await Call(client, McpTools.Hierarchy, asked)).EnumerateArray()
+            Assert.Equal(every, (await Call(client, McpTools.CodeUsages, asked)).EnumerateArray()
                 .Select(d => $"{d.GetProperty("name").GetString()} {d.GetProperty("path").GetString()}:{d.GetProperty("line").GetInt32()}").Order(StringComparer.Ordinal));
         }
     }
@@ -1194,10 +1194,10 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         string[] said = Refusals.WithoutUnloaded("Web", Passenger.Core.Words.Verbatim("\u0001")).English.Split('\u0001');
         bool Without(string? note) => note is not null && note.Contains(said[0], StringComparison.Ordinal) && note.Contains("Web is broken on purpose", StringComparison.Ordinal);
         Dictionary<string, object?> twice = new() { ["path"] = "Lib/Service.cs", ["line"] = 5, ["column"] = 23 };
-        JsonElement used = await Call(client, McpTools.Usages, twice);
+        JsonElement used = await Call(client, McpTools.CodeUsages, twice);
         Assert.True(used.TryGetProperty("note", out JsonElement note) && Without(note.GetString()),
             $"usages of Twice, which Web may use but did not load, answered {used.GetRawText()}, not that it went without Web's uses");
-        CallToolResult callers = await Result(client, McpTools.Hierarchy, twice);
+        CallToolResult callers = await Result(client, McpTools.CodeUsages, new(twice) { ["direction"] = "callers" });
         Assert.True(callers.IsError != true && Without(Text(callers)),
             $"hierarchy's callers of Twice, which Web may use but did not load, answered {Text(callers)}, not that it went without Web's uses");
 
@@ -1205,7 +1205,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         string[] declaring = Refusals.WithoutUnloadedDeclared("Web", Passenger.Core.Words.Verbatim("\u0001")).English.Split('\u0001');
         foreach (string direction in new[] { "subtypes", "implementations" })
         {
-            CallToolResult found = await Result(client, McpTools.Hierarchy, new() { ["path"] = "Lib/Shapes.cs", ["line"] = 3, ["column"] = 18, ["direction"] = direction });
+            CallToolResult found = await Result(client, McpTools.CodeUsages, new() { ["path"] = "Lib/Shapes.cs", ["line"] = 3, ["column"] = 18, ["direction"] = direction });
             Assert.True(found.IsError != true && Text(found).Contains(declaring[0], StringComparison.Ordinal) && Text(found).Contains("Web is broken on purpose", StringComparison.Ordinal),
                 $"hierarchy's {direction} of IShape, which Web may implement but did not load, answered {Text(found)}, not that it went without what Web declares");
         }
@@ -1246,12 +1246,12 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         foreach (int line in new[] { 3, 10 })
         {
             // Quad calls Twice twice, each call its own entry.
-            Assert.Equal(["Halves.Quad(int) Halves.cs:5:42", "Halves.Quad(int) Halves.cs:5:48"], (await Call(client, McpTools.Hierarchy, new() { ["path"] = "Halves.cs", ["line"] = line, ["column"] = 31 }))
+            Assert.Equal(["Halves.Quad(int) Halves.cs:5:42", "Halves.Quad(int) Halves.cs:5:48"], (await Call(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["path"] = "Halves.cs", ["line"] = line, ["column"] = 31 }))
                 .EnumerateArray().Select(c => $"{c.GetProperty("name").GetString()} {c.GetProperty("path").GetString()}:{c.GetProperty("line").GetInt32()}:{c.GetProperty("column").GetInt32()}"));
-            Assert.Equal(["Halves.Helper(int)"], (await Call(client, McpTools.Hierarchy, new() { ["path"] = "Halves.cs", ["line"] = line, ["column"] = 31, ["direction"] = "callees" }))
+            Assert.Equal(["Halves.Helper(int)"], (await Call(client, McpTools.CodeUsages, new() { ["path"] = "Halves.cs", ["line"] = line, ["column"] = 31, ["direction"] = "callees" }))
                 .EnumerateArray().Select(c => c.GetProperty("name").GetString()));
         }
-        Assert.Equal(["Program (top-level statements)"], (await Call(client, McpTools.Hierarchy, new() { ["symbol"] = "Helper.Twice" }))
+        Assert.Equal(["Program (top-level statements)"], (await Call(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["symbol"] = "Helper.Twice" }))
             .EnumerateArray().Select(c => c.GetProperty("name").GetString()));
     }
 
@@ -1275,20 +1275,20 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.EndsWith("Documentation id: M:System.Linq.Enumerable.Sum``1(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Int32})",
             (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Aaa.cs", ["line"] = 5, ["column"] = 57 })).GetString(), StringComparison.Ordinal);
 
-        Assert.Equal(["Aaa.cs:3:68", "Words.cs:10:23"], Used(await Call(client, McpTools.Usages, new() { ["symbol"] = "Words.Count(string, int)" }))
+        Assert.Equal(["Aaa.cs:3:68", "Words.cs:10:23"], Used(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Words.Count(string, int)" }))
             .Select(u => $"{u.Path}:{u.Line}:{u.Column}"));
-        CallToolResult ambiguous = await Result(client, McpTools.Usages, new() { ["symbol"] = "Count" });
+        CallToolResult ambiguous = await Result(client, McpTools.CodeUsages, new() { ["symbol"] = "Count" });
         Assert.True(ambiguous.IsError == true && Text(ambiguous).Contains("Count names 2 symbols", StringComparison.Ordinal)
             && Text(ambiguous).Contains("M:Words.Count(System.String,System.Int32)", StringComparison.Ordinal), $"usages of a name two overloads share answered: {Text(ambiguous)}");
         JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, new() { ["symbol"] = "M:Words.Count(System.String)" })).EnumerateArray());
         Assert.Equal(("Words.cs", 8), (declared.GetProperty("path").GetString(), declared.GetProperty("line").GetInt32()));
         Assert.Equal(["Words.Count(string)", "Words.Count(string, int)"],
-            (await Call(client, McpTools.Hierarchy, new() { ["symbol"] = "Words.Word" })).EnumerateArray().Select(c => c.GetProperty("name").GetString()));
-        CallToolResult ofType = await Result(client, McpTools.Hierarchy, new() { ["symbol"] = "Words" });
+            (await Call(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["symbol"] = "Words.Word" })).EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+        CallToolResult ofType = await Result(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["symbol"] = "Words" });
         Assert.True(ofType.IsError == true && Text(ofType).Contains("Words is a type, which has no callers or callees: direction supertypes", StringComparison.Ordinal),
-            $"hierarchy of a type, its direction left as callers, answered: {Text(ofType)}");
-        Assert.Equal(["Figures.cs:3:28"], Placed(await Call(client, McpTools.Hierarchy, new() { ["symbol"] = "Square.Area", ["direction"] = "supertypes" })));
-        Assert.Equal(["Figures.cs:8:28"], Placed(await Call(client, McpTools.Hierarchy, new() { ["symbol"] = "Shape.Area", ["direction"] = "subtypes" })));
+            $"hierarchy of a type, asked for its callers, answered: {Text(ofType)}");
+        Assert.Equal(["Figures.cs:3:28"], Placed(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Square.Area", ["direction"] = "supertypes" })));
+        Assert.Equal(["Figures.cs:8:28"], Placed(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Shape.Area", ["direction"] = "subtypes" })));
 
         Assert.Equal("Renamed in 1 file: Aaa.cs", (await Call(client, McpTools.Rename, new() { ["symbol"] = "Tally.CountAll", ["newName"] = "All" })).GetString());
         Assert.Contains("public static int All(string[] texts)", File.ReadAllText(Path.Combine(Folder, "Aaa.cs")), StringComparison.Ordinal);
@@ -1325,8 +1325,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         async Task FoundAsync(string named, int column, string[] uses)
         {
             Dictionary<string, object?> fromUse = new() { ["path"] = "Readers.cs", ["line"] = 3, ["column"] = column };
-            JsonElement byName = await Call(client, McpTools.Usages, new() { ["symbol"] = named });
-            JsonElement byUse = await Call(client, McpTools.Usages, fromUse);
+            JsonElement byName = await Call(client, McpTools.CodeUsages, new() { ["symbol"] = named });
+            JsonElement byUse = await Call(client, McpTools.CodeUsages, fromUse);
             Assert.True(byName.GetProperty("symbol").GetString() == $"{named} (property)" && byUse.GetProperty("symbol").GetString() == $"{named} (property)",
                 $"usages of {named} said it took {byName.GetProperty("symbol")} by name and {byUse.GetProperty("symbol")} from a use: an agent naming the property is told of another symbol");
             Assert.Equal(uses, Used(byName).Select(u => $"{u.Path}:{u.Line}:{u.Column}"));
@@ -1366,12 +1366,12 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(["ReleaseFeed.Latest Feeds.cs:1:41", "ReleaseFeed.Count Feeds.cs:1:53", "Spot.Down Feeds.cs:6:52"],
             await CallsAsync(new(ofUsed) { ["direction"] = "callees" }));
 
-        CallToolResult parameter = await Result(client, McpTools.Hierarchy, new() { ["path"] = "Feeds.cs", ["line"] = 3, ["column"] = 36 });
+        CallToolResult parameter = await Result(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["path"] = "Feeds.cs", ["line"] = 3, ["column"] = 36 });
         Assert.True(parameter.IsError == true && Text(parameter).Contains("No method, property or event there", StringComparison.Ordinal),
             $"hierarchy at the record's parameter read in its own body answered: {Text(parameter)}");
 
         async Task<string[]> CallsAsync(Dictionary<string, object?> arguments) =>
-            [.. (await Call(client, McpTools.Hierarchy, arguments)).EnumerateArray()
+            [.. (await Call(client, McpTools.CodeUsages, arguments.ContainsKey("direction") ? arguments : new(arguments) { ["direction"] = "callers" })).EnumerateArray()
                 .Select(c => $"{c.GetProperty("name").GetString()} {c.GetProperty("path").GetString()}:{c.GetProperty("line").GetInt32()}:{c.GetProperty("column").GetInt32()}")];
     }
 
@@ -1420,7 +1420,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(("this[]", "Shelf", "Shelf.cs", 6, "P:Shelf.Item(System.Int32)"), (indexer.GetProperty("name").GetString(), indexer.GetProperty("container").GetString(),
             indexer.GetProperty("path").GetString(), indexer.GetProperty("line").GetInt32(), indexer.GetProperty("id").GetString()));
         Assert.Contains((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Item" })).EnumerateArray(), s => s.GetProperty("id").GetString() == "P:Shelf.Item(System.Int32)");
-        JsonElement used = await Call(client, McpTools.Usages, new() { ["symbol"] = "Shelf.Item" });
+        JsonElement used = await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Shelf.Item" });
         Assert.Equal(("Shelf.this[int] (property)", "Shelf.cs:6"), (used.GetProperty("symbol").GetString(), string.Join(", ", Used(used).Select(u => $"{u.Path}:{u.Line}"))));
         // Nothing uses it: none counted, though its declaration is listed, and the answer says so.
         Assert.True(used.GetProperty("count").GetInt32() == 0 && used.GetProperty("declarations").GetInt32() == 1 && used.TryGetProperty("note", out _) && Declares(Assert.Single(Used(used)).Text),
@@ -1429,7 +1429,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         string saidOfNone = used.GetProperty("note").GetString()!.Replace("Shelf.this[int] (property)", string.Empty, StringComparison.Ordinal);
         foreach (string called in new[] { "Shown.ToString", "Shown.Holds" })
         {
-            JsonElement outside = await Call(client, McpTools.Usages, new() { ["symbol"] = called });
+            JsonElement outside = await Call(client, McpTools.CodeUsages, new() { ["symbol"] = called });
             Assert.True(outside.GetProperty("count").GetInt32() == 0 && outside.GetProperty("note").GetString() is { } said && !said.EndsWith(saidOfNone, StringComparison.Ordinal),
                 $"usages of {called}, called from outside the code, answered {outside.GetRawText()}, from which an agent would delete it");
         }
@@ -1470,7 +1470,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             if (file.StartsWith("Part", StringComparison.Ordinal))
             {
                 await Call(client, McpTools.SymbolInfo, new() { ["path"] = file, ["line"] = 3, ["column"] = 23 });
-                await Call(client, McpTools.Usages, new() { ["path"] = file, ["line"] = 3, ["column"] = 44 });
+                await Call(client, McpTools.CodeUsages, new() { ["path"] = file, ["line"] = 3, ["column"] = 44 });
             }
         }
         string edited = Text(await Call(client, McpTools.Edit, new() { ["path"] = "Locked.cs", ["oldText"] = "=> value;", ["newText"] = "=> value + 1;" }));
@@ -1594,7 +1594,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(("Oval.cs", 3), (declared.GetProperty("path").GetString(), declared.GetProperty("line").GetInt32()));
         string card = (await MovedThenAsync("Star", used => Call(client, McpTools.SymbolInfo, used))).GetString()!;
         Assert.True(card.Contains("class Shop.Star", StringComparison.Ordinal), $"symbol_info of Star at once after its move answered of another symbol: {card}");
-        JsonElement usages = await MovedThenAsync("Ring", used => Call(client, McpTools.Usages, used));
+        JsonElement usages = await MovedThenAsync("Ring", used => Call(client, McpTools.CodeUsages, used));
         Assert.Equal(("Ring (class)", "Garden.cs, Ring.cs"), (usages.GetProperty("symbol").GetString(), string.Join(", ", Used(usages).Select(u => u.Path).Distinct().Order(StringComparer.Ordinal))));
         JsonElement[] found = [.. (await MovedThenAsync("Kite", _ => Call(client, McpTools.FindSymbol, new() { ["query"] = "Kite" }))).EnumerateArray()];
         Assert.True(found.Any(f => f.GetProperty("kind").GetString() == "class" && f.GetProperty("path").GetString() == "Kite.cs"),

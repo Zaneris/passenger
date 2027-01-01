@@ -25,6 +25,9 @@
   asks first and is the person's alone (#2858). `engine_editor` acts in the person's Godot or Unity editor
   (`MainWindow.EditsGodot`, one `EngineEditorAnswer`), each change one Undo there; `McpHost.Lean` drops false defaults
   from the tool list.
+- **A tool given another name** is in `McpTools.Former`, its old name answered with the new one and what moved
+  (`McpHost.AnswerFormer`), never run. What code reaches (`code_usages`' callers, tests and changes) is climbed by the
+  extension's `DependencyMap.ReachAsync` alone, over what the dependency map keeps.
 - **What an app shows** (Passenger's own windows too) reaches an agent only through `AppSecrets`: a tree by `Told`, a
   value by `Value`, a picture painted over by `Cover`, never as the inspector gave it. A control that draws its own text
   is an `IDrawsText`; code of a file the agent reads is left as it is.

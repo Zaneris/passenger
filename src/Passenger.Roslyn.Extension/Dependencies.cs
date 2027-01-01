@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Extensions;
+using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Passenger.Roslyn.Extension;
@@ -20,6 +21,24 @@ public sealed class DependencyAt : IExtensionDocumentMessageHandler<Caret, Depen
         Document document = context.Document();
         SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         return new DependencyPlace(await DependencyMap.PlaceAsync(document, WrittenPlaces.Offset(text, message.At), cancellationToken).ConfigureAwait(false));
+    }
+}
+
+/// <summary>Who reaches a symbol or a change, several levels up, and the tests that do (<see cref="ReachAsked"/>).</summary>
+public sealed class CodeReach : IExtensionWorkspaceMessageHandler<ReachAsked, ReachFound>
+{
+    public Task<ReachFound> ExecuteAsync(ReachAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
+        DependencyMap.ReachAsync(context.Solution, message, ChosenFrameworksHandler.Unchosen(context.Solution, message.Frameworks),
+            static async (document, cancel) => new Held(await SyntaxTreeIndex.GetRequiredIndexAsync(document, cancel).ConfigureAwait(false)), cancellationToken);
+
+    /// <summary>Roslyn's own index of a document, which it keeps, so no document is parsed for it again.</summary>
+    private sealed class Held(SyntaxTreeIndex index) : INamesHeld
+    {
+        public bool MayHold(string name) => index.ProbablyContainsIdentifier(name);
+
+        public bool Makes => index.ContainsImplicitObjectCreation || index.ContainsThisConstructorInitializer || index.ContainsExplicitBaseConstructorInitializer;
+
+        public bool Indexes => index.ContainsExplicitOrImplicitElementAccessExpression;
     }
 }
 

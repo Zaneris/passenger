@@ -330,7 +330,7 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
             window.EditorArea.SaveAll();
 
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
-            JsonElement uses = Await(Waiting.Apart(() => Call(client, McpTools.Usages, new() { ["symbol"] = "Greeting" })), "the agent's usages of the component");
+            JsonElement uses = Await(Waiting.Apart(() => Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Greeting" })), "the agent's usages of the component");
             string[] found = [.. uses.GetProperty("files").EnumerateArray()
                 .SelectMany(f => f.GetProperty("places").EnumerateArray().Select(p => $"{f.GetProperty("path").GetString()}:{p.GetString()!.Split(' ')[0]}"))];
             string[] expected = [Path.Combine("Components", "Home.razor") + ":3:2", Path.Combine("Components", "Registry.cs") + ":5:40"];

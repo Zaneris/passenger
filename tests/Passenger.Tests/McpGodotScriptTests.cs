@@ -29,7 +29,7 @@ public sealed class McpGodotScriptTests : McpRig
             int line = GodotSceneTests.LineOf(GodotScriptCallsTests.Enemy, "func take_damage");
             int called = GodotSceneTests.LineOf(GodotScriptCallsTests.Script, "enemy.Call(\"take_damage\"");
             string found = string.Empty;
-            await Until(async () => (found = Text(await Call(client, McpTools.Usages, new() { ["path"] = "enemy.gd", ["line"] = line, ["column"] = 8 })))
+            await Until(async () => (found = Text(await Call(client, McpTools.CodeUsages, new() { ["path"] = "enemy.gd", ["line"] = line, ["column"] = 8 })))
                 .Contains($"{called}:", StringComparison.Ordinal) && found.Contains("Main.cs", StringComparison.Ordinal), "usages of take_damage to list the C# call");
             Assert.Contains("main.tscn", found, StringComparison.Ordinal);
             int column = GodotScriptCallsTests.Script.Split('\n')[called - 1].IndexOf("take_damage", StringComparison.Ordinal) + 2;

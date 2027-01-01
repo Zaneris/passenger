@@ -43,9 +43,9 @@ public sealed class McpWebSiteTests : McpRig
             // The page's own C#, which App_Code's internals aren't given to either.
             await Marks("Inline.aspx", "CS0122", "CS0103");
 
-            string used = Text(await Call(client, McpTools.Usages, At("App_Code/Shop.cs", "Total(")));
+            string used = Text(await Call(client, McpTools.CodeUsages, At("App_Code/Shop.cs", "Total(")));
             Assert.All(["Default.aspx\"", "Default.aspx.cs\"", "Inline.aspx\""], page => Assert.Contains(page, used, StringComparison.Ordinal));
-            string classes = Text(await Call(client, McpTools.Usages, At("Default.aspx.cs", "_Default")));
+            string classes = Text(await Call(client, McpTools.CodeUsages, At("Default.aspx.cs", "_Default")));
             Assert.False(classes.Contains("Admin", StringComparison.Ordinal), $"The other folder's page has a class of its own: {classes}");
 
             // A control leads to its tag, and is renamed from the code and from the page alike.
@@ -106,7 +106,7 @@ public sealed class McpWebSiteTests : McpRig
             await using McpClient client = await Start(["--mcp", folder]);
 
             // Asked of the library first, so that the server has loaded what its restore brought.
-            string used = Text(await Call(client, McpTools.Usages, PlaceOf(folder, "Lib/Words.cs", "Said")));
+            string used = Text(await Call(client, McpTools.CodeUsages, PlaceOf(folder, "Lib/Words.cs", "Said")));
             Assert.Contains("Shop.vb\"", used, StringComparison.Ordinal);
             foreach (string path in (string[])["Web/App_Code/Shop.vb", "Web/Default.aspx.vb"])
             {
@@ -141,7 +141,7 @@ public sealed class McpWebSiteTests : McpRig
             string place;
             await using (McpClient first = await Start(["--mcp", folder]))
             {
-                Assert.Contains("Shop.vb\"", Text(await Call(first, McpTools.Usages, PlaceOf(folder, "Lib/Words.cs", "Said"))), StringComparison.Ordinal);
+                Assert.Contains("Shop.vb\"", Text(await Call(first, McpTools.CodeUsages, PlaceOf(folder, "Lib/Words.cs", "Said"))), StringComparison.Ordinal);
                 // The site in Visual Basic, by what is written for its page.
                 place = Path.GetFileName(Assert.Single(Directory.GetDirectories(StateStore.CacheIn(OwnState, "siteCode")), site => Directory.GetFiles(site, "*.vb").Length > 0));
             }
@@ -155,7 +155,7 @@ public sealed class McpWebSiteTests : McpRig
                 Assert.True(marked.Contains("CS0103", StringComparison.Ordinal), $"{path} lost its help with the site that can't be read: {marked}");
             }
             // The site uses it, so its uses aren't told as if they were all.
-            string used = Text(await Call(client, McpTools.Usages, PlaceOf(folder, "Lib/Words.cs", "Said")));
+            string used = Text(await Call(client, McpTools.CodeUsages, PlaceOf(folder, "Lib/Words.cs", "Said")));
             string without = Refusals.WithoutUnloaded("Web", Words.Verbatim("|")).English;
             Assert.Contains(without[..without.IndexOf('|', StringComparison.Ordinal)], used, StringComparison.Ordinal);
         }

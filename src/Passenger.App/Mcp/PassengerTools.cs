@@ -799,14 +799,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : window.Assist.Languages.DeclaredAsync(served.Document, caret);
     });
 
-    [McpServerTool(Name = McpTools.Usages, Title = "Find usages", ReadOnly = true), Description(
-        "Every place the symbol at a position is used, a C# symbol's uses in XAML and Web Forms pages too, by file, each as line:column and " +
-        "its line's text, after the C# symbol the place took; declarations and generated code's uses are not in count; in XAML, an " +
-        "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
-        "member as from its declaration; a CSS class or id, in pages and scripts; a Reqnroll step's or its definition's, every step bound. JSON " +
-        "and MSBuild files have none.")]
-    public Task<UsagesFound> Usages(string? path = null, int? line = null, int? column = null, string? symbol = null, string? within = null,
-        int? from = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    /// <summary>Every place a symbol is used, by file (code_usages' uses), of whatever language.</summary>
+    private Task<UsagesFound> UsesOf(string? path, int? line, int? column, string? symbol, string? within, int? from, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         string? inside = Within(within);
         if (from is not null && (inside is null || !File.Exists(inside)))
@@ -931,7 +925,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>usages' answer: its places within <paramref name="within"/> (a full path, else every one), from the line
+    /// <summary>code_usages' answer of uses: its places within <paramref name="within"/> (a full path, else every one), from the line
     /// <paramref name="from"/> on where given, in order (<see cref="Sorted"/>), each file named once, those of
     /// <paramref name="generated"/> said to be generated code, its declarations counted apart from its uses; held within <see cref="AgentAnswers.MostCharacters"/> (<see
     /// cref="AgentAnswers.Grouped"/>): every file it can counted, the first files' places listed, and one file alone its
@@ -973,7 +967,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private static string Shown(Place place) => string.Create(CultureInfo.InvariantCulture,
         $"{place.Line}:{place.Column}{(place.Declares ? " (declaration)" : string.Empty)}{(place.Text.Length == 0 ? string.Empty : " ")}{place.Text}");
 
-    /// <summary>usages' answer of one file's places past the limit: its first places that fit, ending before a line whose
+    /// <summary>code_usages' answer of uses of one file's places past the limit: its first places that fit, ending before a line whose
     /// places it could not list whole (unless that is its first), and the from that reads on from the next.</summary>
     private UsagesFound OneFile(UsagesFound found, FilePlaces file, IReadOnlyList<Place> places)
     {
@@ -1045,12 +1039,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return await ChangeAnswerAsync(made, cancel);
     }
 
-    [McpServerTool(Name = McpTools.Hierarchy, Title = "Call or type hierarchy", ReadOnly = true), Description(
-        "One level of the hierarchy of the symbol at a position: direction callers (one at each of its " +
-        "calls, by file then line), callees, supertypes, subtypes (a member's: what it overrides or implements, or what " +
-        "overrides or implements it, every level), or implementations (Go to Implementation's).")]
-    public Task<CallToolResult> Hierarchy(string? path = null, int? line = null, int? column = null, string direction = "callers", string? symbol = null,
-        string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    /// <summary>One level of a C# symbol's hierarchy (code_usages' callers, callees, supertypes, subtypes and implementations).</summary>
+    private Task<CallToolResult> LevelOf(string? path, int? line, int? column, string direction, string? symbol, string? within, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         string? inside = Within(within);
         (IReadOnlyList<HierarchyEntry> found, string of) = await HierarchyOfAsync(path, line, column, direction, symbol, cancel);
@@ -1144,7 +1134,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             AgentAnswers.More(left, nodes < answered.Nodes.Count ? "node or edge" : "edge", "a node's own level lists less", nodes < answered.Nodes.Count ? "nodes and edges" : null));
     }
 
-    /// <summary>One level of the hierarchy hierarchy answers, every entry of it, and the file of the symbol it is of.</summary>
+    /// <summary>One level of the hierarchy code_usages answers, every entry of it, and the file of the symbol it is of.</summary>
     private async Task<(IReadOnlyList<HierarchyEntry> Entries, string Of)> HierarchyOfAsync(string? path, int? line, int? column, string direction, string? symbol, CancellationToken cancel)
     {
         CodePlace at = await AskedAt(path, line, column, symbol, cancel);
@@ -5842,7 +5832,7 @@ public sealed record Place(string Path, int Line, int Column, string Text)
     public bool Declares { get; init; }
 }
 
-/// <summary>usages' answer: the C# symbol the place took, as its card names it, how many places of the person's code use it,
+/// <summary>code_usages' answer of uses: the C# symbol the place took, as its card names it, how many places of the person's code use it,
 /// as the window counts them (<see cref="ToolWindows.Usage.Counted"/>), each file's places as "line:column text", and what it went without (files the C# language server has yet to take in, a Godot project's scenes
 /// its build doesn't reach), when it did.</summary>
 public sealed record UsagesFound(string? Symbol, int Count, IReadOnlyList<FilePlaces> Files, string? Note = null)

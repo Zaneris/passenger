@@ -47,7 +47,7 @@ public sealed class McpWebFormsTests : McpRig
             declared = Text(await Call(client, McpTools.Definition, At("Total")));
             Assert.True(declared.Contains("Orders.aspx.cs", StringComparison.Ordinal) && declared.Contains("\"line\":11", StringComparison.Ordinal), $"The page's C# was to lead to the code: {declared}");
 
-            string used = Text(await Call(client, McpTools.Usages, At("Pay_Click")));
+            string used = Text(await Call(client, McpTools.CodeUsages, At("Pay_Click")));
             Assert.True(used.Contains("Orders.aspx\"", StringComparison.Ordinal), $"The event was to be among its method's uses: {used}");
 
             string title = PageWords.CreateHandlerFix(name: "SendAll", file: "Orders.aspx.cs").English;

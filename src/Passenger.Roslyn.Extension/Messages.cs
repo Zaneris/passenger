@@ -126,6 +126,7 @@ public static class Handlers
     public const string UnityMember = "Passenger.Roslyn.Extension.UnityMember";
     public const string ImportableTypes = "Passenger.Roslyn.Extension.ImportableTypes";
     public const string TelemetrySites = "Passenger.Roslyn.Extension.TelemetrySites";
+    public const string CodeReach = "Passenger.Roslyn.Extension.CodeReach";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -138,7 +139,7 @@ public static class Handlers
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, Interceptions, UnityNames,
-        UnityStored, UnityMember, ImportableTypes, TelemetrySites,
+        UnityStored, UnityMember, ImportableTypes, TelemetrySites, CodeReach,
     ];
 }
 

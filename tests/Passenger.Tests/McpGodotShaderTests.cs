@@ -73,7 +73,7 @@ public sealed class McpGodotShaderTests : McpRig
                 $"definition of wave was to reach its declaration in the include: {declared}");
             string time = Text(await Call(client, McpTools.SymbolInfo, new() { ["path"] = "water.gdshader", ["line"] = 7, ["column"] = 30 }));
             Assert.Contains("const float TIME", time, StringComparison.Ordinal);
-            string uses = Text(await Call(client, McpTools.Usages, new() { ["path"] = "water.gdshader", ["line"] = 4, ["column"] = 16 }));
+            string uses = Text(await Call(client, McpTools.CodeUsages, new() { ["path"] = "water.gdshader", ["line"] = 4, ["column"] = 16 }));
             Assert.True(uses.Contains("\"count\":2", StringComparison.Ordinal), $"usages of speed were to list its declaration and its use: {uses}");
             string outline = Text(await Call(client, McpTools.Outline, new() { ["path"] = "water.gdshader" }));
             Assert.Contains("uniform float speed : hint_range(0.0, 10.0) = 1.0; (uniform, line 4)", outline, StringComparison.Ordinal);

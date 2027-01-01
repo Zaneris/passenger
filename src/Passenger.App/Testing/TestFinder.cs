@@ -299,6 +299,9 @@ public sealed class TestFinder
         return Owner(path) is { } project ? own.GetValueOrDefault(project.Path) ?? NoAttributes : NoAttributes;
     }
 
+    /// <summary>Every test attribute any project derives from a framework's (<see cref="AttributesOf"/>).</summary>
+    public IEnumerable<string> OwnAttributes => own.Values.SelectMany(names => names);
+
     /// <summary>Whether a project holds tests: it says it is a test project or references a test adapter, or references a
     /// framework's own package (<see cref="TestFrameworks.OwnPackages"/>), or Unity generated it for a test assembly.</summary>
     public static bool HoldsTests(ProjectModel project) =>

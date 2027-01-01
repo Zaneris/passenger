@@ -36,7 +36,7 @@ public sealed class McpVisualStudioProjectsTests : McpRig
             TestFolders.Write(folder, "All.sln", Solution());
             await using McpClient client = await Start(["--mcp", folder]);
 
-            string used = Text(await Call(client, McpTools.Usages, new() { ["symbol"] = "Words.Said" }));
+            string used = Text(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Words.Said" }));
             // Its folder's name as the answer writes it, between whichever slashes.
             Assert.All(theirs, project => Assert.True(used.Contains($"\"path\":\"{project.Name}", StringComparison.Ordinal), $"{project.Name} has no help, as it didn't load: {used}"));
 

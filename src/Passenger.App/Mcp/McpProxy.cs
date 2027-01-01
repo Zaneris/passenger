@@ -200,6 +200,7 @@ public sealed partial class McpProxy
             ServerInfo = McpHost.ServerInfo,
             ServerInstructions = McpHost.Instructions(attached: true),
             ToolCollection = tools,
+            Handlers = new McpServerHandlers { CallToolHandler = McpHost.AnswerFormer },
         };
         using CancellationTokenSource gone = new();
         RelayTransport transport = new(input, output, followed);

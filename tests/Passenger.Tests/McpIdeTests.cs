@@ -620,7 +620,7 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(("CS0103", 1), (error.GetProperty("code").GetString(), error.GetProperty("line").GetInt32()));
         string total = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Components/Sum.razor", ["line"] = 1, ["column"] = 6 })).GetString()!;
         Assert.True(total.Contains("Total", StringComparison.Ordinal) && total.Contains("int", StringComparison.Ordinal), $"symbol_info on a Razor component's name said: {total}");
-        string[] used = [.. Used(await Call(client, McpTools.Usages, new() { ["path"] = "Components/Sum.razor", ["line"] = 6, ["column"] = 25 }))
+        string[] used = [.. Used(await Call(client, McpTools.CodeUsages, new() { ["path"] = "Components/Sum.razor", ["line"] = 6, ["column"] = 25 }))
             .Select(p => $"{p.Path}:{p.Line}").Order(StringComparer.Ordinal)];
         Assert.Equal([Path.Combine("Components", "Sum.razor") + ":4", Path.Combine("Components", "Sum.razor") + ":6"], used);
     }

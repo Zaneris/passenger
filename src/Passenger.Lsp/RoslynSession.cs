@@ -523,6 +523,10 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         CancellationToken cancel = default) =>
         ExtensionAsync<Roslyn.Extension.DependenciesFound>(Roslyn.Extension.Handlers.Dependencies, new Roslyn.Extension.DependenciesAsked(of, frameworks, rules), cancel);
 
+    /// <summary>Who reaches a symbol or lines changed, and the tests that do (Passenger's extension's <see cref="Roslyn.Extension.ReachAsked"/>).</summary>
+    public Task<Roslyn.Extension.ReachFound> ReachAsync(Roslyn.Extension.ReachAsked asked, CancellationToken cancel = default) =>
+        ExtensionAsync<Roslyn.Extension.ReachFound>(Roslyn.Extension.Handlers.CodeReach, asked, cancel);
+
     /// <summary>A class diagram's types as the code stands (Passenger's extension's <see cref="Roslyn.Extension.DiagramAsked"/>),
     /// each multi-targeted project read in the framework <paramref name="frameworks"/> chooses for its file, and the types
     /// deriving from the one <paramref name="derivedOf"/> names.</summary>

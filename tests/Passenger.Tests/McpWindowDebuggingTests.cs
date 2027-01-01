@@ -251,7 +251,7 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             // The language server has the folder loaded before the window is timed, which is the server's work, not the agent's.
             Await(Waiting.Apart(() => Call(client, McpTools.Diagnostics, new() { ["path"] = "Helper.cs" })), "the language server");
 
-            Task<JsonElement> usages = Waiting.Apart(() => Call(client, McpTools.Usages, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 }));
+            Task<JsonElement> usages = Waiting.Apart(() => Call(client, McpTools.CodeUsages, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 }));
             int typed = 0;
             // The call's own limit ends this if Passenger never answers.
             while (!usages.IsCompleted)
@@ -274,7 +274,7 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
                     {
                         asked["from"] = line;
                     }
-                    JsonElement part = Await(Waiting.Apart(() => Call(client, McpTools.Usages, asked)), $"the usages within {counted} from {from}");
+                    JsonElement part = Await(Waiting.Apart(() => Call(client, McpTools.CodeUsages, asked)), $"the usages within {counted} from {from}");
                     found.AddRange(Used(part));
                     if (!part.TryGetProperty("more", out JsonElement more))
                     {
@@ -295,12 +295,12 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             string[] Calls(string file, int count) => [.. Enumerable.Range(0, count).Select(call => $"{file}:{7 + (2 * call)} total += Helper.Twice({call});")];
             foreach ((string? within, string[] first) in new (string?, string[])[] { (null, ["Program.cs:4 total += Helper.Twice(i);", .. Calls("Uses0.cs", 2)]), ("Uses3.cs", Calls("Uses3.cs", 3)) })
             {
-                Dictionary<string, object?> asked = new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 };
+                Dictionary<string, object?> asked = new() { ["direction"] = "callers", ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 };
                 if (within is not null)
                 {
                     asked["within"] = within;
                 }
-                CallToolResult callers = Await(Waiting.Apart(() => Result(client, McpTools.Hierarchy, asked)), $"the callers within {within ?? "the folder"}");
+                CallToolResult callers = Await(Waiting.Apart(() => Result(client, McpTools.CodeUsages, asked)), $"the callers within {within ?? "the folder"}");
                 using JsonDocument json = JsonDocument.Parse(callers.Content.OfType<TextContentBlock>().First().Text);
                 string[] listed = [.. json.RootElement.EnumerateArray().Select(c => $"{c.GetProperty("path").GetString()}:{c.GetProperty("line").GetInt32()} {c.GetProperty("text").GetString()}")];
                 string more = string.Join(' ', callers.Content.OfType<TextContentBlock>().Skip(1).Select(t => t.Text));

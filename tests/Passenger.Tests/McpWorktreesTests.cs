@@ -71,11 +71,11 @@ public sealed class McpWorktreesTests : McpRig
         await using McpClient client = await Start(["--mcp", Path.Combine(main, "Sum.slnx")]);
         Assert.Single((await Result(client, McpTools.Workspace)).Content);
 
-        Task<JsonElement> first = Call(client, McpTools.Usages, new() { ["path"] = Path.Combine(inside, "Helper.cs"), ["line"] = 4, ["column"] = 23 });
-        Task<JsonElement> second = Call(client, McpTools.Usages, new() { ["symbol"] = "Helper.Thrice", ["within"] = beside });
+        Task<JsonElement> first = Call(client, McpTools.CodeUsages, new() { ["path"] = Path.Combine(inside, "Helper.cs"), ["line"] = 4, ["column"] = 23 });
+        Task<JsonElement> second = Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Helper.Thrice", ["within"] = beside });
         AssertFiles(await first, (Path.Combine(inside, "Helper.cs"), 1), (Path.Combine(inside, "Program.cs"), 2));
         AssertFiles(await second, (Path.Combine(beside, "Helper.cs"), 1), (Path.Combine(beside, "Program.cs"), 1));
-        AssertFiles(await Call(client, McpTools.Usages, new() { ["symbol"] = "Helper.Twice" }), ("Helper.cs", 1), ("Program.cs", 1));
+        AssertFiles(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Helper.Twice" }), ("Helper.cs", 1), ("Program.cs", 1));
         // A build that passes here is not a worktree's, and says so to the agents working in theirs.
         CallToolResult built = await Result(client, McpTools.Build);
         Assert.True(built.Content.Count == 2 && Text(built).Contains(main, StringComparison.Ordinal), $"A build does not say which folder it was of, though agents work in worktrees: {Text(built)}");
@@ -145,7 +145,7 @@ public sealed class McpWorktreesTests : McpRig
         }
         Assert.Empty(Started(LastPassenger()));
 
-        CallToolResult both = await Result(client, McpTools.Usages, new() { ["path"] = inA, ["line"] = 4, ["column"] = 23, ["within"] = beside });
+        CallToolResult both = await Result(client, McpTools.CodeUsages, new() { ["path"] = inA, ["line"] = 4, ["column"] = 23, ["within"] = beside });
         Assert.True(both.IsError == true && Text(both).Contains(inA, StringComparison.Ordinal) && Text(both).Contains(beside, StringComparison.Ordinal), $"A call about two worktrees was answered: {Text(both)}");
 
         // Refused by the tool in the worktree, so a Passenger there answered.
@@ -388,7 +388,7 @@ public sealed class McpWorktreesTests : McpRig
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", main])), "the agent attaching");
         try
         {
-            AssertFiles(Unasked(window, client, McpTools.Usages, new() { ["symbol"] = "Helper.Thrice", ["within"] = beside }), (Path.Combine(beside, "Helper.cs"), 1), (Path.Combine(beside, "Program.cs"), 1));
+            AssertFiles(Unasked(window, client, McpTools.CodeUsages, new() { ["symbol"] = "Helper.Thrice", ["within"] = beside }), (Path.Combine(beside, "Helper.cs"), 1), (Path.Combine(beside, "Program.cs"), 1));
             int answering = Assert.Single(Started(LastPassenger()));
             WorktreeInfo made = Await(window.Vcs.WorktreesAsync(), "the worktrees").Single(w => PathNames.Same(PathNames.Canonical(w.Folder), beside));
 

@@ -77,7 +77,7 @@ public sealed class McpGDScriptRefactorTests : McpRig
         string path = TestFolders.Write(folder, "main.gd", "extends Node\n\nenum Mood { CALM, ANGRY }\n\nvar helper := Helper.new()\n\n\nfunc _ready() -> void:\n"
             + "\tprint(Mood.CALM)\n\thelper.count += 1\n\n\nclass Helper:\n\tvar count := 0\n\n\tfunc bump() -> void:\n\t\tcount += 1\n");
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        JsonElement uses = await Call(client, McpTools.Usages, new() { ["path"] = "main.gd", ["line"] = 10, ["column"] = 9 });
+        JsonElement uses = await Call(client, McpTools.CodeUsages, new() { ["path"] = "main.gd", ["line"] = 10, ["column"] = 9 });
         Assert.True(uses.GetProperty("count").GetInt32() == 3, $"Helper's count should be found where it is declared and both reads: {Text(uses)}");
         await Call(client, McpTools.Rename, new() { ["path"] = "main.gd", ["line"] = 3, ["column"] = 13, ["newName"] = "STILL" });
         await Call(client, McpTools.Rename, new() { ["path"] = "main.gd", ["line"] = 10, ["column"] = 9, ["newName"] = "total" });

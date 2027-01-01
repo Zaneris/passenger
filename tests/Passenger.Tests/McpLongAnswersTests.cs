@@ -78,7 +78,7 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         const int Uses = CallFiles * CallsEach;
 
         // A symbol used thousands of times: every file counted, the first files' places listed, and within a file all of its own.
-        JsonElement usages = Json(await Held(client, McpTools.Usages, new() { ["symbol"] = "Much.Used" }));
+        JsonElement usages = Json(await Held(client, McpTools.CodeUsages, new() { ["symbol"] = "Much.Used" }));
         JsonElement[] files = [.. usages.GetProperty("files").EnumerateArray()];
         int listed = files.Sum(f => f.TryGetProperty("places", out JsonElement places) ? places.GetArrayLength() : 0);
         int counted = files.Sum(f => f.TryGetProperty("count", out JsonElement count) ? count.GetInt32() : 0);
@@ -86,21 +86,21 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
             $"usages of a symbol used {Uses:N0} times and declared once in {CallFiles + 1} files answered {usages.GetProperty("count")} uses, {files.Length} files, {listed} listed and {counted} counted");
         string more = usages.GetProperty("more").GetString()!;
         Assert.True(Numbers(more).SequenceEqual([counted, files.Count(f => f.TryGetProperty("count", out _))]), $"usages said what it counted alone as: {more}");
-        await Names(client, McpTools.Usages, more, "within");
+        await Names(client, McpTools.CodeUsages, more, "within");
         string last = files.Last(f => f.TryGetProperty("count", out _) && f.GetProperty("path").GetString()!.StartsWith("Calls", StringComparison.Ordinal)).GetProperty("path").GetString()!;
-        JsonElement within = await Call(client, McpTools.Usages, new() { ["symbol"] = "Much.Used", ["within"] = last });
+        JsonElement within = await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Much.Used", ["within"] = last });
         Assert.True(Used(within).Count == CallsEach && Used(within).All(u => u.Path == last) && !within.TryGetProperty("more", out _),
             $"usages within {last} answered: {Text(within)[..Math.Min(400, Text(within).Length)]}");
-        JsonElement fromLine = await Call(client, McpTools.Usages, new() { ["symbol"] = "Much.Used", ["within"] = last, ["from"] = 10 });
+        JsonElement fromLine = await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Much.Used", ["within"] = last, ["from"] = 10 });
         Assert.True(Used(fromLine).Count == CallsEach - 7 && Used(fromLine).All(u => u.Line >= 10), $"usages within {last} from line 10 answered: {Text(fromLine)[..Math.Min(400, Text(fromLine).Length)]}");
-        CallToolResult ofFolder = await Result(client, McpTools.Usages, new() { ["symbol"] = "Much.Used", ["within"] = "Calls", ["from"] = 10 });
+        CallToolResult ofFolder = await Result(client, McpTools.CodeUsages, new() { ["symbol"] = "Much.Used", ["within"] = "Calls", ["from"] = 10 });
         Assert.True(ofFolder.IsError == true, $"usages within a folder from line 10, which no folder has, answered: {Text(ofFolder)[..Math.Min(400, Text(ofFolder).Length)]}");
-        await Names(client, McpTools.Usages, Text(ofFolder), "from", "within");
+        await Names(client, McpTools.CodeUsages, Text(ofFolder), "from", "within");
 
         // Its callers, the same way, and those within a file alone.
-        CallToolResult callers = await Held(client, McpTools.Hierarchy, new() { ["symbol"] = "Much.Used" });
-        await LeftOut(client, McpTools.Hierarchy, callers, Uses, "within");
-        Assert.Equal(CallsEach, Json(await Held(client, McpTools.Hierarchy, new() { ["symbol"] = "Much.Used", ["within"] = last }, whole: true)).GetArrayLength());
+        CallToolResult callers = await Held(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["symbol"] = "Much.Used" });
+        await LeftOut(client, McpTools.CodeUsages, callers, Uses, "within");
+        Assert.Equal(CallsEach, Json(await Held(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["symbol"] = "Much.Used", ["within"] = last }, whole: true)).GetArrayLength());
 
         // A text found thousands of times, a thousand of them asked for.
         JsonElement found = Json(await Held(client, McpTools.FindInFiles, new() { ["text"] = "Much.Used(", ["limit"] = 1000 }));

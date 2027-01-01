@@ -439,8 +439,8 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
                 () => $"Used, which only generated code calls, to say '{only}' and Unused '{none}', where they say '{Over("int Used()")?.Text}' and '{Over("int Unused()")?.Text}'");
 
             Passenger.App.Mcp.PassengerTools agent = new(window);
-            Passenger.App.Mcp.UsagesFound square = Ui.Await(agent.Usages(symbol: "T:Gallery.Square"), "an agent's usages of Square");
-            Passenger.App.Mcp.UsagesFound used = Ui.Await(agent.Usages(symbol: "Keeps.Used"), "an agent's usages of Keeps.Used");
+            Passenger.App.Mcp.UsagesFound square = Assert.IsType<Passenger.App.Mcp.UsagesFound>(Ui.Await(agent.CodeUsages(symbol: "T:Gallery.Square"), "an agent's usages of Square"));
+            Passenger.App.Mcp.UsagesFound used = Assert.IsType<Passenger.App.Mcp.UsagesFound>(Ui.Await(agent.CodeUsages(symbol: "Keeps.Used"), "an agent's usages of Keeps.Used"));
             Assert.True((square.Count, square.InGenerated) == (1, made) && (used.Count, used.InGenerated) == (0, 1) && used.Note is not null,
                 $"An agent is told {square.Count} usages of Square and {square.InGenerated} generated, where the window counts 1 and {made}; of Keeps.Used {used.Count} and {used.InGenerated}, noting '{used.Note}'");
         }

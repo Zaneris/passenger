@@ -10,7 +10,7 @@ namespace Passenger.Roslyn.Extension;
 /// <summary>What the map reads of the solution. Each document's declarations and uses are read once for what it was read
 /// from (<see cref="DocumentReadsKept{T}"/>), so a level asked again after an edit binds only what the edit reached; a level
 /// is put together from them as it is asked.</summary>
-internal static class DependencyMap
+internal static partial class DependencyMap
 {
     private static readonly DocumentReadsKept<DocumentDependencies> Reads = new();
 
@@ -338,16 +338,27 @@ internal static class DependencyMap
     }
 
     /// <summary>A type a document declares: its id, its name, its kind, its namespace, and where its name is written.</summary>
-    private sealed record DeclaredType(string Id, string Name, string Kind, string Namespace, string? Path, Place At);
+    private sealed record DeclaredType(string Id, string Name, string Kind, string Namespace, string? Path, Place At)
+    {
+        public (int First, int Last) Lines { get; init; }
+    }
 
-    /// <summary>A member a document declares, of a type by its id.</summary>
-    private sealed record DeclaredMember(string Type, string Id, string Name, string Kind, string? Path, Place At);
+    /// <summary>A member a document declares, of a type by its id: the lines its declaration takes, its attributes by the names
+    /// they are written with, and the solution's own members it overrides or implements, by their assembly and id.</summary>
+    private sealed record DeclaredMember(string Type, string Id, string Name, string Kind, string? Path, Place At)
+    {
+        public (int First, int Last) Lines { get; init; }
+
+        public IReadOnlyList<string> Attributes { get; init; } = [];
+
+        public IReadOnlyList<(string Assembly, string Id)> Above { get; init; } = [];
+    }
 
     /// <summary>Uses in a type's code, or one of its members', in a document, of a type or member of the solution's: by the
-    /// assembly declaring it, its namespace, its type, the file its type is first declared in and its member, how, and how
-    /// many times.</summary>
+    /// assembly declaring it, its namespace, its type, the file its type is first declared in and its member, how, how
+    /// many times, and where first.</summary>
     private sealed record Use(string FromType, string? FromMember, string? FromFile, string ToAssembly, string ToNamespace, string ToType, string? ToFile, string? ToMember,
-        string Kind, int Count);
+        string Kind, int Count, Place At);
 
     /// <summary>What a document's uses are counted by: all of a <see cref="Use"/> but its count.</summary>
     private readonly record struct UseKey(string FromType, string? FromMember, string ToAssembly, string ToNamespace, string ToType, string? ToFile, string? ToMember, string Kind);
@@ -363,7 +374,7 @@ internal static class DependencyMap
     {
         private readonly List<DeclaredType> types = [];
         private readonly List<DeclaredMember> members = [];
-        private readonly Dictionary<UseKey, int> uses = [];
+        private readonly Dictionary<UseKey, (int Count, Place At)> uses = [];
 
         /// <summary>Told of each use as it is read: where it is written, the type whose code uses, and what it uses.</summary>
         public Action<TextSpan, INamedTypeSymbol, ISymbol>? Heard { get; init; }
@@ -379,7 +390,10 @@ internal static class DependencyMap
             {
                 Place at = PlaceOf(first.GetLocation());
                 types.Add(new DeclaredType(IdOf(program), program.ToDisplayString(ListedNames.Type), KindOf(program), NamespaceOf(program), path, at));
-                members.Add(new DeclaredMember(IdOf(program), IdOf(entry), "top-level statements", "method", path, at));
+                members.Add(new DeclaredMember(IdOf(program), IdOf(entry), "top-level statements", "method", path, at)
+                {
+                    Lines = (LinesOf(first).First, LinesOf(root.Members.OfType<GlobalStatementSyntax>().Last()).Last),
+                });
                 foreach (GlobalStatementSyntax statement in root.Members.OfType<GlobalStatementSyntax>())
                 {
                     Within(program, entry, statement);
@@ -392,7 +406,7 @@ internal static class DependencyMap
         }
 
         public DocumentDependencies Found() => new(types, members,
-            [.. uses.Select(u => new Use(u.Key.FromType, u.Key.FromMember, path, u.Key.ToAssembly, u.Key.ToNamespace, u.Key.ToType, u.Key.ToFile, u.Key.ToMember, u.Key.Kind, u.Value))]);
+            [.. uses.Select(u => new Use(u.Key.FromType, u.Key.FromMember, path, u.Key.ToAssembly, u.Key.ToNamespace, u.Key.ToType, u.Key.ToFile, u.Key.ToMember, u.Key.Kind, u.Value.Count, u.Value.At))]);
 
         public override void Visit(SyntaxNode? node)
         {
@@ -403,7 +417,7 @@ internal static class DependencyMap
             switch (node)
             {
                 case BaseTypeDeclarationSyntax or DelegateDeclarationSyntax when model.GetDeclaredSymbol(node, cancel) is INamedTypeSymbol declared:
-                    types.Add(new DeclaredType(IdOf(declared), declared.ToDisplayString(ListedNames.Type), KindOf(declared), NamespaceOf(declared), path, PlaceOf(declared, node)));
+                    types.Add(new DeclaredType(IdOf(declared), declared.ToDisplayString(ListedNames.Type), KindOf(declared), NamespaceOf(declared), path, PlaceOf(declared, node)) { Lines = LinesOf(node) });
                     // A record's positional parameters declare its properties.
                     if (node is RecordDeclarationSyntax { ParameterList: { } positional })
                     {
@@ -463,7 +477,44 @@ internal static class DependencyMap
             {
                 return;
             }
-            members.Add(new DeclaredMember(IdOf(owner), IdOf(declared), declared.ToDisplayString(ListedNames.Member), SymbolKinds.Of(declared), path, PlaceOf(declared, node)));
+            members.Add(new DeclaredMember(IdOf(owner), IdOf(declared), declared.ToDisplayString(ListedNames.Member), SymbolKinds.Of(declared), path, PlaceOf(declared, node))
+            {
+                // A field's attributes and the whole of its lines are its declaration's, which may declare several.
+                Lines = LinesOf(node is VariableDeclaratorSyntax { Parent.Parent: { } whole } ? whole : node),
+                Attributes = [.. (node is MemberDeclarationSyntax { AttributeLists: { Count: > 0 } lists } ? lists.SelectMany(l => l.Attributes) : []).Select(a => a.Name.GetLastToken().ValueText)],
+                Above = [.. AboveOf(declared).Select(Target).OfType<ISymbol>().Where(s => s.ContainingAssembly is not null).Select(s => (s.ContainingAssembly.Name, IdOf(s))).Distinct()],
+            });
+        }
+
+        /// <summary>What a member overrides, up to where it was first declared, and the interfaces' members it implements.</summary>
+        private static IEnumerable<ISymbol> AboveOf(ISymbol member)
+        {
+            for (ISymbol? over = Overridden(member); over is not null; over = Overridden(over))
+            {
+                yield return over;
+            }
+            INamedTypeSymbol owner = member.ContainingType;
+            foreach (ISymbol asked in owner.AllInterfaces.Where(i => i.Locations.Any(l => l.IsInSource)).SelectMany(i => i.GetMembers()).Where(m => m.Kind == member.Kind))
+            {
+                if (SymbolEqualityComparer.Default.Equals(owner.FindImplementationForInterfaceMember(asked), member))
+                {
+                    yield return asked;
+                }
+            }
+        }
+
+        private static ISymbol? Overridden(ISymbol member) => member switch
+        {
+            IMethodSymbol method => method.OverriddenMethod,
+            IPropertySymbol property => property.OverriddenProperty,
+            IEventSymbol happening => happening.OverriddenEvent,
+            _ => null,
+        };
+
+        private static (int First, int Last) LinesOf(SyntaxNode node)
+        {
+            FileLinePositionSpan span = node.GetLocation().GetLineSpan();
+            return (span.StartLinePosition.Line, span.EndLinePosition.Line);
         }
 
         /// <summary>What a node of a type's code uses, where it uses anything of the solution's.</summary>
@@ -477,6 +528,15 @@ internal static class DependencyMap
                 case BaseObjectCreationExpressionSyntax or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax
                     when Target(Bound(model.GetSymbolInfo(node, cancel))) is { } made:
                     Add(made, DependencyKinds.Calls, node is ObjectCreationExpressionSyntax { Type: { } type } ? type.Span : node.Span);
+                    break;
+                case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or ImplicitElementAccessSyntax
+                    when Bound(model.GetSymbolInfo(node, cancel)) is IPropertySymbol { IsIndexer: true } property && Target(property) is { } indexer:
+                    Add(indexer, DependencyKinds.Uses, node switch
+                    {
+                        ElementAccessExpressionSyntax access => access.ArgumentList.Span,
+                        ElementBindingExpressionSyntax binding => binding.ArgumentList.Span,
+                        _ => node.Span,
+                    });
                     break;
                 case AttributeSyntax attributed when Bound(model.GetSymbolInfo(node, cancel)) is IMethodSymbol { ContainingType: { } attribute } && Target(attribute) is { } named:
                     Add(named, DependencyKinds.Attribute, attributed.Name.Span);
@@ -552,7 +612,7 @@ internal static class DependencyMap
             }
             UseKey key = new(IdOf(type!), member is null ? null : IdOf(member), assembly, NamespaceOf(owner), IdOf(owner), FileOf(owner),
                 target is INamedTypeSymbol ? null : IdOf(target), kind);
-            uses[key] = uses.GetValueOrDefault(key) + 1;
+            uses[key] = uses.TryGetValue(key, out (int Count, Place At) had) ? (had.Count + 1, had.At) : (1, PlaceOf(Location.Create(model.SyntaxTree, span)));
         }
 
         /// <summary>What a binding found, or its first candidate where it found several or none fitting.</summary>
