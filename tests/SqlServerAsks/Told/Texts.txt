@@ -541,3 +541,23 @@ SELECT ISNUMERIC(SPACE(7999) + 'x') a, ISNUMERIC('+' + SPACE(7000) + 'x') b, ISN
   a int, b int, c int, d money
   | 0 | 0 | 1 | -5.0000
   count 1
+DECLARE @a nvarchar(4000) = REPLICATE(N'a', 4000), @b nvarchar(4000) = REPLICATE(N'b', 1000), @m nvarchar(max) = N'm'; SELECT LEN(CONCAT(@a, @b)) a, LEN(@a + @b) b, LEN(CONCAT(@a, @b, @m)) c, RIGHT(CONCAT(@b, @a, @b), 1) d
+  a int, b int, c bigint, d nvarchar(1)
+  | 4000 | 4000 | 5001 | 'a'
+  count 1
+DECLARE @a varchar(8000) = REPLICATE('a', 8000), @b varchar(8000) = REPLICATE('b', 1000), @m varchar(max) = 'm', @n nvarchar(10) = N'n'; SELECT LEN(CONCAT(@a, @b)) a, LEN(@a + @b) b, LEN(CONCAT(@a, @b, @m)) c, LEN(CONCAT(@a, @n)) d
+  a int, b int, c bigint, d int
+  | 8000 | 8000 | 9001 | 4000
+  count 1
+DECLARE @a nvarchar(4000) = REPLICATE(N'a', 4000), @m nvarchar(max) = REPLICATE(N'a', 4000); SELECT LEN(REPLACE(@a, N'a', N'bc')) a, LEN(REPLACE(@m, N'a', N'bc')) b, RIGHT(REPLACE(@a, N'a', N'bcd'), 3) c
+  a int, b bigint, c nvarchar(3)
+  | 4000 | 8000 | 'cdb'
+  count 1
+DECLARE @a varchar(8000) = REPLICATE('a', 8000), @m varchar(max) = REPLICATE('a', 8000); SELECT LEN(REPLACE(@a, 'a', 'bc')) a, LEN(REPLACE(@m, 'a', 'bc')) b
+  a int, b bigint
+  | 8000 | 16000
+  count 1
+DECLARE @x nvarchar(10) = N'x', @z varchar(10) = 'z', @i int = 5; SELECT CONCAT(@x, @x) a, CONCAT(@z, @z) b, CONCAT(@x, @z) c, CONCAT(@z, @i) d, REPLACE(@x, N'x', N'yy') e, REPLACE(@z, 'z', 'yy') f
+  a nvarchar(20) not null, b varchar(20) not null, c nvarchar(20) not null, d varchar(22) not null, e nvarchar(4000), f varchar(8000)
+  | 'xx' | 'zz' | 'xz' | 'z5' | 'yy' | 'yy'
+  count 1

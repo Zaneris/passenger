@@ -123,7 +123,7 @@ internal static class Scalars
             case "REVERSE":
                 return new string([.. text.Reverse()]);
             case "REPLACE":
-                return Collation.Replace(text, (string)given[1]!, (string)given[2]!, isWide);
+                return Collation.Replace(text, (string)given[1]!, (string)given[2]!, isWide) is var full && full.Length > Number(given, 3) ? full[..Number(given, 3)] : full;
             case "CHARINDEX":
                 return Collation.Find((string)given[1]!, text, Number(given, 2) - 1, isWide) is { Length: > 0 } found ? found.At + 1L : 0L;
             case "PATINDEX":

@@ -128,3 +128,9 @@ SELECT CONVERT(varchar(2), 2.5e0); SELECT 1
 CREATE TABLE plainly (n nvarchar(20), v varchar(20)); INSERT INTO plainly VALUES ('Dvořák', 'Dvořák'), (N'Dvořák', N'Dvořák'); SELECT n, v FROM plainly ORDER BY n; SELECT COUNT(*) FROM plainly WHERE n = 'Dvořák'
 SELECT CAST('12' + CHAR(9) AS money) a, TRY_CAST('12' + CHAR(9) AS float) b, CAST(CHAR(9) + '12' AS float) c, ISNUMERIC('12' + CHAR(9)) d, ISNUMERIC(CHAR(9)) e, CAST('-' AS int) f, CAST('£5' AS money) g, TRY_CAST('5$' AS money) h
 SELECT ISNUMERIC(SPACE(7999) + 'x') a, ISNUMERIC('+' + SPACE(7000) + 'x') b, ISNUMERIC('-' + SPACE(7000) + '5') c, TRY_CAST('$' + SPACE(7000) + '-5' AS money) d
+-- What is put together or replaced is cut where its type ends, unless a value of it has no end.
+DECLARE @a nvarchar(4000) = REPLICATE(N'a', 4000), @b nvarchar(4000) = REPLICATE(N'b', 1000), @m nvarchar(max) = N'm'; SELECT LEN(CONCAT(@a, @b)) a, LEN(@a + @b) b, LEN(CONCAT(@a, @b, @m)) c, RIGHT(CONCAT(@b, @a, @b), 1) d
+DECLARE @a varchar(8000) = REPLICATE('a', 8000), @b varchar(8000) = REPLICATE('b', 1000), @m varchar(max) = 'm', @n nvarchar(10) = N'n'; SELECT LEN(CONCAT(@a, @b)) a, LEN(@a + @b) b, LEN(CONCAT(@a, @b, @m)) c, LEN(CONCAT(@a, @n)) d
+DECLARE @a nvarchar(4000) = REPLICATE(N'a', 4000), @m nvarchar(max) = REPLICATE(N'a', 4000); SELECT LEN(REPLACE(@a, N'a', N'bc')) a, LEN(REPLACE(@m, N'a', N'bc')) b, RIGHT(REPLACE(@a, N'a', N'bcd'), 3) c
+DECLARE @a varchar(8000) = REPLICATE('a', 8000), @m varchar(max) = REPLICATE('a', 8000); SELECT LEN(REPLACE(@a, 'a', 'bc')) a, LEN(REPLACE(@m, 'a', 'bc')) b
+DECLARE @x nvarchar(10) = N'x', @z varchar(10) = 'z', @i int = 5; SELECT CONCAT(@x, @x) a, CONCAT(@z, @z) b, CONCAT(@x, @z) c, CONCAT(@z, @i) d, REPLACE(@x, N'x', N'yy') e, REPLACE(@z, 'z', 'yy') f

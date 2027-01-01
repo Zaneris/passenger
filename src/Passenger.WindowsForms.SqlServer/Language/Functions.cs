@@ -233,7 +233,8 @@ internal sealed partial class Binder
             case "REPLACE":
                 Takes(3);
                 List<Bound> three = Alike([At(0), At(1), At(2)]);
-                return new Bound(Function(name, [.. three]), three[0].Type.IsMax ? three[0].Type : three[0].Type with { Length = three[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest });
+                SqlType replaced = three[0].Type.IsMax ? three[0].Type : three[0].Type with { Length = three[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest };
+                return new Bound(Function(name, [.. three, new Bound((replaced.IsMax ? int.MaxValue : replaced.Length).ToString(CultureInfo.InvariantCulture), SqlType.Int)]), replaced);
             case "CHARINDEX":
                 Takes(2, 3);
                 List<Bound> pair = Alike([At(0), At(1)]);
@@ -268,7 +269,10 @@ internal sealed partial class Binder
             case "CONCAT":
                 Takes(2, 254);
                 List<Bound> joined = Alike([.. given.Select((_, i) => At(i))]);
-                return new Bound($"({string.Join("||", joined.Select(each => $"coalesce({each.Sql},'')"))})", joined[0].Type with { Length = joined.Any(each => each.Type.IsMax) ? SqlType.Max : Math.Min(joined[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest, joined.Sum(each => each.IsNothing ? 0 : each.Type.Length)) }, false);
+                int together = joined.Sum(each => each.IsNothing ? 0 : each.Type.Length), longest = joined[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest;
+                bool isEndless = joined.Any(each => each.Type.IsMax);
+                Bound one = new($"({string.Join("||", joined.Select(each => $"coalesce({each.Sql},'')"))})", joined[0].Type with { Length = isEndless ? SqlType.Max : Math.Min(longest, together) }, false);
+                return !isEndless && together > longest ? Ended(one) : one;
             case "ISNUMERIC" or "ISDATE":
                 Takes(1);
                 return new Bound($"coalesce({Function(name, Cast(At(0), SqlType.LongText))},0)", SqlType.Int);
@@ -328,6 +332,9 @@ internal sealed partial class Binder
         or "PARSENAME" or "ERROR_MESSAGE" or "ERROR_NUMBER" or "ROWCOUNT_BIG" or "DB_ID" or "DB_NAME" or "SCHEMA_NAME" or "SCHEMA_ID" or "OBJECT_SCHEMA_NAME" or "TYPE_NAME" or "COL_NAME" or "IDENT_CURRENT" or "IDENT_SEED" or "IDENT_INCR" or "COMPRESS" or "DECOMPRESS" or "JSON_VALUE" or "JSON_QUERY" or "ISJSON" or "BINARY_CHECKSUM" or "FORMATMESSAGE" or "STRING_ESCAPE";
 
     private static string Function(string name, params IReadOnlyList<Bound> given) => $"s_call({Text(name)},{((given.Count > 0 && given[0].Type.IsWide) ? 1 : 0).ToString(CultureInfo.InvariantCulture)}{string.Concat(given.Select(each => $",{each.Sql}"))})";
+
+    /// <summary>A text put together of others, cut where its type ends, without a word, as SQL Server does.</summary>
+    private static Bound Ended(Bound whole) => whole with { Sql = Function("LEFT", whole, new Bound(whole.Type.Length.ToString(CultureInfo.InvariantCulture), SqlType.Int)) };
 
     private static Bound Said(SqlType type) => new(Text(type.ToString()), Name);
 

@@ -290,7 +290,7 @@ internal sealed partial class Binder(Session session)
             SqlType joined = new(a.IsFilled && b.IsFilled ? isWide ? SqlKind.NChar : SqlKind.Char : isWide ? SqlKind.NVarChar : SqlKind.VarChar, a.IsMax || b.IsMax ? SqlType.Max : Math.Min(most, a.Length + b.Length));
             string sql = $"({Cast(one, a with { Kind = Wider(a, isWide) }).Sql}||{Cast(other, b with { Kind = Wider(b, isWide) }).Sql})";
             Bound whole = new(sql, joined, isNull);
-            return !joined.IsMax && a.Length + b.Length > most ? whole with { Sql = Function("LEFT", whole, new Bound(most.ToString(CultureInfo.InvariantCulture), SqlType.Int)) } : whole;
+            return !joined.IsMax && a.Length + b.Length > most ? Ended(whole) : whole;
         }
         if (a.Kind is SqlKind.DateTime or SqlKind.SmallDateTime || b.Kind is SqlKind.DateTime or SqlKind.SmallDateTime)
         {
