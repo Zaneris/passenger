@@ -69,7 +69,8 @@ public sealed partial class ClassicConversion
                     }
                     break;
                 case "CodeAnalysisRuleSet":
-                    gone.UnionWith(named.Where(p => p.Value.Trim() is { Length: > 0 } rules && !input.Exists(Path.Combine(input.Folder, rules.Replace('\\', Path.DirectorySeparatorChar)))));
+                    // Visual Studio's own sets, which it names by their file alone; one a property leads to, as $(SolutionDir) does, is the project's.
+                    gone.UnionWith(named.Where(p => p.Value.Trim() is { Length: > 0 } rules && ProjectItems.PathOf(input.Folder, rules) is { } file && !input.Exists(file.Path)));
                     break;
                 case var name when Unread.Contains(name) && !Reads(name):
                     gone.UnionWith(named);
@@ -187,9 +188,16 @@ public sealed partial class ClassicConversion
     /// <summary>Whether it targets 4.0's client profile, the one profile the SDK builds for.</summary>
     private bool OfClient => input.Framework == "4.0" && project.Property(MSBuildNames.TargetFrameworkProfile) is { Value: var profile } && profile.Equals("Client", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The first of ClickOnce's settings a person set; null where all are as Visual Studio first writes them.</summary>
+    private static XElement? SetIn(List<XElement> publishing) => publishing.FirstOrDefault(p => !string.Equals(ClickOnce[p.Name.LocalName], p.Value.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether the converted project still says how ClickOnce publishes it.</summary>
+    private bool PublishesByClickOnce => project.PropertyGroups.SelectMany(g => g.Elements()).Where(p => ClickOnce.ContainsKey(p.Name.LocalName)).ToList() is { Count: > 0 } publishing
+        && (SetIn(publishing) is not null || !choices.Takes(input.Project, ClickOnceChange, true));
+
     private void ClickOnceSettings(List<XElement> publishing)
     {
-        XElement? own = publishing.FirstOrDefault(p => !string.Equals(ClickOnce[p.Name.LocalName], p.Value.Trim(), StringComparison.OrdinalIgnoreCase));
+        XElement? own = SetIn(publishing);
         List<XElement> bootstrappers = [.. project.Items.Where(i => ClassicProject.Is(i, "BootstrapperPackage"))];
         if (own is not null)
         {

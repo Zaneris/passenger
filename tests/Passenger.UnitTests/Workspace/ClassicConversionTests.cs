@@ -194,6 +194,20 @@ public class ClassicConversionTests
             Converted named = new Project(Head + Items("    <COMFileReference Include=\"Ledger.tlb\" />\r\n") + End).Convert();
             Assert.Equal([(15, ConversionWords.ComCarried("Ledger.tlb"))], named.Notes.Select(n => (n.Line, n.What)));
         }),
+        ("a file ClickOnce publishes is named to it, and not where its settings are only those Visual Studio first writes", () =>
+        {
+            const string help = "    <Content Include=\"help.chm\" />\r\n";
+            string Converted(string url) => new Project(Head + $"  <PropertyGroup>\r\n    <PublishUrl>{url}</PublishUrl>\r\n  </PropertyGroup>\r\n" + Items(Forms + help) + End) { Files = { ["help.chm"] = "" } }.Text();
+            Assert.Contains(help, Converted("\\\\shop\\apps\\"), StringComparison.Ordinal);
+            Assert.DoesNotContain("<Content", Converted("publish\\"), StringComparison.Ordinal);
+        }),
+        ("a rule set of the project's own stays, however it is named, and Visual Studio's goes", () =>
+        {
+            string Converted(string rules) => new Project(Head + $"  <PropertyGroup>\r\n    <CodeAnalysisRuleSet>{rules}</CodeAnalysisRuleSet>\r\n  </PropertyGroup>\r\n" + Items(Forms) + End) { Files = { ["Own.ruleset"] = "" } }.Text();
+            Assert.All((string[])["$(SolutionDir)StyleCop.ruleset", "$(MSBuildThisFileDirectory)Own.ruleset", "Own.ruleset"], rules => Assert.Contains($"<CodeAnalysisRuleSet>{rules}<", Converted(rules), StringComparison.Ordinal));
+            Assert.All((string[])["MinimumRecommendedRules.ruleset", "C:\\Program Files (x86)\\Microsoft Visual Studio 10.0\\Team Tools\\Static Analysis Tools\\\\Rule Sets\\AllRules.ruleset"],
+                rules => Assert.DoesNotContain("CodeAnalysisRuleSet", Converted(rules), StringComparison.Ordinal));
+        }),
         ("pages named by a wildcard stay the project's own list", () =>
         {
             string text = new Project(Head + Items("    <Page Include=\"Look*.xaml\" />\r\n") + End) { Files = { ["Look1.xaml"] = Xaml } }.Text();
@@ -251,6 +265,8 @@ public class ClassicConversionTests
         const string config = "<configuration>\r\n  <!-- ours -->\r\n  <startup><supportedRuntime version=\"v2.0.50727\"/></startup>\r\n</configuration>";
         Assert.Equal("<configuration>\r\n  <!-- ours -->\r\n  <startup><supportedRuntime version=\"v4.0\" sku=\".NETFramework,Version=v4.6.2\"/></startup>\r\n</configuration>", StartupRuntime.Written(config, "4.6.2"));
         Assert.Null(StartupRuntime.Written("<configuration />", "4.6.2"));
+        // 3.5 runs on the runtime of 2.0, as what it was raised from.
+        Assert.Null(StartupRuntime.Written(config, "3.5"));
     }
 
     private static string Items(string items) => "  <ItemGroup>\r\n" + items + "  </ItemGroup>\r\n";

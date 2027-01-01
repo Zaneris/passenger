@@ -38,7 +38,8 @@ public sealed partial class ClassicConversion
     /// <summary>Whether the App.xaml the SDK takes for the application's is none of the project's: it says itself which file is.</summary>
     private bool ownApplication;
 
-    /// <summary>Whether WPF builds it, which writes in the program the name of each Content file, so that a pack:// address finds it.</summary>
+    /// <summary>Whether what builds it asks for its Content files by that name: WPF, which writes each one's in the program, so that a pack://
+    /// address finds it, or ClickOnce, which publishes each.</summary>
     private bool namesContent;
 
     /// <summary>How many of the project's .resx files hold pictures or other objects, which need a package to build.</summary>
@@ -47,7 +48,7 @@ public sealed partial class ClassicConversion
     private Converted? Items()
     {
         List<MadeItem> now = [.. input.Now.SelectMany(n => n.Items).DistinctBy(i => (i.Type, i.Path, i.Include))];
-        namesContent = UsesWpf(input.Framework, input.Text, input.Now[0]);
+        namesContent = UsesWpf(input.Framework, input.Text, input.Now[0]) || PublishesByClickOnce;
         compiled.UnionWith(now.Where(i => i.Type == MSBuildNames.Compile).Select(i => i.Path));
         List<MadeItem> resources = [.. now.Where(i => i.Type == MSBuildNames.EmbeddedResource && IsResx(i.Path)).DistinctBy(i => i.Path)];
         Pictures = resources.Count(r => input.Read(r.Path) is { } text && HoldsObjects(text));
@@ -163,7 +164,7 @@ public sealed partial class ClassicConversion
             notes.Add(new PlannedNote(input.Project, ClassicProject.LineOf(item), ConversionWords.FileMissing(include)));
             return null;
         }
-        // Content's own list is the project's, but outside WPF a file the SDK takes in as None builds alike where nothing more is said of it.
+        // Content's own list is the project's, but a file the SDK takes in as None builds alike where neither WPF nor ClickOnce looks for it.
         bool given = ProjectItems.Unconditioned(item) && !(type == MSBuildNames.Compile && listed) && !(type == MSBuildNames.Page && pagesListed)
             && !(type == MSBuildNames.Content && namesContent) && Given(type == MSBuildNames.Content ? MSBuildNames.None : type).Contains(path, PathNames.Comparer);
         List<string> unread = ["SubType"];
