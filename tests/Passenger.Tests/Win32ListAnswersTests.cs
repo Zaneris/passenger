@@ -10,6 +10,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("view-boxes")]
     [InlineData("framed")]
     [InlineData("wide")]
+    [InlineData("scroll-menus")]
     [InlineData("scrolled")]
     [InlineData("drags")]
     public Task The_answers_windows_forms_runs_on_are_windows_own(string area) => Win32Asked.HoldAsync(area);

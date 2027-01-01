@@ -580,4 +580,56 @@
     <value>Quit {name}</value>
     <comment>The last of an app's own menu on a Mac, with the app's name in the place of {name}: ends the app, as in every Mac app.</comment>
   </data>
+  <data name="ScrollHere" xml:space="preserve">
+    <value>Scroll Here</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the place that was pressed.</comment>
+  </data>
+  <data name="ScrollTop" xml:space="preserve">
+    <value>Top</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the top.</comment>
+  </data>
+  <data name="ScrollBottom" xml:space="preserve">
+    <value>Bottom</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the bottom.</comment>
+  </data>
+  <data name="ScrollLeftEdge" xml:space="preserve">
+    <value>Left Edge</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls all the way to the left.</comment>
+  </data>
+  <data name="ScrollRightEdge" xml:space="preserve">
+    <value>Right Edge</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls all the way to the right.</comment>
+  </data>
+  <data name="ScrollPageUp" xml:space="preserve">
+    <value>Page Up</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls up by a page.</comment>
+  </data>
+  <data name="ScrollPageDown" xml:space="preserve">
+    <value>Page Down</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls down by a page.</comment>
+  </data>
+  <data name="ScrollPageLeft" xml:space="preserve">
+    <value>Page Left</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the left by a page.</comment>
+  </data>
+  <data name="ScrollPageRight" xml:space="preserve">
+    <value>Page Right</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls to the right by a page.</comment>
+  </data>
+  <data name="ScrollUp" xml:space="preserve">
+    <value>Scroll Up</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls up by a line.</comment>
+  </data>
+  <data name="ScrollDown" xml:space="preserve">
+    <value>Scroll Down</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls down by a line.</comment>
+  </data>
+  <data name="ScrollLeft" xml:space="preserve">
+    <value>Scroll Left</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls a little to the left.</comment>
+  </data>
+  <data name="ScrollRight" xml:space="preserve">
+    <value>Scroll Right</value>
+    <comment>An item of the menu a right press on a scroll bar brings: scrolls a little to the right.</comment>
+  </data>
 </root>

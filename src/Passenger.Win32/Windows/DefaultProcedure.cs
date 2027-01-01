@@ -124,6 +124,9 @@ internal static unsafe class DefaultProcedure
             case Wm.NcRightButtonUp:
                 Desk.Send(window, Wm.ContextMenu, window.Handle, l);
                 return 0;
+            case Wm.ContextMenu when BarPress.OwnAt(window, l) is { } down:
+                BarPress.Offer(window, window.Bars[down ? 1 : 0], down, Frames.BarOf(window, down), window, 0, new Point((short)l, (short)(l >> 16)));
+                return 0;
             case Wm.ContextMenu or Wm.Help:
                 return window.Parent is { } around ? Desk.Send(around, message, w, l) : 0;
             case Wm.KeyDown or Wm.SystemKeyDown or Wm.KeyUp or Wm.SystemKeyUp or Wm.SystemChar:

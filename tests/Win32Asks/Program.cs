@@ -62,6 +62,7 @@ internal static class Program
         ["views"] = Views.Ask,
         ["framed"] = Framed.Ask,
         ["wide"] = Wide.Ask,
+        ["scroll-menus"] = ScrollMenus.Ask,
         ["trees"] = Trees.Ask,
         ["grids"] = Grids.Ask,
         ["emoji"] = Emoji.Ask,

@@ -35,6 +35,10 @@ internal static class BoxWords
     /// <summary>What a window's own menu says.</summary>
     public const string MenuRestore = nameof(MenuRestore), MenuMove = nameof(MenuMove), MenuSize = nameof(MenuSize), MenuMinimize = nameof(MenuMinimize), MenuMaximize = nameof(MenuMaximize), MenuClose = nameof(MenuClose), MenuNext = nameof(MenuNext);
 
+    /// <summary>What the menu of a scroll bar says.</summary>
+    public const string ScrollHere = nameof(ScrollHere), ScrollTop = nameof(ScrollTop), ScrollBottom = nameof(ScrollBottom), ScrollLeftEdge = nameof(ScrollLeftEdge), ScrollRightEdge = nameof(ScrollRightEdge), ScrollPageUp = nameof(ScrollPageUp), ScrollPageDown = nameof(ScrollPageDown),
+        ScrollPageLeft = nameof(ScrollPageLeft), ScrollPageRight = nameof(ScrollPageRight), ScrollUp = nameof(ScrollUp), ScrollDown = nameof(ScrollDown), ScrollLeft = nameof(ScrollLeft), ScrollRight = nameof(ScrollRight);
+
     /// <summary>What the menu of a text box says.</summary>
     public const string TextUndo = nameof(TextUndo), TextCut = nameof(TextCut), TextCopy = nameof(TextCopy), TextPaste = nameof(TextPaste), TextDelete = nameof(TextDelete), TextSelectAll = nameof(TextSelectAll);
 

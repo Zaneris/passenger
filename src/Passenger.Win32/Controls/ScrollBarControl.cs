@@ -22,6 +22,9 @@ internal sealed unsafe class ScrollBarControl(Window window) : SystemControl(win
                 Point corner = Window.ClientCorner;
                 BarPress.Take(Window, Bar, Window.Has(Upright), () => Client.Offset(Window.ClientCorner.X, Window.ClientCorner.Y), Window.Parent ?? Window, Window.Handle, new Point(corner.X + (short)l, corner.Y + (short)(l >> 16)));
                 return 0;
+            case Wm.ContextMenu when (int)l != -1:
+                BarPress.Offer(Window, Bar, Window.Has(Upright), Client.Offset(Window.ClientCorner.X, Window.ClientCorner.Y), Window.Parent ?? Window, Window.Handle, new Point((short)l, (short)(l >> 16)));
+                return 0;
             case Common.BarGetPos:
                 return Bar.Position;
             case Common.BarSetPos:

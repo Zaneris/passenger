@@ -1,0 +1,51 @@
+upright: item 0 = at 0,0: Scroll Here (1004, 0) | - | Top (1006, 0) | Bottom (1007, 0) | - | Page Up (1002, 0) | Page Down (1003, 0) | - | Scroll Up (1000, 0) | Scroll Down (1001, 0), then at 40: 
+upright: item 1 = a menu, then at 78: holder upright dragged to 40; ThumbTrack:40>40; holder upright dragged to 78; ThumbTrack:40>78; holder upright let go at 78; ThumbPosition:78>78; holder upright ended; EndScroll:78>78
+upright: item 2 = a menu, then at 0: holder upright to the first; First:40>0; holder upright ended; EndScroll:0>0
+upright: item 3 = a menu, then at 91: holder upright to the last; Last:40>91; holder upright ended; EndScroll:91>91
+upright: item 4 = a menu, then at 30: holder upright a page back; LargeDecrement:40>30; holder upright ended; EndScroll:30>30
+upright: item 5 = a menu, then at 50: holder upright a page on; LargeIncrement:40>50; holder upright ended; EndScroll:50>50
+upright: item 6 = a menu, then at 39: holder upright a line back; SmallDecrement:40>39; holder upright ended; EndScroll:39>39
+upright: item 7 = a menu, then at 41: holder upright a line on; SmallIncrement:40>41; holder upright ended; EndScroll:41>41
+upright: on its first button = a menu, then at 0: holder upright dragged to 41; ThumbTrack:41>41; holder upright dragged to 0; ThumbTrack:41>0; holder upright let go at 0; ThumbPosition:0>0; holder upright ended; EndScroll:0>0
+across: item 0 = at 0,0: Scroll Here (1004, 0) | - | Left Edge (1006, 0) | Right Edge (1007, 0) | - | Page Left (1002, 0) | Page Right (1003, 0) | - | Scroll Left (1000, 0) | Scroll Right (1001, 0), then at 40: 
+across: item 1 = a menu, then at 78: holder across dragged to 40; ThumbTrack:40>40; holder across dragged to 78; ThumbTrack:40>78; holder across let go at 78; ThumbPosition:78>78; holder across ended; EndScroll:78>78
+across: item 2 = a menu, then at 0: holder across to the first; First:40>0; holder across ended; EndScroll:0>0
+across: item 3 = a menu, then at 91: holder across to the last; Last:40>91; holder across ended; EndScroll:91>91
+across: item 4 = a menu, then at 30: holder across a page back; LargeDecrement:40>30; holder across ended; EndScroll:30>30
+across: item 5 = a menu, then at 50: holder across a page on; LargeIncrement:40>50; holder across ended; EndScroll:50>50
+across: item 6 = a menu, then at 39: holder across a line back; SmallDecrement:40>39; holder across ended; EndScroll:39>39
+across: item 7 = a menu, then at 41: holder across a line on; SmallIncrement:40>41; holder across ended; EndScroll:41>41
+across: on its first button = a menu, then at 0: holder across dragged to 41; ThumbTrack:41>41; holder across dragged to 0; ThumbTrack:41>0; holder across let go at 0; ThumbPosition:0>0; holder across ended; EndScroll:0>0
+turned: item 0 = at 0,0: Scroll Here (1004, 0) | - | Left Edge (1006, 0) | Right Edge (1007, 0) | - | Page Left (1002, 0) | Page Right (1003, 0) | - | Scroll Left (1000, 0) | Scroll Right (1001, 0), then at 40: 
+turned: item 1 = a menu, then at 13: holder across dragged to 51; ThumbTrack:40>40; holder across dragged to 78; ThumbTrack:40>13; holder across let go at 78; ThumbPosition:13>13; holder across ended; EndScroll:13>13
+turned: item 2 = a menu, then at 91: holder across to the first; Last:40>91; holder across ended; EndScroll:91>91
+turned: item 3 = a menu, then at 0: holder across to the last; First:40>0; holder across ended; EndScroll:0>0
+turned: item 4 = a menu, then at 50: holder across a page back; LargeIncrement:40>50; holder across ended; EndScroll:50>50
+turned: item 5 = a menu, then at 30: holder across a page on; LargeDecrement:40>30; holder across ended; EndScroll:30>30
+turned: item 6 = a menu, then at 41: holder across a line back; SmallIncrement:40>41; holder across ended; EndScroll:41>41
+turned: item 7 = a menu, then at 39: holder across a line on; SmallDecrement:40>39; holder across ended; EndScroll:39>39
+turned: on its first button = a menu, then at 91: holder across dragged to 52; ThumbTrack:39>39; holder across dragged to 0; ThumbTrack:39>91; holder across let go at 0; ThumbPosition:91>91; holder across ended; EndScroll:91>91
+off = no menu, then at 0: 
+own = no menu, then at 0: its own menu
+panel's upright: item 0 = at 0,0: Scroll Here (1004, 0) | - | Top (1006, 0) | Bottom (1007, 0) | - | Page Up (1002, 0) | Page Down (1003, 0) | - | Scroll Up (1000, 0) | Scroll Down (1001, 0), then {X=-100,Y=-100}: 
+panel's across: item 0 = at 0,0: Scroll Here (1004, 0) | - | Left Edge (1006, 0) | Right Edge (1007, 0) | - | Page Left (1002, 0) | Page Right (1003, 0) | - | Scroll Left (1000, 0) | Scroll Right (1001, 0), then {X=-100,Y=-100}: 
+panel's upright: item 1 = a menu, then {X=-100,Y=-397}: panel upright dragged to 100; panel upright dragged to 397; panel upright let go at 397; panel upright ended
+panel's across: item 1 = a menu, then {X=-365,Y=-100}: panel across dragged to 100; panel across dragged to 365; panel across let go at 365; panel across ended
+panel's upright: item 2 = a menu, then {X=-100,Y=0}: panel upright to the first; panel upright ended
+panel's across: item 2 = a menu, then {X=0,Y=-100}: panel across to the first; panel across ended
+panel's upright: item 3 = a menu, then {X=-100,Y=-397}: panel upright to the last; panel upright ended
+panel's across: item 3 = a menu, then {X=-417,Y=-100}: panel across to the last; panel across ended
+panel's upright: item 4 = a menu, then {X=-100,Y=0}: panel upright a page back; panel upright ended
+panel's across: item 4 = a menu, then {X=0,Y=-100}: panel across a page back; panel across ended
+panel's upright: item 5 = a menu, then {X=-100,Y=-203}: panel upright a page on; panel upright ended
+panel's across: item 5 = a menu, then {X=-283,Y=-100}: panel across a page on; panel across ended
+panel's upright: item 6 = a menu, then {X=-100,Y=-95}: panel upright a line back; panel upright ended
+panel's across: item 6 = a menu, then {X=-95,Y=-100}: panel across a line back; panel across ended
+panel's upright: item 7 = a menu, then {X=-100,Y=-105}: panel upright a line on; panel upright ended
+panel's across: item 7 = a menu, then {X=-105,Y=-100}: panel across a line on; panel across ended
+list = a menu, then top 33: 
+list, to the place = a menu, then top further: 
+text = a menu, then first 33: 
+rich = no menu, then first 0: 
+tree = a menu, then top 34: 
+view = a menu, then top 16: 

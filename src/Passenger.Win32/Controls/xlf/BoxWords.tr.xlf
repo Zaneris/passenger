@@ -712,6 +712,71 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} Uygulamasından Çık</target>
         <note>The last of an app's own menu on a Mac, with the app's name in the place of {name}: ends the app, as in every Mac app.</note>
       </trans-unit>
+      <trans-unit id="ScrollHere">
+        <source>Scroll Here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Buraya kaydır</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the place that was pressed.</note>
+      </trans-unit>
+      <trans-unit id="ScrollTop">
+        <source>Top</source>
+        <target state="translated" state-qualifier="leveraged-mt">En üst</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the top.</note>
+      </trans-unit>
+      <trans-unit id="ScrollBottom">
+        <source>Bottom</source>
+        <target state="translated" state-qualifier="leveraged-mt">En alt</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the bottom.</note>
+      </trans-unit>
+      <trans-unit id="ScrollLeftEdge">
+        <source>Left Edge</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sol kenar</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls all the way to the left.</note>
+      </trans-unit>
+      <trans-unit id="ScrollRightEdge">
+        <source>Right Edge</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sağ kenar</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls all the way to the right.</note>
+      </trans-unit>
+      <trans-unit id="ScrollPageUp">
+        <source>Page Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir sayfa yukarı</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls up by a page.</note>
+      </trans-unit>
+      <trans-unit id="ScrollPageDown">
+        <source>Page Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir sayfa aşağı</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls down by a page.</note>
+      </trans-unit>
+      <trans-unit id="ScrollPageLeft">
+        <source>Page Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir sayfa sola</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the left by a page.</note>
+      </trans-unit>
+      <trans-unit id="ScrollPageRight">
+        <source>Page Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir sayfa sağa</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls to the right by a page.</note>
+      </trans-unit>
+      <trans-unit id="ScrollUp">
+        <source>Scroll Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yukarı kaydır</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls up by a line.</note>
+      </trans-unit>
+      <trans-unit id="ScrollDown">
+        <source>Scroll Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aşağı kaydır</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls down by a line.</note>
+      </trans-unit>
+      <trans-unit id="ScrollLeft">
+        <source>Scroll Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sola kaydır</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls a little to the left.</note>
+      </trans-unit>
+      <trans-unit id="ScrollRight">
+        <source>Scroll Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sağa kaydır</target>
+        <note>An item of the menu a right press on a scroll bar brings: scrolls a little to the right.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

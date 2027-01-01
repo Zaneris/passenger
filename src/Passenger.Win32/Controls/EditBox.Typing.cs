@@ -119,6 +119,9 @@ internal unsafe partial class EditBox
             case Wm.RightButtonDown:
                 InputCalls.SetFocus(Window.Handle);
                 return 0;
+            case Wm.ContextMenu when BarPress.OwnAt(Window, l) is not null:
+                // A box of rich text has no menu there either.
+                return HasMenu ? null : 0;
             case Wm.ContextMenu when HasMenu:
                 Offer(l);
                 return 0;

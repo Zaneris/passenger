@@ -27,9 +27,9 @@ internal readonly record struct BarParts(int Arrow, int Room, int Thumb, int At)
 
 /// <summary>A scroll bar under the mouse's button, its window's own or one that is a window: until the button goes up it holds the mouse, telling
 /// the window what is asked of it (WM_HSCROLL, WM_VSCROLL), again and again while an arrow or the way beside the thumb is held.</summary>
-internal static unsafe class BarPress
+internal static unsafe partial class BarPress
 {
-    private const int LineBack = 0, LineOn = 1, PageBack = 2, PageOn = 3, Placed = 4, Dragged = 5, Ends = 8;
+    private const int LineBack = 0, LineOn = 1, PageBack = 2, PageOn = 3, Placed = 4, Dragged = 5, ToFirst = 6, ToLast = 7, Ends = 8;
 
     /// <summary>How long until what is held is told again, at first and then each time, in milliseconds.</summary>
     private const int First = 400, Then = 50;
@@ -131,24 +131,29 @@ internal static unsafe class BarPress
             }
         }
 
-        void Again()
-        {
-            if (own != 0)
-            {
-                Painter.Invalidate(window);
-            }
-            else
-            {
-                window.FrameWaits |= window.IsShown;
-            }
-        }
+        void Again() => BarPress.Again(window, own);
 
-        void Say(int what, int where)
+        void Say(int what, int where) => Tell(told, upright, own, what, where);
+    }
+
+    /// <summary>The bar drawn again, in its window or as a part of the window's frame.</summary>
+    private static void Again(Window window, nint own)
+    {
+        if (own != 0)
         {
-            if (!told.Destroyed)
-            {
-                Desk.Send(told, upright ? Wm.VerticalScroll : Wm.HorizontalScroll, (nint)(uint)((ushort)what | (where << 16)), own);
-            }
+            Painter.Invalidate(window);
+        }
+        else
+        {
+            window.FrameWaits |= window.IsShown;
+        }
+    }
+
+    private static void Tell(Window told, bool upright, nint own, int what, int where)
+    {
+        if (!told.Destroyed)
+        {
+            Desk.Send(told, upright ? Wm.VerticalScroll : Wm.HorizontalScroll, (nint)(uint)((ushort)what | (where << 16)), own);
         }
     }
 
