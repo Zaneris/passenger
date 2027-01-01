@@ -1177,8 +1177,10 @@ public sealed class CommandHistory
         private readonly Dictionary<OpenDocument, (string Path, object? Step, TextSnapshot Text)> open;
         private readonly bool ownWrites;
         // Taking only what it writes: each open file it watched, as it was then, and the change it made in each taken so far.
-        private readonly Dictionary<OpenDocument, (string Path, object? Step, TextSnapshot Text)> writing = [];
-        private readonly Dictionary<OpenDocument, TextChange> wrote = [];
+        private readonly Dictionary<OpenDocument, (string Path, object? Step, TextSnapshot Text, long Place)> writing = [];
+        private readonly Dictionary<OpenDocument, Written> wrote = [];
+        /// <summary>Those it watches that took what it wrote on the disk (<see cref="OnTookDisk"/>).</summary>
+        private readonly HashSet<OpenDocument> fromDisk = [];
         /// <summary>Each file not open it watched or wrote, by its path as the command began: its text before (none for one it
         /// made) and its text after, when the command gave it (<see cref="Wrote"/>) or made it (<see cref="Change"/>), else
         /// read once it ends.</summary>
@@ -1253,8 +1255,8 @@ public sealed class CommandHistory
             object? next = document.Text.NextUndo;
             if (ownWrites)
             {
-                return (wrote.TryGetValue(document, out TextChange? made) && made.Step == next)
-                    || (writing.TryGetValue(document, out (string Path, object? Step, TextSnapshot Text) watched) && watched.Step != next);
+                return (wrote.TryGetValue(document, out Written? made) && made.Change.Step == next)
+                    || (writing.TryGetValue(document, out (string Path, object? Step, TextSnapshot Text, long Place) watched) && watched.Step != next && !fromDisk.Contains(document));
             }
             return Steps().Any(t => t.Document == document && t.Step == next);
         }
@@ -1272,9 +1274,9 @@ public sealed class CommandHistory
             string began = Began(path);
             if (editors.Documents.FirstOrDefault(d => d.Path == path) is { HoldsText: true } document)
             {
-                if (ownWrites)
+                if (ownWrites && writing.TryAdd(document, (path, document.Text.NextUndo, document.Text.Snapshot, document.Text.UndoPlace)))
                 {
-                    writing.TryAdd(document, (path, document.Text.NextUndo, document.Text.Snapshot));
+                    document.TookDisk += OnTookDisk;
                 }
                 return;
             }
@@ -1492,6 +1494,7 @@ public sealed class CommandHistory
             copies.RemoveAll(c => PathNames.IsUnder(c.Path, folder));
             foreach (OpenDocument document in writing.Keys.Concat(wrote.Keys).Where(d => PathNames.IsUnder(d.Path, folder)).ToList())
             {
+                document.TookDisk -= OnTookDisk;
                 writing.Remove(document);
                 wrote.Remove(document);
             }
@@ -1512,16 +1515,55 @@ public sealed class CommandHistory
                 }
                 return;
             }
-            foreach ((OpenDocument document, (string path, object? step, TextSnapshot text)) in writing)
+            foreach ((OpenDocument document, (string path, object? step, TextSnapshot text, long place)) in writing)
             {
-                if (editors.Documents.Contains(document) && document.Text.NextUndo is { } now && now != step)
+                document.TookDisk -= OnTookDisk;
+                // One the disk gave its text is taken already, whatever was typed over it since.
+                if (!fromDisk.Contains(document) && editors.Documents.Contains(document) && document.Text.NextUndo is { } now && now != step)
                 {
-                    wrote[document] = wrote.TryGetValue(document, out TextChange? first)
-                        ? first with { After = document.Text.Snapshot, Step = now }
-                        : new TextChange(document, path, text, document.Text.Snapshot, now);
+                    Take(document, path, step, text, place);
                 }
             }
             writing.Clear();
+            fromDisk.Clear();
+        }
+
+        /// <summary>A file it watches took what the command wrote on the disk: a step of the command's, where what is typed is the
+        /// person's. Another write after one of its own alone joins it; one over the person's own steps does not, and the command
+        /// can't be taken back until those are.</summary>
+        private void OnTookDisk(object? sender, OpenDocument.DiskTaken over)
+        {
+            OpenDocument document = (OpenDocument)sender!;
+            fromDisk.Add(document);
+            if (!wrote.TryGetValue(document, out Written? first) || first.Change.Step == over.Step)
+            {
+                Take(document, writing[document].Path, over.Step, over.Text, over.Place);
+                TextChange change = wrote[document].Change;
+                wrote[document] = wrote[document] with { PutBack = change.After.ToString() == change.Before.ToString() };
+            }
+        }
+
+        /// <summary>The change an open file's last step made over <paramref name="step"/> taken, joined with the command's before it
+        /// where that is the step it was made over, so one Undo takes back both.</summary>
+        private void Take(OpenDocument document, string path, object? step, TextSnapshot before, long place)
+        {
+            wrote.TryGetValue(document, out Written? first);
+            if (first is not null && first.Change.Step == step)
+            {
+                document.Text.JoinUndoSince(first.Place);
+            }
+            first ??= new Written(new TextChange(document, path, before, before, null), place);
+            wrote[document] = first with { Change = first.Change with { After = document.Text.Snapshot, Step = document.Text.NextUndo } };
+        }
+
+        /// <summary>The open files' changes of a command taking only what it writes, but those put back since.</summary>
+        private List<TextChange> WrittenOpen() => [.. wrote.Values.Where(w => !w.PutBack).Select(w => w.Change)];
+
+        /// <summary>A command's change of an open file, with where the file's undo stood before it (<see cref="TextDocument.UndoPlace"/>).</summary>
+        private sealed record Written(TextChange Change, long Place)
+        {
+            /// <summary>Whether its writes on the disk left the text as it was before them: a change that failed.</summary>
+            public bool PutBack { get; init; }
         }
 
         /// <summary>Waits for the saves still landing of the files not open it watched (<see cref="EditorArea.LandedAsync(IEnumerable{string}, Action{Words}?)"/>,
@@ -1581,7 +1623,7 @@ public sealed class CommandHistory
         {
             TakeOpen();
             // The gate takes the open files it changed too, whose saves would go over what another program holds.
-            List<string> clearing = [.. queued.Select(q => Now(q.Began)), .. (ownWrites ? [.. wrote.Values] : Steps()).Select(t => t.Document!.Path)];
+            List<string> clearing = [.. queued.Select(q => Now(q.Began)), .. (ownWrites ? WrittenOpen() : Steps()).Select(t => t.Document!.Path)];
             clearing.RemoveAll(cleared.Contains);
             if (clearing.Count > 0 && await editors.ClearAsync(clearing) is { } held)
             {
@@ -1636,7 +1678,7 @@ public sealed class CommandHistory
             {
                 TakeOpen();
             }
-            List<TextChange> texts = ownWrites ? [.. wrote.Values] : Steps();
+            List<TextChange> texts = ownWrites ? WrittenOpen() : Steps();
             List<Words> left = [];
             // First, so what the command moved or deleted can go back where a copy stands.
             foreach (Trashing copied in Enumerable.Reverse(copies))
@@ -1649,6 +1691,10 @@ public sealed class CommandHistory
             copies.Clear();
             // Where each is now, so before its moves go back; one moved since it was kept is where no bytes of it are.
             LetGoOf(path => !PathNames.Same(Now(path), path));
+            // Opened since and edited: its tab would keep the edits over what this puts back.
+            HashSet<string> edited = new(closed.Keys.Concat(held).Where(path => editors.Find(Now(path)) is { IsModified: true }), PathNames.Comparer);
+            left.AddRange(edited.Select(path => EditorWords.EditsNotSaved(Path.GetFileName(Now(path)))));
+            LetGoOf(edited.Contains);
             if (bytes is { } keeping && await history.InTurnAsync(name, [.. held], wrote => PutBytesBack(keeping, wrote)) is { } unwritten)
             {
                 left.Add(unwritten);
@@ -1691,10 +1737,6 @@ public sealed class CommandHistory
                 editors.CloseDeleted(made);
             }
             foreach (Part part in Enumerable.Reverse(parts))
-            // Opened since and edited: its tab would keep the edits over what this puts back.
-            HashSet<string> edited = new(closed.Keys.Concat(held).Where(path => editors.Find(Now(path)) is { IsModified: true }), PathNames.Comparer);
-            left.AddRange(edited.Select(path => EditorWords.EditsNotSaved(Path.GetFileName(Now(path)))));
-            LetGoOf(edited.Contains);
             {
                 if (await part.Put(false) is { } unput)
                 {
@@ -1767,7 +1809,7 @@ public sealed class CommandHistory
             {
                 TakeOpen();
             }
-            List<TextChange> texts = ownWrites ? [.. wrote.Values] : openTaken ?? OpenChanges();
+            List<TextChange> texts = ownWrites ? WrittenOpen() : openTaken ?? OpenChanges();
             List<Creation> created = [];
             foreach ((string path, (TextSnapshot? before, TextSnapshot? given)) in closed)
             {

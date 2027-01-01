@@ -401,6 +401,8 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         {
             Flow.Step("update all rechecks shared central versions and preserves one undo", () =>
                 Make().Update_all_rechecks_shared_central_versions_and_preserves_one_undo(ref shared));
+            Flow.Step("update all undo takes back each of its writes of an open central file, and a failed install leaves none", () =>
+                Make().Update_all_undo_takes_back_each_of_its_writes_of_an_open_central_file_and_a_failed_install_leaves_none(ref shared));
             Flow.Step("update all stops before absorbing a user edit to an open central file", () =>
                 Make().Update_all_stops_before_absorbing_a_user_edit_to_an_open_central_file(ref shared));
             Flow.Step("update all undo does not absorb a later user save to a shared central file", () =>
@@ -1558,6 +1560,41 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         };
         UpdateAll(window);
         Assert.True(File.ReadAllText(lib).Contains(changedVersion, StringComparison.Ordinal), $"The final save's newer version was overwritten: {nuget.Status}\n{nuget.Log}");
+    }
+
+    /// <summary>A Directory.Packages.props open in a tab, which Update All writes once for each project: one Undo takes back both, where
+    /// it took back the last alone (#4238), and an install that fails, its writes put back, is no command of Undo.</summary>
+    private void Update_all_undo_takes_back_each_of_its_writes_of_an_open_central_file_and_a_failed_install_leaves_none(ref MainWindow? shared)
+    {
+        const string Other = "Passenger.Other";
+        string props = Path.Combine(folder, "Directory.Packages.props");
+        string original = $"<Project>\n  <PropertyGroup>\n    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageVersion Include=\"{Id}\" Version=\"1.0.0\" />\n    <PackageVersion Include=\"{Other}\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>\n";
+        File.WriteAllText(props, original);
+        string app = Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" /></ItemGroup>");
+        Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Other}\" /></ItemGroup>");
+        MainWindow window = OpenOrSwitch(ref shared);
+        Assert.Null(window.OpenFile(app));
+        Assert.Null(window.OpenFile(props));
+        Ui.Settle();
+        Passenger.App.Workspace.OpenDocument open = window.EditorArea.Find(props)!;
+        NuGetView nuget = window.NuGet;
+
+        PackageOutcome failed = Ui.Landed(nuget.Packages.InstallAsync(Named(window, "App"), "Passenger.Missing", "1.0.0"), "the install of a package no feed holds");
+        Ui.Settle();
+        Assert.True(!failed.Done && File.ReadAllText(props) == original && open.Text.Snapshot.ToString() == original, $"The failed install was done, or not put back: {nuget.Log}");
+        Assert.True(window.EditorArea.Commands.ToUndo(null) is null, "An install that failed and was put back is a command, whose Undo brings it back");
+
+        Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
+        UpdateAll(window);
+        string updated = File.ReadAllText(props);
+        Assert.True(updated.Contains($"\"{Id}\" Version=\"1.1.0\"", StringComparison.Ordinal) && !updated.Contains($"\"{Other}\" Version=\"1.0.0\"", StringComparison.Ordinal) && open.Text.Snapshot.ToString() == updated,
+            $"Update All did not move both, so this shows nothing: {nuget.Status}\n{updated}");
+        // With no other file changed it is the open one's own step.
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+        Ui.Landed(() => open.Text.Snapshot.ToString() == original, () => $"one Undo to take back both versions' moves: {window.Status}\n{open.Text.Snapshot}");
+        Ui.Run(window, Passenger.Editor.EditorActions.Redo);
+        Ui.Landed(() => open.Text.Snapshot.ToString() == updated, "Redo of Update All to move both again");
     }
 
     private void Update_all_stops_before_absorbing_a_user_edit_to_an_open_central_file(ref MainWindow? shared)

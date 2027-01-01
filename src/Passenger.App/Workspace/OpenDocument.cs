@@ -133,6 +133,10 @@ public sealed class OpenDocument : Observable
         return Of(Read(path, asBytes), options);
     }
 
+    /// <summary>What a text taken from the disk was made over (<see cref="TookDisk"/>): the next step of undo by then, the text and where
+    /// its undo stood (<see cref="TextDocument.UndoPlace"/>).</summary>
+    public readonly record struct DiskTaken(object? Step, TextSnapshot Text, long Place);
+
     /// <summary>A text file's content as read from the disk, and when.</summary>
     public readonly record struct FileRead(string Path, FileText Text, DiskStamp Stamp)
     {
@@ -1902,6 +1906,7 @@ public sealed class OpenDocument : Observable
         {
             return false;
         }
+        DiskTaken over = new(Text.NextUndo, Text.Snapshot, Text.UndoPlace);
         // What the disk holds now is what even a read-only file shows.
         Text.IsReadOnly = false;
         try
@@ -1922,8 +1927,12 @@ public sealed class OpenDocument : Observable
         detected = Language.Detect(file.Text);
         Choose(raise: true);
         Raise(nameof(IsModified));
+        TookDisk?.Invoke(this, over);
         return true;
     }
+
+    /// <summary>The text was taken from the disk as a step of undo, told with what it was made over.</summary>
+    public event EventHandler<DiskTaken>? TookDisk;
 
     /// <summary>Whether a save ends the file with a line break where no .editorconfig sets <c>insert_final_newline</c> for
     /// it (Settings' Ensure a final line break on save).</summary>

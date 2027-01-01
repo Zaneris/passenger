@@ -33,6 +33,8 @@ public sealed class CommandBytesTests : IDisposable
             t => t.A_revert_of_a_closed_file_is_undone_to_its_encoding_and_byte_order_mark());
         Flow.StepApart<CommandBytesTests>("a change is neither taken back nor made again under the edits of a file opened since",
             t => t.A_change_is_neither_taken_back_nor_made_again_under_the_edits_of_a_file_opened_since());
+        Flow.StepApart<CommandBytesTests>("an open file a command writes several times on the disk is undone whole without what was typed meanwhile",
+            t => t.An_open_file_a_command_writes_several_times_on_the_disk_is_undone_whole_without_what_was_typed_meanwhile());
     }
 
     private void An_export_over_a_binary_file_is_one_step_of_Undo_which_brings_its_bytes_back()
@@ -207,6 +209,58 @@ public sealed class CommandBytesTests : IDisposable
             Ui.Await(command.TakenBackAsync(Words.Verbatim("Refused")), "the command taken back");
         }
         Assert.Equal("Store\n", File.ReadAllText(watched));
+        window.Close();
+    }
+
+    /// <summary>A command whose program writes an open file on the disk (#4238): each write one step for Undo, none where the last put the
+    /// file back, and what the person types over it theirs to undo, the command waiting for it.</summary>
+    private void An_open_file_a_command_writes_several_times_on_the_disk_is_undone_whole_without_what_was_typed_meanwhile()
+    {
+        string file = TestFolders.Write(folder, "Versions.txt", "A 1\nB 1\n");
+        MainWindow window = Opened();
+        window.OpenFile(file);
+        Ui.Settle();
+        Passenger.App.Workspace.OpenDocument open = window.EditorArea.Find(file)!;
+        CommandHistory commands = window.EditorArea.Commands;
+        string Text() => open.Text.Snapshot.ToString();
+        void Made(string name, bool typed, params string[] writes)
+        {
+            using CommandHistory.Recording command = commands.RecordWrites(Words.Verbatim(name));
+            command.Also(new CommandHistory.Part(Words.Verbatim("a part"), _ => null, _ => Task.FromResult<Words?>(null)));
+            foreach (string text in writes)
+            {
+                command.Watch(file);
+                File.WriteAllText(file, text);
+                window.FollowWritten([file]);
+                if (typed)
+                {
+                    window.EditorArea.CodeEditor.Focus();
+                    Ui.Type(window, "X", "X");
+                }
+                command.TakeOpen();
+            }
+        }
+
+        Made("Put back", typed: false, "A 2\nB 1\n", "A 1\nB 1\n");
+        Assert.Empty(commands.ToUndo(null)!.Texts);
+
+        Made("Both", typed: false, "A 2\nB 1\n", "A 2\nB 2\n");
+        Undone(window, EditorActions.Undo);
+        Ui.WaitFor(() => Text() == "A 1\nB 1\n", () => $"one Undo to take back both writes: {Text()}");
+        Undone(window, EditorActions.Redo);
+        Ui.WaitFor(() => Text() == "A 2\nB 2\n", () => $"Redo to make both again: {Text()}");
+
+        Made("Typed over", typed: true, "A 3\nB 2\n");
+        CommandHistory.Command over = commands.ToUndo(null)!;
+        string typedOver = Text();
+        Undone(window, EditorActions.Undo);
+        Ui.Settle();
+        Assert.Equal(typedOver, Text());
+        Assert.NotNull(Ui.Await(commands.BlockedAsync(over, redo: false), "what was typed over the command to hold its Undo"));
+        window.EditorArea.Step(open, redo: false);
+        Assert.Equal("A 3\nB 2\n", Text());
+        Undone(window, EditorActions.Undo);
+        Ui.WaitFor(() => Text() == "A 2\nB 2\n", () => $"the command's own write taken back once the typing was: {Text()}");
         window.Close();
     }
 
