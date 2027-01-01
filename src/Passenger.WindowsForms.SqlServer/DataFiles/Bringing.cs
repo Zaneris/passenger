@@ -20,18 +20,8 @@ internal static class Bringing
         if (File.Exists(to))
         {
             using Sqlite known = new(to);
-            object?[] note = known.Ask($"SELECT sum, written, told FROM {Catalog.Quoted(Note)}").Single();
-            if (note[0] as string == sum)
+            if (IsKept(known))
             {
-                return to;
-            }
-            if (note[1] is 1L)
-            {
-                if (note[2] as string != sum)
-                {
-                    ConnectionText.Tell($"{from} is another file than the one its data was brought over from. The app has written to {to} since, which stays as it is; without that file the new one is brought over");
-                    known.Run($"UPDATE {Catalog.Quoted(Note)} SET told=?1", sum);
-                }
                 return to;
             }
         }
@@ -39,16 +29,24 @@ internal static class Bringing
         try
         {
             string made = Make(apart, from, sum);
-            if (File.Exists(to) && Instance.IsInUse(to))
+            instance.Between?.Invoke();
+            if (File.Exists(to))
             {
-                return to;
+                using Sqlite old = new(to) { Patience = TimeSpan.Zero };
+                // Looked at again with nobody else in it: the app may have written while the new one was made.
+                if (!old.IsAlone() || IsKept(old))
+                {
+                    return to;
+                }
+                instance.Between?.Invoke();
+                using Sqlite whole = new(made);
+                old.TakeIn(whole);
             }
-            foreach (string part in (string[])["-wal", "-shm"])
+            else
             {
-                File.Delete(to + part);
+                Instance.Settle(made);
+                File.Move(made, to);
             }
-            Instance.Settle(made);
-            File.Move(made, to, overwrite: true);
         }
         finally
         {
@@ -56,6 +54,26 @@ internal static class Bringing
         }
         ConnectionText.Tell($"the data of {from} is brought over to {to}, where the app reads and writes it: SQL Server's own file is only read, and stays as it is");
         return to;
+
+        // Whether the copy there stays: it is of this very file, or the app has written to it since, which is told once.
+        bool IsKept(Sqlite known)
+        {
+            object?[] note = known.Ask($"SELECT sum, written, told FROM {Catalog.Quoted(Note)}").Single();
+            if (note[0] as string == sum)
+            {
+                return true;
+            }
+            if (note[1] is not 1L)
+            {
+                return false;
+            }
+            if (note[2] as string != sum)
+            {
+                ConnectionText.Tell($"{from} is another file than the one its data was brought over from. The app has written to {to} since, which stays as it is; without that file the new one is brought over");
+                known.Run($"UPDATE {Catalog.Quoted(Note)} SET told=?1", sum);
+            }
+            return true;
+        }
     }
 
     /// <summary>Beside the file, or among the person's databases where that folder isn't to be written in.</summary>

@@ -27,7 +27,7 @@ internal sealed class Instance(string folder, string beside, Func<string, string
     /// <summary>For the databases a script makes: the file it names for each. They lie in the folder until the script has ended.</summary>
     private readonly Dictionary<string, string>? wanted;
 
-    /// <summary>Called between a database's being noted and its file's being there: a test's way to an app that ends just then.</summary>
+    /// <summary>Called between a database's being noted and its file's being there, and before and while a newer file's data is taken in: a test's way to an app that ends just then.</summary>
     internal Action? Between { get; set; }
 
     /// <summary>What is done to each connection's store as it opens: a test's way to a disk that is full, or to one that ends a transaction.</summary>

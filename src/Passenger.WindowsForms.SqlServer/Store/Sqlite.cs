@@ -57,6 +57,42 @@ internal sealed unsafe class Sqlite : IDisposable
 
     public string File { get; }
 
+    /// <summary>Has the file to itself until this is disposed of: whoever else opens it waits. False where somebody has it open.</summary>
+    public bool IsAlone()
+    {
+        try
+        {
+            _ = One("PRAGMA locking_mode=EXCLUSIVE");
+            if (One("PRAGMA journal_mode=DELETE") is not "delete")
+            {
+                return false;
+            }
+            Run("BEGIN EXCLUSIVE");
+            Run("COMMIT");
+            return true;
+        }
+        catch (SqliteFault fault) when ((fault.Code & 0xFF) == Native.Busy)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Puts all that is in another database in the place of what is in this one, whole or not at all, in the same file: whoever waits
+    /// for it reads the new one, where a file moved over it would leave them with one that is nowhere any more.</summary>
+    public void TakeIn(Sqlite other)
+    {
+        nint backup = Native.sqlite3_backup_init(database, "main", other.database, "main");
+        if (backup == 0)
+        {
+            throw new SqliteFault(Native.Failed, Said());
+        }
+        int step = Native.sqlite3_backup_step(backup, -1), finished = Native.sqlite3_backup_finish(backup);
+        if (step != Native.Done)
+        {
+            throw new SqliteFault(finished == Native.Ok ? step : finished, Said());
+        }
+    }
+
     /// <summary>Whether the statement running is no longer wanted: asked now and then as it reads and as it waits for another's write. One that
     /// writes is never stopped within SQLite, which would undo the whole transaction with it: <see cref="Heed"/> does between its rows.</summary>
     public Func<bool>? IsStopped { get; set; }

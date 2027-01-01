@@ -44,6 +44,15 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     public static partial int sqlite3_close_v2(nint database);
 
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial nint sqlite3_backup_init(nint to, string toName, nint from, string fromName);
+
+    [LibraryImport(Library)]
+    public static partial int sqlite3_backup_step(nint backup, int pages);
+
+    [LibraryImport(Library)]
+    public static partial int sqlite3_backup_finish(nint backup);
+
     [LibraryImport(Library)]
     public static partial int sqlite3_extended_result_codes(nint database, int on);
 

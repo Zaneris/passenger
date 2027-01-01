@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using Passenger.Tests.Debugging.Helpers;
 using Passenger.WindowsForms.SqlServer;
 using Passenger.WindowsForms.SqlServer.DataFiles;
+using Passenger.WindowsForms.SqlServer.Store;
 using SqlServerAsks;
 
 namespace Passenger.Tests.Forms;
@@ -224,6 +225,40 @@ public sealed class SqlServerFilesTests
         Another(1);
         Assert.Equal(400 - 80, Count());
         Assert.NotEqual(made, File.GetLastWriteTimeUtc(ours));
+
+        // Whoever writes while it is taken in waits, and writes to the new one.
+        Task? late = null;
+        rig.Instance.Between = () => rig.Instance.Between = () =>
+        {
+            rig.Instance.Between = null;
+            late = Waiting.Apart(() =>
+            {
+                using Sqlite other = new(ours);
+                other.Run("UPDATE \"~brought\" SET told='late'");
+            });
+            Waiting.For(TimeSpan.FromMilliseconds(200), "a writer that didn't wait would be done by then");
+            Assert.False(late.IsCompleted, "Something was written to the file as another was taken in over it");
+        };
+        Another(3);
+        Assert.Equal(400 - 80, Count());
+        Assert.True(Waiting.Until(() => late!.IsCompleted, TimeSpan.FromSeconds(60)), "The writer that waited never got to write");
+        using (Sqlite taken = new(ours))
+        {
+            Assert.Equal("late", taken.One("SELECT told FROM \"~brought\""));
+        }
+
+        // What the app saves elsewhere while a newer file is being brought over stays.
+        DbConnection first = Opened(rig);
+        rig.Instance.Between = () =>
+        {
+            SqlServerRig.Do(first, "DELETE FROM Heap WHERE a < 50");
+            first.Dispose();
+            SqlConnection.ClearAllPools();
+            rig.Instance.Between = null;
+        };
+        Another(4);
+        int saved = Count();
+        Assert.True(saved < 400 - 80, "What was saved as the newer file was brought over is gone");
         using (DbConnection connection = Opened(rig))
         {
             SqlServerRig.Do(connection, "DELETE FROM Heap WHERE a < 100");
