@@ -537,3 +537,7 @@ SELECT CAST('12' + CHAR(9) AS money) a, TRY_CAST('12' + CHAR(9) AS float) b, CAS
   a money, b float, c float, d int, e int, f int, g money, h money
   | 12.0000 | NULL | 12 | 0 | 1 | 0 | 5.0000 | NULL
   count 1
+SELECT ISNUMERIC(SPACE(7999) + 'x') a, ISNUMERIC('+' + SPACE(7000) + 'x') b, ISNUMERIC('-' + SPACE(7000) + '5') c, TRY_CAST('$' + SPACE(7000) + '-5' AS money) d
+  a int, b int, c int, d money
+  | 0 | 0 | 1 | -5.0000
+  count 1

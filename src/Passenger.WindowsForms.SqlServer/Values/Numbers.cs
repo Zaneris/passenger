@@ -148,7 +148,8 @@ internal static partial class Numbers
         return true;
     }
 
-    [GeneratedRegex(@"^ *(?<sign>[+-] *\p{Sc}?|\p{Sc} *[+-]?|) *(?<whole>[0-9,]*)(\.(?<parts>[0-9,]*))?\s*\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
+    /// <summary>No blank is given back: shared out between its runs in every way, a long text of blanks that is no money would take minutes.</summary>
+    [GeneratedRegex(@"^(?> *)(?<sign>[+-](?> *)\p{Sc}?|\p{Sc}(?> *)[+-]?|)(?> *)(?<whole>[0-9,]*)(\.(?<parts>[0-9,]*))?\s*\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Money();
 
     /// <summary>A text's binary fraction, its power of ten after an e or a d, tabs before it and blanks around; false where it is none, or larger than one can be.</summary>
