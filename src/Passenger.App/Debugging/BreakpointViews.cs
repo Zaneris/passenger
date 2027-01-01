@@ -138,6 +138,9 @@ public sealed class BreakpointProperties : UserControl
 
     private CheckBox[] Scenarios => [thrownInUserCode, thrownInExternalCode, handledInUserCode, handledInExternalCode, unhandled];
 
+    /// <summary>Whether the breakpoint shown is on, as its row turned it, what is typed in the fields left as it is.</summary>
+    public void ShowEnabled(Breakpoint breakpoint) => enabled.IsChecked = breakpoint.Enabled;
+
     /// <summary>A breakpoint's properties, Wait for offering every other line and method breakpoint of the store it may wait
     /// for.</summary>
     public void Show(Breakpoint breakpoint, BreakpointStore store)
@@ -496,8 +499,11 @@ public sealed class BreakpointsWindow : UserControl
             ToolWindows.ListMenus.Source(GoTo, breakpoint is LineBreakpoint or MethodBreakpoint { Path: not null } ? null : Refusals.BreakpointOnNoLine),
             ToolWindows.ListMenus.Item(breakpoint.Enabled ? DebuggingWords.Disable : DebuggingWords.Enable, () =>
             {
-                store.ToggleEnabled(breakpoint);
-                Fill(breakpoint);
+                // By its row's box, so the row, the pane and the store are told one way.
+                if (list.SelectedItem is ListBoxItem { Content: ShrinkingRow row } && row.Children.OfType<CheckBox>().FirstOrDefault() is { } box)
+                {
+                    box.IsChecked = !breakpoint.Enabled;
+                }
             }),
             ToolWindows.ListMenus.Remove(DebuggingWords.RemoveBreakpoint, RemoveChosen, Removable(breakpoint) ? null : Refusals.BreakpointKept),
         ]);
@@ -921,7 +927,7 @@ public sealed class BreakpointsWindow : UserControl
                 store.ToggleEnabled(breakpoint);
                 if (Chosen == breakpoint)
                 {
-                    properties.Show(breakpoint, store);
+                    properties.ShowEnabled(breakpoint);
                 }
             }
         };
