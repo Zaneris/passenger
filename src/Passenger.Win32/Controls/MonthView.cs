@@ -24,6 +24,10 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
     private uint faint = 0xFF000000;
     private int? firstDay;
 
+    /// <summary>Which ends of its range its program has said, and its colors by their numbers (MCSC_), of which those of its title are only kept.</summary>
+    private int ends;
+    private readonly uint[] colors = [0xFFFFFF, 0, 0xD1B499, 0, 0xFFFFFF, Contexts.ReferenceOf(SystemColors.Of(SystemColor.GrayText))];
+
     /// <summary>The theme's own font, whatever font it is given.</summary>
     protected override Face Face { get; } = Face.Of("Segoe UI", -12, 400, italic: false);
 
@@ -106,7 +110,7 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
     {
         const int Fields = 8;
         new Span<ushort>(into, Fields).Clear();
-        (into[0], into[1], into[2], into[3], into[4], into[5], into[6]) = ((ushort)time.Year, (ushort)time.Month, (ushort)time.DayOfWeek, (ushort)time.Day, (ushort)time.Hour, (ushort)time.Minute, (ushort)time.Second);
+        (into[0], into[1], into[2], into[3], into[4], into[5], into[6], into[7]) = ((ushort)time.Year, (ushort)time.Month, (ushort)time.DayOfWeek, (ushort)time.Day, (ushort)time.Hour, (ushort)time.Minute, (ushort)time.Second, (ushort)time.Millisecond);
     }
 
     protected override nint? Answer(uint message, nint w, nint l)
@@ -138,25 +142,46 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
             case Common.MonthGetRangeShown:
                 // Of ten years or a hundred, those before and after them only where it is asked for days beside a month's too.
                 int beside = view > Year && w == 0 ? 1 : 0;
-                (DateTime begins, DateTime ends) = view > 0 ? (MonthOf(Math.Max(CellOf(beside).First, NumberOf(least))), EndOf(CellOf(Cells - 1 - beside).Last)) : w == 0 ? (shown, LastMonth.AddMonths(1).AddDays(-1)) : (First, FirstIn(MonthsShown - 1).AddDays((Weeks * Days) - 1));
+                (DateTime begins, DateTime finishes) = view > 0 ? (MonthOf(Math.Max(CellOf(beside).First, NumberOf(least))), EndOf(CellOf(Cells - 1 - beside).Last)) : w == 0 ? (shown, LastMonth.AddMonths(1).AddDays(-1)) : (First, FirstIn(MonthsShown - 1).AddDays((Weeks * Days) - 1));
                 Write(Within(begins), (ushort*)l);
-                Write(Within(ends), (ushort*)l + Fields);
+                Write(Within(finishes), (ushort*)l + Fields);
                 return MonthsShown;
             case Common.MonthSetFirstDay:
                 // Its week begins with Monday at 0.
                 firstDay = ((int)l + 1) % Days;
                 Repaint();
                 return 0;
+            case Common.MonthGetFirstDay:
+                const int Said = 0x10000;
+                return ((FirstDay + Days - 1) % Days) | (FirstDay == (int)Names.FirstDayOfWeek ? 0 : Said);
+            case Common.MonthGetMostDays:
+                return mostDays;
+            case Common.MonthGetSelRange:
+                Write(from, (ushort*)l);
+                Write(to.Date.AddDays(1).AddMilliseconds(-1), (ushort*)l + Fields);
+                return 1;
+            case Common.MonthGetRange:
+                Write(least, (ushort*)l);
+                Write(most, (ushort*)l + Fields);
+                return ends;
+            case Common.MonthGetColor:
+                return (nint)(w >= 0 && w < colors.Length ? colors[w] : uint.MaxValue);
             case Common.MonthSetColor:
+                if (w < 0 || w >= colors.Length)
+                {
+                    return -1;
+                }
                 const int Text = 1, MonthBack = 4, Trailing = 5;
                 (ink, ground, faint) = (w == Text ? (uint)l : ink, w == MonthBack ? (uint)l : ground, w == Trailing ? (uint)l : faint);
+                (uint colorBefore, colors[w]) = (colors[w], (uint)l);
                 Repaint();
-                return 0;
+                return (nint)colorBefore;
             case Common.MonthSetMostDays:
                 mostDays = Math.Max(1, (int)w);
                 return 1;
             case Common.MonthSetRange:
                 const int HasLeast = 1, HasMost = 2;
+                ends = (int)w & (HasLeast | HasMost);
                 (least, most) = ((w & HasLeast) != 0 ? Read((ushort*)l).Date : Earliest, (w & HasMost) != 0 ? Read((ushort*)l + Fields).Date : Latest);
                 Show(shown);
                 return 1;

@@ -5,6 +5,7 @@ namespace Passenger.Tests;
 public sealed class Win32ListAnswersTests
 {
     [Theory]
+    [InlineData("getters")]
     [InlineData("lists")]
     [InlineData("views")]
     [InlineData("view-boxes")]

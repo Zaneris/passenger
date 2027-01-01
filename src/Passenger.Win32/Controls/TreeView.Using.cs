@@ -395,8 +395,14 @@ internal sealed unsafe partial class TreeView
     /// <summary>The node whose row a point is in, and where on that.</summary>
     private (Node? Node, int Part) Hits(Point at)
     {
+        const int Above = 0x100, Below = 0x200, OnFarSide = 0x400, OnNearSide = 0x800;
+        int beside = (at.Y < 0 ? Above : at.Y > Client.Height ? Below : 0) | (at.X < 0 ? OnNearSide : at.X > Client.Width ? OnFarSide : 0);
+        if (beside != 0)
+        {
+            return (null, beside);
+        }
         List<(Node Node, int Depth)> shown = Shown;
-        int row = at.Y < 0 || !Client.Holds(at) ? -1 : position + (at.Y / RowHeight);
+        int row = at.Y >= Client.Height ? -1 : position + (at.Y / RowHeight);
         if (row < 0 || row >= shown.Count)
         {
             return (null, Nowhere);

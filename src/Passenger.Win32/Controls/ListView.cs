@@ -68,7 +68,7 @@ internal sealed unsafe partial class ListView : SystemControl
     }
 
     /// <summary>An item's parts given (LVIF_), a column's (LVCF_), and the states an item keeps (LVIS_).</summary>
-    private const uint HasText = 0x1, HasPicture = 0x2, HasData = 0x4, HasState = 0x8, HasIndent = 0x10, HasGroup = 0x100, HasFormat = 0x1, HasWidth = 0x2, HasTitle = 0x4, HasTitlePicture = 0x10;
+    private const uint HasText = 0x1, HasPicture = 0x2, HasData = 0x4, HasState = 0x8, HasIndent = 0x10, HasGroup = 0x100, HasFormat = 0x1, HasWidth = 0x2, HasTitle = 0x4, HasTitlePicture = 0x10, HasPlace = 0x20;
 
     public const uint Focused = 0x1, Selected = 0x2, StateMask = 0xF000;
 
@@ -79,7 +79,7 @@ internal sealed unsafe partial class ListView : SystemControl
 
     private static readonly nint CallBack = -1;
 
-    private uint back = 0xFFFFFF;
+    private uint back = 0xFFFFFF, wordsBack = uint.MaxValue;
     private uint ink;
     private uint extended;
     private nint large;
@@ -389,6 +389,20 @@ internal sealed unsafe partial class ListView : SystemControl
         column.Picture = (given->Mask & HasTitlePicture) != 0 ? given->Picture : column.Picture;
     }
 
+    private void Tell(int at, GivenColumn* into)
+    {
+        const int HasWords = 0x4000;
+        Column column = Columns[at];
+        if ((into->Mask & HasTitle) != 0 && into->Text != null && into->Room > 0)
+        {
+            Strings.Put(column.Text, into->Text, into->Room);
+        }
+        into->Width = (into->Mask & HasWidth) != 0 ? column.Width : into->Width;
+        into->Format = (into->Mask & HasFormat) != 0 ? column.Format | HasWords : into->Format;
+        into->Picture = (into->Mask & HasTitlePicture) != 0 ? Math.Max(0, column.Picture) : into->Picture;
+        into->Order = (into->Mask & HasPlace) != 0 ? Array.IndexOf(Shows, at) : into->Order;
+    }
+
     protected override bool KeepsShown => true;
 
     protected override nint? Answer(uint message, nint w, nint l) => Used(message, w, l) ?? message switch
@@ -398,7 +412,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Wm.Notify => 0,
         Wm.Size => Sized(),
         >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetGroupRect => AnswerGroups(message, w, l),
-        Lvm.SetColumnOrder or Lvm.GetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth => AnswerColumns(message, w, l),
+        Lvm.GetColumn or Lvm.SetColumnOrder or Lvm.GetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth => AnswerColumns(message, w, l),
         Lvm.GetItemCount => Count,
         Lvm.SetItemCount when IsAsked => Recount((int)w),
         Lvm.GetNextItem => Next((int)w, (uint)l),
@@ -629,7 +643,16 @@ internal sealed unsafe partial class ListView : SystemControl
                 ink = (uint)l;
                 return Done(1);
             case Lvm.SetTextBackColor:
+                wordsBack = (uint)l;
                 return 1;
+            case Lvm.GetBackColor:
+                return (nint)back;
+            case Lvm.GetTextColor:
+                return (nint)ink;
+            case Lvm.GetTextBackColor:
+                return (nint)wordsBack;
+            case Lvm.GetImageList:
+                return w switch { LargePictures => large, StatePictures => states, 1 => small, _ => 0 };
             case Lvm.SetImageList:
                 nint before = w switch { LargePictures => large, StatePictures => states, _ => small };
                 (large, small, states) = w switch { LargePictures => (l, small, states), StatePictures => (large, small, l), _ => (large, l, states) };
@@ -710,6 +733,9 @@ internal sealed unsafe partial class ListView : SystemControl
                 });
                 TakeMeasure(at, isNew: true);
                 return Done(at);
+            case Lvm.GetColumn when known:
+                Tell((int)w, (GivenColumn*)l);
+                return 1;
             case Lvm.SetColumn when known:
                 Take(Columns[(int)w], (GivenColumn*)l);
                 return Done(1);

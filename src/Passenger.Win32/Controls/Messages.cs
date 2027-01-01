@@ -84,7 +84,7 @@ internal static class TabStyle
 /// <summary>A list view's messages (LVM_).</summary>
 internal static class Lvm
 {
-    public const uint SetBackColor = 0x1001, SetImageList = 0x1003, GetItemCount = 0x1004, DeleteItem = 0x1008, DeleteAllItems = 0x1009, GetCallbackMask = 0x100A, SetCallbackMask = 0x100B, GetNextItem = 0x100C, GetItemRect = 0x100E,
+    public const uint GetBackColor = 0x1000, GetImageList = 0x1002, GetTextColor = 0x1023, GetTextBackColor = 0x1025, GetColumn = 0x105F, SetBackColor = 0x1001, SetImageList = 0x1003, GetItemCount = 0x1004, DeleteItem = 0x1008, DeleteAllItems = 0x1009, GetCallbackMask = 0x100A, SetCallbackMask = 0x100B, GetNextItem = 0x100C, GetItemRect = 0x100E,
         GetItemPosition = 0x1010, HitTest = 0x1012, EnsureVisible = 0x1013, Scroll = 0x1014, RedrawItems = 0x1015, Arrange = 0x1016, GetEditControl = 0x1018, DeleteColumn = 0x101C, GetColumnWidth = 0x101D,
         SetColumnWidth = 0x101E, GetHeader = 0x101F, SetIconSpacing = 0x1035, SetTextColor = 0x1024, SetTextBackColor = 0x1026, GetTopIndex = 0x1027, Update = 0x102A, SetItemState = 0x102B, GetItemState = 0x102C, SetItemCount = 0x102F,
         SortItems = 0x1030, FindItem = 0x1053, GetTileViewInfo = 0x10A3, SetItemPosition = 0x1031, GetSelectedCount = 0x1032, SetExtendedStyle = 0x1036, GetExtendedStyle = 0x1037, GetSubItemRect = 0x1038, SubItemHitTest = 0x1039, SetColumnOrder = 0x103A,
@@ -144,7 +144,7 @@ internal static class Common
     public const uint TrackGetPos = 0x400, TrackGetTickAt = 0x40F, TrackSetTick = 0x404, TrackSetPos = 0x405, TrackSetLeast = 0x407, TrackSetMost = 0x408, TrackClearTicks = 0x409, TrackGetTicks = 0x410, TrackSetTickEvery = 0x414,
         TrackSetPage = 0x415, TrackSetLine = 0x417, TrackGetThumb = 0x419, TrackGetChannel = 0x41A, TrackSetBuddy = 0x420;
 
-    public const uint MonthGetSel = 0x1001, MonthSetSel = 0x1002, MonthSetMostDays = 0x1004, MonthGetRangeShown = 0x1007, MonthSetDays = 0x1008, MonthGetLeastSize = 0x1009, MonthSetColor = 0x100A, MonthSetToday = 0x100C, MonthGetToday = 0x100D,
+    public const uint MonthGetSel = 0x1001, MonthGetMostDays = 0x1003, MonthGetSelRange = 0x1005, MonthGetColor = 0x100B, MonthGetFirstDay = 0x1010, MonthGetRange = 0x1011, MonthSetSel = 0x1002, MonthSetMostDays = 0x1004, MonthGetRangeShown = 0x1007, MonthSetDays = 0x1008, MonthGetLeastSize = 0x1009, MonthSetColor = 0x100A, MonthSetToday = 0x100C, MonthGetToday = 0x100D,
         MonthHitTest = 0x100E, MonthSetFirstDay = 0x100F, MonthSetRange = 0x1012, MonthGetStep = 0x1013, MonthSetStep = 0x1014, MonthGetTodayWidth = 0x1015, MonthSetSelRange = 0x1006, MonthGetGridInfo = 0x1018, MonthGetView = 0x1016, MonthSetView = 0x1020;
 
     public const uint DateGetTime = 0x1001, DateSetTime = 0x1002, DateSetRange = 0x1004, DateSetMonthColor = 0x1006, DateGetMonth = 0x1008, DateSetMonthFont = 0x1009, DateCloseMonth = 0x100D, DateSetFormat = 0x1032;

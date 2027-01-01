@@ -28,6 +28,7 @@ internal static class Program
         ["fitted"] = Fitted.Ask,
         ["tabs"] = Tabs.Ask,
         ["tab-states"] = TabStates.Ask,
+        ["getters"] = Getters.Ask,
         ["calendar-steps"] = Dates.AskStepping,
         ["metrics"] = Metrics.Ask,
         ["dark"] = Boxes.AskDark,
