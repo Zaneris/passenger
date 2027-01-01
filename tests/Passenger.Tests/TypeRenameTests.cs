@@ -57,7 +57,7 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     private static string WriteProject(string made)
     {
         string project = PathNames.Canonical(made);
-        TestFolders.Write(project, "Shop.csproj", TestProjects.Library());
+        TestFolders.Write(project, "Shop.csproj", TestProjects.Library().Replace("</Project>", "  <ItemGroup>\n    <EmbeddedResource Update=\"Basket.resx\">\n      <DependentUpon>Basket.cs</DependentUpon>\n    </EmbeddedResource>\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
         TestFolders.Write(project, ".gitignore", "bin/\nobj/\n");
         TestFolders.Write(project, "Order.cs", Order);
         TestFolders.Write(project, "Till.cs", Till);
@@ -311,6 +311,10 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     [AvaloniaFact]
     public void Each_partial_part_named_after_its_class_is_renamed_with_it_and_with_the_file_option_turned_off_only_the_code_is_and_it_stays_off()
     {
+        foreach (string resources in new[] { "Basket.resx", "Basket.de.resx" })
+        {
+            TestFolders.Write(Folder, resources, "<root />\n");
+        }
         MainWindow window = Open("Basket.Lines.cs");
         try
         {
@@ -322,6 +326,15 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
             Assert.Equal("Cart.Lines.cs", window.EditorArea.Active?.Name);
             Assert.Contains("public partial class Cart", File.ReadAllText(Path.Combine(Folder, "BasketExtras.cs")), StringComparison.Ordinal);
             Assert.False(File.Exists(Path.Combine(Folder, "Basket.cs")), "Basket.cs is still there");
+            // Its resources are named after it, or what it reads from them throws; the project that names them follows.
+            string project = Path.Combine(Folder, "Shop.csproj");
+            Assert.Equal(["Cart.Lines.cs", "Cart.cs", "Cart.de.resx", "Cart.resx"], Directory.GetFiles(Folder, "Cart*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            Assert.Equal(["BasketExtras.cs"], Directory.GetFiles(Folder, "Basket*").Select(Path.GetFileName));
+            string listing = File.ReadAllText(project);
+            Assert.True(listing.Contains("Update=\"Cart.resx\"", StringComparison.Ordinal) && listing.Contains("<DependentUpon>Cart.cs<", StringComparison.Ordinal), $"The project names the files as they were:\n{listing}");
+            Answer(window);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.Exists(Path.Combine(Folder, "Basket.de.resx")) && File.ReadAllText(project).Contains("Update=\"Basket.resx\"", StringComparison.Ordinal), $"Undo to take the resources and the project back too: {window.Status}");
 
             window.OpenFile(OrderPath);
             Ui.Settle();

@@ -404,7 +404,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// the type where the one changed says, or as described into a file of its name.</summary>
     private async Task An_agents_rename_refactorings_and_code_action_each_land_in_local_history_as_one_change_set_named_for_what_it_did(McpClient client)
     {
+        // What is nested under the class's file goes with it, as in the window.
+        File.WriteAllText(PathOf("Calc.resx"), "<root />\n");
         await Call(client, McpTools.CodeRename, new() { ["symbol"] = "Shop.Calc", ["newName"] = "Calculator" });
+        Assert.True(File.Exists(PathOf("Calculator.resx")) && !File.Exists(PathOf("Calc.resx")), "An agent's rename of a class left its .resx under the old name");
         await Call(client, McpTools.CodeRefactor, Place("change_signature", "Calculator.cs", File.ReadAllText(PathOf("Calculator.cs")), "int Sca", new
         {
             parameters = new object[] { new { from = "factor" }, new { from = "value" }, new { from = "unused" } },
@@ -424,7 +427,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(sets.Select(s => s.GetProperty("title").GetString()).SequenceEqual(
             ["Fix name violation: Shelf", "Move Circle", "Move OrderBook", "Change Signature of Scale", "Rename Calc to Calculator"]), $"Local History's newest sets:\n{listed}");
         Assert.True(sets.Skip(1).Select(s => string.Join(", ", s.GetProperty("files").EnumerateArray().Select(f => f.GetString()).Order(StringComparer.Ordinal))).SequenceEqual(
-            ["Circle.cs, Shapes.cs", "OrderBook.cs", "Calculator.cs, Till.cs", "Calc.cs, Calculator.cs, Order.cs, Report.cs, Till.cs"]), $"Local History's newest sets:\n{listed}");
+            ["Circle.cs, Shapes.cs", "OrderBook.cs", "Calculator.cs, Till.cs", "Calc.cs, Calculator.cs, Calculator.resx, Order.cs, Report.cs, Till.cs"]), $"Local History's newest sets:\n{listed}");
         List<string> fixedFiles = [.. sets[0].GetProperty("files").EnumerateArray().Select(f => f.GetString()!)];
         Assert.True(fixedFiles.Contains("Stock.cs") && fixedFiles.All(f => f is "Stock.cs" || f.Equals("Shelf.cs", StringComparison.OrdinalIgnoreCase)),
             $"Local History's newest sets:\n{listed}");

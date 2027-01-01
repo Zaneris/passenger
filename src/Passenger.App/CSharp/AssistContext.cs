@@ -388,6 +388,12 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>How the window runs a change of files beyond the open ones (<see cref="ChangeFilesAsync"/>).</summary>
     public Func<IReadOnlyCollection<string>, CommandHistory.Recording, Action, Task>? FilesChanging { get; set; }
 
+    /// <summary>Where the files nested under one go as it takes a new name, as a form's .resx, each language's too.</summary>
+    public Func<string, string, IEnumerable<(string From, string To)>> Nested { get; set; } = (_, _) => [];
+
+    /// <summary>What names files by their paths, as a project that lists its own, follows them within a command; why one could not, else null.</summary>
+    public Func<IReadOnlyList<(string From, string To)>, CommandHistory.Recording, Words?> FollowMoved { get; set; } = (_, _) => null;
+
     /// <summary>Runs a refactoring's change of files beyond the open ones within its command's recording, which writes the
     /// files not open it changes (<see cref="CommandHistory.Recording.WriteAsync"/>); the window follows it once they are
     /// written: what it made, moved or deleted among <paramref name="paths"/>, which the Explorer and Git then show, and the

@@ -417,6 +417,20 @@ public sealed class CodeAssist
         set => context.FilesChanging = value;
     }
 
+    /// <summary>Where the files nested under one go as it takes a new name.</summary>
+    public Func<string, string, IEnumerable<(string From, string To)>> Nested
+    {
+        get => context.Nested;
+        set => context.Nested = value;
+    }
+
+    /// <summary>What names files by their paths follows them within a command; why one could not, else null.</summary>
+    public Func<IReadOnlyList<(string From, string To)>, CommandHistory.Recording, Words?> FollowMoved
+    {
+        get => context.FollowMoved;
+        set => context.FollowMoved = value;
+    }
+
     /// <summary>A change of the window's made of a server's edit, worked out again once the server has read a file not open
     /// written a moment before (<see cref="AssistContext.PatientlyAsync{T}"/>).</summary>
     public Task<T> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused) =>

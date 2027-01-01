@@ -938,8 +938,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         Words? enginesUnfollowed;
         try
         {
-            applied = TypeRename.Apply(context.Editors, edit, moves, asked, dropped, recording);
-            enginesUnfollowed = await EnginesFollowAsync(edit, applied, recording, left);
+            (applied, Words? unlisted) = await AppliedAsync(edit, moves, asked, dropped, recording);
+            enginesUnfollowed = await EnginesFollowAsync(edit, applied, recording, left) ?? unlisted;
             // Written whether or not every file moved: the code is renamed either way.
             await WorkspaceEdits.LandedAsync(recording, context.Say);
         }
@@ -979,11 +979,27 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         IReadOnlyList<string> moved = WorkspaceEdits.Moved(edit);
         List<(string From, string To)> moves = [.. (renameFiles ? type.Files : []).Select(f => (From: f, To: TypeRename.Renamed(f, name))).Concat(markup.Moves)
             .Where(m => m.From != m.To && File.Exists(m.From) && !moved.Any(p => PathNames.Same(p, m.From))).Distinct()];
+        // What is nested under one goes with it, as where the file is renamed: a form without its .resx doesn't open.
+        foreach ((string from, string to) in moves.ToArray())
+        {
+            moves.AddRange(context.Nested(from, Path.GetFileName(to)).Where(n => File.Exists(n.From) && !moves.Any(m => PathNames.Same(m.From, n.From)) && !moved.Any(p => PathNames.Same(p, n.From))));
+        }
         return new TakenAlong(edit, moves);
     }
 
     /// <summary>A rename's edit with what it takes along (a type's <see cref="TakenAlongAsync"/>, an action's views), and the files it moves.</summary>
     private sealed record TakenAlong(System.Text.Json.JsonElement Edit, IReadOnlyList<(string From, string To)> Moves);
+
+    /// <summary>An edit made and its files moved, with the projects that name one following: what it came to, and why one could not follow.</summary>
+    private async Task<(TypeRename.Applied Applied, Words? Unlisted)> AppliedAsync(System.Text.Json.JsonElement edit, List<(string From, string To)> moves, Asked? asked, List<string> dropped, CommandHistory.Recording recording)
+    {
+        TypeRename.Applied applied = new(0, [], null);
+        Words? unlisted = null;
+        await context.ChangeFilesAsync([.. WorkspaceEdits.Paths(edit), .. moves.SelectMany(m => new[] { m.From, m.To })], recording,
+            () => applied = TypeRename.Apply(context.Editors, edit, moves, asked, dropped, recording,
+                (moving, moved) => unlisted = context.FollowMoved([.. moved.Select(m => (m.From, PathNames.Canonical(m.To)))], moving)));
+        return (applied, unlisted);
+    }
 
     /// <summary>The game engines' projects following the files a change moved or deleted within its command: those its edit
     /// renamed and those a type's rename took along, their companions with them (<see cref="CSharpAssist.MovesFollowAsync"/>),
@@ -1507,15 +1523,14 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         List<string> dropped = [];
         IReadOnlyList<RefactoredFile> files = await WorkspaceEdits.FilesAsync(context.Editors, edit, asked);
         bool waited;
-        TypeRename.Applied applied = new(0, [], null);
+        TypeRename.Applied applied;
         List<string> left = [];
         Words? unfollowed;
         using CommandHistory.Recording recording = context.Editors.Commands.Record(title);
         try
         {
-            await context.ChangeFilesAsync([.. WorkspaceEdits.Paths(edit), .. moves.SelectMany(m => new[] { m.From, m.To })], recording,
-                () => applied = TypeRename.Apply(context.Editors, edit, moves, asked, dropped, recording));
-            unfollowed = await EnginesFollowAsync(edit, applied, recording, left);
+            (applied, Words? unlisted) = await AppliedAsync(edit, moves, asked, dropped, recording);
+            unfollowed = await EnginesFollowAsync(edit, applied, recording, left) ?? unlisted;
             waited = await WorkspaceEdits.LandedAsync(recording, context.Say);
         }
         catch (WorkspaceEditFailed failed)
