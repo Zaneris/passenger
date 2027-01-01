@@ -636,6 +636,10 @@
     <value>{model} has no property ''{name}'', so this name does nothing</value>
     <comment>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")] or TryUpdateModel(order, new[] { "Title" }), which list the properties a sent form may fill in. {model} the class (Order), {name} the name written.</comment>
   </data>
+  <data name="BoundNameShared" xml:space="preserve">
+    <value>''{name}'' stays at {places}, shared with {models}</value>
+    <comment>Said after a C# property's rename is made, as a clause after it ("Renamed in 3 files; 'Title' stays at ..."): what named it for ASP.NET's model binding (a constant that two [Bind]s name, the class that holds the attributes of two models) was left, as it is another class's too. {name} the old name, {places} each place, file and line ("Fields.cs:3"), {models} the other classes ("Product").</comment>
+  </data>
   <data name="BoundTwinMissing" xml:space="preserve">
     <value>{metadata} gives attributes to ''{name}'', which {model} has no property of</value>
     <comment>A warning in C# code on ASP.NET's [MetadataType(typeof(OrderMetadata))], which names the class whose members hold the attributes of the model's properties of the same names. {metadata} that class (OrderMetadata), {name} its member, {model} the model (Order).</comment>

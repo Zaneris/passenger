@@ -685,9 +685,9 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
 
     /// <summary>Where the folder's C# names a property for ASP.NET's model binding (Passenger's extension's <see cref="Roslyn.Extension.BoundNames"/>);
     /// none when the server has no extension to ask.</summary>
-    public async Task<IReadOnlyList<Roslyn.Extension.CodePlace>> BoundNamesAsync(string path, string id, CancellationToken cancel = default) =>
+    public async Task<Roslyn.Extension.BoundNamesFound> BoundNamesAsync(string path, string id, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
-            ? (await ExtensionAsync<Roslyn.Extension.BoundNamesFound>(Roslyn.Extension.Handlers.BoundNames, new Roslyn.Extension.BoundNamesAsked(path, id), cancel).ConfigureAwait(false)).Places : [];
+            ? await ExtensionAsync<Roslyn.Extension.BoundNamesFound>(Roslyn.Extension.Handlers.BoundNames, new Roslyn.Extension.BoundNamesAsked(path, id), cancel).ConfigureAwait(false) : new([], []);
 
     /// <summary>The model's property that a member of the class holding its attributes speaks for (Passenger's extension's
     /// <see cref="Roslyn.Extension.TwinModel"/>); null for any other member, or when the server has no extension to ask.</summary>

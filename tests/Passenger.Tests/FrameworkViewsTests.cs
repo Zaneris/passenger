@@ -282,7 +282,11 @@ public sealed class FrameworkViewsTests : FileColoursFolder
 
         public record Note(string Text, int Stars);
 
-        public static class Fields { public const string Edited = "Price, Title"; }
+        public static class Fields { public const string Edited = "Price, Title"; public const string Sized = "Depth"; }
+
+        public class Crate { public string Depth { get; set; } }
+
+        public class Barrel { public string Depth { get; set; } }
 
         """;
 
@@ -301,6 +305,8 @@ public sealed class FrameworkViewsTests : FileColoursFolder
             public string Else([Bind(Include = "Title")] Other other) { return ""; }
 
             public string Core([Microsoft.AspNetCore.Mvc.Bind("Text,text", "Stars")] Note note) { return ""; }
+
+            public string Pack([Bind(Include = Fields.Sized)] Crate crate, [Bind(Include = Fields.Sized)] Barrel barrel) { return ""; }
         }
 
         """;
@@ -327,6 +333,13 @@ public sealed class FrameworkViewsTests : FileColoursFolder
             site.Renames("Note(string Te", "Text", "Body");
             site.Holds(Models.Replace("string Text", "string Body", StringComparison.Ordinal), Binding.Replace("\"Text,text\"", "\"Body,text\"", StringComparison.Ordinal));
             site.Marked(site.Controller, missing, AssistWords.BoundNameMissing(model: Words.Verbatim("Note"), name: Words.Verbatim("text")).English);
+        });
+        Flow.Step("a constant that two models are bound by stays for the other, and is said (#4293)", () =>
+        {
+            string models = site.Now(site.Model), code = site.Now(site.Controller);
+            site.Renames("Crate { public string De", "Depth", "Width");
+            site.Holds(models.Replace("Crate { public string Depth", "Crate { public string Width", StringComparison.Ordinal), code);
+            site.Left("Depth", "Sized = ", "Barrel");
         });
     }
 
@@ -361,6 +374,19 @@ public sealed class FrameworkViewsTests : FileColoursFolder
 
         [MetadataType(typeof(DeskMetadata))]
         public class Desk : DeskMetadata { public override string Wood { get; set; } }
+
+        public class SizeMetadata { [Required] public object Height; }
+
+        [MetadataType(typeof(SizeMetadata))]
+        public class Box { public string Height { get; set; } }
+
+        [MetadataType(typeof(SizeMetadata))]
+        public class Bin { public string Height { get; set; } }
+
+        public class Person { [Required] public string Mail { get; set; } public static Person Of(string mail) => new Person { Mail = mail }; }
+
+        [Microsoft.AspNetCore.Mvc.ModelMetadataType(typeof(Person))]
+        public class PersonView { public string Mail { get; set; } }
 
         """;
 
@@ -417,6 +443,18 @@ public sealed class FrameworkViewsTests : FileColoursFolder
                 Ui.WaitFor(() => File.ReadAllText(uses) == code.Replace($".{old}", $".{name}", StringComparison.Ordinal), () => $"the use in a file not open renamed once: {File.ReadAllText(uses)}");
             });
         }
+        foreach ((string what, string at, string old, string name, string place, string other) in ((string, string, string, string, string, string)[])[
+            ("the member that holds the attributes of two models", "Box { public string He", "Height", "Tall", "object Height", "Bin"),
+            ("a property of a class used for itself, whose attributes a view's model takes", "PersonView { public string Ma", "Mail", "Address", "Person { [Required] public string Mail", "Person")])
+        {
+            Flow.Step($"{what} stays as it is for the other, and is said (#4293)", () =>
+            {
+                string models = site.Now(site.Model);
+                site.Renames(at, old, name);
+                site.Holds(models.Replace(at[..^2] + old, at[..^2] + name, StringComparison.Ordinal), Updating);
+                site.Left(old, place, other);
+            });
+        }
     }
 
     /// <summary>A site open at its controller, with a file of models.</summary>
@@ -454,6 +492,14 @@ public sealed class FrameworkViewsTests : FileColoursFolder
 
         public void Holds(string models, string code) =>
             Ui.WaitFor(() => Now(model) == models && Now(controller) == code, () => $"the model and what names it:\n{Now(model)}\n{Now(controller)}\n{window.Status}", TimeSpan.FromMinutes(1));
+
+        /// <summary>The status bar says that a name stays on the line of the models that holds <paramref name="at"/>, another's too.</summary>
+        public void Left(string name, string at, string other)
+        {
+            int line = Now(model).Split('\n').ToList().FindIndex(l => l.Contains(at, StringComparison.Ordinal)) + 1;
+            string left = AssistWords.BoundNameShared(name: Words.Verbatim(name), places: Words.Verbatim($"{Path.GetFileName(model)}:{line}"), models: Words.Verbatim(other)).Shown;
+            Ui.WaitFor(() => window.Status?.Contains(left, StringComparison.Ordinal) == true, () => $"what stays said, as \"{left}\": {window.Status}");
+        }
 
         /// <summary>A change over several files is taken back only once the person says so, and here at once.</summary>
         public void Undone(string models, string code)

@@ -20,6 +20,9 @@ internal sealed partial class CodeActions
     {
         public static readonly Carried None = new([], null);
 
+        /// <summary>What goes by the old name still, as others go by it too, said once the rename is made; null for nothing.</summary>
+        public Words? Left { get; init; }
+
         /// <summary>Those the server placed in C# files, which it may have read before they were last written.</summary>
         public IReadOnlyList<PlacedEdits> InCode => [.. Edits.Where(e => e.Read is null && Languages.Language.ForPath(e.Path) == Languages.Language.CSharp)];
     }
@@ -64,6 +67,7 @@ internal sealed partial class CodeActions
         {
             return new Carried([], taken);
         }
+        (IReadOnlyList<PlacedEdits> bound, Words? left) = await context.Languages.CSharp.BoundRenameAsync(symbol, own);
         return new Carried(
         [
             .. inXaml.Select(f => new PlacedEdits(f.Path, f.Edits)), .. inScenes, .. inAssets,
@@ -72,13 +76,13 @@ internal sealed partial class CodeActions
             // An MVC action's name in strings, and its other methods.
             .. inStrings,
             // A model's property in the strings of [Bind].
-            .. await context.Languages.CSharp.BoundRenameAsync(symbol, own),
+            .. bound,
             // Godot's other names for it in the code.
             .. godot is { Uses.Count: > 0 } ? CSharpAssist.GodotNameEdits(godot, written).Select(f => new PlacedEdits(f.Path, f.Edits)) : [],
             .. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => new PlacedEdits(file.Key, [.. file.Select(u =>
                 new LspTextEdit(new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character)), u.Name))])),
             .. symbol.Path is { } declaring ? DesignedRenames(PathNames.Canonical(declaring), symbol.Name, own) : [],
-        ], null);
+        ], null) { Left = left };
     }
 
     /// <summary>What the rename to <paramref name="name"/> of the class Razor makes of a component's file carries, a class C# has no
@@ -167,6 +171,7 @@ internal sealed partial class CodeActions
             }
         }
         List<PlacedEdits> carried = [];
+        List<Words> left = [];
         foreach ((TypeRename.Declaration declared, string name) in renamed)
         {
             Carried one = await CarriedAtAsync(session, csharp, declared, name, asked, patience: null);
@@ -175,10 +180,14 @@ internal sealed partial class CodeActions
                 return one;
             }
             carried.AddRange(one.Edits);
+            left.AddRange(one.Left is { } stays ? [stays] : []);
         }
         // A use two of the names reach, or a using two of them need, is written once.
         return new Carried([.. carried.GroupBy(f => f.Path, PathNames.Comparer).Select(f => new PlacedEdits(f.Key,
-            [.. f.SelectMany(e => e.Edits).DistinctBy(e => (e.Range, e.NewText))], f.FirstOrDefault(e => e.Read is not null)?.Read))], null);
+            [.. f.SelectMany(e => e.Edits).DistinctBy(e => (e.Range, e.NewText))], f.FirstOrDefault(e => e.Read is not null)?.Read))], null)
+        {
+            Left = left.Count == 0 ? null : left.Aggregate(AssistWords.ThenAlso),
+        };
     }
 
     /// <summary>What the rename to <paramref name="name"/> of what a C# file declares at a place carries, the file shown to the server

@@ -782,6 +782,11 @@
         <target state="translated" state-qualifier="leveraged-mt">В {model} нет свойства «{name}», поэтому это имя ничего не делает</target>
         <note>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")] or TryUpdateModel(order, new[] { "Title" }), which list the properties a sent form may fill in. {model} the class (Order), {name} the name written.</note>
       </trans-unit>
+      <trans-unit id="BoundNameShared">
+        <source>''{name}'' stays at {places}, shared with {models}</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{name}» остаётся в {places}: это имя использует и {models}</target>
+        <note>Said after a C# property's rename is made, as a clause after it ("Renamed in 3 files; 'Title' stays at ..."): what named it for ASP.NET's model binding (a constant that two [Bind]s name, the class that holds the attributes of two models) was left, as it is another class's too. {name} the old name, {places} each place, file and line ("Fields.cs:3"), {models} the other classes ("Product").</note>
+      </trans-unit>
       <trans-unit id="BoundTwinMissing">
         <source>{metadata} gives attributes to ''{name}'', which {model} has no property of</source>
         <target state="translated" state-qualifier="leveraged-mt">{metadata} задаёт атрибуты для «{name}», но такого свойства в {model} нет</target>

@@ -899,7 +899,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, overtaken));
         }
-        RefactorOutcome outcome = await MadeAsync(old, name, edit, moves, edited, asked);
+        RefactorOutcome outcome = await MadeAsync(old, name, edit, moves, edited, asked, carried.Left);
         return outcome.Problem is null ? outcome with { Said = With(outcome.Said, without) } : outcome;
     }
 
@@ -930,8 +930,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         return await MadeAsync(action.Name, name, along.Edit, [.. along.Moves], await WorkspaceEdits.FilesAsync(context.Editors, along.Edit, asked), asked);
     }
 
-    /// <summary>A rename's edit made and its files moved, as one command: what it came to.</summary>
-    private async Task<RefactorOutcome> MadeAsync(string old, string name, System.Text.Json.JsonElement edit, List<(string From, string To)> moves, IReadOnlyList<RefactoredFile> edited, Asked asked)
+    /// <summary>A rename's edit made and its files moved, as one command: what it came to, and what goes by the old name still
+    /// (<paramref name="stays"/>).</summary>
+    private async Task<RefactorOutcome> MadeAsync(string old, string name, System.Text.Json.JsonElement edit, List<(string From, string To)> moves, IReadOnlyList<RefactoredFile> edited, Asked asked,
+        Words? stays = null)
     {
         List<string> dropped = [];
         using CommandHistory.Recording recording = context.Editors.Commands.Record(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)));
@@ -962,6 +964,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         if (enginesUnfollowed is not null || left.Count > 0)
         {
             said = AssistWords.ThenAlso(said, enginesUnfollowed ?? Words.Verbatim(string.Join("; ", left)));
+        }
+        if (stays is not null)
+        {
+            said = AssistWords.ThenAlso(said, stays);
         }
         return new RefactorOutcome(said, null, [.. changed, .. applied.Moved.Select(m => new RefactoredFile(m.From, RefactoredChange.Moved, [], m.To))], dropped) { Unmoved = applied.Unmoved };
     }
@@ -1540,7 +1546,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
         }
         Words said = applied.Unmoved is { } unmoved ? AssistWords.MadeBut(what, unmoved)
-            : (unfollowed ?? (left.Count > 0 ? Words.Verbatim(string.Join("; ", left)) : null)) is { } godot ? AssistWords.MadeBut(what, godot)
+            : (unfollowed ?? (left.Count > 0 ? Words.Verbatim(string.Join("; ", left)) : carried.Left)) is { } behind ? AssistWords.MadeBut(what, behind)
             : waited ? AssistWords.Done(what) : string.Empty;
         return new RefactorOutcome(said, null, [.. files, .. applied.Moved.Select(m => new RefactoredFile(m.From, RefactoredChange.Moved, [], m.To))], dropped) { Unmoved = applied.Unmoved };
     }

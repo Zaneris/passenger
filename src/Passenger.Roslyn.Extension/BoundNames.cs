@@ -9,7 +9,8 @@ using Microsoft.CodeAnalysis.Text;
 namespace Passenger.Roslyn.Extension;
 
 /// <summary>Where the folder's C# names a property that is to be renamed for ASP.NET's model binding, in a string or as the member that holds its
-/// attributes: a name left behind builds, and the field is silently no longer filled in, or what it may hold no longer checked.</summary>
+/// attributes: a name left behind builds, and the field is silently no longer filled in, or what it may hold no longer checked. One that another
+/// model goes by too is told apart, as that model would be the one left behind.</summary>
 public sealed class BoundNames : IExtensionWorkspaceMessageHandler<BoundNamesAsked, BoundNamesFound>
 {
     public async Task<BoundNamesFound> ExecuteAsync(BoundNamesAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
@@ -17,36 +18,76 @@ public sealed class BoundNames : IExtensionWorkspaceMessageHandler<BoundNamesAsk
         Solution solution = context.Solution;
         if (SyntaxReads.DocumentIdsOf(solution, message.Path).Select(solution.GetDocument).OfType<Document>().FirstOrDefault() is not { } declaring
             || await declaring.Project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation
-            || DocumentationCommentId.GetFirstSymbolForDeclarationId(message.Id, compilation) is not IPropertySymbol { IsIndexer: false } property)
+            || DocumentationCommentId.GetFirstSymbolForDeclarationId(message.Id, compilation) is not { } renamed || renamed is not (IPropertySymbol { IsIndexer: false } or IFieldSymbol))
         {
-            return new BoundNamesFound([]);
+            return new BoundNamesFound([], []);
         }
-        HashSet<string> asked = [.. BoundList.Kin(property)];
+        HashSet<string> follows = renamed is IPropertySymbol own ? [.. BoundList.Kin(own)] : [message.Id];
         List<CodePlace> places = [];
-        IEnumerable<ProjectId> reaching = solution.GetProjectDependencyGraph().GetProjectsThatTransitivelyDependOnThisProject(declaring.Project.Id).Append(declaring.Project.Id);
-        foreach (Document document in reaching.SelectMany(p => solution.GetProject(p)!.Documents))
+        List<BoundLeft> left = [];
+        // The whole solution's, as what another project's model goes by is not this one's alone.
+        IReadOnlyList<MetadataTwin> twins = await MetadataTwin.InAsync(solution, cancellationToken).ConfigureAwait(false);
+        // One that holds attributes itself, renamed for its own class, leaves the models that take them there.
+        foreach (MetadataTwin twin in twins.Where(t => t.Members.Any(m => follows.Contains(m.GetDocumentationCommentId()!))))
+        {
+            left.AddRange(BoundList.PropertiesOf(twin.Model).Where(p => p.Name == renamed.Name && !BoundList.Kin(p).Any(follows.Contains)).SelectMany(static p => p.Locations)
+                .Where(static l => l.IsInSource).Take(1).Select(l => new BoundLeft(Placed(l), twin.Model.Name)));
+        }
+        if (renamed is not IPropertySymbol property)
+        {
+            return new BoundNamesFound([], left);
+        }
+        foreach (MetadataTwin twin in twins.Where(t => Speaks(t.Model)).ToList())
+        {
+            if (twin.Members.FirstOrDefault(m => m.Name == property.Name) is not { } member)
+            {
+                continue;
+            }
+            // What the property overrides or implements C#'s own rename takes along, for whoever has it.
+            if (!follows.Contains(member.GetDocumentationCommentId()!) && await twin.OtherAsync(member, twins, follows, solution, cancellationToken).ConfigureAwait(false) is { } other)
+            {
+                left.AddRange(member.Locations.Where(static l => l.IsInSource).Take(1).Select(l => new BoundLeft(Placed(l), other)));
+                continue;
+            }
+            follows.Add(member.GetDocumentationCommentId()!);
+            places.AddRange(await PlacesOfAsync(member, solution, cancellationToken).ConfigureAwait(false));
+        }
+        // By its file, which several projects or frameworks may compile.
+        Dictionary<(string Path, TextSpan Span), (SyntaxTree Tree, bool Speaks, string? Other)> written = [];
+        foreach (Document document in solution.Projects.SelectMany(static p => p.Documents))
         {
             foreach (BoundList list in await BoundList.InAsync(document, cancellationToken).ConfigureAwait(false))
             {
                 foreach (BoundName name in list.Names.Where(n => n.Tree is { FilePath.Length: > 0 } && list.Alike.Equals(n.Value, property.Name)))
                 {
-                    if ((await list.PropertiesAsync(name.Value, solution, cancellationToken).ConfigureAwait(false)).SelectMany(BoundList.Kin).Any(asked.Contains))
-                    {
-                        SourceText text = await name.Tree!.GetTextAsync(cancellationToken).ConfigureAwait(false);
-                        places.Add(new CodePlace(name.Tree.FilePath, SyntaxReads.PlaceAt(text, name.Span.Start), SyntaxReads.PlaceAt(text, name.Span.End)));
-                    }
-                }
-            }
-            foreach (MetadataTwin twin in await MetadataTwin.InAsync(document, cancellationToken).ConfigureAwait(false))
-            {
-                if (BoundList.PropertiesOf(twin.Model).Where(p => p.Name == property.Name).SelectMany(BoundList.Kin).Any(asked.Contains)
-                    && twin.Members.FirstOrDefault(m => m.Name == property.Name) is { } member)
-                {
-                    places.AddRange(await PlacesOfAsync(member, solution, cancellationToken).ConfigureAwait(false));
+                    ILookup<bool, IPropertySymbol> named = (await list.PropertiesAsync(name.Value, solution, cancellationToken).ConfigureAwait(false)).ToLookup(p => BoundList.Kin(p).Any(follows.Contains));
+                    (_, bool speaks, string? other) = written.GetValueOrDefault((name.Tree!.FilePath, name.Span));
+                    written[(name.Tree.FilePath, name.Span)] = (name.Tree, speaks || named[true].Any(), other ?? named[false].FirstOrDefault()?.ContainingType.Name);
                 }
             }
         }
-        return new BoundNamesFound([.. places.DistinctBy(static p => (p.Path, p.Start))]);
+        foreach (((string path, TextSpan span), (SyntaxTree tree, _, string? other)) in written.Where(static w => w.Value.Speaks))
+        {
+            SourceText text = await tree.GetTextAsync(cancellationToken).ConfigureAwait(false);
+            CodePlace place = new(path, SyntaxReads.PlaceAt(text, span.Start), SyntaxReads.PlaceAt(text, span.End));
+            if (other is null)
+            {
+                places.Add(place);
+            }
+            else
+            {
+                left.Add(new BoundLeft(place, other));
+            }
+        }
+        return new BoundNamesFound([.. places.DistinctBy(static p => (p.Path, p.Start))], [.. left.DistinctBy(static l => (l.Place.Path, l.Place.Start))]);
+
+        bool Speaks(INamedTypeSymbol model) => BoundList.PropertiesOf(model).Where(p => p.Name == property.Name).SelectMany(BoundList.Kin).Any(follows.Contains);
+    }
+
+    private static CodePlace Placed(Location at)
+    {
+        FileLinePositionSpan lines = at.GetLineSpan();
+        return new CodePlace(lines.Path, SyntaxReads.PlaceOf(lines.StartLinePosition), SyntaxReads.PlaceOf(lines.EndLinePosition));
     }
 
     /// <summary>Where a member is declared and used in the solution's own files.</summary>
@@ -54,8 +95,7 @@ public sealed class BoundNames : IExtensionWorkspaceMessageHandler<BoundNamesAsk
     {
         IEnumerable<ReferencedSymbol> found = await SymbolFinder.FindReferencesAsync(member, solution, cancel).ConfigureAwait(false);
         return [.. member.Locations.Concat(found.SelectMany(static f => f.Locations).Where(static l => l.Document is not SourceGeneratedDocument).Select(static l => l.Location))
-            .Where(static l => l.IsInSource && l.SourceTree!.FilePath.Length > 0).Select(static l => l.GetLineSpan())
-            .Select(static l => new CodePlace(l.Path, SyntaxReads.PlaceOf(l.StartLinePosition), SyntaxReads.PlaceOf(l.EndLinePosition)))];
+            .Where(static l => l.IsInSource && l.SourceTree!.FilePath.Length > 0).Select(Placed)];
     }
 }
 
@@ -98,19 +138,19 @@ public sealed class TwinModel : IExtensionWorkspaceMessageHandler<TwinModelAsked
 {
     public async Task<TwinModelFound> ExecuteAsync(TwinModelAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
-        Dictionary<string, IPropertySymbol> spoken = new(StringComparer.Ordinal);
-        foreach (Document document in context.Solution.Projects.SelectMany(static p => p.Documents))
+        IReadOnlyList<MetadataTwin> twins = await MetadataTwin.InAsync(context.Solution, cancellationToken).ConfigureAwait(false);
+        Dictionary<string, (MetadataTwin Twin, ISymbol Member, IPropertySymbol Property)> spoken = new(StringComparer.Ordinal);
+        foreach (MetadataTwin twin in twins)
         {
-            foreach (MetadataTwin twin in await MetadataTwin.InAsync(document, cancellationToken).ConfigureAwait(false))
+            if (twin.Members.FirstOrDefault(m => m.GetDocumentationCommentId() == message.Id) is { } member
+                && BoundList.PropertiesOf(twin.Model).FirstOrDefault(p => p.Name == member.Name && p.Locations.Any(static l => l.IsInSource)) is { } property)
             {
-                if (twin.Members.FirstOrDefault(m => m.GetDocumentationCommentId() == message.Id) is { } member
-                    && BoundList.PropertiesOf(twin.Model).FirstOrDefault(p => p.Name == member.Name && p.Locations.Any(static l => l.IsInSource)) is { } property)
-                {
-                    spoken.TryAdd(twin.Model.ToDisplayString(), property);
-                }
+                spoken.TryAdd(twin.Model.ToDisplayString(), (twin, member, property));
             }
         }
-        return new TwinModelFound(spoken.Count == 1 ? SymbolNames.Named(context.Solution, spoken.Values.Single()) : null);
+        // A member of a class used for itself is renamed as that class's own.
+        return new TwinModelFound(spoken.Count == 1 && spoken.Values.Single() is var one
+            && await one.Twin.OtherAsync(one.Member, twins, BoundList.Kin(one.Property).ToHashSet(), context.Solution, cancellationToken).ConfigureAwait(false) is null ? SymbolNames.Named(context.Solution, one.Property) : null);
     }
 }
 
@@ -121,6 +161,60 @@ internal sealed record MetadataTwin(INamedTypeSymbol Model, INamedTypeSymbol Met
     /// <summary>The members that speak for the model's properties of their names: public ones, a field as well as a property.</summary>
     public IEnumerable<ISymbol> Members => BoundList.Bases(Metadata).SelectMany(static t => t.GetMembers())
         .Where(static m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsImplicitlyDeclared: false } and (IPropertySymbol { IsIndexer: false } or IFieldSymbol));
+
+    /// <summary>Who else goes by a member that holds attributes for a model's property: another model with a property of its name that takes them
+    /// there, or the class that holds it, where that is used for itself; null where it speaks for the property alone, which goes by
+    /// <paramref name="follows"/>.</summary>
+    public async Task<string?> OtherAsync(ISymbol member, IReadOnlyList<MetadataTwin> twins, IReadOnlySet<string> follows, Solution solution, CancellationToken cancel)
+    {
+        string id = member.GetDocumentationCommentId()!;
+        if (twins.FirstOrDefault(t => t.Members.Any(m => m.GetDocumentationCommentId() == id) && BoundList.PropertiesOf(t.Model).FirstOrDefault(p => p.Name == member.Name) is { } its
+            && !BoundList.Kin(its).Any(follows.Contains)) is { } another)
+        {
+            return another.Model.Name;
+        }
+        foreach (INamedTypeSymbol holder in new[] { Metadata, member.ContainingType }.DistinctBy(static t => t.GetDocumentationCommentId()))
+        {
+            foreach (ReferenceLocation use in (await SymbolFinder.FindReferencesAsync(holder, solution, cancel).ConfigureAwait(false)).SelectMany(static r => r.Locations))
+            {
+                if (await IsForItselfAsync(use, twins, cancel).ConfigureAwait(false))
+                {
+                    return holder.Name;
+                }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Whether a use of a class that holds attributes is of it as a class of its own: not where it is named alone (a typeof, as the
+    /// attribute has it, a nameof), nor where another such class or a model it speaks for derives from it.</summary>
+    private static async Task<bool> IsForItselfAsync(ReferenceLocation use, IReadOnlyList<MetadataTwin> twins, CancellationToken cancel)
+    {
+        SyntaxNode root = await use.Location.SourceTree!.GetRootAsync(cancel).ConfigureAwait(false);
+        SyntaxNode node = root.FindNode(use.Location.SourceSpan, findInsideTrivia: true, getInnermostNodeForTie: true);
+        if (node.FirstAncestorOrSelf<CrefSyntax>() is not null || node.FirstAncestorOrSelf<TypeOfExpressionSyntax>() is not null
+            || node.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().Any(static c => c.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }))
+        {
+            return false;
+        }
+        if (node.FirstAncestorOrSelf<BaseListSyntax>() is not { Parent: TypeDeclarationSyntax declared })
+        {
+            return true;
+        }
+        return await use.Document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model || model.GetDeclaredSymbol(declared, cancel) is not { } deriving
+            || !twins.Any(t => BoundList.Bases(t.Metadata).Append(t.Model).Any(b => b.GetDocumentationCommentId() == deriving.GetDocumentationCommentId()));
+    }
+
+    /// <summary>Every class of a solution that has another hold its attributes.</summary>
+    public static async Task<IReadOnlyList<MetadataTwin>> InAsync(Solution solution, CancellationToken cancel)
+    {
+        List<MetadataTwin> twins = [];
+        foreach (Document document in solution.Projects.SelectMany(static p => p.Documents))
+        {
+            twins.AddRange(await InAsync(document, cancel).ConfigureAwait(false));
+        }
+        return twins;
+    }
 
     public static async Task<IReadOnlyList<MetadataTwin>> InAsync(Document document, CancellationToken cancel)
     {
