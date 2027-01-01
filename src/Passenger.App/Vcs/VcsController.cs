@@ -836,6 +836,10 @@ public sealed class VcsController : IDisposable
             Changes = status.Changes.Any(c => c.Kind is ChangeKind.Unversioned && IgnoredFolders.InToolOutput(c.Path) || Others(c))
                 ? [.. status.Changes.Where(c => (c.Kind is not ChangeKind.Unversioned || !IgnoredFolders.InToolOutput(c.Path)) && !Others(c))]
                 : status.Changes;
+            if (cameAs.Count > 0)
+            {
+                Changes = [.. Changes.Select(c => c.AddedAs is { } staged && cameAs.GetValueOrDefault(c.Path) == staged ? c with { MovedOnlyInIndex = true } : c)];
+            }
             ChangesOf = repository.Root;
             Conflicts = status.Conflicts;
             ignored = new HashSet<string>(status.Ignored.Select(path => PathNames.Relative(path, repository.Root)).OfType<string>(), PathNames.Comparer);
@@ -3570,6 +3574,33 @@ public sealed class VcsController : IDisposable
         indexed = MoveInIndexAsync(indexed, repository, batch);
     }
 
+    /// <summary>Moves between this tree and another go to their indexes by <paramref name="moving"/> (<see cref="RepositoryMoves"/>): the next
+    /// read, and the moves made here after them, wait for it.</summary>
+    internal void MovesWith(Task moving)
+    {
+        UiThread.Check();
+        heads.Clear();
+        unindexed = null;
+        indexed = Task.WhenAll(indexed, moving);
+    }
+
+    /// <summary>The files moved here from another tree, each with the object the move staged of it: while the index holds that, a commit
+    /// takes the file as it is now, as it takes a file moved within the tree (<see cref="FileChange.MovedOnlyInIndex"/>).</summary>
+    private readonly Dictionary<string, string> cameAs = new(PathNames.Comparer);
+
+    internal void CameFromElsewhere(IReadOnlyDictionary<string, string> staged)
+    {
+        UiThread.Check();
+        foreach ((string file, string stored) in staged)
+        {
+            cameAs[file] = stored;
+        }
+    }
+
+    /// <summary>Says that moves are not in Git's index, and why.</summary>
+    internal void SayNotTaken(IReadOnlyList<(string From, string To)> moved, Words why) =>
+        Message?.Invoke(this, moved.Count == 1 ? VcsWords.MoveNotTaken(Words.Verbatim(Path.GetFileName(moved[0].From)), why) : VcsWords.MovesNotTaken(moved.Count, why));
+
     /// <summary>The index's moves still under way, which a read waits out so it never shows a move half made.</summary>
     private Task indexed = Task.CompletedTask;
 
@@ -3602,7 +3633,7 @@ public sealed class VcsController : IDisposable
             GitResult moved = await repository.MoveInIndexAsync(batch);
             if (!moved.Succeeded)
             {
-                Message?.Invoke(this, batch.Count == 1 ? VcsWords.MoveNotTaken(Words.Verbatim(Path.GetFileName(batch[0].From)), moved.Said) : VcsWords.MovesNotTaken(batch.Count, moved.Said));
+                SayNotTaken(batch, moved.Said);
             }
         }
         catch (Exception error)

@@ -1012,6 +1012,10 @@ public partial class MainWindow
             session.Index.Apply(folder, named);
         }
         IdeErrors.Observe(session.Vcs.RefreshAsync());
+        foreach (VcsController other in session.Others.Where(o => o.Repository is { } tree && named.Any(path => PathNames.Within(path, tree.Root))))
+        {
+            IdeErrors.Observe(other.RefreshAsync());
+        }
     }
 
     /// <summary>Why a name given a new or renamed file or folder is none: empty, holding a character no name may, or with a

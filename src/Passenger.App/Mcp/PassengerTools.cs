@@ -332,14 +332,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     /// <summary>Saves every changed file and comes back once each save has landed (<see cref="Passenger.App.Editors.EditorArea.LandedAsync"/>)
-    /// and what they have the IDE make is made, and each file moved is moved in Git's index too (<see cref="Vcs.VcsController.MovesIndexed"/>), so the agent, its shell and
+    /// and what they have the IDE make is made, and each file moved is moved in Git's index too (<see cref="ProjectSession.MovesIndexed"/>), so the agent, its shell and
     /// what it starts read what was saved and git status shows a rename; a save that never lands fails the call, saying why.</summary>
     private async Task SaveLandedAsync(CancellationToken cancel)
     {
         Editors.SaveAll();
         await Editors.MadeOnSaveAsync(cancel);
         await LandedAsync(cancel);
-        await Session.Vcs.MovesIndexed.WaitAsync(cancel);
+        await Session.MovesIndexed.WaitAsync(cancel);
     }
 
     /// <summary>Comes back once each save still landing has (<see cref="Passenger.App.Editors.EditorArea.LandedAsync"/>); one that never lands

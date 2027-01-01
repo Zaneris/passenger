@@ -14,7 +14,7 @@ Passenger.Workspace and Passenger.Packages are here too.
   `GitState`, by what its files hold, never a time or a length; a commit's own index `Git.PrivateIndexAsync`, never a
   plain `read-tree`; Git's index moves no Commit window file nor box, and a box never stages: a staged file is tagged
   (`ChangedFileRow.ShowStaged`) and goes in as staged (`VcsController.GoesInAsStaged`, through
-  `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach the index through `VcsController.Moved`,
+  `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach the index of the repository each side lies in through `RepositoryMoves`,
   never one git per file; an agent's commit lines `PartialCommit`; branches ordered and found `BranchLists`; changed files listed
   `ChangedFileTree`, under stashes too; what the Commit window holds back `HeldBack` (a
   change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for the window,

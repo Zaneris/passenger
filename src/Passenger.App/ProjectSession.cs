@@ -2177,17 +2177,30 @@ public sealed class ProjectSession : IAsyncDisposable
             others.Add(other);
             await other.OpenAsync(tree.Root);
         }
-        foreach ((OpenDocument document, VcsController was) in following.ToList())
+        FollowRepositories([.. following.Keys]);
+        RepositoriesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Has open files followed by the Git of the repository each lies in now.</summary>
+    private void FollowRepositories(IEnumerable<OpenDocument> documents)
+    {
+        foreach (OpenDocument document in documents)
         {
-            if (VcsFor(document.Path) is { } now && now != was)
+            if (following.TryGetValue(document, out VcsController? was) && VcsFor(document.Path) is { } now && now != was)
             {
                 was.Detach(document);
                 now.Attach(document);
                 following[document] = now;
             }
         }
-        RepositoriesChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Ends once every move made so far is in the index of each repository it is of.</summary>
+    public Task MovesIndexed => Task.WhenAll([Vcs.MovesIndexed, .. others.Select(o => o.MovesIndexed)]);
+
+    private RepositoryMoves InRepositories => inRepositories ??= new RepositoryMoves(() => Repositories, Vcs);
+
+    private RepositoryMoves? inRepositories;
 
     public BookmarkStore Bookmarks { get; } = new();
 
@@ -2958,7 +2971,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             NamedSolution = PathNames.Moved(named, move.From, move.To);
         }
-        Vcs.Moved(move.From, move.To);
+        InRepositories.Moved(move.From, move.To);
         LocalHistory?.Moved(move.From, move.To);
         Followed(move);
     }
@@ -2973,6 +2986,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Debug.Breakpoints.Move(move.From, move.To);
         Navigation.Move(move.From, move.To);
         Recent.Moved(move.From, move.To);
+        FollowRepositories(move.Documents);
         // Told first: a C# file moved into a project waits for the project's load, never opened as a program of its own.
         CSharp?.FilesCameOrWent([.. move.Documents.Select(d => d.Path)]);
         foreach (OpenDocument document in move.Documents)

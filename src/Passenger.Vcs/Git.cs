@@ -42,6 +42,9 @@ public sealed record FileChange(string Path, ChangeKind Kind, string? From = nul
     /// Passenger made keeps the file's history: nothing staged of what changed in it.</summary>
     public bool MovedOnlyInIndex { get; init; }
 
+    /// <summary>The object the index holds of a file added to it; null for any other change.</summary>
+    public string? AddedAs { get; init; }
+
     /// <summary>Whether the index holds some of what changed in the file, beyond a move alone.</summary>
     public bool HoldsStaged => Staged != StagedState.None && !MovedOnlyInIndex && Kind is not (ChangeKind.Conflicted or ChangeKind.Unversioned);
 
@@ -914,6 +917,7 @@ public sealed partial class Git
                     changes.Add(new FileChange(names.Full(entry[fields[8]]), Kind(xy), Submodule: submodule, Mode: Mode(entry[fields[3]], entry[fields[5]]))
                     {
                         Staged = StagedOf(xy),
+                        AddedAs = Kind(xy) is ChangeKind.Added ? Text(entry[fields[7]]) : null,
                         Moved = submodule.HasFlag(SubmoduleChange.Commit) ? new SubmoduleMove(entry[fields[6]].ContainsAnyExcept((byte)'0') ? Text(entry[fields[6]]) : null, null, []) : null,
                     });
                     break;
