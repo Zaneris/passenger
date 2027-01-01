@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Une transaction est ouverte dans {console}. La valider ou l’annuler avant la fermeture de la console ?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} est de retour} many {{names} sont de retour} other {{names} sont de retour}} : supprimé de .passenger, repris de la copie de Passenger</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifications de base de données non écrites</target>

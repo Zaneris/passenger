@@ -669,6 +669,53 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             && key != source.HistoryKey && key != source.SharedKey && (!Discovered || Sources.Any(s => s.HistoryKey == key || s.SharedKey == key));
     }
 
+    /// <summary>A console's copy with what the console runs on, as the folder's file keeps it, no secret in it; as the copy before
+    /// (<paramref name="was"/>) has it while its connection is still to be found.</summary>
+    internal ConsoleCopy RunsOn(string path, ConsoleCopy copy, ConsoleCopy? was)
+    {
+        if (ConsoleOf(path) is not { Connection: { } id } console || Find(id) is not { } source)
+        {
+            return copy with { Connection = was?.Connection, Found = was?.Found, Database = was?.Database };
+        }
+        KeptConnection? made = State.Connections.FirstOrDefault(c => c.Id == id);
+        return copy with
+        {
+            Connection = made?.Tunnel is { } tunnel ? made with { Tunnel = tunnel with { HostKeys = [] } } : made,
+            Found = made is null ? source.HistoryKey : null,
+            Database = console.Database,
+        };
+    }
+
+    /// <summary>A console put back from its copy runs on the connection it ran on, one made by hand and gone with the folder's file
+    /// added again, its secrets still in the system's store.</summary>
+    internal void CameBack(string path, ConsoleCopy copy)
+    {
+        UiThread.Check();
+        if (session?.Folder is not { } folder)
+        {
+            return;
+        }
+        if (copy.Connection is { } connection)
+        {
+            if (Find(connection.Id) is null)
+            {
+                made.Add(AsMade(connection, folder));
+            }
+            ConsoleAt(path).Connection ??= connection.Id;
+        }
+        else if (copy.Found is { } key && State.RecentConsoles.All(c => !PathNames.Same(c.File, Path.GetFileName(path))))
+        {
+            SetState(State with { RecentConsoles = [.. State.RecentConsoles, new ConsoleUse(Path.GetFileName(path), key)] });
+        }
+        RestoreConsoles();
+        if (ConsoleOf(path) is { Connection: not null } console)
+        {
+            console.Database ??= copy.Database;
+        }
+        Keep();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Whether a file lies where the folder's consoles are made, named for their connections.</summary>
     public bool IsOwnConsole(string path) => ConsoleFolder is { } folder && PathNames.Same(Path.GetDirectoryName(path) ?? string.Empty, folder);
 

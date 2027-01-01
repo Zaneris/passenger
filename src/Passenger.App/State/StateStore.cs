@@ -440,7 +440,8 @@ public sealed class ProjectState : IDisposable
     /// Passenger's copies them (<see cref="PassengerFolder"/>).</summary>
     public const string BreakpointsFile = "breakpoints.json", BookmarksFile = "bookmarks.json", RunConfigurationsFile = "runConfigurations.json",
         FindFile = "find.json", UnitTestsFile = "unitTests.json", FirstTimeAnswersFile = "firstTimeAnswers.json", GitBranchesFile = "gitBranches.json",
-        CommitFile = "commit.json", GodotFile = "godot.json", EndpointsFile = "endpoints.json", DatabaseFile = "database.json", PublishFile = "publish.json";
+        CommitFile = "commit.json", GodotFile = "godot.json", EndpointsFile = "endpoints.json", DatabaseFile = "database.json", PublishFile = "publish.json",
+        ConsoleCopiesFile = "consoleCopies.json";
 
     /// <summary>Every file kept where <see cref="Place"/> is.</summary>
     public static IReadOnlyList<string> PlacedFiles { get; } = [WorkspaceFile, BreakpointsFile, BookmarksFile, RunConfigurationsFile, FindFile, UnitTestsFile,
@@ -484,6 +485,7 @@ public sealed class ProjectState : IDisposable
         EndpointDocuments = placed?.Of<Passenger.App.Endpoints.EndpointsState>(EndpointsFile) ?? Endpoints;
         Database = arranged.Of<Passenger.App.Database.DatabaseState>(DatabaseFile);
         DatabaseApart = placed is null ? Database : documents.Of<Passenger.App.Database.DatabaseState>(DatabaseFile);
+        ConsoleCopies = placed is null ? null : documents.Of<Passenger.App.Database.ConsoleCopiesState>(ConsoleCopiesFile);
         Publish = arranged.Of<Run.PublishState>(PublishFile);
         AgentTools = documents.Of<Mcp.AgentToolsAllowedState>("agentTools.json");
         ShareFiles = documents.Of<ShareFilesState>(ShareFilesFile);
@@ -496,6 +498,9 @@ public sealed class ProjectState : IDisposable
     /// <summary>Where the documents the person arranged or chose are: the folder's in its .passenger, else
     /// <see cref="Folder"/>.</summary>
     public string Place { get; }
+
+    /// <summary>The copies of DB Deck's consoles (<see cref="Passenger.App.Database.ConsoleCopies"/>); null where the consoles are in the state folder themselves.</summary>
+    public StateDocument<Passenger.App.Database.ConsoleCopiesState>? ConsoleCopies { get; }
 
     /// <summary>Whether the folder keeps its documents in its .passenger.</summary>
     public bool InFolder => placed is not null;

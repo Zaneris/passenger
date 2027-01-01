@@ -27,5 +27,7 @@
   (DatabaseRulesTests); one that opens what a string names is `DatabaseSource.Opens`, as a tunnel may lead the same address
   elsewhere; what is kept of a found one goes by `FoundKey`, its project's place in it. What runs passes
   `InConsoleAsync`, which refuses a connection changed since it was asked.
+- A console's file in a folder's .passenger has a copy in the person's state folder (`ConsoleCopies`, `MainWindow.ConsoleCopies.cs`), which puts it back once a cleaned
+  repository lost it; what Passenger itself takes away is told by `MainWindow.ConsolesCameOrWent`, or it comes back.
 - A console's statements in manual commit run only through its `SqlSession`, each held in a transaction open then, asked of the server where one may have ended it (`SettleAsync`). The database a console runs in is `DatabaseController.Within`'s, said of a run through `DatabaseSource.Named` alone; where a held session stands is `SqlSession.Standing`, asked of the server where its driver may not know; what its drop-downs say must be what is in force (`SaysManual`, `SaysDatabase`), or nothing runs.
 - A pass over many cells reads them through `Table.Cells`, which reads the secrets to mask once, never `Table.Cell` in a loop (#3732).

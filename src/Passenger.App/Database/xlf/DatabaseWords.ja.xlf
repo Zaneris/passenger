@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} でトランザクションが開いています。コンソールを閉じる前にコミットしますか、それともロールバックしますか?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{names} を復元しました}}: .passenger から消えていたため、Passenger のコピーから戻しました</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">書き込まれていないデータベースの変更</target>

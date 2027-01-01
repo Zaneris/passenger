@@ -117,7 +117,7 @@ public partial class MainWindow : IdeWindow
             AddActions, AddTitleBar, AddWelcome, AddChords, AddToolWindows, AddToolTabs, ShowActionWork, AddVcs, AddTerminal, AddSettings,
             AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddUnityPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
             AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddUnityPackage, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
-            AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddContainers, AddRunMarks,
+            AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddConsoleCopies, AddContainers, AddRunMarks,
             AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddCodeQuality, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
             AddBuildConfigurations, AddMobile, AddSolutionAbove, AddFolderGone, AddNodePackages, AddUnsaved, AddMovedPages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddConventions, AddErrors, AddProjectHostEnds, AddNodes, AddAbout, AddContextHelp,
@@ -1465,6 +1465,7 @@ public partial class MainWindow : IdeWindow
         }
         session.Keep(opening);
         database?.Keep(opening.Database, opening.DatabaseApart, state!.DatabaseLogins, opening.DatabaseFollowed);
+        KeepConsolesSoon();
         WorkspaceState kept = opening.Workspace.Value;
         readmeClosed = kept.ReadmeClosed;
         terminalNames = kept.TerminalNames;

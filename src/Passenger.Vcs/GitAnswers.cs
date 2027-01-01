@@ -156,6 +156,15 @@ public sealed partial class Git
     private async Task<IReadOnlyList<string>> ParentsAsync(string commit) =>
         [.. Sure(await RunAsync(Root, ["rev-list", "--parents", "--max-count=1", "--end-of-options", commit, "--"])).Output.Trim().Split(' ').Skip(1)];
 
+    /// <summary>Whether a commit of any branch, or a stash, made since <paramref name="since"/> touches a file: Git then has it, or took it
+    /// away.</summary>
+    public async Task<bool> HeldSinceAsync(string path, DateTimeOffset since)
+    {
+        string from = since.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        GitResult found = Sure(await RunAsync(Root, ["rev-list", "--max-count=1", "--all", "--full-history", $"--since={from}", "--stdin"], input: $"--\n:(literal){Relative(path)}\n"));
+        return found.Output.Trim().Length > 0;
+    }
+
     /// <summary>The index's stage-0 entries by their names as git writes them.</summary>
     private Task<Dictionary<string, (string Mode, string Blob)>> StageZeroAsync() => StagedAtAsync(0);
 

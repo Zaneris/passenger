@@ -300,6 +300,10 @@
     <value>A transaction is open in {console}. Commit it or roll it back before the console closes?</value>
     <comment>The question as a query console with a transaction open closes.</comment>
   </data>
+  <data name="ConsolesCameBack" xml:space="preserve">
+    <value>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</value>
+    <comment>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</comment>
+  </data>
   <data name="ChangesNotWritten" xml:space="preserve">
     <value>Database Changes Not Written</value>
     <comment>The title of the question before a window, folder or Passenger closes with tables' changes not written or transactions open.</comment>

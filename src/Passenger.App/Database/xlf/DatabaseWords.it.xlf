@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">È aperta una transazione in {console}. Vuoi eseguirne il commit o il rollback prima della chiusura della console?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} è di nuovo presente} other {{names} sono di nuovo presenti}}: mancava da .passenger, ripristinato dalla copia di Passenger</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifiche al database non scritte</target>

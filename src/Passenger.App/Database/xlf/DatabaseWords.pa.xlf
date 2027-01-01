@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} ਵਿੱਚ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਖੁੱਲ੍ਹਾ ਹੈ। ਕੰਸੋਲ ਬੰਦ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਨੂੰ ਕਮਿਟ ਕਰਨਾ ਹੈ ਜਾਂ ਰੋਲਬੈਕ?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} ਵਾਪਸ ਆ ਗਿਆ} other {{names} ਵਾਪਸ ਆ ਗਏ}}: .passenger ਵਿੱਚੋਂ ਮਿਟਾਇਆ ਗਿਆ ਸੀ, Passenger ਦੀ ਕਾਪੀ ਤੋਂ ਵਾਪਸ ਲਿਆਂਦਾ ਗਿਆ</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ ਤਬਦੀਲੀਆਂ ਨਹੀਂ ਲਿਖੀਆਂ ਗਈਆਂ</target>

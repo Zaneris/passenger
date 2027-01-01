@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Hay una transacción abierta en {console}. ¿Confirmarla o revertirla antes de cerrar la consola?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} ha vuelto} other {{names} han vuelto}} de la copia de Passenger: ya no estaba en .passenger</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">Cambios de base de datos sin escribir</target>

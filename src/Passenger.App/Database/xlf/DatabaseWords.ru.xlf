@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">В {console} открыта транзакция. Зафиксировать её или откатить перед закрытием консоли?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names}: консоль восстановлена} few {{names}: консоли восстановлены} many {{names}: консоли восстановлены} other {{names}: консоли восстановлены}} из копии Passenger: в .passenger файлов больше не было</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">Изменения базы данных не записаны</target>

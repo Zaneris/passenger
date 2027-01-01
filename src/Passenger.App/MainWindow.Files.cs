@@ -1007,6 +1007,7 @@ public partial class MainWindow
         session.Xaml.CameOrWent(named);
         session.GodotScenes.CameOrWent(named);
         session.UnityAssets.CameOrWent(named);
+        ConsolesCameOrWent(named, own: true);
         if (Folder is { } folder)
         {
             session.Index.Apply(folder, named);

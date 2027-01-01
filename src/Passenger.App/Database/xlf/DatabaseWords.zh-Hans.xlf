@@ -362,6 +362,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} 中有一个打开的事务。在控制台关闭前提交还是回滚它？</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="ConsolesCameBack">
+        <source>{count, plural, one {{names} is} other {{names} are}} back from Passenger's own copy: gone from the repository's .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{names} 已恢复}}：它已从 .passenger 中消失，现从 Passenger 的副本中取回</target>
+        <note>The status bar once a repository was cleaned (git clean -xdf) and DB Deck's query consoles, whose files it deleted, were put back; {names} lists their files.</note>
+      </trans-unit>
       <trans-unit id="ChangesNotWritten">
         <source>Database Changes Not Written</source>
         <target state="translated" state-qualifier="leveraged-mt">数据库更改未写入</target>
