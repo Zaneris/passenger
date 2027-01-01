@@ -377,6 +377,9 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
     /// <summary>A list of words' items (a ListBox's Items), a line each, which the list is given whole; none for any other value.</summary>
     public IReadOnlyList<string>? Lines { get; init; }
 
+    /// <summary>What the array is of that such a list's AddRange takes, as C# writes it: object, or string.</summary>
+    public string? LinesOf { get; init; }
+
     /// <summary>The types of item a collection of components takes (a strip's menu items and buttons, a list's columns), each
     /// its full name with its assembly's; none for a value of no such items.</summary>
     public IReadOnlyList<string>? Adds { get; init; }

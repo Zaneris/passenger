@@ -1060,9 +1060,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         FormModel model = after.Model();
         FormCode code = model.Code;
-        // Words with no key are Windows Forms' own or the control's, which threw them; a line reading the .resx was tried without what the edit puts there.
+        // Words with no key are Windows Forms' own or the control's, which threw them, and a call nothing takes doesn't build; a line reading the .resx was tried without what the edit puts there.
         int[] sent = [.. InOrder(after.Statements, fontFirst)];
-        List<(DesignNote Note, int At)> threw = [.. (tried.Notes ?? []).Where(n => n.Message.Key is null && n.Statement < sent.Length).Select(n => (n, sent[n.Statement!.Value]))
+        List<(DesignNote Note, int At)> threw = [.. (tried.Notes ?? []).Where(n => n.Message.Key is null or nameof(DesignerSays.NoOverload) && n.Statement < sent.Length).Select(n => (n, sent[n.Statement!.Value]))
             .Where(n => !model.ResourcesRead(after.Statements[n.Item2]).Any())];
         HashSet<string?> had = threw.Count == 0 ? [] : [.. before.Statements.Select(code.Statement)];
         if (threw.FirstOrDefault(n => !had.Contains(code.Statement(after.Statements[n.At]))) is { Note: { } brought, At: var at })
@@ -1366,8 +1366,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             (DesignEditKinds.Move, _) when edit.Parent is null => FormEdits.Move(model, edit.Components, edit.X, edit.Y),
             (DesignEditKinds.Front or DesignEditKinds.Back, [var ordered]) => FormEdits.Order(model, ordered, edit.Kind == DesignEditKinds.Front),
             (DesignEditKinds.Order, [var moved]) => FormEdits.OrderItem(model, moved, edit.X),
-            (DesignEditKinds.Items, [var listing]) when listed?.Field == listing && edit.Member is { } items && listed.Properties.Any(p => p is { Lines: not null } && p.Name == items)
-                => FormEdits.Items(model, listing, items, edit.Text ?? string.Empty),
+            (DesignEditKinds.Items, [var listing]) when listed?.Field == listing && edit.Member is { } items && listed.Properties.FirstOrDefault(p => p is { Lines: not null } && p.Name == items) is { } words
+                => FormEdits.Items(model, listing, items, edit.Text ?? string.Empty, words.LinesOf ?? "object"),
             _ => null,
         };
         if (changes is null)

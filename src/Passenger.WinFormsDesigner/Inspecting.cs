@@ -112,6 +112,7 @@ internal static class Inspecting
                 : null,
             Parts = parts,
             Lines = lines,
+            LinesOf = lines is null ? null : AddedAs(value!),
             Adds = adds,
             Picture = depth == 0 && !property.IsReadOnly && IsPicture(type),
             Content = content,
@@ -154,10 +155,17 @@ internal static class Inspecting
         }
         if (made.All(t => t == typeof(string) || t == typeof(object)))
         {
-            return ([.. items.Cast<object?>().Select(i => i?.ToString() ?? string.Empty)], null);
+            return AddedAs(items) is null ? (null, null) : ([.. items.Cast<object?>().Select(i => i?.ToString() ?? string.Empty)], null);
         }
         IReadOnlyList<string> adds = [.. made.Where(t => typeof(IComponent).IsAssignableFrom(t) && !t.IsAbstract).Select(t => t.AssemblyQualifiedName ?? t.FullName!)];
         return (null, adds.Count > 0 ? adds : null);
+    }
+
+    /// <summary>What a list of words takes an array of at once, as C# writes it: objects where it does, else words; null where it takes neither.</summary>
+    private static string? AddedAs(object items)
+    {
+        Type[] taken = [.. items.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(m => m.Name == "AddRange" && m.GetParameters().Length == 1).Select(m => m.GetParameters()[0].ParameterType)];
+        return taken.Any(t => t.IsAssignableFrom(typeof(object[]))) ? "object" : taken.Any(t => t.IsAssignableFrom(typeof(string[]))) ? "string" : null;
     }
 
     /// <summary>Windows Forms' own types of a kind made by a constructor of no arguments that a test lets through, by their

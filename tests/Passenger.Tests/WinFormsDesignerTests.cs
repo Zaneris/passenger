@@ -858,6 +858,18 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         List<string> unlike = [];
         Compared(pane, file, "FormsTreeApp.MainForm", "List's items", unlike);
         Assert.True(unlike.Count == 0, $"List's items: {string.Join("\n", unlike)}");
+        // A text box completes with words alone: its list takes no array of objects.
+        DesignedBox box = Component(pane, "NameBox");
+        Ui.Click(pane.Frame, new Point(box.X + (box.Width / 2), box.Y + (box.Height / 2)));
+        const string Completes = "AutoCompleteCustomSource";
+        Ui.WaitFor(() => properties.Rows.Any(r => r.Property is { Name: Completes, Lines: not null }), () => $"NameBox's {Completes} to be offered a line a word, not \"{properties.Said}\"");
+        Ui.Click(properties.EditorOf(Completes) ?? throw new Xunit.Sdk.XunitException($"NameBox's {Completes} shows no button to edit it"));
+        ItemsPopup words = properties.EditingItems ?? throw new Xunit.Sdk.XunitException("Edit Items opened no popup for a text box's words");
+        Ui.WaitFor(() => words.Lines.IsFocused, "the words' box to take the keys");
+        window.KeyTextInput("apple");
+        Ui.ClickButton(words, "OK");
+        Ui.WaitFor(() => File.ReadAllText(file).Contains($"NameBox.{Completes}.AddRange(new string[] {{ \"apple\" }});", StringComparison.Ordinal),
+            () => $"NameBox's words to be written, where the status bar says {window.Status}");
         DesignedBox help = Component(pane, "HelpItem");
         Ui.Click(pane.Frame, new Point(help.X + (help.Width / 2), help.Y + (help.Height / 2)));
         Ui.WaitFor(() => properties.EditorOf("DropDownItems") is ComboBox, () => $"HelpItem's DropDownItems to offer items to add, not \"{properties.Said}\", {pane.Chosen?.Field} chosen, "

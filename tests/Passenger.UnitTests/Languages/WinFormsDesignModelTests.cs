@@ -953,6 +953,10 @@ public sealed class WinFormsDesignModelTests
         string listed = Edited(Tree, model => FormEdits.Items(model, "List", "Items", "One\r\nTwo\r\n"));
         Assert.Equal(Tree.Replace("        List.ItemHeight = 15;\n", "        List.ItemHeight = 15;\n        List.Items.AddRange(new object[] { \"One\", \"Two\" });\n"), listed);
         Assert.Equal(Tree, Edited(listed, model => FormEdits.Items(model, "List", "Items", string.Empty)));
+        // A list whose AddRange takes words alone, as what a text box completes with.
+        string completes = Edited(Tree, model => FormEdits.Items(model, "List", "AutoCompleteCustomSource", "One\nTwo", "string"));
+        Assert.Contains("List.AutoCompleteCustomSource.AddRange(new string[] { \"One\", \"Two\" });\n", completes, StringComparison.Ordinal);
+        Assert.Equal(completes, Edited(completes, model => FormEdits.Items(model, "List", "AutoCompleteCustomSource", "One\nTwo", "string")));
     }
 
     /// <summary>A local goes only with the last line that reads it: one the edit took nothing from stays, as does one that code no designer writes still names.</summary>

@@ -817,9 +817,10 @@ public static partial class FormEdits
     }
 
     /// <summary>A list of words given whole (a list box's Items), a line an item, its empty last line left out, as the classic
-    /// designer writes one: its items added in one AddRange of objects where the code adds them, else at its place by name,
+    /// designer writes one: its items added in one AddRange where the code adds them, else at its place by name,
     /// taken out where it holds none. Null for a localizable form.</summary>
-    public static IReadOnlyList<DesignerChange>? Items(FormModel model, string component, string property, string text)
+    /// <param name="type">What the array is of that its AddRange takes, as C# writes it.</param>
+    public static IReadOnlyList<DesignerChange>? Items(FormModel model, string component, string property, string text, string type = "object")
     {
         if (Localized(model))
         {
@@ -836,7 +837,7 @@ public static partial class FormEdits
         int dot = component.IndexOf('.');
         DesignerStatement adding = new(DesignerAct.Call, dot < 0 ? component : component[..dot], dot < 0 ? $"{property}.AddRange" : $"{component[(dot + 1)..]}.{property}.AddRange", 0)
         {
-            Arguments = [new DesignerValue(DesignerValueKinds.Array) { Type = "object", Arguments = [.. items.Select(i => new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = i })] }],
+            Arguments = [new DesignerValue(DesignerValueKinds.Array) { Type = type, Arguments = [.. items.Select(i => new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = i })] }],
         };
         string written = model.Code.Statement(adding)!;
         if (at is int set)
