@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
+using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Metadata;
 using Passenger.Xaml.Syntax;
@@ -588,7 +589,7 @@ public sealed class XamlProjectBuilder
     {
         try
         {
-            return File.ReadAllText(path);
+            return FileText.Load(path)?.Text ?? string.Empty;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

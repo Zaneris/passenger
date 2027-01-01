@@ -92,6 +92,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         {
             window.Close();
         }
+        Flow.Step("an AppHost's file in an older 8-bit encoding names a project with letters outside ASCII", An_AppHosts_file_in_an_older_8_bit_encoding_names_a_project_with_letters_outside_ASCII);
         Flow.Step("a TypeScript AppHosts resource names are completed checked changed and followed",
             A_TypeScript_AppHosts_resource_names_are_completed_checked_changed_and_followed);
     }
@@ -492,6 +493,26 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         static (string Name, string Message)[] Marked(CodeEditor editor, string? code) =>
             [.. editor.Markers.Where(m => m.Code == code && m.Kind is MarkerKind.Warning or MarkerKind.Error)
                 .Select(m => (editor.Document.Snapshot.GetText(m.Range.Start, m.Range.Length), m.Said))];
+    }
+
+    /// <summary>A single-file AppHost saved in Latin-1, as older editors wrote one, is read as the editor and the compiler read it (#4309).</summary>
+    private static void An_AppHosts_file_in_an_older_8_bit_encoding_names_a_project_with_letters_outside_ASCII()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("latin-apphost-"));
+        string folder = Directory.CreateDirectory(Path.Combine(root, "App")).FullName;
+        string service = PathNames.Canonical(TestFolders.Write(root, "App/Z\u00e4hler/Z\u00e4hler.csproj", TestProjects.Library()));
+        File.WriteAllText(Path.Combine(folder, "apphost.cs"), $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\n\nvar builder = DistributedApplication.CreateBuilder(args);\n"
+            + "builder.AddDotnetProject(\"svc\", \"Z\u00e4hler/Z\u00e4hler.csproj\");\nbuilder.Build().Run();\n", System.Text.Encoding.Latin1);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.Await(window.Session.AspireFiles.Read, "the folder's first read for its AppHosts");
+            Ui.WaitFor(() => window.Session.AspireFiles.AppHostsRunning(service).Count > 0, "the project the AppHost names to be one it runs");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A TypeScript AppHost, Aspire 17's apphost.mts its aspire.config.json names, read by the SDK the aspire CLI

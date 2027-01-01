@@ -6,6 +6,7 @@ using Passenger.Core;
 using Passenger.Languages.Aspire;
 using Passenger.Languages.CSharp;
 using Passenger.Roslyn.Extension;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App.Aspire;
@@ -430,16 +431,16 @@ public sealed class AspireFiles
         List<string> agents = [];
         foreach (string source in sources)
         {
-            string text;
+            string? text;
             try
             {
-                text = File.ReadAllText(source);
+                text = FileText.Load(source)?.Text;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 continue;
             }
-            if (!AspireServices.Calls.Any(call => text.Contains(call.Method, StringComparison.Ordinal)))
+            if (text is null || !AspireServices.Calls.Any(call => text.Contains(call.Method, StringComparison.Ordinal)))
             {
                 continue;
             }
