@@ -18,6 +18,21 @@ public sealed partial class EditorArea
 
     private readonly List<WaitingTab> waitingTabs = [];
 
+    /// <summary>The hold of each open file another machine's volume has on that volume (<see cref="RemoteVolume.Work"/>), wherever the open
+    /// folder lies, so the window's thread waits for no host as it asks after the file.</summary>
+    private readonly Dictionary<OpenDocument, IDisposable> volumes = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Holds the volume a file lies on now while it is <paramref name="open"/>, and no longer the one it lay on.</summary>
+    private void FollowVolume(OpenDocument document, bool open = true)
+    {
+        volumes.Remove(document, out IDisposable? before);
+        if (open && !document.OfNoFile && RemoteVolume.Of(document.Path) is { } volume)
+        {
+            volumes[document] = volume.Work();
+        }
+        before?.Dispose();
+    }
+
     /// <summary>The look for each kept tab's file on a share, as the folder opens.</summary>
     private readonly Dictionary<KeptTab, Task<ShareFound>> looks = new(ReferenceEqualityComparer.Instance);
 

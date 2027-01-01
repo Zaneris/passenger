@@ -39,7 +39,7 @@ Each name is the one way for its thing.
   `tools/linux/libraries`. A path cut in words is `TextCuts.PathTo`. A share whose host is away has every file said not
   to be there at once: what acts on a file or folder gone asks `RemoteVolume.Of(path)?.Answers()` after it, off the
   window's thread, and keeps what it had where that is false, until `Back`. On the window's thread a file or folder of
-  the open folder is asked for through `RemoteVolume.Near` (`FileThere`, `FolderThere`; `Reaches` before work that asks
+  the open folder, or an open file (`EditorArea.FollowVolume`), is asked for through `RemoteVolume.Near` (`FileThere`, `FolderThere`; `Reaches` before work that asks
   much), never `File.Exists` alone, which stands still for 21 s as the host goes; a path taken as written meanwhile is
   kept nowhere.
 - **Windows.** A plain move over a file another program has open is refused (`AtomicFile.Move`), as is a replace over

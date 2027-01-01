@@ -761,6 +761,7 @@ public sealed partial class EditorArea : UserControl
         {
             // A diff's tab is no file opened, whose close anything would hear.
             toRead.Remove(document);
+            FollowVolume(document, open: false);
             if (documents.Remove(document))
             {
                 Closed?.Invoke(this, document);
@@ -1420,6 +1421,7 @@ public sealed partial class EditorArea : UserControl
         foreach (OpenDocument document in move.Documents)
         {
             document.MoveTo(PathNames.Moved(document.Path, move.From, move.To));
+            FollowVolume(document);
         }
         told?.Invoke(this, move);
         NamesChanged?.Invoke(this, EventArgs.Empty);
@@ -1642,6 +1644,7 @@ public sealed partial class EditorArea : UserControl
         document.PreviewFailed += OnPreviewFailed;
         document.Clashed += (_, _) => SaveConflicted?.Invoke(this, document);
         document.BecameOther += (_, _) => OpenAnew(document);
+        FollowVolume(document);
         Opened?.Invoke(this, document);
         documents.Add(document);
     }
@@ -1733,6 +1736,7 @@ public sealed partial class EditorArea : UserControl
         ForgetWaiting();
         foreach (OpenDocument document in documents)
         {
+            FollowVolume(document, open: false);
             document.Close();
         }
     }

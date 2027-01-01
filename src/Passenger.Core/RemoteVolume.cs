@@ -6,7 +6,7 @@ namespace Passenger.Core;
 /// asks it waiting for as long as the system tries it, and in between has every file said not to be there at once, so a "not
 /// there" of such a volume counts only once the volume has answered after it (<see cref="Answers"/>), and the window's thread
 /// asks nothing of one but through <see cref="Near"/>. It is asked for its top folder alone, on a thread of its own, one
-/// question at a time, as one may never come back; one with a folder open on it (<see cref="Work"/>) or away is asked
+/// question at a time, as one may never come back; one with a folder or file open on it (<see cref="Work"/>) or away is asked
 /// <see cref="Every"/> while a window is in front (<see cref="Heed"/>), and says as it goes and is back.</summary>
 public sealed class RemoteVolume
 {
@@ -44,7 +44,7 @@ public sealed class RemoteVolume
     private bool doubted;
     private int worked;
 
-    /// <summary>How many folders are open on such a volume: with none, a question of the disk costs what it does anywhere.</summary>
+    /// <summary>How many folders and files are open on such a volume: with none, a question of the disk costs what it does anywhere.</summary>
     private static int working;
 
     private RemoteVolume(string root, string name)
@@ -135,7 +135,7 @@ public sealed class RemoteVolume
     /// <summary>The volume no longer answers; raised on any thread.</summary>
     public event Action? Gone;
 
-    /// <summary>A folder is open on the volume until disposed: it is asked from now on whether it is there, and the window's
+    /// <summary>A folder or file is open on the volume until disposed: it is asked from now on whether it is there, and the window's
     /// thread asks after its paths only as <see cref="Near"/> does.</summary>
     public IDisposable Work()
     {
@@ -173,7 +173,7 @@ public sealed class RemoteVolume
     }
 
     /// <summary>What <paramref name="ask"/> answers of a path, which may ask the disk. On the window's thread, of a path on a
-    /// volume a folder is open on, it runs on another thread and is waited for at most <see cref="AtOnce"/>: past that, and
+    /// volume a folder or file is open on, it runs on another thread and is waited for at most <see cref="AtOnce"/>: past that, and
     /// while the volume is away, the answer is <paramref name="unknown"/>, which says what the caller does not knowing.</summary>
     public static T Near<T>(string path, Func<T> ask, T unknown)
     {

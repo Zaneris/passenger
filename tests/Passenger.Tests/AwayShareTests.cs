@@ -87,6 +87,8 @@ public sealed class AwayShareTests : IDisposable
             t => t.The_solution_closes_and_another_folder_opens_while_the_host_is_away_keeping_what_was_typed());
         Flow.StepApart<AwayShareTests>("the window goes on typing in tabs opening and saving with its thread asking the share nothing",
             t => t.The_window_goes_on_typing_in_tabs_opening_and_saving_with_its_thread_asking_the_share_nothing());
+        Flow.StepApart<AwayShareTests>("a file of a share open beside a folder of this machine's has the window's thread wait for no host, and lets go of the share as it closes",
+            t => t.A_file_of_a_share_open_beside_a_folder_of_this_machines_has_the_windows_thread_wait_for_no_host());
         Flow.StepApart<AwayShareTests>("a path taken as written while the host was away is no second file once it is back",
             t => t.A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back());
         Flow.StepApart<AwayShareTests>("a folder on a share that does not answer is not opened and opens once it does",
@@ -136,6 +138,43 @@ public sealed class AwayShareTests : IDisposable
         Assert.False(window.EditorArea.Find(One)!.IsModified, "The file saved by itself says that it isn't saved");
         Assert.Null(window.OpenFile(Path.Combine(Code, "Lib", "Three.cs")));
         window.Close();
+    }
+
+    /// <summary>A file of the share opened by hand in a folder of this machine's (#4244): its host gone, a change in the folder and what a
+    /// build does first leave the window working, none of its own thread's questions of the file asked there.</summary>
+    private void A_file_of_a_share_open_beside_a_folder_of_this_machines_has_the_windows_thread_wait_for_no_host()
+    {
+        string here = PathNames.Canonical(TestFolders.Create("away-beside-"));
+        string own = TestFolders.Write(here, "Own.cs", "class Own;\n");
+        MainWindow window = Ui.OpenFolder(here, languageServer: false, autosaves: false);
+        window.OpenFile(own);
+        window.OpenFile(One);
+        Ui.WaitFor(() => window.EditorArea.Find(One) is not null, "the share's file open");
+        Ui.Settle();
+        using ManualResetEventSlim answers = new();
+        unanswered = answers;
+        bool onWindow = false;
+        Assert.True(RemoteVolume.Near(One, () =>
+        {
+            onWindow = Dispatcher.UIThread.CheckAccess();
+            return false;
+        }, true), "The window's thread waited for a host that does not answer");
+        Assert.False(onWindow, "The window's thread asked the disk of a share's file itself, which stands still while its host is away");
+        File.WriteAllText(own, "class Own { }\n");
+        Ui.PumpUntil(() => Text(window, own)?.Contains("{ }", StringComparison.Ordinal) == true, "the folder's own file followed as another program writes it");
+        window.EditorArea.CodeEditor.Focus();
+        window.KeyTextInput("// typed ");
+        Assert.Contains("// typed ", Text(window, One), StringComparison.Ordinal);
+        Assert.False(askedOnWindow, "The host was asked on the window's thread");
+
+        unanswered = null;
+        answers.Set();
+        Back();
+        window.EditorArea.CodeEditor.Document.MarkSaved();
+        Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Find(One)!), "The share's file did not close");
+        Assert.False(RemoteVolume.Of(One)!.IsWorkedOn, "The share is worked on still with no file of it open");
+        window.Close();
+        TestFolders.Delete(here);
     }
 
     private void A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back()
