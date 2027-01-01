@@ -94,6 +94,8 @@ public partial class MainWindow
             Menus = [new MenuPlace(LocalHistoryMenu, 1, 2)],
         });
         Editors.Opened += (_, document) => LookAt(document);
+        Editors.Moved += (_, move) => localHistoryView?.Move(move.From, move.To);
+        Editors.Followed += (_, move) => localHistoryView?.Move(move.From, move.To);
         // A file shown to the person keeps its history from then on, though Git ignore it: an agent's own Passenger shows none to anybody.
         Editors.ActiveChanged += (_, _) =>
         {
@@ -183,15 +185,14 @@ public partial class MainWindow
         // The tab lists what this takes in as it is kept.
         IdeErrors.Observe(history.LookAgainAsync());
         show();
-        return LocalHistoryWindow.Show(full, Path.GetFileName(Path.TrimEndingDirectorySeparator(full)),
-            () => new HistoryTab(history, new HistoryHost(Editors, RevertAsync, Diffs, (view, file) =>
-                WireDiff(view, file, () => { }, () => TopLevel.GetTopLevel(view) == this, null))
-            {
-                Vcs = () => session.Vcs,
-                Open = file => OpenFile(file),
-                ShowDiff = (file, then) => ObserveGit(ShowHistoryDiffAsync(history, file, then)),
-                Request = action => Request(action),
-            }, full, isFolder));
+        HistoryHost host = new(Editors, RevertAsync, Diffs, (view, file) => WireDiff(view, file, () => { }, () => TopLevel.GetTopLevel(view) == this, null))
+        {
+            Vcs = () => session.Vcs,
+            Open = file => OpenFile(file),
+            ShowDiff = (file, then) => ObserveGit(ShowHistoryDiffAsync(history, file, then)),
+            Request = action => Request(action),
+        };
+        return LocalHistoryWindow.Show(full, () => new HistoryTab(history, host, full, isFolder));
     }
 
     /// <summary>A file as Local History has it before a change set, named <paramref name="then"/>, beside the file now, the right side

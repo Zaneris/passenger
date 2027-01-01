@@ -66,6 +66,9 @@ public sealed class HistoryTab : DockPanel
     private (string Path, OpenDocument Document, IDisposable Hold)? borrowed;
     private (long Set, string Path, string? Version)? shownDiff;
     private int loads;
+
+    /// <summary>The newest event of the history read, which the moves since are read from.</summary>
+    private HistoryEvent? last;
     private int filtering;
     private int shows;
     private bool closed;
@@ -159,7 +162,37 @@ public sealed class HistoryTab : DockPanel
     }
 
     /// <summary>The file or folder the history is of, as it is named now.</summary>
-    public string Path { get; }
+    public string Path { get; private set; }
+
+    /// <summary>What it is of was renamed or moved, and it with it.</summary>
+    public event EventHandler? Renamed;
+
+    /// <summary>A file or folder moved: the history goes on of what it is of, and of the files it lists, where they are now. Its
+    /// rows are read again as the store has kept the move.</summary>
+    public void Move(string from, string to)
+    {
+        if (borrowed is { } held)
+        {
+            borrowed = (PathNames.Moved(held.Path, from, to), held.Document, held.Hold);
+        }
+        if (files.Any(f => PathNames.Within(f.Path, from)))
+        {
+            ListFiles(files = [.. files.Select(f => f with { Path = PathNames.Moved(f.Path, from, to) })]);
+        }
+        Follow(PathNames.Moved(Path, from, to));
+    }
+
+    private void Follow(string now)
+    {
+        if (now != Path)
+        {
+            Path = now;
+            Renamed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>A folder's files listed.</summary>
+    private void ListFiles(IReadOnlyList<HistoryDifference> listed) => fileList!.Show([.. listed.Select(f => new FileChange(f.Path, f.Kind))], LinesOf);
 
     public bool IsFolder { get; }
 
@@ -219,13 +252,23 @@ public sealed class HistoryTab : DockPanel
     {
         int load = ++loads;
         (IReadOnlyList<HistoryEvent> readEvents, IReadOnlyDictionary<string, string?> readKnown) = store.Snapshot();
-        IReadOnlyList<HistoryRow> read = await BackgroundWork.Run(() => IsFolder
-            ? HistoryRows.OfFolder(readEvents, Path)
-            : HistoryRows.OfFile(readEvents, readKnown, Path));
+        (string path, HistoryEvent? before) = (Path, last);
+        (string now, IReadOnlyList<HistoryRow> read) = await BackgroundWork.Run(() =>
+        {
+            // Moved by another program (Git), which the history found out.
+            string moved = HistoryRows.MovedSince(readEvents, before, path);
+            moved = moved != path && !File.Exists(path) && !Directory.Exists(path) && (File.Exists(moved) || Directory.Exists(moved)) ? moved : path;
+            return (moved, IsFolder ? HistoryRows.OfFolder(readEvents, moved) : HistoryRows.OfFile(readEvents, readKnown, moved));
+        });
         if (load != loads || closed)
         {
             return;
         }
+        if (Path == path)
+        {
+            Follow(now);
+        }
+        last = readEvents.LastOrDefault();
         events = readEvents;
         known = readKnown;
         all = read;
@@ -337,7 +380,7 @@ public sealed class HistoryTab : DockPanel
             return;
         }
         files = found;
-        fileList!.Show([.. files.Select(f => new FileChange(f.Path, f.Kind))], LinesOf);
+        ListFiles(files);
         Grey();
         if (files.Count == 0)
         {
@@ -345,7 +388,7 @@ public sealed class HistoryTab : DockPanel
             return;
         }
         IdeErrors.Observe(CountLinesAsync());
-        if (fileList.Chosen is null)
+        if (fileList!.Chosen is null)
         {
             fileList.Choose(fileList.First);
         }

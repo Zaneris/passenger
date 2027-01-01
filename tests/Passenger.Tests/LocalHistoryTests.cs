@@ -1194,12 +1194,7 @@ public sealed class LocalHistoryTests : IDisposable
         MainWindow window = OpenOrSwitch(scope, "Shop/Order.cs");
         Save(window, 2, 4, "long ");
 
-        Ui.ChooseFromRowMenu(window, Show(window, order), "Rename…");
-        NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
-        popup.Text = string.Empty;
-        window.KeyTextInput("Purchase.cs");
-        Ui.Press(window, "ENTER");
-        Assert.False(window.IsPopupOpen, $"The new name was refused: {popup.Problem}");
+        Rename(window, order, "Purchase.cs");
         string purchase = Path.Combine(folder, "Shop", "Purchase.cs");
         Assert.True(File.Exists(purchase));
         Save(window, 6, 8, "count++; ");
@@ -1210,6 +1205,46 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal(["Change", "Rename Order.cs to Purchase.cs", "Change"], history.Rows.Select(r => r.Title.English));
         history.Select(history.Rows[^1]);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Original, "the file as it was under its old name");
+
+        // Renamed with its history open, which goes on of it (#4225).
+        string invoice = Path.Combine(folder, "Shop", "Invoice.cs");
+        Rename(window, purchase, "Invoice.cs");
+        Ui.Landed(() => history.Rows.Count == 4, "the second rename in the history open");
+        Assert.Equal((PathNames.Canonical(invoice), "Invoice.cs"), (history.Path, window.LocalHistoryWindow.Titles.Single()));
+        Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Original && history.Diff.Right.Document == window.EditorArea.Find(invoice)?.Text, "the row chosen still shown, beside the file under its new name");
+        Ui.Await(history.RevertAsync(), "the revert");
+        Assert.Equal(Original, File.ReadAllText(invoice));
+        Assert.False(File.Exists(purchase), "The revert wrote the file again under the name it had before");
+
+        // So does a folder's, as its files are now.
+        string shop = Path.Combine(folder, "Shop", "Bills"), paid = Path.Combine(folder, "Shop", "Paid"), bill = Write("Shop/Bills/Bill.cs", Original), other = Write("Shop/Bills/Other.cs", Original);
+        window.OpenFile(bill);
+        Save(window, 2, 4, "long ");
+        window.OpenFile(other);
+        Ui.ChooseFromRowMenu(window, Show(window, shop), "Local History", "Show History");
+        HistoryTab bills = window.LocalHistoryWindow.Shown!;
+        Ui.Landed(() => bills.Files.Count == 1, "the folder's changed file");
+        Rename(window, shop, "Paid");
+        Ui.Landed(() => bills.Rows.Count > 1 && bills.Path == PathNames.Canonical(paid), "the folder's rename in its history");
+        Assert.Equal("Paid", window.LocalHistoryWindow.Titles[^1]);
+        bills.Select(bills.Rows[1]);
+        Ui.Landed(() => bills.Files.Count == 1, "the file changed since, and none for its folder's new name");
+        Assert.Equal(PathNames.Canonical(Path.Combine(paid, "Bill.cs")), bills.Files[0].Path);
+        Ui.Await(bills.RevertAsync(), "the folder's revert");
+        Assert.Equal(Original, File.ReadAllText(Path.Combine(paid, "Bill.cs")));
+        Assert.True(File.Exists(Path.Combine(paid, "Other.cs")) && !Directory.Exists(shop), "The revert took the folder's rename for its files' making, or made it again under the name it had");
+    }
+
+    /// <summary>Renames a file or folder from its row's menu.</summary>
+    private static void Rename(MainWindow window, string path, string name)
+    {
+        Ui.ChooseFromRowMenu(window, Show(window, path), "Rename…");
+        NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+        popup.Text = string.Empty;
+        window.KeyTextInput(name);
+        Ui.Press(window, "ENTER");
+        Assert.False(window.IsPopupOpen, $"The new name was refused: {popup.Problem}");
+        Ui.Settle();
     }
 
     /// <summary>A save made while a replace writes its closed files is the person's own change, never filed under the
