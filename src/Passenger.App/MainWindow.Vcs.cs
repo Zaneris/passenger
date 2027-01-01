@@ -1379,6 +1379,9 @@ public partial class MainWindow
     /// <summary>The Commit Signing dialog while it is open; null once it closes.</summary>
     public CommitSigningDialog? CommitSigning { get; private set; }
 
+    /// <summary>How long Commit Signing waits for the person's keys before it shows without them.</summary>
+    private static readonly TimeSpan SigningKeysLimit = TimeSpan.FromSeconds(2);
+
     /// <summary>Commit Signing…: how commits are signed, set up in the dialog as git's config has it now, then written to git's
     /// config as chosen.</summary>
     private async Task ShowCommitSigningAsync(VcsController vcs)
@@ -1390,6 +1393,8 @@ public partial class MainWindow
         }
         SigningSetup setup = await vcs.SigningAsync();
         CommitSigningDialog dialog = new(setup, vcs.Repository, VcsController.GlobalAllowedSigners);
+        // A key agent that does not answer holds it no longer.
+        await Task.WhenAny(dialog.Looked, Task.Delay(Waits.Of(SigningKeysLimit)));
         CommitSigning = dialog;
         try
         {

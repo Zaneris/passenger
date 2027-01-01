@@ -396,6 +396,7 @@ public sealed class CommitSigningTests : IDisposable
 
         Assert.True(window.Perform(AppActions.CommitSigning), window.Status);
         Ui.PumpUntil(() => window.CommitSigning is { IsVisible: true }, "Commit Signing's dialog");
+        Assert.True(window.CommitSigning!.Looked.IsCompleted, "Commit Signing shows before the keys are looked for, which then moves its buttons from under a press");
         CommitSigningDialog dialog = DialogButtonsTests.Check(window.CommitSigning!);
         Assert.True(dialog.Format is Passenger.Vcs.SigningFormat.Ssh, $"Commit Signing offers {dialog.Format} first, not SSH");
         TextBox field = dialog.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "SigningKey");

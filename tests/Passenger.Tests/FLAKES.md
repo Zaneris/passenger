@@ -3975,3 +3975,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   given back", at a landing on the Mac on 2027-01-01: "-9,216 bytes of pixels are still held after everything was given
   back". **The test**: the pixels held are counted for the whole process, and a class of another collection gave a picture
   of its own back meanwhile. It runs alone now, as `PicturesGivenBackTests`, which counts the same, did from the start.
+- `CommitSigningTests`' step 6, Linux, run 53171035592 on 2027-01-01: "Waited 180 s for Commit Signing's dialog to close",
+  Cancel clicked. **The dialog's fault**: it showed before the person's keys were looked for, and what came of that, a row of
+  keys or that there are none, changed its height. Found between the press and its release, Cancel moved from under the
+  pointer and heard no click. A person's press could go the same way. It shows once the keys were looked for, 2 s at most.
