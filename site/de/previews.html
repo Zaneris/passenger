@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger-Vorabversionen: das nächste Release einer kostenlosen C#-IDE früher ausprobieren</title>
+    <meta name="description" content="Was eine Vorabversion von Passenger, einer kostenlosen IDE für C# und .NET, ist, die neueste für Windows, macOS und Linux, was darin noch nicht fertig ist und wie du zurückgehst."/>
+    <link rel="canonical" href="https://passenger-ide.net/de/previews"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="de_DE"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/de/previews"/>
+    <meta property="og:title" content="Passenger-Vorabversionen: das nächste Release einer kostenlosen C#-IDE früher ausprobieren"/>
+    <meta property="og:description" content="Was eine Vorabversion von Passenger, einer kostenlosen IDE für C# und .NET, ist, die neueste für Windows, macOS und Linux, was darin noch nicht fertig ist und wie du zurückgehst."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/de/social-previews-92f932db.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Eine Windows Forms-App im Designer von Passenger, daneben der Schriftzug: „Probiere das nächste Passenger aus, bevor es fertig ist.“"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger-Vorabversionen: das nächste Release einer kostenlosen C#-IDE früher ausprobieren"/>
+    <meta name="twitter:description" content="Was eine Vorabversion von Passenger, einer kostenlosen IDE für C# und .NET, ist, die neueste für Windows, macOS und Linux, was darin noch nicht fertig ist und wie du zurückgehst."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-previews-92f932db.png"/>
+    <meta name="twitter:image:alt" content="Eine Windows Forms-App im Designer von Passenger, daneben der Schriftzug: „Probiere das nächste Passenger aus, bevor es fertig ist.“"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Es gibt noch kein Release: Passenger ist in früher Entwicklung. Bis zum ersten lässt es sich aus dem Quellcode erstellen.</span>
+        <span data-word="howToBuild">So erstellst du es</span>
+        <span data-word="linuxNoRelease">Es gibt noch kein Release, diese Schritte gelten also, sobald der erste Linux-Build erscheint.</span>
+        <span data-word="notReleased">Noch nicht veröffentlicht</span>
+        <span data-word="primaryNoRelease">Noch kein Release. Passenger lässt sich schon heute aus dem Quellcode erstellen.</span>
+        <span data-word="released">Passenger {tag}, veröffentlicht am {date}.</span>
+        <span data-word="releaseNotes">Versionshinweise</span>
+        <span data-word="previewReleased">Passenger {tag}, eine Vorabversion, veröffentlicht am {date}.</span>
+        <span data-word="noPreview">Es gibt keine Vorabversion, die neuer ist als das stabile Release {tag}.</span>
+        <span data-word="downloadStable">Passenger herunterladen</span>
+        <span data-word="notIn">Nicht in {tag}</span>
+        <span data-word="linuxNotIn">{tag} hat keinen Linux-Build, diese Schritte gelten also, sobald einer erscheint.</span>
+        <span data-word="downloadFor">Download <small>für {label}</small></span>
+        <span data-word="linuxNext">Dann lies, <a href="/de/linux">wie du unter Linux installierst</a>. <a href="#download">Andere Systeme</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Andere Systeme und Architekturen</a></span>
+        <span data-word="armOrX64">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen | System | Info sagt es dir. <a href="#download">Andere Systeme</a></span>
+        <span data-word="copy">Kopieren</span>
+        <span data-word="copied">Kopiert</span>
+        <span data-word="selectAndCopy">Markieren und kopieren</span>
+        <span data-word="copyCommand">Befehl kopieren</span>
+        <span data-word="copyPath">Pfad {label} kopieren</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<script src="/_astro/site.D_SGWYPC.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Seiten">
+            <div class="sections">
+                <a href="/de/">Startseite</a>
+                <a href="#what">Was eine Vorabversion ist</a>
+                <a href="#back">Zurückgehen</a>
+            </div>
+            <a href="/de/agents">KI-Agenten</a>
+            <a href="/de/#download">Download</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Sprache: </span><span class="name">Deutsch</span></summary>
+            <ul>
+                <li><a href="/previews" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/previews" hreflang="de" lang="de" aria-current="true">Deutsch</a></li>
+                <li><a href="/fr/previews" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/previews" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/previews" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/previews" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/previews" hreflang="tr" lang="tr">Türkçe</a></li>
+                <li><a href="/zh-Hans/previews" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/previews" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/previews" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/previews" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Vorabversionen</p>
+            <h1>Probiere das nächste Passenger aus, bevor es fertig ist</h1>
+            <p class="lede">Eine Vorabversion enthält, was das nächste Release bringt, während wir noch daran arbeiten. Installiere eine, um zu sehen, was kommt, und um uns zu sagen, was daran nicht stimmt. Wenn dich Unfertiges stören würde, bleib beim <a href="/de/#download">stabilen Release</a>, das dir keine Vorabversionen anbietet.</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="newest">
+            <h2>Die neueste Vorabversion</h2>
+            <p class="status" id="preview-status">Jeder Download hier führt zu den Releases von Passenger auf GitHub, wo eine Vorabversion mit „Pre-release“ gekennzeichnet ist.</p>
+            <div class="downloads" data-with-preview="">
+                <div class="platform">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases">Apple Silicon <span class="kind">.dmg</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">Zieh Passenger auf „Programme“, an die Stelle des vorhandenen.</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">Installer</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">Installer</span></a></li>
+                    </ul>
+                    <p class="note">Führe es über dem vorhandenen Passenger aus. Wenn die Installation abbricht, führe es noch einmal aus und wähle „Repair“.</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-preview-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">Entpacke es und führe das enthaltene <code>install.sh</code> aus.</p>
+                    <a class="more" href="/de/linux">So installierst du unter Linux</a>
+                </div>
+                <div class="platform portable">
+                    <h3>Portabel</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Apple Silicon <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">Um dein Passenger zu behalten und die Vorabversion daneben auszuprobieren, entpacke diese hier an einen beliebigen Ort und lege im entstandenen Passenger-Ordner einen Ordner namens <code>data</code> an, der dann ihre Einstellungen und ihren Verlauf enthält. Das Archiv für Linux ist auf dieselbe Weise portabel.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="what">
+            <h2>Was eine Vorabversion ist</h2>
+            <p class="intro">Eine Version von Passenger, die veröffentlicht wird, bevor sie fertig ist, für alle, die ausprobieren wollen, was als Nächstes kommt.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Sie tritt an die Stelle deines Passenger</dt>
+                    <dd>Installiert ersetzt sie das vorhandene Passenger und behält deine Einstellungen, dein Layout und die Ordner, denen du vertraust. Die App-Liste von Windows zeigt eine Vorabversion als 1.0.0 an.</dd>
+                </div>
+                <div>
+                    <dt>Sie aktualisiert sich selbst</dt>
+                    <dd>Zuerst auf jede neuere Vorabversion, dann auf das fertige Release. Danach bekommst du wieder stabile Releases, außer du schaltest Einstellungen | Allgemein | Vorabversionen erhalten ein. Homebrew, WinGet und das AUR führen keine Vorabversionen.</dd>
+                </div>
+                <div>
+                    <dt>Sag uns, was schiefgeht</dt>
+                    <dd>Hilfe | Problem melden… öffnet ein Issue, in dem deine Version schon eingetragen ist und das du liest, bevor du es abschickst. Ein kleines Projekt, das das Problem zeigt, hilft am meisten.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="unfinished" data-with-preview="">
+            <h2>Was in 1.0.0 noch nicht fertig ist</h2>
+            <div class="needs">
+                <ul>
+                    <li><strong>Windows Forms-Apps mit einem Screenreader:</strong> VoiceOver und Orca lesen die Fenster, Meldungsfelder und Steuerelemente einer App vor. Auf einem Mac wird eine Meldung vom Symbol einer App in der Menüleiste nur vorgelesen, solange die App im Vordergrund ist.</li>
+                    <li><strong>Aus einer Windows Forms-App unter Linux mit GNOME</strong> in ein anderes Programm zu ziehen, funktioniert noch nicht.</li>
+                    <li><strong>.NET Framework:</strong> Jede Art von Projekt wurde auf einem Windows ausprobiert, auf dem Visual Studio nie installiert war. Nicht ausprobiert: das Installieren dessen, was ClickOnce veröffentlicht, und IIS Express mit HTTPS oder einer Windows-Anmeldung. Das Zurückgehen im Debugger braucht .NET.</li>
+                    <li><strong>Unity 7</strong> wurde nur auf einem Mac ausprobiert.</li>
+                    <li><strong>Coding-Agents und WPF- oder MAUI-Seiten:</strong> Eine Seite zu sehen, ohne die App auszuführen, ist möglich, aber noch nicht ausprobiert.</li>
+                    <li><strong>Screenreader unter Linux</strong> lesen den Code vor, während du dich darin bewegst, aber Menüs und Vervollständigung noch nicht.</li>
+                </ul>
+                <p>Die Versionshinweise der Vorabversion sagen auf Englisch, was sie bringt und was anders aussieht. Der <a href="https://github.com/Zaneris/passenger/milestone/18">Meilenstein 1.0.0</a> zeigt alles, was noch offen ist.</p>
+            </div>
+        </section>
+
+        <section id="back">
+            <h2>Zurück zum stabilen Release</h2>
+            <div class="needs">
+                <p>Installiere das <a href="/de/#download">stabile Release</a> über die Vorabversion, so wie du die Vorabversion installiert hast. Das Installationsprogramm für Windows warnt, dass eine neuere Version vorhanden ist: Wähle „Downgrade“. Deine Einstellungen, dein Layout und deine vertrauenswürdigen Ordner bleiben. Wenn du von einer Vorabversion von 1.0.0 zurückgehst, solltest du zwei Dinge wissen:</p>
+                <ul>
+                    <li><strong>Ausführungskonfigurationen und die Verbindungen von DB Deck</strong> sind so, wie sie waren, als die Vorabversion den Ordner zum ersten Mal geöffnet hat. Was du in der Vorabversion geändert hast, bleibt in ihr.</li>
+                    <li><strong>„Änderungen beim Speichern einer Datei anwenden“ bei Hot Reload</strong> ist eingeschaltet, sobald du in der Vorabversion irgendeine Einstellung geändert hast. Schalte es in Einstellungen | Build, Ausführen, Debuggen aus, wenn es bei dir ausgeschaltet war.</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger ist kostenlos und Open Source unter der MIT-Lizenz.</p>
+        <p class="machine-made">Diese Seite wurde maschinell übersetzt. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Hilf, sie zu verbessern</a>.</p>
+        <nav aria-label="Mehr">
+            <a href="/de/">Startseite</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/de/debugging">Debugging</a>
+            <a href="/de/databases">DB-Deck</a>
+            <a href="/de/designers">Designer</a>
+            <a href="/de/languages">Sprachen</a>
+            <a href="/de/godot">Godot</a>
+            <a href="/de/containers">Container und Aspire</a>
+            <a href="/de/agents">KI-Agenten</a>
+            <a href="/de/linux">Linux</a>
+            <a href="/de/accessibility">Barrierefreiheit</a>
+            <a href="/de/previews">Vorabversionen</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lizenz</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Hinweise zu Drittanbietern</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

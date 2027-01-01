@@ -24,12 +24,12 @@ export function languagesOf(page) {
     return LANGUAGES.filter(language => has(language, page));
 }
 
-// A language's share card, the newest drawn by tools/site-words.py cards, by its address on the site.
-export function cardOf(language) {
+// A page's share card in a language, its own (social-<page>) or every page's, as just site-words cards last drew it.
+export function cardOf(language, page) {
     const folder = language === ENGLISH ? "images" : `images/${language.tag}`;
-    const drawn = fs.existsSync(path.join(SITE, folder))
-        ? fs.readdirSync(path.join(SITE, folder)).filter(name => /^social-[0-9a-f]{8}\.png$/.test(name)).sort() : [];
-    if (drawn.length === 0) {
+    const files = fs.existsSync(path.join(SITE, folder)) ? fs.readdirSync(path.join(SITE, folder)).sort() : [];
+    const drawn = [`social-${page}`, "social"].map(name => files.filter(file => file.startsWith(name) && /^-[0-9a-f]{8}\.png$/.test(file.slice(name.length)))).find(found => found.length > 0);
+    if (drawn === undefined) {
         throw new Error(`site/${folder} has no share card (just site-words cards)`);
     }
     return `${ORIGIN}/${folder}/${drawn.at(-1)}`;

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger के प्रीव्यू रिलीज़: मुफ़्त C# IDE का अगला रिलीज़ पहले आज़माएँ</title>
+    <meta name="description" content="C# और .NET के मुफ़्त IDE Passenger का प्रीव्यू रिलीज़ क्या है, Windows, macOS और Linux के लिए सबसे नया प्रीव्यू, उसमें क्या पूरा नहीं है और वापस कैसे जाएँ।"/>
+    <link rel="canonical" href="https://passenger-ide.net/hi/previews"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/hi/previews"/>
+    <meta property="og:title" content="Passenger के प्रीव्यू रिलीज़: मुफ़्त C# IDE का अगला रिलीज़ पहले आज़माएँ"/>
+    <meta property="og:description" content="C# और .NET के मुफ़्त IDE Passenger का प्रीव्यू रिलीज़ क्या है, Windows, macOS और Linux के लिए सबसे नया प्रीव्यू, उसमें क्या पूरा नहीं है और वापस कैसे जाएँ।"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-previews-f481d8ba.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger के डिज़ाइनर में एक Windows Forms ऐप, साथ में ये शब्द: “अगले Passenger को पूरा होने से पहले आज़माएँ।”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger के प्रीव्यू रिलीज़: मुफ़्त C# IDE का अगला रिलीज़ पहले आज़माएँ"/>
+    <meta name="twitter:description" content="C# और .NET के मुफ़्त IDE Passenger का प्रीव्यू रिलीज़ क्या है, Windows, macOS और Linux के लिए सबसे नया प्रीव्यू, उसमें क्या पूरा नहीं है और वापस कैसे जाएँ।"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-previews-f481d8ba.png"/>
+    <meta name="twitter:image:alt" content="Passenger के डिज़ाइनर में एक Windows Forms ऐप, साथ में ये शब्द: “अगले Passenger को पूरा होने से पहले आज़माएँ।”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।</span>
+        <span data-word="howToBuild">इसे कैसे बिल्ड करें</span>
+        <span data-word="linuxNoRelease">अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।</span>
+        <span data-word="notReleased">अभी रिलीज़ नहीं हुआ</span>
+        <span data-word="primaryNoRelease">अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।</span>
+        <span data-word="released">Passenger {tag}, {date} को रिलीज़ हुआ।</span>
+        <span data-word="releaseNotes">रिलीज़ नोट्स</span>
+        <span data-word="previewReleased">Passenger {tag}, एक प्रीव्यू रिलीज़, {date} को जारी।</span>
+        <span data-word="noPreview">स्थिर रिलीज़ {tag} से नया कोई प्रीव्यू रिलीज़ नहीं है।</span>
+        <span data-word="downloadStable">Passenger डाउनलोड करें</span>
+        <span data-word="notIn">{tag} में नहीं</span>
+        <span data-word="linuxNotIn">{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।</span>
+        <span data-word="downloadFor">डाउनलोड करें <small>{label} के लिए</small></span>
+        <span data-word="linuxNext">फिर देखें <a href="/hi/linux">Linux पर कैसे इंस्टॉल करें</a>। <a href="#download">दूसरे सिस्टम</a>।</span>
+        <span data-word="otherSystems"><a href="#download">दूसरे सिस्टम और आर्किटेक्चर</a></span>
+        <span data-word="armOrX64">Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स | सिस्टम | के बारे में बताता है कि कौन-सा। <a href="#download">दूसरे सिस्टम</a></span>
+        <span data-word="copy">कॉपी करें</span>
+        <span data-word="copied">कॉपी हो गया</span>
+        <span data-word="selectAndCopy">चुनें और कॉपी करें</span>
+        <span data-word="copyCommand">कमांड कॉपी करें</span>
+        <span data-word="copyPath">{label} पाथ कॉपी करें</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">कंटेंट पर जाएँ</a>
+<script src="/_astro/site.D_SGWYPC.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="पेज">
+            <div class="sections">
+                <a href="/hi/">होम</a>
+                <a href="#what">प्रीव्यू रिलीज़ क्या है</a>
+                <a href="#back">वापस जाना</a>
+            </div>
+            <a href="/hi/agents">AI एजेंट</a>
+            <a href="/hi/#download">डाउनलोड</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
+            <ul>
+                <li><a href="/previews" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/previews" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/previews" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/previews" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/previews" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/previews" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/previews" hreflang="tr" lang="tr">Türkçe</a></li>
+                <li><a href="/zh-Hans/previews" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/previews" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/previews" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a></li>
+                <li><a href="/pa/previews" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">प्रीव्यू रिलीज़</p>
+            <h1>अगले Passenger को पूरा होने से पहले आज़माएँ</h1>
+            <p class="lede">प्रीव्यू रिलीज़ में वह होता है जो अगला रिलीज़ लाएगा, जबकि हम अभी उस पर काम कर रहे होते हैं। क्या आ रहा है यह देखने के लिए और उसमें क्या ग़लत है यह हमें बताने के लिए इसे इंस्टॉल करें। अगर अधूरी चीज़ें आपके काम में रुकावट डालेंगी, तो <a href="/hi/#download">स्थिर रिलीज़</a> पर रहें, जो आपको प्रीव्यू रिलीज़ नहीं दिखाएगा।</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="newest">
+            <h2>सबसे नया प्रीव्यू रिलीज़</h2>
+            <p class="status" id="preview-status">यहाँ का हर डाउनलोड GitHub पर Passenger के रिलीज़ तक ले जाता है, जहाँ प्रीव्यू रिलीज़ पर “Pre-release” लिखा होता है।</p>
+            <div class="downloads" data-with-preview="">
+                <div class="platform">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases">Apple Silicon <span class="kind">.dmg</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">Passenger को Applications पर खींचें, वहाँ मौजूद Passenger की जगह।</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">इंस्टॉलर</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">इंस्टॉलर</span></a></li>
+                    </ul>
+                    <p class="note">इसे अपने मौजूदा Passenger के ऊपर चलाएँ। अगर इंस्टॉल बीच में रुक जाए, तो इसे फिर चलाएँ और “Repair” चुनें।</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-preview-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">इसे अनपैक करें और इसकी <code>install.sh</code> चलाएँ।</p>
+                    <a class="more" href="/hi/linux">Linux पर कैसे इंस्टॉल करें</a>
+                </div>
+                <div class="platform portable">
+                    <h3>पोर्टेबल</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Apple Silicon <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">अपना मौजूदा Passenger रखते हुए प्रीव्यू रिलीज़ को साथ में आज़माने के लिए, इसे कहीं भी अनपैक करें और मिलने वाले Passenger फ़ोल्डर में <code>data</code> नाम का फ़ोल्डर बनाएँ, जो फिर इसकी सेटिंग्स और इतिहास रखता है। Linux का आर्काइव भी इसी तरह पोर्टेबल है।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="what">
+            <h2>प्रीव्यू रिलीज़ क्या है</h2>
+            <p class="intro">Passenger का वह वर्शन जो पूरा होने से पहले प्रकाशित होता है, उनके लिए जो आगे आने वाली चीज़ें आज़माना चाहते हैं।</p>
+            <dl class="facts">
+                <div>
+                    <dt>यह आपके Passenger की जगह लेता है</dt>
+                    <dd>इंस्टॉल होने पर यह आपके मौजूदा Passenger की जगह ले लेता है और आपकी सेटिंग्स, आपका लेआउट और आपके भरोसेमंद फ़ोल्डर बनाए रखता है। Windows की ऐप सूची प्रीव्यू रिलीज़ को 1.0.0 के रूप में दिखाती है।</dd>
+                </div>
+                <div>
+                    <dt>यह ख़ुद अपडेट होता है</dt>
+                    <dd>पहले हर नए प्रीव्यू रिलीज़ पर, फिर पूरे हो चुके रिलीज़ पर। उसके बाद आपको फिर से स्थिर रिलीज़ मिलते हैं, जब तक आप सेटिंग्स | सामान्य | प्रीव्यू रिलीज़ पाएँ चालू न करें। Homebrew, WinGet और AUR पर प्रीव्यू रिलीज़ नहीं मिलते।</dd>
+                </div>
+                <div>
+                    <dt>हमें बताएँ कि क्या ग़लत हुआ</dt>
+                    <dd>सहायता | समस्या रिपोर्ट करें… एक issue खोलता है जिसमें आपका वर्शन पहले से भरा होता है और जिसे आप भेजने से पहले पढ़ते हैं। समस्या दिखाने वाला छोटा प्रोजेक्ट सबसे ज़्यादा मदद करता है।</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="unfinished" data-with-preview="">
+            <h2>1.0.0 में अभी क्या पूरा नहीं है</h2>
+            <div class="needs">
+                <ul>
+                    <li><strong>स्क्रीन रीडर के साथ Windows Forms ऐप:</strong> VoiceOver और Orca ऐप की विंडो, संदेश बॉक्स और कंट्रोल पढ़ते हैं। Mac पर मेन्यू बार में ऐप के आइकन का संदेश सिर्फ़ तब पढ़ा जाता है जब ऐप सबसे आगे हो।</li>
+                    <li><strong>Linux के GNOME पर Windows Forms ऐप से</strong> किसी दूसरे प्रोग्राम में खींचना अभी काम नहीं करता।</li>
+                    <li><strong>.NET Framework:</strong> हर तरह का प्रोजेक्ट ऐसे Windows पर आज़माया गया जिस पर Visual Studio कभी नहीं रहा। नहीं आज़माया गया: ClickOnce जो प्रकाशित करता है उसे इंस्टॉल करना, और HTTPS या Windows साइन-इन के साथ IIS Express। डीबग करते हुए पीछे जाने के लिए .NET चाहिए।</li>
+                    <li><strong>Unity 7</strong> सिर्फ़ Mac पर आज़माया गया है।</li>
+                    <li><strong>कोडिंग एजेंट और WPF या MAUI पेज:</strong> ऐप चलाए बिना पेज देखना संभव है, लेकिन इसे अभी आज़माया नहीं गया है।</li>
+                    <li><strong>Linux पर स्क्रीन रीडर</strong> कोड में आगे-पीछे जाने पर कोड पढ़ते हैं, लेकिन मेन्यू और कंप्लीशन अभी नहीं पढ़ते।</li>
+                </ul>
+                <p>प्रीव्यू रिलीज़ के रिलीज़ नोट्स अंग्रेज़ी में बताते हैं कि वह क्या लाता है और क्या अलग दिखता है। <a href="https://github.com/Zaneris/passenger/milestone/18">1.0.0 माइलस्टोन</a> में वह सब है जो अभी खुला है।</p>
+            </div>
+        </section>
+
+        <section id="back">
+            <h2>स्थिर रिलीज़ पर वापस जाना</h2>
+            <div class="needs">
+                <p><a href="/hi/#download">स्थिर रिलीज़</a> को प्रीव्यू रिलीज़ के ऊपर वैसे ही इंस्टॉल करें जैसे आपने प्रीव्यू इंस्टॉल किया था। Windows का इंस्टॉलर चेतावनी देता है कि नया वर्शन मौजूद है: “Downgrade” चुनें। आपकी सेटिंग्स, लेआउट और भरोसेमंद फ़ोल्डर बने रहते हैं। 1.0.0 के प्रीव्यू रिलीज़ से वापस जाते समय दो बातें जानने लायक हैं:</p>
+                <ul>
+                    <li><strong>रन कॉन्फ़िगरेशन और DB Deck के कनेक्शन</strong> वैसे ही होते हैं जैसे प्रीव्यू रिलीज़ के फ़ोल्डर को पहली बार खोलते समय थे। प्रीव्यू रिलीज़ में किए आपके बदलाव उसी में रहते हैं।</li>
+                    <li><strong>Hot Reload का “फ़ाइल सहेजने पर बदलाव लागू करें”</strong> चालू रहता है अगर आपने प्रीव्यू रिलीज़ में कोई भी सेटिंग बदली थी। अगर आपने इसे बंद रखा था, तो सेटिंग्स | बिल्ड, रन और डीबग में इसे बंद कर दें।</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है।</p>
+        <p class="machine-made">इस पेज का अनुवाद मशीन से हुआ है। <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">इसे बेहतर बनाने में मदद करें</a>।</p>
+        <nav aria-label="और">
+            <a href="/hi/">होम</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/hi/debugging">डीबगिंग</a>
+            <a href="/hi/databases">DB डेक</a>
+            <a href="/hi/designers">डिज़ाइनर</a>
+            <a href="/hi/languages">भाषाएँ</a>
+            <a href="/hi/godot">Godot</a>
+            <a href="/hi/containers">कंटेनर और Aspire</a>
+            <a href="/hi/agents">AI एजेंट</a>
+            <a href="/hi/linux">Linux</a>
+            <a href="/hi/accessibility">सुलभता</a>
+            <a href="/hi/previews">प्रीव्यू रिलीज़</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">लाइसेंस</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">थर्ड-पार्टी नोटिस</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

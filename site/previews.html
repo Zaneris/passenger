@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger previews: try the next release of a free C# IDE early</title>
+    <meta name="description" content="What a preview of Passenger, a free C# and .NET IDE, is, the newest one for Windows, macOS and Linux, what isn't finished in it, and how to go back."/>
+    <link rel="canonical" href="https://passenger-ide.net/previews"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/previews"/>
+    <meta property="og:title" content="Passenger previews: try the next release of a free C# IDE early"/>
+    <meta property="og:description" content="What a preview of Passenger, a free C# and .NET IDE, is, the newest one for Windows, macOS and Linux, what isn't finished in it, and how to go back."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/social-previews-886280da.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="A Windows Forms app in Passenger's designer, next to the words: Try the next Passenger before it's finished."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger previews: try the next release of a free C# IDE early"/>
+    <meta name="twitter:description" content="What a preview of Passenger, a free C# and .NET IDE, is, the newest one for Windows, macOS and Linux, what isn't finished in it, and how to go back."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-previews-886280da.png"/>
+    <meta name="twitter:image:alt" content="A Windows Forms app in Passenger's designer, next to the words: Try the next Passenger before it's finished."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">There is no release yet: Passenger is in early development. Until the first one, it can be built from source.</span>
+        <span data-word="howToBuild">How to build it</span>
+        <span data-word="linuxNoRelease">There is no release yet, so these steps are for when the first Linux build is out.</span>
+        <span data-word="notReleased">Not released yet</span>
+        <span data-word="primaryNoRelease">No release yet. Passenger can be built from source today.</span>
+        <span data-word="released">Passenger {tag}, released {date}.</span>
+        <span data-word="releaseNotes">Release notes</span>
+        <span data-word="previewReleased">Passenger {tag}, a preview, released {date}.</span>
+        <span data-word="noPreview">There is no preview newer than the stable release, {tag}.</span>
+        <span data-word="downloadStable">Download Passenger</span>
+        <span data-word="notIn">Not in {tag}</span>
+        <span data-word="linuxNotIn">{tag} has no Linux build, so these steps are for when one is out.</span>
+        <span data-word="downloadFor">Download <small>for {label}</small></span>
+        <span data-word="linuxNext">Then see <a href="/linux">how to install on Linux</a>. <a href="#download">Other systems</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Other systems and architectures</a></span>
+        <span data-word="armOrX64">Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings | System | About says which. <a href="#download">Other systems</a></span>
+        <span data-word="copy">Copy</span>
+        <span data-word="copied">Copied</span>
+        <span data-word="selectAndCopy">Select and copy</span>
+        <span data-word="copyCommand">Copy the command</span>
+        <span data-word="copyPath">Copy the {label} path</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<aside class="offer" data-languages="de fr es it pt tr zh-Hans ja hi pa" hidden>
+    <div class="wrap">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg>
+        <a href="/de/previews" hreflang="de" lang="de" data-name="Deutsch" data-close="Schließen" hidden>Diese Seite gibt es auch auf Deutsch<span aria-hidden="true"> →</span></a>
+        <a href="/fr/previews" hreflang="fr" lang="fr" data-name="Français" data-close="Fermer" hidden>Cette page existe aussi en français<span aria-hidden="true"> →</span></a>
+        <a href="/es/previews" hreflang="es" lang="es" data-name="Español" data-close="Cerrar" hidden>Esta página también está en español<span aria-hidden="true"> →</span></a>
+        <a href="/it/previews" hreflang="it" lang="it" data-name="Italiano" data-close="Chiudi" hidden>Questa pagina è disponibile anche in italiano<span aria-hidden="true"> →</span></a>
+        <a href="/pt/previews" hreflang="pt" lang="pt-BR" data-name="Português" data-close="Fechar" hidden>Esta página também está em português<span aria-hidden="true"> →</span></a>
+        <a href="/tr/previews" hreflang="tr" lang="tr" data-name="Türkçe" data-close="Kapat" hidden>Bu sayfa Türkçe olarak da var<span aria-hidden="true"> →</span></a>
+        <a href="/zh-Hans/previews" hreflang="zh-Hans" lang="zh-Hans" data-name="简体中文" data-close="关闭" hidden>本页也有简体中文版<span aria-hidden="true"> →</span></a>
+        <a href="/ja/previews" hreflang="ja" lang="ja" data-name="日本語" data-close="閉じる" hidden>このページは英語でも読めます<span aria-hidden="true"> →</span></a>
+        <a href="/hi/previews" hreflang="hi" lang="hi" data-name="हिन्दी" data-close="बंद करें" hidden>यह पेज हिन्दी में भी है<span aria-hidden="true"> →</span></a>
+        <a href="/pa/previews" hreflang="pa" lang="pa" data-name="ਪੰਜਾਬੀ" data-close="ਬੰਦ ਕਰੋ" hidden>ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ<span aria-hidden="true"> →</span></a>
+        <button type="button" class="close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"></path></svg></button>
+    </div>
+</aside><script src="/_astro/site.D_SGWYPC.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Pages">
+            <div class="sections">
+                <a href="/">Home</a>
+                <a href="#what">What a preview is</a>
+                <a href="#back">Going back</a>
+            </div>
+            <a href="/agents">AI agents</a>
+            <a href="/#download">Download</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Language: </span><span class="name">English</span></summary>
+            <ul>
+                <li><a href="/previews" hreflang="en" lang="en" aria-current="true">English</a></li>
+                <li><a href="/de/previews" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/previews" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/previews" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/previews" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/previews" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/previews" hreflang="tr" lang="tr">Türkçe</a></li>
+                <li><a href="/zh-Hans/previews" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/previews" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/previews" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/previews" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Previews</p>
+            <h1>Try the next Passenger before it's finished</h1>
+            <p class="lede">A preview has what the next release brings, while we are still working on it. Install one to see what
+                comes and to tell us what is wrong with it. If unfinished things would get in your way, stay on the
+                <a href="/#download">stable release</a>, which won't offer you previews.</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="newest">
+            <h2>The newest preview</h2>
+            <p class="status" id="preview-status">Each download here leads to Passenger's releases on GitHub, where a preview is
+                marked Pre-release.</p>
+            <div class="downloads" data-with-preview="">
+                <div class="platform">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases">Apple Silicon <span class="kind">.dmg</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">Drag Passenger onto Applications, in place of the one there.</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">installer</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">installer</span></a></li>
+                    </ul>
+                    <p class="note">Run it over the Passenger you have. If the install breaks off, run it again and choose
+                        Repair.</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-preview-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">Unpack it and run its <code>install.sh</code>.</p>
+                    <a class="more" href="/linux">How to install on Linux</a>
+                </div>
+                <div class="platform portable">
+                    <h3>Portable</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Apple Silicon <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">To keep the Passenger you have and try the preview beside it, unpack this one anywhere and
+                        make a folder named <code>data</code> in the Passenger folder it gives, which then holds its settings
+                        and history. Linux's archive is portable the same way.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="what">
+            <h2>What a preview is</h2>
+            <p class="intro">A version of Passenger published before it's finished, for people who want to try what comes next.</p>
+            <dl class="facts">
+                <div>
+                    <dt>It takes your Passenger's place</dt>
+                    <dd>Installed, it replaces the Passenger you have and keeps your settings, your layout and the folders you
+                        trust. Windows' own list of apps shows a preview as 1.0.0.</dd>
+                </div>
+                <div>
+                    <dt>It updates itself</dt>
+                    <dd>First to each newer preview, then to the finished release. After that you get stable releases again,
+                        unless you turn on Settings | General | Get preview releases. Homebrew, WinGet and the AUR don't carry
+                        previews.</dd>
+                </div>
+                <div>
+                    <dt>Tell us what goes wrong</dt>
+                    <dd>Help | Report a Problem… opens an issue with your version filled in, which you read before you send it. A
+                        small project that shows the problem helps most.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="unfinished" data-with-preview="">
+            <h2>What isn't finished in 1.0.0 yet</h2>
+            <div class="needs">
+                <ul>
+                    <li><strong>Windows Forms apps with a screen reader:</strong> VoiceOver and Orca read an app's windows, message
+                        boxes and controls. On a Mac, a message from an app's icon in the menu bar is read only while the app is
+                        in front.</li>
+                    <li><strong>Dragging out of a Windows Forms app on Linux's GNOME</strong> into another program doesn't work
+                        yet.</li>
+                    <li><strong>.NET Framework:</strong> each kind of project was tried on a Windows that never had Visual Studio.
+                        Not tried: installing what ClickOnce publishes, and IIS Express with HTTPS or a Windows sign-in. Stepping
+                        back needs .NET.</li>
+                    <li><strong>Unity 7</strong> has been tried on a Mac only.</li>
+                    <li><strong>Coding agents and WPF or MAUI pages:</strong> seeing one without running the app is there, but not
+                        tried yet.</li>
+                    <li><strong>Screen readers on Linux</strong> read the code as you move through it, but not yet menus and
+                        completion.</li>
+                </ul>
+                <p>The preview's release notes say what it brings and what looks different, in English. The
+                    <a href="https://github.com/Zaneris/passenger/milestone/18">1.0.0 milestone</a> has everything still open.</p>
+            </div>
+        </section>
+
+        <section id="back">
+            <h2>Going back to the stable release</h2>
+            <div class="needs">
+                <p>Install the <a href="/#download">stable release</a> over the preview, as you installed the preview. Windows' installer
+                    warns that a newer version is there: choose Downgrade. Your settings,
+                    layout and trusted folders stay. Going back from a preview of 1.0.0, two things to know:</p>
+                <ul>
+                    <li><strong>Run configurations and DB Deck's connections</strong> are as they were when the preview first opened the
+                        folder. What you changed in the preview stays with it.</li>
+                    <li><strong>Hot Reload's Apply changes when a file is saved</strong> is on once you changed any setting in the
+                        preview. Turn it off in Settings | Build, Run and Debug if you had it off.</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger is free and open source under the MIT license.</p>
+        <nav aria-label="More">
+            <a href="/">Home</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/debugging">Debugging</a>
+            <a href="/databases">DB Deck</a>
+            <a href="/designers">Designers</a>
+            <a href="/languages">Languages</a>
+            <a href="/godot">Godot</a>
+            <a href="/containers">Containers and Aspire</a>
+            <a href="/agents">AI agents</a>
+            <a href="/linux">Linux</a>
+            <a href="/accessibility">Accessibility</a>
+            <a href="/previews">Previews</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">License</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

@@ -21,5 +21,5 @@
 
     const pages = [["/debugging", "Debugging"], ["/databases", "DB Deck"], ["/designers", "Designers"], ["/languages", "Languages"],
         ["/godot", "Godot"], ["/containers", "Containers and Aspire"], ["/agents", "AI agents"], ["/linux", "Linux"],
-        ["/accessibility", "Accessibility"]];
+        ["/accessibility", "Accessibility"], ["/previews", "Previews"]];
 </script>

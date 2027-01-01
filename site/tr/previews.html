@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger ön sürümleri: ücretsiz bir C# IDE’sinin sonraki sürümünü erkenden deneyin</title>
+    <meta name="description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın ön sürümü nedir, Windows, macOS ve Linux için en yenisi, içinde neyin bitmediği ve nasıl geri dönüleceği."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/previews"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/previews"/>
+    <meta property="og:title" content="Passenger ön sürümleri: ücretsiz bir C# IDE’sinin sonraki sürümünü erkenden deneyin"/>
+    <meta property="og:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın ön sürümü nedir, Windows, macOS ve Linux için en yenisi, içinde neyin bitmediği ve nasıl geri dönüleceği."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-previews-77e174e4.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın tasarımcısında bir Windows Forms uygulaması, yanında şu sözler: “Sonraki Passenger’ı bitmeden deneyin.”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger ön sürümleri: ücretsiz bir C# IDE’sinin sonraki sürümünü erkenden deneyin"/>
+    <meta name="twitter:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın ön sürümü nedir, Windows, macOS ve Linux için en yenisi, içinde neyin bitmediği ve nasıl geri dönüleceği."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-previews-77e174e4.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın tasarımcısında bir Windows Forms uygulaması, yanında şu sözler: “Sonraki Passenger’ı bitmeden deneyin.”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="previewReleased">Passenger {tag}, bir ön sürüm, {date} tarihinde yayımlandı.</span>
+        <span data-word="noPreview">Kararlı sürümden ({tag}) daha yeni bir ön sürüm yok.</span>
+        <span data-word="downloadStable">Passenger’ı indirin</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.D_SGWYPC.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <div class="sections">
+                <a href="/tr/">Ana Sayfa</a>
+                <a href="#what">Ön sürüm nedir</a>
+                <a href="#back">Geri dönme</a>
+            </div>
+            <a href="/tr/agents">Yapay zekâ ajanları</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/previews" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/previews" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/previews" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/previews" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/previews" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/previews" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/previews" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/previews" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/previews" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/previews" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/previews" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Ön sürümler</p>
+            <h1>Sonraki Passenger’ı bitmeden deneyin</h1>
+            <p class="lede">Bir ön sürüm, biz hâlâ üzerinde çalışırken sonraki sürümün getirdiklerini içerir. Neyin geldiğini görmek ve neyin yanlış olduğunu bize söylemek için bir tane yükleyin. Bitmemiş şeyler size engel olacaksa size ön sürüm önermeyen <a href="/tr/#download">kararlı sürümde</a> kalın.</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="newest">
+            <h2>En yeni ön sürüm</h2>
+            <p class="status" id="preview-status">Buradaki her indirme bağlantısı Passenger’ın GitHub’daki sürümlerine götürür; ön sürümler orada “Pre-release” olarak işaretlidir.</p>
+            <div class="downloads" data-with-preview="">
+                <div class="platform">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases">Apple Silicon <span class="kind">.dmg</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">Passenger’ı Uygulamalar’a, oradakinin yerine sürükleyin.</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">yükleyici</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">yükleyici</span></a></li>
+                    </ul>
+                    <p class="note">Elinizdeki Passenger’ın üzerine çalıştırın. Yükleme yarıda kalırsa yeniden çalıştırıp “Repair”i seçin.</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-preview-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">Arşivi açın ve içindeki <code>install.sh</code> betiğini çalıştırın.</p>
+                    <a class="more" href="/tr/linux">Linux’a nasıl yüklenir</a>
+                </div>
+                <div class="platform portable">
+                    <h3>Taşınabilir</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Apple Silicon <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases">macOS, Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">Elinizdeki Passenger’ı tutup ön sürümü onun yanında denemek için bunu herhangi bir yere açın ve verdiği Passenger klasöründe <code>data</code> adlı bir klasör oluşturun; ayarlarını ve geçmişini orada tutar. Linux’un arşivi de aynı şekilde taşınabilirdir.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="what">
+            <h2>Ön sürüm nedir</h2>
+            <p class="intro">Sırada ne olduğunu denemek isteyenler için, Passenger’ın bitmeden yayımlanan bir sürümü.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Passenger’ınızın yerini alır</dt>
+                    <dd>Yüklendiğinde elinizdeki Passenger’ın yerine geçer; ayarlarınızı, düzeninizi ve güvendiğiniz klasörleri korur. Windows’un uygulama listesi bir ön sürümü 1.0.0 olarak gösterir.</dd>
+                </div>
+                <div>
+                    <dt>Kendini güncelleştirir</dt>
+                    <dd>Önce her yeni ön sürüme, sonra bitmiş sürüme. Ondan sonra, Ayarlar | Genel | Ön sürümleri al seçeneğini açmadıkça yeniden kararlı sürümleri alırsınız. Homebrew, WinGet ve AUR ön sürümleri sunmaz.</dd>
+                </div>
+                <div>
+                    <dt>Neyin ters gittiğini bize söyleyin</dt>
+                    <dd>Yardım | Sorun Bildir… sürümünüzün yazılı olduğu bir kayıt açar; göndermeden önce onu okursunuz. En çok, sorunu gösteren küçük bir proje yardımcı olur.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="unfinished" data-with-preview="">
+            <h2>1.0.0’da henüz bitmeyenler</h2>
+            <div class="needs">
+                <ul>
+                    <li><strong>Ekran okuyucuyla Windows Forms uygulamaları:</strong> VoiceOver ve Orca bir uygulamanın pencerelerini, ileti kutularını ve denetimlerini okur. Mac’te bir uygulamanın menü çubuğundaki simgesinden gelen ileti yalnızca uygulama öndeyken okunur.</li>
+                    <li><strong>Linux’ta GNOME’da bir Windows Forms uygulamasından</strong> başka bir programa sürüklemek henüz çalışmıyor.</li>
+                    <li><strong>.NET Framework:</strong> her proje türü, Visual Studio’nun hiç bulunmadığı bir Windows’ta denendi. Denenmeyenler: ClickOnce’ın yayımladığını yüklemek ve HTTPS ya da Windows oturumu ile IIS Express. Hata ayıklarken geri adım atmak .NET gerektirir.</li>
+                    <li><strong>Unity 7</strong> yalnızca Mac’te denendi.</li>
+                    <li><strong>Kodlama ajanları ve WPF ya da MAUI sayfaları:</strong> uygulamayı çalıştırmadan bir sayfayı görmek mümkün, ancak henüz denenmedi.</li>
+                    <li><strong>Linux’ta ekran okuyucular</strong> içinde gezindikçe kodu okuyor, ancak menüleri ve kod tamamlamayı henüz okumuyor.</li>
+                </ul>
+                <p>Ön sürümün sürüm notları neler getirdiğini ve nelerin farklı göründüğünü İngilizce olarak anlatır. Hâlâ açık olan her şey <a href="https://github.com/Zaneris/passenger/milestone/18">1.0.0 kilometre taşında</a>.</p>
+            </div>
+        </section>
+
+        <section id="back">
+            <h2>Kararlı sürüme geri dönme</h2>
+            <div class="needs">
+                <p><a href="/tr/#download">Kararlı sürümü</a>, ön sürümü yüklediğiniz gibi onun üzerine yükleyin. Windows’un yükleyicisi daha yeni bir sürüm bulunduğu konusunda uyarır: “Downgrade”i seçin. Ayarlarınız, düzeniniz ve güvenilen klasörleriniz kalır. 1.0.0’ın bir ön sürümünden dönerken bilinmesi gereken iki şey var:</p>
+                <ul>
+                    <li><strong>Çalıştırma yapılandırmaları ve DB Deck’in bağlantıları</strong>, ön sürümün klasörü ilk açtığı andaki gibidir. Ön sürümde değiştirdikleriniz onda kalır.</li>
+                    <li><strong>Çalışırken Yeniden Yükleme’nin “Dosya kaydedildiğinde değişiklikleri uygula” ayarı</strong>, ön sürümde herhangi bir ayarı değiştirdiyseniz açıktır. Sizde kapalıydıysa Ayarlar | Derle, Çalıştır, Hata Ayıkla sayfasından kapatın.</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Yapay zekâ ajanları</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="/tr/previews">Ön sürümler</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

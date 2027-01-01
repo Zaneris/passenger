@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger 预览版：提前试用免费 C# IDE 的下一个版本</title>
+    <meta name="description" content="Passenger 是免费的 C# 和 .NET IDE。这里介绍什么是预览版、适用于 Windows、macOS 和 Linux 的最新预览版、其中尚未完成的部分，以及如何退回。"/>
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/previews"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/previews"/>
+    <meta property="og:title" content="Passenger 预览版：提前试用免费 C# IDE 的下一个版本"/>
+    <meta property="og:description" content="Passenger 是免费的 C# 和 .NET IDE。这里介绍什么是预览版、适用于 Windows、macOS 和 Linux 的最新预览版、其中尚未完成的部分，以及如何退回。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-previews-b520dbae.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger 设计器中的一个 Windows 窗体应用，旁边写着：“在完成之前，试用下一个 Passenger。”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger 预览版：提前试用免费 C# IDE 的下一个版本"/>
+    <meta name="twitter:description" content="Passenger 是免费的 C# 和 .NET IDE。这里介绍什么是预览版、适用于 Windows、macOS 和 Linux 的最新预览版、其中尚未完成的部分，以及如何退回。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-previews-b520dbae.png"/>
+    <meta name="twitter:image:alt" content="Passenger 设计器中的一个 Windows 窗体应用，旁边写着：“在完成之前，试用下一个 Passenger。”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。</span>
+        <span data-word="howToBuild">如何生成</span>
+        <span data-word="linuxNoRelease">尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。</span>
+        <span data-word="notReleased">尚未发布</span>
+        <span data-word="primaryNoRelease">尚无版本。现在就可以从源代码生成 Passenger。</span>
+        <span data-word="released">Passenger {tag}，发布于 {date}。</span>
+        <span data-word="releaseNotes">发行说明</span>
+        <span data-word="previewReleased">Passenger {tag}（预览版），发布于 {date}。</span>
+        <span data-word="noPreview">没有比稳定版 {tag} 更新的预览版。</span>
+        <span data-word="downloadStable">下载 Passenger</span>
+        <span data-word="notIn">{tag} 中没有</span>
+        <span data-word="linuxNotIn">{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。</span>
+        <span data-word="downloadFor">下载 <small>适用于 {label}</small></span>
+        <span data-word="linuxNext">然后查看<a href="/zh-Hans/linux">如何在 Linux 上安装</a>。<a href="#download">其他系统</a>。</span>
+        <span data-word="otherSystems"><a href="#download">其他系统和架构</a></span>
+        <span data-word="armOrX64">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” | “系统” | “系统信息”会告诉你是哪种。<a href="#download">其他系统</a></span>
+        <span data-word="copy">复制</span>
+        <span data-word="copied">已复制</span>
+        <span data-word="selectAndCopy">选择并复制</span>
+        <span data-word="copyCommand">复制命令</span>
+        <span data-word="copyPath">复制 {label} 路径</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<script src="/_astro/site.D_SGWYPC.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="页面">
+            <div class="sections">
+                <a href="/zh-Hans/">首页</a>
+                <a href="#what">什么是预览版</a>
+                <a href="#back">退回</a>
+            </div>
+            <a href="/zh-Hans/agents">AI 智能体</a>
+            <a href="/zh-Hans/#download">下载</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <ul>
+                <li><a href="/previews" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/previews" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/previews" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/previews" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/previews" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/previews" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/previews" hreflang="tr" lang="tr">Türkçe</a></li>
+                <li><a href="/zh-Hans/previews" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+                <li><a href="/ja/previews" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/previews" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/previews" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">预览版</p>
+            <h1>在完成之前试用下一个 Passenger</h1>
+            <p class="lede">预览版包含下一个版本带来的内容，而我们仍在开发它。安装预览版，看看即将推出什么，并告诉我们哪里有问题。如果未完成的内容会妨碍你，请继续使用<a href="/zh-Hans/#download">稳定版</a>，它不会向你提供预览版。</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="newest">
+            <h2>最新的预览版</h2>
+            <p class="status" id="preview-status">这里的每个下载链接都指向 Passenger 在 GitHub 上的发布页面，预览版在那里标记为“Pre-release”。</p>
+            <div class="downloads" data-with-preview="">
+                <div class="platform">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases">Apple 芯片 <span class="kind">.dmg</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">将 Passenger 拖到“应用程序”，替换其中已有的版本。</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">安装程序</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">安装程序</span></a></li>
+                    </ul>
+                    <p class="note">直接运行它，覆盖你现有的 Passenger。如果安装中断，请再次运行并选择“Repair”。</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-preview-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">解压后运行其中的 <code>install.sh</code>。</p>
+                    <a class="more" href="/zh-Hans/linux">如何在 Linux 上安装</a>
+                </div>
+                <div class="platform portable">
+                    <h3>便携版</h3>
+                    <ul>
+                        <li><a data-preview-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases">macOS，Apple 芯片 <span class="kind">.zip</span></a></li>
+                        <li><a data-preview-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases">macOS，Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">如果想保留现有的 Passenger，同时试用预览版，请将这个版本解压到任意位置，并在解压出的 Passenger 文件夹中新建一个名为 <code>data</code> 的文件夹，它的设置和历史记录就会保存在那里。Linux 的压缩包也同样可以便携使用。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="what">
+            <h2>什么是预览版</h2>
+            <p class="intro">在完成之前发布的 Passenger 版本，供想要试用后续内容的人使用。</p>
+            <dl class="facts">
+                <div>
+                    <dt>它会取代你的 Passenger</dt>
+                    <dd>安装后，它会替换你现有的 Passenger，并保留你的设置、布局和你信任的文件夹。Windows 自己的应用列表会将预览版显示为 1.0.0。</dd>
+                </div>
+                <div>
+                    <dt>它会自动更新</dt>
+                    <dd>先更新到每个更新的预览版，再更新到正式完成的版本。此后你会重新收到稳定版，除非你打开“设置” | “常规” | “获取预览版”。Homebrew、WinGet 和 AUR 不提供预览版。</dd>
+                </div>
+                <div>
+                    <dt>告诉我们哪里出了问题</dt>
+                    <dd>“帮助” | “报告问题…”会打开一个已填好你的版本的 issue，你可以在发送前先阅读。一个能重现问题的小项目最有帮助。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="unfinished" data-with-preview="">
+            <h2>1.0.0 中尚未完成的部分</h2>
+            <div class="needs">
+                <ul>
+                    <li><strong>使用屏幕阅读器的 Windows Forms 应用：</strong>VoiceOver 和 Orca 会朗读应用的窗口、消息框和控件。在 Mac 上，应用在菜单栏中的图标发出的消息只有在该应用位于前台时才会被朗读。</li>
+                    <li><strong>在 Linux 的 GNOME 中，从 Windows Forms 应用</strong>拖到其他程序目前还不可用。</li>
+                    <li><strong>.NET Framework：</strong>每一种项目都在从未安装过 Visual Studio 的 Windows 上试用过。尚未试用：安装 ClickOnce 发布的内容，以及使用 HTTPS 或 Windows 登录的 IIS Express。后退调试需要 .NET。</li>
+                    <li><strong>Unity 7</strong> 只在 Mac 上试用过。</li>
+                    <li><strong>编程智能体与 WPF 或 MAUI 页面：</strong>不运行应用就查看页面的功能已经具备，但尚未试用过。</li>
+                    <li><strong>Linux 上的屏幕阅读器</strong>会在你浏览代码时朗读代码，但还不能朗读菜单和代码补全。</li>
+                </ul>
+                <p>预览版的发行说明以英文介绍它带来了什么、哪些地方看起来不同。<a href="https://github.com/Zaneris/passenger/milestone/18">1.0.0 里程碑</a>列出了所有尚未解决的内容。</p>
+            </div>
+        </section>
+
+        <section id="back">
+            <h2>退回稳定版</h2>
+            <div class="needs">
+                <p>按照安装预览版的方式，在它之上安装<a href="/zh-Hans/#download">稳定版</a>。Windows 的安装程序会警告已有更新的版本：请选择“Downgrade”。你的设置、布局和受信任的文件夹都会保留。从 1.0.0 的预览版退回时，有两点需要了解：</p>
+                <ul>
+                    <li><strong>运行配置和 DB Deck 的连接</strong>会是预览版首次打开该文件夹时的样子。你在预览版中所做的更改会留在预览版中。</li>
+                    <li><strong>热重载的“保存文件时应用更改”</strong>在你于预览版中更改过任何设置后会处于打开状态。如果你之前将其关闭，请在“设置” | “生成、运行和调试”中关闭它。</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger 基于 MIT 许可证免费开源。</p>
+        <p class="machine-made">本页由机器翻译。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">帮助我们改进它</a>。</p>
+        <nav aria-label="更多">
+            <a href="/zh-Hans/">首页</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/zh-Hans/debugging">调试</a>
+            <a href="/zh-Hans/databases">数据库工作台</a>
+            <a href="/zh-Hans/designers">设计器</a>
+            <a href="/zh-Hans/languages">语言</a>
+            <a href="/zh-Hans/godot">Godot</a>
+            <a href="/zh-Hans/containers">容器与 Aspire</a>
+            <a href="/zh-Hans/agents">AI 智能体</a>
+            <a href="/zh-Hans/linux">Linux</a>
+            <a href="/zh-Hans/accessibility">辅助功能</a>
+            <a href="/zh-Hans/previews">预览版</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">许可证</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

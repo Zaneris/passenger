@@ -110,7 +110,7 @@
       <trans-unit id="786999ccfc3e">
         <source>Skip to the content</source>
         <target state="translated" state-qualifier="leveraged-mt">Vai al contenuto</target>
-        <note>index: a 1 (and 9 more pages)</note>
+        <note>index: a 1 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="9bae918add9a">
         <source>Sections</source>
@@ -130,12 +130,12 @@
       <trans-unit id="f43f31969cd9">
         <source>DB Deck</source>
         <target state="translated" state-qualifier="leveraged-mt">Ponte DB</target>
-        <note>index: a 4 (and 9 more pages)</note>
+        <note>index: a 4 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="98dd4483a254">
         <source>Designers</source>
         <target state="translated" state-qualifier="leveraged-mt">Progettazione</target>
-        <note>index: a 5 (and 9 more pages)</note>
+        <note>index: a 5 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="cbaad3cf4a65">
         <source>Mobile</source>
@@ -150,22 +150,22 @@
       <trans-unit id="318655cea4bd">
         <source>Languages</source>
         <target state="translated" state-qualifier="leveraged-mt">Lingue</target>
-        <note>index: a 8 (and 9 more pages)</note>
+        <note>index: a 8 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="d3368cbffe23">
         <source>Accessibility</source>
         <target state="translated" state-qualifier="leveraged-mt">Accessibilità</target>
-        <note>index: a 9 (and 9 more pages)</note>
+        <note>index: a 9 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="3d9e43485a12">
         <source>AI agents</source>
         <target state="translated" state-qualifier="leveraged-mt">Agenti IA</target>
-        <note>index: a 10 (and 9 more pages)</note>
+        <note>index: a 10 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="d6eafe823591">
         <source>Download</source>
         <target state="translated" state-qualifier="leveraged-mt">Scarica</target>
-        <note>index: a 11 (and 9 more pages)</note>
+        <note>index: a 11 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="d74730ec5b7b">
         <source>New in 0.5.10</source>
@@ -1015,7 +1015,7 @@
       <trans-unit id="15088712b71e">
         <source>Containers and Aspire</source>
         <target state="translated" state-qualifier="leveraged-mt">Container e Aspire</target>
-        <note>index: p 72 (and 9 more pages)</note>
+        <note>index: p 72 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="1a1188589201">
         <source>Debug Docker Compose and Aspire services</source>
@@ -1660,12 +1660,12 @@
       <trans-unit id="8a107f139f4d">
         <source>Apple Silicon &lt;span class="kind"&gt;.dmg&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Apple Silicon &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
-        <note>index: a 23</note>
+        <note>index: a 23 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="803409b2a567">
         <source>Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
-        <note>index: a 24</note>
+        <note>index: a 24 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="191925a09b83">
         <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools | Add the passenger-ide Command… for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
@@ -1675,12 +1675,12 @@
       <trans-unit id="2cce2203dc5a">
         <source>x64 &lt;span class="kind"&gt;installer&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 &lt;span class="kind"&gt;programma di installazione&lt;/span&gt;</target>
-        <note>index: a 25</note>
+        <note>index: a 25 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="2dcb9e721853">
         <source>Arm64 &lt;span class="kind"&gt;installer&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;programma di installazione&lt;/span&gt;</target>
-        <note>index: a 26</note>
+        <note>index: a 26 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="9f9ed61ac3c1">
         <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
@@ -1690,12 +1690,12 @@
       <trans-unit id="43c5f3a4f4e0">
         <source>x64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</target>
-        <note>index: a 27</note>
+        <note>index: a 27 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="d51d95384617">
         <source>Arm64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</target>
-        <note>index: a 28</note>
+        <note>index: a 28 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="eba0e1c29b7c">
         <source>Unpack it and run its &lt;code&gt;install.sh&lt;/code&gt;, for you alone or for everyone, which links the &lt;code&gt;passenger-ide&lt;/code&gt; command. Installed so, it updates itself as on macOS and Windows.</source>
@@ -1705,42 +1705,47 @@
       <trans-unit id="f67fc811d799">
         <source>How to install on Linux</source>
         <target state="translated" state-qualifier="leveraged-mt">Come installare su Linux</target>
-        <note>index: a 29</note>
+        <note>index: a 29 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="db6fbf13e454">
         <source>Portable</source>
         <target state="translated" state-qualifier="leveraged-mt">Portatile</target>
-        <note>index: h3 73</note>
+        <note>index: h3 73 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="0f86cc019f70">
         <source>Windows x64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows x64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 30</note>
+        <note>index: a 30 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="1c2c313c12da">
         <source>Windows Arm64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Arm64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 31</note>
+        <note>index: a 31 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="7a676e67c065">
         <source>macOS, Apple Silicon &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">macOS, Apple Silicon &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 32</note>
+        <note>index: a 32 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="f19bdf5e8ed1">
         <source>macOS, Intel &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">macOS, Intel &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 33</note>
+        <note>index: a 33 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="8c794761f925">
         <source>Unpack it anywhere, a USB stick included, and make a folder named &lt;code&gt;data&lt;/code&gt; in the Passenger folder it gives. That copy keeps its settings, layout, trusted folders and history there, never in your own folders, and says when a release is out without replacing itself. Linux's archive is portable the same way.</source>
         <target state="translated" state-qualifier="leveraged-mt">Estrailo dove vuoi, anche su una chiavetta USB, e crea una cartella chiamata &lt;code&gt;data&lt;/code&gt; nella cartella di Passenger che ottieni. Quella copia conserva lì impostazioni, layout, cartelle attendibili e cronologia, mai nelle tue cartelle, e segnala una nuova versione senza sostituirsi da sola. L’archivio Linux è portatile allo stesso modo.</target>
         <note>index: p 131</note>
       </trans-unit>
+      <trans-unit id="6e1f7e75d830">
+        <source>Want what comes next before it's finished? &lt;a href="/previews"&gt;Try a preview&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi provare le novità prima che siano finite? &lt;a href="/previews"&gt;Prova una versione preliminare&lt;/a&gt;.</target>
+        <note>index: p 132</note>
+      </trans-unit>
       <trans-unit id="9cb5098bbe34">
         <source>Passenger needs:</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger richiede:</target>
-        <note>index: p 132</note>
+        <note>index: p 133</note>
       </trans-unit>
       <trans-unit id="d8236c13551d">
         <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
@@ -1780,32 +1785,37 @@
       <trans-unit id="9d648af66fd6">
         <source>Every release, with its notes and its &lt;code&gt;SHA256SUMS&lt;/code&gt;, is on &lt;a href="https://github.com/Zaneris/passenger/releases"&gt;GitHub&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ogni versione, con le sue note e i suoi &lt;code&gt;SHA256SUMS&lt;/code&gt;, è su &lt;a href="https://github.com/Zaneris/passenger/releases"&gt;GitHub&lt;/a&gt;.</target>
-        <note>index: p 133</note>
+        <note>index: p 134</note>
       </trans-unit>
       <trans-unit id="1612fcae733f">
         <source>Passenger is free and open source under the MIT license. It is not affiliated with JetBrains, Microsoft or the Godot Foundation.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger è gratuito e open source con licenza MIT. Non è affiliato a JetBrains, Microsoft o alla Godot Foundation.</target>
-        <note>index: p 134</note>
+        <note>index: p 135</note>
       </trans-unit>
       <trans-unit id="d47d7cb0e4f8">
         <source>More</source>
         <target state="translated" state-qualifier="leveraged-mt">Altro</target>
-        <note>index: nav aria-label 2 (and 9 more pages)</note>
+        <note>index: nav aria-label 2 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="47fc5bfb5680">
         <source>Debugging</source>
         <target state="translated" state-qualifier="leveraged-mt">Debug</target>
-        <note>index: a 34 (and 9 more pages)</note>
+        <note>index: a 34 (and 10 more pages)</note>
+      </trans-unit>
+      <trans-unit id="4b7d8ee8341c">
+        <source>Previews</source>
+        <target state="translated" state-qualifier="leveraged-mt">Versioni preliminari</target>
+        <note>index: a 41 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="c011d6097bfb">
         <source>License</source>
         <target state="translated" state-qualifier="leveraged-mt">Licenza</target>
-        <note>index: a 41 (and 9 more pages)</note>
+        <note>index: a 42 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="8fadbc8de273">
         <source>Third-party notices</source>
         <target state="translated" state-qualifier="leveraged-mt">Note di terze parti</target>
-        <note>index: a 42 (and 9 more pages)</note>
+        <note>index: a 43 (and 10 more pages)</note>
       </trans-unit>
       <trans-unit id="f9a5578366eb">
         <source>Passenger with a screen reader: accessibility in a free C# IDE</source>
@@ -1820,12 +1830,12 @@
       <trans-unit id="9046da16aea9">
         <source>Pages</source>
         <target state="translated" state-qualifier="leveraged-mt">Pagine</target>
-        <note>accessibility: nav aria-label 1 (and 8 more pages)</note>
+        <note>accessibility: nav aria-label 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="3a78695388b3">
         <source>Home</source>
         <target state="translated" state-qualifier="leveraged-mt">Home</target>
-        <note>accessibility: a 2 (and 8 more pages)</note>
+        <note>accessibility: a 2 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="6afaae5d24b6">
         <source>Screen readers</source>
@@ -2160,7 +2170,7 @@
       <trans-unit id="03966e94f03d">
         <source>Passenger is free and open source under the MIT license.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger è gratuito e open source con licenza MIT.</target>
-        <note>accessibility: p 14 (and 5 more pages)</note>
+        <note>accessibility: p 14 (and 6 more pages)</note>
       </trans-unit>
       <trans-unit id="fdff5aa58714">
         <source>Passenger: a whole C# IDE for your AI coding agent</source>
@@ -4432,6 +4442,166 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Per segnalare un problema,&lt;/strong&gt; Guida | Mostra log in File Manager apre i log di Passenger, in &lt;code&gt;~/.local/share/Passenger/logs&lt;/code&gt;; il &lt;code&gt;passenger.log&lt;/code&gt; lì dentro dice cosa è andato storto.</target>
         <note>linux: li 13</note>
       </trans-unit>
+      <trans-unit id="dbce385c4d7f">
+        <source>Passenger previews: try the next release of a free C# IDE early</source>
+        <target state="translated" state-qualifier="leveraged-mt">Versioni preliminari di Passenger: prova in anticipo la prossima versione di un IDE C# gratuito</target>
+        <note>previews: title 1</note>
+      </trans-unit>
+      <trans-unit id="851462243a49">
+        <source>What a preview of Passenger, a free C# and .NET IDE, is, the newest one for Windows, macOS and Linux, what isn't finished in it, and how to go back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Che cos’è una versione preliminare di Passenger, un IDE gratuito per C# e .NET, la più recente per Windows, macOS e Linux, che cosa non è finito e come tornare indietro.</target>
+        <note>previews: meta description 1</note>
+      </trans-unit>
+      <trans-unit id="069fcf6a948e">
+        <source>A Windows Forms app in Passenger's designer, next to the words: Try the next Passenger before it's finished.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un’app Windows Forms nella finestra di progettazione di Passenger, accanto alle parole: «Prova il prossimo Passenger prima che sia finito.»</target>
+        <note>previews: meta og:image:alt 1</note>
+      </trans-unit>
+      <trans-unit id="c41cdb2f9eda">
+        <source>What a preview is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Che cos’è una versione preliminare</target>
+        <note>previews: a 3</note>
+      </trans-unit>
+      <trans-unit id="ed1a42a11adc">
+        <source>Going back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tornare indietro</target>
+        <note>previews: a 4</note>
+      </trans-unit>
+      <trans-unit id="399a60050f70">
+        <source>Try the next Passenger before it's finished</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prova il prossimo Passenger prima che sia finito</target>
+        <note>previews: h1 1</note>
+      </trans-unit>
+      <trans-unit id="99a4a99d937a">
+        <source>A preview has what the next release brings, while we are still working on it. Install one to see what comes and to tell us what is wrong with it. If unfinished things would get in your way, stay on the &lt;a href="/#download"&gt;stable release&lt;/a&gt;, which won't offer you previews.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una versione preliminare ha ciò che porta la prossima versione, mentre ci stiamo ancora lavorando. Installane una per vedere che cosa arriva e dirci che cosa non va. Se le cose non finite ti intralcerebbero, resta sulla &lt;a href="/#download"&gt;versione stabile&lt;/a&gt;, che non ti proporrà versioni preliminari.</target>
+        <note>previews: p 2</note>
+      </trans-unit>
+      <trans-unit id="7cce04830be3">
+        <source>The newest preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">La versione preliminare più recente</target>
+        <note>previews: h2 1</note>
+      </trans-unit>
+      <trans-unit id="305b3d69de7f">
+        <source>Each download here leads to Passenger's releases on GitHub, where a preview is marked Pre-release.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni download porta qui alle versioni di Passenger su GitHub, dove una versione preliminare è contrassegnata come «Pre-release».</target>
+        <note>previews: p 3</note>
+      </trans-unit>
+      <trans-unit id="e1491a01fc71">
+        <source>Drag Passenger onto Applications, in place of the one there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Trascina Passenger su Applicazioni, al posto di quello che c’è.</target>
+        <note>previews: p 4</note>
+      </trans-unit>
+      <trans-unit id="2c65afe23caa">
+        <source>Run it over the Passenger you have. If the install breaks off, run it again and choose Repair.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eseguilo sopra il Passenger che hai. Se l’installazione si interrompe, eseguilo di nuovo e scegli «Repair».</target>
+        <note>previews: p 5</note>
+      </trans-unit>
+      <trans-unit id="2c9fcb3a9ea1">
+        <source>Unpack it and run its &lt;code&gt;install.sh&lt;/code&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Estrailo ed esegui il suo &lt;code&gt;install.sh&lt;/code&gt;.</target>
+        <note>previews: p 6</note>
+      </trans-unit>
+      <trans-unit id="ec0c8d9b31e8">
+        <source>To keep the Passenger you have and try the preview beside it, unpack this one anywhere and make a folder named &lt;code&gt;data&lt;/code&gt; in the Passenger folder it gives, which then holds its settings and history. Linux's archive is portable the same way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Per tenere il tuo Passenger e provare accanto la versione preliminare, estrai questa dove vuoi e crea una cartella chiamata &lt;code&gt;data&lt;/code&gt; nella cartella di Passenger che ottieni, che conterrà le sue impostazioni e la sua cronologia. L’archivio Linux è portatile allo stesso modo.</target>
+        <note>previews: p 7</note>
+      </trans-unit>
+      <trans-unit id="03a8a52c03e7">
+        <source>A version of Passenger published before it's finished, for people who want to try what comes next.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una versione di Passenger pubblicata prima di essere finita, per chi vuole provare ciò che arriva.</target>
+        <note>previews: p 8</note>
+      </trans-unit>
+      <trans-unit id="ddb6cf632e3d">
+        <source>It takes your Passenger's place</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prende il posto del tuo Passenger</target>
+        <note>previews: dt 1</note>
+      </trans-unit>
+      <trans-unit id="82a8d78fcb70">
+        <source>Installed, it replaces the Passenger you have and keeps your settings, your layout and the folders you trust. Windows' own list of apps shows a preview as 1.0.0.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una volta installata, sostituisce il Passenger che hai e mantiene le tue impostazioni, il tuo layout e le cartelle che consideri attendibili. L’elenco delle app di Windows mostra una versione preliminare come 1.0.0.</target>
+        <note>previews: dd 1</note>
+      </trans-unit>
+      <trans-unit id="5de80e9df0ab">
+        <source>It updates itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">Si aggiorna da sola</target>
+        <note>previews: dt 2</note>
+      </trans-unit>
+      <trans-unit id="cc6772bfc97b">
+        <source>First to each newer preview, then to the finished release. After that you get stable releases again, unless you turn on Settings | General | Get preview releases. Homebrew, WinGet and the AUR don't carry previews.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prima a ogni versione preliminare più recente, poi alla versione finita. Dopo ricevi di nuovo le versioni stabili, a meno che tu non attivi Impostazioni | Generale | Ricevi versioni preliminari. Homebrew, WinGet e l’AUR non offrono versioni preliminari.</target>
+        <note>previews: dd 2</note>
+      </trans-unit>
+      <trans-unit id="94bba7d9d8f0">
+        <source>Tell us what goes wrong</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dicci che cosa non va</target>
+        <note>previews: dt 3</note>
+      </trans-unit>
+      <trans-unit id="3b98f12f097f">
+        <source>Help | Report a Problem… opens an issue with your version filled in, which you read before you send it. A small project that shows the problem helps most.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aiuto | Segnala un problema… apre una segnalazione con la tua versione già compilata, che leggi prima di inviarla. Un piccolo progetto che mostra il problema è ciò che aiuta di più.</target>
+        <note>previews: dd 3</note>
+      </trans-unit>
+      <trans-unit id="1557e5e6c12c">
+        <source>What isn't finished in 1.0.0 yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Che cosa non è ancora finito in 1.0.0</target>
+        <note>previews: h2 3</note>
+      </trans-unit>
+      <trans-unit id="d6a4ae18b863">
+        <source>&lt;strong&gt;Windows Forms apps with a screen reader:&lt;/strong&gt; VoiceOver and Orca read an app's windows, message boxes and controls. On a Mac, a message from an app's icon in the menu bar is read only while the app is in front.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;App Windows Forms con uno screen reader:&lt;/strong&gt; VoiceOver e Orca leggono le finestre, le finestre di messaggio e i controlli di un’app. Su Mac, un messaggio dell’icona di un’app nella barra dei menu viene letto solo mentre l’app è in primo piano.</target>
+        <note>previews: li 1</note>
+      </trans-unit>
+      <trans-unit id="3112550d6a96">
+        <source>&lt;strong&gt;Dragging out of a Windows Forms app on Linux's GNOME&lt;/strong&gt; into another program doesn't work yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Trascinare da un’app Windows Forms in GNOME, su Linux,&lt;/strong&gt; verso un altro programma non funziona ancora.</target>
+        <note>previews: li 2</note>
+      </trans-unit>
+      <trans-unit id="3aeb654645ee">
+        <source>&lt;strong&gt;.NET Framework:&lt;/strong&gt; each kind of project was tried on a Windows that never had Visual Studio. Not tried: installing what ClickOnce publishes, and IIS Express with HTTPS or a Windows sign-in. Stepping back needs .NET.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;.NET Framework:&lt;/strong&gt; ogni tipo di progetto è stato provato su un Windows che non ha mai avuto Visual Studio. Non provati: l’installazione di ciò che pubblica ClickOnce e IIS Express con HTTPS o un accesso di Windows. Per tornare indietro nel debugger serve .NET.</target>
+        <note>previews: li 3</note>
+      </trans-unit>
+      <trans-unit id="759c64948374">
+        <source>&lt;strong&gt;Unity 7&lt;/strong&gt; has been tried on a Mac only.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Unity 7&lt;/strong&gt; è stato provato solo su Mac.</target>
+        <note>previews: li 4</note>
+      </trans-unit>
+      <trans-unit id="44781a1c4804">
+        <source>&lt;strong&gt;Coding agents and WPF or MAUI pages:&lt;/strong&gt; seeing one without running the app is there, but not tried yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Agenti di programmazione e pagine WPF o MAUI:&lt;/strong&gt; vederne una senza eseguire l’app è possibile, ma non è ancora stato provato.</target>
+        <note>previews: li 5</note>
+      </trans-unit>
+      <trans-unit id="67e28698b989">
+        <source>&lt;strong&gt;Screen readers on Linux&lt;/strong&gt; read the code as you move through it, but not yet menus and completion.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Gli screen reader su Linux&lt;/strong&gt; leggono il codice mentre ti ci sposti, ma non ancora i menu né il completamento.</target>
+        <note>previews: li 6</note>
+      </trans-unit>
+      <trans-unit id="b99bfb9e588e">
+        <source>The preview's release notes say what it brings and what looks different, in English. The &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;1.0.0 milestone&lt;/a&gt; has everything still open.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le note di rilascio della versione preliminare dicono, in inglese, che cosa porta e che cosa cambia nell’aspetto. La &lt;a href="https://github.com/Zaneris/passenger/milestone/18"&gt;milestone 1.0.0&lt;/a&gt; contiene tutto ciò che è ancora aperto.</target>
+        <note>previews: p 9</note>
+      </trans-unit>
+      <trans-unit id="936bd13323eb">
+        <source>Going back to the stable release</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tornare alla versione stabile</target>
+        <note>previews: h2 4</note>
+      </trans-unit>
+      <trans-unit id="346205f55bd7">
+        <source>Install the &lt;a href="/#download"&gt;stable release&lt;/a&gt; over the preview, as you installed the preview. Windows' installer warns that a newer version is there: choose Downgrade. Your settings, layout and trusted folders stay. Going back from a preview of 1.0.0, two things to know:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Installa la &lt;a href="/#download"&gt;versione stabile&lt;/a&gt; sopra quella preliminare, come hai installato quella preliminare. Il programma di installazione di Windows avvisa che è presente una versione più recente: scegli «Downgrade». Le tue impostazioni, il layout e le cartelle attendibili restano. Tornando da una versione preliminare di 1.0.0, due cose da sapere:</target>
+        <note>previews: p 10</note>
+      </trans-unit>
+      <trans-unit id="1b604030f5b6">
+        <source>&lt;strong&gt;Run configurations and DB Deck's connections&lt;/strong&gt; are as they were when the preview first opened the folder. What you changed in the preview stays with it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Le configurazioni di esecuzione e le connessioni di DB Deck&lt;/strong&gt; sono com’erano quando la versione preliminare ha aperto la cartella per la prima volta. Ciò che hai cambiato nella versione preliminare resta lì.</target>
+        <note>previews: li 7</note>
+      </trans-unit>
+      <trans-unit id="0cb299695c15">
+        <source>&lt;strong&gt;Hot Reload's Apply changes when a file is saved&lt;/strong&gt; is on once you changed any setting in the preview. Turn it off in Settings | Build, Run and Debug if you had it off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;«Applica le modifiche al salvataggio di un file» del Ricaricamento rapido&lt;/strong&gt; è attivo se hai cambiato un’impostazione qualsiasi nella versione preliminare. Disattivalo in Impostazioni | Build, esecuzione e debug se lo avevi disattivato.</target>
+        <note>previews: li 8</note>
+      </trans-unit>
       <trans-unit id="319b01cad1d6">
         <source>Not found · Passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">Non trovata · Passenger</target>
@@ -4461,6 +4631,21 @@
         <source>passenger-ide.net · free and open source, MIT</source>
         <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net · gratuito e open source, MIT</target>
         <note>social-card: span 1</note>
+      </trans-unit>
+      <trans-unit id="a839d8049da6">
+        <source>&lt;span&gt;Try the next Passenger&lt;/span&gt;before it's finished.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Prova il prossimo Passenger&lt;/span&gt;prima che sia finito.</target>
+        <note>social-card-previews: h1 1</note>
+      </trans-unit>
+      <trans-unit id="da2ec2838676">
+        <source>Windows Forms apps on macOS and Linux, .NET Framework without Visual Studio, and stepping back line by line, in the previews of 1.0.0.</source>
+        <target state="translated" state-qualifier="leveraged-mt">App Windows Forms su macOS e Linux, .NET Framework senza Visual Studio e il ritorno indietro riga per riga, nelle versioni preliminari della 1.0.0.</target>
+        <note>social-card-previews: p 1</note>
+      </trans-unit>
+      <trans-unit id="a85ed7f2be1f">
+        <source>passenger-ide.net/previews · free and open source, MIT</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net/it/previews · gratuito e open source, MIT</target>
+        <note>social-card-previews: span 1</note>
       </trans-unit>
       <trans-unit id="script.language">
         <source>Language</source>
@@ -4511,6 +4696,21 @@
         <source>Release notes</source>
         <target state="translated" state-qualifier="leveraged-mt">Note di rilascio</target>
         <note>words.json: site.js: the link after released</note>
+      </trans-unit>
+      <trans-unit id="script.previewReleased">
+        <source>Passenger {tag}, a preview, released {date}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {tag}, una versione preliminare, pubblicata il {date}.</target>
+        <note>words.json: site.js: the previews page's status, releaseNotes after it: {tag} the newest preview's tag (v1.0.0-preview.1), {date} its date written in the page's language</note>
+      </trans-unit>
+      <trans-unit id="script.noPreview">
+        <source>There is no preview newer than the stable release, {tag}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Non c’è una versione preliminare più recente della versione stabile, {tag}.</target>
+        <note>words.json: site.js: the previews page's status while no preview is newer than the stable release; {tag} the stable release's tag (v0.5.0)</note>
+      </trans-unit>
+      <trans-unit id="script.downloadStable">
+        <source>Download Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Scarica Passenger</target>
+        <note>words.json: site.js: the link after noPreview, to the stable release's downloads</note>
       </trans-unit>
       <trans-unit id="script.notIn">
         <source>Not in {tag}</source>

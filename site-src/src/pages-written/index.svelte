@@ -935,6 +935,7 @@
                         itself. Linux's archive is portable the same way.</p>
                 </div>
             </div>
+            <p class="under">Want what comes next before it's finished? <a href="/previews">Try a preview</a>.</p>
             <div class="needs">
                 <p>Passenger needs:</p>
                 <ul>

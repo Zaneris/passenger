@@ -214,6 +214,58 @@ whenParsed(() => {
         }
     }
 
+    // The newest preview, by its tag's numbers, of the latest releases of either kind: none where the stable release has its
+    // number or a higher one, and null where GitHub can't be asked.
+    async function newestPreview(stable) {
+        const numbers = tag => /^v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?$/.exec(tag)?.slice(1).map(n => Number(n ?? Infinity));
+        const compare = (a, b) => a.map((n, i) => (n === b[i] ? 0 : n - b[i])).find(d => d !== 0) ?? 0;
+        try {
+            const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=10`, {
+                headers: { Accept: "application/vnd.github+json" },
+            });
+            if (!response.ok) {
+                return null;
+            }
+            const out = (await response.json()).filter(r => !r.draft && numbers(r.tag_name))
+                .sort((a, b) => compare(numbers(b.tag_name), numbers(a.tag_name)));
+            const newest = out.find(r => r.prerelease);
+            const released = stable ?? out.find(r => !r.prerelease)?.tag_name ?? null;
+            if (newest === undefined || (released !== null && compare(numbers(released), numbers(newest.tag_name)) > 0)) {
+                return released === null ? null : { none: true, stable: released };
+            }
+            return { tag: newest.tag_name, date: newest.published_at, assets: new Set(newest.assets.map(a => a.name)) };
+        } catch {
+            return null;
+        }
+    }
+
+    // The previews page's downloads: the newest preview's own files, or, with none newer, the way to the stable release.
+    async function previews(status, stable) {
+        const preview = await newestPreview(stable);
+        if (preview === null) {
+            return;
+        }
+        if (preview.none) {
+            document.querySelectorAll("[data-with-preview]").forEach(part => { part.hidden = true; });
+            say(status, siteWords.text("noPreview", { tag: preview.stable }), siteWords.text("downloadStable"), "/#download");
+            return;
+        }
+        const tag = encodeURIComponent(preview.tag);
+        say(status, siteWords.text("previewReleased", { tag: preview.tag, date: written(preview.date) }), siteWords.text("releaseNotes"), `${releases}/tag/${tag}`);
+        document.querySelectorAll("a[data-preview-asset]").forEach(link => {
+            if (preview.assets.has(link.dataset.previewAsset)) {
+                link.href = `${releases}/download/${tag}/${link.dataset.previewAsset}`;
+            } else {
+                unavailable(link, siteWords.text("notIn", { tag: preview.tag }));
+            }
+        });
+    }
+
+    // A release's date in the page's language.
+    function written(date) {
+        return new Date(date).toLocaleDateString(document.documentElement.lang, { year: "numeric", month: "long", day: "numeric" });
+    }
+
     // Words, then a link, built as nodes so a release's tag is only ever text.
     function say(element, words, linkText, href) {
         const link = document.createElement("a");
@@ -237,6 +289,11 @@ whenParsed(() => {
         const note = document.getElementById("primary-note");
         const status = document.getElementById("release-status");
         const linuxStatus = document.getElementById("linux-status");
+        const previewStatus = document.getElementById("preview-status");
+
+        if (previewStatus) {
+            previews(previewStatus, release?.tag);
+        }
 
         if (release?.none) {
             if (status) {
@@ -254,9 +311,8 @@ whenParsed(() => {
         }
 
         if (release) {
-            const date = new Date(release.date).toLocaleDateString(document.documentElement.lang, { year: "numeric", month: "long", day: "numeric" });
             if (status) {
-                say(status, siteWords.text("released", { tag: release.tag, date }), siteWords.text("releaseNotes"), `${releases}/tag/${encodeURIComponent(release.tag)}`);
+                say(status, siteWords.text("released", { tag: release.tag, date: written(release.date) }), siteWords.text("releaseNotes"), `${releases}/tag/${encodeURIComponent(release.tag)}`);
             }
             document.querySelectorAll("a[data-asset]").forEach(link => {
                 if (!release.assets.has(link.dataset.asset)) {

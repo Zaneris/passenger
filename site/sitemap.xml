@@ -161,6 +161,22 @@
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
+        <loc>https://passenger-ide.net/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    </url>
+    <url>
         <loc>https://passenger-ide.net/de/</loc>
         <lastmod>2026-12-26</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
@@ -319,6 +335,22 @@
         <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
         <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
     </url>
     <url>
         <loc>https://passenger-ide.net/fr/</loc>
@@ -481,6 +513,22 @@
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
+        <loc>https://passenger-ide.net/fr/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    </url>
+    <url>
         <loc>https://passenger-ide.net/es/</loc>
         <lastmod>2026-12-26</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
@@ -639,6 +687,22 @@
         <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
         <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/es/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
     </url>
     <url>
         <loc>https://passenger-ide.net/it/</loc>
@@ -801,6 +865,22 @@
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
+        <loc>https://passenger-ide.net/it/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    </url>
+    <url>
         <loc>https://passenger-ide.net/pt/</loc>
         <lastmod>2026-12-26</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
@@ -959,6 +1039,22 @@
         <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
         <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
     </url>
     <url>
         <loc>https://passenger-ide.net/tr/</loc>
@@ -1121,6 +1217,22 @@
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
+        <loc>https://passenger-ide.net/tr/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    </url>
+    <url>
         <loc>https://passenger-ide.net/zh-Hans/</loc>
         <lastmod>2026-12-26</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
@@ -1279,6 +1391,22 @@
         <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
         <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/zh-Hans/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
     </url>
     <url>
         <loc>https://passenger-ide.net/ja/</loc>
@@ -1441,6 +1569,22 @@
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
+        <loc>https://passenger-ide.net/ja/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    </url>
+    <url>
         <loc>https://passenger-ide.net/hi/</loc>
         <lastmod>2026-12-26</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
@@ -1601,6 +1745,22 @@
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
+        <loc>https://passenger-ide.net/hi/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
+    </url>
+    <url>
         <loc>https://passenger-ide.net/pa/</loc>
         <lastmod>2026-12-26</lastmod>
         <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
@@ -1759,5 +1919,21 @@
         <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
         <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pa/previews</loc>
+        <lastmod>2026-12-31</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/previews"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/previews"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/previews"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/previews"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/previews"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/previews"/>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/previews"/>
+        <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/previews"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/previews"/>
+        <xhtml:link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/previews"/>
+        <xhtml:link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/previews"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/previews"/>
     </url>
 </urlset>

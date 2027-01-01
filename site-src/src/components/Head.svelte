@@ -43,13 +43,13 @@
     import { cardOf, languagesOf } from "../site/pages.js";
     import ScriptWords from "./ScriptWords.svelte";
 
-    let { page, language, title, description = null, jsonLd = null } = $props();
+    let { page, language, title, description = null, jsonLd = null, cardAlt = null } = $props();
 
     const here = ORIGIN + address(page, language);
     const others = languagesOf(page);
-    const card = cardOf(language);
+    const card = cardOf(language, page);
     const data = jsonLd && JSON.stringify({ ...jsonLd, url: here, image: card,
         ...(language.tag === "en" ? {} : { inLanguage: language.lang }) }, null, 4);
     const structured = data && `<script type="application/ld+json">\n${data}\n    <${"/"}script>`;
-    const alt = "C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.";
+    const alt = cardAlt ?? "C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.";
 </script>
