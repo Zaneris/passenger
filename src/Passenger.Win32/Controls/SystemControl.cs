@@ -238,11 +238,11 @@ internal abstract unsafe class SystemControl(Window window)
     });
 
     /// <summary>Text in its font, laid out as DrawText does.</summary>
-    protected void Write(DeviceContext context, string text, Rect area, uint format, SKColor? color = null)
+    protected void Write(DeviceContext context, string text, Rect area, uint format, SKColor? color = null, TabStops? stops = null)
     {
         SKColor before = context.State.TextColor;
         context.State.TextColor = color ?? before;
-        new Lines(Face, text, area, format | ReadsAs).Draw(context);
+        new Lines(Face, text, area, format | ReadsAs, stops: stops).Draw(context);
         context.State.TextColor = before;
     }
 

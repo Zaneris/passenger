@@ -189,11 +189,12 @@ internal sealed class Face
     {
         if (Shapes(text))
         {
+            // By ever longer pieces and then by halves, as a line is short beside a paragraph shaped whole for each.
             (int fits, int past) = (0, text.Length + 1);
-            while (past - fits > 1)
+            for (int step = 32; past - fits > 1; step = fits + step < past ? step * 2 : Math.Max(1, (past - fits) / 2))
             {
-                int middle = (fits + past) / 2;
-                (fits, past) = Width(text[..middle], kerned: true) <= room ? (middle, past) : (fits, middle);
+                int tried = Math.Min(fits + step, past - 1);
+                (fits, past) = Width(text[..tried], kerned: true) <= room ? (tried, past) : (fits, tried);
             }
             return fits;
         }

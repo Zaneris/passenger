@@ -330,6 +330,15 @@ shifted | opened by a press: nothing before | one that opens by one press does a
 shifted | opened by a press: one put in first | the same
 shifted | opened by a press: the first removed | the same
 shifted | opened by a press: it removed | the same
+tabs | Segoe UI 9, tabs in words | where another letter than the sign stands last, its ink ends a pixel beside, as the faces differ
+tabs | Tahoma 8.25, tabs in words | the same
+tabs | Courier New 10, tabs in words | the same
+tabs | Segoe UI 9, DrawText's stops of 200 | the same
+tabs | Tahoma 8.25, DrawText's stops of 200 | the same
+tabs | Courier New 10, DrawText's stops of 200 | the same
+tabs | Courier New 10, tabs cut | the same
+tabs | Courier New 10, a mnemonic behind a tab | the same
+tabs | letters as they are | the sign's own ink is narrower here, so four side by side stand apart
 fitted | CR, places | a carriage return alone takes no room, where Windows has it as wide as a space
 fitted | CR, letters marked, places | the same
 fitted | Arial, of Hebrew | Hebrew letters are of the face this system has them in

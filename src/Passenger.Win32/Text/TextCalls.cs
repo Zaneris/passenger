@@ -82,13 +82,19 @@ internal static unsafe class TextCalls
     /// context or the options ask, cut to a rectangle where they do.</summary>
     public static int ExtTextOutW(nint context, int x, int y, uint options, Rect* area, char* text, uint count, int* advances)
     {
-        const uint Opaque = 2, Clipped = 4, OptionFromRight = 0x80, Right = 2, Center = 6, Bottom = 8, Baseline = 24, AlignFromRight = 0x100;
+        const uint Opaque = 2, Clipped = 4, InPairs = 0x2000, OptionFromRight = 0x80, Right = 2, Center = 6, Bottom = 8, Baseline = 24, AlignFromRight = 0x100;
         if (DeviceContext.Of(context) is not { State: { } state, Font.Face: { } face } held)
         {
             return 0;
         }
         string run = new(text, 0, (int)count);
-        int width = face.Width(run, kerned: false);
+        // The program's own distances from each character to the next, in pairs where it gives those down too.
+        int step = (options & InPairs) != 0 ? 2 : 1, width = 0;
+        for (int i = 0; advances != null && i < run.Length; i++)
+        {
+            width += advances[i * step];
+        }
+        width = advances == null ? face.Width(run, kerned: false) : width;
         int left = (state.Align & Center) switch { Center => x - (width / 2), Right => x - width, _ => x };
         int top = (state.Align & Baseline) switch { Baseline => y - face.Ascent, Bottom => y - face.Height, _ => y };
         if ((options & Opaque) != 0 && area != null)
@@ -107,13 +113,33 @@ internal static unsafe class TextCalls
             {
                 canvas.ClipRect(within);
             }
-            face.Draw(canvas, run, left, top + face.Ascent, paint, kerned: false, Edging(held), (options & OptionFromRight) != 0 || (state.Align & AlignFromRight) != 0);
+            (int x, int y) = (left, top + face.Ascent);
+            for (int i = 0, length; i < run.Length; i += length)
+            {
+                // Each by itself where it is given its place, a pair of halves together.
+                length = advances == null ? run.Length : char.IsHighSurrogate(run[i]) && i + 1 < run.Length ? 2 : 1;
+                face.Draw(canvas, run.AsSpan(i, length), x, y, paint, kerned: false, Edging(held), (options & OptionFromRight) != 0 || (state.Align & AlignFromRight) != 0);
+                for (int j = i; advances != null && j < i + length; j++)
+                {
+                    (x, y) = (x + advances[j * step], y - (step == 2 ? advances[(j * step) + 1] : 0));
+                }
+            }
             held.Font.Rule(canvas, left, width, top + face.Ascent, paint);
         });
         return 1;
     }
 
-    public static int DrawTextW(nint context, char* text, int count, Rect* area, uint format) => DrawTextExW(context, text, count, area, format, null);
+    /// <summary>DrawText, which is told in the format's second byte how many characters a tab takes, where that is asked for.</summary>
+    public static int DrawTextW(nint context, char* text, int count, Rect* area, uint format)
+    {
+        const uint Lengths = 0xFF00;
+        if ((format & TextFormat.TabStop) == 0)
+        {
+            return DrawTextExW(context, text, count, area, format, null);
+        }
+        int* parameters = stackalloc int[] { 5 * sizeof(int), (int)((format & Lengths) >> 8), 0, 0, 0 };
+        return DrawTextExW(context, text, count, area, format & ~Lengths, parameters);
+    }
 
     /// <summary>DrawText as a library names it with no letter, its text .NET's own there: UTF-8.</summary>
     public static int DrawText(nint context, byte* text, int count, Rect* area, uint format)
@@ -136,7 +162,8 @@ internal static unsafe class TextCalls
             return Lay(held, read, ref *area, format);
         }
         parameters[Drawn] = read.Length;
-        return Lay(held, read, ref *area, format, parameters[Left], parameters[Right], parameters[Tab]);
+        // How long a tab is counts only where the format says that it is told.
+        return Lay(held, read, ref *area, format, parameters[Left], parameters[Right], (format & TextFormat.TabStop) == 0 ? 0 : parameters[Tab]);
     }
 
     /// <summary>A text laid out in a rectangle, and drawn there or the rectangle set to what it takes.</summary>

@@ -18,6 +18,7 @@ public sealed unsafe class LongTextStepsTests
         ("One is cut short with dots", () => HoldsToLength("cutting it short with dots", Laid(Short, TextFormat.SingleLine | TextFormat.EndEllipsis), Laid(Long, TextFormat.SingleLine | TextFormat.EndEllipsis))),
         ("A path is cut in its middle", () => HoldsToLength("cutting a path in its middle", Laid(Short, TextFormat.SingleLine | TextFormat.PathEllipsis), Laid(Long, TextFormat.SingleLine | TextFormat.PathEllipsis))),
         ("One is broken into lines", () => HoldsToLength("breaking it into lines", Laid(Short, TextFormat.WordBreak), Laid(Long, TextFormat.WordBreak))),
+        ("One with other signs among its letters is broken into lines", () => HoldsToLength("breaking one with emoji into lines", Wrapped(Short), Wrapped(Long))),
         ("The letter found is the one under the mouse", The_letter_found_is_the_one_under_the_mouse));
 
     private static void HoldsToLength(string what, long few, long many) =>
@@ -33,6 +34,17 @@ public sealed unsafe class LongTextStepsTests
         // As wide as half of it, so that where it is cut is far from either end.
         Lines laid = new(face, text, new Rect(0, 0, face.Width(text.AsSpan(0, length / 2), kerned: true), 400), format);
         Assert.True(laid.WordsWidth > 0, "Nothing of the text is laid out");
+        return face.Steps - before;
+    }
+
+    /// <summary>What a paragraph of many short lines takes, an emoji in each, for which a line is shaped and not summed up by its letters.</summary>
+    private static long Wrapped(int length)
+    {
+        Face face = Face.Of("Segoe UI", -12, 400, italic: false);
+        string text = string.Concat(Enumerable.Repeat("some words and \uD83D\uDE00 among them, ", length / 36));
+        Assert.True(face.Shapes(text), "An emoji is summed up like a letter, so nothing is held here");
+        long before = face.Steps;
+        Assert.True(new Lines(face, text, new Rect(0, 0, 300, 400), TextFormat.WordBreak).Height > face.Height * 10, "Nothing of the paragraph is broken");
         return face.Steps - before;
     }
 

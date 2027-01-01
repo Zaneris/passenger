@@ -386,11 +386,28 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
                 extent = (int)w;
                 Changed();
                 return 0;
-            case Lb.SetTabStops or Lb.SetLocale:
+            case Lb.SetTabStops:
+                stops = new ReadOnlySpan<int>((int*)l, l == 0 ? 0 : (int)w).ToArray();
+                Repaint();
+                return 1;
+            case Lb.SetLocale:
                 return 0;
             default:
                 return null;
         }
+    }
+
+    /// <summary>The program's own tab stops, in quarters of a letter's width; none where it gave none.</summary>
+    private int[] stops = [];
+
+    /// <summary>Its tab stops for words so far from a row's left, where they are counted from.</summary>
+    private TabStops Stops(int before)
+    {
+        const int Own = 32, Quarters = 4;
+        int[] places = [.. stops.Select(Pixels)];
+        return places.Length == 1 ? new TabStops(places[0], [], before) : new TabStops(Pixels(Own), places, before);
+
+        int Pixels(int stop) => ((stop * Face.MiddleWidth) + (Quarters / 2)) / Quarters;
     }
 
     protected override void Draw(DeviceContext context)
@@ -418,7 +435,7 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
             SKColor color = rows[i].Chosen ? SystemColors.Of(SystemColor.HighlightText) : Window.IsEnabled ? context.State.TextColor : SystemColors.Of(SystemColor.GrayText);
             uint tabs = Window.Has(ListStyle.UsesTabs) ? TextFormat.ExpandTabs : 0;
             Rect words = new(at.Left + (IsMultiColumn ? 0 : TextLeft), at.Top, at.Right - (stands == 0 ? 0 : TextLeft), at.Bottom);
-            Write(context, rows[i].Text, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | tabs | stands, color);
+            Write(context, rows[i].Text, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | tabs | stands, color, tabs == 0 ? null : Stops(words.Left - at.Left));
             if (isCaret && (Picked is null ? MarksFocus : IsMarked))
             {
                 MarkFocus(context, at);

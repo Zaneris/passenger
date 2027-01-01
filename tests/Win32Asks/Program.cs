@@ -26,6 +26,7 @@ internal static class Program
         ["drawing"] = Drawing.Ask,
         ["breaks"] = Breaks.Ask,
         ["fitted"] = Fitted.Ask,
+        ["tabs"] = Tabs.Ask,
         ["metrics"] = Metrics.Ask,
         ["dark"] = Boxes.AskDark,
         ["bars"] = Bars.Ask,
