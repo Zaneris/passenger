@@ -159,8 +159,10 @@ public static class AgentAsks
     /// later by work an agent's action started, whether it comes without the keys.</summary>
     public static bool Dialog()
     {
-        if (acting.Value is { Running: true })
+        if (acting.Value is { Running: true } act)
         {
+            // Said too, as the action may ask in a task of its own, which no one hears end.
+            Said(act);
             throw new AgentRefusedException(Refusals.AsksThePerson.English);
         }
         return acting.Value is not null;

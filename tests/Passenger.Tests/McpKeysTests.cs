@@ -4,6 +4,8 @@ using ModelContextProtocol.Protocol;
 using Passenger.App;
 using Passenger.App.Mcp;
 using Passenger.App.Run;
+using Passenger.App.Settings;
+using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Terminal;
@@ -15,8 +17,10 @@ namespace Passenger.Tests;
 [Collection(ProcessAlone.Name)]
 public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
 {
+    private readonly RestoredFolders restored;
+
     public McpKeysTests(RestoredFolders folders)
-        : base(folders) => folders.Expect(1);
+        : base(folders) => restored = folders;
 
     /// <summary>A program whose end is a comment, so that letters typed there are built with it.</summary>
     private const string Code = "int round = 0;\nround++;\nSystem.Console.WriteLine($\"round {round}\");\n//";
@@ -29,12 +33,15 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
     [AvaloniaFact]
     public void What_an_agent_starts_leaves_the_keys_in_the_terminal_the_person_types_in()
     {
-        Write("Program.cs", Code);
-        MainWindow window = AgentsWindow(Folder, languageServer: false);
-        string project = Path.Combine(window.Folder!, "Sum.csproj");
+        string folder = restored.Take("keys-", WriteProjects);
+        string code = Path.Combine("App", "Program.cs");
+        TestGit.Init(folder);
+        File.WriteAllText(Path.Combine(folder, code), Code);
+        MainWindow window = AgentsWindow(folder, languageServer: false);
+        string project = Path.Combine(window.Folder!, "App", "App.csproj");
         RunConfiguration[] configurations = [new() { Name = InRunWindow, Project = project }, new() { Name = InTerminal, Project = project, Console = ConsoleKind.Terminal }];
         window.SetConfigurations(configurations, InRunWindow);
-        window.OpenFile("Program.cs");
+        window.OpenFile(code);
         Ui.Settle();
         TerminalSession shell = TerminalRig.OpenTerminal(window, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh", []);
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
@@ -48,7 +55,7 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
             });
             Flow.Step("so does a program debugged as it stops steps and ends", () =>
             {
-                Typed(McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 });
+                Typed(McpTools.BreakpointSet, new() { ["path"] = code, ["line"] = 2 });
                 CallToolResult stopped = Typed(McpTools.DebugStart, new() { ["waitSeconds"] = 60 });
                 Assert.Contains("Program.cs:2", Text(stopped), StringComparison.Ordinal);
                 Typed(McpTools.DebugStep, []);
@@ -68,6 +75,20 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
                 // The agent's runs chose theirs.
                 window.SetConfigurations(configurations, InRunWindow);
             });
+            Flow.Step("a test run waits behind it and a diff comes as a tab behind the code or not at all", () =>
+            {
+                Assert.Contains("Tests passed: 1", Text(Typed(McpTools.TestsRun, [])), StringComparison.Ordinal);
+                window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Tab });
+                Typed(McpTools.IdeAction, new() { ["action"] = AppActions.ShowDiff });
+                WaitFor(() => window.EditorArea.Diffs.Any(), "the diff an agent opens as a tab");
+                Typed(McpTools.VcsStatus, []);
+                window.EditorArea.Close(window.EditorArea.Diffs.Single());
+                // One in a window would take the keys, so it is refused as any that asks.
+                window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Window });
+                CallToolResult refused = Typed(McpTools.IdeAction, new() { ["action"] = AppActions.ShowDiff });
+                Assert.True(refused.IsError == true && Text(refused).Contains(Refusals.AsksThePerson.English, StringComparison.Ordinal), $"A diff in a window was answered: {Text(refused)}");
+                Assert.Empty(window.OwnedWindows.OfType<DiffWindow>());
+            });
             Flow.Step("a tool window shown in its place or the terminal hidden is refused saying why", () =>
             {
                 foreach (string action in (string[])[AppActions.ShowRun, AppActions.HideToolWindow])
@@ -80,9 +101,9 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
             {
                 window.EditorArea.CodeEditor.Focus();
                 Ui.Run(window, EditorActions.TextEnd);
-                Typed(McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 }, inCode: true);
+                Typed(McpTools.BreakpointSet, new() { ["path"] = code, ["line"] = 2 }, inCode: true);
                 Assert.Contains("Program.cs:2", Text(Typed(McpTools.DebugStart, new() { ["waitSeconds"] = 60 }, inCode: true)), StringComparison.Ordinal);
-                Typed(McpTools.Open, new() { ["path"] = "Program.cs", ["line"] = 1 }, inCode: true);
+                Typed(McpTools.Open, new() { ["path"] = code, ["line"] = 1 }, inCode: true);
                 Typed(McpTools.Stop, [], inCode: true);
             });
             Flow.Step("a program an agent started that the person steps on shows its stop in front", () =>
@@ -129,14 +150,14 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
             Ui.Settle();
             Ui.Type(window, Letter, Letter);
             typed++;
-            string code = window.EditorArea.Active!.Text.Snapshot.ToString();
+            string now = window.EditorArea.Active!.Text.Snapshot.ToString();
             if (inCode)
             {
-                Assert.Equal(was + new string(Letter[0], typed), code);
+                Assert.Equal(was + new string(Letter[0], typed), now);
                 return answer;
             }
-            Assert.True(code == was, $"What was typed in the terminal while an agent called {tool} went into the code:\n{code}");
-            Assert.Equal(was, File.ReadAllText(Path.Combine(window.Folder!, "Program.cs")));
+            Assert.True(now == was, $"What was typed in the terminal while an agent called {tool} went into the code:\n{now}");
+            Assert.Equal(was, File.ReadAllText(Path.Combine(window.Folder!, code)));
             Assert.True(window.DockHost.IsShown(ToolWindowIds.Terminal) && window.TerminalPanel.View.IsFocused && window.TerminalPanel.Active == shell,
                 $"After an agent's {tool} the keys are no longer in the person's shell");
             TerminalRig.WaitForScreen(window, shell, _ => Letters() == before + typed, $"each of the {typed} letters typed while an agent called {tool}");
@@ -154,5 +175,27 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
         }
 
         int Letters() => TerminalRig.Lines(shell.Screen).Sum(line => line.Count(c => c == Letter[0]));
+    }
+
+    /// <summary>An app and a project of tests, the app's code to be changed since its commit.</summary>
+    private static string WriteProjects(string folder)
+    {
+        TestFolders.Write(folder, "App/App.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+        TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine();\n");
+        TestFolders.Write(folder, "Checks/Checks.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>{TestProjects.Framework}</TargetFramework>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Microsoft.NET.Test.Sdk" Version="{TestPackages.TestSdk}" />
+                <PackageReference Include="xunit" Version="{TestPackages.XunitTwo}" />
+                <PackageReference Include="xunit.runner.visualstudio" Version="{TestPackages.XunitTwoRunner}" />
+              </ItemGroup>
+            </Project>
+            """);
+        TestFolders.Write(folder, "Checks/RoundChecks.cs", "public class RoundChecks\n{\n    [Xunit.Fact]\n    public void One_follows_none() => Xunit.Assert.Equal(1, 0 + 1);\n}\n");
+        TestFolders.Write(folder, "Keys.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Checks/Checks.csproj\" />\n</Solution>\n");
+        return Path.Combine(folder, "Keys.slnx");
     }
 }
