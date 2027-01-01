@@ -339,6 +339,14 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
                     get => level;
                     set => level = value <= 10 ? value : throw new InvalidOperationException("A dealer has ten levels");
                 }
+                private int depth;
+                [System.ComponentModel.DefaultValue(0)]
+                public int Depth
+                {
+                    get => depth;
+                    set => depth = Dig(value);
+                }
+                private static int Dig(int deeper) => deeper == 0 ? 0 : Dig(deeper + 1) + 1;
             }
             public class AcmeGrid : Control
             {
@@ -436,7 +444,8 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
     }
 
     /// <summary>A line an edit brings that throws as the designer tries it, as it would when the form's app starts, is not written,
-    /// whichever edit brings it, and the refusal says what was thrown; what the project's own container takes is.</summary>
+    /// whichever edit brings it, and the refusal says what was thrown; what the project's own container takes is. One that ends
+    /// the designer by a stack overflow is said where its code stands.</summary>
     private void What_a_control_throws_at_is_refused_with_what_it_said(string held)
     {
         MainWindow window = app.Open(app.PathOf("Held.cs"), languageServer: false);
@@ -486,6 +495,10 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Chosen("deck1");
         AddFromToolbox(window, "Button");
         Ui.WaitFor(() => File.ReadAllText(held).Contains("deck1.Controls.Add(button2);", StringComparison.Ordinal), () => $"a button to go into the project's own container, where the status bar says {window.Status}");
+        // Nothing can catch a stack overflow: the designer ends, and its end names the control's code that never does.
+        TypedIn(window, pane, "dealer1", "Depth", "1");
+        Ui.WaitFor(() => pane.Design is { Running: false } ended && ended.Status.English.Contains("Stack overflow. at FormsTreeApp.Dealer.Dig", StringComparison.Ordinal),
+            () => $"the pane to say where the designer's stack overflowed, not \"{pane.Design.Status.English}\"", TimeSpan.FromMinutes(1));
         window.Close();
     }
 

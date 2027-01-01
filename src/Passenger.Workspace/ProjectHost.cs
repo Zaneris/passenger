@@ -60,8 +60,8 @@ public sealed class ProjectHost : IAsyncDisposable
 
     private int building;
 
-    /// <summary>The first line of what the runtime wrote as the host crashed, for the words of its end.</summary>
-    private volatile string? crashed;
+    /// <summary>What the host last wrote to its errors, where the runtime says how it crashed; held under its own lock.</summary>
+    private readonly LastLines said;
 
     /// <summary>The watch on what the host holds of the machine's memory, which ends it past a helper's bound.</summary>
     private readonly IDisposable memory;
@@ -70,11 +70,12 @@ public sealed class ProjectHost : IAsyncDisposable
     /// and the installation it took (<see cref="Dotnet.Find(string?)"/>).</summary>
     private readonly (string Folder, string GlobalJson, string Installation) startedFor;
 
-    private ProjectHost(Process process, Utf8Lines lines, Task errorsHeard, HostReady ready, string folder, string globalJson, string installation)
+    private ProjectHost(Process process, Utf8Lines lines, Task errorsHeard, LastLines said, HostReady ready, string folder, string globalJson, string installation)
     {
         this.process = process;
         this.lines = lines;
         this.errorsHeard = errorsHeard;
+        this.said = said;
         ProcessId = process.Id;
         Sdk = ready.Sdk;
         Version = ready.Version;
@@ -204,16 +205,16 @@ public sealed class ProjectHost : IAsyncDisposable
         {
             throw new ProjectHostFailed(ProjectHostWords.CouldNotStart(SystemFailures.Of(error)), error);
         }
-        ProjectHost? started = null;
+        LastLines lastSaid = new(1);
         int id = process.Id;
         Task errorsHeard = ChildProcesses.Hear(process, errors: line =>
         {
             if (line.Length > 0)
             {
                 PassengerLog.WriteMasked(mask => string.Create(CultureInfo.InvariantCulture, $"Project host (process {id}): {mask(line)}"));
-                if (started is { crashed: null } host && line.StartsWith("Unhandled exception.", StringComparison.Ordinal))
+                lock (lastSaid)
                 {
-                    host.crashed = TextCuts.To(line, 301);
+                    lastSaid.Heard(line);
                 }
             }
         });
@@ -224,7 +225,7 @@ public sealed class ProjectHost : IAsyncDisposable
             ReadOnlyMemory<byte> first = await lines.NextAsync(cancel).AsTask().WaitAsync(TimeSpan.FromMinutes(1), cancel)
                 ?? throw new ProjectHostFailed(ProjectHostWords.EndedAsStarted(Ended(process)));
             HostReady ready = Ready(first.Span);
-            ProjectHost host = started = new(process, lines, errorsHeard, ready, folder, globalJson, installation);
+            ProjectHost host = new(process, lines, errorsHeard, lastSaid, ready, folder, globalJson, installation);
             // Not held: it reads the host's answers for as long as the host lives.
             UnawaitedWork.Observe(BackgroundWork.Unheld(host.ReadAsync));
             return host;
@@ -705,7 +706,12 @@ public sealed class ProjectHost : IAsyncDisposable
         {
             how = ProjectHostWords.OutputClosed;
         }
-        return crashed is { } said ? ProjectHostWords.EndedHowSaid(how, said) : ProjectHostWords.EndedHow(how);
+        string? crash;
+        lock (said)
+        {
+            crash = said.Crash;
+        }
+        return crash is null ? ProjectHostWords.EndedHow(how) : ProjectHostWords.EndedHowSaid(how, TextCuts.To(crash, 301));
     }
 
     /// <summary>Ends the host now, for a build in it that can never end: every request waiting fails as at the host's own
