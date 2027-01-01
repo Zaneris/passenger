@@ -8,8 +8,8 @@ using Passenger.Editor;
 
 namespace Passenger.Tests;
 
-/// <summary>A file that is there and holds no text is never taken for one a command made (#4189): what a command writes over it comes back by
-/// Undo byte for byte, and a command refused partway leaves it as it was, written or not.</summary>
+/// <summary>What a command writes over a file not open comes back by Undo byte for byte, one that holds no text never taken for one the
+/// command made (#4189), and a command refused partway leaves it as it was, written or not; neither goes under edits not saved.</summary>
 public sealed class CommandBytesTests : IDisposable
 {
     private static readonly byte[] Binary = [(byte)'o', 0, (byte)'l', 0, (byte)'d', 0, 0xFF, 0xFE, 1];
@@ -29,6 +29,8 @@ public sealed class CommandBytesTests : IDisposable
             t => t.A_binary_file_made_or_put_in_a_texts_place_is_undone_and_made_again());
         Flow.StepApart<CommandBytesTests>("a revert over a file that became binary is undone to its bytes",
             t => t.A_revert_over_a_file_that_became_binary_is_undone_to_its_bytes());
+        Flow.StepApart<CommandBytesTests>("a change is neither taken back nor made again under the edits of a file opened since",
+            t => t.A_change_is_neither_taken_back_nor_made_again_under_the_edits_of_a_file_opened_since());
     }
 
     private void An_export_over_a_binary_file_is_one_step_of_Undo_which_brings_its_bytes_back()
@@ -140,6 +142,59 @@ public sealed class CommandBytesTests : IDisposable
         Undone(window, EditorActions.Undo);
         Ui.WaitFor(() => File.ReadAllBytes(file).AsSpan().SequenceEqual(Binary), () => $"Undo to bring the bytes back: {window.Status}");
         window.Close();
+    }
+
+    /// <summary>A file a command wrote while it was closed, opened and typed in since (#4228): Undo and Redo are refused naming it, and a
+    /// command refused partway leaves it, each going on once the edits are gone.</summary>
+    private void A_change_is_neither_taken_back_nor_made_again_under_the_edits_of_a_file_opened_since()
+    {
+        string file = TestFolders.Write(folder, "Till.txt", "Shop\n");
+        MainWindow window = Opened();
+        using (CommandHistory.Recording command = window.EditorArea.Commands.Record(Words.Verbatim("Rename")))
+        {
+            command.Change(file, text => text.Replace("Shop", "Store", StringComparison.Ordinal));
+            Assert.Null(Ui.Await(command.WriteAsync(), "the change written"));
+        }
+        foreach ((string action, string there, string after) in new[] { (EditorActions.Undo, "Store\n", "Shop\n"), (EditorActions.Redo, "Shop\n", "Store\n") })
+        {
+            Passenger.App.Workspace.OpenDocument open = Edited(window, file);
+            string typed = open.Text.Snapshot.ToString();
+            bool redo = action == EditorActions.Redo;
+            CommandHistory.Command command = (redo ? window.EditorArea.Commands.ToRedo(null) : window.EditorArea.Commands.ToUndo(null))!;
+            Undone(window, action);
+            Ui.Settle();
+            Assert.Equal(there, File.ReadAllText(file));
+            Assert.Equal(typed, open.Text.Snapshot.ToString());
+            Assert.Equal(EditorWords.EditsNotSaved(open.Name), Ui.Await(window.EditorArea.Commands.BlockedAsync(command, redo), "why it can't be put"));
+            window.EditorArea.Step(open, redo: false);
+            Ui.Settle();
+            Undone(window, action);
+            Ui.WaitFor(() => File.ReadAllText(file) == after && open.Text.Snapshot.ToString() == after, () => $"the command put once the edits were taken back: {window.Status}");
+            window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, open);
+            Ui.Settle();
+        }
+
+        string watched = TestFolders.Write(folder, "Watched.txt", "Shop\n");
+        using (CommandHistory.Recording command = window.EditorArea.Commands.RecordWrites(Words.Verbatim("Refused partway")))
+        {
+            command.Watch(watched);
+            File.WriteAllText(watched, "Store\n");
+            Edited(window, watched);
+            Ui.Await(command.TakenBackAsync(Words.Verbatim("Refused")), "the command taken back");
+        }
+        Assert.Equal("Store\n", File.ReadAllText(watched));
+        window.Close();
+    }
+
+    /// <summary>A file opened and typed in, not saved.</summary>
+    private static Passenger.App.Workspace.OpenDocument Edited(MainWindow window, string path)
+    {
+        window.OpenFile(path);
+        Ui.Settle();
+        Passenger.App.Workspace.OpenDocument open = window.EditorArea.Find(path)!;
+        Ui.Type(window, "X", "X");
+        Assert.True(open.IsModified, "Nothing was typed, so this shows nothing");
+        return open;
     }
 
     private MainWindow Opened()

@@ -459,6 +459,11 @@ public sealed class CommandHistory
                 continue;
             }
             string at = redo ? text.Path : command.Moved(text.Path);
+            // Opened since: its tab would keep the edits over what this writes.
+            if (editors.Find(at) is { IsModified: true } edited)
+            {
+                return EditorWords.EditsNotSaved(edited.Name);
+            }
             if (looks is not null && !looks.ContainsKey(at))
             {
                 return EditorWords.ChangedSince(Path.GetFileName(at));
@@ -1617,7 +1622,7 @@ public sealed class CommandHistory
         /// kept: what it queued is never written, what it copied goes to the Trash, its moves go back, the open files
         /// take back their steps, the files not open it wrote, made or deleted are put as they were off the window's
         /// thread, and its parts are put back. Why it was <paramref name="refused"/>, with what could not be put back
-        /// (a file changed since).</summary>
+        /// (a file changed since, or opened since with edits not saved).</summary>
         public async Task<Words> TakenBackAsync(Words refused)
         {
             if (takenBack)
@@ -1672,7 +1677,7 @@ public sealed class CommandHistory
                 }
             }
             List<(string At, TextSnapshot? Before, TextSnapshot? After, FileText? Stored, IReadOnlyList<string> Folders)> files =
-                [.. closed.Select(c => (Now(c.Key), c.Value.Before, c.Value.After, stored.GetValueOrDefault(c.Key), folders.GetValueOrDefault(c.Key) ?? []))];
+                [.. closed.Where(c => !edited.Contains(c.Key)).Select(c => (Now(c.Key), c.Value.Before, c.Value.After, stored.GetValueOrDefault(c.Key), folders.GetValueOrDefault(c.Key) ?? []))];
             closed.Clear();
             folders.Clear();
             madeAt.Clear();
@@ -1686,6 +1691,10 @@ public sealed class CommandHistory
                 editors.CloseDeleted(made);
             }
             foreach (Part part in Enumerable.Reverse(parts))
+            // Opened since and edited: its tab would keep the edits over what this puts back.
+            HashSet<string> edited = new(closed.Keys.Concat(held).Where(path => editors.Find(Now(path)) is { IsModified: true }), PathNames.Comparer);
+            left.AddRange(edited.Select(path => EditorWords.EditsNotSaved(Path.GetFileName(Now(path)))));
+            LetGoOf(edited.Contains);
             {
                 if (await part.Put(false) is { } unput)
                 {
