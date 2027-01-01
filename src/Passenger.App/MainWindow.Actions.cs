@@ -926,7 +926,7 @@ public partial class MainWindow
             ?? Here(A.EditBreakpoint, context is { ToolWindow: null, File: { } file } && session.Debug.Breakpoints.On(file.Path, context.Caret.Line).Count > 0)
             ?? Here(A.CommitMessageHistory, commitView?.HasMessageKeys(context.Focused) == true)
             ?? Here(A.NewBranch, context.ToolWindow?.Id is ToolWindowIds.Commit or ToolWindowIds.Git)
-            ?? Here(A.CancelBuild, session.Builder.IsRunning)
+            ?? Here(A.CancelBuild, buildRun.IsBuilding)
             ?? Here(A.FormDesignOnly, context is { ToolWindow: null, File: { } form } && FormOf(form) is not null && session.Debug.Session is not { State: Debugging.DebugState.Paused })
             ?? Here(A.OpenInBrowser, PathOnDisk(context) is { } page && Languages.Language.ForPath(page) == Languages.Language.Html)
             ?? Here(A.SvgPreview, Shows(context, State.PaneKind.Svg))
