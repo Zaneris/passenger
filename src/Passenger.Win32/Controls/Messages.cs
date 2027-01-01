@@ -9,7 +9,7 @@ internal static class Em
         ReplaceSel = 0xC2, LimitText = 0xC5, CanUndo = 0xC6, Undo = 0xC7, LineFromChar = 0xC9, SetPasswordChar = 0xCC, EmptyUndoBuffer = 0xCD, Scroll = 0xB5, GetLine = 0xC4, SetTabStops = 0xCB, GetScrollPos = 0x4DD, SetScrollPos = 0x4DE, GetFirstVisibleLine = 0xCE, SetReadOnly = 0xCF, GetPasswordChar = 0xD2,
         SetMargins = 0xD3, GetMargins = 0xD4, GetLimitText = 0xD5, PosFromChar = 0xD6, CharFromPos = 0xD7, SetCueBanner = 0x1501;
 
-    public const uint CanPaste = 0x432, ExGetSel = 0x434, ExLimitText = 0x435, ExLineFromChar = 0x436, ExSetSel = 0x437, GetCharFormat = 0x43A, GetOleInterface = 0x43C, GetParaFormat = 0x43D, HideSelection = 0x43F,
+    public const uint CanPaste = 0x432, PasteSpecial = 0x440, ExGetSel = 0x434, ExLimitText = 0x435, ExLineFromChar = 0x436, ExSetSel = 0x437, GetCharFormat = 0x43A, GetOleInterface = 0x43C, GetParaFormat = 0x43D, HideSelection = 0x43F,
         SelectionType = 0x442, SetBackColor = 0x443, SetCharFormat = 0x444, SetEventMask = 0x445, SetOleCallback = 0x446, SetParaFormat = 0x447, SetTargetDevice = 0x448, StreamIn = 0x449, StreamOut = 0x44A,
         GetTextRange = 0x44B, FindText = 0x438, FindTextWide = 0x47B, FindTextIn = 0x44F, FindTextInWide = 0x47C, SetOptions = 0x44D, GetOptions = 0x44E, GetAutoUrlDetect = 0x45C, CanRedo = 0x455, Redo = 0x454, StopGroupTyping = 0x458, GetEventMask = 0x43B, GetUndoName = 0x456, GetRedoName = 0x457, AutoUrlDetect = 0x45B, GetTextEx = 0x45E, GetTextLengthEx = 0x45F, SetLangOptions = 0x478,
         GetLangOptions = 0x479, GetZoom = 0x4E0, SetZoom = 0x4E1;

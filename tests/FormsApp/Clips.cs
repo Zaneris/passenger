@@ -31,6 +31,15 @@ internal static class Clips
                 }
                 Program.Say("copied");
                 break;
+            case "rich-pasted-plain":
+                using (RichTextBox box = new() { Text = "[]" })
+                {
+                    box.Select(1, 0);
+                    box.Paste(DataFormats.GetFormat(DataFormats.Text));
+                    box.Select(box.TextLength - 2, 1);
+                    Program.Say($"clips pasted '{Written(box.Text)}' {(box.SelectionFont?.Bold == true ? "bold" : "plain")}");
+                }
+                break;
             case "grid":
                 using (Form shown = new())
                 using (DataGridView grid = new() { ColumnCount = 2, ClipboardCopyMode = DataGridViewClipboardCopyMode.EnableWithoutHeaderText })

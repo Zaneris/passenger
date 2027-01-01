@@ -444,7 +444,20 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 goesOn = false;
                 return 0;
             case Em.CanPaste:
-                return Clip.Text is { Length: > 0 } || Clip.Rich is not null ? 1 : 0;
+                return CanPaste((uint)w) ? 1 : 0;
+            case Em.PasteSpecial when CanPaste((uint)w):
+                pastesPlain = w is ClipFormat.Text or ClipFormat.UnicodeText;
+                try
+                {
+                    Answer(Wm.Paste, 0, 0);
+                }
+                finally
+                {
+                    pastesPlain = false;
+                }
+                return 0;
+            case Em.PasteSpecial:
+                return 0;
             case Em.SelectionType:
                 const int OfText = 1, OfSeveral = 4;
                 return end == start ? 0 : end > start + 1 ? OfText | OfSeveral : OfText;

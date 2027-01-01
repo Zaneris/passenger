@@ -31,6 +31,11 @@ public sealed class FormsClipboardTests
             Assert.DoesNotContain('\0', there);
             Assert.StartsWith("clips text 'a bold word' rich with bold", await SaidAsync(app), StringComparison.Ordinal);
         });
+        await Flow.StepAsync("it is pasted without its looks where an app asks for the text", async () =>
+        {
+            await CopiedAsync(app, "rich");
+            Assert.Equal("clips pasted '[a bold word]' plain", await SaidAsync(app, "rich-pasted-plain"));
+        });
         await Flow.StepAsync("a grid's rows are a page's table there, with none of the lines Windows says its place by", async () =>
         {
             await CopiedAsync(app, "grid");

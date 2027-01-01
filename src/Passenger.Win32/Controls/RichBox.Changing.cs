@@ -121,10 +121,20 @@ internal sealed unsafe partial class RichBox
         }
     }
 
+    /// <summary>Whether what is there is pasted as text alone, as an app asked.</summary>
+    private bool pastesPlain;
+
+    /// <summary>Whether there is something to paste of a format, 0 for any.</summary>
+    private static bool CanPaste(uint format)
+    {
+        bool isRich = format >= ClippedFormat.FirstNamed && ClippedFormat.NameOf((ushort)format) == ClippedFormat.Rich;
+        return (format is 0 or ClipFormat.Text or ClipFormat.UnicodeText && Clip.Text is { Length: > 0 }) || ((format == 0 || isRich) && Clip.Rich is not null);
+    }
+
     /// <summary>Rich text comes with its looks where all of it has room, any other as text.</summary>
     protected override void Paste()
     {
-        if (ReadOnly || Clip.Rich is not { } rich || OfRich(RichText.Read(rich, own, Unsaid)) is not { Text.Length: > 0 } read || read.Text.Length > Room)
+        if (ReadOnly || pastesPlain || Clip.Rich is not { } rich || OfRich(RichText.Read(rich, own, Unsaid)) is not { Text.Length: > 0 } read || read.Text.Length > Room)
         {
             base.Paste();
             return;
