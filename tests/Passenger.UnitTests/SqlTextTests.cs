@@ -579,6 +579,8 @@ public sealed class SqlTextTests
             ("yes", typeof(bool), true),
             (" 42 ", typeof(int), 42),
             ("2.50", typeof(decimal), 2.50m),
+            ("2024-05-01 13:45:00 +02:00", typeof(DateTime), null),
+            ("2024-05-01T13:45:00Z", typeof(DateTime), new DateTime(2024, 5, 1, 13, 45, 0, DateTimeKind.Utc)),
             ("2024-05-01 13:45:00", typeof(DateTime), new DateTime(2024, 5, 1, 13, 45, 0, DateTimeKind.Utc)),
             ("AQL/", typeof(byte[]), new byte[] { 1, 2, 255 }),
             ("0x0aff", typeof(byte[]), new byte[] { 10, 255 }),

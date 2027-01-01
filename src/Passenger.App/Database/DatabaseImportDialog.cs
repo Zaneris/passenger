@@ -309,6 +309,10 @@ public sealed class DatabaseImportDialog : IdeWindow
     {
         if (read is { } first)
         {
+            IEnumerable<Words> dropped = Chosen().Select((column, i) => (Column: column, Values: first.Samples[i]))
+                .Where(c => c.Column.Into is not null && kind.Engine.DropsOffset(c.Column.Type) && c.Values.Any(ImportTypes.HasOffset))
+                .Select(c => DatabaseWords.ImportDropsOffset(Containers.ContainerSecrets.InSaid(c.Column.Into!), c.Column.Type));
+            ShownWords.Set(holds, TextBlock.TextProperty, Words.Joined("\n", [DatabaseWords.ImportHolds, .. dropped]));
             preview.Table = new TextRows(first.Columns, first.Rows) { WhyNot = RowImport.Fits(kind, Chosen()).ToDictionary(c => c.Place, c => (Func<string?, Words?>)c.Fit.WhyNot) };
         }
     }

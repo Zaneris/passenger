@@ -2173,6 +2173,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">CSV ਦੀ ਖਾਲੀ ਫੀਲਡ NULL ਹੈ ਅਤੇ "" ਖਾਲੀ ਟੈਕਸਟ; JSON ਦਾ null, NULL ਹੈ। ਬਾਈਨਰੀ ਕਾਲਮ Base64 ਜਾਂ 0x-hex ਲੈਂਦਾ ਹੈ; ਤਾਰੀਖਾਂ ਅਤੇ ਸਮੇਂ ISO 8601 ਵਜੋਂ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ (2024-05-01 13:45:00)। ਕਤਾਰਾਂ ਇੱਕੋ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਵਿੱਚ ਲਿਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ: ਡਾਟਾਬੇਸ ਜਿਸ ਨੂੰ ਪਹਿਲਾਂ ਅਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਉਹ ਇੰਪੋਰਟ ਰੋਕ ਦਿੰਦੀ ਹੈ, ਅਤੇ ਕੁਝ ਵੀ ਨਹੀਂ ਲਿਖਿਆ ਜਾਂਦਾ।</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} ਹਰ ਸਮੇਂ ਨੂੰ ਉਵੇਂ ਹੀ ਰੱਖਦਾ ਹੈ ਜਿਵੇਂ ਲਿਖਿਆ ਹੈ ਅਤੇ UTC ਤੋਂ ਉਸਦਾ ਫ਼ਰਕ ਛੱਡ ਦਿੰਦਾ ਹੈ, ਕਿਉਂਕਿ {type} ਵਿੱਚ ਉਸਦੀ ਥਾਂ ਨਹੀਂ ਹੈ।</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ ਦੀਆਂ ਕਤਾਰਾਂ ਜਾਂਚੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ…</target>

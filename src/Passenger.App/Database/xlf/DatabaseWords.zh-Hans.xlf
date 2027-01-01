@@ -2173,6 +2173,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">CSV 的空字段为 NULL，"" 为空文本；JSON 的 null 为 NULL。二进制列接受 Base64 或 0x 十六进制；日期和时间按 ISO 8601 读取 (2024-05-01 13:45:00)。所有行在一个事务中写入：数据库拒绝的第一行会停止导入，且不会写入任何内容。</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} 按书写的样子保存每个时间，并略去其与 UTC 的时差，因为 {type} 不保存时差。</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>
         <target state="translated" state-qualifier="leveraged-mt">正在检查文件的行…</target>

@@ -90,13 +90,14 @@ public static class ImportTypes
                     _ => throw new FormatException(),
                 },
                 _ when type == typeof(byte[]) => Bytes(trimmed),
-                _ when type == typeof(DateTime) => DateTime.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
+                // What becomes of an offset where a column holds none is its server's to say, of the text itself.
+                _ when type == typeof(DateTime) => HasOffset(trimmed) ? throw new FormatException() : DateTime.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
                 _ when type == typeof(DateTimeOffset) => DateTimeOffset.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
                 _ when type == typeof(DateOnly) => DateOnly.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(TimeOnly) => TimeOnly.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(TimeSpan) => TimeSpan.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(Guid) => Guid.Parse(trimmed),
-                _ when type == typeof(decimal) && Digits(trimmed) <= MostDigits => decimal.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
+                _ when type == typeof(decimal) => Digits(trimmed) <= MostDigits ? decimal.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture) : throw new OverflowException(),
                 _ when type == typeof(double) => double.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ when type == typeof(float) => float.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ when type.IsPrimitive && type != typeof(char) => Convert.ChangeType(long.Parse(trimmed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture), type, CultureInfo.InvariantCulture),
@@ -110,6 +111,10 @@ public static class ImportTypes
             return false;
         }
     }
+
+    /// <summary>Whether a text is a moment written with an offset from UTC other than none.</summary>
+    public static bool HasOffset(string text) =>
+        DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset moment) && moment.Offset != TimeSpan.Zero;
 
     /// <summary>How many digits a decimal surely holds: of more it drops the last without a word, where a database's may hold them.</summary>
     private const int MostDigits = 28;

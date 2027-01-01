@@ -115,4 +115,6 @@ public sealed partial class SqlServerEngine : SqlEngine
     };
 
     protected override IReadOnlyDictionary<string, ColumnTakes> OwnTypes => Taking;
+
+    public override bool DropsOffset(string type) => Named(type).Equals("datetime2", StringComparison.OrdinalIgnoreCase);
 }

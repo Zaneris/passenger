@@ -1209,6 +1209,19 @@ public sealed partial class DatabaseTests
                 Assert.Equal(", Note, ", string.Join(", ", racing.Columns.Select(c => c.Into)));
                 racing.Close();
 
+                // Times written with an offset, going into a type that holds none, are said to lose it, and only there.
+                File.WriteAllText(Path.Combine(imports, "zoned.csv"), "At,Until\n2027-01-01 10:00:00 +02:00,2027-01-01 11:00:00\n");
+                DatabaseTable visits = new("dbo", "Visits");
+                DatabaseImportDialog zoned = new(DatabaseKind.SqlServer, imports, "dbo", [visits], visits, (table, _) => Task.FromResult(new DatabaseSchema(table,
+                    [new DatabaseColumn("At", "datetime2(7)", true, false, false), new DatabaseColumn("Until", "datetime2(7)", true, false, false)], [], [])));
+                zoned.Show(window);
+                zoned.File = Path.Combine(imports, "zoned.csv");
+                Ui.WaitFor(() => !zoned.IsReading && zoned.Columns.Count(c => c.Into is not null) == 2, () => zoned.Problem);
+                string said = zoned.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.Contains(DatabaseWords.ImportHolds.Shown, StringComparison.Ordinal) == true).Text!;
+                Assert.EndsWith("\n" + DatabaseWords.ImportDropsOffset("At", "datetime2(7)").Shown, said, StringComparison.Ordinal);
+                Assert.DoesNotContain(DatabaseWords.ImportDropsOffset("Until", "datetime2(7)").Shown, said, StringComparison.Ordinal);
+                zoned.Close();
+
                 File.WriteAllText(Path.Combine(imports, "again.csv"), "Id,Name\n902,Fine\n900,Taken\n");
                 Assert.True(window.Perform(AppActions.DatabaseImport), "Import Data did not run again");
                 dialog = Dialog<DatabaseImportDialog>(window);

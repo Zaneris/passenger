@@ -2173,6 +2173,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">Ein leeres Feld einer CSV ist NULL und "" leerer Text; null in JSON ist NULL. Eine binäre Spalte nimmt Base64 oder 0x-Hex an; Datums- und Uhrzeitwerte werden als ISO 8601 gelesen (2024-05-01 13:45:00). Die Zeilen werden in einer Transaktion geschrieben: Die erste, die die Datenbank ablehnt, beendet den Import, und nichts wird geschrieben.</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} behält jede Zeit so, wie sie geschrieben ist, und lässt ihren Abstand zu UTC weg, da {type} keinen speichert.</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Zeilen der Datei werden geprüft…</target>

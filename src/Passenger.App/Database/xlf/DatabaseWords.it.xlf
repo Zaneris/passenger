@@ -2173,6 +2173,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">Un campo vuoto di un CSV è NULL e "" è testo vuoto; il null di JSON è NULL. Una colonna binaria accetta Base64 o esadecimale 0x; date e ore vengono lette come ISO 8601 (2024-05-01 13:45:00). Le righe vengono scritte in una transazione: la prima rifiutata dal database arresta l’importazione, e nulla viene scritto.</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} conserva ogni ora così com’è scritta e tralascia la differenza da UTC, perché {type} non ne contiene.</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>
         <target state="translated" state-qualifier="leveraged-mt">Controllo delle righe del file…</target>

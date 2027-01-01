@@ -51,6 +51,10 @@ public abstract partial class DatabaseEngine
     /// <summary>The type of a moment, one with its offset where <paramref name="zoned"/>.</summary>
     public virtual string TimestampType(bool zoned) => "DATETIME";
 
+    /// <summary>Whether a column of the type named keeps a moment as written and leaves its offset from UTC out, saying nothing, where others turn it to
+    /// their own time or refuse it.</summary>
+    public virtual bool DropsOffset(string type) => false;
+
     /// <summary>What a column of the type named surely takes; null for one whose values only the database can judge (a
     /// domain's, an array's, one that holds any).</summary>
     public virtual ColumnTakes? Takes(string type) => null;

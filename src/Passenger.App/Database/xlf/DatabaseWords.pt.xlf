@@ -2173,6 +2173,11 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">Um campo vazio de um CSV é NULL e "" é texto vazio; o null do JSON é NULL. Uma coluna binária aceita Base64 ou hexadecimal 0x; datas e horas são lidas como ISO 8601 (2024-05-01 13:45:00). As linhas são gravadas em uma única transação: a primeira que o banco de dados recusar interrompe a importação, e nada é gravado.</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} mantém cada hora como está escrita e deixa de fora a diferença em relação ao UTC, pois {type} não a guarda.</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>
         <target state="translated" state-qualifier="leveraged-mt">Verificando as linhas do arquivo…</target>

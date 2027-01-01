@@ -45,6 +45,8 @@ public abstract partial class NpgsqlEngine : SqlEngine
     /// <summary>Text, which the server reads as a literal of its column's type.</summary>
     public override Type ImportedAs(Type type, string name) => typeof(string);
 
+    public override bool DropsOffset(string type) => Named(type).ToLowerInvariant() is "timestamp" or "timestamp without time zone";
+
     /// <summary>Its types beyond those every SQL names alike, and what each takes.</summary>
     private static readonly Dictionary<string, ColumnTakes> Taking = new(StringComparer.OrdinalIgnoreCase)
     {

@@ -2173,6 +2173,11 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">Bir CSV’nin boş alanı NULL, "" ise boş metindir; JSON’un null değeri NULL’dır. İkili bir sütun Base64 veya 0x onaltılık alır; tarih ve saatler ISO 8601 olarak okunur (2024-05-01 13:45:00). Satırlar tek bir işlemde yazılır: veritabanının reddettiği ilk satır içe aktarmayı durdurur ve hiçbir şey yazılmaz.</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} her saati yazıldığı gibi tutar ve UTC farkını dışarıda bırakır, çünkü {type} bunu saklamaz.</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>
         <target state="translated" state-qualifier="leveraged-mt">Dosyanın satırları denetleniyor…</target>

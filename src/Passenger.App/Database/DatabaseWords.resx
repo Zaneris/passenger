@@ -1744,6 +1744,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>An empty field of a CSV is NULL and "" empty text; JSON's null is NULL. A binary column takes Base64 or 0x-hex; dates and times are read as ISO 8601 (2024-05-01 13:45:00). The rows are written in one transaction: the first the database refuses stops the import, and nothing is written.</value>
     <comment>The import dialog's note: how a file's text becomes values.</comment>
   </data>
+  <data name="ImportDropsOffset" xml:space="preserve">
+    <value>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</value>
+    <comment>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</comment>
+  </data>
   <data name="CheckingRows" xml:space="preserve">
     <value>Checking the file's rows…</value>
     <comment>The import dialog's words beside Import while every row of the file is checked against the table's columns.</comment>

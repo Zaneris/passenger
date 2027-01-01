@@ -2173,6 +2173,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">CSV の空のフィールドは NULL、"" は空のテキストです。JSON の null は NULL です。バイナリ列は Base64 または 0x 形式の 16 進数を受け付け、日付と時刻は ISO 8601 (2024-05-01 13:45:00) として読み込みます。行は 1 つのトランザクションで書き込まれます: データベースが最初に拒否した時点でインポートは停止し、何も書き込まれません。</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="ImportDropsOffset">
+        <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} は時刻を書かれたまま保存し、UTC との時差は省きます。{type} には時差を入れる場所がありません。</target>
+        <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>
         <target state="translated" state-qualifier="leveraged-mt">ファイルの行を確認しています…</target>
