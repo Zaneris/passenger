@@ -145,9 +145,29 @@ public sealed partial class DatabaseTests
                 Ui.Settle();
                 Assert.Contains(Explorer(window).Rows, r => r.Title == "Products");
                 object? keys = window.FocusManager?.GetFocusedElement();
+                DatabaseNode? chosen = Explorer(window).Chosen;
                 Assert.True(search.Text?.Length == 0 && keys is ListBoxItem { DataContext: DatabaseNode on } && on == Explorer(window).Chosen,
                     $"Escape in the filter left \"{search.Text}\" in it and the keys on {(keys as ListBoxItem)?.DataContext ?? keys} with {Explorer(window).Chosen?.Title} chosen, "
                     + "where every row is listed again and the keys go back to the row chosen");
+
+                // A table found in a closed group stands under it once, however often the group is opened and closed, which is then as the person left it.
+                DatabaseNode tables = Explorer(window).Rows.First(r => r.Kind == DatabaseNodeKind.Group && r.Title == "Tables");
+                Ui.Await(Explorer(window).ToggleAsync(tables), "Tables closed");
+                Assert.False(tables.IsExpanded);
+                search.Text = "ord";
+                Ui.Settle();
+                foreach (bool open in (bool[])[true, false, true, false])
+                {
+                    Assert.Equal(open, tables.IsExpanded);
+                    Assert.Equal(open ? 1 : 0, Explorer(window).Rows.Count(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Orders"));
+                    Assert.Equal(Explorer(window).Rows.Distinct().Count(), Explorer(window).Rows.Count);
+                    Ui.Await(Explorer(window).ToggleAsync(tables), "Tables opened or closed under the filter");
+                }
+                search.Text = string.Empty;
+                Ui.Settle();
+                Assert.True(tables.IsExpanded, "Clearing the filter closed a group the person had opened under it");
+                Assert.Equal(Explorer(window).Rows.Distinct().Count(), Explorer(window).Rows.Count);
+                Explorer(window).Choose(chosen!);
             });
             Flow.Step("a table's data opens among the editors, paged, sorted by its header and filtered", () =>
             {
