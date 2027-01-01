@@ -10,9 +10,9 @@
       },
       "JustyBase.NetezzaDriver": {
         "type": "Direct",
-        "requested": "[2.2.2, )",
-        "resolved": "2.2.2",
-        "contentHash": "zLnzeRDSdrQoQRibDQgnr8JWfrzZRgm8ilpzMwGRJwOrMRss5Rrq3YcM2nasbhTAaeaoqu7dNVGa29UoeV6uQQ=="
+        "requested": "[2.3.0, )",
+        "resolved": "2.3.0",
+        "contentHash": "93t5rto6TTbA7I/emB6p6uD2NS4qsoqYsfuMrWa1QMA9l/4drIqBTJkPh6LVmIOiWnLPFIgEtT9etcEi9Jcfhw=="
       },
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",

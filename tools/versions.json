@@ -727,13 +727,6 @@
       "below": "38"
     },
     {
-      "pin": "nuget:JustyBase.NetezzaDriver",
-      "why": "2.3.0, out as 1.0.0's third preview was being prepared, waits for the move right after it, as it moves only once NetezzaTransfersTests pass on every system",
-      "reasoned": "2027-01-01",
-      "below": "2.4.0",
-      "after": "1.0.0-preview.3"
-    },
-    {
       "pin": "nuget:ReactiveUI.SourceGenerators (ReactiveUiGeneratorsVersion)",
       "why": "8.0.1, out as 1.0.0's third preview was being prepared, waits for the move right after it, as the preview needs nothing of it",
       "reasoned": "2027-01-01",

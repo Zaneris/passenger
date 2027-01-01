@@ -869,7 +869,7 @@
           "HarfBuzzSharp": "[15.0.0.100, )",
           "HarfBuzzSharp.NativeAssets.Linux": "[15.0.0.100, )",
           "ICSharpCode.Decompiler": "[11.3.0.10298, )",
-          "JustyBase.NetezzaDriver": "[2.2.2, )",
+          "JustyBase.NetezzaDriver": "[2.3.0, )",
           "K4os.Compression.LZ4": "[1.3.10, )",
           "Meziantou.Framework.Mermaid": "[1.0.23, )",
           "Microsoft.Azure.Cosmos": "[3.65.0, )",
@@ -1257,9 +1257,9 @@
       },
       "JustyBase.NetezzaDriver": {
         "type": "CentralTransitive",
-        "requested": "[2.2.2, )",
-        "resolved": "2.2.2",
-        "contentHash": "zLnzeRDSdrQoQRibDQgnr8JWfrzZRgm8ilpzMwGRJwOrMRss5Rrq3YcM2nasbhTAaeaoqu7dNVGa29UoeV6uQQ=="
+        "requested": "[2.3.0, )",
+        "resolved": "2.3.0",
+        "contentHash": "93t5rto6TTbA7I/emB6p6uD2NS4qsoqYsfuMrWa1QMA9l/4drIqBTJkPh6LVmIOiWnLPFIgEtT9etcEi9Jcfhw=="
       },
       "K4os.Compression.LZ4": {
         "type": "CentralTransitive",
