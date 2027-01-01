@@ -21,19 +21,20 @@ internal enum KeyTaken
 [Answers]
 internal static class HotkeyCalls
 {
-    private const uint Alt = 1, Control = 2, Shift = 4, Windows = 8, All = Alt | Control | Shift | Windows;
+    private const uint Alt = 1, Control = 2, Shift = 4, Windows = 8, All = Alt | Control | Shift | Windows, NoRepeat = 0x4000;
 
     /// <summary>How it is told of, before why.</summary>
     public const string InFrontAlone = "a key the program asked for wherever the person is comes to it only while one of its windows is in front";
 
-    /// <summary>One in force: whose it is, by the number the program gave it, and what is held with which key.</summary>
-    private sealed record Hotkey(int Number, nint Window, int Id, int Thread, uint With, int Key);
+    /// <summary>One in force: whose it is, by the number the program gave it, what is held with which key, and whether it is told of once however long it is held.</summary>
+    private sealed record Hotkey(int Number, nint Window, int Id, int Thread, uint With, int Key, bool IsOnce);
 
     private static readonly List<Hotkey> InForce = [];
     private static int made;
 
     public static int RegisterHotKey(nint window, int id, uint with, uint key)
     {
+        bool isOnce = (with & NoRepeat) != 0;
         with &= All;
         if (window != 0 && Desk.Of(window) is null)
         {
@@ -60,7 +61,7 @@ internal static class HotkeyCalls
             {
                 Failures.Tell($"{InFrontAlone}: this desktop gives no program more");
             }
-            InForce.Add(new Hotkey(number, window, id, Desk.Of(window)?.Thread ?? Environment.CurrentManagedThreadId, with, (int)key));
+            InForce.Add(new Hotkey(number, window, id, Desk.Of(window)?.Thread ?? Environment.CurrentManagedThreadId, with, (int)key, isOnce));
             return 1;
         }
     }
@@ -85,11 +86,12 @@ internal static class HotkeyCalls
     private static HeldKeys HeldOf(uint with) => ((with & Shift) != 0 ? HeldKeys.Shift : 0) | ((with & Control) != 0 ? HeldKeys.Control : 0) | ((with & Alt) != 0 ? HeldKeys.Alt : 0);
 
     /// <summary>The system says one was pressed.</summary>
-    internal static void Pressed(int number)
+    /// <param name="isRepeat">Whether it is held since it was told of before.</param>
+    internal static void Pressed(int number, bool isRepeat)
     {
         lock (InForce)
         {
-            if (InForce.Find(each => each.Number == number) is { } key)
+            if (InForce.Find(each => each.Number == number) is { } key && !(isRepeat && key.IsOnce))
             {
                 Tell(key);
             }
@@ -97,7 +99,7 @@ internal static class HotkeyCalls
     }
 
     /// <summary>Whether a key that came to one of the program's windows is one it asked for, which is told and goes no further.</summary>
-    internal static bool Takes(int key, HeldKeys held)
+    internal static bool Takes(int key, HeldKeys held, bool isRepeat)
     {
         const HeldKeys Matter = HeldKeys.Shift | HeldKeys.Control | HeldKeys.Alt;
         lock (InForce)
@@ -106,7 +108,10 @@ internal static class HotkeyCalls
             {
                 return false;
             }
-            Tell(asked);
+            if (!(isRepeat && asked.IsOnce))
+            {
+                Tell(asked);
+            }
             return true;
         }
     }

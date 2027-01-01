@@ -160,10 +160,11 @@ internal sealed unsafe partial class XKeys : SystemKeys
 
     private void Listen()
     {
-        const int Pressed = 2, WithAt = 28;
+        const int Pressed = 2, LetGo = 3, TimeAt = 4, WithAt = 28;
+        (byte Place, uint Time) up = default;
         for (byte* told = xcb_wait_for_event(connection); told != null; told = xcb_wait_for_event(connection))
         {
-            (int kind, byte place, ushort with) = (told[0] & 0x7F, told[1], *(ushort*)(told + WithAt));
+            (int kind, byte place, uint time, ushort with) = (told[0] & 0x7F, told[1], *(uint*)(told + TimeAt), *(ushort*)(told + WithAt));
             NativeMemory.Free(told);
             int number;
             lock (taken)
@@ -172,8 +173,10 @@ internal sealed unsafe partial class XKeys : SystemKeys
             }
             if (number != 0)
             {
-                Heard.Hotkey(number);
+                // A key that is held is told as let go of and pressed again in one moment.
+                Heard.Hotkey(number, isRepeat: up == (place, time));
             }
+            up = kind == LetGo ? (place, time) : default;
         }
     }
 

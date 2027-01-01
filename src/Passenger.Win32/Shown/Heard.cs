@@ -92,8 +92,8 @@ internal static class Heard
     /// <summary>A key by its Windows number, and the text the person's layout gives it as it goes down.</summary>
     public static void Key(nint window, int key, HeldKeys held, bool down, string text)
     {
-        KeysNow.Press(key, down);
-        if (!down || !HotkeyCalls.Takes(key, held))
+        bool isRepeat = KeysNow.Press(key, down);
+        if (!down || !HotkeyCalls.Takes(key, held, isRepeat))
         {
             Add(window, new KeyPressed(key, down, text) { Held = held });
         }
@@ -109,7 +109,8 @@ internal static class Heard
     }
 
     /// <summary>A key the program asked for wherever the person is (<see cref="WindowSystem.TakeKey"/>) was pressed.</summary>
-    public static void Hotkey(int number) => HotkeyCalls.Pressed(number);
+    /// <param name="isRepeat">Whether the system says it again as it is held.</param>
+    public static void Hotkey(int number, bool isRepeat = false) => HotkeyCalls.Pressed(number, isRepeat);
 
     /// <summary>What an input method composes where the program types.</summary>
     public static void Composed(nint window, string text, int at) => Add(window, new TextComposed(text, at));
@@ -286,13 +287,16 @@ internal static class KeysNow
     /// <summary>The keys that change what another means, as they are held.</summary>
     public static HeldKeys Held => (Down[VirtualKey.Shift] ? HeldKeys.Shift : 0) | (Down[VirtualKey.Control] ? HeldKeys.Control : 0) | (Down[VirtualKey.Alt] ? HeldKeys.Alt : 0);
 
-    public static void Press(int key, bool down)
+    /// <returns>Whether it was down already as it went down, as a key does that repeats.</returns>
+    public static bool Press(int key, bool down)
     {
+        bool isRepeat = down && Down[key];
         foreach (int each in ThreadInput.Both(key))
         {
             Pressed[each] |= down && !Down[each];
             Down[each] = down;
         }
+        return isRepeat;
     }
 
     /// <summary>GetAsyncKeyState's word: whether a key is down, and whether it went down since it was last asked of.</summary>

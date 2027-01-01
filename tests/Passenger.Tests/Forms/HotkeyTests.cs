@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Passenger.Core;
 using SkiaSharp;
 
@@ -93,6 +94,43 @@ public sealed class HotkeyTests
         List<string> before = [];
         await one.SaysAsync("pressed 2", before);
         Assert.DoesNotContain("pressed 1", before);
+    }
+
+    /// <summary>MOD_NOREPEAT, by a key that is held as long as another takes to be told of three times.</summary>
+    [Fact]
+    public async Task A_key_asked_for_without_repeats_is_heard_once_however_long_it_is_held()
+    {
+        const string ControlOnce = "16386", OtherKey = "L";
+        (FormsAppRun first, FormsAppRun second) = await TwoAsync();
+        await using FormsAppRun one = first, two = second;
+        XHands hands = (XHands)one.Hands;
+        await one.AskAsync($"hotkey 1 {ControlOnce} {Key}");
+        Assert.EndsWith(Taken, await one.SaysAsync("hotkey 1 "), StringComparison.Ordinal);
+        await one.AskAsync($"hotkey 2 {Control} {OtherKey}");
+        Assert.EndsWith(Taken, await one.SaysAsync("hotkey 2 "), StringComparison.Ordinal);
+        foreach (string front in new[] { Other, First })
+        {
+            hands.Front(front);
+            long began = Stopwatch.GetTimestamp();
+            hands.Hold("Control_L", "l");
+            for (int i = 0; i < 3; i++)
+            {
+                await one.SaysAsync("pressed 2");
+            }
+            TimeSpan held = Stopwatch.GetElapsedTime(began);
+            hands.LetGo("Control_L", "l");
+            hands.Hold("Control_L", "k");
+            Waiting.For(held, "the key is held as long as the other was for its repeats");
+            hands.LetGo("Control_L", "k");
+            Waiting.For(TimeSpan.FromMilliseconds(20), "nobody presses a key again in the moment it is let go of, as its repeats are told");
+            hands.PressTogether("Control_L", "k");
+            hands.PressTogether("Control_L", "l");
+            List<string> before = [];
+            await one.SaysAsync("pressed 1", before);
+            await one.SaysAsync("pressed 1", before);
+            await one.SaysAsync("pressed 2", before);
+            Assert.DoesNotContain("pressed 1", before);
+        }
     }
 
     /// <summary>The same by a Mac's own hot keys, with the Finder in front.</summary>

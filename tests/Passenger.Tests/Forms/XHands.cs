@@ -447,10 +447,22 @@ internal sealed unsafe partial class XHands(string display) : IHands
     /// <summary>Keys held together and let go of, by X's names for them, whichever window is in front.</summary>
     public void PressTogether(params ReadOnlySpan<string> names)
     {
+        Hold(names);
+        LetGo(names);
+    }
+
+    /// <summary>Keys pressed one after the other and held, the last of which the server repeats.</summary>
+    public void Hold(params ReadOnlySpan<string> names)
+    {
         foreach (string name in names)
         {
             Press(name, down: true);
         }
+        XSync(server, 0);
+    }
+
+    public void LetGo(params ReadOnlySpan<string> names)
+    {
         for (int i = names.Length - 1; i >= 0; i--)
         {
             Press(names[i], down: false);
