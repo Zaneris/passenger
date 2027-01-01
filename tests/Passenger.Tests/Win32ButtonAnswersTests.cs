@@ -9,6 +9,7 @@ public sealed class Win32ButtonAnswersTests
     [InlineData("shown-tips")]
     [InlineData("tips")]
     [InlineData("links")]
+    [InlineData("turned")]
     [InlineData("bars")]
     [InlineData("mirrored")]
     [InlineData("tasks")]

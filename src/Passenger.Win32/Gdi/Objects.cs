@@ -30,6 +30,9 @@ internal sealed class GdiBrush(SKColor color) : GdiObject, IGivenBack
     /// <summary>Whether its pattern is lines alone, over the ground of what is drawn on where that is asked to be filled.</summary>
     public bool IsHatch { get; init; }
 
+    /// <summary>Whether its pattern is of one bit a pixel, which is drawn in the two colors of what is drawn on.</summary>
+    public bool IsOfTwo { get; init; }
+
     /// <summary>The bitmap it was made of, as its description names it.</summary>
     public nint PatternHandle { get; init; }
 

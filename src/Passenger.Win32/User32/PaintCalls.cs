@@ -15,8 +15,9 @@ internal static unsafe class PaintCalls
 
     public static nint GetDCEx(nint window, nint region, uint flags)
     {
-        const uint Whole = 0x1, Within = 0x80, Without = 0x40;
-        nint context = ContextOf(window, (flags & Whole) != 0);
+        const uint Whole = 0x1, ButChildren = 0x8, Within = 0x80, Without = 0x40, ByStyle = 0x10000;
+        // Over the windows in it too, unless it is to leave them out: so is a splitter's bar drawn as it is dragged.
+        nint context = Desk.Of(window) is { } drawn ? Painter.ContextOf(drawn, (flags & Whole) != 0, sparesChildren: (flags & ByStyle) != 0 ? null : (flags & ButChildren) != 0).Handle : ContextOf(window, (flags & Whole) != 0);
         if ((flags & (Within | Without)) != 0 && Handles.Of<GdiRegion>(region) is { } given && DeviceContext.Of(context) is { Visible: { } visible } held)
         {
             using SKRegion moved = Painter.Moved(given.Region, held.X, held.Y);

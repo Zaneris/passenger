@@ -96,15 +96,15 @@ internal static class Painter
     }
 
     /// <summary>A device context of a window's client area, or of its whole, its corner the origin: drawing only where the window
-    /// shows, and within a region of its own where one is given.</summary>
-    public static DeviceContext ContextOf(Window window, bool whole, SKRegion? within = null)
+    /// shows, within a region of its own where one is given, and not on the windows in it, as it is styled or as is asked.</summary>
+    public static DeviceContext ContextOf(Window window, bool whole, SKRegion? within = null, bool? sparesChildren = null)
     {
         if (window == Desk.Desktop)
         {
             return DeviceContext.Add(new DeviceContext(Surface.Of(1, 1, 1, opaque: true), 0, 0, null) { Window = window });
         }
         Point corner = whole ? window.PixelCorner : new Point(window.PixelCorner.X + window.Client.Left, window.PixelCorner.Y + window.Client.Top);
-        SKRegion visible = window.IsShown ? Showing(window, whole, window.Has(Style.ClipChildren)) : new SKRegion();
+        SKRegion visible = window.IsShown ? Showing(window, whole, sparesChildren ?? window.Has(Style.ClipChildren)) : new SKRegion();
         if (within is not null)
         {
             using SKRegion moved = Moved(within, corner.X, corner.Y);

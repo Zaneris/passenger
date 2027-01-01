@@ -125,9 +125,23 @@ internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? vis
         }
         if (!brush.IsHollow)
         {
-            using SKPaint paint = brush.Paint(BrushOrigin);
+            using SKPaint paint = PaintOf(brush);
             Draw(canvas => canvas.DrawRect(area, paint));
         }
+    }
+
+    /// <summary>What a brush paints with here: a pattern of one bit has its zeros in the color of the text and its ones in that of its ground.</summary>
+    public SKPaint PaintOf(GdiBrush brush)
+    {
+        SKPaint paint = brush.Paint(BrushOrigin);
+        if (brush.IsOfTwo)
+        {
+            (SKColor text, SKColor back) = (State.TextColor, State.BackColor);
+            paint.ColorFilter = SKColorFilter.CreateTable(Between(byte.MinValue, byte.MaxValue), Between(text.Red, back.Red), Between(text.Green, back.Green), Between(text.Blue, back.Blue));
+        }
+        return paint;
+
+        static byte[] Between(byte from, byte to) => [.. Enumerable.Range(0, byte.MaxValue + 1).Select(at => (byte)(from + ((to - from) * at / byte.MaxValue)))];
     }
 
     public void Fill(Rect area, SKColor color)

@@ -82,6 +82,7 @@ internal static class Program
         ["sendkeys"] = SendsKeys.Ask,
         ["strip-boxes"] = StripBoxes.Ask,
         ["links"] = Links.Ask,
+        ["turned"] = Turned.Ask,
         ["scrolled"] = Scrolled.Ask,
         ["mirrored"] = Mirrored.Ask,
         ["loads"] = Loads.Ask,

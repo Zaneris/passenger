@@ -108,7 +108,7 @@ internal static unsafe class Drawing
         }
         if (Handles.Of<GdiBrush>(state.Brush) is { IsHollow: false } brush)
         {
-            using SKPaint fill = brush.Paint(held.BrushOrigin);
+            using SKPaint fill = held.PaintOf(brush);
             held.Draw(canvas => draw(canvas, bounds, fill));
         }
         if (PenOf(held) is { IsNull: false } pen)
@@ -156,10 +156,13 @@ internal static unsafe class Drawing
                 held.Fill(area, brush);
                 break;
             case DestinationInvert:
-                Turn(SKColors.White);
+                Turn(new SKPaint { Color = SKColors.White });
                 break;
             case PatternInvert when brush is not null:
-                Turn(brush.Color);
+                if (!brush.IsHollow)
+                {
+                    Turn(held.PaintOf(brush));
+                }
                 break;
             default:
                 Failures.Tell($"PatBlt does not answer operation 0x{operation:X8}");
@@ -167,9 +170,11 @@ internal static unsafe class Drawing
         }
         return 1;
 
-        void Turn(SKColor by)
+        // By a color or by a brush's pattern, whose white pixels turn what is there over and whose black ones leave it: a second time it is as before.
+        void Turn(SKPaint by)
         {
-            using SKPaint turned = new() { Color = by, BlendMode = SKBlendMode.Difference };
+            using SKPaint turned = by;
+            turned.BlendMode = SKBlendMode.Difference;
             held.Draw(canvas => canvas.DrawRect(area, turned));
         }
     }
