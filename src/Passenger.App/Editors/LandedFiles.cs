@@ -10,9 +10,23 @@ namespace Passenger.App.Editors;
 /// writes the disk, so each runs off the window's thread.</summary>
 public sealed class LandedFiles(string kept)
 {
-    /// <summary>A file landed, with the kept files of what it held (null for one the command made) and what it was given (null
-    /// for one it took away), and whether each could be run, where the system says so of a file.</summary>
-    private sealed record Landed(string Path, string? Before, string? After, UnixFileMode? ModeBefore = null, UnixFileMode? ModeAfter = null);
+    /// <summary>What a path held: the kept copy of its file's bytes, or what the link it was names, neither where nothing was
+    /// there; and whether the file could be run, where the system says so of one.</summary>
+    private sealed record Held(string? Kept, string? Link = null, UnixFileMode? Mode = null)
+    {
+        public bool IsNothing => Kept is null && Link is null;
+    }
+
+    /// <summary>A path landed, with what it held and what it was given.</summary>
+    private sealed record Landed(string Path, Held Before, Held After)
+    {
+        /// <summary>Whether it was written through the path's links, as any save, where Git puts a file or a link in place of
+        /// either.</summary>
+        public bool ThroughLinks { get; init; }
+
+        /// <summary>Whether only its mode is put back, its text being an open file's, with an undo of its own.</summary>
+        public bool ModeAlone { get; init; }
+    }
 
     private readonly List<Landed> landed = [];
 
@@ -43,16 +57,19 @@ public sealed class LandedFiles(string kept)
         return null;
     }
 
-    /// <summary>Keeps what files hold before another program, Git, writes, makes or deletes them, a link passed over, as its
-    /// bytes are another file's; why the first that could not be read or kept was not, null once each is.</summary>
-    public Words? Hold(IReadOnlyList<string> paths)
+    /// <summary>Keeps what paths hold before another program, Git, writes, makes or deletes them, a link as what it names, as
+    /// its bytes are another file's, and of <paramref name="open"/> the mode alone; why the first that could not be read or
+    /// kept was not, null once each is.</summary>
+    public Words? Hold(IReadOnlyList<string> paths, IReadOnlyCollection<string> open)
     {
-        foreach (string path in paths.Where(path => !FileLinks.Is(new FileInfo(path))))
+        foreach (string path in paths)
         {
             try
             {
                 Directory.CreateDirectory(kept);
-                holding.Add(new Landed(path, Kept(path, $"{holding.Count.ToString(CultureInfo.InvariantCulture)}.before"), null, ModeOf(path)));
+                bool modeAlone = open.Contains(path);
+                Held holds = modeAlone ? new Held(null, null, ModeOf(path)) : HeldAt(path, $"{holding.Count.ToString(CultureInfo.InvariantCulture)}.before");
+                holding.Add(new Landed(path, holds, holds) { ModeAlone = modeAlone });
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -67,7 +84,7 @@ public sealed class LandedFiles(string kept)
     public IReadOnlyList<(string Path, Exception Unread)> Took()
     {
         List<(string, Exception)> unread = [];
-        foreach (Landed held in holding.Where(held => !FileLinks.Is(new FileInfo(held.Path))))
+        foreach (Landed held in holding)
         {
             try
             {
@@ -83,15 +100,21 @@ public sealed class LandedFiles(string kept)
 
         void Take(Landed held)
         {
-            Landed now = held with { After = Kept(held.Path, $"{landed.Count.ToString(CultureInfo.InvariantCulture)}.after"), ModeAfter = ModeOf(held.Path) };
-            bool same = now.Before is null ? now.After is null
-                : now.After is not null && now.ModeBefore == now.ModeAfter && File.ReadAllBytes(now.Before).AsSpan().SequenceEqual(File.ReadAllBytes(now.After));
+            (Held was, Held now) = (held.Before, held.ModeAlone ? new Held(null, null, ModeOf(held.Path))
+                : HeldAt(held.Path, $"{landed.Count.ToString(CultureInfo.InvariantCulture)}.after"));
+            bool same = was.Link == now.Link && was.Mode == now.Mode && (was.Kept is null) == (now.Kept is null)
+                && (was.Kept is null || File.ReadAllBytes(was.Kept).AsSpan().SequenceEqual(File.ReadAllBytes(now.Kept!)));
             if (!same)
             {
-                landed.Add(now);
+                landed.Add(held with { After = now });
             }
         }
     }
+
+    private Held HeldAt(string path, string name) => LinkAt(path) is { } link ? new Held(null, link) : new Held(Kept(path, name), null, ModeOf(path));
+
+    /// <summary>What the link at a path names, as it is written; null where no link is there.</summary>
+    private static string? LinkAt(string path) => new FileInfo(path) is var file && FileLinks.Is(file) ? file.LinkTarget : null;
 
     /// <summary>A copy of a file's bytes kept under a name; null for one not there.</summary>
     private string? Kept(string path, string name)
@@ -129,7 +152,7 @@ public sealed class LandedFiles(string kept)
         string after = $"{at}.after";
         AtomicFile.Write(after, bytes);
         FileText.Restore(path, bytes);
-        landed.Add(new Landed(path, before, after));
+        landed.Add(new Landed(path, new Held(before), new Held(after)) { ThroughLinks = true });
     }
 
     /// <summary>Why they cannot be taken back (or made again, given true) now, naming the first file not as that needs it;
@@ -139,21 +162,22 @@ public sealed class LandedFiles(string kept)
         foreach (Landed file in landed)
         {
             string name = Path.GetFileName(file.Path);
-            string? held = redo ? file.Before : file.After;
+            Held held = redo ? file.Before : file.After;
             try
             {
-                if (held is null)
+                string? link = file.ThroughLinks ? null : LinkAt(file.Path);
+                if (held.IsNothing && !file.ModeAlone)
                 {
-                    if (File.Exists(file.Path))
+                    if (link is not null || File.Exists(file.Path))
                     {
                         return EditorWords.AlreadyThere(name);
                     }
                 }
-                else if (!File.Exists(file.Path))
+                else if (link is null && !File.Exists(file.Path))
                 {
                     return EditorWords.NoLongerThere(name);
                 }
-                else if (!FileText.Read(file.Path).AsSpan().SequenceEqual(File.ReadAllBytes(held)))
+                else if (link != held.Link || (held.Kept is { } bytes && !FileText.Read(file.Path).AsSpan().SequenceEqual(File.ReadAllBytes(bytes))))
                 {
                     return EditorWords.ChangedSince(name);
                 }
@@ -191,31 +215,55 @@ public sealed class LandedFiles(string kept)
         return null;
     }
 
-    /// <summary>A file given the bytes it held before the command or after it, or deleted where it was none: why the disk
-    /// refused that, null once done.</summary>
+    /// <summary>A path given what it held before the command or after it, a link itself and never the file it leads to, or
+    /// deleted where nothing was there: why the disk refused that, null once done.</summary>
     private static Words? Placed(Landed file, bool redo)
     {
-        string? held = redo ? file.After : file.Before;
+        Held held = redo ? file.After : file.Before;
         try
         {
-            if (held is null)
+            if (held.IsNothing && !file.ModeAlone)
             {
                 File.Delete(file.Path);
             }
-            else
+            else if (held.Link is { } link)
             {
-                FileText.Restore(file.Path, File.ReadAllBytes(held));
-                if (!OperatingSystem.IsWindows() && (redo ? file.ModeAfter : file.ModeBefore) is { } mode)
-                {
-                    File.SetUnixFileMode(file.Path, mode);
-                }
+                InPlace(file.Path, beside => File.CreateSymbolicLink(beside, link));
+            }
+            else if (held.Kept is { } bytes && !file.ThroughLinks && LinkAt(file.Path) is not null)
+            {
+                InPlace(file.Path, beside => AtomicFile.Write(beside, File.ReadAllBytes(bytes)));
+            }
+            else if (held.Kept is { } written)
+            {
+                FileText.Restore(file.Path, File.ReadAllBytes(written));
+            }
+            if (!OperatingSystem.IsWindows() && held.Mode is { } mode)
+            {
+                File.SetUnixFileMode(file.Path, mode);
             }
             return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return held is null ? EditorWords.CouldNotBeDeleted(Path.GetFileName(file.Path), SystemFailures.Of(error))
+            return held.IsNothing && !file.ModeAlone ? EditorWords.CouldNotBeDeleted(Path.GetFileName(file.Path), SystemFailures.Of(error))
                 : EditorWords.CouldNotBeWritten(Path.GetFileName(file.Path), SystemFailures.Of(error));
+        }
+    }
+
+    /// <summary>Puts a file or a link made beside a path in place of what is there, so nothing is lost where that is refused.</summary>
+    private static void InPlace(string path, Action<string> make)
+    {
+        string beside = $"{path}.{Guid.NewGuid():N}{FileText.SaveSuffix}";
+        try
+        {
+            make(beside);
+            AtomicFile.Move(beside, path);
+        }
+        catch
+        {
+            File.Delete(beside);
+            throw;
         }
     }
 }

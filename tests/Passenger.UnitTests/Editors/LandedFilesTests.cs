@@ -35,6 +35,7 @@ public sealed class LandedFilesTests : IDisposable
     public void A_landed_file_is_put_and_taken_back_byte_for_byte_by_undo_and_redo() => Cases.AllApart<LandedFilesTests>(
         ("A binary file and text no save keeps land byte for byte and undo takes them away and redo gives them back", test => test.A_binary_file_and_text_no_save_keeps_land_byte_for_byte_and_undo_takes_them_away_and_redo_gives_them_back()),
         ("A binary file landed over is put back byte for byte never deleted as one the command made", test => test.A_binary_file_landed_over_is_put_back_byte_for_byte_never_deleted_as_one_the_command_made()),
+        ("What Git puts in place of a file or a link is put back as it was never through the link", test => test.What_git_puts_in_place_of_a_file_or_a_link_is_put_back_as_it_was_never_through_the_link()),
         ("A file that already holds the bytes is no part of the command", test => test.A_file_that_already_holds_the_bytes_is_no_part_of_the_command()),
         ("A file changed since is named and stays as it is", test => test.A_file_changed_since_is_named_and_stays_as_it_is()));
 
@@ -71,6 +72,47 @@ public sealed class LandedFilesTests : IDisposable
         Assert.Equal(had, File.ReadAllBytes(target));
         Assert.Null(landed.Put(redo: true, _ => { }));
         Assert.Equal(Binary, File.ReadAllBytes(target));
+    }
+
+    private void What_git_puts_in_place_of_a_file_or_a_link_is_put_back_as_it_was_never_through_the_link()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string led = Target("led.txt"), file = Target("file.txt"), link = Target("link.txt"), same = Target("same.txt"), open = Target("open.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(led)!);
+        Array.ForEach([led, file, open], path => File.WriteAllText(path, Path.GetFileName(path)));
+        File.CreateSymbolicLink(link, "led.txt");
+        File.CreateSymbolicLink(same, "led.txt");
+        const UnixFileMode Read = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        File.SetUnixFileMode(open, Read | UnixFileMode.UserExecute);
+        LandedFiles landed = Landing();
+        Assert.Null(landed.Hold([file, link, same, open], new HashSet<string> { open }));
+        File.Delete(file);
+        File.CreateSymbolicLink(file, "led.txt");
+        File.Delete(link);
+        File.WriteAllText(link, "a file now");
+        File.WriteAllText(open, "its text has an undo of its own");
+        File.SetUnixFileMode(open, Read);
+        Assert.Empty(landed.Took());
+        Assert.Equal([file, link, open], landed.Paths);
+
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Null(landed.Unlike(redo: false));
+            Assert.Null(landed.Put(redo: false, _ => { }));
+            Assert.Equal((null, "file.txt", "led.txt"), (new FileInfo(file).LinkTarget, File.ReadAllText(file), new FileInfo(link).LinkTarget));
+            Assert.Equal(Read | UnixFileMode.UserExecute, File.GetUnixFileMode(open));
+            Assert.Null(landed.Unlike(redo: true));
+            Assert.Null(landed.Put(redo: true, _ => { }));
+            Assert.Equal(("led.txt", null, "a file now"), (new FileInfo(file).LinkTarget, new FileInfo(link).LinkTarget, File.ReadAllText(link)));
+            Assert.Equal(Read, File.GetUnixFileMode(open));
+        }
+        Assert.Equal(("led.txt", "its text has an undo of its own"), (File.ReadAllText(led), File.ReadAllText(open)));
+        File.Delete(file);
+        File.CreateSymbolicLink(file, "open.txt");
+        Assert.Equal(EditorWords.ChangedSince("file.txt").English, landed.Unlike(redo: false)?.English);
     }
 
     private void A_file_that_already_holds_the_bytes_is_no_part_of_the_command()

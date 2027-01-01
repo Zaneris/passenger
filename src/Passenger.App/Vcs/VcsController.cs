@@ -2978,9 +2978,10 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>Puts files back as the last commit has them, the unversioned ones moved to the Trash once git has put
-    /// back the rest (<see cref="MoveToTrash"/>); the open ones take their text from disk again. <paramref name="before"/> is
-    /// run once what is open is saved, before anything goes back, which nothing does where it says why not.</summary>
-    public async Task<VcsOutcome> RollbackAsync(IReadOnlyList<FileChange> changes, Func<Task<Words?>>? before = null)
+    /// back the rest (<see cref="MoveToTrash"/>); the open ones take their text from disk again, once <paramref name="after"/>
+    /// has taken what it will of them. <paramref name="before"/> is run once what is open is saved, before anything goes back,
+    /// which nothing does where it says why not.</summary>
+    public async Task<VcsOutcome> RollbackAsync(IReadOnlyList<FileChange> changes, Func<Task<Words?>>? before = null, Action? after = null)
     {
         if (git is not { } repository)
         {
@@ -3010,6 +3011,7 @@ public sealed class VcsController : IDisposable
             IReadOnlyList<Words> stayed = unversioned.Count == 0 ? []
                 : MoveToTrash is { } trash ? await trash(VcsWords.RollbackNamed(Plural.Listed(Words.Names([.. changes.Select(c => c.Name)]))), unversioned)
                 : [.. unversioned.Select(p => VcsWords.LeftNoTrash(Words.Verbatim(Path.GetFileName(p))))];
+            after?.Invoke();
             ReloadOpenFiles();
             await RefreshAsync();
             Words[] said = [.. rolled.Succeeded ? [] : new[] { rolled.Said }, .. stayed];

@@ -1529,8 +1529,9 @@ public partial class MainWindow
     /// <summary>The command a rollback is recorded as while it runs, which its files' way to the Trash is part of.</summary>
     private CommandHistory.Recording? rollingBack;
 
-    /// <summary>A rollback as one command of Undo, which puts each file's bytes back (an open one's text, as a step of its own)
-    /// and what Git's index held of it, and brings the new ones back from the Trash, while each is as the rollback left it.</summary>
+    /// <summary>A rollback as one command of Undo, which puts each file's bytes back (an open one's text and encoding, as a step
+    /// of its own) and what Git's index held of it, and brings the new ones back from the Trash, while each is as the
+    /// rollback left it.</summary>
     private async Task<VcsOutcome> RollBackAsync(VcsController vcs, IReadOnlyList<FileChange> changes)
     {
         if (vcs.Repository is not { } git)
@@ -1539,7 +1540,8 @@ public partial class MainWindow
         }
         Words title = VcsWords.RollbackNamed(FewNames.Of([.. changes.Select(c => c.Name)]));
         string[] paths = [.. changes.Where(c => c.Kind is not ChangeKind.Unversioned && !IsSubmodule(c)).SelectMany(c => c.From is { } from ? new[] { from, c.Path } : [c.Path])];
-        HashSet<string> shown = new(changes.Where(c => c.Kind is ChangeKind.Modified or ChangeKind.Conflicted && c.From is null).Select(c => c.Path)
+        // A file whose place a link takes, or had, is another file by then: it is put back whole, and as no text of a tab's.
+        HashSet<string> shown = new(changes.Where(c => c.Kind is ChangeKind.Modified or ChangeKind.Conflicted && c.From is null && c.Mode is not { IsOfLink: true }).Select(c => c.Path)
             .Where(path => Editors.Find(path) is { HoldsText: true }), PathNames.Comparer);
         string state = StateFolder;
         string aside = MadeFolders.Aside(state, git.Root);
@@ -1560,9 +1562,9 @@ public partial class MainWindow
                 return await BackgroundWork.Run(() =>
                 {
                     MadeFolders.Sweep(state);
-                    return landed.Hold([.. paths.Where(path => !shown.Contains(path))]);
+                    return landed.Hold(paths, shown);
                 });
-            });
+            }, TakeShown);
         }
         finally
         {
@@ -1587,6 +1589,22 @@ public partial class MainWindow
             First = true,
         });
         return outcome;
+
+        // Before the tabs follow the disk, which takes the text alone in a step of theirs.
+        void TakeShown()
+        {
+            foreach (string path in shown)
+            {
+                try
+                {
+                    Editors.Find(path)?.TakeWritten(FileText.Read(path));
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    IdeErrors.Write($"The tab of {path} follows the rollback with its text alone: {error.Message}");
+                }
+            }
+        }
 
         async Task<(string Entries, Words? Unread)> IndexAsync()
         {

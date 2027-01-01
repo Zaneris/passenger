@@ -157,6 +157,10 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
     {
         string beside = TestFolders.Create("branches-gone-worktree-");
         string tree = Path.Combine(beside, "elsewhere");
+        // One whose name goes on where another's ends, with a dot as a version's does: its own settings are none of that one's.
+        Git("branch", "squashed.1", "main");
+        Git("config", "branch.squashed.1.remote", "origin");
+        Git("config", "branch.squashed.1.merge", "refs/heads/main");
         Git("branch", "done", "main");
         Git("branch", "elsewhere", "main");
         Git("switch", "-q", "-c", "squashed", "main");
@@ -182,7 +186,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             Assert.True(said.Any(t => t.Text == ToolWindowWords.UpstreamGoneTag.Shown) == marked, $"{name}'s row says {string.Join(", ", said.Select(t => t.Text))}");
         }
         string[] before = LocalBranches();
-        string squashed = Git("rev-parse", "squashed").Trim();
+        string squashed = Git("rev-parse", "squashed").Trim(), settings = Settings();
 
         GoneBranchesDialog dialog = Listed();
         Assert.Equal([("done", true), ("squashed", false), ("twin", false)], dialog.Choices.Select(c => (c.Name, c.IsChosen)));
@@ -204,6 +208,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Ui.Run(window, Passenger.Editor.EditorActions.Undo);
         Ui.WaitFor(() => LocalBranches().SequenceEqual(before), () => $"one Undo to bring both back: {string.Join(", ", LocalBranches())}; {window.Status}");
         Assert.Equal((squashed, "refs/heads/squashed"), (Git("rev-parse", "squashed").Trim(), Git("config", "branch.squashed.merge").Trim()));
+        Assert.Equal(settings, Settings());
 
         // One committed on since the list was read stays, saying so.
         dialog = Listed();
@@ -212,6 +217,8 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Ui.Landed(() => !window.Vcs.IsBusy && window.GoneBranchesWindow is null, "the refusal");
         Assert.Contains("done", LocalBranches());
         Assert.Equal(GitWords.BranchMoved("done").Shown, window.Status);
+
+        string Settings() => string.Join('\n', Git("config", "--local", "--get-regexp", "^branch[.]").Split('\n').Order(StringComparer.Ordinal));
 
         GoneBranchesDialog Listed()
         {

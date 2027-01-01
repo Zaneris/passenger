@@ -34,6 +34,7 @@ public sealed class VcsCommitTests : VcsRig
         scope.Step("rollback lines puts the change under the caret back as the last commit has it", t => t.Rollback_lines_puts_the_change_under_the_caret_back_as_the_last_commit_has_it(scope));
         scope.Step("rollback puts back a file another program was reading and deletes a new one it held once they are let go", t => t.Rollback_puts_back_a_file_another_program_was_reading_and_deletes_a_new_one_it_held_once_they_are_let_go(scope));
         scope.Step("one undo takes a rollback back whole and the question says so", t => t.One_undo_takes_a_rollback_back_whole_and_the_question_says_so(scope));
+        scope.Step("undo of a rollback gives an open file its bytes again and one that stood where git has a link", t => t.Undo_of_a_rollback_gives_an_open_file_its_bytes_again_and_one_that_stood_where_git_has_a_link(scope));
         scope.Step("rollback keeps a new file another program added to git on disk and says so first", t => t.Rollback_keeps_a_new_file_another_program_added_to_git_on_disk_and_says_so_first(scope));
         scope.Step("blank lines added at the end of a file show an added bar and a difference and roll back", t => t.Blank_lines_added_at_the_end_of_a_file_show_an_added_bar_and_a_difference_and_roll_back(scope));
         scope.Step("a file name with brackets is that file alone to roll back and to commit", t => t.A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit(scope));
@@ -610,6 +611,91 @@ public sealed class VcsCommitTests : VcsRig
         window.EditorArea.CodeEditor.Focus();
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => Text(window) == changed, () => $"Undo in the editor to give the rolled back text again: {window.Status}");
+    }
+
+    /// <summary>A rollback of an open file with a byte order mark and the right to run, and of a file standing where Git tracks a
+    /// link (not on Windows, whose Git writes none), is one command: Undo gives the first its bytes and its right again, and
+    /// the second its text as a file, nothing written to where the link leads; Redo rolls both back. Where the mark is the
+    /// only change, Undo in the editor writes it again (#3925, #3931).</summary>
+    private void Undo_of_a_rollback_gives_an_open_file_its_bytes_again_and_one_that_stood_where_git_has_a_link(SharedScope scope)
+    {
+        const string Text = "put in place of the link\n", Led = "where the link leads\n";
+        const UnixFileMode Runs = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+        string shop = Path.Combine(folder, "Shop.cs"), link = Path.Combine(folder, "Link.txt"), led = Path.Combine(folder, "Led.txt");
+        byte[] marked = [.. System.Text.Encoding.UTF8.Preamble, .. System.Text.Encoding.UTF8.GetBytes(Original)], plain = System.Text.Encoding.UTF8.GetBytes(Original);
+        bool links = !OperatingSystem.IsWindows();
+        if (links)
+        {
+            File.WriteAllText(led, Led);
+            File.CreateSymbolicLink(link, "Led.txt");
+            Git("add", "Led.txt", "Link.txt");
+            Git("commit", "-q", "-m", "A link");
+            File.Delete(link);
+            File.WriteAllText(link, Text);
+        }
+        File.WriteAllBytes(shop, marked);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(shop, Runs);
+        }
+        MainWindow window = OpenOrSwitch(scope, openShop: false);
+        window.OpenFile(shop);
+        int files = links ? 2 : 1;
+        Ui.Landed(() => window.Vcs.Changes.Count == files, "the changed files listed");
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        RollBack();
+        RolledBack();
+        window.ShowToolWindow(ToolWindowIds.Explorer);
+        window.ExplorerView.Reveal(PathNames.Canonical(shop));
+        Ui.Settle();
+        Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == PathNames.Canonical(shop)));
+        if (links)
+        {
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => !FileLinks.Is(new FileInfo(link)) && File.ReadAllBytes(shop).SequenceEqual(marked), () => $"Undo to give both files back: {window.Status}");
+            Ui.Settle();
+            Assert.Equal(Text, File.ReadAllText(link));
+            Assert.Equal(Led, File.ReadAllText(led));
+            Assert.True(window.EditorArea.Find(PathNames.Canonical(shop)) is { HasBom: true, IsModified: false }, "the tab of the file holds other bytes than the file");
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Equal(Runs, File.GetUnixFileMode(shop));
+            }
+            Ui.Run(window, EditorActions.Redo);
+            Ui.WaitFor(() => FileLinks.Is(new FileInfo(link)) && File.ReadAllBytes(shop).SequenceEqual(plain), () => $"Redo to roll both back: {window.Status}");
+            RolledBack();
+        }
+
+        // The mark alone, taken back in the file's own editor.
+        File.WriteAllBytes(shop, marked);
+        window.OpenFile(shop);
+        Task read = window.Vcs.RefreshAsync();
+        Ui.Landed(() => read.IsCompleted && window.Vcs.Changes.Count == 1 && window.EditorArea.Active is { HasBom: true }, "the file with its mark alone changed");
+        RollBack();
+        Ui.WaitFor(() => File.ReadAllBytes(shop).SequenceEqual(plain), () => $"the rollback of the mark: {window.Status}");
+        Ui.Settle();
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllBytes(shop).SequenceEqual(marked), () => $"Undo in the editor to write the mark again: {window.Status}");
+
+        void RollBack()
+        {
+            window.ShowToolWindow(ToolWindowIds.Commit);
+            Ui.Settle();
+            foreach (CommitRow row in window.CommitView.Rows.OfType<CommitRow>())
+            {
+                row.IsChosen = true;
+            }
+            RollbackChosen(window);
+        }
+
+        void RolledBack()
+        {
+            Ui.WaitFor(() => File.ReadAllBytes(shop).SequenceEqual(plain) && !window.Vcs.IsBusy, () => $"the rollback: {window.Status}");
+            Ui.Settle();
+            Assert.Equal(links, FileLinks.Is(new FileInfo(link)));
+            Assert.Equal(links ? Led : string.Empty, links ? File.ReadAllText(led) : string.Empty);
+        }
     }
 
     /// <summary>Go to Ignoring Line opens the .gitignore at the line that matches a path, saying that a file it matches is ignored,

@@ -81,6 +81,11 @@ public sealed record FileChange(string Path, ChangeKind Kind, string? From = nul
 /// 120000 a symbolic link).</summary>
 public sealed record ModeChange(string Before, string After)
 {
+    private const string Link = "120000";
+
+    /// <summary>Whether a symbolic link stands where a file stood, or a file where a link did.</summary>
+    public bool IsOfLink => Before == Link || After == Link;
+
     /// <summary>The change as git's diff says it.</summary>
     public string Unified => $"old mode {Before}\nnew mode {After}";
 
@@ -2864,9 +2869,10 @@ public sealed partial class Git
         {
             return (GitResult.Refusal(GitWords.BranchMoved(Words.Verbatim(name))), null);
         }
+        // Its own section's alone: a variable's name has no dot, so release/1.0.1's are none of release/1.0's.
         string of = $"branch.{name}.";
         List<(string, string)> config = [.. Sure(await RunAsync(Root, ["config", "--local", "--list", "-z"])).Output.Split('\0')
-            .Where(entry => entry.StartsWith(of, StringComparison.Ordinal))
+            .Where(entry => entry.StartsWith(of, StringComparison.Ordinal) && !entry.Split('\n')[0].AsSpan(of.Length).Contains('.'))
             .Select(entry => entry.Split('\n', 2)).Select(entry => (entry[0], entry.Length > 1 ? entry[1] : "true"))];
         GitResult deleted = await RunAsync(Root, ["branch", "-D", "--end-of-options", name]);
         return (deleted, deleted.Succeeded ? new DeletedBranch(name, listed, config) : null);

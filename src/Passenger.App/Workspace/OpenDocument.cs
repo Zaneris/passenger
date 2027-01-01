@@ -1371,7 +1371,11 @@ public sealed class OpenDocument : Observable
     /// written by its next save.</summary>
     public void PutBack(byte[] bytes) => Take(bytes, write: false);
 
-    private void Take(byte[] bytes, bool write)
+    /// <summary>A version another program wrote over the file (Git's rollback), taken as <see cref="Revert"/> takes one: its
+    /// undo and redo write, where what is on disk is the version already.</summary>
+    public void TakeWritten(byte[] bytes) => Take(bytes, write: true, isThere: true);
+
+    private void Take(byte[] bytes, bool write, bool isThere = false)
     {
         FileEncoding now = FileEncoding.Of(Encoding, HasBom);
         FileText version = FileText.FromBytes(bytes, null, () => now.IsUnicode ? Conventions.Charset : now) ?? new FileText(string.Empty, Encoding, HasBom);
@@ -1383,7 +1387,7 @@ public sealed class OpenDocument : Observable
         {
             return;
         }
-        Change(LineDiff.Edits(text, version.Text), stored ? Current with { Separator = separator } : Current with { Encoding = version.Encoding, Bom = version.HasBom, Separator = separator }, write);
+        Change(LineDiff.Edits(text, version.Text), stored ? Current with { Separator = separator } : Current with { Encoding = version.Encoding, Bom = version.HasBom, Separator = separator }, write, isThere);
     }
 
     /// <summary>An encoding taken as it is: one that reads the file's bytes as the text it has and writes the text as
@@ -1400,7 +1404,7 @@ public sealed class OpenDocument : Observable
     /// <summary>One undoable step that changes how the file is stored, and its text with it: undone or redone, the file
     /// goes back to how it was or on again, written when the step wrote it, else saved as far as the file, read in the
     /// encoding taken, is the text.</summary>
-    private void Change(IReadOnlyList<TextEdit> edits, Stored after, bool write)
+    private void Change(IReadOnlyList<TextEdit> edits, Stored after, bool write, bool isThere = false)
     {
         // A workbook's empty stand-in or a binary file's signs, written, would replace the file.
         if (!HoldsText)
@@ -1416,7 +1420,7 @@ public sealed class OpenDocument : Observable
         TextEdit[] sorted = [.. edits.OrderBy(e => e.Start)];
         string changed = Text.Snapshot.Apply(sorted).ToString();
         // Written before anything changes, so a write that fails leaves the file and the editor as they were.
-        (FileText, Words?, Task<Exception?>?)? written = write ? Put(changed, after.Encoding, after.Bom, after.Separator == LineSeparator.CR, makeFolder: false) : null;
+        (FileText, Words?, Task<Exception?>?)? written = write && !isThere ? Put(changed, after.Encoding, after.Bom, after.Separator == LineSeparator.CR, makeFolder: false) : null;
         Text.Perform(sorted, carets, TextEditing.MapThrough(carets, sorted).Clamp(changed.Length),
             () => Undoable(() => Settle(before, write)),
             () => Undoable(() => Settle(after, write)));
