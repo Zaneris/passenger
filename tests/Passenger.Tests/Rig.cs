@@ -2182,17 +2182,22 @@ public static class Ui
 
     /// <summary>Closes a window as the application's shutdown does (the application menu's Quit on macOS): its owned windows
     /// asked first, each with the same reason.</summary>
-    public static void CloseAsQuit(Window window)
+    public static void CloseAsQuit(Window window) => CloseAsShutdown(window, signsOut: false);
+
+    /// <summary>Closes a window as Windows does as its person signs out or shuts it down, which Avalonia tells as the application's shutdown.</summary>
+    public static void CloseAsSignOut(Window window) => CloseAsShutdown(window, signsOut: true);
+
+    private static void CloseAsShutdown(Window window, bool signsOut)
     {
-        bool signsOut = Passenger.App.SystemEnd.SignsOutAsQuit;
-        Passenger.App.SystemEnd.SignsOutAsQuit = false;
+        bool was = Passenger.App.SystemEnd.SignsOutAsQuit;
+        Passenger.App.SystemEnd.SignsOutAsQuit = signsOut;
         try
         {
             Close(window, WindowCloseReason.ApplicationShutdown, whateverItAsks: false);
         }
         finally
         {
-            Passenger.App.SystemEnd.SignsOutAsQuit = signsOut;
+            Passenger.App.SystemEnd.SignsOutAsQuit = was;
         }
     }
 
@@ -2210,13 +2215,15 @@ public static class Ui
     }
 
     /// <summary>Has the system end Passenger, as its signal does once it reaches the window's thread (<see
-    /// cref="Passenger.App.SystemEnd"/>), but for the process, which is every test's.</summary>
-    public static void EndedBySystem()
+    /// cref="Passenger.App.SystemEnd"/>), but for the process, which is every test's; <paramref name="then"/> is done before the
+    /// request is forgotten, as what the process does last.</summary>
+    public static void EndedBySystem(Action? then = null)
     {
         try
         {
             Passenger.App.SystemEnd.CloseWindows();
             Settle();
+            then?.Invoke();
         }
         finally
         {

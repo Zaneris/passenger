@@ -169,9 +169,9 @@ public partial class MainWindow
             }
             if (readyRelease is { } ready && !HandsOnUpdates())
             {
-                IdeErrors.Write($"Updates: closing with Passenger {ready.Version} ready to install{(SystemEnd.Asked ? ", left for later as the system ends Passenger" : restartToUpdate ? ", to start it again" : string.Empty)}");
+                IdeErrors.Write($"Updates: closing with Passenger {ready.Version} ready to install{(SystemEnd.Ending ? ", left for later as the system ends Passenger" : restartToUpdate ? ", to start it again" : string.Empty)}");
                 // One that asks for a password, or any as the system ends Passenger, is not tried, so the next start must not say it failed.
-                if (keepsSettings && !SystemEnd.Asked && (restartToUpdate || selfUpdate?.Asks is null))
+                if (keepsSettings && !SystemEnd.Ending && (restartToUpdate || selfUpdate?.Asks is null))
                 {
                     state!.Updates.Set(state.Updates.Value with { Installing = ready.Version });
                     state.Updates.Flush();
@@ -236,10 +236,10 @@ public partial class MainWindow
     }
 
     /// <summary>Has the agents' relays of the install wait for the update about to be installed as the last window closes,
-    /// rather than start the app being replaced (<see cref="Updater.HoldRelays"/>).</summary>
+    /// rather than start the app being replaced (<see cref="Updater.HoldRelays"/>); not where <see cref="InstallUpdate"/> installs none.</summary>
     public void HoldRelaysForUpdate()
     {
-        if (readyRelease is not null && SelfUpdate is { } updater)
+        if (!SystemEnd.Ending && readyRelease is not null && SelfUpdate is { } updater)
         {
             updater.HoldRelays();
         }
@@ -247,10 +247,11 @@ public partial class MainWindow
 
     /// <summary>Installs the update made ready, once the window has closed and what it started has ended, as the
     /// process ends: at once on macOS, by Velopack's Update.exe once this process has gone on Windows, then starting
-    /// the new version when the person chose Restart to Update.</summary>
+    /// the new version when the person chose Restart to Update. Nothing as the system ends Passenger, which would cut it
+    /// short, and may leave no version at all: the next start offers it again.</summary>
     public void InstallUpdate()
     {
-        if (readyRelease is not null && SelfUpdate is { } updater)
+        if (!SystemEnd.Ending && readyRelease is not null && SelfUpdate is { } updater)
         {
             updater.Install(restartToUpdate, why =>
             {

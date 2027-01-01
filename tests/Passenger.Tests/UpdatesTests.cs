@@ -1110,17 +1110,25 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         github.Answer = Release($"v{newer}");
         string folder = TestFolders.Create("left-update-");
         string offered = UpdatesWords.RestartToUpdateTo(newer).Shown;
-        MainWindow window = Started(new HeldUpdater(folder));
-        window.WatchForUpdates();
-        Ui.WaitFor(() => Notice(window) == offered, () => $"v{newer} to be made ready: {UpdatesSaid(window)}");
-        Ui.EndedBySystem();
-        Assert.False(window.IsVisible, "The window stayed open as the system ended Passenger");
-
-        window = Started(new HeldUpdater(folder));
-        window.WatchForUpdates();
-        Ui.WaitFor(() => Notice(window) == offered, () => $"v{newer} to be offered again: {UpdatesSaid(window)}");
-        Assert.DoesNotContain(Ui.IdeLog().Split('\n'), line => line.Contains($"Passenger {newer} was to install as the last session ended", StringComparison.Ordinal));
-        window.Close();
+        // Its signal, its session's end as it says it, and as Windows ends one as its person signs out.
+        foreach (Action<MainWindow> end in (Action<MainWindow>[])[w => Ui.EndedBySystem(then: w.InstallUpdate), w => { Ui.CloseAsSessionEnds(w); w.InstallUpdate(); }, w => { Ui.CloseAsSignOut(w); w.InstallUpdate(); }])
+        {
+            HeldUpdater updater = new(folder);
+            MainWindow window = Started(updater);
+            window.WatchForUpdates();
+            Ui.WaitFor(() => Notice(window) == offered, () => $"v{newer} to be made ready, or offered again: {UpdatesSaid(window)}");
+            Assert.DoesNotContain(Ui.IdeLog().Split('\n'), line => line.Contains($"Passenger {newer} was to install as the last session ended", StringComparison.Ordinal));
+            end(window);
+            Assert.False(window.IsVisible, "The window stayed open as the system ended Passenger");
+            Assert.True(updater.Installs.Count == 0, "An install began as the system ended Passenger, which cuts it short");
+        }
+        HeldUpdater closed = new(folder);
+        MainWindow last = Started(closed);
+        last.WatchForUpdates();
+        Ui.WaitFor(() => Notice(last) == offered, () => $"v{newer} to be offered again: {UpdatesSaid(last)}");
+        last.Close();
+        last.InstallUpdate();
+        Assert.True(closed.Installs.Count == 1, "An update is no longer installed as its person closes Passenger after a session that the system ended");
     }
 
     /// <summary>An attached agent's click on the status bar's Restart to Update in the person's window restarts nothing: it

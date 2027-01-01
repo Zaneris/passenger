@@ -137,6 +137,7 @@ public partial class MainWindow
         quitting = quit;
         savesNoMore = true;
         unsavedTexts!.Stop();
+        SystemEnd.Closing(e);
         base.OnClosing(e);
     }
 
