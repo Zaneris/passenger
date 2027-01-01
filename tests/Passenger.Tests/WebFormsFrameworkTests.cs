@@ -108,6 +108,38 @@ public sealed class WebFormsFrameworkTests
         Assert.Empty(PageDiagnostics.Of(page, controls).Select(p => $"{Page.Substring(p.Range.Start, p.Range.Length)}: {p.Message.English}"));
     }
 
+    /// <summary>What stands in a grid's column or a LoginView's group, which are no controls, is its properties as ASP.NET reads it: their
+    /// templates' controls are no fields of the page, their code has the template's Container, and completion offers them.</summary>
+    [Fact]
+    public void A_columns_and_a_groups_templates_are_templates()
+    {
+        const string Templated = """
+            <%@ Page Language="C#" Inherits="System.Web.UI.Page" %>
+            <form id="main" runat="server">
+              <asp:GridView ID="Rows" runat="server"><Columns><asp:BoundField DataField="a" /><asp:TemplateField HeaderText="b">
+                <ItemTemplate><asp:Label ID="Page_Load" runat="server" Text='<%# Container.DataItemIndex + 1 %>' /></ItemTemplate><EditItemTemplate><asp:TextBox ID="Edited" runat="server" /></EditItemTemplate></asp:TemplateField></Columns></asp:GridView>
+              <asp:DataGrid ID="Old" runat="server"><Columns><asp:TemplateColumn><ItemTemplate><asp:Label ID="Each" runat="server" /><%# Container.ItemIndex %></ItemTemplate></asp:TemplateColumn></Columns></asp:DataGrid>
+              <asp:LoginView ID="Who" runat="server"><RoleGroups><asp:RoleGroup Roles="a"><ContentTemplate><asp:Button ID="Boss" runat="server" /></ContentTemplate></asp:RoleGroup></RoleGroups></asp:LoginView>
+              <asp:Label ID="Edited" runat="server" />
+            </form>
+            """;
+        PageFile page = PageFile.Read(Templated);
+        PageControls controls = Controls(page);
+        Assert.Equal([("main", "HtmlForm"), ("Rows", "GridView"), ("Old", "DataGrid"), ("Who", "LoginView"), ("Edited", "Label")],
+            PageDesigner.FieldsOf(page, controls)!.Select(f => (f.Name, f.Type[(f.Type.LastIndexOf('.') + 1)..])));
+        Assert.Empty(PageDiagnostics.Of(page, controls).Select(p => $"{Templated.Substring(p.Range.Start, p.Range.Length)}: {p.Message.English}"));
+        string[] opened = [.. PageScript.Of(page, controls, [])!.Pieces.Select(p => p.Before.Trim().Split('\n')[0])];
+        Assert.True(opened.Length == 2 && opened.All(o => o.Contains(" Container, ", StringComparison.Ordinal)), $"The two templates' code isn't given the Container it asks: {string.Join("; ", opened)}");
+
+        foreach ((string inside, string template) in ((string, string)[])[("<asp:GridView runat=\"server\"><Columns><asp:TemplateField><", "ItemTemplate"), ("<asp:DataGrid runat=\"server\"><Columns><asp:TemplateColumn><", "EditItemTemplate"),
+            ("<asp:LoginView runat=\"server\"><RoleGroups><asp:RoleGroup><", "ContentTemplate")])
+        {
+            PageFile typed = PageFile.Read(inside);
+            string[] offered = [.. PageItems.At(typed, inside.Length, Controls(typed), _ => [])!.Items.Select(i => i.Label)];
+            Assert.True(offered.Contains(template) && !offered.Contains("asp:Button"), $"After {inside} completion offers {string.Join(", ", offered.Take(20))}");
+        }
+    }
+
     /// <summary>A designer file Visual Studio wrote, its members taken out and written again from its page, is the file it was, byte for byte,
     /// and is left alone as it is: one of each language (THIRD_PARTY_NOTICES.md says whose).</summary>
     [Theory]

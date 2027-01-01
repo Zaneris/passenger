@@ -117,8 +117,8 @@ public static partial class PageDesigner
             }
             properties.Add(new Field(property, type.Split(',')[0].Trim()));
         }
-        // A tag not ended yet may hide those after it.
-        return page.Tags.All(t => t.Ended) && FieldsOf(page, controls) is { } fields ? new Members(fields, properties) : null;
+        // A tag not ended yet may hide those after it; a '<' with no name after it is a page's text, and hides none.
+        return page.Tags.All(t => t.Ended || t.Name.Length == 0) && FieldsOf(page, controls) is { } fields ? new Members(fields, properties) : null;
     }
 
     private const string ContentType = "System.Web.UI.WebControls.Content";

@@ -344,6 +344,20 @@ public sealed class PagesTests
         Assert.Null(PageDesigner.Written(Opens + "    Private days As Integer = 4\n" + Closes, "Shop.Orders", members, _ => false, basic: true));
     }
 
+    /// <summary>A '&lt;' that begins no tag is a page's text, and keeps its controls no fields; a tag begun and not ended yet may hide others.</summary>
+    [Fact]
+    public void Text_that_begins_no_tag_leaves_the_designer_file_written() => Assert.All((IEnumerable<(string Text, bool IsKnown)>)
+    [
+        ("<a><< Previous</a> 1 < 2 <b>a <= b</b><asp:Button ID=\"Send\" runat=\"server\" />", true),
+        ("<asp:Button ID=\"Send\" runat=\"server\" /> <", true),
+        ("<asp:Butt <asp:Button ID=\"Send\" runat=\"server\" />", false),
+        ("<asp:Button ID=\"Send\" runat=\"server\" /><asp:But", false),
+    ], each =>
+    {
+        (PageFile page, _, PageControls controls) = Read(OrdersPage + each.Text);
+        Assert.Equal(each.IsKnown, PageDesigner.MembersOf(page, controls, _ => null)?.Fields.Any(f => f.Name == "Send") == true);
+    });
+
     /// <summary>A control may have a word of the code's language for its ID, whose field is that word as the language takes it for a name: one in the
     /// file already is that field, and a control added beside it gets its own.</summary>
     [Fact]

@@ -163,9 +163,11 @@ public sealed class PageControls
     /// them (<paramref name="Default"/>), or whatever a page may hold, where <paramref name="AsProperties"/> isn't so.</summary>
     public readonly record struct Inside(bool AsProperties, ClrMember? Default);
 
-    /// <summary>What a control's children are, as the nearest type that says does; null where what builds them is the control's own.</summary>
+    /// <summary>What a control's children are, as the nearest type that says does; null where what builds them is the control's own. ASP.NET reads
+    /// those of what is no control, a grid's TemplateField or a LoginView's RoleGroup, as its properties whatever it says.</summary>
     public Inside? InsideOf(ClrType type)
     {
+        bool parses = Types.IsA(type, ControlType) || Types.IsA(type, "System.Web.UI.IParserAccessor");
         foreach (ClrType at in Types.SelfAndBases(type))
         {
             // .NET Framework's own builders take what their controls say here; another's may take anything.
@@ -178,10 +180,10 @@ public sealed class PageControls
                 bool asProperties = said.Arguments.FirstOrDefault() as bool? ?? said.Named.FirstOrDefault(n => n.Key == "ChildrenAsProperties").Value as bool? ?? false;
                 string? named = said.StringArgument(1) ?? said.Named.FirstOrDefault(n => n.Key == "DefaultProperty").Value as string;
                 ClrMember? member = named is { Length: > 0 } ? Types.MembersOf(type).FirstOrDefault(m => m.Kind == MemberKind.Property && m.Name == named) : null;
-                return new Inside(asProperties, member);
+                return new Inside(asProperties || !parses && IsWhole(type), member);
             }
         }
-        return IsWhole(type) ? new Inside(false, null) : null;
+        return IsWhole(type) ? new Inside(!parses, null) : null;
     }
 
     /// <summary>The properties a control's tags are offered as elements: its templates and what it says is written so.</summary>
