@@ -244,3 +244,118 @@ SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime2(0))
 SELECT CAST(CAST('2079-06-06 23:59:30' AS datetime2) AS smalldatetime)
   ? smalldatetime
   error 242, 16: The conversion of a datetime2 data type to a smalldatetime data type resulted in an out-of-range value.
+CREATE TABLE moments (id int, d datetime, d2 datetime2(3), d7 datetime2, d0 datetime2(0), s smalldatetime, da date, t0 time(0), t7 time); INSERT INTO moments VALUES (1, '2024-02-29 23:59:59.997', '2024-02-29 23:59:59.997', '2024-02-29 23:59:59.997', '2024-02-29 23:59:59', '2024-02-29 23:59', '2024-02-29', '23:59:59', '23:59:59.997')
+  count 1
+SELECT CASE WHEN d = d2 THEN 1 ELSE 0 END a, CASE WHEN d = d7 THEN 1 ELSE 0 END b, CASE WHEN d2 = d7 THEN 1 ELSE 0 END c, CASE WHEN d0 < d2 THEN 1 ELSE 0 END e, CASE WHEN d2 > d THEN 1 ELSE 0 END f, CASE WHEN d0 = s THEN 1 ELSE 0 END g, CASE WHEN t0 < t7 THEN 1 ELSE 0 END h, CASE WHEN da < d THEN 1 ELSE 0 END i FROM moments
+  a int not null, b int not null, c int not null, e int not null, f int not null, g int not null, h int not null, i int not null
+  | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1
+  count 1
+SELECT CASE WHEN d2 = '2024-02-29 23:59:59.9970001' THEN 1 ELSE 0 END a, CASE WHEN d0 = '2024-02-29 23:59:59.4' THEN 1 ELSE 0 END b, CASE WHEN t0 = '23:59:59.4' THEN 1 ELSE 0 END c, CASE WHEN d = '2024-02-29 23:59:59.998' THEN 1 ELSE 0 END e, CASE WHEN s = '2024-02-29 23:59:10' THEN 1 ELSE 0 END f, CASE WHEN da = '2024-02-29 10:00' THEN 1 ELSE 0 END g FROM moments
+  a int not null, b int not null, c int not null, e int not null, f int not null, g int not null
+  | 0 | 0 | 0 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN 1 = 1 THEN d ELSE d2 END a, COALESCE(d0, d7) b, COALESCE(d0, d) c, COALESCE(s, d) e, COALESCE(da, d) f, COALESCE(da, s) g, COALESCE(da, d0) h, COALESCE(t0, t7) i, ISNULL(d0, d7) j FROM moments
+  a datetime2(3), b datetime2(7), c datetime2(3), e datetime, f datetime, g smalldatetime, h datetime2(0), i time(7), j datetime2(0)
+  | 2024-02-29 23:59:59.9970000 | 2024-02-29 23:59:59.0000000 | 2024-02-29 23:59:59.0000000 | 2024-02-29 23:59:00.000 | 2024-02-29 00:00:00.000 | 2024-02-29 00:00:00.000 | 2024-02-29 00:00:00.0000000 | 23:59:59 | 2024-02-29 23:59:59.0000000
+  count 1
+SELECT d a FROM moments UNION ALL SELECT d2 FROM moments
+  a datetime2(3)
+  | 2024-02-29 23:59:59.9970000
+  | 2024-02-29 23:59:59.9970000
+  count 2
+SELECT d0 a FROM moments UNION ALL SELECT d FROM moments
+  a datetime2(3)
+  | 2024-02-29 23:59:59.0000000
+  | 2024-02-29 23:59:59.9970000
+  count 2
+SELECT da a FROM moments UNION ALL SELECT d FROM moments
+  a datetime
+  | 2024-02-29 00:00:00.000
+  | 2024-02-29 23:59:59.997
+  count 2
+SELECT COALESCE(da, t0) a FROM moments
+  error 206, 16: Operand type clash: time is incompatible with date
+SELECT CASE WHEN t0 = d THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types time and datetime are incompatible in the equal to operator.
+SELECT CASE WHEN d = 45350 THEN 1 ELSE 0 END FROM moments
+  ? int not null
+  | 0
+  count 1
+SELECT COALESCE(d0, '2024-01-01 10:00:00.6') a, CASE WHEN 1 = 0 THEN d0 ELSE '2024-01-01 10:00:00.6' END b, CASE WHEN 1 = 0 THEN da ELSE '2024-01-01 10:00:00.6' END c, CASE WHEN 1 = 0 THEN d ELSE '2024-01-01' END e FROM moments
+  a datetime2(0), b datetime2(0), c date, e datetime
+  | 2024-02-29 23:59:59.0000000 | 2024-01-01 10:00:01.0000000 | 2024-01-01 00:00:00.0000000 | 2024-01-01 00:00:00.000
+  count 1
+SELECT CAST(d AS datetime2) a, CAST(d AS datetime2(3)) b, CAST(d AS time) c, CAST(d AS time(0)) e, CAST(d7 AS time(0)) f, CAST(d AS varchar(40)) g, CAST(d7 AS varchar(40)) h, CAST(t7 AS varchar(40)) i, CAST(s AS varchar(40)) j, CAST(da AS varchar(40)) k, CAST(d0 AS nvarchar(40)) l FROM moments
+  a datetime2(7), b datetime2(3), c time(7), e time(0), f time(0), g varchar(40), h varchar(40), i varchar(40), j varchar(40), k varchar(40), l nvarchar(40)
+  | 2024-02-29 23:59:59.9966667 | 2024-02-29 23:59:59.9970000 | 23:59:59.9966667 | 23:59:59 | 23:59:59 | 'Feb 29 2024 11:59PM' | '2024-02-29 23:59:59.9970000' | '23:59:59.9970000' | 'Feb 29 2024 11:59PM' | '2024-02-29' | '2024-02-29 23:59:59'
+  count 1
+SELECT MAX(d2) a, MIN(d0) b, COUNT(DISTINCT d) c FROM moments
+  a datetime2(3), b datetime2(0), c int
+  | 2024-02-29 23:59:59.9970000 | 2024-02-29 23:59:59.0000000 | 1
+  count 1
+SELECT CAST('yes' AS bit)
+  ? bit
+  error 245, 16: Conversion failed when converting the varchar value 'yes' to data type bit.
+SELECT CASE WHEN CAST(1 AS bit) = 'true' THEN 1 ELSE 0 END a, CASE WHEN CAST(1 AS bit) = 1 THEN 1 ELSE 0 END b, CASE WHEN CAST(1 AS bit) = 2 THEN 1 ELSE 0 END c
+  a int not null, b int not null, c int not null
+  | 1 | 1 | 0
+  count 1
+SELECT CASE WHEN 1.10 = '1.1' THEN 1 ELSE 0 END a, CASE WHEN 1.1e0 = '1.10' THEN 1 ELSE 0 END b, CASE WHEN 10 = '10 ' THEN 1 ELSE 0 END c, CASE WHEN 0.1e0 + 0.2e0 = 0.3e0 THEN 1 ELSE 0 END e, CASE WHEN CAST(0.1 AS real) = 0.1 THEN 1 ELSE 0 END f, CASE WHEN CAST(0.1 AS real) = CAST(0.1 AS float) THEN 1 ELSE 0 END g, CASE WHEN CAST(1.23 AS money) = 1.23 THEN 1 ELSE 0 END h, CASE WHEN CAST(1.23 AS money) = 1.23e0 THEN 1 ELSE 0 END i
+  a int not null, b int not null, c int not null, e int not null, f int not null, g int not null, h int not null, i int not null
+  | 1 | 1 | 1 | 0 | 1 | 0 | 1 | 1
+  count 1
+SELECT CASE WHEN t0 = s THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types time and smalldatetime are incompatible in the equal to operator.
+SELECT CASE WHEN t0 < d7 THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types time and datetime2 are incompatible in the less than operator.
+SELECT CASE WHEN t0 = da THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types time and date are incompatible in the equal to operator.
+SELECT 1 FROM moments WHERE t0 IN (d)
+  error 402, 16: The data types time and datetime are incompatible in the equal to operator.
+SELECT 1 FROM moments WHERE d0 IN ('2024-02-29 23:59:59.4', '2024-02-29 23:59:58.6')
+  ? int not null
+  count 0
+SELECT 1 FROM moments WHERE d0 IN ('2024-02-29 23:59:59.0', '2024-02-29 23:59:58.6')
+  ? int not null
+  | 1
+  count 1
+SELECT 1 FROM moments WHERE d0 BETWEEN '2024-02-29 23:59:59.1' AND '2024-02-29 23:59:59.9'
+  ? int not null
+  count 0
+SELECT 1 FROM moments WHERE d2 IN (SELECT d FROM moments)
+  ? int not null
+  count 0
+SELECT 1 FROM moments WHERE d0 IN (SELECT CAST(d AS smalldatetime) FROM moments)
+  ? int not null
+  count 0
+SELECT 1 FROM moments a JOIN moments b ON a.d2 = b.d
+  ? int not null
+  count 0
+SELECT CASE d2 WHEN d THEN 1 ELSE 0 END, NULLIF(d2, d) n FROM moments
+  ? int not null, n datetime2(3)
+  | 0 | 2024-02-29 23:59:59.9970000
+  count 1
+SELECT COALESCE(d0, s) a, COALESCE(d2, s) b, COALESCE(d0, t7) c, COALESCE(s, t7) e, COALESCE(d, t7) f FROM moments
+  a datetime2(0), b datetime2(3), c datetime2(7), e smalldatetime, f datetime
+  | 2024-02-29 23:59:59.0000000 | 2024-02-29 23:59:59.9970000 | 2024-02-29 23:59:59.0000000 | 2024-02-29 23:59:00.000 | 2024-02-29 23:59:59.997
+  count 1
+SELECT COALESCE(d, '2024-01-01 10:00:00.1234567') FROM moments
+  ? datetime
+  | 2024-02-29 23:59:59.997
+  count 1
+SELECT CASE WHEN 1 = 0 THEN d2 ELSE '2024-01-01 10:00:00.1236' END a, CASE WHEN 1 = 0 THEN t0 ELSE '10:00:00.6' END b FROM moments
+  a datetime2(3), b time(0)
+  | 2024-01-01 10:00:00.1240000 | 10:00:01
+  count 1
+SELECT t0 a FROM moments UNION SELECT d FROM moments
+  a datetime
+  | 1900-01-01 23:59:59.000
+  | 2024-02-29 23:59:59.997
+  count 2
+SELECT d a FROM moments UNION SELECT s FROM moments
+  a datetime
+  | 2024-02-29 23:59:00.000
+  | 2024-02-29 23:59:59.997
+  count 2
+SELECT CASE WHEN GETDATE() > t0 THEN 1 ELSE 0 END FROM moments
+  error 402, 16: The data types datetime and time are incompatible in the greater than operator.

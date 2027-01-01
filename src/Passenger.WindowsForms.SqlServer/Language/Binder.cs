@@ -74,6 +74,7 @@ internal sealed partial class Binder(Session session)
                 : new SqlFault(206, $"Operand type clash: {source.Type.Name} is incompatible with {to.Name}");
         }
         bool isAlready = source.Type.Kind == to.Kind && to is { IsText: true, IsFilled: false } or { IsBinary: true, IsFilled: false } && (to.IsMax || source.Type.Length <= to.Length && !source.Type.IsMax)
+            || source.Type.Kind == to.Kind && to.Kind is SqlKind.DateTime2 or SqlKind.Time && source.Type.Scale <= to.Scale
             || source.Type is { IsWhole: true } && to is { IsWhole: true } && source.Type.Kind >= to.Kind || source.Type.Kind == SqlKind.SmallMoney && to.Kind == SqlKind.Money
             || source.Type is { Kind: SqlKind.VarChar or SqlKind.Char } && to is { Kind: SqlKind.NVarChar } && (to.IsMax || source.Type.Length <= to.Length && !source.Type.IsMax);
         string sql = isAlready ? source.Sql : $"s_{(isTried ? "try" : "cast")}({source.Sql},{Text(source.Type.ToString())},{Text(to.ToString())},{style.ToString(CultureInfo.InvariantCulture)})";
@@ -357,14 +358,12 @@ internal sealed partial class Binder(Session session)
     public string Compare(string sign, Bound one, Bound other)
     {
         (SqlType a, SqlType b) = (one.Beside(other.Type), other.Beside(one.Type));
-        if (a.IsOld || b.IsOld)
+        if (a.IsOld || b.IsOld || a.IsMoment && b.IsMoment && (a.Kind == SqlKind.Time) != (b.Kind == SqlKind.Time))
         {
             string named = sign switch { "=" => "equal to", "<>" => "not equal to", "<" => "less than", ">" => "greater than", "<=" => "less than or equal to", _ => "greater than or equal to" };
             throw new SqlFault(402, $"The data types {a.Name} and {b.Name} are incompatible in the {named} operator.");
         }
-        SqlType common = SqlType.Common(a, b);
-        // A text beside a small number is read as an int, and may be larger than the number could.
-        common = (a.IsText || b.IsText) && common.Kind is SqlKind.TinyInt or SqlKind.SmallInt ? SqlType.Int : common.Kind == SqlKind.SmallMoney ? SqlType.Money : common;
+        SqlType common = SqlType.Compared(a, b);
         if (common is { IsText: true })
         {
             // How long each is doesn't matter to a comparison, and a letter more must not be cut from one.
@@ -424,7 +423,7 @@ internal sealed partial class Binder(Session session)
     private string Among(Bound one, IReadOnlyList<Bound> values)
     {
         List<string> each = [.. values.Select(value => Compare("=", one, value))];
-        List<SqlType> types = [.. values.Select(value => value.IsNothing ? one.Type : SqlType.Common(one.Beside(value.Type), value.Beside(one.Type)))];
+        List<SqlType> types = [.. values.Select(value => value.IsNothing ? one.Type : SqlType.Compared(one.Beside(value.Type), value.Beside(one.Type)))];
         SqlType common = types[0];
         if (common.IsText)
         {

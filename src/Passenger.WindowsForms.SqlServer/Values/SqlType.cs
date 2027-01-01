@@ -75,7 +75,25 @@ internal readonly record struct SqlType(SqlKind Kind, int Length = 0, byte Preci
         {
             return strong.IsOld ? strong : strong with { Length = one.IsMax || other.IsMax ? Max : Math.Max(one.Length, other.Length) };
         }
-        return strong.Kind == weak.Kind && strong.IsMoment ? strong with { Scale = Math.Max(one.Scale, other.Scale) } : strong;
+        return strong.Kind is SqlKind.DateTime2 or SqlKind.Time && weak.IsMoment ? strong with { Scale = Math.Max(Finest(one), Finest(other)) } : strong;
+
+        // How many places a second's parts have.
+        static byte Finest(SqlType type) => type.Kind == SqlKind.DateTime ? (byte)3 : type.Scale;
+    }
+
+    /// <summary>The type two values are compared in: no moment is rounded for it, and a text beside a small number is read as an int, as it may be larger
+    /// than the number could.</summary>
+    public static SqlType Compared(SqlType one, SqlType other)
+    {
+        const byte Ticks = 7;
+        SqlType common = Common(one, other);
+        return common.Kind switch
+        {
+            SqlKind.DateTime2 or SqlKind.Time => common with { Scale = Ticks },
+            SqlKind.TinyInt or SqlKind.SmallInt when one.IsText || other.IsText => Int,
+            SqlKind.SmallMoney => Money,
+            _ => common,
+        };
     }
 
     /// <summary>The type an answer of two decimals has, its digits after the point given up where there is no room for all.</summary>

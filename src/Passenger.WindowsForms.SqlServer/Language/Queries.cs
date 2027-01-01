@@ -233,7 +233,7 @@ internal sealed partial class Binder
         {
             throw new SqlFault(116, "Only one expression can be specified in the select list when the subquery is not introduced with EXISTS.");
         }
-        SqlType common = Meeting([one, only.From]);
+        SqlType common = SqlType.Compared(one.Beside(only.Type), only.From.Beside(one.Type));
         common = common.IsText ? new SqlType(common.IsWide ? SqlKind.NVarChar : SqlKind.VarChar, SqlType.Max) : common;
         string order = common.IsText ? $" {Catalog.Order(common)}" : string.Empty;
         return $"(({Cast(one, common).Sql}{order}) {(among.NotDefined ? "NOT " : string.Empty)}IN (SELECT {Cast(only.From with { Sql = "c1" }, common).Sql} FROM ({asked.Sql})))";
