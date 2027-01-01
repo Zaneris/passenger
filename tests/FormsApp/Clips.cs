@@ -6,10 +6,16 @@ namespace FormsApp;
 /// <summary>An order as an app of one's own copies it, in a format of its own name.</summary>
 public sealed record Order(int Number, string Customer);
 
+/// <summary>Rows as an app copies them for itself alone: an object no other program could be given.</summary>
+public sealed class Rows
+{
+    public int Count { get; init; }
+}
+
 /// <summary>What the app copies and pastes besides text, pictures and files: rich text, HTML and formats of its own.</summary>
 internal static class Clips
 {
-    private const string Own = "FormsApp drawing, 2nd", Sound = "a sound";
+    private const string Own = "FormsApp drawing, 2nd", Sound = "a sound", OwnRows = "FormsApp rows";
 
     public static void Do(string[] asked)
     {
@@ -45,6 +51,19 @@ internal static class Clips
                 own.SetDataAsJson(new Order(12, "Añez"));
                 Clipboard.SetDataObject(own, copy: true);
                 Program.Say("copied");
+                break;
+            case "rows":
+                Clipboard.SetDataObject(new DataObject(OwnRows, new Rows { Count = 3 }));
+                Program.Say("copied");
+                break;
+            case "narrow":
+                DataObject narrow = new();
+                narrow.SetData(DataFormats.Text, false, "Grüße");
+                Clipboard.SetDataObject(narrow);
+                Program.Say("copied");
+                break;
+            case "rows-said":
+                Program.Say($"clips rows {(Clipboard.GetDataObject()?.GetData(OwnRows) as Rows)?.Count.ToString(CultureInfo.InvariantCulture) ?? "none"} text '{Written(Clipboard.GetText())}' in one byte a letter '{Written(Clipboard.GetText(TextDataFormat.Text))}'");
                 break;
             case "sound":
                 Clipboard.SetAudio(Encoding.ASCII.GetBytes(Sound));

@@ -51,8 +51,25 @@ public sealed class FormsClipboardTests
             await hands.OfDeskAsync($@"clip-put-format {Rich} {{\rtf1\ansi a \b word\b0 }}");
             Assert.StartsWith("clips text 'beside it' rich with bold", await SaidAsync(app), StringComparison.Ordinal);
         });
+        await Flow.StepAsync("an object no other program could take is pasted in the app that copied it", async () =>
+        {
+            await CopiedAsync(app, "rows");
+            Assert.Equal("clips rows 3 text '' in one byte a letter ''", await SaidAsync(app, "rows-said"));
+        });
+        await Flow.StepAsync("until another program puts something there", async () =>
+        {
+            await hands.OfDeskAsync("clip-put from elsewhere");
+            Assert.Equal("clips rows none text 'from elsewhere' in one byte a letter 'from elsewhere'", await SaidAsync(app, "rows-said"));
+        });
+        await Flow.StepAsync("a text in letters of one byte alone is a text for others, and in those letters alone for the app", async () =>
+        {
+            await CopiedAsync(app, "narrow");
+            Assert.Equal("Grüße", await hands.OfDeskAsync("clip"));
+            Assert.Equal("clips rows none text '' in one byte a letter 'Grüße'", await SaidAsync(app, "rows-said"));
+        });
         await app.AskAsync("close");
-        Assert.Equal(0, await app.EndsAsync());
+        // Its author is told which of the app's formats no other program gets.
+        Assert.Contains("FormsApp rows", Assert.Single(await app.ErrorsAsync(), line => line.Length > 0), StringComparison.Ordinal);
     }
 
     [Fact]

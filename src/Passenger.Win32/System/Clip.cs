@@ -251,6 +251,7 @@ internal static unsafe class Clip
             text = TextIn((char*)KernelCalls.GlobalLock(medium.Memory), (int)KernelCalls.GlobalSize(medium.Memory) / sizeof(char));
             Release(&medium);
         }
+        text ??= Narrow(data, ClipFormat.Text) ?? Narrow(data, ClipFormat.OemText);
         if (Asks(data, ClipFormat.Bitmap, ClipFormat.AsPicture, &medium))
         {
             picture = Handles.Of<GdiBitmap>(medium.Memory) is { } drawn ? ImageCalls.Upright(drawn).Bitmap : null;
@@ -263,6 +264,20 @@ internal static unsafe class Clip
         }
         List<ClippedFormat> others = Others(data, own, picture is not null);
         return new Clipped(text, picture, files is { Length: > 0 } ? files : null, others.Count > 0 ? others : null);
+    }
+
+    /// <summary>A text an object has in letters of one byte alone; null for none.</summary>
+    private static string? Narrow(nint data, ushort format)
+    {
+        ClipMedium medium;
+        if (!Asks(data, format, ClipFormat.InMemory, &medium))
+        {
+            return null;
+        }
+        string text = LetterCalls.PageOf(LetterCalls.Western).GetString(BytesIn(&medium));
+        Release(&medium);
+        int ends = text.IndexOf('\0', StringComparison.Ordinal);
+        return ends < 0 ? text : text[..ends];
     }
 
     /// <summary>What else an object has than text, a picture and files, in memory; what it has as something else stays the program's own, which is told.</summary>

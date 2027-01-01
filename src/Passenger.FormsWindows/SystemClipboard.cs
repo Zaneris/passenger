@@ -32,6 +32,9 @@ internal sealed class SystemClipboard
 {
     private Task last = Task.CompletedTask;
 
+    /// <summary>What stands there for a copy that holds nothing for others, by a name that says nothing to them.</summary>
+    private static readonly DataFormat<byte[]> Ours = DataFormat.CreateBytesApplicationFormat("windows-forms-own");
+
     /// <summary>What the program put there last.</summary>
     private DataTransfer? put;
 
@@ -47,9 +50,16 @@ internal sealed class SystemClipboard
             return;
         }
         put = null;
-        if (given is { IsEmpty: false })
+        if (given is not null)
         {
             DataTransfer made = await MadeAsync(owner, given);
+            if (made.Items.Count == 0)
+            {
+                // Nothing another program could take, as an app's own objects: what the system has is still the app's own until something else is put there.
+                DataTransferItem mark = new();
+                mark.Set(Ours, [1]);
+                made.Add(mark);
+            }
             await clipboard.SetDataAsync(made);
             put = made;
             return;
