@@ -29,6 +29,7 @@ internal sealed class CommitDraft
     /// <summary>Whether the moves go first, where the window offers it, and with which message, as typed and as the window last wrote it.</summary>
     public bool MovesFirst { get; set; } = true;
 
+    [VerbatimWords("a commit's message, in English as it stays in the repository")]
     public string MovesMessage { get; set; } = string.Empty;
 
     public string MovesWritten { get; set; } = string.Empty;
