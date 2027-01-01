@@ -3452,4 +3452,12 @@
     <value>Build</value>
     <comment>The button of that question, which goes on with the build. A verb.</comment>
   </data>
+  <data name="ClickOnceVersionThere" xml:space="preserve">
+    <value>Version {version} is published there already: apps installed from it won't update until a higher one is</value>
+    <comment>Under the publish dialog's folder for ClickOnce, and in the Build window as the publish begins: {version} is four numbers, as 1.0.0.3.</comment>
+  </data>
+  <data name="ClickOnceCountNotKept" xml:space="preserve">
+    <value>The profile could not be given its next version number, {number, number}: {why}</value>
+    <comment>In the Build window once an app is published by ClickOnce: its version counts by itself, one higher after each publish, and the profile's file could not be written.</comment>
+  </data>
 </root>

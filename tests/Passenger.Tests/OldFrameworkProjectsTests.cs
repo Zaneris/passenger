@@ -560,6 +560,14 @@ public sealed class OldFrameworkProjectsTests
             dialog.Certificate = "own.pfx";
             dialog.OutputFolder = "../out/";
             Ui.WaitFor(() => dialog.Problem.Length == 0, () => $"the dialog to take the certificate, where it says {dialog.Problem}");
+            // A version the folder has already is said there, and only of that folder and version.
+            Directory.CreateDirectory(Path.Combine(folder, "had", "Application Files", "Tool_1_0_0_3"));
+            bool Says(Words words) => dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == words.Shown);
+            foreach ((string into, string version, bool there) in ((string, string, bool)[])[("../had/", "1.0.0.3", true), ("../had/", "1.0.0.4", false), ("../had/", "1.0.0.3", true), ("../out/", "1.0.0.3", false)])
+            {
+                (dialog.OutputFolder, dialog.AppVersion) = (into, version);
+                Ui.WaitFor(() => Says(LaunchWords.ClickOnceVersionThere("1.0.0.3")) == there && Says(LaunchWords.ClickOnceInstalls) != there, $"the dialog to say whether {into} has version {version}");
+            }
             string profile = dialog.ProfileName;
             Task<string?> asks = dialog.PublishAsync();
             Ui.WaitFor(() => window.LastPublish is not null || (asks.IsCompleted && asks.Result is not null), "the publish to begin", Within(1));
@@ -591,14 +599,17 @@ public sealed class OldFrameworkProjectsTests
             published = Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, profile)), "the publish again", Within(3));
             Assert.True(published.Succeeded && window.SigningQuestion is null, $"With its password kept, the program was not published: {published.Message.English}");
             string file = Path.Combine(folder, "Tool", "Properties", "PublishProfiles", $"{profile}.pubxml");
+            // Its version counts by itself, one higher at each publish, so that it reaches those who have the one before.
+            Assert.True(Directory.Exists(Path.Combine(landing, "Application Files", "Tool_1_0_0_4")), "Published again, a version that counts was the one before");
+            Assert.Contains("<ApplicationRevision>5</ApplicationRevision>", File.ReadAllText(file), StringComparison.Ordinal);
             // A version whose signing fails, here for its timestamp, leaves what people install from as it was, and says where its files are.
             string own = File.ReadAllText(file), installed = File.ReadAllText(Path.Combine(landing, "Tool.application"));
-            File.WriteAllText(file, own.Replace("</PropertyGroup>", "<ApplicationVersion>1.0.0.4</ApplicationVersion><ManifestTimestampUrl>http://127.0.0.1:1/</ManifestTimestampUrl></PropertyGroup>", StringComparison.Ordinal));
+            File.WriteAllText(file, own.Replace("</PropertyGroup>", "<ApplicationVersion>1.0.0.9</ApplicationVersion><ManifestTimestampUrl>http://127.0.0.1:1/</ManifestTimestampUrl></PropertyGroup>", StringComparison.Ordinal));
             published = Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, profile)), "the publish with no timestamp", Within(3));
             window.BottomPanel.Build.Flush();
             Assert.False(published.Succeeded, "A publish whose signing failed was said to have succeeded");
             Assert.Equal(installed, File.ReadAllText(Path.Combine(landing, "Tool.application")));
-            Assert.Contains(window.Session.Problems, p => p.Message.Contains(Path.Combine(landing, "Application Files", "Tool_1_0_0_4"), StringComparison.Ordinal));
+            Assert.Contains(window.Session.Problems, p => p.Message.Contains(Path.Combine(landing, "Application Files", "Tool_1_0_0_9"), StringComparison.Ordinal));
             File.WriteAllText(file, own.Replace("own.pfx", string.Empty, StringComparison.Ordinal));
             Assert.Equal(LaunchWords.ClickOnceUnsigned(name: "Tool", publish: ActionTitles.Publish).English, Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, profile)), "the publish refused", Within(1)).Message.English);
         }

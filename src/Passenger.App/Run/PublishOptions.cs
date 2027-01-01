@@ -27,6 +27,10 @@ public sealed record PublishOptions(
 /// higher than its own, and the certificate file that signs it as the profile or project names it; null where it names none.</summary>
 public sealed record ClickOnceApp(string Version, string? KeyFile)
 {
+    /// <summary>Whether the version's last number counts by itself (written "1.0.0.*"), one higher after each publish, so that
+    /// each reaches those who have the one before.</summary>
+    public bool Counts { get; init; }
+
     /// <summary>Whether a version is one ClickOnce takes: four numbers, each up to 65535.</summary>
     public static bool Takes(string version) => version.Split('.') is { Length: 4 } parts && parts.All(p => ushort.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out _));
 }
@@ -79,6 +83,17 @@ public static partial class PublishProfiles
     private static string VersionOf(IReadOnlyDictionary<string, string> evaluated) =>
         Given(evaluated.GetValueOrDefault(MSBuildNames.ApplicationVersion))?.Replace("*", Given(evaluated.GetValueOrDefault(MSBuildNames.ApplicationRevision)) ?? "0", StringComparison.Ordinal) ?? "1.0.0.0";
 
+    /// <summary>The number a version that counts by itself is published as; null for one that doesn't.</summary>
+    internal static int? CountOf(IReadOnlyDictionary<string, string> evaluated) => Given(evaluated.GetValueOrDefault(MSBuildNames.ApplicationVersion))?.EndsWith('*') != true ? null
+        : int.TryParse(evaluated.GetValueOrDefault(MSBuildNames.ApplicationRevision), NumberStyles.None, CultureInfo.InvariantCulture, out int revision) ? revision : 0;
+
+    /// <summary>Whether a folder has a version of an app that ClickOnce installs from it: what is installed updates to a higher
+    /// one alone.</summary>
+    internal static bool HasVersion(string folder, IReadOnlyDictionary<string, string> evaluated, string version) =>
+        Given(evaluated.GetValueOrDefault(MSBuildNames.AssemblyName)) is { } app && Directory.Exists(System.IO.Path.Combine(folder, "Application Files", $"{app}_{version.Replace('.', '_')}"));
+
+    internal static bool HasVersion(string folder, IReadOnlyDictionary<string, string> evaluated) => HasVersion(folder, evaluated, VersionOf(evaluated));
+
     /// <summary>The configurations a project declares, as its build configurations are offered: the SDK's Debug and Release
     /// where its evaluation is not in.</summary>
     public static IReadOnlyList<string> DeclaredConfigurations(ProjectModel project) =>
@@ -100,7 +115,7 @@ public static partial class PublishProfiles
         string? runtime = evaluated.GetValueOrDefault(MSBuildNames.RuntimeIdentifier);
         bool selfContained = True(evaluated, MSBuildNames.SelfContained) && runtime is not null;
         ClickOnceApp? clickOnce = older && (raw.Count == 0 || MethodIs(raw, ClickOnceMethod))
-            ? new ClickOnceApp(VersionOf(evaluated), True(evaluated, MSBuildNames.SignManifests) ? Given(evaluated.GetValueOrDefault(MSBuildNames.ManifestKeyFile)) : null) : null;
+            ? new ClickOnceApp(VersionOf(evaluated), True(evaluated, MSBuildNames.SignManifests) ? Given(evaluated.GetValueOrDefault(MSBuildNames.ManifestKeyFile)) : null) { Counts = CountOf(evaluated) is not null } : null;
         string? folder = raw.GetValueOrDefault(FolderNamedBy(raw, older, clickOnce is not null));
         ContainerImage? image = MethodIs(raw, ContainerMethod)
             ? new ContainerImage(evaluated.GetValueOrDefault(CarriedProperties.ContainerRepository) ?? string.Empty,
@@ -121,6 +136,9 @@ public static partial class PublishProfiles
 
     private static bool True(IReadOnlyDictionary<string, string> values, string name) =>
         string.Equals(values.GetValueOrDefault(name), "true", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A version's first three numbers, and its last.</summary>
+    private static (string First, string Last) Parted(string version) => version.LastIndexOf('.') is > 0 and int at ? (version[..at], version[(at + 1)..]) : (version, "0");
 
     /// <summary>What a profile is changed by: its configuration always, SelfContained wherever a runtime is chosen (left out, the
     /// SDK publishes a single file self-contained), and each other property the dialog shows where the file sets it already or
@@ -143,7 +161,21 @@ public static partial class PublishProfiles
             }
             if (options.ClickOnce is { } app)
             {
-                if (raw.ContainsKey(MSBuildNames.ApplicationVersion) || app.Version != before?.ClickOnce?.Version)
+                if (app.Counts)
+                {
+                    // Still written as counting, as Visual Studio writes it, its number apart.
+                    (string first, string last) = Parted(app.Version);
+                    (string? firstBefore, string? lastBefore) = before?.ClickOnce is { } had ? Parted(had.Version) : default;
+                    if (raw.ContainsKey(MSBuildNames.ApplicationVersion) || first != firstBefore)
+                    {
+                        own.Add((MSBuildNames.ApplicationVersion, $"{first}.%2a"));
+                    }
+                    if (raw.ContainsKey(MSBuildNames.ApplicationRevision) || last != lastBefore)
+                    {
+                        own.Add((MSBuildNames.ApplicationRevision, last));
+                    }
+                }
+                else if (raw.ContainsKey(MSBuildNames.ApplicationVersion) || app.Version != before?.ClickOnce?.Version)
                 {
                     own.Add((MSBuildNames.ApplicationVersion, app.Version));
                 }

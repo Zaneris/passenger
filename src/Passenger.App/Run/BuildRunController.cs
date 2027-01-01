@@ -69,6 +69,9 @@ public sealed record BuildRunParts(
     /// <summary>A build that needs rebuilding, saying why: the window offers a rebuild over the Build window's output.</summary>
     public Action<string>? OfferRebuild { get; init; }
 
+    /// <summary>Writes the number a ClickOnce profile's version counts to into the profile; null once kept, else why not.</summary>
+    public Func<string, int, Task<Words?>>? KeepCount { get; init; }
+
     /// <summary>Lands the files a folder holds in another, as the window writes files (one command of Undo named by the
     /// title, for those in the open folder): the files written, or why not.</summary>
     public Func<string, string, Words, Task<(IReadOnlyList<string> Written, Words? Problem)>>? LandFiles { get; init; }

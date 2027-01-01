@@ -122,6 +122,7 @@ public partial class MainWindow
         NeedsTerminal = OfferTerminal,
         OfferRebuild = OfferRebuild,
         LandFiles = LandFilesAsync,
+        KeepCount = KeepCountAsync,
         InEditor = (chosen, debug, cancel) => chosen.UnityEditor ? PlayInUnityEditorAsync(debug) : PlayInGodotEditorAsync(chosen, debug, cancel),
         StopInEditor = () => Task.WhenAll(StopInGodotEditorAsync(), StopInUnityEditorAsync()),
         UnityPlayer = BuildUnityPlayerAsync,

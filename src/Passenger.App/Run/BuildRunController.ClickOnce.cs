@@ -22,10 +22,21 @@ public sealed partial class BuildRunController
         }
         if (password is null)
         {
-            return await StartPublishAsync(request, work, cancel);
+            return await CountedAsync(request, await StartPublishAsync(request, work, cancel));
         }
         await using SigningPipe pipe = new(password);
-        return await StartPublishAsync(request with { Environment = new Dictionary<string, string> { [SigningPipe.Variable] = pipe.Name } }, work, cancel);
+        return await CountedAsync(request, await StartPublishAsync(request with { Environment = new Dictionary<string, string> { [SigningPipe.Variable] = pipe.Name } }, work, cancel));
+    }
+
+    /// <summary>A version that counts by itself, published, is one higher in its profile for the next publish, as Visual Studio has
+    /// it: with the same again, nobody who installed it would get what is published then. One not kept is said.</summary>
+    private async Task<BuildOutcome> CountedAsync(PublishRequest request, BuildOutcome ended)
+    {
+        if (ended.Succeeded && request.Counted is var (file, number) && parts.KeepCount is { } keep && await keep(file, number + 1) is { } unkept)
+        {
+            parts.Views.Build.Say(LaunchWords.ClickOnceCountNotKept(number: number + 1, why: unkept));
+        }
+        return ended;
     }
 
     /// <summary>The password of the certificate file, null where it needs none or a certificate in Windows signs; or why the

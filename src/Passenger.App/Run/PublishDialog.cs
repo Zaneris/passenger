@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Containers;
+using Passenger.App.Editors;
 using Passenger.App.Packages;
 using Passenger.Core;
 using Passenger.Editor;
@@ -93,6 +94,17 @@ public sealed class PublishDialog : IdeWindow
     private PublishOptions? loaded;
     private string? loadedDestination;
 
+    /// <summary>What the profile or the project came to as it was read.</summary>
+    private IReadOnlyDictionary<string, string> evaluated = new Dictionary<string, string>();
+
+    /// <summary>The folder and version last looked for (<see cref="LookForVersionAsync"/>), and whether the folder has it.</summary>
+    private ((string Folder, string Version) Of, bool There)? versionLookedFor;
+
+    private bool versionLooking;
+
+    /// <summary>The look once a folder's or version's typing rests.</summary>
+    private readonly Debounce versionLook;
+
     /// <summary>Where Visual Studio copies the profile's app on to (a web profile's PublishUrl), which dotnet publish does not.</summary>
     private string? visualStudioCopy;
 
@@ -158,7 +170,11 @@ public sealed class PublishDialog : IdeWindow
         ToolButtons.Grey(other, older && !OperatingSystem.IsWindows() ? LaunchWords.ClickOnceOnWindows : null);
         targetBox.ItemsSource = (ComboBoxItem[])[new() { [ShownWords.ContentProperty] = LaunchWords.FolderTarget }, other];
         targetBox.SelectedIndex = 0;
-        Closing += (_, _) => reads?.Cancel();
+        Closing += (_, _) =>
+        {
+            reads?.Cancel();
+            versionLook?.Stop();
+        };
 
         frameworkBox.ItemsSource = project.TargetFrameworks;
         nameRow = Row(LaunchWords.ProfileNameLabel, nameBox);
@@ -187,6 +203,7 @@ public sealed class PublishDialog : IdeWindow
             fields.Children.Add(Row(LaunchWords.TargetRuntimeLabel, runtimeBox));
         }
         natives = new MissingNativesNote(project, packages);
+        versionLook = new Debounce(TypingPauses.PublishedVersion, LookForVersionAsync);
         natives.Moving += (_, move) =>
         {
             moving = move.UnderWay;
@@ -237,6 +254,7 @@ public sealed class PublishDialog : IdeWindow
         {
             TypedText.Hear(box, () => Changed());
         }
+        TypedText.Hear(versionBox, ShowDestination);
         configurationBox.SelectionChanged += (_, _) => Changed(evaluate: true);
         frameworkBox.SelectionChanged += (_, _) => Changed(evaluate: true);
         runtimeBox.SelectionChanged += (_, _) =>
@@ -516,7 +534,7 @@ public sealed class PublishDialog : IdeWindow
     private PublishOptions Options() => new(Configuration, Framework, Runtime, SelfContained && Runtime is not null, !Container && SingleFile, ReadyToRun, Trimmed,
         !Container && folderNamed && OutputFolder.Trim() is { Length: > 0 } folder ? folder : null,
         Container ? new ContainerImage(ImageName.Trim(), Several(ImageTag), Registry.Trim() is { Length: > 0 } registry ? registry : null, Several(Runtimes)) : null,
-        ClickOnce ? new ClickOnceApp(AppVersion.Trim(), Certificate.Trim() is { Length: > 0 } key ? key : null) : null);
+        ClickOnce ? new ClickOnceApp(AppVersion.Trim(), Certificate.Trim() is { Length: > 0 } key ? key : null) { Counts = loaded?.ClickOnce?.Counts == true } : null);
 
     /// <summary>A field's values between semicolons as the SDK reads them: trimmed, none empty.</summary>
     private static string Several(string typed) => string.Join(';', typed.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
@@ -650,6 +668,8 @@ public sealed class PublishDialog : IdeWindow
         clears = older && PublishProfiles.Clears(answer.Values);
         aot = string.Equals(answer.Values.GetValueOrDefault(MSBuildNames.PublishAot), "true", StringComparison.OrdinalIgnoreCase);
         signing = ClickOnceSigning.Of(project.Path, answer.Values);
+        evaluated = answer.Values;
+        versionLookedFor = null;
         // Off Windows a Windows Forms app is a program its person opens only as published for one system: a new profile begins with this one.
         startsHere = profile is null && options.Runtime is null && !OperatingSystem.IsWindows() && project.HasFormsPackage;
         filling = true;
@@ -795,9 +815,35 @@ public sealed class PublishDialog : IdeWindow
     private void ShowDestination()
     {
         ShownWords.Set(destination, TextBlock.TextProperty, Destination is { } at ? LaunchWords.PublishesTo(at) : null);
-        Words? also = ClickOnce ? LaunchWords.ClickOnceInstalls : clears ? LaunchWords.PublishClears : visualStudioCopy is { } copy ? LaunchWords.VisualStudioCopies(copy) : null;
+        // Said before it is made: what is installed from there updates to a higher version alone.
+        (string Folder, string Version)? installs = ClickOnce && Destination is { } there && ClickOnceApp.Takes(AppVersion.Trim()) ? (there, AppVersion.Trim()) : null;
+        if (installs is not null && versionLookedFor?.Of != installs)
+        {
+            versionLook.Restart();
+        }
+        Words? also = ClickOnce ? installs is { } asked && versionLookedFor == (asked, true) ? LaunchWords.ClickOnceVersionThere(asked.Version) : LaunchWords.ClickOnceInstalls
+            : clears ? LaunchWords.PublishClears : visualStudioCopy is { } copy ? LaunchWords.VisualStudioCopies(copy) : null;
         ShownWords.Set(copied, TextBlock.TextProperty, also);
         copied.IsVisible = also is not null && Destination is not null;
+    }
+
+    /// <summary>Looks whether the folder has the version typed already, off the window's thread, as the folder may be a share that
+    /// is away: one look at a time, what it found shown only while it is of the folder and version in force, else looked for
+    /// again.</summary>
+    private async Task LookForVersionAsync()
+    {
+        if (versionLooking || !ClickOnce || Destination is not { } folder)
+        {
+            return;
+        }
+        (string Folder, string Version) of = (folder, AppVersion.Trim());
+        IReadOnlyDictionary<string, string> read = evaluated;
+        versionLooking = true;
+        bool there = await BackgroundWork.Run(() => PublishProfiles.HasVersion(of.Folder, read, of.Version));
+        versionLooking = false;
+        // Read again meanwhile, the app may have another name.
+        versionLookedFor = ReferenceEquals(read, evaluated) ? (of, there) : null;
+        ShowDestination();
     }
 
     /// <summary>What can be chosen now: nothing while reading or saving; single-file and ReadyToRun with a runtime;

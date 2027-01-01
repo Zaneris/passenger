@@ -86,10 +86,18 @@ public class PublishOptionsTests
     {
         Dictionary<string, string> none = [];
         PublishOptions project = PublishProfiles.Options(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["ApplicationVersion"] = "1.2.0.*", ["ApplicationRevision"] = "7", ["ManifestKeyFile"] = "old.pfx" }, none, null, older: true);
-        Assert.Equal(new ClickOnceApp("1.2.0.7", null), project.ClickOnce);
+        Assert.Equal(new ClickOnceApp("1.2.0.7", null) { Counts = true }, project.ClickOnce);
         PublishOptions chosen = new("Release", null, null, false, false, false, false, "../out/", ClickOnce: new ClickOnceApp("1.2.0.7", null));
         Assert.Equal([("LastUsedBuildConfiguration", "Release"), ("PublishDir", "../out/"), ("PublishProtocol", "ClickOnce")],
             PublishProfiles.Properties(chosen, project, none, multiTargeted: false, fresh: true, older: true));
+        // One that counts stays written so, its number apart, whatever of it was typed.
+        foreach ((string typed, (string, string?)[] says) in ((string, (string, string?)[])[])[("1.2.0.7", []), ("1.2.0.9", [("ApplicationRevision", "9")]), ("1.3.0.0", [("ApplicationVersion", "1.3.0.%2a"), ("ApplicationRevision", "0")])])
+        {
+            PublishOptions counting = chosen with { ClickOnce = new ClickOnceApp(typed, null) { Counts = true } };
+            Assert.Equal(says, PublishProfiles.Properties(counting, project, none, multiTargeted: false, fresh: true, older: true).Where(p => p.Name.StartsWith("Application", StringComparison.Ordinal)));
+        }
+        Assert.Equal([("ApplicationVersion", "1.2.0.%2a"), ("ApplicationRevision", "7")], PublishProfiles.Properties(chosen with { ClickOnce = project.ClickOnce }, project,
+            new Dictionary<string, string> { ["ApplicationVersion"] = "1.2.0.*", ["ApplicationRevision"] = "7" }, multiTargeted: false, fresh: false, older: true).Where(p => p.Name.StartsWith("Application", StringComparison.Ordinal)));
         PublishOptions signed = chosen with { ClickOnce = new ClickOnceApp("1.2.1.0", "keys/own.pfx") };
         Dictionary<string, string> written = new(StringComparer.OrdinalIgnoreCase) { ["PublishUrl"] = "http://example.com/app/" };
         foreach ((string name, string? value) in PublishProfiles.Properties(signed, project, none, multiTargeted: false, fresh: true, older: true))

@@ -41,6 +41,9 @@ public static class TypingPauses
     /// <summary>Before the send icons of an .http or .rest file's requests are read again from its text.</summary>
     public static TimeSpan RequestMarks => Of(TimeSpan.FromMilliseconds(300));
 
+    /// <summary>Before the folder a ClickOnce app is published to is asked whether it has the version typed.</summary>
+    public static TimeSpan PublishedVersion => Of(TimeSpan.FromMilliseconds(400));
+
     /// <summary>Before a web project's routes are read again from its code.</summary>
     public static TimeSpan Routes => Of(TimeSpan.FromMilliseconds(400));
 

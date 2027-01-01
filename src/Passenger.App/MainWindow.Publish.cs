@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml;
 using Avalonia.Controls;
 using Passenger.App.Editors;
@@ -358,6 +359,25 @@ public partial class MainWindow
         }
         Followed(stood, [], paths);
         return refused;
+    }
+
+    /// <summary>The number a profile's version counts to, kept in it once published: what came of the publish, so no step of Undo,
+    /// which would have the next publish take a number people have already.</summary>
+    private async Task<Words?> KeepCountAsync(string file, int number)
+    {
+        try
+        {
+            return await ChangeFileAsync([file], () =>
+            {
+                FileText had = FileText.Load(file)!;
+                FileText.SaveOver(file, had, PubXml.Apply(had.Text, [(MSBuildNames.ApplicationRevision, number.ToString(CultureInfo.InvariantCulture))]));
+                return null;
+            }, into: null);
+        }
+        catch (XmlException error)
+        {
+            return RefusedException.Of(error);
+        }
     }
 
     /// <summary>Writes a profile as the Publish dialog asks, as one step of global undo: a new one made, one there changed in

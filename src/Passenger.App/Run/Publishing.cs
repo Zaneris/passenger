@@ -65,6 +65,10 @@ public sealed record PublishRequest(string Project, string? Profile, string? Con
     /// <summary>What signs a ClickOnce publish, once resolved; null for any other.</summary>
     public ClickOnceSigning? Signing { get; init; }
 
+    /// <summary>The profile's file of a ClickOnce publish whose version counts by itself, and the number it is published as, once
+    /// resolved; null for any other.</summary>
+    public (string File, int Number)? Counted { get; init; }
+
     /// <summary>What it makes, the profile's (or the AppHost's) once resolved.</summary>
     public PublishKind Kind { get; init; }
 
@@ -378,6 +382,9 @@ public static partial class PublishProfiles
             {
                 read = await EvaluateAsync(open, project.Path, Globals(workspace, project, request.Profile, configuration, framework), cancel);
             }
+            // Off the window's thread, as the folder may be a share that is away.
+            bool there = kind == PublishKind.ClickOnce && FolderOf(project.Path, read.Values) is { } landing && read.Values is var values
+                && await BackgroundWork.Run(() => HasVersion(landing, values), cancel).WaitAsync(cancel);
             return (request with
             {
                 Configuration = configuration,
@@ -389,6 +396,8 @@ public static partial class PublishProfiles
                 AotFor = kind == PublishKind.Folder && string.Equals(read.Values.GetValueOrDefault(MSBuildNames.PublishAot), "true", StringComparison.OrdinalIgnoreCase)
                     ? read.Values.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } system ? system : read.Values.GetValueOrDefault(MSBuildNames.NETCoreSdkRuntimeIdentifier) : null,
                 Signing = kind == PublishKind.ClickOnce ? ClickOnceSigning.Of(project.Path, read.Values) : null,
+                Counted = kind == PublishKind.ClickOnce && request.Profile is { } counting && CountOf(read.Values) is { } number ? (Path(project.Path, read.Values, counting), number) : null,
+                Told = there ? [.. request.Told, LaunchWords.ClickOnceVersionThere(VersionOf(read.Values))] : request.Told,
                 BuiltInProfile = builtIn,
                 Image = kind == PublishKind.Container ? ImageOf(read.Values, request.Name) : null,
                 Registry = kind == PublishKind.Container && read.Values.GetValueOrDefault(MSBuildNames.ContainerRegistry) is { Length: > 0 } registry ? registry.Trim() : null,

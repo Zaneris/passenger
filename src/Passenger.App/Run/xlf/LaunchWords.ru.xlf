@@ -4302,6 +4302,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Собрать</target>
         <note>The button of that question, which goes on with the build. A verb.</note>
       </trans-unit>
+      <trans-unit id="ClickOnceVersionThere">
+        <source>Version {version} is published there already: apps installed from it won't update until a higher one is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Версия {version} там уже опубликована: установленные оттуда приложения обновятся только с более высокой</target>
+        <note>Under the publish dialog's folder for ClickOnce, and in the Build window as the publish begins: {version} is four numbers, as 1.0.0.3.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceCountNotKept">
+        <source>The profile could not be given its next version number, {number, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось записать в профиль следующий номер версии {number, number}: {why}</target>
+        <note>In the Build window once an app is published by ClickOnce: its version counts by itself, one higher after each publish, and the profile's file could not be written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
