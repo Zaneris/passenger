@@ -206,26 +206,33 @@ internal static class Moments
         static int Month(string word) => Array.FindIndex(Months, each => each.Equals(word, StringComparison.OrdinalIgnoreCase) || word.Length == 3 && each.StartsWith(word, StringComparison.OrdinalIgnoreCase)) + 1;
     }
 
-    /// <summary>A stored value written in one of CONVERT's styles, 0 that of a cast.</summary>
-    public static string Text(object value, SqlType type, int style)
+    /// <summary>The style a moment has where CONVERT is given 0: that of a cast is another for the newer types.</summary>
+    public const int Usual = 100;
+
+    /// <summary>A stored value written in one of CONVERT's styles, 0 that of a cast: its day and its clock, as far as the style and the type have each.</summary>
+    public static string Text(object value, SqlType type, SqlType to, int style)
     {
+        const string Day = "yyyy-MM-dd", Clock = "HH:mm:ss";
         DateTime moment = Read(value, type.Kind);
-        bool isNew = type.Kind is SqlKind.DateTime2 or SqlKind.Date or SqlKind.Time;
+        bool isNew = type.Kind is SqlKind.DateTime2 or SqlKind.Date or SqlKind.Time, hasDay = type.Kind != SqlKind.Time, hasClock = type.Kind != SqlKind.Date;
         string parts = type.Kind is SqlKind.DateTime or SqlKind.SmallDateTime ? (((long)value % 300 + 300) % 300 * 10 / 3d) is var thousandths && type.Kind == SqlKind.DateTime ? ((int)Math.Round(thousandths, MidpointRounding.AwayFromZero)).ToString("000", CultureInfo.InvariantCulture) : "000"
             : moment.ToString("fffffff", CultureInfo.InvariantCulture)[..type.Scale];
-        string point = parts.Length > 0 ? "." + parts : string.Empty;
-        string format = (style == 0 && isNew ? 121 : style) switch
+        string point = parts.Length > 0 ? $"'.{parts}'" : string.Empty, old = isNew ? point : $"':{parts}'", half = hasDay ? Spaced(Hour(moment)) : $"'{Hour(moment)}'";
+        (string? day, string? clock) = (style == 0 && isNew ? 121 : style) switch
         {
-            0 or 100 => $"MMM {Spaced(moment.Day)} yyyy {Spaced(Hour(moment))}:mmtt",
-            1 => "MM/dd/yy", 101 => "MM/dd/yyyy", 2 => "yy.MM.dd", 102 => "yyyy.MM.dd", 3 => "dd/MM/yy", 103 => "dd/MM/yyyy", 4 => "dd.MM.yy", 104 => "dd.MM.yyyy", 5 => "dd-MM-yy", 105 => "dd-MM-yyyy",
-            6 => "dd MMM yy", 106 => "dd MMM yyyy", 7 => "MMM dd, yy", 107 => "MMM dd, yyyy", 8 or 24 or 108 => "HH:mm:ss", 10 => "MM-dd-yy", 110 => "MM-dd-yyyy", 11 => "yy/MM/dd", 111 => "yyyy/MM/dd", 12 => "yyMMdd", 112 => "yyyyMMdd",
-            9 or 109 => $"MMM {Spaced(moment.Day)} yyyy {Spaced(Hour(moment))}:mm:ss':{parts}'tt", 13 or 113 => $"dd MMM yyyy HH:mm:ss':{parts}'", 14 or 114 => $"HH:mm:ss':{parts}'",
-            20 or 120 => type.Kind == SqlKind.Date ? "yyyy-MM-dd" : type.Kind == SqlKind.Time ? "HH:mm:ss" : "yyyy-MM-dd HH:mm:ss",
-            21 or 25 or 121 => type.Kind == SqlKind.Date ? "yyyy-MM-dd" : type.Kind == SqlKind.Time ? $"HH:mm:ss'{point}'" : $"yyyy-MM-dd HH:mm:ss'{point}'",
-            23 => "yyyy-MM-dd", 126 or 127 => type.Kind == SqlKind.Date ? "yyyy-MM-dd" : $"yyyy-MM-ddTHH:mm:ss'{(point.Trim('.', '0').Length == 0 ? string.Empty : point)}'",
-            _ => throw Refusals.Unanswered($"CONVERT({style.ToString(CultureInfo.InvariantCulture)})"),
+            0 or Usual => ($"MMM {Spaced(moment.Day)} yyyy", $"{half}:mmtt"),
+            1 => ("MM/dd/yy", null), 101 => ("MM/dd/yyyy", null), 2 => ("yy.MM.dd", null), 102 => ("yyyy.MM.dd", null), 3 => ("dd/MM/yy", null), 103 => ("dd/MM/yyyy", null), 4 => ("dd.MM.yy", null), 104 => ("dd.MM.yyyy", null), 5 => ("dd-MM-yy", null), 105 => ("dd-MM-yyyy", null),
+            6 => ("dd MMM yy", null), 106 => ("dd MMM yyyy", null), 7 => ("MMM dd, yy", null), 107 => ("MMM dd, yyyy", null), 10 => ("MM-dd-yy", null), 110 => ("MM-dd-yyyy", null), 11 => ("yy/MM/dd", null), 111 => ("yyyy/MM/dd", null), 12 => ("yyMMdd", null), 112 => ("yyyyMMdd", null), 23 => (Day, null),
+            8 or 24 or 108 => (null, Clock), 14 or 114 => hasClock ? (null, Clock + old) : throw NoStyle(),
+            9 or 109 => ($"MMM {Spaced(moment.Day)} yyyy", $"{half}:mm:ss{old}tt"), 13 or 113 => ("dd MMM yyyy", Clock + old), 20 or 120 => (Day, Clock), 21 or 25 or 121 => (Day, Clock + point), 22 => ("MM/dd/yy", $"{Spaced(Hour(moment))}:mm:ss tt"),
+            126 or 127 => (Day, Clock + (point.Trim('.', '0', '\'').Length == 0 ? string.Empty : point)),
+            130 or 131 => throw Refusals.Unanswered($"CONVERT({style.ToString(CultureInfo.InvariantCulture)})"),
+            _ => throw NoStyle(),
         };
-        return moment.ToString(format, CultureInfo.InvariantCulture);
+        string?[] said = [hasDay ? day : null, hasClock ? clock : null];
+        return said.Any(each => each is not null) ? moment.ToString(string.Join(style is 126 or 127 ? "T" : " ", said.OfType<string>()), CultureInfo.InvariantCulture) : throw Conversions.Unread(type, to);
+
+        SqlFault NoStyle() => new(281, $"{style.ToString(CultureInfo.InvariantCulture)} is not a valid style number when converting from {type.Name} to a character string.");
 
         static int Hour(DateTime moment) => moment.Hour % 12 is var hour && hour == 0 ? 12 : hour;
 

@@ -85,7 +85,10 @@ internal sealed partial class Session
             Putter? last = null;
             List<(Turn Turn, object?[] Row)> rows = [.. store.Ask(sql, binder.Given).Where(row => row[0] is long).Select(row => (turns[(int)(long)row[0]!], row[1..]))];
             HashSet<string> once = new(StringComparer.Ordinal);
-            if (rows.Any(each => each.Turn.Puts is null && !once.Add(string.Join('|', each.Row[..locator.Count].Select(one => one is byte[] bytes ? Convert.ToHexString(bytes) : one)))))
+            List<(Turn Turn, object?[] Row)> again = rows.FindAll(each => each.Turn.Puts is null && !once.Add(Of(each.Row)));
+            // A row may be found twice to be deleted, which it is once.
+            _ = rows.RemoveAll(again.Contains);
+            if (again.Exists(each => each.Turn.Changes is not null || rows.Exists(first => first.Turn.Changes is not null && Of(first.Row) == Of(each.Row))))
             {
                 throw new SqlFault(Twice, "The MERGE statement attempted to UPDATE or DELETE the same row more than once. This happens when a target row matches more than one source row. A MERGE statement cannot UPDATE/DELETE the same row of the target table multiple times. Refine the ON clause to ensure a target row matches at most one source row, or use the GROUP BY clause to group the source rows.");
             }
@@ -109,6 +112,8 @@ internal sealed partial class Session
                 Numbered(last, rows.Count);
             }
             return rows.Count;
+
+            string Of(object?[] row) => string.Join('|', row[..locator.Count].Select(one => one is byte[] bytes ? Convert.ToHexString(bytes) : one));
 
             static object?[] Values(Turn turn, object?[] row) => row[(turn.At)..(turn.At + turn.Count)];
 

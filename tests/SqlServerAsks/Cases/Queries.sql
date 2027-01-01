@@ -95,3 +95,32 @@ SELECT SUBSTRING('abc', 2147483647, 2147483647) a, SUBSTRING('abc', -2147483647,
 SELECT STUFF(a, 2, 1, 'x') a, STUFF(n, 2, 1, 'xy') b, STUFF(a, 2, 1, b) c, STUFF(b, 1, 1, 'x') d, STUFF(m, 1, 1, 'x') e, STUFF(a, 1, 1, m) f FROM stuffs
 DECLARE @s int = 2; SELECT STUFF(a, @s, @s, 'x') a, STUFF('abc', @s, 2147483647, 'x') b, LEN(STUFF(a, 1, 1, REPLICATE(m, 5000))) c FROM stuffs
 SELECT LEN(REPLICATE(CAST('x' AS varchar(max)), 20000)) a, LEN(REPLICATE(CAST(N'x' AS nvarchar(max)), 20000)) b, LEN(REPLICATE('x', 20000)) c, LEN(REPLICATE(N'xy', 20000)) d, REPLICATE(CAST('' AS varchar(max)), 5) e
+-- Sums over what asks by itself, and first rows that are no number of rows.
+CREATE TABLE sums (id int, v int); INSERT INTO sums VALUES (1, 5), (1, 6), (2, NULL)
+SELECT SUM(CASE WHEN id IN (SELECT 1) THEN v END) FROM sums
+SELECT SUM(COUNT(*)) FROM sums GROUP BY id
+SELECT MAX((SELECT 1)) FROM sums
+SELECT (SELECT SUM(v) FROM sums) a, (SELECT MAX(s) FROM (SELECT SUM(v) s FROM sums GROUP BY id) x) b
+SELECT id, SUM(v) s FROM sums GROUP BY id HAVING SUM(v) > (SELECT MIN(v) FROM sums)
+SELECT COUNT(*) OVER () n, SUM(v) s FROM sums GROUP BY id ORDER BY s
+CREATE TABLE rows_of (v int NOT NULL PRIMARY KEY CHECK (v > 0)); INSERT INTO rows_of VALUES (1), (2), (3)
+DECLARE @p int = 0, @s int = 2; SELECT v FROM rows_of ORDER BY v OFFSET (@p - 1) * @s ROWS FETCH NEXT @s ROWS ONLY
+DECLARE @p int = 2, @s int = 2; SELECT v FROM rows_of ORDER BY v OFFSET (@p - 1) * @s ROWS FETCH NEXT @s ROWS ONLY
+DECLARE @s int = 0; SELECT v FROM rows_of ORDER BY v OFFSET 0 ROWS FETCH NEXT @s ROWS ONLY
+DECLARE @s int = -2; SELECT v FROM rows_of ORDER BY v OFFSET 0 ROWS FETCH NEXT @s ROWS ONLY
+DECLARE @s int; SELECT v FROM rows_of ORDER BY v OFFSET 0 ROWS FETCH NEXT @s ROWS ONLY
+DECLARE @s decimal(5,2) = 1; SELECT v FROM rows_of ORDER BY v OFFSET @s ROWS
+DECLARE @s decimal(5,2) = 1; SELECT v FROM rows_of ORDER BY v OFFSET 0 ROWS FETCH NEXT @s ROWS ONLY
+SELECT v FROM rows_of ORDER BY v OFFSET 1.5 ROWS
+SELECT TOP (0) v FROM rows_of
+SELECT TOP 0 v FROM rows_of
+SELECT TOP (NULL) v FROM rows_of
+SELECT TOP (1 + 1) v FROM rows_of ORDER BY v
+SELECT TOP ('2') v FROM rows_of ORDER BY v
+DECLARE @s varchar(3) = '2'; SELECT TOP (@s) v FROM rows_of ORDER BY v
+DECLARE @s tinyint = 2, @b bigint = 1; SELECT TOP (@s) v FROM rows_of ORDER BY v; SELECT TOP (@b) v FROM rows_of ORDER BY v
+SELECT v FROM rows_of WHERE v IN (SELECT TOP (-1) v FROM rows_of)
+DECLARE @n int = -1; SELECT (SELECT TOP (@n) v FROM rows_of)
+SELECT v FROM rows_of UNION SELECT 9 ORDER BY v OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY
+SELECT TOP (SELECT 2) v FROM rows_of ORDER BY v
+TOGETHER SELECT TOP (@n) v FROM rows_of ORDER BY v | @n Int -3

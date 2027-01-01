@@ -142,7 +142,7 @@ internal static class Conversions
     /// <summary>A type as a failed conversion names it: a text's as if its length varied.</summary>
     private static string Called(SqlType type) => type.Kind switch { SqlKind.Char => "varchar", SqlKind.NChar => "nvarchar", SqlKind.Binary => "varbinary", _ => type.Name };
 
-    private static SqlFault Unread(SqlType from, SqlType to) => new(8114, $"Error converting data type {Called(from)} to {(to.IsBinary ? Called(to) : to.NumericName)}.");
+    public static SqlFault Unread(SqlType from, SqlType to) => new(8114, $"Error converting data type {Called(from)} to {(to.IsBinary || to.IsText ? Called(to) : to.NumericName)}.");
 
     private static object Float(object value, SqlType from, SqlType to)
     {
@@ -328,7 +328,7 @@ internal static class Conversions
         }
         if (from.IsMoment)
         {
-            return Moments.Text(value, from, style);
+            return Moments.Text(value, from, to, style);
         }
         BigInteger whole = Numbers.Whole(value);
         if (!from.IsMoney)

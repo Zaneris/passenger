@@ -233,3 +233,19 @@ DECLARE @s varchar(max) = REPLICATE(CAST('IF 1 = 1 ' AS varchar(max)), 100) + 'S
 DECLARE @s varchar(max) = REPLICATE(CAST('IF 1 = 1 ' AS varchar(max)), 900) + 'SELECT 1'; EXEC(@s)
 DECLARE @s varchar(max) = REPLICATE(CAST('IF 1 = 1 ' AS varchar(max)), 5000) + 'SELECT 1'; EXEC(@s)
 DECLARE @s varchar(max) = REPLICATE(CAST('IF 1 = 2 SELECT 0 ELSE ' AS varchar(max)), 5000) + 'SELECT 1'; EXEC(@s)
+-- A row that a MERGE meets twice.
+CREATE TABLE twice (id int PRIMARY KEY, n int); INSERT INTO twice VALUES (1, 1), (2, 2), (3, 3)
+MERGE twice t USING (VALUES (2, 1), (2, 2)) s(id, x) ON t.id = s.id WHEN MATCHED AND s.x = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET n = 9;
+MERGE twice t USING (VALUES (2, 1), (2, 2)) s(id, x) ON t.id = s.id WHEN MATCHED AND s.x = 2 THEN DELETE WHEN MATCHED THEN UPDATE SET n = 9;
+SELECT * FROM twice
+MERGE twice t USING (VALUES (2, 1), (2, 2)) s(id, x) ON t.id = s.id WHEN MATCHED AND s.x < 5 THEN DELETE WHEN MATCHED THEN UPDATE SET n = 9;
+SELECT * FROM twice
+MERGE twice t USING (VALUES (3, 1), (3, 2), (4, 4)) s(id, x) ON t.id = s.id WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.x); SELECT @@ROWCOUNT
+SELECT * FROM twice
+CREATE TABLE twice2 (id int PRIMARY KEY, n int); INSERT INTO twice2 VALUES (1, 1), (2, 2), (3, 3)
+BEGIN TRAN; UPDATE twice2 SET n = 5; MERGE twice2 t USING (VALUES (2, 1), (2, 2)) s(id, x) ON t.id = s.id WHEN MATCHED THEN UPDATE SET n = 9; SELECT @@TRANCOUNT
+SELECT @@TRANCOUNT x, @@ERROR e; IF @@TRANCOUNT > 0 ROLLBACK
+SET XACT_ABORT ON
+BEGIN TRAN; UPDATE twice2 SET n = 5; MERGE twice2 t USING (VALUES (2, 1), (2, 2)) s(id, x) ON t.id = s.id WHEN MATCHED THEN UPDATE SET n = 9; SELECT @@TRANCOUNT
+SELECT @@TRANCOUNT x, @@ERROR e; IF @@TRANCOUNT > 0 ROLLBACK
+SELECT * FROM twice2

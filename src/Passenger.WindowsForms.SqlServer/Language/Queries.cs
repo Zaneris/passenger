@@ -93,7 +93,9 @@ internal sealed partial class Binder
         {
         }
 
-        public override void Visit(FunctionCall node) => found |= node.OverClause is null && node.FunctionName.Value.ToUpperInvariant() is "COUNT" or "COUNT_BIG" or "SUM" or "AVG" or "MIN" or "MAX";
+        public static bool IsOne(FunctionCall call) => call.OverClause is null && call.FunctionName.Value.ToUpperInvariant() is "COUNT" or "COUNT_BIG" or "SUM" or "AVG" or "MIN" or "MAX";
+
+        public override void Visit(FunctionCall node) => found |= IsOne(node);
     }
 
     /// <summary>What MERGE calls what it did with a row.</summary>
@@ -192,13 +194,37 @@ internal sealed partial class Binder
             {
                 throw No(top);
             }
-            return $" LIMIT {Cast(Of(top.Expression, new Scope()), SqlType.BigInt).Sql}";
+            return $" LIMIT {Counted(top.Expression, isOffset: false)}";
         }
         if (offset is null)
         {
             return string.Empty;
         }
-        return $" LIMIT {(offset.FetchExpression is null ? "-1" : Cast(Of(offset.FetchExpression, new Scope()), SqlType.BigInt).Sql)} OFFSET {Cast(Of(offset.OffsetExpression, new Scope()), SqlType.BigInt).Sql}";
+        if (offset.FetchExpression is IntegerLiteral { Value: "0" })
+        {
+            throw new SqlFault(10744, "The number of rows provided for a FETCH clause must be greater then zero.", 15);
+        }
+        return $" LIMIT {(offset.FetchExpression is null ? "-1" : Counted(offset.FetchExpression, isOffset: false))} OFFSET {Counted(offset.OffsetExpression, isOffset: true)}";
+    }
+
+    /// <summary>A number of rows, held to being one: SQLite takes what is less than nothing for all of them.</summary>
+    private string Counted(ScalarExpression number, bool isOffset)
+    {
+        ScalarExpression bare = number;
+        while (bare is ParenthesisExpression inside)
+        {
+            bare = inside.Expression;
+        }
+        if (bare is UnaryExpression { UnaryExpressionType: UnaryExpressionType.Negative, Expression: IntegerLiteral { Value: not "0" } })
+        {
+            throw Scalars.Rows(-1, isOffset);
+        }
+        Bound count = Of(number, new Scope());
+        if (!count.Type.IsWhole || count.IsNothing)
+        {
+            throw isOffset ? Scalars.Rows(null, isOffset) : new SqlFault(1060, "The number of rows provided for a TOP or FETCH clauses row count parameter must be an integer.", 15);
+        }
+        return $"s_rows({Cast(count, SqlType.BigInt).Sql},{(isOffset ? 1 : 0).ToString(CultureInfo.InvariantCulture)})";
     }
 
     /// <summary>Two queries whose answers are put together, each column in the type both meet in.</summary>

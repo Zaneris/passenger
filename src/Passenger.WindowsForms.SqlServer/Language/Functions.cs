@@ -20,7 +20,7 @@ internal sealed partial class Binder
         {
             return Over(name, call, scope);
         }
-        return name is "COUNT" or "COUNT_BIG" or "SUM" or "AVG" or "MIN" or "MAX" ? OfGroup(name, call, scope) : Call(name, call, call.Parameters, scope);
+        return Sums.IsOne(call) ? OfGroup(name, call, scope) : Call(name, call, call.Parameters, scope);
     }
 
     /// <summary>A row's number among those of its query, or how many there are, for all of them or for those alike.</summary>
@@ -65,6 +65,23 @@ internal sealed partial class Binder
         return Value(value, value is long ? SqlType.Int : Name) with { IsVariant = true };
     }
 
+    /// <summary>Whether what a group is summed up by sums up, or asks, by itself.</summary>
+    private sealed class Inner : TSqlFragmentVisitor
+    {
+        private bool found;
+
+        public static bool Is(TSqlFragment part)
+        {
+            Inner looks = new();
+            part.Accept(looks);
+            return looks.found;
+        }
+
+        public override void Visit(ScalarSubquery node) => found = true;
+
+        public override void Visit(FunctionCall node) => found |= Sums.IsOne(node);
+    }
+
     /// <summary>A function of a whole group.</summary>
     private Bound OfGroup(string name, FunctionCall call, Scope scope)
     {
@@ -77,6 +94,10 @@ internal sealed partial class Binder
         if (given is ColumnReferenceExpression { ColumnType: ColumnType.Wildcard })
         {
             return new Bound("COUNT(*)", counted);
+        }
+        if (Inner.Is(given))
+        {
+            throw new SqlFault(130, "Cannot perform an aggregate function on an expression containing an aggregate or a subquery.", 15);
         }
         bool was = scope.IsInSum;
         scope.IsInSum = true;

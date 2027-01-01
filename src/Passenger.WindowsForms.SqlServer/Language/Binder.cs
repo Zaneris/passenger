@@ -148,11 +148,11 @@ internal sealed partial class Binder(Session session)
             case CastCall cast:
                 return Cast(Of(cast.Parameter, scope), TypeOf(cast.DataType, SqlType.Of), isAsked: true);
             case ConvertCall convert:
-                return Cast(Of(convert.Parameter, scope), TypeOf(convert.DataType, SqlType.Of), isAsked: true, Style(convert.Style));
+                return Converted(Of(convert.Parameter, scope), TypeOf(convert.DataType, SqlType.Of), convert.Style, isTried: false);
             case TryCastCall cast:
                 return Cast(Of(cast.Parameter, scope), TypeOf(cast.DataType, SqlType.Of), isAsked: true, isTried: true);
             case TryConvertCall convert:
-                return Cast(Of(convert.Parameter, scope), TypeOf(convert.DataType, SqlType.Of), isAsked: true, Style(convert.Style), isTried: true);
+                return Converted(Of(convert.Parameter, scope), TypeOf(convert.DataType, SqlType.Of), convert.Style, isTried: true);
             case SearchedCaseExpression chosen:
                 return Choice([.. chosen.WhenClauses.Select(each => (Test(each.WhenExpression, scope), Of(each.ThenExpression, scope)))], chosen.ElseExpression is null ? null : Of(chosen.ElseExpression, scope));
             case SimpleCaseExpression chosen:
@@ -183,6 +183,8 @@ internal sealed partial class Binder(Session session)
 
     /// <summary>A length a type can have: one at least, and max past the longest.</summary>
     private static int Room(int length, bool isWide) => length > (isWide ? SqlType.LongestWide : SqlType.Longest) ? SqlType.Max : Math.Max(1, length);
+
+    private static Bound Converted(Bound source, SqlType to, ScalarExpression? style, bool isTried) => Cast(source, to, isAsked: true, style is not null && Style(style) == 0 && source.Type.IsMoment ? Moments.Usual : Style(style), isTried);
 
     private static int Style(ScalarExpression? style) => style switch
     {

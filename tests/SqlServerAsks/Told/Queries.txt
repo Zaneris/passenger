@@ -432,3 +432,92 @@ SELECT LEN(REPLICATE(CAST('x' AS varchar(max)), 20000)) a, LEN(REPLICATE(CAST(N'
   a bigint, b bigint, c int, d int, e varchar(max)
   | 20000 | 20000 | 8000 | 4000 | ''
   count 1
+CREATE TABLE sums (id int, v int); INSERT INTO sums VALUES (1, 5), (1, 6), (2, NULL)
+  count 3
+SELECT SUM(CASE WHEN id IN (SELECT 1) THEN v END) FROM sums
+  error 130, 15: Cannot perform an aggregate function on an expression containing an aggregate or a subquery.
+SELECT SUM(COUNT(*)) FROM sums GROUP BY id
+  error 130, 15: Cannot perform an aggregate function on an expression containing an aggregate or a subquery.
+SELECT MAX((SELECT 1)) FROM sums
+  error 130, 15: Cannot perform an aggregate function on an expression containing an aggregate or a subquery.
+SELECT (SELECT SUM(v) FROM sums) a, (SELECT MAX(s) FROM (SELECT SUM(v) s FROM sums GROUP BY id) x) b
+  a int, b int
+  | 11 | 11
+  count 1
+SELECT id, SUM(v) s FROM sums GROUP BY id HAVING SUM(v) > (SELECT MIN(v) FROM sums)
+  id int, s int
+  | 1 | 11
+  count 1
+SELECT COUNT(*) OVER () n, SUM(v) s FROM sums GROUP BY id ORDER BY s
+  n int, s int
+  | 2 | NULL
+  | 2 | 11
+  count 2
+CREATE TABLE rows_of (v int NOT NULL PRIMARY KEY CHECK (v > 0)); INSERT INTO rows_of VALUES (1), (2), (3)
+  count 3
+DECLARE @p int = 0, @s int = 2; SELECT v FROM rows_of ORDER BY v OFFSET (@p - 1) * @s ROWS FETCH NEXT @s ROWS ONLY
+  v int not null
+  error 10742, 15: The offset specified in a OFFSET clause may not be negative.
+DECLARE @p int = 2, @s int = 2; SELECT v FROM rows_of ORDER BY v OFFSET (@p - 1) * @s ROWS FETCH NEXT @s ROWS ONLY
+  v int not null
+  | 3
+  count 1
+DECLARE @s int = 0; SELECT v FROM rows_of ORDER BY v OFFSET 0 ROWS FETCH NEXT @s ROWS ONLY
+  v int not null
+  count 0
+DECLARE @s int = -2; SELECT v FROM rows_of ORDER BY v OFFSET 0 ROWS FETCH NEXT @s ROWS ONLY
+  v int not null
+  error 127, 15: A TOP N or FETCH rowcount value may not be negative.
+DECLARE @s int; SELECT v FROM rows_of ORDER BY v OFFSET 0 ROWS FETCH NEXT @s ROWS ONLY
+  v int not null
+  error 1014, 15: A TOP or FETCH clause contains an invalid value.
+DECLARE @s decimal(5,2) = 1; SELECT v FROM rows_of ORDER BY v OFFSET @s ROWS
+  error 10743, 15: The number of rows provided for a OFFSET clause must be an integer.
+DECLARE @s decimal(5,2) = 1; SELECT v FROM rows_of ORDER BY v OFFSET 0 ROWS FETCH NEXT @s ROWS ONLY
+  error 1060, 15: The number of rows provided for a TOP or FETCH clauses row count parameter must be an integer.
+SELECT v FROM rows_of ORDER BY v OFFSET 1.5 ROWS
+  error 10743, 15: The number of rows provided for a OFFSET clause must be an integer.
+SELECT TOP (0) v FROM rows_of
+  v int not null
+  count 0
+SELECT TOP 0 v FROM rows_of
+  v int not null
+  count 0
+SELECT TOP (NULL) v FROM rows_of
+  error 1060, 15: The number of rows provided for a TOP or FETCH clauses row count parameter must be an integer.
+SELECT TOP (1 + 1) v FROM rows_of ORDER BY v
+  v int not null
+  | 1
+  | 2
+  count 2
+SELECT TOP ('2') v FROM rows_of ORDER BY v
+  error 1060, 15: The number of rows provided for a TOP or FETCH clauses row count parameter must be an integer.
+DECLARE @s varchar(3) = '2'; SELECT TOP (@s) v FROM rows_of ORDER BY v
+  error 1060, 15: The number of rows provided for a TOP or FETCH clauses row count parameter must be an integer.
+DECLARE @s tinyint = 2, @b bigint = 1; SELECT TOP (@s) v FROM rows_of ORDER BY v; SELECT TOP (@b) v FROM rows_of ORDER BY v
+  v int not null
+  | 1
+  | 2
+  count 2
+  v int not null
+  | 1
+  count 1
+SELECT v FROM rows_of WHERE v IN (SELECT TOP (-1) v FROM rows_of)
+  error 127, 15: A TOP N or FETCH rowcount value may not be negative.
+DECLARE @n int = -1; SELECT (SELECT TOP (@n) v FROM rows_of)
+  ? int
+  error 127, 15: A TOP N or FETCH rowcount value may not be negative.
+SELECT v FROM rows_of UNION SELECT 9 ORDER BY v OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY
+  v int not null
+  | 2
+  | 3
+  count 2
+SELECT TOP (SELECT 2) v FROM rows_of ORDER BY v
+  v int not null
+  | 1
+  | 2
+  count 2
+TOGETHER SELECT TOP (@n) v FROM rows_of ORDER BY v | @n Int -3
+  v int not null
+  error 127, 15: A TOP N or FETCH rowcount value may not be negative.
+  count -1

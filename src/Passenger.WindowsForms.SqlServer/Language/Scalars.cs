@@ -53,12 +53,22 @@ internal static class Scalars
         store.Add("s_sum", static given => Numbers.Answer(((string)given[0]!)[0], given[1], given[2], Type(given[3]), Type(given[4]), Type(given[5])));
         store.Add("s_days", static given => Days(given));
         store.Add("s_like", static given => given[0] is string text && given[1] is string pattern ? Collation.IsLike(text, pattern, given[2] is string escape ? escape[0] : null, given[3] is 1L) ? 1L : 0L : null);
+        store.Add("s_rows", static given => given[0] is long and >= 0 ? given[0] : throw Rows((long?)given[0], given[1] is 1L));
         store.Add("s_row", static given => Packed(given));
         store.Add("s_field", static given => given[0] is string row ? Unpacked(row, (int)(long)given[1]!) : null);
         store.Add("s_newid", static _ => Conversions.Ordered(Guid.NewGuid().ToByteArray()), isSteady: false);
         store.AddOfGroup("s_one", static () => new Only());
         store.Add("s_call", static given => given.AsSpan(2).Contains(null) ? null : Call((string)given[0]!, given[1] is 1L, given.AsSpan(2)));
     }
+
+    /// <summary>What is said of a number of rows that is none, or less than nothing.</summary>
+    public static SqlFault Rows(long? count, bool isOffset) => (count is null, isOffset) switch
+    {
+        (true, true) => new(SqlFault.NoOffset, "The number of rows provided for a OFFSET clause must be an integer.", 15),
+        (true, false) => new(SqlFault.NoTop, "A TOP or FETCH clause contains an invalid value.", 15),
+        (false, true) => new(SqlFault.NegativeOffset, "The offset specified in a OFFSET clause may not be negative.", 15),
+        (false, false) => new(SqlFault.NegativeTop, "A TOP N or FETCH rowcount value may not be negative.", 15),
+    };
 
     private static object? Tried(object?[] given)
     {
@@ -167,10 +177,14 @@ internal static class Scalars
             case "DATEADD":
                 SqlType type = Type(given[3]);
                 return Added((string)given[0]!, (long)given[1]!, given[2]!, type) ?? throw new SqlFault(517, $"Adding a value to a '{type.Name}' column caused an overflow.");
+            case "DATEDIFF" when text == IsoWeek:
+                throw new SqlFault(9806, $"The datepart {text} is not supported by date function datediff.");
             case "DATEDIFF":
                 long between = Moments.Between((string)given[0]!, Moments.Read(given[1]!, Type(given[2]).Kind), Moments.Read(given[3]!, Type(given[4]).Kind));
                 return between is >= int.MinValue and <= int.MaxValue ? between
                     : throw new SqlFault(535, "The datediff function resulted in an overflow. The number of dateparts separating two date/time instances is too large. Try to use datediff with a less precise datepart.");
+            case "DATEPART" or "DATENAME" when Type(given[2]).Kind is SqlKind.Time && !IsOfClock(text) || Type(given[2]).Kind is SqlKind.Date && IsOfClock(text) && name == "DATEPART":
+                throw NoPart(text, name, Type(given[2]));
             case "DATEPART":
                 return Moments.Part(text, Moments.Read(given[1]!, Type(given[2]).Kind));
             case "DATENAME":
@@ -187,12 +201,17 @@ internal static class Scalars
         }
     }
 
+    private const string IsoWeek = "iso_week";
+
+    private static bool IsOfClock(string part) => part is "hour" or "minute" or "second" or "millisecond" or "microsecond" or "nanosecond";
+
+    private static SqlFault NoPart(string part, string function, SqlType type) => new(9810, $"The datepart {part} is not supported by date function {function.ToLowerInvariant()} for data type {type.Name}.");
+
     private static object? Added(string part, long count, object to, SqlType type)
     {
-        bool isClock = part is "hour" or "minute" or "second" or "millisecond" or "microsecond" or "nanosecond";
-        if (type.Kind == SqlKind.Date && isClock || type.Kind == SqlKind.Time && !isClock)
+        if (type.Kind == SqlKind.Date && IsOfClock(part) || type.Kind == SqlKind.Time && !IsOfClock(part) || part == IsoWeek)
         {
-            throw new SqlFault(9810, $"The datepart {part} is not supported by date function dateadd for data type {type.Name}.");
+            throw NoPart(part, "dateadd", type);
         }
         DateTime moment = Moments.Read(to, type.Kind);
         if (Moments.Add(part, count, moment) is not { } made)

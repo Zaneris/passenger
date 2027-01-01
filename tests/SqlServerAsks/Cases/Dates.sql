@@ -101,3 +101,211 @@ SELECT CASE WHEN 1 = 0 THEN d2 ELSE '2024-01-01 10:00:00.1236' END a, CASE WHEN 
 SELECT t0 a FROM moments UNION SELECT d FROM moments
 SELECT d a FROM moments UNION SELECT s FROM moments
 SELECT CASE WHEN GETDATE() > t0 THEN 1 ELSE 0 END FROM moments
+-- Each style of CONVERT for each type of a moment, and the parts of one that it has.
+SELECT LTRIM(CAST('2024-01-01' AS date)) a, LTRIM(CAST('2024-01-01' AS datetime)) b, LTRIM(CAST('2024-01-01' AS smalldatetime)) c, LTRIM(CAST('2024-01-01' AS datetime2)) d, LTRIM(CAST('2024-01-01' AS datetime2(0))) e, LTRIM(CAST('10:00' AS time)) f, LTRIM(CAST('10:00' AS time(0))) g, LTRIM(CAST('00000000-0000-0000-0000-000000000001' AS uniqueidentifier)) h
+SELECT LEN(0x4100) a, LEN(CAST('2024-01-01' AS datetime)) b, LEN(1.50) c, LEN(CAST(1.5 AS money)) d, UPPER(CAST('2024-01-01' AS datetime)) e, REVERSE(123) f, LEN(1e0/3) g
+SELECT CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 0) a, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 8) b, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 100) c, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 109) d, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 114) e, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 120) f, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 121) g, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 126) h, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 113) i, CONVERT(varchar(30), CAST('10:11:12.5' AS time(1)), 127) j
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 0) a, CONVERT(varchar(30), CAST('2024-02-29' AS date), 100) b, CONVERT(varchar(30), CAST('2024-02-29' AS date), 109) c, CONVERT(varchar(30), CAST('2024-02-29' AS date), 113) d, CONVERT(varchar(30), CAST('2024-02-29' AS date), 120) e, CONVERT(varchar(30), CAST('2024-02-29' AS date), 121) f, CONVERT(varchar(30), CAST('2024-02-29' AS date), 126) g, CONVERT(varchar(30), CAST('2024-02-29' AS date), 23) h, CONVERT(varchar(30), CAST('2024-02-29' AS date), 107) i
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 1)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 2)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 3)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 4)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 5)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 6)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 7)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 10)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 11)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 12)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 101)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 102)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 103)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 104)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 105)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 106)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 107)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 110)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 111)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 112)
+SELECT CONVERT(varchar(30), CAST('10:11' AS time(1)), 23)
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 8)
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 24)
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 108)
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 14)
+SELECT CONVERT(varchar(30), CAST('2024-02-29' AS date), 114)
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 9) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 9) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 9) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 9) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 9) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 13) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 13) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 13) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 13) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 13) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 20) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 20) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 20) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 20) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 20) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 21) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 21) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 21) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 21) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 21) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 22) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 22) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 22) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 22) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 22) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 24) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 24) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 24) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 24) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 24) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 25) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 25) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 25) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 25) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 25) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 126) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 126) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 126) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 126) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 126) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 127) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 127) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 127) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 127) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 127) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 2) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 2) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 2) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 2) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 2) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 3) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 3) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 3) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 3) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 3) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 6) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 6) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 6) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 6) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 6) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 7) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 7) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 7) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 7) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 7) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 10) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 10) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 10) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 10) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 10) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 11) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 11) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 11) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 11) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 11) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 12) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 12) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 12) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 12) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 12) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 14) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 14) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 14) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 14) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 14) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 23) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 23) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 23) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 23) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 23) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 105) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 105) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 105) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 105) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 105) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 106) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 106) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 106) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 106) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 106) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 107) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 107) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 107) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 107) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 107) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 110) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 110) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 110) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 110) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 110) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 111) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 111) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 111) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 111) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 111) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 113) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 113) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 113) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 113) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 113) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 08:07:06.005' AS datetime), 114) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.0050000' AS datetime2), 114) b, CONVERT(varchar(40), CAST('2024-02-09 00:07:06' AS datetime2(0)), 114) c, CONVERT(varchar(40), CAST('2024-02-09 12:07' AS smalldatetime), 114) d, CONVERT(varchar(40), CAST('2024-02-09 20:07:06' AS datetime), 114) e
+SELECT CONVERT(varchar(40), CAST('2024-02-09 20:07:06.005' AS datetime2)) a, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.005' AS datetime2), 0) b, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.005' AS datetime2), 100) c, CONVERT(varchar(40), CAST('2024-02-09 20:07:06.005' AS datetime), 0) d, CONVERT(varchar(40), CAST('2024-02-09' AS date)) e, CONVERT(varchar(40), CAST('20:07:06.005' AS time)) f, CONVERT(varchar(40), CAST('20:07:06.005' AS time), 0) g, TRY_CONVERT(varchar(40), CAST('20:07:06.005' AS time), 101) h
+SELECT CONVERT(varchar(40), CAST('00:07:06' AS time(0)), 0) a, CONVERT(varchar(40), CAST('12:07:06.123' AS time(3)), 9) b, CONVERT(varchar(40), CAST('01:07:06.123' AS time(3)), 14) c, CONVERT(varchar(40), CAST('01:07:06.100' AS time(3)), 126) d, CONVERT(varchar(40), CAST('01:07:06' AS time(0)), 109) e, CONVERT(varchar(40), CAST('01:07:06' AS time(3)), 126) f, CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 13) g
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 9)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 13)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 20)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 21)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 22)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 24)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 25)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 126)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 127)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 113)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 99)
+SELECT CONVERT(varchar(40), CAST('01:07:06.1' AS time(3)), 200)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 9)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 13)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 20)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 21)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 22)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 24)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 25)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 126)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 127)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 113)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 99)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS date), 200)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS datetime), 99)
+SELECT CONVERT(varchar(40), CAST('2024-02-09' AS datetime), 126); SELECT 1
+SELECT CONVERT(varchar(40), CAST('10:00' AS time), 101); SELECT 1
+SELECT CONVERT(nvarchar(40), CAST('10:00' AS time(0)), 101)
+SELECT CONVERT(char(40), CAST('2024-02-09' AS date), 8)
+CREATE TABLE clocks (t time(3), d date, dt datetime, c char(4), n nchar(4), v varchar(6), w nvarchar(6)); INSERT INTO clocks VALUES ('10:11:12.5', '2024-02-29', '2024-02-29 10:11:12', 'ab', N'cd', 'ef', N'gh')
+SELECT c a FROM clocks UNION ALL SELECT n FROM clocks
+SELECT v a FROM clocks UNION ALL SELECT n FROM clocks
+SELECT c a FROM clocks UNION ALL SELECT v FROM clocks
+SELECT c + n a, c + v b, n + v e, c + c f, v + c g FROM clocks
+SELECT DATEPART(year, t) x FROM clocks
+SELECT DATEPART(year, d) x FROM clocks
+SELECT DATENAME(year, t) x FROM clocks
+SELECT DATEADD(year, 1, t) x FROM clocks
+SELECT DATEADD(year, 1, d) x FROM clocks
+SELECT DATEDIFF(year, t, t) x FROM clocks
+SELECT DATEDIFF(year, d, d) x FROM clocks
+SELECT DATEDIFF(year, d, dt) x FROM clocks
+SELECT DATEPART(quarter, t) x FROM clocks
+SELECT DATEPART(quarter, d) x FROM clocks
+SELECT DATENAME(quarter, t) x FROM clocks
+SELECT DATEADD(quarter, 1, t) x FROM clocks
+SELECT DATEADD(quarter, 1, d) x FROM clocks
+SELECT DATEDIFF(quarter, t, t) x FROM clocks
+SELECT DATEDIFF(quarter, d, d) x FROM clocks
+SELECT DATEDIFF(quarter, d, dt) x FROM clocks
+SELECT DATEPART(month, t) x FROM clocks
+SELECT DATEPART(month, d) x FROM clocks
+SELECT DATENAME(month, t) x FROM clocks
+SELECT DATEADD(month, 1, t) x FROM clocks
+SELECT DATEADD(month, 1, d) x FROM clocks
+SELECT DATEDIFF(month, t, t) x FROM clocks
+SELECT DATEDIFF(month, d, d) x FROM clocks
+SELECT DATEDIFF(month, d, dt) x FROM clocks
+SELECT DATEPART(dayofyear, t) x FROM clocks
+SELECT DATEPART(dayofyear, d) x FROM clocks
+SELECT DATENAME(dayofyear, t) x FROM clocks
+SELECT DATEADD(dayofyear, 1, t) x FROM clocks
+SELECT DATEADD(dayofyear, 1, d) x FROM clocks
+SELECT DATEDIFF(dayofyear, t, t) x FROM clocks
+SELECT DATEDIFF(dayofyear, d, d) x FROM clocks
+SELECT DATEDIFF(dayofyear, d, dt) x FROM clocks
+SELECT DATEPART(day, t) x FROM clocks
+SELECT DATEPART(day, d) x FROM clocks
+SELECT DATENAME(day, t) x FROM clocks
+SELECT DATEADD(day, 1, t) x FROM clocks
+SELECT DATEADD(day, 1, d) x FROM clocks
+SELECT DATEDIFF(day, t, t) x FROM clocks
+SELECT DATEDIFF(day, d, d) x FROM clocks
+SELECT DATEDIFF(day, d, dt) x FROM clocks
+SELECT DATEPART(week, t) x FROM clocks
+SELECT DATEPART(week, d) x FROM clocks
+SELECT DATENAME(week, t) x FROM clocks
+SELECT DATEADD(week, 1, t) x FROM clocks
+SELECT DATEADD(week, 1, d) x FROM clocks
+SELECT DATEDIFF(week, t, t) x FROM clocks
+SELECT DATEDIFF(week, d, d) x FROM clocks
+SELECT DATEDIFF(week, d, dt) x FROM clocks
+SELECT DATEPART(iso_week, t) x FROM clocks
+SELECT DATEPART(iso_week, d) x FROM clocks
+SELECT DATENAME(iso_week, t) x FROM clocks
+SELECT DATEADD(iso_week, 1, t) x FROM clocks
+SELECT DATEADD(iso_week, 1, d) x FROM clocks
+SELECT DATEDIFF(iso_week, t, t) x FROM clocks
+SELECT DATEDIFF(iso_week, d, d) x FROM clocks
+SELECT DATEDIFF(iso_week, d, dt) x FROM clocks
+SELECT DATEPART(weekday, t) x FROM clocks
+SELECT DATEPART(weekday, d) x FROM clocks
+SELECT DATENAME(weekday, t) x FROM clocks
+SELECT DATEADD(weekday, 1, t) x FROM clocks
+SELECT DATEADD(weekday, 1, d) x FROM clocks
+SELECT DATEDIFF(weekday, t, t) x FROM clocks
+SELECT DATEDIFF(weekday, d, d) x FROM clocks
+SELECT DATEDIFF(weekday, d, dt) x FROM clocks
+SELECT DATEPART(hour, t) x FROM clocks
+SELECT DATEPART(hour, d) x FROM clocks
+SELECT DATENAME(hour, t) x FROM clocks
+SELECT DATEADD(hour, 1, t) x FROM clocks
+SELECT DATEADD(hour, 1, d) x FROM clocks
+SELECT DATEDIFF(hour, t, t) x FROM clocks
+SELECT DATEDIFF(hour, d, d) x FROM clocks
+SELECT DATEDIFF(hour, d, dt) x FROM clocks
+SELECT DATEPART(minute, t) x FROM clocks
+SELECT DATEPART(minute, d) x FROM clocks
+SELECT DATENAME(minute, t) x FROM clocks
+SELECT DATEADD(minute, 1, t) x FROM clocks
+SELECT DATEADD(minute, 1, d) x FROM clocks
+SELECT DATEDIFF(minute, t, t) x FROM clocks
+SELECT DATEDIFF(minute, d, d) x FROM clocks
+SELECT DATEDIFF(minute, d, dt) x FROM clocks
+SELECT DATEPART(second, t) x FROM clocks
+SELECT DATEPART(second, d) x FROM clocks
+SELECT DATENAME(second, t) x FROM clocks
+SELECT DATEADD(second, 1, t) x FROM clocks
+SELECT DATEADD(second, 1, d) x FROM clocks
+SELECT DATEDIFF(second, t, t) x FROM clocks
+SELECT DATEDIFF(second, d, d) x FROM clocks
+SELECT DATEDIFF(second, d, dt) x FROM clocks
+SELECT DATEPART(millisecond, t) x FROM clocks
+SELECT DATEPART(millisecond, d) x FROM clocks
+SELECT DATENAME(millisecond, t) x FROM clocks
+SELECT DATEADD(millisecond, 1, t) x FROM clocks
+SELECT DATEADD(millisecond, 1, d) x FROM clocks
+SELECT DATEDIFF(millisecond, t, t) x FROM clocks
+SELECT DATEDIFF(millisecond, d, d) x FROM clocks
+SELECT DATEDIFF(millisecond, d, dt) x FROM clocks
+SELECT DATEPART(microsecond, t) x FROM clocks
+SELECT DATEPART(microsecond, d) x FROM clocks
+SELECT DATENAME(microsecond, t) x FROM clocks
+SELECT DATEADD(microsecond, 1, t) x FROM clocks
+SELECT DATEADD(microsecond, 1, d) x FROM clocks
+SELECT DATEDIFF(microsecond, t, t) x FROM clocks
+SELECT DATEDIFF(microsecond, d, d) x FROM clocks
+SELECT DATEDIFF(microsecond, d, dt) x FROM clocks
+SELECT DATEPART(nanosecond, t) x FROM clocks
+SELECT DATEPART(nanosecond, d) x FROM clocks
+SELECT DATENAME(nanosecond, t) x FROM clocks
+SELECT DATEADD(nanosecond, 1, t) x FROM clocks
+SELECT DATEADD(nanosecond, 1, d) x FROM clocks
+SELECT DATEDIFF(nanosecond, t, t) x FROM clocks
+SELECT DATEDIFF(nanosecond, d, d) x FROM clocks
+SELECT DATEDIFF(nanosecond, d, dt) x FROM clocks
+SELECT YEAR(t) FROM clocks
+SELECT MONTH(d), DAY(dt) FROM clocks
+SELECT DATEDIFF(day, t, d) FROM clocks
+SELECT DATEDIFF(hour, t, dt) FROM clocks

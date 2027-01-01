@@ -1,0 +1,983 @@
+-- Expressions, queries and writes made at random (seeded), each of types, tables and rules that meet one another by chance.
+SELECT -0.25
+SELECT CASE WHEN (2147483647 = CAST('1900-01-01' AS datetime) AND '12' < 'abc') THEN 1 ELSE 0 END
+SELECT CASE WHEN 0.001 <> 1 THEN 1 ELSE 0 END
+SELECT CAST(1 AS date)
+SELECT CASE WHEN (CAST(5 AS smallint) % CAST(9223372036854775807 AS bigint)) IN (CAST(9223372036854775807 AS bigint)) THEN 1 ELSE 0 END
+SELECT (- (CAST(3.1415 AS smallmoney) + ROUND(CAST(NULL AS decimal(9,2)), -2, 1)))
+SELECT CAST('2024-06-15 08:09:10.123' AS datetime2(3))
+SELECT CAST(1 AS bit)
+SELECT CASE WHEN '%' LIKE '_' THEN 1 ELSE 0 END
+SELECT CASE WHEN -0.25 NOT BETWEEN -0.25 AND CAST(NULL AS decimal(9,2)) THEN 1 ELSE 0 END
+SELECT 0.001
+SELECT 1.5
+SELECT CASE WHEN CAST(NULL AS datetime) NOT BETWEEN CAST('2023-01-31 12:30' AS smalldatetime) AND CAST('2024-02-29 23:59:59.997' AS datetime) THEN 1 ELSE 0 END
+SELECT ((0 % CAST(200 AS tinyint)) + 1e10)
+SELECT CASE WHEN CAST(CAST(5 AS smallint) AS varchar(3)) LIKE '%[a-c]_' THEN 1 ELSE 0 END
+SELECT '%'
+SELECT CAST((' 7' + '2024-02-29') AS smallint)
+SELECT NULLIF(CAST('x y' AS time), CAST('1900-01-01' AS datetime))
+SELECT CAST(9223372036854775807 AS bigint)
+SELECT (SIGN((CAST(-32768 AS smallint) * 0)) % ROUND((-0.25 * 1), 0, 1))
+SELECT CAST(3 AS bigint)
+SELECT CONCAT((0 / -1), CHARINDEX('2024-02-29', '12'))
+SELECT CAST(1 AS bit)
+SELECT CAST(CAST(200 AS tinyint) AS varchar(3))
+SELECT ('true' + CAST(CONCAT(CAST(NULL AS decimal(9,2)), 7) AS varchar(max)))
+SELECT FLOOR((CAST(7.5 AS money) * (- 0.1e0)))
+SELECT CASE WHEN 1 = 1 THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST('2023-01-31 12:30' AS smalldatetime) NOT IN (CAST('2024-12-31 23:59:59.9999999' AS datetime2), CAST('2024-02-29 23:59:59.997' AS datetime)) THEN 1 ELSE 0 END
+SELECT (IIF('%' IS NOT NULL, CAST(CAST(-32768 AS smallint) AS tinyint), CAST('true' AS tinyint)) / CAST(('%' + '2024-02-29') AS int))
+SELECT (ABS(CAST(-0.01 AS money)) + (CAST(-32768 AS smallint) * -2.5e0))
+SELECT (-1 + CAST(200 AS tinyint))
+SELECT IIF(100.00 NOT BETWEEN CAST(NULL AS decimal(9,2)) AND 99999999999999999999.5, 'abc', CAST('1.50' AS varchar(3)))
+SELECT DATEDIFF(day, CAST(NULL AS datetime), CAST('2024-02-29' AS date))
+SELECT CASE WHEN CAST('2024-06-15 08:09:10.123' AS datetime2(3)) NOT BETWEEN CAST(NULL AS datetime) AND CAST('2024-02-29 23:59:59.997' AS datetime) THEN 1 ELSE 0 END
+SELECT CAST(SIGN(CAST(1 AS bit)) AS varchar(max))
+SELECT CASE WHEN '%' <= CAST('2024-02-29 23:59:59.997' AS datetime) THEN 1 ELSE 0 END
+SELECT CAST('10:11:12.5' AS time(1))
+SELECT DATEADD(second, -1, CASE WHEN CAST(-0.01 AS money) = '' THEN CAST('2024-12-31 23:59:59.9999999' AS datetime2) ELSE CAST(NULL AS datetime) END)
+SELECT CASE WHEN CAST(12345.678 AS decimal(18,3)) NOT BETWEEN 0.001 AND -0.25 THEN 1 ELSE 0 END
+SELECT CAST(NULL AS datetime)
+SELECT 1.5
+SELECT CASE WHEN 1 = 1 THEN 1 ELSE 0 END
+SELECT (CAST('abc' AS real) + CAST(NULL AS float))
+SELECT (- CAST(1 AS bit))
+SELECT COALESCE(CAST(1e0 AS bigint), CAST('2023-01-31 12:30' AS smalldatetime))
+SELECT (CAST(3.1415 AS smallmoney) - CAST(3 AS bigint))
+SELECT (- CAST(3 AS bigint))
+SELECT CAST(CAST(12345.678 AS decimal(18,3)) AS decimal(9,2))
+SELECT CEILING(ISNULL(CAST(3.1415 AS smallmoney), 100.00))
+SELECT (-1 * CAST(5 AS smallint))
+SELECT CASE WHEN CAST(3.1415 AS smallmoney) IS NULL THEN 1 ELSE 0 END
+SELECT CAST(99999999999999999999.5 AS char(4))
+SELECT CASE WHEN (-0.25 + CAST(7.5 AS money)) <> CAST(100.00 AS nvarchar(20)) THEN ('' + CAST(0 AS char(4))) ELSE RIGHT((N'ábc' + '1.50'), 3) END
+SELECT DATEADD(minute, 13, (CAST('2024-02-29' AS date) + 7))
+SELECT CASE WHEN NULLIF(1, CAST(200 AS tinyint)) IS NOT NULL THEN 1 ELSE 0 END
+SELECT CASE WHEN 2147483647 > 'x y' THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST(NULL AS varchar(5)) BETWEEN ' 7' AND 'a' THEN 1 ELSE 0 END
+SELECT FLOOR(CAST(CAST(3 AS bigint) AS bit))
+SELECT 1e10
+SELECT CONVERT(varchar(10), CAST(NULL AS datetime), 100)
+SELECT 0
+SELECT CAST(1e0 AS varchar(3))
+SELECT COALESCE(CONVERT(varchar(30), CAST(NULL AS datetime), 101), LEN(CAST('2023-01-31 12:30' AS smalldatetime)))
+SELECT CASE WHEN CAST('1900-01-01' AS datetime) < CAST(7.5 AS money) THEN 1 ELSE 0 END
+SELECT -1
+SELECT CAST(-0.01 AS money)
+SELECT ' 7'
+SELECT COALESCE(CAST(3.1415 AS smallmoney), CAST(3 AS bigint))
+SELECT CASE WHEN CAST('2024-02-29' AS date) NOT IN (CAST('2024-06-15 08:09:10.123' AS datetime2(3)), CAST('2024-06-15 08:09:10.123' AS datetime2(3))) THEN 1 ELSE 0 END
+SELECT CASE WHEN DATEADD(day, 1, CAST('1900-01-01' AS datetime)) > (CAST(3 AS bigint) / 0) THEN 1 ELSE 0 END
+SELECT CAST(99.99 AS decimal(4,2))
+SELECT (CAST(1 AS decimal(38,10)) * -2.5e0)
+SELECT IIF((0 * CAST(200 AS tinyint)) > (CAST(9223372036854775807 AS bigint) - 2147483647), CAST(CAST(CAST('10:11:12.5' AS time(1)) AS time) AS datetime), CAST(CAST(NULL AS int) AS datetime2(3)))
+SELECT CASE WHEN '12' = CAST(3.1415 AS smallmoney) THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST('' AS numeric(18,6)) < 0 THEN 1 ELSE 0 END
+SELECT CASE WHEN 'true' LIKE '%[a-c]_' THEN 1 ELSE 0 END
+SELECT 99999999999999999999.5
+SELECT ISNULL(CAST('2024-02-29' AS date), DATEADD(month, -1, CAST('2024-06-15 08:09:10.123' AS datetime2(3))))
+SELECT CASE WHEN CAST('1900-01-01' AS datetime) > 'x y' THEN 1 ELSE 0 END
+SELECT (CAST(200 AS tinyint) - (LEN(CAST(-32768 AS smallint)) * (CAST(-0.01 AS money) - CAST(NULL AS decimal(9,2)))))
+SELECT (-1 + CAST('1e2' AS tinyint))
+SELECT NULLIF('1e2', '1e2')
+SELECT 'true'
+SELECT (- ((-0.25 + 0.1e0) / CAST(CAST(1 AS bit) AS real)))
+SELECT CAST(12345.678 AS decimal(18,3))
+SELECT CAST('a' AS varchar(3))
+SELECT CAST(NULL AS varchar(5))
+SELECT FLOOR(COALESCE(1.5, CAST(3.1415 AS smallmoney)))
+SELECT CAST(CAST(3 AS bigint) AS real)
+SELECT CHARINDEX(IIF(7 = CAST(NULL AS datetime), 'x y', '1e2'), ('abc' + 'x y'))
+SELECT (1 - CAST(NULL AS decimal(9,2)))
+SELECT CASE WHEN CAST('2024-12-31 23:59:59.9999999' AS datetime2) <= N'ábc' THEN 1 ELSE 0 END
+SELECT CAST('ab' AS char(5))
+SELECT 1e0
+SELECT CASE WHEN -0.25 >= -0.25 THEN 1 ELSE 0 END
+SELECT ((CAST(-1 AS decimal(5,0)) + (CAST(3.1415 AS smallmoney) % CAST(3.1415 AS smallmoney))) - ABS(SIGN(1e10)))
+SELECT SIGN((CAST(-32768 AS smallint) + CAST(3.1415 AS smallmoney)))
+SELECT (- CAST(200 AS tinyint))
+SELECT CAST(NULL AS float)
+SELECT REPLACE('a', 'a', 'true')
+SELECT 1
+SELECT 7
+SELECT (CAST(5 AS smallint) / CAST(200 AS tinyint))
+SELECT CAST(9223372036854775807 AS bigint)
+SELECT CASE WHEN '' <= CAST(-0.01 AS money) THEN 1 ELSE 0 END
+SELECT LEN(CAST(99.99 AS decimal(4,2)))
+SELECT (CAST(0 AS float) - 0.1e0)
+SELECT COALESCE(((99999999999999999999.5 + CAST(12345.678 AS decimal(18,3))) / CASE WHEN CAST(NULL AS float) <= CAST(NULL AS int) THEN CAST(NULL AS float) ELSE CAST(0.1 AS real) END), (CAST(CAST(NULL AS int) AS float) / (CAST(1 AS decimal(38,10)) + 123456.789e0)))
+SELECT (CAST(NULL AS decimal(9,2)) + 0)
+SELECT CASE WHEN '2024-02-29' < '12' THEN 1 ELSE 0 END
+SELECT CAST(3 AS bigint)
+SELECT COALESCE(N'ábc', 'abc')
+SELECT CASE WHEN STUFF(CAST('ab' AS char(5)), 4, 3, 'abc') = (CAST(-0.01 AS money) * CAST(1 AS decimal(38,10))) THEN 1 ELSE 0 END
+SELECT 0.1e0
+SELECT CASE WHEN CAST('1900-01-01' AS datetime) IS NOT NULL THEN 1 ELSE 0 END
+SELECT (-1 % IIF(CAST(9223372036854775807 AS bigint) < 1e-5, CAST(5 AS smallint), 0))
+SELECT CASE WHEN CAST(NULL AS decimal(9,2)) <> -1 THEN 1 ELSE 0 END
+SELECT (('2024-02-29' + CAST(N'č' AS nchar(3))) + CAST(CAST(3.1415 AS smallmoney) AS varchar(30)))
+SELECT CASE WHEN CAST(1e-5 AS float) = -1 THEN 1 ELSE 0 END
+SELECT CASE WHEN 1 > CAST(NULL AS decimal(9,2)) THEN 1 ELSE 0 END
+SELECT CASE WHEN CASE WHEN '1.50' LIKE 'a%' THEN CAST(NULL AS decimal(9,2)) ELSE CAST(1 AS decimal(38,10)) END = (CAST(5 AS smallint) / 1e10) THEN 1 ELSE 0 END
+SELECT (99999999999999999999.5 * CAST(-32768 AS smallint))
+SELECT CASE WHEN CAST(NULL AS int) = 1 THEN 1 ELSE 0 END
+SELECT ((-0.25 * (CAST(200 AS tinyint) + CAST(3.1415 AS smallmoney))) - ROUND((CAST(NULL AS decimal(9,2)) - 99999999999999999999.5), 0, 1))
+SELECT CASE WHEN 1 = 1 THEN 1 ELSE 0 END
+SELECT '1e2'
+SELECT CASE WHEN 7 IN (CAST(9223372036854775807 AS bigint)) THEN 1 ELSE 0 END
+SELECT CASE WHEN (1 < 1e10 AND CAST(3 AS bigint) < CAST(1 AS bit)) THEN 1 ELSE 0 END
+SELECT (CAST(12345.678 AS decimal(18,3)) - CAST(7.5 AS money))
+SELECT FLOOR(100.00)
+SELECT ((CAST(N'č' AS nchar(3)) + 'abc') + ('12' + 'abc'))
+SELECT CASE WHEN CAST(-32768 AS smallint) < 0 THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST(NULL AS datetime) >= CAST('2023-01-31 12:30' AS smalldatetime) THEN 1 ELSE 0 END
+SELECT ISNULL(CAST('2024-02-29 23:59:59.997' AS datetime), CAST('2024-02-29' AS date))
+SELECT CASE WHEN CAST(9223372036854775807 AS bigint) BETWEEN 1 AND CAST(-32768 AS smallint) THEN 1 ELSE 0 END
+SELECT CASE WHEN ISNULL(CAST(NULL AS decimal(9,2)), 123456.789e0) <> COALESCE(1.5, CAST(99.99 AS decimal(4,2))) THEN 1 ELSE 0 END
+SELECT CASE WHEN COALESCE(N'ábc', '%') NOT LIKE 'a%' THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST(200 AS tinyint) NOT BETWEEN 7 AND 1 THEN 1 ELSE 0 END
+SELECT CASE WHEN (2147483647 / CAST(5 AS smallint)) < DATEADD(month, -1, CAST('1900-01-01' AS datetime)) THEN 1 ELSE 0 END
+SELECT CAST('true' AS float)
+SELECT CASE WHEN 0.1e0 IS NOT NULL THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST(CAST('2024-06-15 08:09:10.123' AS datetime2(3)) AS datetime2(3)) IS NULL THEN 1 ELSE 0 END
+SELECT CAST(NULL AS float)
+SELECT CASE WHEN CAST(3 AS bigint) < CAST(-32768 AS smallint) THEN 1 ELSE 0 END
+SELECT 'A '
+SELECT CASE WHEN CAST('1900-01-01' AS datetime) <> CAST('2023-01-31 12:30' AS smalldatetime) THEN 1 ELSE 0 END
+SELECT CASE WHEN (- CAST(12345.678 AS decimal(18,3))) = ('2024-02-29' + CAST(N'č' AS nchar(3))) THEN 1 ELSE 0 END
+SELECT ' 7'
+SELECT CASE WHEN (CAST(-32768 AS smallint) / CAST(3 AS bigint)) IS NOT NULL THEN 1 ELSE 0 END
+SELECT CASE WHEN ('2024-02-29' BETWEEN 'a' AND '' AND 7 <> 1e-5) THEN 1 ELSE 0 END
+SELECT CAST('2023-01-31 12:30' AS smalldatetime)
+SELECT CAST(DATEADD(minute, -1, CAST('2024-02-29 23:59:59.997' AS datetime)) AS varchar(3))
+SELECT CASE WHEN CAST(NULL AS varchar(5)) <> 1.5 THEN 1 ELSE 0 END
+SELECT (2147483647 * (0.001 + ROUND(CAST(12345.678 AS decimal(18,3)), 3)))
+SELECT (0.001 / 1)
+SELECT CASE WHEN (CAST(1 AS bit) <= 0 OR 1e-5 IS NULL) THEN 1 ELSE 0 END
+SELECT CASE WHEN '1e2' NOT LIKE '_' THEN 1 ELSE 0 END
+SELECT ROUND((FLOOR(CAST(1 AS decimal(38,10))) * (- CAST(12345.678 AS decimal(18,3)))), 2)
+SELECT CAST((CONCAT(CAST(1 AS bit), CAST('2024-12-31 23:59:59.9999999' AS datetime2)) + '12') AS bit)
+SELECT NULLIF(CAST(99999999999999999999.5 AS decimal(9,2)), 100.00)
+SELECT ROUND((0 / CAST(CAST('2024-02-29 23:59:59.997' AS datetime) AS money)), -1, 1)
+SELECT ABS(2147483647)
+SELECT (NULLIF(('x y' + CAST('ab' AS char(5))), ('2024-02-29' + ' 7')) + CASE WHEN CAST(-32768 AS smallint) > CAST(0.1 AS real) THEN N'ábc' ELSE CAST(CAST(1 AS decimal(38,10)) AS nvarchar(20)) END)
+SELECT CASE WHEN IIF(CAST(NULL AS datetime) IN (CAST('2024-02-29 23:59:59.997' AS datetime), CAST('2024-06-15 08:09:10.123' AS datetime2(3))), CAST('1900-01-01' AS datetime), CAST(NULL AS datetime)) <= (CAST(5 AS smallint) / CAST(5 AS smallint)) THEN 1 ELSE 0 END
+SELECT CAST('2023-01-31 12:30' AS smalldatetime)
+SELECT ISNULL(0.001, CAST(NULL AS decimal(9,2)))
+SELECT CASE WHEN '12' <> 'A ' THEN 1 ELSE 0 END
+SELECT CASE WHEN -2.5e0 <> -2.5e0 THEN 1 ELSE 0 END
+SELECT CASE WHEN IIF(CAST(200 AS tinyint) IS NULL, 7, -1) < (CAST(7.5 AS money) * CAST(1 AS decimal(38,10))) THEN 1 ELSE 0 END
+SELECT RTRIM((('1e2' + 'x y') + ('A ' + 'abc')))
+SELECT (CONVERT(varchar(10), CAST('10:11:12.5' AS time(1)), 120) + REVERSE(REPLACE(N'ábc', N'ábc', CAST('ab' AS char(5)))))
+SELECT CAST(-0.01 AS money)
+SELECT CASE WHEN '1.50' <> 0 THEN 1 ELSE 0 END
+SELECT CASE WHEN ('A ' + 'a') BETWEEN CAST(CAST(9223372036854775807 AS bigint) AS varchar(3)) AND CAST(CAST(99.99 AS decimal(4,2)) AS char(4)) THEN 1 ELSE 0 END
+SELECT CASE WHEN 123456.789e0 = -0.25 THEN 1 ELSE 0 END
+SELECT CASE WHEN ABS(CAST(NULL AS decimal(9,2))) IS NOT NULL THEN 1 ELSE 0 END
+SELECT CASE WHEN (-1 % 100.00) > CAST(CAST(NULL AS varchar(5)) AS varchar(3)) THEN 1 ELSE 0 END
+SELECT CAST(NULL AS decimal(9,2))
+SELECT 7
+SELECT 0
+SELECT CASE WHEN 99999999999999999999.5 = CAST(NULL AS float) THEN 1 ELSE 0 END
+SELECT CASE WHEN 'a' LIKE '_' THEN 1 ELSE 0 END
+SELECT (CAST('A ' AS varchar(30)) + CAST('1e2' AS varchar(10)))
+SELECT CASE WHEN CAST(200 AS tinyint) <= CAST(12345.678 AS decimal(18,3)) THEN 1 ELSE 0 END
+SELECT FLOOR(1e10)
+SELECT CASE WHEN (CAST(5 AS smallint) + 2147483647) NOT BETWEEN (CAST(NULL AS int) + CAST(1 AS bit)) AND (1 + CAST(3 AS bigint)) THEN 1 ELSE 0 END
+SELECT (ROUND(123456.789e0, 3, 1) + FLOOR(ROUND(1e0, 1, 1)))
+SELECT CAST(-1 AS smallmoney)
+SELECT 1.5
+SELECT CASE WHEN CAST(5 AS smallint) BETWEEN CAST(-32768 AS smallint) AND 7 THEN 1 ELSE 0 END
+SELECT (-1 % CAST(5 AS smallint))
+SELECT CASE WHEN CONVERT(varchar(10), CAST(NULL AS datetime), 8) IN ('') THEN 1 ELSE 0 END
+SELECT CASE WHEN N'ábc' < CAST('10:11:12.5' AS time(1)) THEN 1 ELSE 0 END
+SELECT ((1 - CAST(1 AS bit)) + CAST(-32768 AS smallint))
+SELECT CAST(('A ' + '1e2') AS varchar(max))
+SELECT CASE WHEN N'ábc' NOT LIKE 'a%' THEN 1 ELSE 0 END
+SELECT (COALESCE((CAST(9223372036854775807 AS bigint) + CAST(-32768 AS smallint)), (- -1)) - ((- CAST(9223372036854775807 AS bigint)) / CAST(200 AS tinyint)))
+SELECT CONVERT(varchar(8), CAST('2024-02-29' AS date), 0)
+SELECT CASE WHEN CAST('2023-01-31 12:30' AS smalldatetime) <> CAST('2023-01-31 12:30' AS smalldatetime) THEN 1 ELSE 0 END
+SELECT CASE WHEN N'ábc' NOT LIKE CAST('ab' AS char(5)) THEN 1 ELSE 0 END
+SELECT 2147483647
+SELECT CASE WHEN 1 = 1 THEN 1 ELSE 0 END
+SELECT CASE WHEN ('%' >= '%' OR (99999999999999999999.5 IS NULL AND -1 <> 1e10)) THEN 1 ELSE 0 END
+SELECT CAST(100.00 AS numeric(18,6))
+SELECT SIGN(0.001)
+SELECT ((('x y' + CAST(N'č' AS nchar(3))) + N'ábc') + CONVERT(varchar(10), DATEADD(month, -1, CAST('2024-06-15 08:09:10.123' AS datetime2(3))), 3))
+SELECT CAST('ab' AS char(5))
+SELECT '12'
+SELECT (- (- (0.001 * CAST(99.99 AS decimal(4,2)))))
+SELECT CASE WHEN '1e2' >= -2.5e0 THEN 1 ELSE 0 END
+SELECT (CAST(200 AS tinyint) / CAST(NULL AS int))
+SELECT CASE WHEN DATEADD(hour, -1, CAST('2024-02-29 23:59:59.997' AS datetime)) = (0 % CAST(200 AS tinyint)) THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST('1900-01-01' AS datetime) IN (CAST('2024-02-29 23:59:59.997' AS datetime), CAST(NULL AS datetime)) THEN 1 ELSE 0 END
+SELECT CAST('2023-01-31 12:30' AS smalldatetime)
+SELECT (CAST(200 AS tinyint) + -1)
+SELECT CAST('10:11:12.5' AS time(1))
+SELECT DATEADD(year, 13, CAST('2023-01-31 12:30' AS smalldatetime))
+SELECT CASE WHEN DATEADD(minute, 13, CAST('2024-06-15 08:09:10.123' AS datetime2(3))) IN (CAST('1900-01-01' AS datetime), CAST('1900-01-01' AS datetime)) THEN 1 ELSE 0 END
+SELECT CAST(N'ábc' AS datetime2(3))
+SELECT CASE WHEN 0 BETWEEN CAST(1 AS bit) AND 2147483647 THEN 1 ELSE 0 END
+SELECT N'ábc'
+SELECT ('true' + 'true')
+SELECT CASE WHEN (- CAST(3.1415 AS smallmoney)) IS NOT NULL THEN 1 ELSE 0 END
+SELECT IIF(ROUND(2147483647, -1) IS NOT NULL, ISNULL(ROUND(CAST(200 AS tinyint), 1, 1), (CAST(5 AS smallint) + 1e-5)), CASE WHEN CAST('2024-06-15 08:09:10.123' AS datetime2(3)) > '1.50' THEN DATEDIFF(quarter, CAST('2024-02-29' AS date), CAST(NULL AS datetime)) ELSE (- CAST(5 AS smallint)) END)
+SELECT DATEADD(second, 1, CAST('10:11:12.5' AS time(1)))
+SELECT 1e0
+SELECT CAST('2024-12-31 23:59:59.9999999' AS datetime2)
+SELECT 123456.789e0
+SELECT ((- CAST(9223372036854775807 AS bigint)) - CAST(NULL AS float))
+SELECT '1.50'
+SELECT CASE WHEN CAST(-32768 AS smallint) = CAST(NULL AS decimal(9,2)) THEN 1 ELSE 0 END
+SELECT CAST('2023-01-31 12:30' AS smalldatetime)
+SELECT (CONVERT(varchar(30), CAST('2024-02-29 23:59:59.997' AS datetime), 101) + ('1e2' + CONCAT(-1, CAST(NULL AS int))))
+SELECT DATENAME(weekday, CAST('2023-01-31 12:30' AS smalldatetime))
+SELECT CAST(ROUND(99999999999999999999.5, -2) AS float)
+SELECT ISNULL(CAST('10:11:12.5' AS time(1)), 'true')
+SELECT ROUND(0, 0)
+SELECT ROUND((-1 % CAST(-0.01 AS money)), 1, 1)
+SELECT 0
+SELECT 'a'
+SELECT DATALENGTH(1e0)
+SELECT CASE WHEN (-0.25 > CAST(99.99 AS decimal(4,2)) OR -2.5e0 < CAST('ab' AS char(5))) THEN 1 ELSE 0 END
+SELECT CAST((CAST(-0.01 AS money) / -2.5e0) AS varchar(3))
+SELECT CASE WHEN (CAST(NULL AS decimal(9,2)) % CAST(7.5 AS money)) BETWEEN CEILING(CAST(1 AS decimal(38,10))) AND CAST(CAST(3.1415 AS smallmoney) AS numeric(18,6)) THEN 1 ELSE 0 END
+SELECT CASE WHEN ('1.50' + N'ábc') IN (CAST(NULL AS varchar(5)), ' 7') THEN 1 ELSE 0 END
+SELECT (CAST((2147483647 - CAST(NULL AS decimal(9,2))) AS char(4)) + CAST(CAST(7.5 AS money) AS varchar(10)))
+SELECT CAST(7.5 AS money)
+SELECT CASE WHEN CAST(7.5 AS money) IS NULL THEN 1 ELSE 0 END
+SELECT CASE WHEN '1e2' > CAST(12345.678 AS decimal(18,3)) THEN 1 ELSE 0 END
+SELECT (ABS((1 - CAST(200 AS tinyint))) - ABS(ROUND(-2.5e0, -1)))
+SELECT CASE WHEN CAST(-32768 AS smallint) <> 'x y' THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST('ab' AS char(5)) > '12' THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST(NULL AS int) = CAST(1 AS decimal(38,10)) THEN 1 ELSE 0 END
+SELECT DATEADD(minute, 13, CAST('2024-02-29 23:59:59.997' AS datetime))
+SELECT CASE WHEN '2024-02-29' NOT LIKE '_' THEN 1 ELSE 0 END
+SELECT (0.1e0 / 123456.789e0)
+SELECT (ROUND(CAST(99.99 AS decimal(4,2)), 2, 1) % (CAST(3.1415 AS smallmoney) - CAST(-0.01 AS money)))
+SELECT CASE WHEN '2024-02-29' <= CAST(7.5 AS money) THEN 1 ELSE 0 END
+SELECT CAST(5 AS smallint)
+SELECT CAST(NULL AS int)
+SELECT (((100.00 - CAST(NULL AS decimal(9,2))) % (1.5 % 0.001)) / (CAST(7 AS smallint) * 123456.789e0))
+SELECT DATEADD(week, 13, DATEADD(day, -1, CAST('2024-02-29' AS date)))
+SELECT (CAST(200 AS tinyint) + CAST(9223372036854775807 AS bigint))
+SELECT 'a'
+SELECT ABS(CAST(1 AS bit))
+SELECT (CAST(DATEADD(day, 13, CAST('2023-01-31 12:30' AS smalldatetime)) AS decimal(5,0)) + ROUND(CAST('%' AS money), 2))
+SELECT CASE WHEN -0.25 = 0.001 THEN 1 ELSE 0 END
+SELECT CASE WHEN RTRIM(CAST(N'č' AS nchar(3))) >= (CAST(1 AS bit) * CAST(1 AS bit)) THEN 1 ELSE 0 END
+SELECT (CAST(1 AS bit) - CAST(3 AS bigint))
+SELECT COALESCE(CAST(0.1 AS real), N'ábc')
+SELECT CASE WHEN (CAST('2024-06-15 08:09:10.123' AS datetime2(3)) NOT BETWEEN CAST('2023-01-31 12:30' AS smalldatetime) AND CAST('2024-06-15 08:09:10.123' AS datetime2(3)) OR CAST('2024-02-29 23:59:59.997' AS datetime) <= 99999999999999999999.5) THEN 1 ELSE 0 END
+SELECT DATEPART(year, CAST(CAST('2024-12-31 23:59:59.9999999' AS datetime2) AS datetime2))
+SELECT CAST(((0.001 * 99999999999999999999.5) + (1.5 + CAST(1 AS decimal(38,10)))) AS real)
+SELECT COALESCE(CAST(3 AS bigint), 1)
+SELECT CASE WHEN DATALENGTH(CAST(-32768 AS smallint)) <> N'ábc' THEN 1 ELSE 0 END
+SELECT CASE WHEN 1e10 = CAST(NULL AS decimal(9,2)) THEN 1 ELSE 0 END
+SELECT (CASE WHEN CAST('1900-01-01' AS datetime) NOT IN (CAST('2024-02-29 23:59:59.997' AS datetime), CAST('10:11:12.5' AS time(1))) THEN CAST(99.99 AS decimal(4,2)) ELSE 99999999999999999999.5 END * ISNULL(0.001, CAST(1 AS decimal(38,10))))
+SELECT '1e2'
+SELECT CASE WHEN CAST(NULL AS varchar(5)) > ' 7' THEN 1 ELSE 0 END
+SELECT CASE WHEN ('2024-02-29' LIKE '_' AND CAST(NULL AS decimal(9,2)) >= 'A ') THEN 1 ELSE 0 END
+SELECT (('a' + 'a') + RTRIM('2024-02-29'))
+SELECT 2147483647
+SELECT (IIF(CAST(9223372036854775807 AS bigint) IN (CAST(3 AS bigint), CAST(3 AS bigint), 2147483647), (CAST(-0.01 AS money) % 100.00), -0.25) - -0.25)
+SELECT CASE WHEN LTRIM(CAST(99.99 AS decimal(4,2))) NOT IN ('x y', '2024-02-29', CAST(N'č' AS nchar(3))) THEN 1 ELSE 0 END
+SELECT CAST('x y' AS datetime2(3))
+SELECT (2147483647 * CAST(7.5 AS money))
+SELECT CAST(DATEADD(hour, -1, CAST('10:11:12.5' AS time(1))) AS varchar(3))
+SELECT CASE WHEN CAST(3 AS bigint) >= CAST(5 AS smallint) THEN 1 ELSE 0 END
+SELECT CAST(UPPER(ISNULL('true', '')) AS varchar(3))
+SELECT CAST(9223372036854775807 AS bigint)
+SELECT ('2024-02-29' + '%')
+SELECT CASE WHEN 1e10 >= '2024-02-29' THEN 1 ELSE 0 END
+SELECT ABS(CAST(NULL AS int))
+SELECT (1 / CAST(99.99 AS decimal(4,2)))
+SELECT CASE WHEN (CAST(NULL AS int) - 0.001) NOT IN (CAST(NULL AS decimal(9,2)), 99999999999999999999.5, CAST(NULL AS decimal(9,2))) THEN 1 ELSE 0 END
+SELECT CASE WHEN CAST(1 AS bit) > 1e10 THEN 1 ELSE 0 END
+SELECT CAST(99.99 AS decimal(4,2))
+SELECT CASE WHEN '%' NOT IN ('A ', '', CAST(N'č' AS nchar(3))) THEN 1 ELSE 0 END
+SELECT (FLOOR(99999999999999999999.5) * CAST(-0.01 AS money))
+SELECT CASE WHEN 0.1e0 IS NULL THEN 1 ELSE 0 END
+CREATE TABLE mixed_a (id int NOT NULL PRIMARY KEY, k int, t varchar(8), u nvarchar(8), d datetime, m decimal(9,2), f float, b bit); CREATE TABLE mixed_b (id int NOT NULL PRIMARY KEY, k int, t nvarchar(8), d date, q money, z smallint)
+INSERT INTO mixed_a VALUES (1, 3, NULL, 'Ab', '2024-02-29 12:30', -2.25, 0.5, 1), (2, 4, 'zz', 'a-b', '2024-02-29 12:30', -2.25, 2.25, NULL), (3, 2, 'zz', 'ab', '2023-12-31 23:59:59', 1.50, -3, 0), (4, 2, 'zz', 'b', '2024-02-29 12:30', 0, NULL, 0), (5, 1, 'zz', '', '2024-02-01', NULL, 1e0, 0), (6, 2, 'AB', 'AB', '2024-02-29 12:30', 1.50, 2.25, 1), (7, NULL, 'zz', 'AB', '2024-01-31', 3.33, 1e0, NULL), (8, 3, 'AB', 'AB', '2024-02-01', NULL, 0.5, NULL), (9, 1, '', 'á', '2024-02-29', 3.33, 2.25, 0), (10, 3, 'zz', 'ab', NULL, 3.33, 2.25, NULL), (11, NULL, 'Ab', 'Ab', '2024-02-01', NULL, -3, NULL), (12, 2, 'b', 'ab', '2024-01-31', 1.50, -3, NULL)
+INSERT INTO mixed_b VALUES (1, 1, NULL, '2024-02-29', NULL, 1), (2, 3, 'zz', NULL, 1.50, -5), (3, 1, '10', '2023-12-31', 3.33, 1), (4, 2, '', NULL, 1.50, 1), (5, 4, NULL, '2024-02-29', 3.33, -5), (6, NULL, 'ab', NULL, 3.33, -5), (7, 2, 'ab', '2024-02-01', 1.50, 2), (8, 1, '10', '2023-12-31', 1.50, -5)
+SELECT TOP 3 COALESCE(y.z, 0) * 2 c0, ISNULL(x.t, '-') c1 FROM a x JOIN b y ON x.id = y.id LEFT JOIN b w ON w.id = x.k WHERE w.d > w.d ORDER BY x.id, y.id DESC, w.id DESC
+SELECT COALESCE(x.k, 0) * 2 c0, UPPER(x.u) c1 FROM a x JOIN b y ON x.m = y.q WHERE x.d = '2023-12-31' ORDER BY x.id DESC, y.id DESC
+SELECT x.m p FROM a x WHERE NOT (x.f IS NOT NULL) UNION SELECT y.q FROM b y ORDER BY p
+SELECT DISTINCT y.id p, x.m q FROM a x LEFT JOIN b y ON x.d = y.d LEFT JOIN b w ON w.id = x.k ORDER BY p, q
+SELECT COUNT(*) v, COUNT(*) w FROM a x RIGHT JOIN b y ON x.k = y.k
+SELECT y.id g0, AVG(y.k) v, COUNT(y.id) w FROM b y GROUP BY y.id HAVING MAX(y.id) > 1 ORDER BY y.id
+SELECT COUNT(x.t) v, SUM(CASE WHEN x.m IS NOT NULL THEN 1 ELSE 0 END) w FROM a x
+SELECT x.m p FROM a x WHERE x.d NOT IN (SELECT s.d FROM b s WHERE x.d IS NOT NULL) UNION ALL SELECT x.m FROM a x ORDER BY p
+SELECT CASE WHEN y.d IN (SELECT s.d FROM b s WHERE y.t >= 'ab') THEN 'y' ELSE 'n' END c0, CASE WHEN y.d = '2023-12-31' THEN 'y' ELSE 'n' END c1, COALESCE(y.z, 0) * 2 c2 FROM b y WHERE (y.t NOT LIKE '%b' OR y.d IS NULL) ORDER BY y.id
+SELECT x.m + x.id c0, YEAR(y.d) c1, x.u + 'x' c2 FROM a x FULL JOIN b y ON x.m = y.q ORDER BY x.id DESC, y.id
+SELECT x.b g0, y.d g1, COUNT(*) v, COUNT(DISTINCT x.t) w FROM a x RIGHT JOIN b y ON x.k = y.k AND x.m < x.id WHERE x.id NOT IN (SELECT s.id FROM b s WHERE s.d IN ('2024-02-01', '2024-02-01')) GROUP BY x.b, y.d ORDER BY x.b, y.d
+SELECT w.id g0, MAX(y.k) v, SUM(CASE WHEN x.u IS NOT NULL THEN 1 ELSE 0 END) w FROM a x LEFT JOIN b y ON x.d = y.d LEFT JOIN b w ON w.id = y.k GROUP BY w.id ORDER BY w.id
+SELECT x.m g0, x.b g1, SUM(x.id) v, COUNT(*) w FROM a x GROUP BY x.m, x.b ORDER BY x.m, x.b
+SELECT ROW_NUMBER() OVER (ORDER BY x.id) c0 FROM a x ORDER BY x.id
+SELECT y.d p FROM a x FULL JOIN b y ON x.t = y.t UNION ALL SELECT x.d FROM a x ORDER BY p
+SELECT y.id g0, x.b g1, SUM(CASE WHEN w.id IS NULL THEN 1 ELSE 0 END) v, COUNT(x.m) w FROM a x FULL JOIN b y ON x.k = y.k LEFT JOIN b w ON w.id = y.k GROUP BY y.id, x.b ORDER BY y.id, x.b
+SELECT DISTINCT x.k p, x.id q FROM a x RIGHT JOIN b y ON x.t = y.t WHERE NOT (y.id IS NOT NULL) ORDER BY p, q
+SELECT DISTINCT y.id p, x.f q FROM a x JOIN b y ON x.k = y.k ORDER BY p, q
+SELECT MAX(y.d) v, MAX(x.f) w FROM a x FULL JOIN b y ON x.k = y.k LEFT JOIN b w ON w.id = x.k WHERE y.d IN (SELECT s.d FROM b s)
+SELECT x.m + x.k c0, x.m + x.f c1, ROW_NUMBER() OVER (ORDER BY x.id) c2 FROM a x ORDER BY x.id DESC
+SELECT ISNULL(x.u, '-') c0 FROM a x WHERE (x.f IS NOT NULL AND x.f = x.f) ORDER BY x.id DESC
+SELECT COUNT(*) OVER (PARTITION BY x.k) c0, ISNULL(x.u, '-') c1 FROM a x ORDER BY x.id DESC
+SELECT COALESCE(x.m, 0) * 2 c0 FROM a x ORDER BY x.id DESC
+SELECT y.d p FROM b y EXCEPT SELECT x.d FROM a x FULL JOIN b y ON x.m = y.q ORDER BY p
+SELECT y.id p FROM a x LEFT JOIN b y ON x.k = y.k UNION SELECT x.f FROM a x RIGHT JOIN b y ON x.k = y.k AND y.id IS NULL ORDER BY p
+SELECT y.d p FROM b y WHERE y.t > 'b' UNION ALL SELECT y.d FROM a x FULL JOIN b y ON x.d = y.d ORDER BY p
+SELECT COUNT(*) OVER (PARTITION BY y.k) c0, y.id + y.id c1 FROM b y ORDER BY y.id DESC
+SELECT (SELECT COUNT(*) FROM b s WHERE s.k = y.id) c0 FROM a x LEFT JOIN b y ON x.k = y.k AND x.d IN ('2024-02-01', '2024-02-01') LEFT JOIN b w ON w.id = x.k WHERE w.q <> w.q ORDER BY x.id DESC, y.id DESC, w.id DESC
+SELECT x.f g0, x.b g1, COUNT(x.b) v, SUM(CASE WHEN x.id = x.id THEN 1 ELSE 0 END) w FROM a x WHERE (x.f = x.id OR x.k = x.m) GROUP BY x.f, x.b ORDER BY x.f, x.b
+SELECT x.k p FROM a x WHERE (x.m NOT IN (SELECT s.z FROM b s) AND x.d > x.d) UNION SELECT x.k FROM a x ORDER BY p
+SELECT x.t + 'x' c0, x.id c1 FROM a x WHERE x.id = 2 ORDER BY x.id
+SELECT x.d p FROM a x WHERE x.b IS NULL UNION SELECT x.d FROM a x ORDER BY p
+SELECT y.d g0, x.b g1, COUNT(DISTINCT y.k) v, SUM(CASE WHEN x.b IS NULL THEN 1 ELSE 0 END) w FROM a x JOIN b y ON x.d = y.d WHERE (x.t IS NOT NULL OR EXISTS (SELECT 1 FROM b s WHERE s.k = y.k)) GROUP BY y.d, x.b ORDER BY y.d, x.b
+SELECT x.t + 'x' c0, (SELECT COUNT(*) FROM b s WHERE s.k = y.id) c1 FROM a x LEFT JOIN b y ON x.d = y.d WHERE y.k <> x.k ORDER BY x.id DESC, y.id
+SELECT UPPER(x.t) c0, CASE WHEN y.d IS NOT NULL THEN 'y' ELSE 'n' END c1 FROM a x LEFT JOIN b y ON x.d = y.d WHERE x.id IN (SELECT s.k FROM b s) ORDER BY x.id DESC, y.id DESC
+SELECT DISTINCT x.k p, x.k q FROM a x ORDER BY p, q
+SELECT x.u c0, y.t c1, ROW_NUMBER() OVER (ORDER BY x.id, y.id) c2 FROM a x RIGHT JOIN b y ON x.k = y.k WHERE y.t < '' ORDER BY x.id DESC, y.id
+SELECT YEAR(x.d) c0, UPPER(x.u) c1, ROW_NUMBER() OVER (ORDER BY x.id, y.id) c2 FROM a x FULL JOIN b y ON x.id = y.id ORDER BY x.id DESC, y.id
+SELECT TOP 3 (SELECT COUNT(*) FROM b s WHERE s.k = x.id) c0, (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c1 FROM a x ORDER BY x.id DESC
+SELECT COUNT(x.id) v, AVG(x.m) w FROM a x WHERE EXISTS (SELECT 1 FROM a s WHERE s.k = x.id)
+SELECT x.d g0, SUM(x.m) v, COUNT(*) w FROM a x RIGHT JOIN b y ON x.k = y.k GROUP BY x.d ORDER BY x.d
+SELECT DISTINCT x.id p, x.m q FROM a x ORDER BY p, q
+SELECT y.k p FROM a x RIGHT JOIN b y ON x.k = y.k INTERSECT SELECT x.m FROM a x ORDER BY p
+SELECT y.id p FROM b y INTERSECT SELECT x.id FROM a x JOIN b y ON x.k = y.k ORDER BY p
+SELECT x.id g0, COUNT(DISTINCT x.b) v, AVG(x.m) w FROM a x WHERE (x.d IS NOT NULL OR x.id IN (SELECT s.id FROM b s)) GROUP BY x.id ORDER BY x.id
+SELECT DISTINCT y.id p, y.id q FROM b y ORDER BY p, q
+SELECT TOP 3 COALESCE(y.k, 0) * 2 c0, CASE WHEN x.d < '2023-12-31' THEN 'y' ELSE 'n' END c1, (SELECT COUNT(*) FROM b s WHERE s.k = y.k) c2 FROM a x JOIN b y ON x.t = y.t WHERE y.t NOT IN (SELECT s.t FROM b s WHERE y.t = x.t) ORDER BY x.id, y.id DESC
+SELECT UPPER(y.t) c0, CASE WHEN y.k = y.k THEN 'y' ELSE 'n' END c1, COUNT(*) OVER (PARTITION BY y.k) c2 FROM b y ORDER BY y.id DESC
+SELECT x.b g0, x.k g1, COUNT(y.z) v, AVG(y.k) w FROM a x RIGHT JOIN b y ON x.k = y.k WHERE (x.u <> x.t AND x.u NOT LIKE '_b%') GROUP BY x.b, x.k ORDER BY x.b, x.k
+SELECT y.d p FROM a x RIGHT JOIN b y ON x.d = y.d UNION SELECT x.d FROM a x FULL JOIN b y ON x.id = y.id ORDER BY p
+SELECT SUM(x.m) v, COUNT(x.m) w FROM a x LEFT JOIN b y ON x.m = y.q WHERE x.d = y.d
+SELECT MIN(y.k) v, MIN(y.d) w FROM b y
+SELECT COALESCE(x.k, 0) * 2 c0, x.k c1 FROM a x WHERE x.k IN (SELECT s.q FROM b s) ORDER BY x.id
+SELECT x.d p FROM a x FULL JOIN b y ON x.k = y.k WHERE x.k IN (0, 2) EXCEPT SELECT x.d FROM a x ORDER BY p
+SELECT x.id g0, COUNT(x.t) v, SUM(y.z) w FROM a x LEFT JOIN b y ON x.k = y.k AND y.z IS NULL WHERE y.t = x.t GROUP BY x.id ORDER BY x.id
+SELECT DISTINCT y.k p, x.m q FROM a x RIGHT JOIN b y ON x.k = y.k WHERE x.d <> '2023-12-31' ORDER BY p, q
+SELECT (SELECT COUNT(*) FROM b s WHERE s.k = x.k) c0 FROM a x RIGHT JOIN b y ON x.id = y.id ORDER BY x.id, y.id
+SELECT COALESCE(x.id, 0) * 2 c0, UPPER(y.t) c1, (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c2 FROM a x FULL JOIN b y ON x.t = y.t ORDER BY x.id, y.id
+SELECT AVG(y.q) v, MAX(y.k) w FROM a x LEFT JOIN b y ON x.t = y.t
+SELECT x.d p FROM a x WHERE x.id IS NOT NULL UNION SELECT y.d FROM a x JOIN b y ON x.k = y.k AND x.k IS NOT NULL ORDER BY p
+SELECT YEAR(x.d) c0 FROM a x LEFT JOIN b y ON x.id = y.id WHERE y.q = y.q ORDER BY x.id, y.id
+SELECT YEAR(y.d) c0 FROM a x LEFT JOIN b y ON x.k = y.k AND x.u <> x.u ORDER BY x.id, y.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT MAX(x.k) v, COUNT(DISTINCT y.t) w FROM a x JOIN b y ON x.t = y.t WHERE y.id >= 2
+SELECT y.d g0, x.k g1, SUM(CASE WHEN x.d <> x.d THEN 1 ELSE 0 END) v, COUNT(*) w FROM a x LEFT JOIN b y ON x.t = y.t WHERE NOT EXISTS (SELECT 1 FROM b s WHERE s.k = x.k) GROUP BY y.d, x.k ORDER BY y.d, x.k
+SELECT YEAR(x.d) c0, ROW_NUMBER() OVER (ORDER BY x.id, y.id) c1 FROM a x RIGHT JOIN b y ON x.d = y.d ORDER BY x.id, y.id DESC
+SELECT ROW_NUMBER() OVER (ORDER BY x.id) c0 FROM a x ORDER BY x.id DESC
+SELECT x.d g0, MAX(x.id) v, MIN(x.k) w FROM a x GROUP BY x.d HAVING SUM(CASE WHEN x.m IN (0, 2) THEN 1 ELSE 0 END) > 1 ORDER BY x.d
+SELECT COUNT(DISTINCT x.k) v, SUM(x.k) w FROM a x WHERE (x.b IS NOT NULL AND x.u IN ('ab', 'ab'))
+SELECT x.f p FROM a x WHERE EXISTS (SELECT 1 FROM b s WHERE s.k = x.k) INTERSECT SELECT x.m FROM a x ORDER BY p
+SELECT TOP 3 YEAR(x.d) c0, COALESCE(x.m, 0) * 2 c1, YEAR(x.d) c2 FROM a x WHERE x.d > '2023-12-31' ORDER BY x.id DESC
+SELECT UPPER(x.u) c0, x.u c1 FROM a x FULL JOIN b y ON x.t = y.t ORDER BY x.id, y.id
+SELECT x.f c0 FROM a x WHERE x.d IN ('2024-02-01', NULL) ORDER BY x.id
+SELECT AVG(y.k) v, MAX(y.id) w FROM a x LEFT JOIN b y ON x.d = y.d WHERE x.u IN (SELECT s.t FROM b s)
+SELECT y.t + 'x' c0, UPPER(y.t) c1 FROM b y ORDER BY y.id
+SELECT y.t + 'x' c0, CASE WHEN y.q NOT IN (SELECT s.q FROM b s WHERE x.id IS NULL) THEN 'y' ELSE 'n' END c1 FROM a x LEFT JOIN b y ON x.m = y.q WHERE (y.z IS NULL OR x.d < '2023-12-31') ORDER BY x.id DESC, y.id
+SELECT y.k g0, y.id g1, COUNT(DISTINCT y.t) v, COUNT(y.d) w FROM b y WHERE y.t IN (SELECT s.t FROM b s WHERE y.k < s.q) GROUP BY y.k, y.id ORDER BY y.k, y.id
+SELECT COUNT(*) OVER (PARTITION BY y.id) c0, y.k c1 FROM a x LEFT JOIN b y ON x.k = y.k AND x.m IS NOT NULL WHERE x.u IN ('b', '') ORDER BY x.id DESC, y.id
+SELECT x.m c0, ROW_NUMBER() OVER (ORDER BY x.id, y.id) c1 FROM a x LEFT JOIN b y ON x.d = y.d WHERE y.d = y.d ORDER BY x.id, y.id DESC
+SELECT y.k g0, MIN(x.k) v, SUM(CASE WHEN x.d IS NOT NULL THEN 1 ELSE 0 END) w FROM a x LEFT JOIN b y ON x.d = y.d WHERE (y.k IS NULL OR x.d IS NULL) GROUP BY y.k ORDER BY y.k
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = y.k) c0, ROW_NUMBER() OVER (ORDER BY y.id) c1, CASE WHEN y.t IS NOT NULL THEN 'y' ELSE 'n' END c2 FROM b y WHERE NOT EXISTS (SELECT 1 FROM b s WHERE s.k = y.k) ORDER BY y.id DESC
+SELECT CASE WHEN x.k = x.f THEN 'y' ELSE 'n' END c0, (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c1, YEAR(x.d) c2 FROM a x ORDER BY x.id
+SELECT ISNULL(x.u, '-') c0, x.k + y.q c1 FROM a x LEFT JOIN b y ON x.k = y.k WHERE (x.id NOT IN (SELECT s.k FROM b s WHERE s.k NOT IN (SELECT s.z FROM b s)) AND x.t IS NULL) ORDER BY x.id DESC, y.id DESC
+SELECT YEAR(y.d) c0, x.t + 'x' c1 FROM a x JOIN b y ON x.k = y.k WHERE x.t IN (SELECT s.t FROM b s) ORDER BY x.id, y.id
+SELECT ROW_NUMBER() OVER (ORDER BY x.id, y.id) c0, ROW_NUMBER() OVER (ORDER BY x.id, y.id) c1, x.d c2 FROM a x LEFT JOIN b y ON x.id = y.id WHERE y.id >= 2 ORDER BY x.id, y.id DESC
+SELECT x.k g0, x.b g1, COUNT(*) v, COUNT(*) w FROM a x RIGHT JOIN b y ON x.k = y.k LEFT JOIN b w ON w.id = x.k WHERE w.k IN (SELECT s.k FROM b s WHERE y.id IN (3, 1)) GROUP BY x.k, x.b HAVING MAX(x.k) > 0 ORDER BY x.k, x.b
+SELECT ROW_NUMBER() OVER (ORDER BY x.id) c0, x.d c1, YEAR(x.d) c2 FROM a x ORDER BY x.id
+SELECT UPPER(x.u) c0, YEAR(x.d) c1 FROM a x ORDER BY x.id
+SELECT x.d g0, x.b g1, AVG(x.id) v, AVG(x.k) w FROM a x WHERE x.id <> 1 GROUP BY x.d, x.b ORDER BY x.d, x.b
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c0, (SELECT COUNT(*) FROM b s WHERE s.k = y.k) c1, x.m + y.k c2 FROM a x LEFT JOIN b y ON x.t = y.t ORDER BY x.id, y.id DESC
+SELECT TOP 3 ROW_NUMBER() OVER (ORDER BY x.id, y.id) c0, COUNT(*) OVER (PARTITION BY y.k) c1, x.u c2 FROM a x JOIN b y ON x.m = y.q ORDER BY x.id, y.id
+SELECT y.id g0, COUNT(DISTINCT y.d) v, COUNT(*) w FROM b y WHERE EXISTS (SELECT 1 FROM b s WHERE s.k = y.id) GROUP BY y.id ORDER BY y.id
+SELECT x.m g0, COUNT(DISTINCT x.f) v, MIN(y.q) w FROM a x LEFT JOIN b y ON x.t = y.t GROUP BY x.m ORDER BY x.m
+SELECT w.d p FROM a x JOIN b y ON x.k = y.k AND x.d IS NULL LEFT JOIN b w ON w.id = y.k WHERE y.z IS NOT NULL EXCEPT SELECT x.d FROM a x LEFT JOIN b y ON x.id = y.id ORDER BY p
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = y.k) c0 FROM a x LEFT JOIN b y ON x.id = y.id WHERE NOT EXISTS (SELECT 1 FROM b s WHERE s.k = y.id) ORDER BY x.id DESC, y.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT x.id p FROM a x JOIN b y ON x.k = y.k AND y.d <> x.d WHERE (x.m > x.m AND x.d > y.d) INTERSECT SELECT x.k FROM a x LEFT JOIN b y ON x.d = y.d ORDER BY p
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c0, y.k c1, YEAR(y.d) c2 FROM a x FULL JOIN b y ON x.k = y.k AND y.d IS NOT NULL ORDER BY x.id, y.id
+SELECT DISTINCT x.id p, y.q q FROM a x FULL JOIN b y ON x.d = y.d ORDER BY p, q
+SELECT x.m g0, COUNT(DISTINCT x.b) v, COUNT(DISTINCT x.f) w FROM a x GROUP BY x.m ORDER BY x.m
+SELECT x.m p FROM a x LEFT JOIN b y ON x.id = y.id LEFT JOIN b w ON w.id = y.k WHERE y.d < y.d UNION ALL SELECT x.m FROM a x LEFT JOIN b y ON x.k = y.k AND x.b IS NOT NULL ORDER BY p
+SELECT x.k p FROM a x WHERE NOT (x.id = 3) UNION ALL SELECT x.f FROM a x ORDER BY p
+SELECT y.k p FROM a x FULL JOIN b y ON x.m = y.q WHERE EXISTS (SELECT 1 FROM a s WHERE s.k = y.id) INTERSECT SELECT x.k FROM a x ORDER BY p
+SELECT CASE WHEN x.d > y.d THEN 'y' ELSE 'n' END c0, YEAR(x.d) c1 FROM a x LEFT JOIN b y ON x.k = y.k ORDER BY x.id DESC, y.id DESC
+SELECT x.k + x.k c0, x.d c1 FROM a x WHERE x.k >= x.k ORDER BY x.id
+SELECT x.k g0, AVG(x.f) v, COUNT(*) w FROM a x WHERE x.u > x.t GROUP BY x.k ORDER BY x.k
+SELECT COUNT(*) OVER (PARTITION BY y.k) c0, x.t c1 FROM a x LEFT JOIN b y ON x.k = y.k AND x.d = '2024-02-01' ORDER BY x.id DESC, y.id DESC
+SELECT y.id g0, y.d g1, SUM(CASE WHEN y.id = y.k THEN 1 ELSE 0 END) v, MIN(y.id) w FROM b y GROUP BY y.id, y.d ORDER BY y.id, y.d
+SELECT DISTINCT x.k p, x.m q FROM a x LEFT JOIN b y ON x.m = y.q ORDER BY p, q
+SELECT y.k p FROM b y WHERE y.t IN ('', NULL) UNION SELECT y.q FROM a x RIGHT JOIN b y ON x.m = y.q ORDER BY p
+SELECT COUNT(*) OVER (PARTITION BY x.id) c0 FROM a x ORDER BY x.id DESC
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = y.id) c0 FROM b y ORDER BY y.id
+SELECT YEAR(y.d) c0 FROM a x LEFT JOIN b y ON x.t = y.t ORDER BY x.id DESC, y.id
+SELECT TOP 3 x.t c0, ISNULL(x.t, '-') c1 FROM a x WHERE x.f IS NOT NULL ORDER BY x.id DESC
+SELECT ISNULL(y.t, '-') c0, x.id + y.z c1, COUNT(*) OVER (PARTITION BY y.id) c2 FROM a x LEFT JOIN b y ON x.k = y.k AND y.t IS NOT NULL ORDER BY x.id DESC, y.id
+SELECT CASE WHEN x.d NOT IN ('2024-02-01', NULL) THEN 'y' ELSE 'n' END c0, COUNT(*) OVER (PARTITION BY y.id) c1 FROM a x LEFT JOIN b y ON x.d = y.d WHERE y.q >= 2 ORDER BY x.id, y.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT x.d g0, MAX(x.d) v, SUM(CASE WHEN x.m >= 0 THEN 1 ELSE 0 END) w FROM a x GROUP BY x.d ORDER BY x.d
+SELECT COUNT(y.k) v, COUNT(DISTINCT y.id) w FROM b y WHERE y.k NOT IN (SELECT s.k FROM b s)
+SELECT CASE WHEN x.f IS NOT NULL THEN 'y' ELSE 'n' END c0, (SELECT COUNT(*) FROM b s WHERE s.k = x.id) c1 FROM a x WHERE x.f NOT IN (1.5, 1.5) ORDER BY x.id DESC
+SELECT x.f p FROM a x WHERE NOT EXISTS (SELECT 1 FROM b s WHERE s.k = x.id) UNION ALL SELECT y.q FROM a x JOIN b y ON x.m = y.q ORDER BY p
+SELECT (SELECT COUNT(*) FROM b s WHERE s.k = y.k) c0, ISNULL(y.t, '-') c1 FROM a x LEFT JOIN b y ON x.id = y.id ORDER BY x.id, y.id DESC OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT UPPER(x.u) c0, UPPER(x.t) c1 FROM a x WHERE (x.d IS NULL OR x.f > x.id) ORDER BY x.id DESC
+SELECT x.id g0, x.d g1, MIN(x.f) v, AVG(x.f) w FROM a x WHERE EXISTS (SELECT 1 FROM a s WHERE s.k = x.k) GROUP BY x.id, x.d HAVING MAX(x.d) > 1 ORDER BY x.id, x.d
+SELECT x.t + 'x' c0, x.t + 'x' c1, COALESCE(x.id, 0) * 2 c2 FROM a x LEFT JOIN b y ON x.k = y.k AND x.m IS NULL ORDER BY x.id DESC, y.id
+SELECT COALESCE(y.id, 0) * 2 c0, COUNT(*) OVER (PARTITION BY x.k) c1, y.d c2 FROM a x LEFT JOIN b y ON x.m = y.q ORDER BY x.id DESC, y.id DESC
+SELECT x.id g0, MAX(x.id) v, MAX(x.id) w FROM a x WHERE x.d > x.d GROUP BY x.id HAVING COUNT(x.b) > 1 ORDER BY x.id
+SELECT ROW_NUMBER() OVER (ORDER BY x.id) c0 FROM a x WHERE x.u IS NULL ORDER BY x.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT y.k p FROM a x JOIN b y ON x.id = y.id INTERSECT SELECT x.k FROM a x ORDER BY p
+SELECT y.id p FROM a x LEFT JOIN b y ON x.k = y.k WHERE y.k >= 2 UNION ALL SELECT x.m FROM a x LEFT JOIN b y ON x.k = y.k AND y.z IS NULL ORDER BY p
+SELECT TOP 3 x.m c0 FROM a x WHERE x.m IS NOT NULL ORDER BY x.id DESC
+SELECT TOP 3 x.id + x.k c0 FROM a x ORDER BY x.id
+SELECT MIN(x.d) v, MIN(y.d) w FROM a x LEFT JOIN b y ON x.k = y.k WHERE (x.d >= y.d OR y.d IS NOT NULL)
+SELECT y.q + y.q c0, ROW_NUMBER() OVER (ORDER BY x.id, y.id) c1, x.b c2 FROM a x RIGHT JOIN b y ON x.k = y.k WHERE x.u NOT IN (SELECT s.t FROM b s WHERE y.id > 2) ORDER BY x.id, y.id DESC
+SELECT COUNT(DISTINCT x.d) v, COUNT(x.id) w FROM a x WHERE x.d < x.d
+SELECT x.id p FROM a x WHERE x.f < 0 UNION ALL SELECT x.k FROM a x JOIN b y ON x.id = y.id ORDER BY p
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = y.k) c0, UPPER(x.u) c1, ROW_NUMBER() OVER (ORDER BY x.id, y.id) c2 FROM a x RIGHT JOIN b y ON x.k = y.k AND NOT EXISTS (SELECT 1 FROM a s WHERE s.k = x.k) ORDER BY x.id DESC, y.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT y.id g0, x.d g1, AVG(y.id) v, MIN(y.k) w FROM a x FULL JOIN b y ON x.m = y.q GROUP BY y.id, x.d ORDER BY y.id, x.d
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c0, (SELECT COUNT(*) FROM b s WHERE s.k = y.k) c1, CASE WHEN w.d IS NULL THEN 'y' ELSE 'n' END c2 FROM a x RIGHT JOIN b y ON x.id = y.id LEFT JOIN b w ON w.id = y.k WHERE NOT (w.z IS NULL) ORDER BY x.id DESC, y.id DESC, w.id DESC
+SELECT x.m + x.m c0, UPPER(x.t) c1, x.id c2 FROM a x WHERE x.f NOT IN (2, 2) ORDER BY x.id
+SELECT x.d g0, y.id g1, COUNT(*) v, SUM(CASE WHEN y.id IS NULL THEN 1 ELSE 0 END) w FROM a x JOIN b y ON x.k = y.k WHERE y.k < y.k GROUP BY x.d, y.id ORDER BY x.d, y.id
+SELECT x.id g0, x.b g1, SUM(y.q) v, MIN(y.q) w FROM a x LEFT JOIN b y ON x.k = y.k GROUP BY x.id, x.b ORDER BY x.id, x.b
+SELECT x.d p FROM a x LEFT JOIN b y ON x.id = y.id UNION SELECT x.d FROM a x ORDER BY p
+SELECT y.d g0, y.id g1, MAX(y.id) v, AVG(y.q) w FROM b y GROUP BY y.d, y.id HAVING COUNT(y.q) > 1 ORDER BY y.d, y.id
+SELECT x.d p FROM a x EXCEPT SELECT y.d FROM a x RIGHT JOIN b y ON x.t = y.t ORDER BY p
+SELECT DISTINCT x.id p, x.k q FROM a x WHERE x.f <> 2 ORDER BY p, q
+SELECT COUNT(*) v, COUNT(w.q) w FROM a x FULL JOIN b y ON x.d = y.d LEFT JOIN b w ON w.id = y.k
+SELECT COALESCE(x.k, 0) * 2 c0 FROM a x LEFT JOIN b y ON x.k = y.k AND x.t > y.t WHERE (y.k IS NOT NULL AND y.t LIKE '_b%') ORDER BY x.id DESC, y.id DESC
+SELECT x.id g0, MAX(x.f) v, AVG(x.m) w FROM a x WHERE (x.u <> 'b' AND x.t IS NULL) GROUP BY x.id ORDER BY x.id
+SELECT x.id g0, COUNT(x.d) v, MAX(x.k) w FROM a x WHERE (x.id IS NOT NULL AND x.t IN (SELECT s.t FROM b s WHERE x.id = s.k)) GROUP BY x.id HAVING COUNT(*) > 1 ORDER BY x.id
+SELECT TOP 3 UPPER(x.t) c0, UPPER(x.t) c1 FROM a x ORDER BY x.id
+SELECT x.d g0, x.b g1, MIN(x.id) v, COUNT(DISTINCT x.m) w FROM a x WHERE (x.b IS NOT NULL AND x.id < 0) GROUP BY x.d, x.b HAVING AVG(x.f) > 1 ORDER BY x.d, x.b
+SELECT DISTINCT x.k p, x.k q FROM a x ORDER BY p, q
+SELECT COUNT(*) OVER (PARTITION BY x.id) c0, x.u + 'x' c1, y.id + y.z c2 FROM a x LEFT JOIN b y ON x.k = y.k AND y.t IS NULL ORDER BY x.id DESC, y.id
+SELECT DISTINCT x.k p, x.m q FROM a x LEFT JOIN b y ON x.d = y.d LEFT JOIN b w ON w.id = y.k WHERE NOT EXISTS (SELECT 1 FROM b s WHERE s.k = y.k) ORDER BY p, q
+SELECT CASE WHEN x.m IS NOT NULL THEN 'y' ELSE 'n' END c0, UPPER(y.t) c1 FROM a x RIGHT JOIN b y ON x.k = y.k ORDER BY x.id DESC, y.id
+SELECT x.b g0, x.d g1, COUNT(*) v, COUNT(*) w FROM a x WHERE x.k < x.k GROUP BY x.b, x.d HAVING SUM(CASE WHEN x.k >= 2 THEN 1 ELSE 0 END) > 1 ORDER BY x.b, x.d
+SELECT y.d c0, y.q c1, COUNT(*) OVER (PARTITION BY y.k) c2 FROM b y ORDER BY y.id
+SELECT TOP 3 UPPER(x.u) c0, x.u + 'x' c1 FROM a x LEFT JOIN b y ON x.k = y.k AND x.f IS NOT NULL WHERE (x.t IN ('ab', NULL) OR x.f IS NOT NULL) ORDER BY x.id DESC, y.id DESC
+SELECT x.d g0, COUNT(DISTINCT x.u) v, MAX(x.d) w FROM a x WHERE x.d IN ('2024-02-01', '2023-12-31') GROUP BY x.d ORDER BY x.d
+SELECT y.id g0, x.b g1, COUNT(*) v, COUNT(x.id) w FROM a x RIGHT JOIN b y ON x.id = y.id WHERE (y.q IN (0, 0) OR y.q IS NOT NULL) GROUP BY y.id, x.b HAVING COUNT(x.id) > 0 ORDER BY y.id, x.b
+SELECT x.d g0, SUM(y.k) v, MAX(x.k) w FROM a x RIGHT JOIN b y ON x.id = y.id GROUP BY x.d HAVING COUNT(*) > 0 ORDER BY x.d
+SELECT COALESCE(y.id, 0) * 2 c0, y.q + y.k c1, x.m c2 FROM a x FULL JOIN b y ON x.d = y.d WHERE x.t NOT LIKE '_b%' ORDER BY x.id, y.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT ROW_NUMBER() OVER (ORDER BY x.id) c0, (SELECT COUNT(*) FROM b s WHERE s.k = x.k) c1, ROW_NUMBER() OVER (ORDER BY x.id) c2 FROM a x WHERE NOT (x.t IS NULL) ORDER BY x.id
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = y.id) c0 FROM a x RIGHT JOIN b y ON x.k = y.k AND x.id IS NOT NULL ORDER BY x.id, y.id DESC OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT y.k p FROM a x FULL JOIN b y ON x.k = y.k AND x.d = x.d WHERE (y.t IN ('ab', NULL) AND y.t > y.t) UNION ALL SELECT x.k FROM a x ORDER BY p
+SELECT ISNULL(x.u, '-') c0, UPPER(x.t) c1 FROM a x ORDER BY x.id DESC
+SELECT x.id p FROM a x UNION ALL SELECT x.k FROM a x LEFT JOIN b y ON x.k = y.k AND x.m IS NOT NULL LEFT JOIN b w ON w.id = y.k ORDER BY p
+SELECT x.t + 'x' c0, ISNULL(x.t, '-') c1, (SELECT COUNT(*) FROM b s WHERE s.k = x.id) c2 FROM a x ORDER BY x.id DESC OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT w.k g0, SUM(y.k) v, COUNT(*) w FROM a x RIGHT JOIN b y ON x.k = y.k LEFT JOIN b w ON w.id = x.k WHERE (y.k IS NULL OR y.z IS NOT NULL) GROUP BY w.k ORDER BY w.k
+SELECT TOP 3 COUNT(*) OVER (PARTITION BY x.k) c0, COALESCE(y.id, 0) * 2 c1, UPPER(x.t) c2 FROM a x LEFT JOIN b y ON x.t = y.t WHERE x.t IS NOT NULL ORDER BY x.id, y.id
+SELECT w.z p FROM a x JOIN b y ON x.m = y.q LEFT JOIN b w ON w.id = x.k WHERE (y.t IN ('', 'b') OR EXISTS (SELECT 1 FROM b s WHERE s.k = x.k)) EXCEPT SELECT x.f FROM a x FULL JOIN b y ON x.t = y.t ORDER BY p
+SELECT y.z c0 FROM a x LEFT JOIN b y ON x.d = y.d WHERE x.f <> x.k ORDER BY x.id DESC, y.id DESC
+SELECT x.f g0, COUNT(*) v, MAX(x.k) w FROM a x GROUP BY x.f ORDER BY x.f
+SELECT x.u + 'x' c0, CASE WHEN x.t IN ('b', NULL) THEN 'y' ELSE 'n' END c1, (SELECT COUNT(*) FROM b s WHERE s.k = x.id) c2 FROM a x ORDER BY x.id DESC OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT x.t + 'x' c0, x.b c1 FROM a x WHERE NOT (x.id IS NULL) ORDER BY x.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT x.d p FROM a x WHERE NOT EXISTS (SELECT 1 FROM a s WHERE s.k = x.k) EXCEPT SELECT x.d FROM a x LEFT JOIN b y ON x.k = y.k AND x.d NOT IN ('2023-12-31', NULL) ORDER BY p
+SELECT COUNT(*) OVER (PARTITION BY w.id) c0, UPPER(y.t) c1 FROM a x FULL JOIN b y ON x.m = y.q LEFT JOIN b w ON w.id = x.k WHERE x.d < '2023-12-31' ORDER BY x.id DESC, y.id, w.id DESC
+SELECT x.id + y.z c0 FROM a x LEFT JOIN b y ON x.d = y.d ORDER BY x.id DESC, y.id
+SELECT ROW_NUMBER() OVER (ORDER BY x.id, y.id) c0, (SELECT MAX(s.q) FROM b s WHERE s.k = x.id) c1 FROM a x JOIN b y ON x.k = y.k WHERE x.u < '' ORDER BY x.id, y.id
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = y.id) c0 FROM a x RIGHT JOIN b y ON x.t = y.t LEFT JOIN b w ON w.id = y.k WHERE x.t IN (SELECT s.t FROM b s) ORDER BY x.id, y.id, w.id
+SELECT DISTINCT x.id p, x.k q FROM a x WHERE x.id IS NOT NULL ORDER BY p, q
+SELECT TOP 3 COALESCE(y.k, 0) * 2 c0, x.u + 'x' c1, ISNULL(y.t, '-') c2 FROM a x RIGHT JOIN b y ON x.k = y.k WHERE (y.t <> x.u OR x.u IS NOT NULL) ORDER BY x.id, y.id
+SELECT CASE WHEN x.d IS NULL THEN 'y' ELSE 'n' END c0 FROM a x JOIN b y ON x.d = y.d LEFT JOIN b w ON w.id = x.k WHERE NOT EXISTS (SELECT 1 FROM a s WHERE s.k = y.id) ORDER BY x.id, y.id DESC, w.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT x.f p FROM a x JOIN b y ON x.d = y.d WHERE x.k >= y.k UNION SELECT x.k FROM a x ORDER BY p
+SELECT MAX(x.f) v, AVG(x.f) w FROM a x WHERE x.d IN (SELECT s.d FROM b s WHERE s.q IS NOT NULL)
+SELECT y.id g0, COUNT(DISTINCT y.d) v, COUNT(*) w FROM a x RIGHT JOIN b y ON x.d = y.d LEFT JOIN b w ON w.id = y.k WHERE (EXISTS (SELECT 1 FROM a s WHERE s.k = y.id) AND EXISTS (SELECT 1 FROM b s WHERE s.k = y.k)) GROUP BY y.id ORDER BY y.id
+SELECT CASE WHEN w.q IS NULL THEN 'y' ELSE 'n' END c0 FROM a x LEFT JOIN b y ON x.m = y.q LEFT JOIN b w ON w.id = x.k ORDER BY x.id, y.id, w.id
+SELECT UPPER(x.t) c0 FROM a x WHERE x.id < 1 ORDER BY x.id DESC
+SELECT x.id p FROM a x UNION SELECT x.k FROM a x LEFT JOIN b y ON x.t = y.t ORDER BY p
+SELECT CASE WHEN x.m IS NULL THEN 'y' ELSE 'n' END c0, COUNT(*) OVER (PARTITION BY y.k) c1, x.id c2 FROM a x FULL JOIN b y ON x.d = y.d ORDER BY x.id, y.id
+SELECT x.d c0, COALESCE(x.k, 0) * 2 c1, CASE WHEN x.t NOT IN (SELECT s.t FROM b s WHERE x.t IN (SELECT s.t FROM b s WHERE s.z IS NULL)) THEN 'y' ELSE 'n' END c2 FROM a x WHERE x.d NOT IN ('2024-02-01', '2024-02-01') ORDER BY x.id DESC
+SELECT ROW_NUMBER() OVER (ORDER BY x.id, y.id) c0 FROM a x RIGHT JOIN b y ON x.id = y.id WHERE y.k IN (SELECT s.k FROM b s WHERE x.u IS NULL) ORDER BY x.id DESC, y.id
+SELECT TOP 3 ROW_NUMBER() OVER (ORDER BY x.id, y.id) c0, x.id c1, y.id c2 FROM a x LEFT JOIN b y ON x.t = y.t WHERE y.id <> x.id ORDER BY x.id, y.id DESC
+SELECT x.d g0, COUNT(*) v, MIN(x.d) w FROM a x GROUP BY x.d ORDER BY x.d
+SELECT YEAR(x.d) c0, COALESCE(x.f, 0) * 2 c1, CASE WHEN x.id = 2 THEN 'y' ELSE 'n' END c2 FROM a x WHERE x.b IS NULL ORDER BY x.id DESC
+SELECT x.id c0, ROW_NUMBER() OVER (ORDER BY x.id) c1 FROM a x WHERE (NOT EXISTS (SELECT 1 FROM b s WHERE s.k = x.k) AND x.t <> x.t) ORDER BY x.id
+SELECT x.b g0, SUM(CASE WHEN EXISTS (SELECT 1 FROM b s WHERE s.k = x.k) THEN 1 ELSE 0 END) v, MIN(y.d) w FROM a x RIGHT JOIN b y ON x.k = y.k AND NOT EXISTS (SELECT 1 FROM a s WHERE s.k = x.k) WHERE x.m < 0 GROUP BY x.b ORDER BY x.b
+SELECT SUM(CASE WHEN x.u IS NOT NULL THEN 1 ELSE 0 END) v, AVG(x.m) w FROM a x
+SELECT y.d g0, COUNT(y.id) v, COUNT(*) w FROM b y WHERE y.t > 'b' GROUP BY y.d ORDER BY y.d
+SELECT ISNULL(y.t, '-') c0, COALESCE(x.f, 0) * 2 c1 FROM a x JOIN b y ON x.k = y.k AND y.k IS NOT NULL ORDER BY x.id, y.id
+SELECT x.f g0, x.d g1, AVG(x.id) v, SUM(CASE WHEN x.b IS NULL THEN 1 ELSE 0 END) w FROM a x GROUP BY x.f, x.d HAVING MIN(x.k) > 1 ORDER BY x.f, x.d
+SELECT x.d g0, x.m g1, COUNT(x.f) v, COUNT(DISTINCT y.t) w FROM a x FULL JOIN b y ON x.d = y.d GROUP BY x.d, x.m ORDER BY x.d, x.m
+SELECT (SELECT COUNT(*) FROM b s WHERE s.k = x.k) c0, x.u + 'x' c1, COUNT(*) OVER (PARTITION BY x.k) c2 FROM a x WHERE x.m >= x.f ORDER BY x.id DESC
+SELECT x.b g0, COUNT(*) v, COUNT(y.t) w FROM a x LEFT JOIN b y ON x.id = y.id GROUP BY x.b ORDER BY x.b
+SELECT y.d p FROM a x LEFT JOIN b y ON x.id = y.id EXCEPT SELECT x.d FROM a x ORDER BY p
+SELECT x.d g0, x.f g1, COUNT(x.k) v, MAX(x.id) w FROM a x GROUP BY x.d, x.f HAVING MAX(x.d) > 1 ORDER BY x.d, x.f
+SELECT CASE WHEN x.m <> y.k THEN 'y' ELSE 'n' END c0 FROM a x RIGHT JOIN b y ON x.t = y.t ORDER BY x.id, y.id
+SELECT COALESCE(y.k, 0) * 2 c0 FROM b y ORDER BY y.id DESC
+SELECT x.k c0, y.id c1 FROM a x JOIN b y ON x.k = y.k WHERE NOT (x.d IS NOT NULL) ORDER BY x.id DESC, y.id
+SELECT x.b c0 FROM a x WHERE (x.k IS NOT NULL AND NOT EXISTS (SELECT 1 FROM b s WHERE s.k = x.k)) ORDER BY x.id DESC
+SELECT YEAR(x.d) c0, COUNT(*) OVER (PARTITION BY x.id) c1 FROM a x WHERE (x.d IS NULL AND x.m IS NOT NULL) ORDER BY x.id
+SELECT x.b g0, SUM(y.z) v, COUNT(x.id) w FROM a x FULL JOIN b y ON x.k = y.k WHERE EXISTS (SELECT 1 FROM b s WHERE s.k = x.id) GROUP BY x.b HAVING SUM(CASE WHEN y.k IS NULL THEN 1 ELSE 0 END) > 1 ORDER BY x.b
+SELECT x.id g0, MIN(x.f) v, MAX(x.d) w FROM a x GROUP BY x.id HAVING AVG(x.k) > 0 ORDER BY x.id
+SELECT MAX(x.k) v, AVG(x.k) w FROM a x FULL JOIN b y ON x.m = y.q WHERE NOT (EXISTS (SELECT 1 FROM a s WHERE s.k = y.id))
+SELECT x.k g0, y.d g1, COUNT(*) v, COUNT(w.q) w FROM a x FULL JOIN b y ON x.m = y.q LEFT JOIN b w ON w.id = x.k WHERE y.id <> 3 GROUP BY x.k, y.d ORDER BY x.k, y.d
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c0, ROW_NUMBER() OVER (ORDER BY x.id) c1, (SELECT MAX(s.q) FROM b s WHERE s.k = x.id) c2 FROM a x WHERE NOT (x.t IN (SELECT s.t FROM b s)) ORDER BY x.id
+SELECT COALESCE(y.z, 0) * 2 c0, YEAR(x.d) c1 FROM a x RIGHT JOIN b y ON x.k = y.k AND x.b IS NULL ORDER BY x.id, y.id
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = y.k) c0, YEAR(y.d) c1, x.u + 'x' c2 FROM a x RIGHT JOIN b y ON x.k = y.k AND x.u IS NULL WHERE NOT (x.k <> 1) ORDER BY x.id, y.id
+SELECT x.b g0, COUNT(*) v, COUNT(DISTINCT x.k) w FROM a x JOIN b y ON x.id = y.id GROUP BY x.b HAVING COUNT(*) > 1 ORDER BY x.b
+SELECT YEAR(y.d) c0 FROM b y ORDER BY y.id
+SELECT x.k g0, x.d g1, COUNT(x.t) v, COUNT(x.d) w FROM a x WHERE x.k IS NULL GROUP BY x.k, x.d ORDER BY x.k, x.d
+SELECT ROW_NUMBER() OVER (ORDER BY x.id) c0 FROM a x WHERE x.d = '2024-02-01' ORDER BY x.id
+SELECT SUM(CASE WHEN y.id IS NOT NULL THEN 1 ELSE 0 END) v, SUM(y.q) w FROM b y WHERE y.k < y.k
+SELECT ISNULL(x.t, '-') c0 FROM a x ORDER BY x.id
+SELECT SUM(y.id) v, SUM(CASE WHEN y.d IS NOT NULL THEN 1 ELSE 0 END) w FROM b y
+SELECT x.f p FROM a x UNION SELECT x.id FROM a x ORDER BY p
+SELECT x.d g0, COUNT(x.k) v, AVG(x.k) w FROM a x WHERE x.d IN ('2023-12-31', NULL) GROUP BY x.d ORDER BY x.d
+SELECT y.id c0, ISNULL(y.t, '-') c1, COALESCE(y.q, 0) * 2 c2 FROM b y ORDER BY y.id DESC
+SELECT x.b c0, UPPER(x.u) c1, CASE WHEN x.t IS NULL THEN 'y' ELSE 'n' END c2 FROM a x WHERE x.t IN (SELECT s.t FROM b s WHERE x.u IS NULL) ORDER BY x.id DESC
+SELECT TOP 3 CASE WHEN NOT EXISTS (SELECT 1 FROM b s WHERE s.k = y.k) THEN 'y' ELSE 'n' END c0, CASE WHEN y.q IS NULL THEN 'y' ELSE 'n' END c1 FROM b y ORDER BY y.id DESC
+SELECT x.b g0, x.d g1, AVG(x.f) v, COUNT(*) w FROM a x GROUP BY x.b, x.d ORDER BY x.b, x.d
+SELECT YEAR(x.d) c0, (SELECT COUNT(*) FROM b s WHERE s.k = x.id) c1 FROM a x LEFT JOIN b y ON x.k = y.k AND y.z >= 1.5 ORDER BY x.id DESC, y.id DESC
+SELECT x.id c0, ISNULL(x.u, '-') c1 FROM a x ORDER BY x.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT DISTINCT y.id p, y.z q FROM a x FULL JOIN b y ON x.id = y.id ORDER BY p, q
+SELECT CASE WHEN x.u IS NOT NULL THEN 'y' ELSE 'n' END c0, y.t + 'x' c1, (SELECT MAX(s.q) FROM b s WHERE s.k = y.k) c2 FROM a x JOIN b y ON x.k = y.k ORDER BY x.id, y.id
+SELECT SUM(x.k) v, COUNT(*) w FROM a x LEFT JOIN b y ON x.k = y.k
+SELECT UPPER(x.u) c0, ISNULL(x.t, '-') c1, COALESCE(x.id, 0) * 2 c2 FROM a x ORDER BY x.id
+SELECT ISNULL(x.t, '-') c0 FROM a x FULL JOIN b y ON x.id = y.id ORDER BY x.id, y.id DESC OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT x.id g0, SUM(CASE WHEN x.f >= y.id THEN 1 ELSE 0 END) v, MAX(x.k) w FROM a x RIGHT JOIN b y ON x.t = y.t LEFT JOIN b w ON w.id = x.k GROUP BY x.id ORDER BY x.id
+SELECT TOP 3 ISNULL(x.t, '-') c0, (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c1 FROM a x RIGHT JOIN b y ON x.k = y.k WHERE y.t >= 'ab' ORDER BY x.id, y.id
+SELECT UPPER(x.t) c0 FROM a x WHERE x.m <> x.m ORDER BY x.id
+SELECT x.b g0, x.id g1, COUNT(*) v, COUNT(*) w FROM a x GROUP BY x.b, x.id ORDER BY x.b, x.id
+SELECT SUM(CASE WHEN x.t IS NOT NULL THEN 1 ELSE 0 END) v, SUM(CASE WHEN x.k NOT IN (SELECT s.id FROM b s) THEN 1 ELSE 0 END) w FROM a x
+SELECT MAX(y.k) v, COUNT(*) w FROM a x RIGHT JOIN b y ON x.t = y.t WHERE x.k NOT IN (SELECT s.id FROM b s)
+SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM b s WHERE s.k = y.k) THEN 'y' ELSE 'n' END c0 FROM a x RIGHT JOIN b y ON x.k = y.k AND x.f IS NULL LEFT JOIN b w ON w.id = x.k WHERE NOT (w.t IS NULL) ORDER BY x.id DESC, y.id DESC, w.id DESC
+SELECT TOP 3 ISNULL(x.u, '-') c0, (SELECT MAX(s.q) FROM b s WHERE s.k = x.k) c1 FROM a x ORDER BY x.id DESC
+SELECT YEAR(y.d) c0, ISNULL(y.t, '-') c1 FROM a x JOIN b y ON x.k = y.k AND y.t IS NULL WHERE (y.id = y.k AND EXISTS (SELECT 1 FROM a s WHERE s.k = x.k)) ORDER BY x.id DESC, y.id
+SELECT DISTINCT x.k p, x.m q FROM a x WHERE x.k IS NOT NULL ORDER BY p, q
+SELECT ROW_NUMBER() OVER (ORDER BY x.id) c0, ROW_NUMBER() OVER (ORDER BY x.id) c1, x.id c2 FROM a x WHERE x.d IN (SELECT s.d FROM b s) ORDER BY x.id DESC
+SELECT SUM(x.f) v, AVG(x.id) w FROM a x WHERE (x.m IS NOT NULL OR x.u IS NULL)
+SELECT COALESCE(x.m, 0) * 2 c0 FROM a x WHERE x.f >= 1.5 ORDER BY x.id
+SELECT x.d g0, x.id g1, COUNT(*) v, SUM(CASE WHEN y.id NOT IN (2, NULL) THEN 1 ELSE 0 END) w FROM a x FULL JOIN b y ON x.m = y.q GROUP BY x.d, x.id ORDER BY x.d, x.id
+SELECT x.b g0, y.q g1, COUNT(x.t) v, COUNT(DISTINCT x.t) w FROM a x LEFT JOIN b y ON x.k = y.k AND y.d < y.d WHERE y.d >= x.d GROUP BY x.b, y.q ORDER BY x.b, y.q
+SELECT COUNT(*) OVER (PARTITION BY y.k) c0 FROM a x LEFT JOIN b y ON x.d = y.d WHERE (y.d < y.d AND x.t IS NOT NULL) ORDER BY x.id DESC, y.id
+SELECT SUM(x.id) v, MAX(x.id) w FROM a x WHERE (x.t IS NULL AND x.t NOT IN ('ab', 'ab'))
+SELECT AVG(x.id) v, COUNT(DISTINCT x.b) w FROM a x WHERE (x.m IS NULL OR x.f IS NULL)
+SELECT DISTINCT y.id p, x.id q FROM a x LEFT JOIN b y ON x.id = y.id WHERE y.id = 2 ORDER BY p, q
+SELECT x.b g0, MIN(x.id) v, SUM(x.m) w FROM a x WHERE x.d IN ('2024-02-01', NULL) GROUP BY x.b HAVING COUNT(DISTINCT x.f) > 1 ORDER BY x.b
+SELECT y.k p FROM a x JOIN b y ON x.m = y.q WHERE x.d NOT IN (SELECT s.d FROM b s WHERE y.q = 0) UNION ALL SELECT x.id FROM a x ORDER BY p
+SELECT MIN(y.d) v, MIN(y.k) w FROM a x JOIN b y ON x.k = y.k
+SELECT CASE WHEN y.id >= y.id THEN 'y' ELSE 'n' END c0, y.t + 'x' c1 FROM a x JOIN b y ON x.k = y.k ORDER BY x.id, y.id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT AVG(x.m) v, SUM(CASE WHEN x.k = x.id THEN 1 ELSE 0 END) w FROM a x
+SELECT x.id p FROM a x WHERE x.t < x.u INTERSECT SELECT x.k FROM a x RIGHT JOIN b y ON x.k = y.k AND x.k = y.z ORDER BY p
+SELECT DISTINCT x.id p, x.f q FROM a x ORDER BY p, q
+SELECT x.f g0, x.k g1, SUM(x.f) v, MAX(x.d) w FROM a x GROUP BY x.f, x.k ORDER BY x.f, x.k
+SELECT x.k + x.k c0, YEAR(x.d) c1 FROM a x WHERE x.u <> x.u ORDER BY x.id DESC
+SELECT x.b g0, x.id g1, SUM(CASE WHEN x.k NOT IN (SELECT s.q FROM b s) THEN 1 ELSE 0 END) v, COUNT(DISTINCT x.u) w FROM a x GROUP BY x.b, x.id ORDER BY x.b, x.id
+SELECT x.d p FROM a x FULL JOIN b y ON x.k = y.k UNION ALL SELECT x.d FROM a x RIGHT JOIN b y ON x.id = y.id LEFT JOIN b w ON w.id = x.k ORDER BY p
+SELECT y.k g0, AVG(x.id) v, MAX(y.k) w FROM a x LEFT JOIN b y ON x.m = y.q GROUP BY y.k ORDER BY y.k
+SELECT UPPER(y.t) c0, ROW_NUMBER() OVER (ORDER BY x.id, y.id) c1, COALESCE(x.m, 0) * 2 c2 FROM a x LEFT JOIN b y ON x.id = y.id WHERE (y.id <> 3 OR x.m < 0) ORDER BY x.id, y.id
+SELECT ROW_NUMBER() OVER (ORDER BY x.id, y.id) c0 FROM a x RIGHT JOIN b y ON x.t = y.t WHERE x.k >= x.m ORDER BY x.id, y.id
+SELECT x.b c0 FROM a x RIGHT JOIN b y ON x.id = y.id LEFT JOIN b w ON w.id = y.k ORDER BY x.id, y.id DESC, w.id
+SELECT x.b g0, x.d g1, COUNT(x.k) v, COUNT(x.t) w FROM a x GROUP BY x.b, x.d ORDER BY x.b, x.d
+SELECT y.id g0, y.q g1, COUNT(DISTINCT y.d) v, COUNT(y.z) w FROM b y WHERE y.d > y.d GROUP BY y.id, y.q HAVING MAX(y.k) > 0 ORDER BY y.id, y.q
+SELECT y.t + 'x' c0 FROM a x LEFT JOIN b y ON x.k = y.k WHERE y.k >= 3 ORDER BY x.id, y.id DESC OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT CASE WHEN x.b IS NOT NULL THEN 'y' ELSE 'n' END c0 FROM a x WHERE x.id >= 3 ORDER BY x.id DESC
+SELECT COUNT(DISTINCT x.id) v, COUNT(DISTINCT x.m) w FROM a x FULL JOIN b y ON x.m = y.q
+SELECT UPPER(y.t) c0, x.m c1, ISNULL(x.t, '-') c2 FROM a x JOIN b y ON x.id = y.id ORDER BY x.id DESC, y.id
+SELECT y.id g0, y.k g1, COUNT(DISTINCT y.k) v, AVG(y.id) w FROM b y WHERE y.t NOT IN ('ab', 'b') GROUP BY y.id, y.k ORDER BY y.id, y.k
+SELECT COALESCE(y.id, 0) * 2 c0, (SELECT COUNT(*) FROM b s WHERE s.k = y.k) c1, COUNT(*) OVER (PARTITION BY y.k) c2 FROM b y WHERE y.d < y.d ORDER BY y.id
+SELECT x.d p FROM a x LEFT JOIN b y ON x.t = y.t UNION ALL SELECT y.d FROM a x FULL JOIN b y ON x.id = y.id ORDER BY p
+SELECT x.b c0, COUNT(*) OVER (PARTITION BY y.k) c1, ISNULL(w.t, '-') c2 FROM a x JOIN b y ON x.k = y.k LEFT JOIN b w ON w.id = y.k WHERE w.z >= 0 ORDER BY x.id DESC, y.id DESC, w.id DESC OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT y.k + x.k c0, (SELECT COUNT(*) FROM b s WHERE s.k = x.id) c1, y.t + 'x' c2 FROM a x FULL JOIN b y ON x.k = y.k AND y.id <> 2 ORDER BY x.id DESC, y.id
+SELECT TOP 3 CASE WHEN x.d IS NULL THEN 'y' ELSE 'n' END c0, COUNT(*) OVER (PARTITION BY x.id) c1 FROM a x WHERE (x.u IS NULL AND x.k IN (SELECT s.z FROM b s)) ORDER BY x.id
+SELECT x.u + 'x' c0 FROM a x LEFT JOIN b y ON x.d = y.d ORDER BY x.id DESC, y.id
+SELECT TOP 3 x.u + 'x' c0, ROW_NUMBER() OVER (ORDER BY x.id) c1, UPPER(x.u) c2 FROM a x ORDER BY x.id
+SELECT y.id + y.z c0, ROW_NUMBER() OVER (ORDER BY x.id, y.id, w.id) c1, w.d c2 FROM a x FULL JOIN b y ON x.m = y.q LEFT JOIN b w ON w.id = y.k ORDER BY x.id DESC, y.id DESC, w.id
+SELECT x.k g0, MAX(x.d) v, SUM(y.k) w FROM a x LEFT JOIN b y ON x.d = y.d WHERE x.k <> 2 GROUP BY x.k HAVING COUNT(x.f) > 0 ORDER BY x.k
+SELECT (SELECT MAX(s.q) FROM b s WHERE s.k = y.id) c0, COALESCE(y.q, 0) * 2 c1, x.id + x.f c2 FROM a x JOIN b y ON x.t = y.t ORDER BY x.id, y.id DESC
+SELECT COUNT(x.u) v, AVG(x.f) w FROM a x
+SELECT y.k g0, x.id g1, SUM(y.k) v, COUNT(x.d) w FROM a x RIGHT JOIN b y ON x.k = y.k AND x.id IS NOT NULL GROUP BY y.k, x.id HAVING COUNT(x.u) > 1 ORDER BY y.k, x.id
+SELECT w.d c0, (SELECT COUNT(*) FROM b s WHERE s.k = y.k) c1 FROM a x FULL JOIN b y ON x.k = y.k LEFT JOIN b w ON w.id = x.k ORDER BY x.id DESC, y.id DESC, w.id DESC
+SELECT y.k p FROM b y UNION ALL SELECT y.z FROM b y ORDER BY p
+SELECT x.m p FROM a x LEFT JOIN b y ON x.t = y.t LEFT JOIN b w ON w.id = x.k WHERE y.k <> w.id UNION ALL SELECT x.f FROM a x ORDER BY p
+SELECT DISTINCT y.id p, x.f q FROM a x RIGHT JOIN b y ON x.k = y.k WHERE (x.id NOT IN (SELECT s.k FROM b s) AND y.id NOT IN (SELECT s.z FROM b s WHERE x.k IN (SELECT s.id FROM b s))) ORDER BY p, q
+SELECT DISTINCT x.id p, x.f q FROM a x FULL JOIN b y ON x.m = y.q LEFT JOIN b w ON w.id = x.k ORDER BY p, q
+SELECT x.t c0 FROM a x ORDER BY x.id
+SELECT ROW_NUMBER() OVER (ORDER BY x.id) c0, x.t + 'x' c1 FROM a x WHERE x.id < 1.5 ORDER BY x.id DESC OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY
+SELECT x.id + x.m c0 FROM a x ORDER BY x.id DESC
+CREATE TABLE p (id int NOT NULL CONSTRAINT pk_p PRIMARY KEY, code varchar(4) CONSTRAINT uq_code UNIQUE, n int NOT NULL CONSTRAINT df_n DEFAULT 1 CONSTRAINT ck_n CHECK (n < 90), at datetime2(0) NULL)
+CREATE TABLE c (id int NOT NULL CONSTRAINT pk_c PRIMARY KEY, p int NULL CONSTRAINT fk_p REFERENCES p(id) ON DELETE SET NULL ON UPDATE CASCADE, v decimal(6,2), t nvarchar(5))
+CREATE TABLE g (c int NOT NULL CONSTRAINT fk_c REFERENCES c(id) ON DELETE CASCADE, k tinyint NOT NULL, note varchar(10) NOT NULL CONSTRAINT df_note DEFAULT 'x', CONSTRAINT pk_g PRIMARY KEY (c, k))
+CREATE TABLE r (code varchar(4) NULL CONSTRAINT fk_code REFERENCES p(code), m money)
+CREATE TABLE lg (what varchar(10), a int, b int)
+CREATE TRIGGER tc ON c AFTER INSERT, UPDATE, DELETE AS INSERT INTO lg SELECT 'c', (SELECT COUNT(*) FROM inserted), (SELECT COUNT(*) FROM deleted)
+CREATE TRIGGER tg ON g AFTER DELETE AS INSERT INTO lg SELECT 'g', c, k FROM deleted ORDER BY c, k
+INSERT INTO p (id, code, n, at) VALUES (9, 'd', 50, NULL)
+SELECT @@ROWCOUNT r
+DELETE FROM c WHERE v > 5
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n > 10
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+MERGE p AS t USING (VALUES (9, 'A '), (6, 'a')) AS s(id, code) ON t.id = s.id WHEN MATCHED THEN UPDATE SET code = s.code, n = t.n + 1 WHEN NOT MATCHED THEN INSERT (id, code) VALUES (s.id, s.code);
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM p WHERE id < 4
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (3, 'd', 60, NULL), (7, 'c', 2, NULL), (1, 'e', 1, '2024-01-31 23:59:59.6')
+SELECT @@ROWCOUNT r
+MERGE p AS t USING (VALUES (11, 'd'), (2, NULL)) AS s(id, code) ON t.id = s.id WHEN MATCHED AND t.n > 1 THEN UPDATE SET code = s.code, n = t.n + 1 WHEN NOT MATCHED THEN INSERT (id, code) VALUES (s.id, s.code);
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM c WHERE id = 9
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (1, NULL, 1, N'abc'), (2, 7, NULL, N'toolong')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM c WHERE p IS NULL
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (3, 8, NULL, NULL), (4, NULL, 0, NULL)
+SELECT @@ROWCOUNT r
+DELETE FROM c WHERE id = 12
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO g (c, k) SELECT id, 1 FROM c WHERE id % 4 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO c (id, p, v, t) VALUES (5, 6, 12.345, N'abc'), (6, 5, -3, NULL)
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+MERGE p AS t USING (VALUES (8, NULL), (9, 'd')) AS s(id, code) ON t.id = s.id WHEN MATCHED AND t.n > 1 THEN UPDATE SET code = s.code, n = t.n + 1 WHEN NOT MATCHED THEN INSERT (id, code) VALUES (s.id, s.code);
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE x FROM g x JOIN c y ON y.id = x.c WHERE y.p = 2
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM p WHERE id < 12
+SELECT @@ROWCOUNT r
+SET XACT_ABORT ON
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (1, 'b', 2, '2024-01-31 23:59:59.6')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT 1
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (11, 'a', DEFAULT, '2024-01-31 23:59:59.6')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO c (id, p, v, t) VALUES (7, 3, 5, NULL)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+BEGIN TRAN
+SELECT @@ROWCOUNT r
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM c WHERE v > 5
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (8, NULL, 1, N'abc')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE x FROM g x JOIN c y ON y.id = x.c WHERE y.p = 4
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM p WHERE id < 1
+SELECT @@ROWCOUNT r
+DELETE FROM p WHERE id < 4
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (9, NULL, 1, NULL), (10, 6, 0, N'toolong')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (11, 'b', 60, NULL), (2, 'b', 1, '2024-01-31 23:59:59.6')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE c SET p = NULL WHERE id > 8
+SELECT @@ROWCOUNT r
+DELETE FROM c WHERE id = 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (12, 'A ', DEFAULT, '2024-01-31 23:59:59.6'), (1, 'c', DEFAULT, NULL)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM p WHERE id = 12
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (11, NULL, 5, NULL), (12, 10, NULL, NULL)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM c WHERE p IS NULL
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (9, 'c', 50, NULL)
+SELECT @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, id FROM c WHERE id % 3 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SET XACT_ABORT ON
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM r
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (12, 'c', 60, NULL), (2, 'b', 2, NULL)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM c WHERE id = 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+MERGE p AS t USING (VALUES (9, 'e'), (11, 'e')) AS s(id, code) ON t.id = s.id WHEN MATCHED AND t.n > 1 THEN DELETE WHEN NOT MATCHED THEN INSERT (id, code) VALUES (s.id, s.code);
+SELECT @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n > 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM p WHERE id > 11
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+ROLLBACK
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, 2 FROM c WHERE id % 4 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE x FROM g x JOIN c y ON y.id = x.c WHERE y.p = 12
+SELECT @@ROWCOUNT r
+UPDATE p SET n = n + 30, code = code WHERE id = 6
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM p WHERE id > 5
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO p (id, code, n, at) VALUES (2, 'b', 1, NULL), (12, 'e', 50, '2024-01-31 23:59:59.6'), (11, 'A ', DEFAULT, '2024-01-31 23:59:59.6')
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM p WHERE id < 5
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE c SET v = v / 3
+SELECT @@ROWCOUNT r
+INSERT INTO r VALUES ('c', 12.345)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM c WHERE p IS NULL
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE c SET v = p * 1.005 WHERE p IS NULL
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (13, 4, 1, N'abc'), (14, NULL, 1, NULL), (15, 3, 5, N'abc')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+ROLLBACK TRAN s
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (16, NULL, 0, NULL), (17, NULL, 99999, NULL), (18, 2, 1e3, N'toolong')
+SELECT @@ROWCOUNT r
+SET XACT_ABORT ON
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE x FROM g x JOIN c y ON y.id = x.c WHERE y.p = 8
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, id FROM c WHERE id % 2 = 0
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (11, 'A ', 1, NULL)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, 2 FROM c WHERE id % 3 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (19, NULL, 1e3, N'abc')
+SELECT @@ROWCOUNT r
+INSERT INTO r VALUES ('A ', 12.345)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n > 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO c (id, p, v, t) VALUES (20, NULL, -3, N'abc'), (21, NULL, 0, N'abc'), (22, NULL, 95, N'abc')
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO r VALUES ('b', 1)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, 1 FROM c WHERE id % 3 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (6, 'c', 60, NULL), (2, 'a', 60, '2024-01-31 23:59:59.6')
+SELECT @@ROWCOUNT r
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+MERGE p AS t USING (VALUES (4, 'e'), (4, 'b')) AS s(id, code) ON t.id = s.id WHEN MATCHED AND t.n > 1 THEN DELETE WHEN NOT MATCHED THEN INSERT (id, code) VALUES (s.id, s.code);
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, 1 FROM c WHERE id % 2 = 0
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO r VALUES ('d', 12.345)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO c (id, p, v, t) VALUES (23, 5, -3, N'abc')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM r
+SELECT @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, 2 FROM c WHERE id % 4 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (24, 5, 1e3, NULL), (25, NULL, 5, N'toolong')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO p (id, code, n, at) VALUES (5, 'A ', 50, NULL), (3, 'd', 50, NULL)
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+MERGE p AS t USING (VALUES (9, 'c'), (2, 'c')) AS s(id, code) ON t.id = s.id WHEN MATCHED AND t.n > 1 THEN UPDATE SET code = s.code, n = t.n + 1 WHEN NOT MATCHED THEN INSERT (id, code) VALUES (s.id, s.code);
+SELECT @@ROWCOUNT r
+UPDATE c SET t = t + N'yz'
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+MERGE p AS t USING (VALUES (3, 'e'), (12, 'a')) AS s(id, code) ON t.id = s.id WHEN MATCHED AND t.n > 1 THEN UPDATE SET code = s.code, n = t.n + 1 WHEN NOT MATCHED THEN INSERT (id, code) VALUES (s.id, s.code);
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM p WHERE id < 4
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM c WHERE p = 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE x FROM g x JOIN c y ON y.id = x.c WHERE y.p = 6
+SELECT @@ROWCOUNT r
+UPDATE c SET v = v * 1000 WHERE p IS NULL
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO g (c, k) SELECT id, 1 FROM c WHERE id % 2 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO c (id, p, v, t) VALUES (26, 8, 95, NULL), (27, NULL, 95, N'abc'), (28, NULL, 0, N'toolong')
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n > 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM r
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE c SET p = NULL WHERE id > 3
+SELECT @@ROWCOUNT r
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM p WHERE id = 2
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+MERGE p AS t USING (VALUES (3, 'd'), (1, 'e')) AS s(id, code) ON t.id = s.id WHEN MATCHED THEN UPDATE SET code = s.code, n = t.n + 1 WHEN NOT MATCHED THEN INSERT (id, code) VALUES (s.id, s.code);
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SET XACT_ABORT ON
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM p WHERE id < 11
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO g (c, k) SELECT id, id FROM c WHERE id % 3 = 0
+SELECT @@ROWCOUNT r
+INSERT INTO p (id, code, n, at) VALUES (9, 'a', 2, '2024-01-31 23:59:59.6'), (5, 'b', 50, NULL), (4, 'c', 60, '2024-01-31 23:59:59.6')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (11, NULL, 2, NULL)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM c WHERE id = 4
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (29, NULL, 1e3, N'toolong')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO c (id, p, v, t) VALUES (30, 5, 99999, NULL), (31, NULL, 5, N'abc'), (32, NULL, 1e3, N'abc')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE p SET n = n * 2, code = code WHERE id > 8
+SELECT @@ROWCOUNT r
+BEGIN TRAN
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SAVE TRAN s
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE p SET n = n * 2, code = code WHERE id = 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO c (id, p, v, t) VALUES (33, 4, 0, NULL), (34, 9, 95, N'toolong')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO g (c, k) SELECT id, 2 FROM c WHERE id % 4 = 0
+SELECT @@ROWCOUNT r
+INSERT INTO c (id, p, v, t) VALUES (35, 11, 12.345, NULL)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE p SET n = n + 30, code = code WHERE id = 11
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE c SET p = 11 WHERE id > 2
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO p (id, code, n, at) VALUES (3, 'd', 1, '2024-01-31 23:59:59.6'), (11, 'e', DEFAULT, '2024-01-31 23:59:59.6')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SELECT 1
+SELECT @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n > 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE c SET v = p * 1.005 WHERE p IS NULL
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO p (id, code, n, at) VALUES (11, 'e', 50, NULL), (4, NULL, 1, '2024-01-31 23:59:59.6'), (10, 'b', 2, '2024-01-31 23:59:59.6')
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE p SET n = n * 2, code = 'e' WHERE id > 3
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, id FROM c WHERE id % 4 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO p (id, code, n, at) VALUES (8, 'A ', DEFAULT, '2024-01-31 23:59:59.6')
+SELECT @@ROWCOUNT r
+UPDATE p SET n = n - 5, code = 'A ' WHERE id < 12
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO g (c, k) SELECT id, 2 FROM c WHERE id % 3 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+ROLLBACK
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO c (id, p, v, t) VALUES (36, 8, 5, NULL), (37, 9, 99999, N'abc'), (38, NULL, 0, N'abc')
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, 1 FROM c WHERE id % 4 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE x FROM g x JOIN c y ON y.id = x.c WHERE y.p = 7
+SELECT @@ROWCOUNT r
+INSERT INTO p (id, code, n, at) VALUES (7, 'c', 50, NULL)
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+DELETE FROM c WHERE id = 5
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+DELETE FROM c WHERE p = 1
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+INSERT INTO g (c, k) SELECT id, 2 FROM c WHERE id % 2 = 0
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+INSERT INTO r VALUES ('e', 5)
+SELECT @@ROWCOUNT r
+UPDATE p SET n = n + 30, code = code WHERE id > 2
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE p SET n = n - 5, code = 'e' WHERE id > 6
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+UPDATE x SET v = y.n FROM c x JOIN p y ON y.id = x.p WHERE y.n < 10
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT 1
+SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
+SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b

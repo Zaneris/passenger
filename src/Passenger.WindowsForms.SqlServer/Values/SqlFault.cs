@@ -33,7 +33,7 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
     public string? Procedure { get; set; }
 
     /// <summary>What a server has for the places an error may come from, 1 for most.</summary>
-    public byte State { get; init; } = number switch { 547 => 0, 515 => 2, 2812 => 62, _ => 1 };
+    public byte State { get; init; } = number switch { 235 or 293 or 535 or 547 => 0, 220 or 232 or 234 or 515 or 537 or 8115 or 8169 or 8170 or 9806 => 2, 242 or 295 or 9810 => 3, 3701 or 8114 => 5, 2812 => 62, _ => 1 };
 
     /// <summary>Whether the app itself raised it, whatever number it gave it.</summary>
     public bool IsRaised { get; init; }
@@ -67,7 +67,7 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
 
     private bool IsAborted => IsAborting && (IsLast || !IsRaised);
 
-    private bool IsGrave => !IsRaised && !IsOfCall && (Number is Stopped or 241 or 245 or 295 or 293 or 235 or 3623 or 3998 or 8114 or 8169 or Unanswered or Lost || IsOfTable && Number != Nothing);
+    private bool IsGrave => !IsRaised && !IsOfCall && (Number is Stopped or 241 or 245 or 295 or 293 or 235 or 3623 or 3998 or 8114 or 8169 or 8170 or 8672 or 234 or 281 or 289 or NoTop or NegativeTop or NoOffset or NegativeOffset or Unanswered or Lost || IsOfTable && Number != Nothing);
 
     /// <summary>Whether an open transaction is undone with it.</summary>
     public bool Undoes => IsAborted || IsGrave && Number is not (Stopped or Unanswered or Lost or 1779 or 4902);
@@ -84,6 +84,9 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
 
     /// <summary>The number of what is dropped and isn't there, which stops nothing after it.</summary>
     public const int Nothing = 3701;
+
+    /// <summary>The numbers of what is said where a query's first rows, or those it passes over, are so many as there can't be.</summary>
+    public const int NegativeTop = 127, NoTop = 1014, NegativeOffset = 10742, NoOffset = 10743;
 
     /// <summary>The number of what names a table that isn't there, which is known only as its statement's turn comes.</summary>
     public const int NotThere = 208;
