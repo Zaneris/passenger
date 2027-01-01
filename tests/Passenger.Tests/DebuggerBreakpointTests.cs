@@ -586,7 +586,21 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
         Assert.True(seenValue.DesiredSize.Width >= valueWide - 0.5 && seenType.DesiredSize.Width < typeWide,
             $"Narrowed by half its type, the row cut its value to {seenValue.DesiredSize.Width} of {valueWide} and its type to {seenType.DesiredSize.Width} of {typeWide}, where the type gives way first");
         narrowed.InvalidateMeasure();
-        Ui.Await(debug.Tree.Expand(seen), "seen's items to open");
+        // Opened twice before its items have come, as two presses do, it asks for them and lists them once (#4159).
+        Func<int, Task<IReadOnlyList<DapVariable>>> loads = debug.Tree.Load!;
+        TaskCompletionSource come = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int asked = 0;
+        debug.Tree.Load = async reference =>
+        {
+            asked++;
+            await come.Task;
+            return await loads(reference);
+        };
+        Task twice = Task.WhenAll(debug.Tree.Toggle(seen), debug.Tree.Toggle(seen));
+        come.SetResult();
+        Ui.Await(twice, "seen's items to open");
+        debug.Tree.Load = loads;
+        Assert.Equal(1, asked);
         Assert.Equal(["1"], debug.Tree.Rows.Where(r => r.Parent == seen && r.Name.StartsWith('[')).Select(r => r.Value));
         // A million elements' ranges kept only as far as the snapshot's thousand values reach.
         Ui.Await(debug.Tree.Expand(big), "big's ranges to open");

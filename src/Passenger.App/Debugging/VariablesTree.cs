@@ -322,12 +322,41 @@ public sealed class VariablesTree
 
     public Task Toggle(VariableNode node) => node.IsExpanded ? Collapse(node) : Expand(node);
 
-    public async Task Expand(VariableNode node)
+    /// <summary>Opens a row, its members asked of the debugger the first time: once, however often it is asked before they have come.</summary>
+    public Task Expand(VariableNode node)
     {
         if (!node.HasChildren || node.IsExpanded || (node.Children is null && Load is null))
         {
-            return;
+            return Task.CompletedTask;
         }
+        if (!opening.TryGetValue(node, out Task? opened))
+        {
+            opened = OpenAsync(node);
+            if (!opened.IsCompleted)
+            {
+                opening[node] = opened;
+            }
+        }
+        return opened;
+    }
+
+    /// <summary>The rows being opened now, each until what it opens into is in.</summary>
+    private readonly Dictionary<VariableNode, Task> opening = [];
+
+    private async Task OpenAsync(VariableNode node)
+    {
+        try
+        {
+            await Open(node);
+        }
+        finally
+        {
+            opening.Remove(node);
+        }
+    }
+
+    private async Task Open(VariableNode node)
+    {
         if (node.IsLazy)
         {
             await Read(node);
@@ -358,27 +387,20 @@ public sealed class VariablesTree
     /// put in its place, where it was (in its parent's children too), once.</summary>
     private async Task Read(VariableNode lazy)
     {
-        if (lazy.ReadAs is not null || !reading.Add(lazy))
+        if (lazy.ReadAs is not null)
         {
             return;
         }
         VariableNode read;
+        // Held until the row is in, so a picture taken after a row is opened shows what it read.
+        using IDisposable held = Passenger.Core.BackgroundWork.Scope();
         try
         {
-            // Held until the row is in, so a picture taken after a row is opened shows what it read.
-            using IDisposable held = Passenger.Core.BackgroundWork.Scope();
-            try
-            {
-                read = VariableNode.Read(lazy, (await Load!(lazy.Reference)).FirstOrDefault(), null);
-            }
-            catch (DapException error)
-            {
-                read = VariableNode.Read(lazy, null, error.Why);
-            }
+            read = VariableNode.Read(lazy, (await Load!(lazy.Reference)).FirstOrDefault(), null);
         }
-        finally
+        catch (DapException error)
         {
-            reading.Remove(lazy);
+            read = VariableNode.Read(lazy, null, error.Why);
         }
         lazy.ReadAs = Marked(read);
         Replace(lazy, read);
@@ -398,9 +420,6 @@ public sealed class VariablesTree
             Rows[at] = now;
         }
     }
-
-    /// <summary>The lazy rows being read now, each read once.</summary>
-    private readonly HashSet<VariableNode> reading = [];
 
     public Task Collapse(VariableNode node)
     {
