@@ -116,6 +116,26 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         base.FontChanged();
     }
 
+    private bool isTelling;
+
+    /// <summary>What the program changes as it hears of a change isn't told it.</summary>
+    protected override void TellChange()
+    {
+        if (isTelling)
+        {
+            return;
+        }
+        isTelling = true;
+        try
+        {
+            base.TellChange();
+        }
+        finally
+        {
+            isTelling = false;
+        }
+    }
+
     /// <summary>A change is done: its holder is told what room it needs now, whether it was scrolled and what is chosen, before of the change itself.</summary>
     protected override void Telling()
     {
@@ -191,7 +211,11 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         (first, across, anchor, caret, goesOn, settles, next) = (0, 0, 0, 0, false, null, null);
         done.Clear();
         undone.Clear();
-        Telling(needs: false);
+        // Cleared as the program hears of a change, what is chosen is told with that, after the room it needs.
+        if (!isTelling)
+        {
+            Telling(needs: false);
+        }
         Window.Text = all.Text;
         brought = (all.Looks, all.Stances);
         Edited(0, before, all.Text.Length);
@@ -260,12 +284,6 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.ReplaceSel:
                 isSilent = w == 0;
                 Put(l == 0 ? string.Empty : new string((char*)l), Unknown);
-                if (isSilent)
-                {
-                    // What was done before stood by places that are others now, and Windows lets go of it too.
-                    done.Clear();
-                }
-                (isSilent, goesOn) = (false, false);
                 return 0;
             case Em.GetTextLengthEx:
                 return Text.Length;

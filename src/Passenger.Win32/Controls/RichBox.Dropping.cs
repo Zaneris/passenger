@@ -232,14 +232,9 @@ internal sealed unsafe partial class RichBox
         int at = isCopied || place <= from ? place : place - (to - from);
         (anchor, caret, name) = (low, high, Pasting);
         brought = ([.. parts.SelectMany(part => part.Looks)], [.. parts.SelectMany(part => part.Stances)]);
-        int kept = done.Count;
-        Change(string.Concat(parts.Select(part => part.Text)));
+        Change(string.Concat(parts.Select(part => part.Text)), typesOn: false, (before, (at, at + moved.Text.Length)));
         brought = null;
         Choose(at, at + moved.Text.Length);
-        if (done.Count > kept)
-        {
-            done.Push(done.Pop() with { Before = before, After = (anchor, caret) });
-        }
     }
 
     private void Choose(int from, int to)

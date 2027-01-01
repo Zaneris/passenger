@@ -75,7 +75,8 @@ internal sealed unsafe partial class RichBox
     private Look? pending;
 
     /// <summary>Puts words in place of what is chosen, and keeps how to take that back.</summary>
-    private void Put(string words, int called)
+    /// <param name="chosen">What is chosen as it is taken back and done again, where that is another than what is changed.</param>
+    private void Put(string words, int called, bool typesOn = false, ((int, int) Before, (int, int) After)? chosen = null)
     {
         words = words.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
         if (start == end && start > 0 && IsUnseen(start) && IsUnseen(start - 1))
@@ -92,9 +93,12 @@ internal sealed unsafe partial class RichBox
         Piece gone = PieceOf(from, to);
         (int, int) before = (anchor, caret);
         pending = brought is null ? from < to ? Shown(looks.At(from), to) : TypingLook : null;
-        Replace(words);
-        next = null;
-        Keep(new Step(from, gone, PieceOf(from, from + words.Length), called, before, (anchor, caret)));
+        Replace(words, () =>
+        {
+            next = null;
+            Keep(new Step(from, gone, PieceOf(from, from + words.Length), called, chosen?.Before ?? before, chosen?.After ?? (anchor, caret)));
+            (goesOn, name, isSilent) = (typesOn, Unknown, false);
+        });
     }
 
     /// <summary>What is chosen goes with its looks as rich text, and as text for programs that take that alone.</summary>
@@ -135,6 +139,8 @@ internal sealed unsafe partial class RichBox
         undone.Clear();
         if (isSilent)
         {
+            // What was done before stood by places that are others now, and Windows lets go of it too.
+            done.Clear();
             return;
         }
         if (made.Name == Typing && goesOn && made.Gone.Text.Length == 0 && done.TryPeek(out Step? last) && last.Name == Typing && last.At + last.Come.Text.Length == made.At)
@@ -146,15 +152,15 @@ internal sealed unsafe partial class RichBox
         modified = true;
     }
 
-    protected override void Change(string text, bool typesOn = false)
+    protected override void Change(string text, bool typesOn = false) => Change(text, typesOn, null);
+
+    private void Change(string text, bool typesOn, ((int, int), (int, int))? chosen)
     {
         if (ReadOnly || (text.Length == 0 && start == end) || IsRefused())
         {
             return;
         }
-        Put(text, name != Unknown ? name : text.Length > 0 ? Typing : Deleting);
-        goesOn = typesOn;
-        name = Unknown;
+        Put(text, name != Unknown ? name : text.Length > 0 ? Typing : Deleting, typesOn, chosen);
     }
 
     protected override bool Undo() => Goes(done, undone, back: true);
@@ -172,12 +178,14 @@ internal sealed unsafe partial class RichBox
         (anchor, caret, brought, isSilent) = (step.At, step.At + gone.Text.Length, (come.Looks, come.Stances), true);
         (int, int) stands = back ? step.Before : step.After;
         settles = stands;
-        Replace(come.Text);
-        (isSilent, goesOn, next) = (false, false, null);
-        undone.Clear();
-        Array.ForEach([.. kept.Reverse()], undone.Push);
-        to.Push(step);
-        modified = true;
+        Replace(come.Text, () =>
+        {
+            (isSilent, goesOn, next) = (false, false, null);
+            undone.Clear();
+            Array.ForEach([.. kept.Reverse()], undone.Push);
+            to.Push(step);
+            modified = true;
+        });
         return true;
     }
 

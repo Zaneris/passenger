@@ -146,9 +146,15 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         Telling();
         if (told)
         {
-            Tell(EditStyle.Updated);
-            Tell(EditStyle.Changed);
+            TellChange();
         }
+    }
+
+    /// <summary>Tells the program that the text is another.</summary>
+    protected virtual void TellChange()
+    {
+        Tell(EditStyle.Updated);
+        Tell(EditStyle.Changed);
     }
 
     /// <summary>Whether its scroll bars stay where it needs none.</summary>
@@ -275,7 +281,8 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     }
 
     /// <summary>Text put in place of what is chosen, the caret after it.</summary>
-    protected void Replace(string text)
+    /// <param name="keeps">What is to be done about it before the program hears of it, as that may change the text again.</param>
+    protected void Replace(string text, Action? keeps = null)
     {
         int at = start, gone = end - start;
         Window.Text = Text[..at] + text + Text[end..];
@@ -284,6 +291,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         // What is deleted at a wrapped line's end leaves the caret there.
         (anchor, caret, atEnd) = (at + text.Length, at + text.Length, text.Length == 0);
         Reveal();
+        keeps?.Invoke();
         Changed(told: true, isLaid: true);
     }
 

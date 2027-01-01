@@ -43,6 +43,7 @@ internal static class Program
         ["rich-changes"] = Rich.AskChanges,
         ["rich-fields"] = Rich.AskFields,
         ["rich-raised"] = Rich.AskRaised,
+        ["rich-heard"] = Rich.AskHeard,
         ["drags"] = Drags.Ask,
         ["rich-drags"] = RichDrags.Ask,
         ["helps"] = Helps.Ask,
