@@ -1614,8 +1614,40 @@ public sealed partial class EditorArea : UserControl
     {
         document.PreviewFailed += OnPreviewFailed;
         document.Clashed += (_, _) => SaveConflicted?.Invoke(this, document);
+        document.BecameOther += (_, _) => OpenAnew(document);
         Opened?.Invoke(this, document);
         documents.Add(document);
+    }
+
+    /// <summary>A file that became binary on the disk, or text again, closes and opens anew as what it is now, its tabs where they stood;
+    /// what was typed in it goes, as the disk's was asked for over it.</summary>
+    private void OpenAnew(OpenDocument document)
+    {
+        if (!documents.Contains(document))
+        {
+            return;
+        }
+        (EditorGroup Group, int Index, bool Pinned, bool Shown)[] stood =
+            [.. AllGroups.Where(g => g.Has(document)).Select(g => (g, g.Tabs.TakeWhile(t => t.Document != document).Count(), g.IsPinned(document), g.Active == document))];
+        CloseDeleted(document);
+        if (stood.Length == 0 || Load(document.Path) is not { } now)
+        {
+            return;
+        }
+        foreach ((EditorGroup group, int index, bool pinned, bool shown) in stood)
+        {
+            EditorGroup at = FrameOf(group) is null ? activeGroup : group;
+            if (!at.Has(now))
+            {
+                at.Add(now, index, pinned);
+            }
+            if (shown)
+            {
+                at.Show(now);
+            }
+        }
+        Refresh();
+        ActiveChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>An asset whose first decode failed closes, its tabs with it, as a file that could not be read never

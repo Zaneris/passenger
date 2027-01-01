@@ -1562,7 +1562,7 @@ public partial class MainWindow
                 return await BackgroundWork.Run(() =>
                 {
                     MadeFolders.Sweep(state);
-                    return landed.Hold(paths, shown);
+                    return landed.Hold(paths);
                 });
             }, TakeShown);
         }
@@ -1570,7 +1570,7 @@ public partial class MainWindow
         {
             rollingBack = null;
         }
-        foreach ((string path, Exception why) in await BackgroundWork.Run(landed.Took))
+        foreach ((string path, Exception why) in await BackgroundWork.Run(() => landed.Took(shown)))
         {
             IdeErrors.Write($"What the rollback left in {path} is not kept for Undo: {why.Message}");
         }
@@ -1590,14 +1590,21 @@ public partial class MainWindow
         });
         return outcome;
 
-        // Before the tabs follow the disk, which takes the text alone in a step of theirs.
+        // Before the tabs follow the disk, which takes the text alone in a step of theirs; a file that is binary now has no text to take, and is put back whole.
         void TakeShown()
         {
-            foreach (string path in shown)
+            foreach (string path in shown.ToArray())
             {
                 try
                 {
-                    Editors.Find(path)?.TakeWritten(FileText.Read(path));
+                    byte[] bytes = FileText.Read(path);
+                    if (FileText.LooksBinary(bytes))
+                    {
+                        shown.Remove(path);
+                        Editors.Find(path)?.Reload(overUnsaved: true);
+                        continue;
+                    }
+                    Editors.Find(path)?.TakeWritten(bytes);
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {

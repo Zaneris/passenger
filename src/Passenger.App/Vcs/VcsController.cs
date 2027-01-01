@@ -3062,7 +3062,7 @@ public sealed class VcsController : IDisposable
     public void TakeOpenFilesFromDisk()
     {
         UiThread.Check();
-        foreach (OpenDocument document in documents.Keys.Where(d => d.HoldsText))
+        foreach (OpenDocument document in documents.Keys.Where(d => d.HoldsText).ToList())
         {
             IdeErrors.Observe(document.TakeDiskTextAsync(CancellationToken.None));
         }
@@ -3073,7 +3073,7 @@ public sealed class VcsController : IDisposable
     public void ReloadOpenFiles()
     {
         UiThread.Check();
-        foreach (OpenDocument document in documents.Keys.Where(d => d.HoldsText))
+        foreach (OpenDocument document in documents.Keys.Where(d => d.HoldsText).ToList())
         {
             document.Reload();
         }

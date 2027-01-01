@@ -58,18 +58,16 @@ public sealed class LandedFiles(string kept)
     }
 
     /// <summary>Keeps what paths hold before another program, Git, writes, makes or deletes them, a link as what it names, as
-    /// its bytes are another file's, and of <paramref name="open"/> the mode alone; why the first that could not be read or
-    /// kept was not, null once each is.</summary>
-    public Words? Hold(IReadOnlyList<string> paths, IReadOnlyCollection<string> open)
+    /// its bytes are another file's; why the first that could not be read or kept was not, null once each is.</summary>
+    public Words? Hold(IReadOnlyList<string> paths)
     {
         foreach (string path in paths)
         {
             try
             {
                 Directory.CreateDirectory(kept);
-                bool modeAlone = open.Contains(path);
-                Held holds = modeAlone ? new Held(null, null, ModeOf(path)) : HeldAt(path, $"{holding.Count.ToString(CultureInfo.InvariantCulture)}.before");
-                holding.Add(new Landed(path, holds, holds) { ModeAlone = modeAlone });
+                Held holds = HeldAt(path, $"{holding.Count.ToString(CultureInfo.InvariantCulture)}.before");
+                holding.Add(new Landed(path, holds, holds));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -79,16 +77,17 @@ public sealed class LandedFiles(string kept)
         return null;
     }
 
-    /// <summary>Takes what those files hold now, once it has: each it left as it was is none of the command's. Those that
-    /// cannot be read now, with why, which Undo leaves as they are.</summary>
-    public IReadOnlyList<(string Path, Exception Unread)> Took()
+    /// <summary>Takes what those files hold now, once it has: each it left as it was is none of the command's, and of
+    /// <paramref name="open"/>, whose text has an undo of its own, the mode alone. Those that cannot be read now, with why, which
+    /// Undo leaves as they are.</summary>
+    public IReadOnlyList<(string Path, Exception Unread)> Took(IReadOnlyCollection<string> open)
     {
         List<(string, Exception)> unread = [];
         foreach (Landed held in holding)
         {
             try
             {
-                Take(held);
+                Take(open.Contains(held.Path) ? held with { Before = new Held(null, null, held.Before.Mode), ModeAlone = true } : held);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {

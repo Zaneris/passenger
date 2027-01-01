@@ -1378,7 +1378,11 @@ public sealed class OpenDocument : Observable
     private void Take(byte[] bytes, bool write, bool isThere = false)
     {
         FileEncoding now = FileEncoding.Of(Encoding, HasBom);
-        FileText version = FileText.FromBytes(bytes, null, () => now.IsUnicode ? Conventions.Charset : now) ?? new FileText(string.Empty, Encoding, HasBom);
+        if (FileText.FromBytes(bytes, null, () => now.IsUnicode ? Conventions.Charset : now) is not { } version)
+        {
+            // Bytes are no text to take: an empty one in their place would be written over them.
+            return;
+        }
         string text = Text.Snapshot.ToString();
         LineSeparator separator = version.Text.Contains('\n', StringComparison.Ordinal) ? SeparatorOf(version) : Separator;
         // Bytes the encoding now writes as the version had them (ASCII in UTF-8 or Latin-1) keep it.
@@ -1719,7 +1723,7 @@ public sealed class OpenDocument : Observable
     public bool ChangedOnDisk()
     {
         // A share's save looks as it lands (Clashed).
-        if (Asset is not null || FoundPaths.IsRemote(Path))
+        if (Asset is not null || IsWorkbook || FoundPaths.IsRemote(Path))
         {
             return false;
         }
@@ -1736,7 +1740,7 @@ public sealed class OpenDocument : Observable
         {
             return false;
         }
-        if (file.Text != Text.Saved.ToString())
+        if (file.IsBinary != IsBinary || file.Text != Text.Saved.ToString())
         {
             return true;
         }
@@ -1750,7 +1754,7 @@ public sealed class OpenDocument : Observable
     {
         try
         {
-            return Asset is { } asset ? asset.IsOf(path) : File.Exists(path) && FromDisk(path)?.Text == Text.Saved.ToString();
+            return Asset is { } asset ? asset.IsOf(path) : File.Exists(path) && FromDisk(path).Text == Text.Saved.ToString();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -1761,9 +1765,18 @@ public sealed class OpenDocument : Observable
     /// <summary>The encoding the person chose for the file, which a read from disk tries before guessing.</summary>
     private Encoding? Chosen => encodingChosen ? Encoding : null;
 
-    /// <summary>A file's text on disk (this one's, unless another is named) read as this one was when opened: a binary
-    /// file's as its bytes.</summary>
-    private FileText? FromDisk(string? path = null) => IsBinary ? FileText.Bytes(path ?? Path) : FileText.Load(path ?? Path, Chosen);
+    /// <summary>A file's text on disk (this one's, unless another is named) in the encoding chosen for this one, a binary file's as
+    /// its bytes, whichever this one is.</summary>
+    private FileText FromDisk(string? path = null) => FromDisk(path ?? Path, Chosen, IsBinary, Encoding, Text.Saved);
+
+    private static FileText FromDisk(string path, Encoding? chosen, bool binary, Encoding encoding, TextSnapshot saved) =>
+        FileText.Load(path, chosen)
+        // A text typed here may hold what reads as binary: as it was saved, it is this text still.
+        ?? (!binary && FileText.Decode(FileText.Read(path), encoding) is var own && own.Text == saved.ToString() ? own : FileText.Bytes(path));
+
+    /// <summary>Raised where the disk's file is found to have become binary under a tab holding text, or text under one showing bytes:
+    /// its tabs are then another document's (<see cref="Editors.EditorArea"/> opens it anew), and nothing is taken into this one.</summary>
+    public event EventHandler? BecameOther;
 
     /// <summary>Takes the file's text and encoding from disk again when something else changed them there (a checkout, a
     /// rollback), as one undoable step over only the lines that differ, so what is anchored elsewhere stays put; over unsaved
@@ -1775,6 +1788,10 @@ public sealed class OpenDocument : Observable
         if (Asset is not null)
         {
             Decode();
+            return false;
+        }
+        if (IsWorkbook)
+        {
             return false;
         }
         FileText? file;
@@ -1803,18 +1820,20 @@ public sealed class OpenDocument : Observable
         string path = Path;
         bool binary = IsBinary;
         Encoding? chosen = Chosen;
+        Encoding encoding = Encoding;
+        TextSnapshot saved = Text.Saved;
         FileRead? read = await BackgroundWork.UnheldThread(() =>
         {
             try
             {
-                return DiskStamp.Of(path) is { } stamp && (binary ? FileText.Bytes(path) : FileText.Load(path, chosen)) is { } file ? new FileRead(path, file, stamp) : (FileRead?)null;
+                return DiskStamp.Of(path) is { } stamp ? new FileRead(path, FromDisk(path, chosen, binary, encoding, saved), stamp) : (FileRead?)null;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 return null;
             }
         });
-        return read is { } found && path == Path && found.Text.Text != Text.Saved.ToString() ? read : null;
+        return read is { } found && path == Path && (found.Text.IsBinary != IsBinary || found.Text.Text != Text.Saved.ToString()) ? read : null;
     }
 
     /// <summary><see cref="Reload(bool)"/> from what was read of a file on a share, over unsaved changes too.</summary>
@@ -1840,6 +1859,8 @@ public sealed class OpenDocument : Observable
         string path = Path;
         bool binary = IsBinary;
         Encoding? chosen = Chosen;
+        Encoding encoding = Encoding;
+        TextSnapshot saved = Text.Saved;
         (DiskStamp? stamp, FileText? file, bool same) = await BackgroundWork.Run(() =>
         {
             try
@@ -1849,8 +1870,8 @@ public sealed class OpenDocument : Observable
                 {
                     return ((DiskStamp?)null, (FileText?)null, true);
                 }
-                FileText? read = binary ? FileText.Bytes(path) : FileText.Load(path, chosen);
-                return (now, read, read is null || held.ToString() == read.Text);
+                FileText read = FromDisk(path, chosen, binary, encoding, saved);
+                return (now, read, held.ToString() == read.Text);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -1867,9 +1888,15 @@ public sealed class OpenDocument : Observable
     }
 
     /// <summary>The disk's text taken, as one undoable step over only the lines that differ, unless it is the
-    /// <paramref name="same"/> as the editor's; how it is stored taken either way. Whether the text changed.</summary>
+    /// <paramref name="same"/> as the editor's; how it is stored taken either way. Whether the text changed. Nothing is taken of
+    /// a file that became binary, or text again (<see cref="BecameOther"/>).</summary>
     private bool Take(FileText file, bool same)
     {
+        if (file.IsBinary != IsBinary)
+        {
+            BecameOther?.Invoke(this, EventArgs.Empty);
+            return false;
+        }
         StoreAs(file);
         if (same)
         {
@@ -1971,9 +1998,10 @@ public sealed class OpenDocument : Observable
         writtenOver = Landing is { IsCompleted: false } ? [.. writtenOver, Text.Saved] : [Text.Saved];
         IReadOnlyList<TextSnapshot> over = writtenOver;
         Encoding? chosen = Chosen;
+        Encoding now = Encoding;
         return FileText.SaveOnShare(Path, text, encoding, bom, breaks, makeFolder, first: held =>
         {
-            if (!overDisk && held is not null && FileText.FromBytes(held, chosen) is { } there && !over.Any(o => o.ToString() == there.Text))
+            if (!overDisk && held is not null && (FileText.FromBytes(held, chosen) ?? FileText.Decode(held, now)) is var there && !over.Any(o => o.ToString() == there.Text))
             {
                 throw new ChangedOnDiskException();
             }

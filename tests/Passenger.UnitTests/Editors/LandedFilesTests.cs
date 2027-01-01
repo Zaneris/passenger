@@ -88,14 +88,14 @@ public sealed class LandedFilesTests : IDisposable
         const UnixFileMode Read = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         File.SetUnixFileMode(open, Read | UnixFileMode.UserExecute);
         LandedFiles landed = Landing();
-        Assert.Null(landed.Hold([file, link, same, open], new HashSet<string> { open }));
+        Assert.Null(landed.Hold([file, link, same, open]));
         File.Delete(file);
         File.CreateSymbolicLink(file, "led.txt");
         File.Delete(link);
         File.WriteAllText(link, "a file now");
         File.WriteAllText(open, "its text has an undo of its own");
         File.SetUnixFileMode(open, Read);
-        Assert.Empty(landed.Took());
+        Assert.Empty(landed.Took([open]));
         Assert.Equal([file, link, open], landed.Paths);
 
         for (int i = 0; i < 2; i++)
