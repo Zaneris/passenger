@@ -218,14 +218,13 @@ public partial class MainWindow
     private Task<bool> AskAsync(Window over, Words title, Words text, Words yes, Words no, bool lasting) =>
         confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes, no) { Lasting = lasting }.AskAsync(over);
 
-    /// <summary>The question before an abort with what goes with it: the conflicts solved, and what was changed since of the files
-    /// the operation staged, saved or not, and what keeps it (<see cref="KeptAsync"/>).</summary>
+    /// <summary>The question before an abort with what goes with it: the conflicts solved, and what was changed besides that it
+    /// takes (<see cref="VcsController.AbortTakesAsync"/>), saved or not, and what keeps it (<see cref="KeptAsync"/>).</summary>
     private async Task<Words> AbortLosesAsync(VcsController vcs, Words question)
     {
         string[] solved = [.. vcs.SolvedConflicts];
-        HashSet<string> unsaved = new(Editors.Documents.Where(d => d.IsModified && !d.OfNoFile).Select(d => d.Path), PathNames.Comparer);
-        string[] edited = [.. vcs.Changes.Where(c => c.Staged is StagedState.Part || (c.Staged is StagedState.Whole && unsaved.Contains(c.Path)))
-            .Select(c => c.Path).Except(solved, PathNames.Comparer)];
+        string[] unsaved = [.. Editors.Documents.Where(d => d.IsModified && !d.OfNoFile && session.VcsFor(d.Path) == vcs).Select(d => d.Path)];
+        string[] edited = [.. (await vcs.AbortTakesAsync(unsaved)).Except(solved, PathNames.Comparer)];
         string operation = vcs.Merge.Operation.ToString();
         if (solved.Length + edited.Length == 0)
         {

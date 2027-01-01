@@ -243,6 +243,32 @@ public sealed class VcsController : IDisposable
     /// <summary>What the tree is in the middle of (a merge, a rebase), as the last status found it.</summary>
     public MergeState Merge { get; private set; } = MergeState.Idle;
 
+    /// <summary>The files Abort would take a person's uncommitted changes of, but for the conflicts themselves: of a rebase, whose abort puts every tracked file
+    /// back, each changed one but those the commit under way staged itself (named too where git can't tell which); else those changed since they were staged.</summary>
+    /// <param name="unsaved">The files open with changes not saved yet.</param>
+    public async Task<IReadOnlyList<string>> AbortTakesAsync(IReadOnlyCollection<string> unsaved)
+    {
+        HashSet<string> open = new(unsaved, PathNames.Comparer);
+        if (Merge.Operation is not MergeOperation.Rebase || git is not { } repository)
+        {
+            return [.. Changes.Where(c => c.Staged is StagedState.Part || c.Staged is StagedState.Whole && open.Contains(c.Path)).Select(c => c.Path)];
+        }
+        HashSet<string> staged = new(PathNames.Comparer);
+        string[] tracked = [];
+        try
+        {
+            staged.UnionWith((await BackgroundWork.Run(repository.PickedAsync)).Select(f => Path.Combine(repository.Root, f.Replace('/', Path.DirectorySeparatorChar))));
+            tracked = [.. (await IndexEntriesAsync([.. open.Where(path => !Changes.Any(c => PathNames.Same(c.Path, path)))])).Where(e => e.Entry is not null).Select(e => e.Path)];
+        }
+        catch (GitUnreadException unread)
+        {
+            IdeErrors.Write($"What a rebase's abort takes could not be read whole: {unread.Message}");
+        }
+        HashSet<string> conflicts = new(Conflicts.Select(c => c.Path), PathNames.Comparer);
+        return [.. Changes.Where(c => c.Kind is not ChangeKind.Unversioned && !conflicts.Contains(c.Path)
+            && (c.Staged is not StagedState.Whole || open.Contains(c.Path) || !staged.Contains(c.Path))).Select(c => c.Path).Concat(tracked).Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
     /// <summary>The conflicts' two sides in their words, for what the tree is in the middle of.</summary>
     public ConflictSides Sides => Merge.Sides(unstashed);
 

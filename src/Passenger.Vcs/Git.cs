@@ -1246,6 +1246,13 @@ public sealed partial class Git
         });
     }
 
+    /// <summary>The files, from the tree's top, of the commit a rebase stopped at for a conflict, which git staged itself; none where it stopped to have a
+    /// commit changed (an <c>edit</c>), which is made by then, so all that is staged is the person's.</summary>
+    public async Task<IReadOnlyList<string>> PickedAsync() =>
+        File.Exists(System.IO.Path.Combine(GitDir, "rebase-merge", "amend")) || await CommitOfAsync("REBASE_HEAD") is not { } picked ? []
+            : Sure(await RunAsync(Root, ["diff-tree", "--no-commit-id", "--name-only", "--no-renames", "--root", "-r", "-z", picked, "--"]))
+                .Output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+
     /// <summary>The files staged that were edited since, from the tree's top, none in conflict among them; those whose conflict
     /// was solved as the branch had them too, which nothing staged tells and whose edits git's abort would keep.</summary>
     private async Task<IReadOnlyList<string>> EditedSinceStagedAsync()
