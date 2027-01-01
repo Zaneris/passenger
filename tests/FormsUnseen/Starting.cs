@@ -401,6 +401,11 @@ internal static class Hands
             case "reader":
                 // reader press|focus|choose|open|shut|write NAME [WORDS]: what a person has their screen reader do.
                 return Listener.Do(Windows, asked[1], asked[2], string.Join(' ', asked[3..]));
+            case "reader-keeps":
+                return Listener.Keep(Windows, asked[1], asked[2], string.Join(' ', asked[3..]));
+            case "reader-kept":
+                // What the last reader-keeps found is done, whatever the program did since.
+                return Listener.Kept();
             case "icons":
                 return Icons.Held.Said();
             case "icon":

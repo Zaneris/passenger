@@ -130,6 +130,22 @@ public sealed class FormsReadersTests
             await app.AskAsync("readers-cut");
             Assert.Equal("cut, gone", await app.SaysAsync("cut, "));
         });
+        await Flow.StepAsync("what a reader does with a thing that is gone by then is done to no other", async () =>
+        {
+            await app.AskAsync("readers-more");
+            await app.SaysAsync("items 3");
+            await ListensUntilAsync("MenuItem 'Extra'");
+            Assert.Equal("done", await hands.OfDeskAsync("reader-keeps press Extra"));
+            await app.AskAsync("readers-fewer");
+            await app.SaysAsync("items 2");
+            Assert.Equal("done", await hands.OfDeskAsync("reader-kept"));
+            Assert.Equal("done", await hands.OfDeskAsync("reader press Save"));
+            List<string> before = [];
+            await app.SaysAsync("saved", before);
+            Assert.DoesNotContain(before, line => line.StartsWith("item ", StringComparison.Ordinal));
+            Assert.Equal("done", await hands.OfDeskAsync("reader press Notes"));
+            await app.SaysAsync("item Notes");
+        });
         await Flow.StepAsync("an app that is busy is still told as it was read last, and does what a reader asked once it is free", async () =>
         {
             await app.AskAsync("busy");

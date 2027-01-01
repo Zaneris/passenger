@@ -380,6 +380,9 @@ internal sealed class MainForm : Form
             case "readers-cut":
                 OwnedForms.OfType<Spoken>().Single().Cut();
                 break;
+            case "readers-more" or "readers-fewer":
+                OwnedForms.OfType<Spoken>().Single().Lengthen(isMore: asked[0] == "readers-more");
+                break;
             case "choices":
                 Choices choices = new();
                 choices.Show(this);

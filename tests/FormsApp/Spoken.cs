@@ -24,6 +24,7 @@ internal sealed class Spoken : Form
         ToolStripMenuItem file = new("&Things"), open = new("&Open…");
         file.DropDownItems.AddRange([open, new ToolStripMenuItem("Gone") { Enabled = false }]);
         menu.Items.Add(file);
+        MainMenuStrip = menu;
         Controls.AddRange(
         [
             save, asks, loud, small, large, Label("&Name:", 120), name, Label("Password:", 150), secret, Label("Color:", 180), color, new Label { Text = "Fruits:", Bounds = new Rectangle(230, 24, 80, 16) }, fruits,
@@ -69,6 +70,24 @@ internal sealed class Spoken : Form
         Controls.Add(tree);
         tree.BringToFront();
         Program.Say("grown");
+    }
+
+    /// <summary>Two more at the menu's end, or the last of them taken out.</summary>
+    public void Lengthen(bool isMore)
+    {
+        ToolStripItemCollection items = MainMenuStrip!.Items;
+        if (isMore)
+        {
+            foreach (string name in new[] { "Notes", "Extra" })
+            {
+                items.Add(name, null, (_, _) => Program.Say($"item {name}"));
+            }
+        }
+        else
+        {
+            items.RemoveAt(items.Count - 1);
+        }
+        Program.Say($"items {items.Count}");
     }
 
     /// <summary>Takes the second node out, which nothing may hold on to then.</summary>

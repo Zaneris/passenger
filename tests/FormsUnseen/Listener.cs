@@ -107,7 +107,20 @@ internal static class Listener
     }
 
     /// <summary>Has a thing do something by its name, as a person asks their reader to: press, focus, choose, open, shut, or write WORDS. Blanks of a name are lines.</summary>
-    public static string Do(IEnumerable<Window> windows, string deed, string name, string words)
+    public static string Do(IEnumerable<Window> windows, string deed, string name, string words) => Keep(windows, deed, name, words) is "done" ? Kept() : $"nothing named {name} lets a reader {deed} it";
+
+    private static Action? kept;
+
+    /// <summary>Does what was kept, by what the reader knew of the thing then.</summary>
+    public static string Kept()
+    {
+        kept?.Invoke();
+        kept = null;
+        return "done";
+    }
+
+    /// <summary>Finds what a reader would do, and keeps it until it is done.</summary>
+    public static string Keep(IEnumerable<Window> windows, string deed, string name, string words)
     {
         Func<AutomationPeer, Action?> does = deed switch
         {
@@ -118,9 +131,8 @@ internal static class Listener
             "write" => peer => peer.GetProvider<IValueProvider>() is { IsReadOnly: false } written ? () => written.SetValue(words) : null,
             _ => peer => peer.IsKeyboardFocusable() ? peer.SetFocus : null,
         };
-        Action? done = windows.Where(window => window.IsVisible).SelectMany(window => All(ControlAutomationPeer.CreatePeerForElement(window))).Where(peer => peer is ThingPeer && peer.GetName().Replace(' ', '_') == name).Select(does).FirstOrDefault(does => does is not null);
-        done?.Invoke();
-        return done is null ? $"nothing named {name} lets a reader {deed} it" : "done";
+        kept = windows.Where(window => window.IsVisible).SelectMany(window => All(ControlAutomationPeer.CreatePeerForElement(window))).Where(peer => peer is ThingPeer && peer.GetName().Replace(' ', '_') == name).Select(does).FirstOrDefault(does => does is not null);
+        return kept is null ? "nothing" : "done";
     }
 
     private static IEnumerable<AutomationPeer> All(AutomationPeer peer) => peer.GetChildren().SelectMany(All).Prepend(peer);

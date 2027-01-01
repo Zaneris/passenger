@@ -362,12 +362,21 @@ internal static class ScreenReader
             Speaker? next = null;
             if (at is not null)
             {
-                foreach (Speaker part in at == whole && IsByNumber(at, window) && at.ChildAt(number) is { } row ? [row] : at.Inside().Take(number))
+                Speaker? row = at == whole && IsByNumber(at, window) ? at.ChildAt(number) : null;
+                int passed = row is null ? 0 : number;
+                foreach (Speaker part in row is not null ? [row] : at.Inside().Take(number))
                 {
                     next?.Dispose();
                     next = part;
+                    passed += row is null ? 1 : 0;
                 }
                 at.Dispose();
+                if (passed < number)
+                {
+                    // Fewer are there by now: the one that was meant is gone, and the last is another.
+                    next?.Dispose();
+                    next = null;
+                }
             }
             at = next;
         }
