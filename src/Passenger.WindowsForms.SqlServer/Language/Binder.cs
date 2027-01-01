@@ -245,7 +245,7 @@ internal sealed partial class Binder(Session session)
         // The two that hold nothing less than nothing: what is taken from nothing needs a larger one, and all their bits are fewer.
         SqlType type = isLess && one.Type.Kind == SqlKind.TinyInt ? new SqlType(SqlKind.SmallInt) : one.Type;
         long bits = one.Type.Kind switch { SqlKind.Bit => 1, SqlKind.TinyInt => byte.MaxValue, _ => -1 };
-        Bound with = isLess ? Value(one.Type.IsFloat ? 0d : Numbers.Places(one.Type) is var _ && one.Type.Kind == SqlKind.Decimal ? Numbers.Decimal(0, one.Type) : 0L, one.Type, false) : Value(bits, SqlType.Int, false);
+        Bound with = isLess ? Value(one.Type.IsFloat ? -0d : Numbers.Places(one.Type) is var _ && one.Type.Kind == SqlKind.Decimal ? Numbers.Decimal(0, one.Type) : 0L, one.Type, false) : Value(bits, SqlType.Int, false);
         return new Bound(Sum(isLess ? '-' : '^', with.Sql, one.Sql, one.Type, one.Type, type), type, unary.Expression is not Literal || one.IsNull) { Digits = one.Digits };
     }
 
@@ -283,7 +283,7 @@ internal sealed partial class Binder(Session session)
             }
             bool isWide = a.IsWide || b.IsWide;
             int most = isWide ? SqlType.LongestWide : SqlType.Longest;
-            SqlType joined = new(isWide ? SqlKind.NVarChar : SqlKind.VarChar, a.IsMax || b.IsMax ? SqlType.Max : Math.Min(most, a.Length + b.Length));
+            SqlType joined = new(a.IsFilled && b.IsFilled ? isWide ? SqlKind.NChar : SqlKind.Char : isWide ? SqlKind.NVarChar : SqlKind.VarChar, a.IsMax || b.IsMax ? SqlType.Max : Math.Min(most, a.Length + b.Length));
             string sql = $"({Cast(one, a with { Kind = Wider(a, isWide) }).Sql}||{Cast(other, b with { Kind = Wider(b, isWide) }).Sql})";
             Bound whole = new(sql, joined, isNull);
             return !joined.IsMax && a.Length + b.Length > most ? whole with { Sql = Function("LEFT", whole, new Bound(most.ToString(CultureInfo.InvariantCulture), SqlType.Int)) } : whole;

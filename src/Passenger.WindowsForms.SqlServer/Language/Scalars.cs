@@ -221,12 +221,14 @@ internal static class Scalars
     {
         (BigInteger all, int after) = Numbers.Figures(number);
         places = Math.Clamp(places, 0, 16);
-        string text = Numbers.Text(Numbers.Scaled(all, after, places), places);
+        // One that rounds to nothing is still less than nothing.
+        string Written() => (all.Sign < 0 ? "-" : string.Empty) + Numbers.Text(Numbers.Scaled(BigInteger.Abs(all), after, places), places);
+        string text = Written();
         if (text.Length > length && places > 0)
         {
             // What there is no room for goes from behind the point first.
             places = Math.Max(0, places - (text.Length - length));
-            text = Numbers.Text(Numbers.Scaled(all, after, places), places);
+            text = Written();
         }
         return text.Length > length ? new string('*', length) : text.PadLeft(length);
     }
@@ -242,7 +244,7 @@ internal static class Scalars
         if (type.IsFloat)
         {
             double number = (double)value;
-            return name switch { "ABS" => Math.Abs(number), "SIGN" => Math.Sign(number), "CEILING" => Math.Ceiling(number), _ => Math.Floor(number) };
+            return name switch { "ABS" => Math.Abs(number), "SIGN" => Math.Sign(number), "CEILING" => Math.Ceiling(number) + 0d, _ => Math.Floor(number) };
         }
         int places = Numbers.Places(type);
         BigInteger whole = Numbers.Whole(value), one = Numbers.Power(places), floor = BigInteger.DivRem(whole, one, out BigInteger rest) - (rest.Sign < 0 ? 1 : 0);
@@ -255,7 +257,7 @@ internal static class Scalars
         if (type.IsFloat)
         {
             double number = (double)value, by = Math.Pow(10, Math.Clamp(places, -300, 300)), moved = number * by;
-            return double.IsFinite(moved) && by > 0 ? (cuts ? Math.Truncate(moved) : Math.Round(moved, MidpointRounding.AwayFromZero)) / by : number;
+            return double.IsFinite(moved) && by > 0 ? (cuts ? Math.Truncate(moved) : Math.Round(moved, MidpointRounding.AwayFromZero)) / by + 0d : number;
         }
         int now = Numbers.Places(type);
         if (places >= now)

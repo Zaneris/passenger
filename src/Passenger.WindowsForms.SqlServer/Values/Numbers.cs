@@ -148,7 +148,7 @@ internal static class Numbers
     {
         if (value == 0)
         {
-            return "0";
+            return double.IsNegative(value) ? "-0" : "0";
         }
         string[] parts = value.ToString("E5", CultureInfo.InvariantCulture).Split('E');
         int power = int.Parse(parts[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);

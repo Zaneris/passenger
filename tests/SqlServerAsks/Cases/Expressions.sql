@@ -76,3 +76,10 @@ SELECT ~CAST(1 AS bit) a, ~CAST(0 AS bit) b, ~CAST(5 AS tinyint) c, ~CAST(5 AS s
 SELECT -CAST(5 AS tinyint) a
 SELECT -CAST(1 AS bit) a
 SELECT -2147483648 a, -2147483649 b
+-- What the functions of numbers and texts make of each type.
+SELECT LTRIM(CAST(1 AS bit)) a, LTRIM(CAST(1 AS tinyint)) b, LTRIM(CAST(1 AS smallint)) c, LTRIM(1) d, LTRIM(CAST(1 AS bigint)) e, LTRIM(CAST(1 AS decimal(5,2))) f, LTRIM(CAST(1 AS decimal(38,0))) g, LTRIM(CAST(1 AS money)) h, LTRIM(CAST(1 AS smallmoney)) i, LTRIM(1e0) j, LTRIM(CAST(1 AS real)) k
+SELECT LTRIM(CAST('2024-01-01' AS date)) a, LTRIM(CAST('2024-01-01' AS datetime)) b, LTRIM(CAST('2024-01-01' AS smalldatetime)) c, LTRIM(CAST('2024-01-01' AS datetime2)) d, LTRIM(CAST('2024-01-01' AS datetime2(0))) e, LTRIM(CAST('10:00' AS time)) f, LTRIM(CAST('10:00' AS time(0))) g, LTRIM(CAST('00000000-0000-0000-0000-000000000001' AS uniqueidentifier)) h
+SELECT LTRIM(0x41) a
+SELECT LEN(0x4100) a, LEN(CAST('2024-01-01' AS datetime)) b, LEN(1.50) c, LEN(CAST(1.5 AS money)) d, UPPER(CAST('2024-01-01' AS datetime)) e, REVERSE(123) f, LEN(1e0/3) g
+SELECT ABS(CAST(1 AS bit)) a, SIGN(CAST(1 AS bit)) b, ROUND(CAST(1 AS bit), 0) c, FLOOR(CAST(1 AS bit)) d
+SELECT ABS(CAST(-5 AS smallint)) a, SIGN(CAST(5 AS tinyint)) b, ROUND(CAST(5 AS tinyint), 0) c, CEILING(CAST(5 AS smallint)) d, ABS(CAST(5 AS bigint)) e, ABS(CAST(-5 AS smallmoney)) f, SIGN(CAST(-5 AS smallmoney)) g, CEILING(CAST(5 AS smallmoney)) h, ROUND(CAST(0.1 AS real), 2) i, ABS(CAST(0.1 AS real)) j, FLOOR(CAST(0.1 AS real)) k, POWER(CAST(2 AS real), 2) l, POWER(CAST(2 AS smallint), 3) m, POWER(CAST(2 AS smallmoney), 2) n

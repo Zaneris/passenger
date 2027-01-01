@@ -265,3 +265,27 @@ SELECT -2147483648 a, -2147483649 b
   a int not null, b decimal(10,0) not null
   | -2147483648 | -2147483649
   count 1
+SELECT LTRIM(CAST(1 AS bit)) a, LTRIM(CAST(1 AS tinyint)) b, LTRIM(CAST(1 AS smallint)) c, LTRIM(1) d, LTRIM(CAST(1 AS bigint)) e, LTRIM(CAST(1 AS decimal(5,2))) f, LTRIM(CAST(1 AS decimal(38,0))) g, LTRIM(CAST(1 AS money)) h, LTRIM(CAST(1 AS smallmoney)) i, LTRIM(1e0) j, LTRIM(CAST(1 AS real)) k
+  a varchar(1), b varchar(4), c varchar(6), d varchar(12), e varchar(24), f varchar(41), g varchar(41), h varchar(40), i varchar(40), j varchar(23), k varchar(23)
+  | '1' | '1' | '1' | '1' | '1' | '1.00' | '1' | '1.00' | '1.00' | '1' | '1'
+  count 1
+SELECT LTRIM(CAST('2024-01-01' AS date)) a, LTRIM(CAST('2024-01-01' AS datetime)) b, LTRIM(CAST('2024-01-01' AS smalldatetime)) c, LTRIM(CAST('2024-01-01' AS datetime2)) d, LTRIM(CAST('2024-01-01' AS datetime2(0))) e, LTRIM(CAST('10:00' AS time)) f, LTRIM(CAST('10:00' AS time(0))) g, LTRIM(CAST('00000000-0000-0000-0000-000000000001' AS uniqueidentifier)) h
+  a varchar(40), b varchar(40), c varchar(40), d varchar(40), e varchar(40), f varchar(40), g varchar(40), h varchar(40)
+  | '2024-01-01' | 'Jan  1 2024 12:00AM' | 'Jan  1 2024 12:00AM' | '2024-01-01 00:00:00.0000000' | '2024-01-01 00:00:00' | '10:00:00.0000000' | '10:00:00' | '00000000-0000-0000-0000-000000000001'
+  count 1
+SELECT LTRIM(0x41) a
+  a varchar(1)
+  | 'A'
+  count 1
+SELECT LEN(0x4100) a, LEN(CAST('2024-01-01' AS datetime)) b, LEN(1.50) c, LEN(CAST(1.5 AS money)) d, UPPER(CAST('2024-01-01' AS datetime)) e, REVERSE(123) f, LEN(1e0/3) g
+  a int, b int, c int, d int, e varchar(40), f varchar(12), g int
+  | 2 | 19 | 4 | 4 | 'JAN  1 2024 12:00AM' | '321' | 8
+  count 1
+SELECT ABS(CAST(1 AS bit)) a, SIGN(CAST(1 AS bit)) b, ROUND(CAST(1 AS bit), 0) c, FLOOR(CAST(1 AS bit)) d
+  a float, b float, c float, d float
+  | 1 | 1 | 1 | 1
+  count 1
+SELECT ABS(CAST(-5 AS smallint)) a, SIGN(CAST(5 AS tinyint)) b, ROUND(CAST(5 AS tinyint), 0) c, CEILING(CAST(5 AS smallint)) d, ABS(CAST(5 AS bigint)) e, ABS(CAST(-5 AS smallmoney)) f, SIGN(CAST(-5 AS smallmoney)) g, CEILING(CAST(5 AS smallmoney)) h, ROUND(CAST(0.1 AS real), 2) i, ABS(CAST(0.1 AS real)) j, FLOOR(CAST(0.1 AS real)) k, POWER(CAST(2 AS real), 2) l, POWER(CAST(2 AS smallint), 3) m, POWER(CAST(2 AS smallmoney), 2) n
+  a int, b int, c int, d int, e bigint, f money, g money, h money, i float, j float, k float, l float, m int, n money
+  | 5 | 1 | 5 | 5 | 5 | 5.0000 | -1.0000 | 5.0000 | 0.1 | 0.10000000149011612 | 0 | 4 | 8 | 4.0000
+  count 1

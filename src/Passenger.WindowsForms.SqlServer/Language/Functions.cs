@@ -247,15 +247,16 @@ internal sealed partial class Binder
             case "CONCAT":
                 Takes(2, 254);
                 List<Bound> joined = Alike([.. given.Select((_, i) => At(i))]);
-                return new Bound($"({string.Join("||", joined.Select(each => $"coalesce({each.Sql},'')"))})", joined[0].Type with { Length = joined.Any(each => each.Type.IsMax) ? SqlType.Max : Math.Min(joined[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest, joined.Sum(each => each.Type.Length)) }, false);
+                return new Bound($"({string.Join("||", joined.Select(each => $"coalesce({each.Sql},'')"))})", joined[0].Type with { Length = joined.Any(each => each.Type.IsMax) ? SqlType.Max : Math.Min(joined[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest, joined.Sum(each => each.IsNothing ? 0 : each.Type.Length)) }, false);
             case "ISNUMERIC" or "ISDATE":
                 Takes(1);
                 return new Bound($"coalesce({Function(name, Cast(At(0), SqlType.LongText))},0)", SqlType.Int);
             case "ABS" or "SIGN" or "CEILING" or "FLOOR":
                 Takes(1);
                 Bound number = Numbered(At(0), call);
-                SqlType kept = number.Type.Kind == SqlKind.Decimal && name is "CEILING" or "FLOOR" ? SqlType.Decimal(number.Type.Precision, 0) : number.Type;
-                return new Bound(Function(name, number, Said(number.Type)), kept);
+                // A sign is a whole one before the point, whatever room the number has there.
+                SqlType kept = number.Type.Kind != SqlKind.Decimal ? number.Type : name is "CEILING" or "FLOOR" ? SqlType.Decimal(number.Type.Precision, 0) : name == "SIGN" ? SqlType.Decimal(Math.Max(number.Type.Precision, number.Type.Scale + 1), number.Type.Scale) : number.Type;
+                return new Bound(Function(name, number, Said(name == "SIGN" ? kept : number.Type)), kept);
             case "ROUND":
                 Takes(2, 3);
                 Bound rounded = Numbered(At(0), call);
@@ -311,7 +312,16 @@ internal sealed partial class Binder
 
     private static SqlKind Varying(SqlType type) => type.Kind switch { SqlKind.Char or SqlKind.Text => SqlKind.VarChar, SqlKind.NChar or SqlKind.NText => SqlKind.NVarChar, SqlKind.Binary or SqlKind.Image => SqlKind.VarBinary, _ => type.Kind };
 
-    private static Bound Texted(Bound one) => one.Type.IsText ? one with { Type = one.Type.IsOld ? new SqlType(Varying(one.Type), SqlType.Max) : one.Type } : Cast(one, new SqlType(SqlKind.VarChar, one.Type.IsWhole ? 12 : 40));
+    private static Bound Texted(Bound one)
+    {
+        if (one.Type.IsText)
+        {
+            return one with { Type = one.Type.IsOld ? new SqlType(Varying(one.Type), SqlType.Max) : one.Type };
+        }
+        // How long a value of each type may be written out, as a server has it.
+        int room = one.Type.Kind switch { SqlKind.Bit => 1, SqlKind.TinyInt => 4, SqlKind.SmallInt => 6, SqlKind.Int => 12, SqlKind.BigInt => 24, SqlKind.Decimal => 41, SqlKind.Float or SqlKind.Real => 23, _ => one.Type.IsBinary ? one.Type.Length : 40 };
+        return Cast(one, new SqlType(SqlKind.VarChar, room), isAsked: one.Type.IsBinary);
+    }
 
     /// <summary>Texts made one kind, wide where any is.</summary>
     private static List<Bound> Alike(IReadOnlyList<Bound> all)
@@ -321,7 +331,14 @@ internal sealed partial class Binder
         return [.. texts.Select(each => each with { Type = each.Type with { Kind = isWide ? SqlKind.NVarChar : SqlKind.VarChar } })];
     }
 
-    private static Bound Numbered(Bound one, TSqlFragment call) => one.Type.IsNumber ? one : one.Type.IsText || one.IsNothing ? Cast(one, SqlType.Float) : throw No(call);
+    /// <summary>A number as the functions of numbers take one: in the largest type of its kind.</summary>
+    private static Bound Numbered(Bound one, TSqlFragment call) => one.Type.Kind switch
+    {
+        SqlKind.TinyInt or SqlKind.SmallInt => Cast(one, SqlType.Int),
+        SqlKind.SmallMoney => Cast(one, SqlType.Money),
+        SqlKind.Real or SqlKind.Bit => Cast(one, SqlType.Float),
+        _ => one.Type.IsNumber ? one : one.Type.IsText || one.IsNothing ? Cast(one, SqlType.Float) : throw No(call),
+    };
 
     private static Bound Momentary(Bound one) => one.Type.IsMoment ? one : one.Type.IsText ? Cast(one, Seven) : Cast(one, SqlType.DateTime);
 

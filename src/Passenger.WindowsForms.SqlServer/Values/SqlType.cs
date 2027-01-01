@@ -73,7 +73,9 @@ internal readonly record struct SqlType(SqlKind Kind, int Length = 0, byte Preci
         }
         if (strong.IsText && weak.IsText || strong.IsBinary && weak.IsBinary)
         {
-            return strong.IsOld ? strong : strong with { Length = one.IsMax || other.IsMax ? Max : Math.Max(one.Length, other.Length) };
+            // One that is filled up beside one that isn't is so no longer.
+            SqlKind kind = strong.Kind == SqlKind.NChar && weak.Kind == SqlKind.VarChar ? SqlKind.NVarChar : strong.Kind;
+            return strong.IsOld ? strong : strong with { Kind = kind, Length = one.IsMax || other.IsMax ? Max : Math.Max(one.Length, other.Length) };
         }
         return strong.Kind is SqlKind.DateTime2 or SqlKind.Time && weak.IsMoment ? strong with { Scale = Math.Max(Finest(one), Finest(other)) } : strong;
 
