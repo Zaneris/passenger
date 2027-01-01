@@ -16,6 +16,13 @@ internal sealed record Look(string Font, int Size)
 
     public bool IsLink { get; init; }
 
+    /// <summary>Whether they take no room and show nowhere, though the text holds them.</summary>
+    public bool IsHidden { get; init; }
+
+    /// <summary>Where the words of a link lead that says it apart from them, as its own hidden words before them have it too; empty where it says none that can be followed, and null
+    /// for what is no such link.</summary>
+    public string? Address { get; init; }
+
     /// <summary>COLORREFs.</summary>
     public uint? Color { get; init; }
 

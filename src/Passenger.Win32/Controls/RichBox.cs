@@ -11,7 +11,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
     [StructLayout(LayoutKind.Sequential)]
     private struct CharFormat
     {
-        public const uint Bold = 0x1, Italic = 0x2, Underlined = 0x4, Struck = 0x8, Protected = 0x10, Link = 0x20, Back = 0x04000000, CharSetMask = 0x08000000, OffsetMask = 0x10000000, Face = 0x20000000, ColorMask = 0x40000000, SizeMask = 0x80000000, WeightMask = 0x00400000;
+        public const uint Bold = 0x1, Italic = 0x2, Underlined = 0x4, Struck = 0x8, Protected = 0x10, Link = 0x20, Hidden = 0x100, Back = 0x04000000, CharSetMask = 0x08000000, OffsetMask = 0x10000000, Face = 0x20000000, ColorMask = 0x40000000, SizeMask = 0x80000000, WeightMask = 0x00400000;
 
         public uint Size, Mask, Effects;
         public int Height, Offset;
@@ -77,6 +77,9 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
     private bool detectsLinks;
     private IReadOnlyList<(int From, int To)> links = [];
 
+    /// <summary>Whether something in the text is hidden, or was: a box without any asks nothing of it.</summary>
+    private bool holdsUnseen;
+
     /// <summary>What it last told of: the choice, the room it needs and the line it began at.</summary>
     private (int, int) toldChoice;
     private (int, int) toldNeed;
@@ -109,7 +112,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             int height = asked.Height < 0 ? -asked.Height : Math.Max(1, asked.Height == 0 ? font.Face.Height : asked.Height);
             own = new Look(new string(asked.Name), height * TwipsAnInch / Dots) { IsBold = asked.Weight >= Face.Bold, IsItalic = asked.Italic != 0, IsUnderlined = asked.Underline != 0, IsStruck = asked.StrikeOut != 0 };
         }
-        looks.Change(0, Text.Length + 1, look => own with { Back = look.Back, IsProtected = look.IsProtected });
+        looks.Change(0, Text.Length + 1, look => own with { Back = look.Back, IsProtected = look.IsProtected, IsHidden = look.IsHidden, Address = look.Address });
         base.FontChanged();
     }
 
@@ -154,8 +157,11 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         }
     }
 
+    protected override bool IsUnseen(int at) => holdsUnseen && looks.At(at).IsHidden;
+
     protected override void Moved()
     {
+        Widen();
         base.Moved();
         TellChoice();
     }
@@ -349,7 +355,7 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 return 0;
             case Em.AutoUrlDetect:
                 detectsLinks = w != 0;
-                links = detectsLinks ? RichLinks.In(Text) : [];
+                links = detectsLinks ? Apart(RichLinks.In(Text)) : [];
                 Repaint();
                 return 0;
             case Em.CanUndo:
@@ -543,22 +549,65 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
 
     private int NearestAt(Point at) => CharacterAt(at).Character;
 
+    /// <summary>What is chosen out of a link, or into one, takes all of it in.</summary>
+    private void Widen()
+    {
+        if (start == end || (links.Count == 0 && !holdsUnseen))
+        {
+            return;
+        }
+        (int from, int to) = (start, end);
+        from = LinkAt(from) is var (begins, ends) && to > ends ? begins : from;
+        to = LinkAt(to - 1) is var (first, last) && from < first ? last : to;
+        (anchor, caret) = caret < anchor ? (to, from) : (from, to);
+    }
+
+    /// <summary>The link a character is of, what it says of itself among it.</summary>
+    private (int From, int To)? LinkAt(int at) => FieldAt(at) ?? links.Where(link => at >= link.From && at < link.To).Select(link => ((int, int)?)link).FirstOrDefault();
+
+    /// <summary>The same of one that says its address apart from its words.</summary>
+    private (int From, int To)? FieldAt(int at)
+    {
+        const int Far = 4096;
+        if (!holdsUnseen || at >= Text.Length || looks.At(at).Address is null)
+        {
+            return null;
+        }
+        (int from, int to, bool isHidden) = (-1, -1, false);
+        foreach ((int begins, int ends, Look look) in looks.Between(Math.Max(0, at - Far), Math.Min(Text.Length, at + Far)))
+        {
+            if (look.Address is null || (look.IsHidden && !isHidden) || from < 0)
+            {
+                if (from >= 0 && at < to)
+                {
+                    break;
+                }
+                from = look.Address is null ? -1 : begins;
+            }
+            (to, isHidden) = (ends, look.IsHidden);
+        }
+        return (from, to);
+    }
+
     /// <summary>Whether the mouse is on a link and its program does something with that (EN_LINK).</summary>
     private bool Uses(uint message, nint w, nint l, Point at)
     {
         const uint HearsLinks = 0x04000000;
-        if ((events & HearsLinks) == 0 || links.Count == 0)
+        if ((events & HearsLinks) == 0 || (links.Count == 0 && !holdsUnseen))
         {
             return false;
         }
         int under = NearestAt(at);
-        foreach ((int from, int to) in links)
+        (int From, int To)? used = links.Where(link => under >= link.From && under < link.To).Select(link => ((int, int)?)link).FirstOrDefault();
+        if (FieldAt(under) is var (begins, ends))
         {
-            if (under >= from && under < to)
-            {
-                Asking told = new() { Told = new Notice { From = Window.Handle, Id = Window.Id, What = LinkUsed }, Message = message, W = w, L = l, First = from, Last = to };
-                return Desk.Tell(Window, Wm.Notify, Window.Id, (nint)(&told)) != 0;
-            }
+            // Of one that says its address apart from its words that is told, where it stands hidden.
+            used = RichLinks.AddressIn(Text[begins..ends]) is var (first, last) && last > first ? (begins + first, begins + last) : null;
+        }
+        if (used is var (from, to))
+        {
+            Asking told = new() { Told = new Notice { From = Window.Handle, Id = Window.Id, What = LinkUsed }, Message = message, W = w, L = l, First = from, Last = to };
+            return Desk.Tell(Window, Wm.Notify, Window.Id, (nint)(&told)) != 0;
         }
         return false;
     }
@@ -576,11 +625,12 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             {
                 Font = (format.Mask & CharFormat.Face) != 0 ? font : look.Font, Size = (format.Mask & CharFormat.SizeMask) != 0 ? format.Height : look.Size,
                 IsBold = weighs ? format.Weight >= Face.Bold : Has(CharFormat.Bold, look.IsBold), IsItalic = Has(CharFormat.Italic, look.IsItalic), IsUnderlined = Has(CharFormat.Underlined, look.IsUnderlined), IsStruck = Has(CharFormat.Struck, look.IsStruck),
-                IsProtected = Has(CharFormat.Protected, look.IsProtected), IsLink = Has(CharFormat.Link, look.IsLink), Raised = (format.Mask & CharFormat.OffsetMask) != 0 ? format.Offset : look.Raised,
+                IsProtected = Has(CharFormat.Protected, look.IsProtected), IsLink = Has(CharFormat.Link, look.IsLink), IsHidden = look.Address is null ? Has(CharFormat.Hidden, look.IsHidden) : look.IsHidden, Raised = (format.Mask & CharFormat.OffsetMask) != 0 ? format.Offset : look.Raised,
                 Color = (format.Mask & CharFormat.ColorMask) == 0 ? look.Color : (format.Effects & CharFormat.ColorMask) != 0 ? null : format.Color,
                 Back = format.Size <= 92 || (format.Mask & CharFormat.Back) == 0 ? look.Back : (format.Effects & CharFormat.Back) != 0 ? null : format.BackColor,
             };
         }
+        holdsUnseen |= (format.Mask & format.Effects & CharFormat.Hidden) != 0;
         if ((which & OfChosen) != 0)
         {
             Dress(Into);
@@ -595,10 +645,13 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         return 1;
     }
 
+    /// <summary>What a link says of itself isn't told as hidden, as Windows tells it as the link's.</summary>
+    private static bool IsUnseenAlone(Look look) => look.IsHidden && look.Address is null;
+
     /// <summary>What all that is chosen has alike, by its mask, or what is typed next has.</summary>
     private void Tell(int which, CharFormat* into)
     {
-        const uint Always = 0xF8000000 | CharFormat.Bold | CharFormat.Italic | CharFormat.Underlined | CharFormat.Struck | CharFormat.Protected | CharFormat.Link;
+        const uint Always = 0xF8000000 | CharFormat.Bold | CharFormat.Italic | CharFormat.Underlined | CharFormat.Struck | CharFormat.Protected | CharFormat.Link | CharFormat.Hidden;
         List<Look> all = which == 0 ? [own] : start == end ? [TypingLook] : [.. looks.Between(start, end).Select(run => run.Has)];
         Look look = all[0];
         uint size = into->Size;
@@ -607,10 +660,10 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         foreach (Look other in all)
         {
             mask &= ~((other.Font != look.Font ? CharFormat.Face : 0) | (other.Size != look.Size ? CharFormat.SizeMask : 0) | (other.Color != look.Color ? CharFormat.ColorMask : 0) | (other.Back != look.Back ? CharFormat.Back : 0) | (other.IsBold != look.IsBold ? CharFormat.Bold | CharFormat.WeightMask : 0)
-                | (other.IsItalic != look.IsItalic ? CharFormat.Italic : 0) | (other.IsUnderlined != look.IsUnderlined ? CharFormat.Underlined : 0) | (other.IsStruck != look.IsStruck ? CharFormat.Struck : 0) | (other.IsProtected != look.IsProtected ? CharFormat.Protected : 0) | (other.Raised != look.Raised ? CharFormat.OffsetMask : 0));
+                | (other.IsItalic != look.IsItalic ? CharFormat.Italic : 0) | (other.IsUnderlined != look.IsUnderlined ? CharFormat.Underlined : 0) | (other.IsStruck != look.IsStruck ? CharFormat.Struck : 0) | (other.IsProtected != look.IsProtected ? CharFormat.Protected : 0) | (other.Raised != look.Raised ? CharFormat.OffsetMask : 0) | (IsUnseenAlone(other) != IsUnseenAlone(look) ? CharFormat.Hidden : 0));
         }
         (into->Mask, into->Height, into->Offset, into->Color, into->CharSet) = (mask, look.Size, look.Raised, look.Color ?? Contexts.ReferenceOf(SystemColors.Of(SystemColor.WindowText)), 1);
-        into->Effects = (look.IsBold ? CharFormat.Bold : 0) | (look.IsItalic ? CharFormat.Italic : 0) | (look.IsUnderlined ? CharFormat.Underlined : 0) | (look.IsStruck ? CharFormat.Struck : 0) | (look.IsProtected ? CharFormat.Protected : 0) | (look.IsLink ? CharFormat.Link : 0)
+        into->Effects = (look.IsBold ? CharFormat.Bold : 0) | (look.IsItalic ? CharFormat.Italic : 0) | (look.IsUnderlined ? CharFormat.Underlined : 0) | (look.IsStruck ? CharFormat.Struck : 0) | (look.IsProtected ? CharFormat.Protected : 0) | (look.IsLink || look.Address is not null || links.Any(link => start >= link.From && end <= link.To && start < end) ? CharFormat.Link : 0) | (IsUnseenAlone(look) ? CharFormat.Hidden : 0)
             | (look.Color is null ? CharFormat.ColorMask : 0) | (look.Back is null && (mask & CharFormat.Back) != 0 ? CharFormat.Back : 0);
         Strings.Put(look.Font, into->Name, 32);
         if (isLong)

@@ -34,17 +34,34 @@ internal sealed unsafe partial class RichBox
     private Piece PieceOf(int from, int to) => new(Text[from..to], [.. looks.Between(from, to).Select(run => (run.To - run.From, run.Has))], [.. stances.Between(from, to).Select(run => (run.To - run.From, run.Has))]);
 
     /// <summary>The look of what is typed now: as the letter before in the paragraph has it, else as the next.</summary>
-    private Look TypingLook => next ?? (caret > ParagraphOf(caret) ? looks.At(caret - 1) : looks.At(caret));
+    private Look TypingLook => next ?? Shown(caret > ParagraphOf(caret) ? looks.At(caret - 1) : looks.At(caret), caret);
+
+    /// <summary>A look for what comes at a place: none is hidden, and behind a link's last word it is that of what follows, as only what comes between its words is the link's.</summary>
+    private Look Shown(Look look, int at)
+    {
+        if (!holdsUnseen)
+        {
+            return look;
+        }
+        Look follows = looks.At(at);
+        look = look.Address is not null && (follows.IsHidden || follows.Address != look.Address) ? follows : look;
+        return look with { IsHidden = false, Address = follows.IsHidden ? null : look.Address };
+    }
 
     protected override void Edited(int at, int removed, int added)
     {
         // The words are changed already: what was there is what the looks still tell.
         (IReadOnlyList<(int, Look)> come, IReadOnlyList<(int, Stance)> stand) = brought ?? ([(added, pending ?? own)], [(added, stances.At(at))]);
         looks.Put(at, removed, come);
+        holdsUnseen |= come.Any(run => run.Item2.IsHidden);
         stances.Put(at, removed, stand);
         (brought, pending) = (null, null);
-        links = detectsLinks ? Linked(at, removed, added) : [];
+        links = detectsLinks ? Apart(Linked(at, removed, added)) : [];
     }
+
+    /// <summary>The addresses but those a link says apart from its words, which is one already.</summary>
+    private IReadOnlyList<(int From, int To)> Apart(List<(int From, int To)> found) =>
+        !holdsUnseen ? found : [.. found.Where(link => !looks.Between(link.From, link.To).Any(run => run.Has.Address is not null))];
 
     /// <summary>The addresses there are after a change: those of the paragraphs it touched are looked for again.</summary>
     private List<(int From, int To)> Linked(int at, int removed, int added)
@@ -61,10 +78,20 @@ internal sealed unsafe partial class RichBox
     private void Put(string words, int called)
     {
         words = words.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        if (start == end && start > 0 && IsUnseen(start) && IsUnseen(start - 1))
+        {
+            // In the middle of what isn't seen is behind it.
+            int behind = start;
+            while (behind < Text.Length && IsUnseen(behind))
+            {
+                behind++;
+            }
+            (anchor, caret) = (behind, behind);
+        }
         (int from, int to) = (start, end);
         Piece gone = PieceOf(from, to);
         (int, int) before = (anchor, caret);
-        pending = brought is null ? from < to ? looks.At(from) : TypingLook : null;
+        pending = brought is null ? from < to ? Shown(looks.At(from), to) : TypingLook : null;
         Replace(words);
         next = null;
         Keep(new Step(from, gone, PieceOf(from, from + words.Length), called, before, (anchor, caret)));

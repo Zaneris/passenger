@@ -8,6 +8,17 @@ internal static partial class RichLinks
     [GeneratedRegex(@"(?:(?:https?|ftp|file|gopher|nntp|telnet|news|wais|prospero|callto|outlook)://?|mailto:|www\.|ftp\.)[^\s<>""{}|\\^\[\]`]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex Address();
 
+    /// <summary>What a field says that is a link, and where in that its address stands, between quotes; null where it is no link, and no place where it says none.</summary>
+    public static (int From, int To)? AddressIn(string field)
+    {
+        if (!field.StartsWith("HYPERLINK", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+        int from = field.IndexOf('"') + 1, to = from > 0 ? field.IndexOf('"', from) : -1;
+        return to > from ? (from, to) : (0, 0);
+    }
+
     public static List<(int From, int To)> In(ReadOnlySpan<char> text)
     {
         List<(int, int)> found = [];

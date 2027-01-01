@@ -206,7 +206,12 @@ internal unsafe partial class EditBox
                 Desk.Send(Window, Wm.Cut);
                 break;
             case VirtualKey.Delete when start == end:
-                Delete(start, option || control ? WordAfter(caret) : Following(caret));
+                int next = start;
+                while (!option && !control && next < Text.Length && IsUnseen(next))
+                {
+                    next++;
+                }
+                Delete(next, option || control ? WordAfter(caret) : Following(next));
                 break;
             case VirtualKey.Delete:
                 Change(string.Empty);
@@ -250,7 +255,13 @@ internal unsafe partial class EditBox
                 Change(string.Empty);
                 break;
             case Backspace:
-                Delete(Previous(start), start);
+                // What isn't seen before the caret stays, and the letter before that goes.
+                int before = start;
+                while (before > 0 && IsUnseen(before - 1))
+                {
+                    before--;
+                }
+                Delete(Previous(before), before);
                 break;
             case Entered or EnteredWithControl when IsMultiline:
                 Insert(Break);
@@ -402,8 +413,15 @@ internal unsafe partial class EditBox
         Repaint();
     }
 
+    /// <summary>Whether a character is in the text and shows nowhere: the caret passes over it with the one behind.</summary>
+    protected virtual bool IsUnseen(int at) => false;
+
     private int Previous(int at)
     {
+        while (at > 0 && IsUnseen(at - 1))
+        {
+            at--;
+        }
         if (at <= 0)
         {
             return 0;
@@ -422,7 +440,17 @@ internal unsafe partial class EditBox
     /// <summary>The longest run of characters that make one sign on the screen which is looked for: a family's face takes eleven.</summary>
     private const int LongestElement = 32;
 
-    private int Following(int at) => at >= Text.Length ? Text.Length : at + StringInfo.GetNextTextElementLength(Text.AsSpan(at, Math.Min(LongestElement, Text.Length - at)));
+    private int Following(int at)
+    {
+        while (at < Text.Length && IsUnseen(at))
+        {
+            at++;
+        }
+        return at >= Text.Length ? Text.Length : at + StringInfo.GetNextTextElementLength(Text.AsSpan(at, Math.Min(LongestElement, Text.Length - at)));
+    }
+
+    /// <summary>Whether a character is the room between two words; one that isn't seen parts none.</summary>
+    private bool IsRoom(int at) => char.IsWhiteSpace(Text[at]) && !IsUnseen(at);
 
     private static bool IsBreak(char c) => c is '\r' or '\n';
 
@@ -437,11 +465,11 @@ internal unsafe partial class EditBox
         {
             return Previous(at);
         }
-        while (at > 0 && char.IsWhiteSpace(Text[at - 1]) && !IsBreak(Text[at - 1]))
+        while (at > 0 && IsRoom(at - 1) && !IsBreak(Text[at - 1]))
         {
             at--;
         }
-        while (at > 0 && !char.IsWhiteSpace(Text[at - 1]))
+        while (at > 0 && !IsRoom(at - 1))
         {
             at--;
         }
@@ -458,11 +486,11 @@ internal unsafe partial class EditBox
         {
             return Following(at);
         }
-        while (at < Text.Length && !char.IsWhiteSpace(Text[at]))
+        while (at < Text.Length && !IsRoom(at))
         {
             at++;
         }
-        while (at < Text.Length && char.IsWhiteSpace(Text[at]) && !IsBreak(Text[at]))
+        while (at < Text.Length && IsRoom(at) && !IsBreak(Text[at]))
         {
             at++;
         }

@@ -104,6 +104,44 @@ public sealed class RichTextTests
         }
     }
 
+    /// <summary>A link's address stands hidden before its words, as Windows' box holds it, and is there again once written and read (#4016); of other fields the words alone are.</summary>
+    [Fact]
+    public void A_links_address_is_kept_and_other_fields_are_their_words() => Cases.Each<(string Rich, string Text, string Told)>(
+        [
+            (@"{\rtf1 see {\field{\*\fldinst HYPERLINK ""https://a.b/c""}{\fldrslt our {\b page}}} now}", "see HYPERLINK \"https://a.b/c\"our page now", "4+25 hidden to https://a.b/c, 29+4 to https://a.b/c, 33+4 to https://a.b/c"),
+            (@"{\rtf1 {\field{\*\fldinst {\rtlch HYPERLINK ""https://a.b/c"" }}{\fldrslt {one\par two}}}\par three}", "HYPERLINK \"https://a.b/c\" one\ntwo\nthree", "0+26 hidden to https://a.b/c, 26+7 to https://a.b/c"),
+            (@"{\rtf1 {\field{\*\fldinst HYPERLINK ""https://a.b/c""}{\fldrslt one}}{\field{\*\fldinst HYPERLINK ""https://a.b/d""}{\fldrslt two}}}", "HYPERLINK \"https://a.b/c\"oneHYPERLINK \"https://a.b/d\"two",
+                "0+25 hidden to https://a.b/c, 25+3 to https://a.b/c, 28+25 hidden to https://a.b/d, 53+3 to https://a.b/d"),
+            (@"{\rtf1 {\field{\*\fldinst HYPERLINK ""https://a.b/c""}{\fldrslt https://a.b/c}}{\field{\*\fldinst HYPERLINK ""https://a.b/d""}{\fldrslt }}}", "https://a.b/chttps://a.b/d", ""),
+            (@"{\rtf1 page {\field{\*\fldinst PAGE}{\fldrslt 7}} of {\field\fldedit{\*\fldinst {NUMPAGES}}{\fldrslt 9}}{\field{\*\fldinst AUTHOR}}}", "page 7 of 9", ""), (@"{\rtf1 a{\v no}b}", "anob", "1+2 hidden"),
+        ],
+        row =>
+        {
+            RichText.Of read = RichText.Read(row.Rich, Plain);
+            for (int again = 0; again < 2; again++)
+            {
+                Assert.Equal(row.Text, read.Text);
+                List<(int From, int To, Look Has)> looks = [.. Placed(read.Looks)];
+                Assert.Equal(row.Told, string.Join(", ", looks.Where(run => run.Has.IsHidden || run.Has.Address is not null)
+                    .Select(run => $"{run.From}+{run.To - run.From}{(run.Has.IsHidden ? " hidden" : "")}{(run.Has.Address is { } address ? $" to {address}" : "")}")));
+                read = RichText.Read(RichText.Write(read.Text, looks, [.. Placed(read.Stances)], from: 0, isWhole: true), Plain);
+            }
+        },
+        row => row.Rich);
+
+    private static IEnumerable<(int From, int To, T Has)> Placed<T>(IReadOnlyList<(int Length, T Has)> runs)
+    {
+        int at = 0;
+        foreach ((int length, T has) in runs)
+        {
+            if (length > 0)
+            {
+                yield return (at, at + length, has);
+            }
+            at += length;
+        }
+    }
+
     [Fact]
     public void What_it_writes_comes_back_as_it_was()
     {

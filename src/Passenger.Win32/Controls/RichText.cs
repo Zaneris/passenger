@@ -11,7 +11,17 @@ internal static class RichText
     public sealed record Of(string Text, IReadOnlyList<(int Length, Look Has)> Looks, IReadOnlyList<(int Length, Stance Has)> Stances);
 
     /// <summary>What holds until its group ends.</summary>
-    private sealed record State(Look Look, Stance Stance, int Font, bool IsPassedOver, int Stands);
+    private sealed record State(Look Look, Stance Stance, int Font, bool IsPassedOver, int Stands)
+    {
+        /// <summary>Whether it is what a field says of itself, and none of the text.</summary>
+        public bool IsOfField { get; init; }
+    }
+
+    /// <summary>A field being read: where its words begin in the text, how deep its group is, how many paragraphs had ended, and what it says of itself.</summary>
+    private sealed record Field(int From, int Depth, int Ended)
+    {
+        public StringBuilder Says { get; } = new();
+    }
 
     /// <summary>Of the system's old sets of letters, each by its number (a font's \fcharset), the page it is.</summary>
     private static readonly Dictionary<int, int> Pages = new()
@@ -32,6 +42,7 @@ internal static class RichText
         private readonly List<(int Length, Look Has)> looks = [];
         private readonly List<(int Length, Stance Has)> stances = [];
         private readonly Stack<State> groups = new();
+        private readonly Stack<Field> fields = new();
         private readonly Dictionary<int, (string Name, int CharSet)> fonts = [];
         private readonly List<uint?> colors = [];
         private readonly List<byte> bytes = [];
@@ -59,6 +70,10 @@ internal static class RichText
                         break;
                     case '}':
                         Written();
+                        if (fields.TryPeek(out Field? field) && field.Depth == groups.Count)
+                        {
+                            Close(fields.Pop());
+                        }
                         ended = groups.Count == 1 ? now.Stance : ended;
                         now = groups.Count > 0 ? groups.Pop() : now;
                         break;
@@ -99,6 +114,14 @@ internal static class RichText
             {
                 Colors(Whole());
             }
+            else if (group.StartsWith("\\field") && group.Length > "\\field".Length && !char.IsAsciiLetter(group["\\field".Length]))
+            {
+                fields.Push(new Field(text.Length, groups.Count, stances.Count));
+            }
+            else if (fields.Count > 0 && !now.IsPassedOver && (group.StartsWith("\\*\\fldinst") || group.StartsWith("\\fldinst")))
+            {
+                now = now with { IsOfField = true };
+            }
             else
             {
                 foreach (string none in new[] { "\\*", "\\stylesheet", "\\info", "\\pict", "\\header", "\\footer", "\\footnote", "\\object", "\\fldinst", "\\pntext", "\\nonshppict" })
@@ -113,6 +136,45 @@ internal static class RichText
                         }
                     }
                 }
+            }
+        }
+
+        /// <summary>A field is its words alone but for a link: what that says of itself comes before them, hidden, as Windows' box holds it. One whose words are its address, or that
+        /// has none, is that address.</summary>
+        private void Close(Field field)
+        {
+            string says = field.Says.ToString().TrimStart(), words = text.ToString(field.From, text.Length - field.From);
+            if (now.IsPassedOver || RichLinks.AddressIn(says) is not var (from, to))
+            {
+                return;
+            }
+            string address = says[from..to];
+            if (address.Length > 0 && (words.Length == 0 || words == address))
+            {
+                Put(words.Length == 0 ? address : string.Empty);
+                return;
+            }
+            text.Insert(field.From, says);
+            (int run, int at) = (0, 0);
+            for (; run < looks.Count && at + looks[run].Length <= field.From; run++)
+            {
+                at += looks[run].Length;
+            }
+            if (run < looks.Count && at < field.From)
+            {
+                (int length, Look has) = looks[run];
+                looks[run] = (field.From - at, has);
+                looks.Insert(++run, (at + length - field.From, has));
+            }
+            for (int i = run; i < looks.Count; i++)
+            {
+                looks[i] = (looks[i].Length, looks[i].Has with { Address = address });
+            }
+            looks.Insert(run, (says.Length, (run < looks.Count ? looks[run].Has : now.Look) with { Address = address, IsHidden = true }));
+            if (stances.Count > field.Ended)
+            {
+                stances[field.Ended] = (stances[field.Ended].Length + says.Length, stances[field.Ended].Has);
+                paragraph += says.Length;
             }
         }
 
@@ -252,6 +314,12 @@ internal static class RichText
                 {
                     Paragraph();
                 }
+                else if (sign == '*' && !now.IsOfField)
+                {
+                    // In the middle of a group the rest of it is passed over, as all of one that begins so is.
+                    Written();
+                    now = now with { IsPassedOver = true };
+                }
                 else if (sign is '~' or '_' or '\\' or '{' or '}')
                 {
                     Add(sign switch { '~' => "\u00A0", '_' => "\u2011", _ => sign.ToString() });
@@ -318,7 +386,7 @@ internal static class RichText
             {
                 Look = mark switch
                 {
-                    "b" => look with { IsBold = isOn }, "i" => look with { IsItalic = isOn }, "ul" => look with { IsUnderlined = isOn }, "ulnone" => look with { IsUnderlined = false }, "strike" => look with { IsStruck = isOn }, "protect" => look with { IsProtected = isOn },
+                    "b" => look with { IsBold = isOn }, "i" => look with { IsItalic = isOn }, "ul" => look with { IsUnderlined = isOn }, "ulnone" => look with { IsUnderlined = false }, "v" => look with { IsHidden = isOn }, "strike" => look with { IsStruck = isOn }, "protect" => look with { IsProtected = isOn },
                     "fs" => look with { Size = Math.Max(1, number ?? 24) * HalfPoint }, "cf" => look with { Color = ColorOf(number) }, "highlight" or "cb" or "chcbpat" => look with { Back = ColorOf(number) },
                     "up" => look with { Raised = (number ?? 6) * HalfPoint }, "dn" => look with { Raised = -(number ?? 6) * HalfPoint }, _ => look,
                 },
@@ -336,7 +404,7 @@ internal static class RichText
         private void Paragraph()
         {
             Add("\n");
-            if (!now.IsPassedOver)
+            if (!now.IsPassedOver && !now.IsOfField)
             {
                 Ends(now.Stance);
             }
@@ -375,8 +443,13 @@ internal static class RichText
 
         private void Put(string words)
         {
-            if (now.IsPassedOver)
+            if (now.IsPassedOver || words.Length == 0)
             {
+                return;
+            }
+            if (now.IsOfField)
+            {
+                fields.Peek().Says.Append(words);
                 return;
             }
             text.Append(words);
@@ -413,6 +486,8 @@ internal static class RichText
         }
         rich.Append("\\viewkind4\\uc1 \r\n");
         Look? before = null;
+        // A link being written that says its address apart: that, and how what stands round it looked.
+        (string Address, Look? Before)? link = null;
         // The runs are gone through once beside the paragraphs, as a log has as many of one as of the other.
         (int at, int run, int stands) = (0, 0, 0);
         while (true)
@@ -429,9 +504,23 @@ internal static class RichText
                 (int first, int last) = (Math.Max(at, begins - from), Math.Min(to, stops - from));
                 if (first < last)
                 {
-                    Dress(rich, before, look, fonts, colors);
-                    Words(rich, text.AsSpan(first, last - first));
-                    before = look;
+                    if (link is var (address, _) && (look.IsHidden || look.Address != address))
+                    {
+                        EndLink();
+                    }
+                    if (look is { IsHidden: true, Address: { } leads })
+                    {
+                        rich.Append("{\\field{\\*\\fldinst{");
+                        Words(rich, text.AsSpan(first, last - first));
+                        rich.Append("}}{\\fldrslt{");
+                        link = (leads, before);
+                    }
+                    else
+                    {
+                        Dress(rich, before, look, fonts, colors);
+                        Words(rich, text.AsSpan(first, last - first));
+                        before = look;
+                    }
                 }
                 if (stops - from > to)
                 {
@@ -440,10 +529,24 @@ internal static class RichText
             }
             if (ends < 0)
             {
+                EndLink();
                 return rich.Append(isWhole ? "\\par\r\n}\r\n" : "}\r\n").ToString();
+            }
+            if (link is var (held, _) && (run == looks.Count || looks[run].Has.Address != held))
+            {
+                EndLink();
             }
             rich.Append("\\par\r\n");
             at = ends + 1;
+        }
+
+        void EndLink()
+        {
+            if (link is var (_, was))
+            {
+                rich.Append("}}}");
+                (link, before) = (null, was);
+            }
         }
     }
 
@@ -475,6 +578,7 @@ internal static class RichText
         On("i", before?.IsItalic ?? false, look.IsItalic);
         On("ul", before?.IsUnderlined ?? false, look.IsUnderlined);
         On("strike", before?.IsStruck ?? false, look.IsStruck);
+        On("v", before?.IsHidden ?? false, look.IsHidden);
         On("protect", before?.IsProtected ?? false, look.IsProtected);
         Numbered("cf", before?.Color is { } color ? colors[color] : 0, look.Color is { } its ? colors[its] : 0);
         Numbered("highlight", before?.Back is { } back ? colors[back] : 0, look.Back is { } behind ? colors[behind] : 0);

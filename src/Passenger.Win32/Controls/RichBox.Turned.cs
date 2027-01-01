@@ -30,7 +30,7 @@ internal sealed unsafe partial class RichBox
                     next++;
                 }
                 bool isTurned = (levels[at - line.Start] & 1) != 0;
-                int wide = Text[at] == Tab ? right - left : Rounded(Shaped.Of(Text.AsSpan(at, next - at), FaceOf(look), fromRight: isTurned).Width);
+                int wide = look.IsHidden ? 0 : Text[at] == Tab ? right - left : Rounded(Shaped.Of(Text.AsSpan(at, next - at), FaceOf(look), fromRight: isTurned).Width);
                 cut.Add((new Segment(at, next, look, isTurned, 0, wide), levels[at - line.Start]));
                 at = next;
             }
@@ -55,7 +55,7 @@ internal sealed unsafe partial class RichBox
         Shaped.Reach[] reaches = new Shaped.Reach[line.Length];
         foreach (Segment segment in segments)
         {
-            Shaped.Reach[] own = Text[segment.From] == Tab ? [new Shaped.Reach(0, segment.Right - segment.Left, segment.IsTurned)]
+            Shaped.Reach[] own = segment.Look.IsHidden ? [.. Enumerable.Repeat(new Shaped.Reach(0, 0, segment.IsTurned), segment.To - segment.From)] : Text[segment.From] == Tab ? [new Shaped.Reach(0, segment.Right - segment.Left, segment.IsTurned)]
                 : Shaped.Of(Text.AsSpan(segment.From, segment.To - segment.From), FaceOf(segment.Look), fromRight: segment.IsTurned).Reaches;
             for (int i = 0; i < own.Length; i++)
             {
@@ -96,7 +96,7 @@ internal sealed unsafe partial class RichBox
 
         void Put(SkiaSharp.SKColor? ink)
         {
-            foreach (Segment segment in segments.Where(each => Text[each.From] != Tab))
+            foreach (Segment segment in segments.Where(each => Text[each.From] != Tab && !each.Look.IsHidden))
             {
                 bool leads = isLink(segment.From);
                 RichBox.Put(context, Text[segment.From..segment.To], leads ? segment.Look with { IsUnderlined = true } : segment.Look, left + segment.Left, y + ascent,

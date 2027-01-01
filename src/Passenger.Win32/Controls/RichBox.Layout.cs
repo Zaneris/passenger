@@ -65,7 +65,7 @@ internal sealed unsafe partial class RichBox
         foreach ((int begins, int ends, Look look) in looks.Between(from, to))
         {
             Face face = FaceOf(look);
-            for (int at = begins; at < ends; at++)
+            for (int at = begins; at < ends && !look.IsHidden; at++)
             {
                 width = Text[at] == Tab ? NextTab(width, StanceAt(from)) : width + face.Advance(Text[at]);
                 if (width > room && Text[at] != ' ')
@@ -102,7 +102,7 @@ internal sealed unsafe partial class RichBox
             for (int at = begins; at < ends;)
             {
                 int tab = Text.AsSpan(at, ends - at).IndexOf(Tab), to = tab == 0 ? at + 1 : tab > 0 ? at + tab : ends;
-                int right = tab == 0 ? NextTab(left, stance) : left + FaceOf(look).Width(Text.AsSpan(at, to - at), kerned: true);
+                int right = look.IsHidden ? left : tab == 0 ? NextTab(left, stance) : left + FaceOf(look).Width(Text.AsSpan(at, to - at), kerned: true);
                 yield return (at, to, look, left, right);
                 (at, left) = (to, right);
             }
@@ -131,7 +131,7 @@ internal sealed unsafe partial class RichBox
         foreach ((_, _, Look look) in looks.Between(start, start + Math.Max(1, length)))
         {
             Face face = FaceOf(look);
-            (ascent, descent) = (Math.Max(ascent, face.Ascent), Math.Max(descent, face.Height - face.Ascent));
+            (ascent, descent) = look.IsHidden && ascent > 0 ? (ascent, descent) : (Math.Max(ascent, face.Ascent), Math.Max(descent, face.Height - face.Ascent));
         }
         int text = WideWith(line);
         return (ascent + descent, ascent, StanceAt(start).Side is Stance.Left or Stance.Both ? IndentOf(line) + text : LeftOf(line) + across + text);
@@ -216,9 +216,9 @@ internal sealed unsafe partial class RichBox
             List<Segment>? segments = Composing is { Length: > 0 } && i == CaretLine ? null : SegmentsOf(line);
             if (segments is not null)
             {
-                Turned(context, line, segments, left, y, high, ascent, shows ? (start, end) : (0, 0), at => near.Any(link => at >= link.From && at < link.To));
+                Turned(context, line, segments, left, y, high, ascent, shows ? (start, end) : (0, 0), at => looks.At(at).Address is not null || near.Any(link => at >= link.From && at < link.To));
             }
-            foreach ((int from, int to, Look look, int begins, int ends) in segments is null ? Pieces(line, line.Length) : [])
+            foreach ((int from, int to, Look look, int begins, int ends) in segments is null ? Pieces(line, line.Length).Where(piece => !piece.Look.IsHidden) : [])
             {
                 for (int at = from; at < to;)
                 {
@@ -226,7 +226,7 @@ internal sealed unsafe partial class RichBox
                     int next = new[] { start, end }.Concat(near.SelectMany(link => new[] { link.From, link.To })).Where(cut => cut > at && cut < to).DefaultIfEmpty(to).Min();
                     Face face = FaceOf(look);
                     int x = left + begins + (at == from ? 0 : face.Width(Text.AsSpan(from, at - from), kerned: true)), x2 = left + (next == to ? ends : begins + face.Width(Text.AsSpan(from, next - from), kerned: true));
-                    bool isLit = shows && at >= start && at < end, isLink = near.Any(link => at >= link.From && at < link.To);
+                    bool isLit = shows && at >= start && at < end, isLink = look.Address is not null || near.Any(link => at >= link.From && at < link.To);
                     if (isLit || look.Back is not null)
                     {
                         context.Fill(new Rect(x, y, x2, y + high), isLit ? lit : Contexts.ColorOf(look.Back!.Value));
