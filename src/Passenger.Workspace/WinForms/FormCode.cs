@@ -69,7 +69,10 @@ public class FormCode(bool qualified, IReadOnlySet<string> members, IReadOnlySet
 
     /// <summary>InitializeComponent's body as its lines, unindented: each statement under its section's comment where it is the
     /// first of that section; null where a statement is one no designer writes.</summary>
-    public IReadOnlyList<string>? Method(IReadOnlyList<DesignerStatement> statements)
+    public IReadOnlyList<string>? Method(IReadOnlyList<DesignerStatement> statements) => Written(statements) is { } written ? [.. written.SelectMany(each => each.Split('\n'))] : null;
+
+    /// <summary>The same with each statement whole, its later lines at its first's column: a text in it may go over several, which are none of the code's.</summary>
+    public IReadOnlyList<string>? Written(IReadOnlyList<DesignerStatement> statements)
     {
         List<string> lines = [];
         for (int i = 0; i < statements.Count; i++)
@@ -82,7 +85,7 @@ public class FormCode(bool qualified, IReadOnlySet<string> members, IReadOnlySet
             {
                 return null;
             }
-            lines.AddRange(written.Split('\n'));
+            lines.Add(written);
         }
         return lines;
     }
@@ -195,11 +198,12 @@ public class FormCode(bool qualified, IReadOnlySet<string> members, IReadOnlySet
         };
     }
 
-    /// <summary>A string as CodeDOM quotes it: C's escapes, a quote of either kind escaped, broken every 80 characters
-    /// into a sum in parentheses; a string of 256 to 1500 characters without a NUL verbatim.</summary>
+    /// <summary>A string as CodeDOM quotes it: C's escapes, a quote of either kind escaped, broken every 80 characters into a sum in parentheses; one of 256 to 1500
+    /// characters without a NUL verbatim. But one with line breaks never is, as its value then hung on how the file's lines are indented and broken, which Git
+    /// changes too (#4043), nor one with half a character, which no file holds.</summary>
     private static string Quoted(string value)
     {
-        if (value.Length is >= 256 and <= 1500 && !value.Contains('\0'))
+        if (value.Length is >= 256 and <= 1500 && !value.AsSpan().ContainsAny("\0\r\n\u0085\u2028\u2029") && !Enumerable.Range(0, value.Length).Any(i => CSharpLiterals.IsHalf(value, i)))
         {
             return $"@\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
         }
@@ -218,6 +222,7 @@ public class FormCode(bool qualified, IReadOnlySet<string> members, IReadOnlySet
                 '\0' => "\\0",
                 '\n' => "\\n",
                 '\u2028' or '\u2029' or '\u0085' => $"\\u{(int)value[i]:X4}",
+                _ when CSharpLiterals.IsHalf(value, i) => $"\\u{(int)value[i]:X4}",
                 _ => value[i].ToString(),
             });
             if (i > 0 && i % LineLength == 0)

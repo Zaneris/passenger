@@ -29,6 +29,9 @@ public abstract class DesignerLanguage
     /// <summary>What a class ends with.</summary>
     internal abstract string Closing { get; }
 
+    /// <summary>Where the texts stand in a method's statements that go over several lines.</summary>
+    internal abstract IReadOnlyList<(int Start, int End)> Texts(string statements);
+
     public abstract DesignerSource? Read(string text, string fullName);
 
     public abstract IReadOnlyList<string> Designed(string text);
@@ -75,6 +78,8 @@ public abstract class DesignerLanguage
 
         internal override string Closing => "}";
 
+        internal override IReadOnlyList<(int Start, int End)> Texts(string statements) => DesignerCode.Texts(statements);
+
         public override DesignerSource? Read(string text, string fullName) => DesignerCode.Read(text, fullName);
 
         public override IReadOnlyList<string> Designed(string text) => DesignerCode.Designed(text);
@@ -107,6 +112,8 @@ public abstract class DesignerLanguage
         internal override string Comment => "'";
 
         internal override string Closing => "End Class";
+
+        internal override IReadOnlyList<(int Start, int End)> Texts(string statements) => BasicDesignerCode.Texts(statements);
 
         public override DesignerSource? Read(string text, string fullName) => BasicDesignerCode.Read(text, fullName);
 

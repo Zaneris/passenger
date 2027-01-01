@@ -495,7 +495,7 @@ public static partial class FormEdits
         // The font and the scale the form's numbers are written at go with them, which a form they are pasted into has to share.
         List<DesignerStatement> statements = [.. Enumerable.Range(0, model.Statements.Count).Where(i => within.Contains(model.Owner(i)) || Metric(model, i)).Select(i => model.Statements[i]),
             .. model.ControlsOf(holder).Where(components.Contains).Select(c => Called(string.Empty, "Controls.Add", new DesignerValue(DesignerValueKinds.Name) { Name = c }))];
-        if (statements.Any(s => model.ReadsLocal(s.Value) || (s.Arguments ?? []).Any(model.ReadsLocal)) || Plain(model) is not { } plain || plain.Method(statements) is not { } lines)
+        if (statements.Any(s => model.ReadsLocal(s.Value) || (s.Arguments ?? []).Any(model.ReadsLocal)) || Plain(model) is not { } plain || plain.Written(statements) is not { } lines)
         {
             return null;
         }

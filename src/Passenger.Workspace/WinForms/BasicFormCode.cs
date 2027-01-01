@@ -159,6 +159,7 @@ public sealed class BasicFormCode(bool qualified, IReadOnlySet<string> members, 
                 '\t' when !Qualified => "vbTab",
                 // The compiler reads any of its other quotes, doubled, as a plain one.
                 '\r' or '\n' or '\t' or '\0' or '\u2028' or '\u2029' or '\u0085' or '\u201C' or '\u201D' or '\uFF02' => Numbered(text[i]),
+                _ when CSharpLiterals.IsHalf(text, i) => Numbered(text[i]),
                 _ => null,
             };
             if (named is not null)
@@ -189,6 +190,11 @@ public sealed class BasicFormCode(bool qualified, IReadOnlySet<string> members, 
             }
         }
         End();
+        if (parts is [var only] && only.EndsWith(')'))
+        {
+            // A character by its number alone is a Char, which a place that takes any object keeps as one.
+            parts.Add("\"\"");
+        }
         return parts.Count == 0 ? "\"\"" : string.Join(" & ", parts).Replace("& _\n    & ", "& _\n    ", StringComparison.Ordinal);
 
         void End()

@@ -17,6 +17,13 @@ public static class BasicDesignerCode
 
     private static CompilationUnitSyntax Root(string text) => DeepText.Read(text.Length, () => (CompilationUnitSyntax)VisualBasicSyntaxTree.ParseText(text).GetRoot());
 
+    /// <inheritdoc cref="DesignerLanguage.Texts"/>
+    public static IReadOnlyList<(int Start, int End)> Texts(string statements)
+    {
+        const string Before = "Class C\nSub M()\n", After = "\nEnd Sub\nEnd Class\n";
+        return LinesOfCode.Across(Root(Before + statements + After), Before.Length);
+    }
+
     private static bool Same(string one, string other) => one.Equals(other, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc cref="DesignerCode.Read"/>
@@ -416,7 +423,7 @@ public static class BasicDesignerCode
                 case GetTypeExpressionSyntax typed:
                     return new DesignerValue(DesignerValueKinds.TypeOf) { Type = Written(typed.Type) };
             }
-            return Unread(at) with { Text = at.ToString() };
+            return Unread(at) with { Text = LinesOfCode.Of(at, at.FirstAncestorOrSelf<StatementSyntax>()) };
         }
 
         private IReadOnlyList<DesignerValue> Values(ArgumentListSyntax? arguments) => [.. (arguments?.Arguments ?? default).Select(a => a.GetExpression() is { } given ? Value(given) : Unread(a) with { Text = a.ToString() })];
@@ -465,7 +472,19 @@ public static class BasicDesignerCode
             case LiteralExpressionSyntax { Token.Value: char character }:
                 return (character.ToString(), true);
             case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.ConcatenateExpression or (int)SyntaxKind.AddExpression } joined:
-                return Text(joined.Left) is var (left, _) && Text(joined.Right) is var (right, _) ? (left + right, false) : null;
+                // A long text is a sum of as many parts as it has lines, each in the next one's left.
+                Stack<string> parts = new();
+                ExpressionSyntax rest = joined;
+                while (rest is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.ConcatenateExpression or (int)SyntaxKind.AddExpression } sum)
+                {
+                    if (Text(sum.Right) is not var (part, _))
+                    {
+                        return null;
+                    }
+                    parts.Push(part);
+                    rest = Inside(sum.Left);
+                }
+                return Text(rest) is var (first, _) ? (first + string.Concat(parts), false) : null;
             case InvocationExpressionSyntax { Expression: { } called, ArgumentList.Arguments: [SimpleArgumentSyntax { Expression: LiteralExpressionSyntax { Token.Value: int number } }] }
                 when number is >= 0 and <= char.MaxValue && LastName(called) is { } name && (Same(name, "ChrW") || Same(name, "Chr") && number < 128):
                 return (((char)number).ToString(), true);

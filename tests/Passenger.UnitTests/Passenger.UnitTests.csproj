@@ -817,6 +817,7 @@
     <Compile Include="../../src/Passenger.Languages/WinForms/DeclaredComponents.cs" Link="Languages/DeclaredComponents.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/BasicDesignerCode.cs" Link="Languages/BasicDesignerCode.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/DesignerLanguage.cs" Link="Languages/DesignerLanguage.cs" />
+    <Compile Include="../../src/Passenger.Languages/WinForms/LinesOfCode.cs" Link="Languages/LinesOfCode.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/DesignerWriter.cs" Link="Languages/DesignerWriter.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SnapshotText.cs" Link="Languages/SnapshotText.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/ParameterTypes.cs" Link="Languages/ParameterTypes.cs" />

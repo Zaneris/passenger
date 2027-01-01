@@ -384,6 +384,23 @@ public static partial class DesignerCode
         return at;
     }
 
+    /// <inheritdoc cref="DesignerLanguage.Texts"/>
+    public static IReadOnlyList<(int Start, int End)> Texts(string statements) =>
+        [.. DeepText.Read(statements.Length, () => SyntaxFactory.ParseTokens(statements).ToList()).Where(token => token.Text.Contains('\n')).Select(token => (token.SpanStart, token.Span.End))];
+
+    /// <summary>A text written as a sum of its parts, as .NET Framework's designer breaks a long one; null for any other sum.</summary>
+    private static string? Joined(ExpressionSyntax expression)
+    {
+        Stack<string> parts = new();
+        ExpressionSyntax at = expression;
+        while (at is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression, Right: LiteralExpressionSyntax { Token.Value: string part }, Left: var left })
+        {
+            parts.Push(part);
+            at = Inside(left);
+        }
+        return at is LiteralExpressionSyntax { Token.Value: string first } ? first + string.Concat(parts) : null;
+    }
+
     /// <summary>A value as the code writes it; one the designer does not write (a lambda, an initializer) is unread, its text kept.</summary>
     private static DesignerValue Value(ExpressionSyntax expression)
     {
@@ -413,6 +430,8 @@ public static partial class DesignerCode
                 return made with { Type = made.Type ?? Written(cast.Type) };
             case CastExpressionSyntax cast:
                 return new DesignerValue(DesignerValueKinds.Cast) { Type = Written(cast.Type), Arguments = [Value(cast.Expression)] };
+            case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } when Joined(at) is { } joined:
+                return Literal(joined);
             case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.BitwiseOrExpression } ored:
                 return new DesignerValue(DesignerValueKinds.Or) { Arguments = [Value(ored.Left), Value(ored.Right)] };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: uint and 2147483648 } }:
@@ -427,7 +446,7 @@ public static partial class DesignerCode
             case TypeOfExpressionSyntax typed:
                 return new DesignerValue(DesignerValueKinds.TypeOf) { Type = Written(typed.Type) };
         }
-        return Unread(at) with { Text = at.ToString() };
+        return Unread(at) with { Text = LinesOfCode.Of(at, at.FirstAncestorOrSelf<StatementSyntax>()) };
     }
 
     private static IReadOnlyList<DesignerValue> Values(ArgumentListSyntax? arguments) => [.. (arguments?.Arguments ?? []).Select(a => Value(a.Expression))];

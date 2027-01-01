@@ -34,7 +34,7 @@ public static class DesignerWriter
                     break;
                 case DesignerChangeKinds.Replace:
                     (int start, int end) = layout.Statements[change.At];
-                    made.Add((start, end, Indented(change.Text ?? string.Empty, TextNavigation.IndentOf(text, start), eol)));
+                    made.Add((start, end, LinesOfCode.Indented(change.Text ?? string.Empty, TextNavigation.IndentOf(text, start), eol, source.Language)));
                     break;
                 case DesignerChangeKinds.Declare:
                     made.Add(Declared(text, source, change, eol));
@@ -58,7 +58,8 @@ public static class DesignerWriter
         string indent = layout.Statements.Count > 0 ? TextNavigation.IndentOf(text, layout.Statements[0].Start) : TextNavigation.IndentOf(text, layout.BodyEnd) + "    ";
         int start = TextNavigation.NextLineStart(text, layout.BodyStart);
         int end = TextNavigation.LineStart(text, layout.BodyEnd);
-        return new TextEdit(start, end - start, string.Concat(lines.Select(line => (line.Length == 0 ? string.Empty : indent + line) + eol)));
+        string first = lines is [{ Length: > 0 }, ..] ? indent : string.Empty;
+        return new TextEdit(start, end - start, lines.Count == 0 ? string.Empty : first + LinesOfCode.Indented(string.Join('\n', lines), indent, eol, source.Language) + eol);
     }
 
     /// <summary>A component renamed from <paramref name="old"/> to <paramref name="name"/> where no rename of its field reaches:
@@ -117,10 +118,6 @@ public static class DesignerWriter
         return end > 0 && text[end - 1] == '\r' ? "\r\n" : "\n";
     }
 
-    /// <summary>A text of lines broken with '\n' as the file writes it: its later lines indented as its first one is.</summary>
-    private static string Indented(string written, string indent, string eol) =>
-        string.Join(eol, written.Split('\n').Select((line, i) => i == 0 || line.Length == 0 ? line : indent + line));
-
     private static (int, int, string) Inserted(string text, DesignerSource source, DesignerChange change, string eol)
     {
         DesignerLayout layout = source.Layout;
@@ -143,7 +140,7 @@ public static class DesignerWriter
             indent = TextNavigation.IndentOf(text, layout.BodyStart) + "    ";
         }
         string header = change.Header is { } section ? string.Concat(source.Written([]).Code.Header(section).Select(l => indent + l + eol)) : string.Empty;
-        return (at, at, header + indent + Indented(change.Text ?? string.Empty, indent, eol) + eol);
+        return (at, at, header + indent + LinesOfCode.Indented(change.Text ?? string.Empty, indent, eol, source.Language) + eol);
     }
 
     private static (int, int, string) Declared(string text, DesignerSource source, DesignerChange change, string eol)
