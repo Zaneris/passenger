@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO.Enumeration;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.VisualBasic;
 using Microsoft.VisualBasic.FileIO;
@@ -65,13 +67,17 @@ public static class VisualBasicFiles
     [InsteadOf(typeof(Old), nameof(Old.CurDir))]
     public static string CurDir() => Here.Shown(Old.CurDir());
 
-    /// <summary>What the last <see cref="Dir(string, FileAttribute)"/> found and <see cref="Dir()"/> has yet to tell; null for no such call.</summary>
-    private static Queue<string>? found;
+    /// <summary>What the last <see cref="Dir(string, FileAttribute)"/> of each assembly found on this thread and <see cref="Dir()"/> has yet to tell it, as Visual Basic keeps them apart.</summary>
+    [ThreadStatic]
+    private static Dictionary<Assembly, Queue<string>>? found;
 
     /// <summary>The name of the first file, or folder where they are asked for, that the path's last part is a pattern of; empty where the
     /// folder has nothing of it, and null where it has but none that was asked for.</summary>
     [InsteadOf(typeof(Old), nameof(Old.Dir))]
-    public static string? Dir(string pathName, FileAttribute attributes)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static string? Dir(string pathName, FileAttribute attributes) => DirOf(Assembly.GetCallingAssembly(), pathName, attributes);
+
+    private static string? DirOf(Assembly asks, string pathName, FileAttribute attributes)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -85,31 +91,35 @@ public static class VisualBasicFiles
         DirectoryInfo within = new(Here.At(folder.Length == 0 ? "." : folder));
         if (!within.Exists)
         {
+            // What was asked before goes on, as on Windows.
             return string.Empty;
         }
         const FileAttributes Apart = FileAttributes.Hidden | FileAttributes.System | FileAttributes.Directory;
         FileSystemInfo[] alike = within.GetFileSystemInfos(name is "" or "." ? "*" : name, Here.Options());
-        found = new Queue<string>(alike.Where(each => (each.Attributes & Apart) == 0 || (each.Attributes & (FileAttributes)attributes) != 0).Select(each => each.Name).Order(StringComparer.OrdinalIgnoreCase));
-        return alike.Length == 0 ? string.Empty : Dir();
+        (found ??= [])[asks] = new Queue<string>(alike.Where(each => (each.Attributes & Apart) == 0 || (each.Attributes & (FileAttributes)attributes) != 0).Select(each => each.Name).Order(StringComparer.OrdinalIgnoreCase));
+        return alike.Length == 0 ? string.Empty : NextOf(asks);
     }
 
     /// <summary>The next name; null after the last, and refused after that.</summary>
     [InsteadOf(typeof(Old), nameof(Old.Dir))]
-    public static string? Dir()
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static string? Dir() => NextOf(Assembly.GetCallingAssembly());
+
+    private static string? NextOf(Assembly asks)
     {
         if (OperatingSystem.IsWindows())
         {
             return Old.Dir();
         }
-        if (found is null)
+        if (found?.GetValueOrDefault(asks) is not { } left)
         {
             throw new ArgumentException(null);
         }
-        if (found.TryDequeue(out string? next))
+        if (left.TryDequeue(out string? next))
         {
             return next;
         }
-        found = null;
+        found.Remove(asks);
         return null;
     }
 
