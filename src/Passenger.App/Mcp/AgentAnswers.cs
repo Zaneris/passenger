@@ -229,8 +229,8 @@ public static class AgentAnswers
         return ($"{(from > 0 ? "…" : string.Empty)}{last[from..]}{ending}", lines.Length - 1);
     }
 
-    /// <summary>How an agent reads the rest of a command's output an answer has the end of alone.</summary>
-    public const string RunAgain = "the command again, its output into a file or through grep, head or tail, gives what was before";
+    /// <summary>How an agent reads the rest of a command's output an answer has the end of alone: some commands mustn't run twice.</summary>
+    public const string RunAgain = "if the command can safely run twice, run it again with its output in a file, or through grep, head or tail";
 
     /// <summary>A place's line as an answer shows it: trimmed, and where longer than <see cref="LineLength"/> the part around
     /// <paramref name="column"/> (from 1, in the line as given), "…" where it was cut, as a person's list shows it
