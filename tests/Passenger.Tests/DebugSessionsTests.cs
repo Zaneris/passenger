@@ -567,8 +567,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// <summary>A program attached to whose code Hot Reload changed, which its runtime then lets no debugger go of: Close
     /// Solution and the window's close each ask first, saying leaving would stop it rather than leave it frozen, Cancel
     /// keeping it debugged and the folder open, and an agent's Close Solution is refused, the person's alone; the window's close asks
-    /// that alone though Confirm before closing says Every window, the question confirming the close already; then Stop and
-    /// Close ends the program and closes the solution, where the debugger let it go before, held by the runtime for good.</summary>
+    /// that alone though Confirm before closing says Every window, the question confirming the close already, and its answer
+    /// is that of a quit which came meanwhile; then Stop and Close ends the program and closes the solution.</summary>
     private void Leaving_a_program_Hot_Reload_changed_asks_first_and_stops_it_rather_than_leave_it_frozen()
     {
         MainWindow window = pair.Open(Counter, seen: true);
@@ -594,8 +594,13 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             asked = AskedToStop(window);
             Assert.Contains("closing the window would stop it rather than leave it frozen", Said(asked), StringComparison.Ordinal);
             Assert.Empty(window.OwnedWindows.OfType<ConfirmDialog>());
+            // A quit meanwhile (Exit or Restart to Update in another window) waits for the same answer (#4242).
+            bool givenUp = false;
+            Assert.False(PassengerApp.Quit(() => givenUp = true), "Passenger quit past the window that asks whether to stop First");
+            Assert.True(!givenUp && window.OwnedWindows.OfType<ChoiceDialog>().Single() == asked, "The quit was given up before the question open was answered, or asked another");
             Ui.ClickButton(asked, "Cancel");
             Ui.Settle();
+            Assert.True(givenUp, "Cancel kept the window open, and the quit that waited for it was never given up");
             Assert.True(window.IsVisible && !window.OwnedWindows.OfType<ConfirmDialog>().Any(), "Cancel closed the window, letting First go, or Confirm before closing asked after it");
             Assert.Equal(DebugState.Paused, first.State);
             window.ApplySettings(window.Settings with { ConfirmBeforeClosing = ConfirmClosing.Never });

@@ -115,7 +115,12 @@ public partial class MainWindow
     private async Task CloseUnsavedAsync(bool quit)
     {
         List<OpenDocument> unsaved = [.. Editors.Documents.Where(d => d.IsModified && !conflicted.Contains(d) && !leftUnsaved.Contains(d))];
-        if (unsaved.Count == 0 || askingWritable)
+        if (askingWritable)
+        {
+            MeetAsking(quit);
+            return;
+        }
+        if (unsaved.Count == 0)
         {
             return;
         }
@@ -141,13 +146,6 @@ public partial class MainWindow
             leftUnsaved.UnionWith(unsaved);
             unsavedTexts!.LetGo(unsaved);
         }
-        if (quit)
-        {
-            PassengerApp.Answered(carryOn: closes);
-        }
-        else if (closes)
-        {
-            CloseAsAnswered();
-        }
+        CloseAnswered(closes, quit);
     }
 }

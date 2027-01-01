@@ -1253,7 +1253,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     /// <summary>The window watching for updates hands the watch, with all it held, to a window left open whenever it closes
     /// (#2804): closed by hand during its download, the window in front takes the download over, which lands there as
     /// Restart to Update with nothing downloaded again; and closed first in a quit for Restart to Update, the window left
-    /// open by its question offers it again, its notice's click starting it, and installs it as it closes.</summary>
+    /// open by its question offers it again, its notice's click starting it. A question open before the quit holds it all
+    /// the same (#4242): no gives it up, yes installs it, restarting.</summary>
     private void The_watch_moves_to_a_window_left_open_with_its_download_and_its_Restart_to_Update_in_a_quit_too()
     {
         using IDisposable theme = TestsTheme();
@@ -1268,6 +1269,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         MainWindow left = Started();
         MainWindow first = Started(updater);
         MainWindow second = Started();
+        MainWindow? later = null;
         try
         {
             left.OpenFolder(folder);
@@ -1294,9 +1296,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Assert.True(updater.Downloads == 1 && github.Asked == 1,
                 $"The window taking the watch over downloaded v{newer} {updater.Downloads} times in {github.Asked} requests, where the download under way was its");
 
-            // A quit closes the watching window first, then the one whose question keeps it open.
-            Ui.Click(second.FindControl<Button>("UpdateButton")!);
+            // A quit closes the watching window first, then meets the question of a close asked before it (#4242), whose no gives it up.
+            left.Close();
             ChoiceDialog asked = Unsaved(left);
+            Ui.Click(second.FindControl<Button>("UpdateButton")!);
+            Ui.WaitFor(() => !second.IsVisible, "the watching window to close for Restart to Update");
+            Assert.True(left.IsVisible && Unsaved(left) == asked, "Restart to Update closed the window that asks about its changes, or asked it again");
             Ui.ClickButton(asked, "Cancel");
             string named = Path.GetFileName(folder);
             Ui.WaitFor(() => !second.IsVisible && Notice(left) == offered && left.UpdateReady?.Version == newer,
@@ -1307,6 +1312,16 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             asked = Unsaved(left);
             Assert.True(Notice(left) == $"Restarting to update to Passenger {newer}…",
                 $"The notice's click in the window left did not start Restart to Update again: {UpdatesSaid(left)}");
+            Ui.ClickButton(asked, "Cancel");
+            Ui.WaitFor(() => Notice(left) == offered, () => $"the window left to offer Restart to Update once more: {UpdatesSaid(left)}");
+
+            // And whose yes carries it on, though it was asked of that window's close alone.
+            later = Started();
+            Ui.WaitFor(() => Notice(later) == offered, () => $"a window opened since to offer Restart to Update: {UpdatesSaid(later)}");
+            left.Close();
+            asked = Unsaved(left);
+            Ui.Click(later.FindControl<Button>("UpdateButton")!);
+            Ui.WaitFor(() => !later.IsVisible, "the window Restart to Update was pressed in to close");
             Ui.ClickButton(asked, "Close Without Saving");
             Ui.WaitFor(() => !left.IsVisible, "the window left to close once its read-only file's question was answered");
             Ended(left);
@@ -1317,9 +1332,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         finally
         {
             File.SetAttributes(locked, FileAttributes.Normal);
-            foreach (MainWindow open in (MainWindow[])[second, first, left])
+            foreach (MainWindow? open in (MainWindow?[])[later, second, first, left])
             {
-                if (open.IsVisible)
+                if (open is { IsVisible: true })
                 {
                     open.Close();
                 }

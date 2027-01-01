@@ -33,6 +33,37 @@ public partial class MainWindow
     /// (<see cref="CloseAskedAsync"/>).</summary>
     private bool askingToLeave;
 
+    /// <summary>Whether a quit came while the window already asked about its close alone: the answer is the quit's too.</summary>
+    private bool quitMet;
+
+    /// <summary>The window closed again while it asks: nothing more is asked, and a quit, which holds until the answer
+    /// (<see cref="ClosesLater"/>), brings the question forward.</summary>
+    private void MeetAsking(bool quit)
+    {
+        if (!quit)
+        {
+            return;
+        }
+        quitMet = true;
+        OwnedWindows.LastOrDefault(w => w.IsVisible)?.Activate();
+    }
+
+    /// <summary>The question of the window's close answered: a quit it held, one that came meanwhile too, carries on or is
+    /// given up (<see cref="PassengerApp.Answered"/>), and with none the window closes or stays.</summary>
+    private void CloseAnswered(bool goOn, bool quit)
+    {
+        bool quits = quit || quitMet;
+        quitMet = false;
+        if (quits)
+        {
+            PassengerApp.Answered(carryOn: goOn);
+        }
+        else if (goOn)
+        {
+            CloseAsAnswered();
+        }
+    }
+
     private void AddShutdown()
     {
         Closed += (_, _) =>
@@ -236,16 +267,17 @@ public partial class MainWindow
 
     /// <summary>The window was closed where leaving asks first (<paramref name="asked"/>, true to go on): it closes as the
     /// person answers, a quit it held carrying on, or stays open, the quit given up (<see cref="PassengerApp.Answered"/>).
-    /// Closed again meanwhile, it asks nothing more.</summary>
+    /// Closed again meanwhile, it asks nothing more (<see cref="MeetAsking"/>).</summary>
     private async Task CloseAskedAsync(Func<Task<bool>> asked, bool quit)
     {
         if (askingToLeave)
         {
+            MeetAsking(quit);
             return;
         }
         askingToLeave = true;
         ClosesLater = true;
-        bool goOn;
+        bool goOn = false;
         try
         {
             goOn = await asked();
@@ -254,22 +286,16 @@ public partial class MainWindow
         {
             askingToLeave = false;
             ClosesLater = false;
-        }
-        try
-        {
-            if (quit)
+            try
             {
-                PassengerApp.Answered(carryOn: goOn);
+                // A question that failed is no yes: what it held is given up, never left waiting.
+                CloseAnswered(goOn, quit);
             }
-            else if (goOn)
+            finally
             {
-                CloseAsAnswered();
+                terminalAgreed = null;
+                stopAgreed.Clear();
             }
-        }
-        finally
-        {
-            terminalAgreed = null;
-            stopAgreed.Clear();
         }
     }
 
@@ -333,6 +359,7 @@ public partial class MainWindow
 
     private async Task StopAskedAsync(HalfDone work, TaskCompletionSource<bool> stops, bool quit)
     {
+        MeetAsking(quit);
         if (askingToStop)
         {
             return;

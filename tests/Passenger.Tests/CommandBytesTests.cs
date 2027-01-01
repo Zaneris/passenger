@@ -276,6 +276,7 @@ public sealed class CommandBytesTests : IDisposable
         window.OpenFolder(folder);
         Ui.Settle();
         int asked = 0;
+        bool givenUp = false;
         window.Confirm = (_, _, _) =>
         {
             asked++;
@@ -285,10 +286,12 @@ public sealed class CommandBytesTests : IDisposable
         {
             window.Close();
             Assert.True(window.IsVisible && asked == 0, $"The window, closed while a change writes files, is {(window.IsVisible ? "open" : "closed")} and asked {asked} times");
-            window.Close();
+            // Again by a quit, which the answer gives up with the close (#4242).
+            Assert.False(PassengerApp.Quit(() => givenUp = true), "Passenger quit while a change writes files");
             Ui.PumpUntil(() => asked == 1, "the window, closed again, to ask whether to stop the change");
         });
         Ui.Settle();
+        Assert.True(givenUp, "The person would not stop the change, and the quit that asked was never given up");
         Assert.True(window.IsVisible, "The window closed though the person would not stop the change");
         Written("Two", "Three", window.Close);
         Ui.PumpUntil(() => !window.IsVisible, "the window to close once the change was written");
