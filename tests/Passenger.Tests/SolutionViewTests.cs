@@ -2422,6 +2422,15 @@ public sealed class SolutionViewTests : IDisposable
         Ui.ClickRow(window, Row(window, NodeKind.SolutionFolder, "apps"));
         Assert.Equal(WindowWords.NothingPastedInto("apps"), window.Actions.WhyNot(EditorActions.Paste, window.Actions.Context()));
 
+        // A solution folder is named whole, whatever follows its last dot.
+        Assert.Null(Ui.Await(window.AddSolutionFolderAsync(null, "Acme.Tests"), "the second solution folder added"));
+        Ui.ClickRow(window, Row(window, NodeKind.SolutionFolder, "Acme.Tests"));
+        Ui.Run(window, EditorActions.Cut);
+        Ui.ClickRow(window, Row(window, NodeKind.SolutionFolder, "apps"));
+        Ui.Run(window, EditorActions.Paste);
+        Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Holder(Row(window, NodeKind.SolutionFolder, "Acme.Tests"))?.Name == "apps", () => $"Acme.Tests pasted into apps, {window.Status}");
+        Assert.Equal(WindowWords.SolutionPlacesMoved(names: Plural.Listed(Words.Names(["Acme.Tests"])), folder: "apps").Shown, window.Status);
+
         string? Holder() => window.ExplorerView.Tree.Rows.FirstOrDefault(r => r is { Kind: NodeKind.Project, Name: "Shop.App" }) is { } row ? window.ExplorerView.Tree.Rows.Holder(row)?.Name : null;
 
         Point At(ExplorerNode row)

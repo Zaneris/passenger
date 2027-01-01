@@ -19,8 +19,8 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     /// <summary>What Cut or Copy last put on the clipboard, whose text is their paths: a Paste finds them only while the
-    /// clipboard still holds that text, so text copied since is never taken for them.</summary>
-    private (IReadOnlyList<string> Paths, bool Cut, string Text, IReadOnlyList<SolutionPlace>? Places)? held;
+    /// clipboard still holds that text, so text copied since is never taken for them. Parts of a solution are that one's alone.</summary>
+    private (IReadOnlyList<string> Paths, bool Cut, string Text, (string Solution, IReadOnlyList<SolutionPlace> Moved, Words Names)? Places)? held;
 
     private static Words NothingHeld => WindowWords.NothingToPaste;
 
@@ -35,7 +35,8 @@ public partial class MainWindow
     private Task HoldPlacesAsync(ExplorerNode node)
     {
         IReadOnlyList<ExplorerNode> rows = Outermost(Explorer.SelectedNodes.Contains(node) ? Explorer.SelectedNodes : [node]);
-        return HeldAsync([.. rows.Select(r => r.Path ?? r.SolutionPath!)], cut: true, [.. rows.Select(r => r.Place!)], Plural.Listed(Words.Names(rows.Select(r => r.Name))));
+        Words names = Plural.Listed(Words.Names(rows.Select(r => r.Name)));
+        return HeldAsync([.. rows.Select(r => r.Path ?? r.SolutionPath!)], cut: true, (Solution!.Path, [.. rows.Select(r => r.Place!)], names), names);
     }
 
     /// <summary>Those of some rows that are parts of the solution, but those under a solution folder among them.</summary>
@@ -82,7 +83,7 @@ public partial class MainWindow
         await HeldAsync(paths, cut, null, Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>())));
     }
 
-    private async Task HeldAsync(IReadOnlyList<string> paths, bool cut, IReadOnlyList<SolutionPlace>? places, Words names)
+    private async Task HeldAsync(IReadOnlyList<string> paths, bool cut, (string Solution, IReadOnlyList<SolutionPlace> Moved, Words Names)? places, Words names)
     {
         string text = string.Join(Environment.NewLine, paths);
         held = (paths, cut, text, places);
@@ -113,7 +114,7 @@ public partial class MainWindow
         }
         if (what.Places is { } places)
         {
-            await MoveInSolutionAsync(places, Plural.Listed(Words.Names(places.Select(p => Path.GetFileNameWithoutExtension(p.Path.TrimEnd('/'))))), node.SolutionPath);
+            await MoveInSolutionAsync(places.Moved, places.Names, node.SolutionPath);
         }
         else if (node.Into is { } into)
         {
@@ -584,7 +585,7 @@ public partial class MainWindow
         E.Cut when RowsHeld(row).FirstOrDefault(n => n.Kept is not null) is { Kept: { } kept } => kept,
         E.Paste when (row.HoldsPlaces ? held is { Places: null } : row.Into is null || held is { Places: not null }) => WindowWords.NothingPastedInto(row.Name),
         E.Paste when row.Into is { } into && row.KeptOutOf(into) is { } kept => kept,
-        E.Paste when held is null => NothingHeld,
+        E.Paste when held is null || held is { Places: { } places } && places.Solution != Solution?.Path => NothingHeld,
         E.Delete or E.Backspace => WhyNotDeleted(row),
         _ => null,
     };
