@@ -5,13 +5,21 @@ namespace Passenger.UnitTests.Forms;
 
 /// <summary>The pixels of a Windows Forms program's pictures, which lie where .NET knows nothing of them, are gone as the program disposes of a picture, and stay while anything still draws on
 /// them: by how many bytes are held. An app that showed one photo after another grew until the system ended it (#3892).</summary>
-[Collection(nameof(WindowInputTests))]
+[Collection(Alone.Name)]
 public sealed unsafe class PicturesGivenBackTests
 {
     private const int Side = 200, Bytes = Side * Side * sizeof(uint), Argb = 0x26200A;
 
     [Fact]
-    public void Pixels_go_as_their_picture_is_given_back_and_stay_while_it_is_drawn_on() => Cases.All(
+    public void Pixels_go_as_their_picture_is_given_back_and_stay_while_it_is_drawn_on()
+    {
+        // What tests before this one forgot would be collected in the middle of a count, which is the whole process's.
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+        GC.WaitForPendingFinalizers();
+        All();
+    }
+
+    private static void All() => Cases.All(
         ("A picture disposed of", () => Leaves(nothing: () => ImageCalls.GdipDisposeImage(Made()))),
         ("One with a Graphics that was given back first", A_picture_drawn_on_goes_with_it),
         ("One whose Graphics is still out goes with that", A_picture_whose_graphics_is_out_goes_with_that),
