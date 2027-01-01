@@ -433,6 +433,16 @@ public sealed partial class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
                 Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                if (kind == DatabaseKind.SqlServer)
+                {
+                    // A BEGIN TRAN in a batch is counted inside the console's transaction, and Commit writes what both hold.
+                    Run(window, "BEGIN TRAN UPDATE products SET name = 'matcha' WHERE id = 1");
+                    Assert.True(console.InTransaction, console.Said.English);
+                    Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                    Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                    Assert.Equal(["matcha", "coffee", "water"], Names(kind, connection));
+                    Execute(kind, connection, "UPDATE products SET name = 'oolong' WHERE id = 1");
+                }
                 // A change of schema commits by itself in MySQL alone; what follows it can be taken back in every one.
                 Replace(window, "CREATE TABLE seen (id int); UPDATE products SET name = 'lost' WHERE id = 2");
                 Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");

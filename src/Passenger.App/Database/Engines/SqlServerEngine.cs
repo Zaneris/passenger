@@ -24,6 +24,8 @@ public sealed partial class SqlServerEngine : SqlEngine
 
     public override bool TransactSql => true;
 
+    public override string? NestedCommit => "WHILE @@TRANCOUNT > 1 COMMIT";
+
     public override bool NestsComments => true;
 
     public override bool BracketNames => true;

@@ -616,9 +616,55 @@ public static class SqlText
             "ROLLBACK" when Rest("WORK", "TRAN", "TRANSACTION") => SqlTransaction.Rollback,
             "ABORT" when kind.Engine.AbortRollsBack && Rest("WORK", "TRANSACTION") => SqlTransaction.Rollback,
             "START" when next == "TRANSACTION" => SqlTransaction.Begin,
-            "BEGIN" when !kind.Engine.TransactSql || next is "TRAN" or "TRANSACTION" => SqlTransaction.Begin,
+            // Nothing need part SQL Server's statements: past its name, BEGIN TRAN is followed by another.
+            "BEGIN" when !kind.Engine.TransactSql || next is "TRAN" or "TRANSACTION" && tokens.Count <= 3 => SqlTransaction.Begin,
             _ => null,
         };
+    }
+
+    /// <summary>What of runs on a connection of their own comes to nothing as it closes after them: Begin where the transaction
+    /// they begin is open still, so all it holds is rolled back; Rollback where one has none to take back, as each statement
+    /// before it was committed as it ran; null where neither is.</summary>
+    public static SqlTransaction? Unheld(IReadOnlyList<string> runs, DatabaseKind kind)
+    {
+        if (!kind.Engine.HasTransactions)
+        {
+            return null;
+        }
+        int open = 0;
+        foreach (string run in runs)
+        {
+            SqlTransaction? alone = TransactionOf(run, kind);
+            if (alone == SqlTransaction.Rollback && open == 0)
+            {
+                return SqlTransaction.Rollback;
+            }
+            open = kind.Engine.TransactSql ? OpenAfter(Tokens(run, kind), open)
+                : alone == SqlTransaction.Begin ? 1
+                : alone is not null || Prepares(run, kind) || kind.Engine.SchemaChangesCommit && EffectOf(run, kind) == SqlEffect.ChangesSchema ? 0 : open;
+        }
+        return open > 0 ? SqlTransaction.Begin : null;
+    }
+
+    /// <summary>How many transactions are open once a SQL Server batch ran, <paramref name="open"/> before it: each BEGIN TRAN
+    /// opens one in the last, COMMIT ends one and ROLLBACK all. One that makes a routine runs none of its body.</summary>
+    private static int OpenAfter(List<Token> tokens, int open)
+    {
+        if (tokens.Count == 0 || Routine(tokens, 0))
+        {
+            return open;
+        }
+        for (int t = 0; t < tokens.Count; t++)
+        {
+            open = tokens[t] is { Quoted: true } ? open : tokens[t].Word switch
+            {
+                "BEGIN" when t + 1 < tokens.Count && tokens[t + 1] is { Quoted: false, Word: "TRAN" or "TRANSACTION" or "DISTRIBUTED" } => open + 1,
+                "COMMIT" => Math.Max(0, open - 1),
+                "ROLLBACK" => 0,
+                _ => open,
+            };
+        }
+        return open;
     }
 
     /// <summary>Whether a run may commit the transaction it stands in without saying so, where its database commits with a change

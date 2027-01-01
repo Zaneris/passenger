@@ -1100,6 +1100,10 @@ public partial class MainWindow
             Refuse(Refusals.ReadOnlyConnection(source.Named));
             return;
         }
+        if (!console.Manual && SqlText.Unheld(runs, source.Kind) is { } unheld && !await HoldsAskedAsync(console, controller, runs, unheld, source.Kind))
+        {
+            return;
+        }
         bool production = source.Mark == DatabaseMark.Production;
         (Words Said, bool Deletes)? every = changing.Length > 0 && (production || !console.ReachesEveryRow) ? await EveryRowSaidAsync(console, source, controller, runs) : null;
         if (changing.Length > 0 && production)
@@ -1149,6 +1153,43 @@ public partial class MainWindow
         await controller.RunAsync(console, source, runs, values.Count == 0 ? null : values);
 
         static string Shortened(string statement) => Containers.ContainerSecrets.InSaid(TextCuts.To(statement, 401));
+    }
+
+    /// <summary>Asks before a run in automatic commit whose transaction would hold nothing (<see cref="SqlText.Unheld"/>) whether it
+    /// goes in manual commit, which the console then stays in, or as it is; true to run it. A lone BEGIN has nothing to run, and a lone ROLLBACK
+    /// nothing to take back in either. Never run for an agent, which is told why.</summary>
+    private async Task<bool> HoldsAskedAsync(SqlConsole console, DatabaseController controller, IReadOnlyList<string> runs, SqlTransaction unheld, DatabaseKind kind)
+    {
+        bool begins = unheld == SqlTransaction.Begin;
+        bool lone = runs is [string one] && SqlText.TransactionOf(one, kind) is not null;
+        Words why = begins ? DatabaseWords.BeginUnheld : lone ? Refusals.AutoCommits : DatabaseWords.RollbackUnheld;
+        if (lone && !begins || Unseen || AgentsOwn || Mcp.AgentCall.Current is not null)
+        {
+            console.Ran(console.Results, why);
+            Refuse(why);
+            return false;
+        }
+        Words? chosen = await new ChoiceDialog(DatabaseWords.AutoCommit, why, lone ? [DatabaseWords.ToManualCommit] : [DatabaseWords.RunInManualCommit, DatabaseWords.RunAsItIs], null)
+            .ShowDialog<Words?>(this);
+        if (chosen is null)
+        {
+            console.Ran(console.Results, DatabaseWords.NotRun);
+            return false;
+        }
+        if (chosen == DatabaseWords.RunAsItIs)
+        {
+            return true;
+        }
+        if (controller.SetManual(console, true) is { } refused)
+        {
+            Refuse(refused);
+            return false;
+        }
+        if (lone)
+        {
+            console.Ran(console.Results, DatabaseWords.NowInManualCommit);
+        }
+        return !lone;
     }
 
     /// <summary>The most tables a question names whose every row a run reaches.</summary>

@@ -1154,6 +1154,36 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">此文件的 SQL 在连接的服务器上运行所用的数据库，补全也提供该数据库的表和列</target>
         <note>The tip of a query console's database drop-down.</note>
       </trans-unit>
+      <trans-unit id="BeginUnheld">
+        <source>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">这里开始了一个事务，但没有结束它。在自动提交下，每次运行都是单独的会话，因此运行结束时该事务会被回滚。在手动提交下，它会保持打开，直到你提交或回滚它。</target>
+        <note>The question before a query console in automatic commit runs statements with a BEGIN and no COMMIT or ROLLBACK after it.</note>
+      </trans-unit>
+      <trans-unit id="RollbackUnheld">
+        <source>A ROLLBACK here has nothing to take back. In automatic commit each statement is committed as it runs, so what the ones before it change would stay changed. In manual commit it takes them back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">这里的 ROLLBACK 没有可回滚的内容。在自动提交下，每条语句运行时即被提交，因此前面语句所做的更改会保留。在手动提交下，它会撤回这些更改。</target>
+        <note>The question before a query console in automatic commit runs statements with a ROLLBACK (SQL's word) and no BEGIN before it.</note>
+      </trans-unit>
+      <trans-unit id="ToManualCommit">
+        <source>Go to Manual Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">切换到手动提交</target>
+        <note>The answer that puts a query console in manual commit, where nothing is left to run.</note>
+      </trans-unit>
+      <trans-unit id="RunInManualCommit">
+        <source>Run in Manual Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">以手动提交运行</target>
+        <note>The answer that puts a query console in manual commit and runs its statements there.</note>
+      </trans-unit>
+      <trans-unit id="RunAsItIs">
+        <source>Run as It Is</source>
+        <target state="translated" state-qualifier="leveraged-mt">按原样运行</target>
+        <note>The answer that runs a query console's statements in automatic commit all the same.</note>
+      </trans-unit>
+      <trans-unit id="NowInManualCommit">
+        <source>In manual commit: the next statement begins a transaction.</source>
+        <target state="translated" state-qualifier="leveraged-mt">现为手动提交：下一条语句将开始一个事务。</target>
+        <note>On a query console's bar once BEGIN put it in manual commit.</note>
+      </trans-unit>
       <trans-unit id="NoConsoleDatabase">
         <source>Default database</source>
         <target state="translated" state-qualifier="leveraged-mt">默认数据库</target>

@@ -256,7 +256,29 @@ public sealed class SqlTextTests
             ("Netezza's BEGIN begins and ROLLBACK rolls back a transaction", DatabaseKind.Netezza, "BEGIN", SqlTransaction.Begin),
             ("Netezza's ROLLBACK", DatabaseKind.Netezza, "ROLLBACK", SqlTransaction.Rollback),
             ("Netezza's END is no commit", DatabaseKind.Netezza, "END", null),
+            ("SQL Server's BEGIN TRAN with its name", DatabaseKind.SqlServer, "BEGIN TRAN moves", SqlTransaction.Begin),
+            ("SQL Server's BEGIN TRAN with a statement after it, nothing between them", DatabaseKind.SqlServer, "BEGIN TRAN\nUPDATE t SET a = 1", null),
         }, row => Assert.Equal(row.Transaction, SqlText.TransactionOf(row.Sql, row.Kind)), row => row.Holds);
+        Cases.Each(new (string Holds, DatabaseKind Kind, string Sql, SqlTransaction? Unheld)[]
+        {
+            ("statements alone", DatabaseKind.Postgres, "UPDATE t SET a = 1; SELECT 1", null),
+            ("a BEGIN with its COMMIT", DatabaseKind.MySql, "START TRANSACTION; UPDATE t SET a = 1; COMMIT", null),
+            ("a BEGIN with PostgreSQL's END", DatabaseKind.Postgres, "BEGIN; UPDATE t SET a = 1; END", null),
+            ("a BEGIN left open", DatabaseKind.Sqlite, "BEGIN; UPDATE t SET a = 1", SqlTransaction.Begin),
+            ("a second BEGIN left open", DatabaseKind.Postgres, "BEGIN; DELETE FROM t; ROLLBACK; BEGIN; DELETE FROM t", SqlTransaction.Begin),
+            ("a ROLLBACK to a savepoint ends nothing", DatabaseKind.Postgres, "BEGIN; SAVEPOINT s; DELETE FROM t; ROLLBACK TO s", SqlTransaction.Begin),
+            ("a ROLLBACK with no BEGIN", DatabaseKind.MySql, "DELETE FROM t; ROLLBACK", SqlTransaction.Rollback),
+            ("a COMMIT with no BEGIN loses nothing", DatabaseKind.Postgres, "DELETE FROM t; COMMIT", null),
+            ("a transaction MySQL committed with a change of schema", DatabaseKind.MySql, "BEGIN; CREATE TABLE u (a INT)", null),
+            ("a transaction a PREPARE TRANSACTION leaves for another session", DatabaseKind.Postgres, "BEGIN; DELETE FROM t; PREPARE TRANSACTION 'x'", null),
+            ("SQL Server's batch left open", DatabaseKind.SqlServer, "BEGIN TRAN\nUPDATE t SET a = 1", SqlTransaction.Begin),
+            ("SQL Server's batches, the last of them committing", DatabaseKind.SqlServer, "BEGIN TRAN\nGO\nUPDATE t SET a = 1\nGO\nCOMMIT", null),
+            ("SQL Server's COMMIT or ROLLBACK, whichever it comes to", DatabaseKind.SqlServer,
+                "BEGIN TRY BEGIN TRAN; DELETE FROM t; COMMIT; END TRY BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; END CATCH", null),
+            ("SQL Server's BEGIN TRAN in another, ended once", DatabaseKind.SqlServer, "BEGIN TRAN; BEGIN TRAN; DELETE FROM t; COMMIT", SqlTransaction.Begin),
+            ("a procedure made, whose transaction isn't run", DatabaseKind.SqlServer, "CREATE PROCEDURE p AS BEGIN TRAN; DELETE FROM t", null),
+            ("ClickHouse has none", DatabaseKind.ClickHouse, "BEGIN; SELECT 1", null),
+        }, row => Assert.Equal(row.Unheld, SqlText.Unheld(SqlText.Runs(row.Sql, row.Kind), row.Kind)), row => row.Holds);
         const string Folder = "/work/shop";
         static string In(string relative) => "'" + Path.Join(Folder, relative).Replace("'", "''", StringComparison.Ordinal) + "'";
         Cases.Each(new (string Holds, string Sql, string Rooted)[]

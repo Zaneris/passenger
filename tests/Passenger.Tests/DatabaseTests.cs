@@ -1559,6 +1559,44 @@ public sealed partial class DatabaseTests
                 Sql(folder, "DROP TABLE Held");
                 window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
             });
+            Flow.Step("in automatic commit a BEGIN left open or a ROLLBACK of nothing is asked about before anything runs, and holds once the console goes to manual commit", () =>
+            {
+                Sql(folder, "CREATE TABLE Begun (Id INTEGER PRIMARY KEY); INSERT INTO Begun VALUES (1), (2)");
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                ComboBox commits = Tab<ComboBox>(window, "ConsoleCommit");
+                commits.SelectedIndex = 0;
+                string? Left() => Scalar(folder, "SELECT group_concat(Id) FROM Begun");
+                ChoiceDialog Asked(string file)
+                {
+                    Replace(window, file);
+                    Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                    return Question(window);
+                }
+                Ui.Press(DialogButtonsTests.Check(Asked("DELETE FROM Begun WHERE Id = 1; ROLLBACK")), "ENTER");
+                Ui.WaitFor(() => sql.Said == DatabaseWords.NotRun, () => sql.Said.English);
+                Assert.Equal("1,2", Left());
+                Ui.ClickButton(Asked("DELETE FROM Begun WHERE Id = 1; ROLLBACK"), DatabaseWords.RunInManualCommit.Shown);
+                Ui.WaitFor(() => !sql.Running && sql.Results.Count == 2, () => sql.Said.English);
+                Assert.Equal((true, 1, false, "1,2"), (sql.Manual, commits.SelectedIndex, sql.InTransaction, Left()));
+                commits.SelectedIndex = 0;
+                Ui.ClickButton(Asked("BEGIN; DELETE FROM Begun WHERE Id = 1"), DatabaseWords.RunAsItIs.Shown);
+                Ui.WaitFor(() => !sql.Running && sql.Results is [_, { Affected: 1 }], () => sql.Said.English);
+                Assert.Equal((false, "1,2"), (sql.Manual, Left()));
+                Run(window, "ROLLBACK");
+                Assert.Equal(Refusals.AutoCommits, sql.Said);
+                // BEGIN by itself, then what it is to hold, each run apart.
+                Replace(window, "BEGIN");
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.ClickButton(DialogButtonsTests.Check(Question(window)), DatabaseWords.ToManualCommit.Shown);
+                Ui.WaitFor(() => sql.Manual && !sql.Running, () => sql.Said.English);
+                Run(window, "DELETE FROM Begun WHERE Id = 1");
+                Assert.Equal((true, "1,2"), (sql.InTransaction, Left()));
+                Run(window, "ROLLBACK");
+                Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
+                Assert.Equal("1,2", Left());
+                commits.SelectedIndex = 0;
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
+            });
             Flow.Step("an UPDATE that reaches every row is marked as it is written and asked about with its table's rows, once where the answer is to hold, and not in manual commit", () =>
             {
                 Sql(folder, "CREATE TABLE Bulk (Id INTEGER PRIMARY KEY, Note TEXT); INSERT INTO Bulk VALUES (1, 'a'), (2, 'b'), (3, 'c')");

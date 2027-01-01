@@ -81,6 +81,10 @@ public abstract partial class DatabaseEngine
     /// of none; null where the connection's own word always holds.</summary>
     public virtual string? StandingQuery => null;
 
+    /// <summary>What commits the transactions statements began inside the one a console holds, where its database counts them and
+    /// writes nothing before the last is committed; null where a BEGIN inside one begins no other.</summary>
+    public virtual string? NestedCommit => null;
+
     /// <summary>The .NET type an imported value is given as for a column read as <paramref name="type"/>, named <paramref name="name"/>.</summary>
     public virtual Type ImportedAs(Type type, string name) => type;
 

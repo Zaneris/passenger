@@ -281,6 +281,10 @@ public sealed class SqlSession : IAsyncDisposable
             {
                 await open.RollbackAsync(cancel);
             }
+                if (Source.Engine.NestedCommit is { } nested)
+                {
+                    await AnswerAsync(nested, cancel);
+                }
         }
         finally
         {
