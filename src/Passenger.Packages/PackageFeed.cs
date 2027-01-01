@@ -779,7 +779,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
         IEnumerable<(string Version, DateTimeOffset? Published)> versions;
         if (registrations is not null)
         {
-            if (await client.GetJsonAsync<Registration>(new Uri(registrations, $"{id.ToLowerInvariant()}/index.json"), Json, cancel) is not { } registration)
+            if (await client.GetJsonAsync<Registration>(new Uri(registrations, $"{Uri.EscapeDataString(id.ToLowerInvariant())}/index.json"), Json, cancel) is not { } registration)
             {
                 return [];
             }
@@ -791,7 +791,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
         }
         else if (flat is not null)
         {
-            versions = ((await client.GetJsonAsync<FlatVersions>(new Uri(flat, $"{id.ToLowerInvariant()}/index.json"), Json, cancel))?.Versions ?? [])
+            versions = ((await client.GetJsonAsync<FlatVersions>(new Uri(flat, $"{Uri.EscapeDataString(id.ToLowerInvariant())}/index.json"), Json, cancel))?.Versions ?? [])
                 .Select(version => (version, (DateTimeOffset?)null));
         }
         else
@@ -856,7 +856,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
     public async Task<IReadOnlyDictionary<string, Deprecation>> DeprecationsAsync(string id, IReadOnlyCollection<string> versions, CancellationToken cancel)
     {
         if (versions.Count == 0 || (await ServicesAsync(cancel)).Registrations is not { } registrations
-            || await client.GetJsonAsync<JsonDocument>(new Uri(registrations, $"{id.ToLowerInvariant()}/index.json"), Json, cancel) is not { } index)
+            || await client.GetJsonAsync<JsonDocument>(new Uri(registrations, $"{Uri.EscapeDataString(id.ToLowerInvariant())}/index.json"), Json, cancel) is not { } index)
         {
             return FeedDeprecations.None.Deprecated;
         }
