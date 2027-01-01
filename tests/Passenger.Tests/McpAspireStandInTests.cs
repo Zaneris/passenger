@@ -144,7 +144,16 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         resources.PushResource(api);
         await using AspireDashboardHost dashboard = await AspireDashboardHost.StartAsync();
         await project.ServeAsync(resources, dashboard.Endpoint);
-        await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
+        // A container of the person's called as the AppHost calls a resource it adds below, on an engine of the test's own.
+        string engine = TestFolders.Create("mcp-engine-");
+        const string Cache = "0c0a5e0f1ee7";
+        bool engineStands = !OperatingSystem.IsWindows();
+        if (engineStands)
+        {
+            ContainersTests.StandInEngine(engine, up: true, more: [$$"""{"ID":"{{Cache}}","Names":"cache","Image":"redis","State":"running","Status":"Up 1 minute","Ports":"","Labels":""}"""]);
+        }
+        await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false,
+            environment: engineStands ? new() { ["PATH"] = engine + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH") } : null);
         string host = PathNames.Canonical(project.ProjectFile);
 
         Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray()
@@ -193,6 +202,24 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         Assert.True(cacheRan.GetProperty("stillRunning").GetBoolean() && status.StartsWith($"cache of {StandInAppHost.Configuration} is up\nResources of {StandInAppHost.Configuration}:\n", StringComparison.Ordinal)
             && status.Contains("\n  api-owned-instance: Running", StringComparison.Ordinal) && status.Contains("\n  cache: Running", StringComparison.Ordinal), $"run of the cache answered: {cacheRan}");
         Assert.Equal(2, resources.Commands.Length);
+
+        // Its name is the person's container's too: neither is acted on, each said by a name that reaches it alone (#4180).
+        if (engineStands)
+        {
+            foreach (string action in (string[])["restart", "remove"])
+            {
+                CallToolResult both = await Result(client, McpTools.ContainerAction, new() { ["container"] = "cache", ["action"] = action });
+                Assert.True(both.IsError == true && Text(both).Contains(Cache, StringComparison.Ordinal) && Text(both).Contains($"{host}::cache", StringComparison.Ordinal),
+                    $"container_action {action} on a name a container and a resource have answered: {Text(both)}");
+            }
+            Assert.Equal(2, resources.Commands.Length);
+            Assert.DoesNotContain(File.ReadAllLines(Path.Combine(engine, "calls")), call => call is "restart" or "rm");
+            await Result(client, McpTools.ContainerAction, new() { ["container"] = Cache, ["action"] = "restart" });
+            Assert.Contains("restart", File.ReadAllLines(Path.Combine(engine, "calls")));
+            Assert.Equal(2, resources.Commands.Length);
+            Assert.Equal("cache: resource-restart Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = $"{host}::cache", ["action"] = "restart" })));
+            File.WriteAllText(Path.Combine(engine, "state"), "down");
+        }
 
         resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "RuntimeUnhealthy" });
         Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray()

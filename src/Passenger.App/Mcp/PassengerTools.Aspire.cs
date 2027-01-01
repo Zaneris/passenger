@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ModelContextProtocol.Server;
 using Passenger.App.Aspire;
+using Passenger.App.Containers;
 using Passenger.App.Debugging;
 using Passenger.App.Run;
 
@@ -232,9 +233,28 @@ public sealed partial class PassengerTools
         }))],
         Relationships = AspireJson.Array(resource.Data, "relationships"),
         Commands = [.. resource.Commands.Where(command => command.Enabled).Select(command => command.Name)],
-        Container = AspireJson.Properties(resource.Data, "properties").FirstOrDefault(property => property.Name == "container.id").Value
-            is { ValueKind: JsonValueKind.String } id ? id.GetString() : null,
+        Container = ContainerOf(resource),
     }, app, Session.Aspire.FindService(new AspireSelection(app.Configuration.Project, resource)));
+
+    /// <summary>The id of the container a resource runs in; null for one that runs in none, or none yet.</summary>
+    private static string? ContainerOf(AspireResource resource) =>
+        AspireJson.Properties(resource.Data, "properties").FirstOrDefault(property => property.Name == "container.id").Value is { ValueKind: JsonValueKind.String } id ? id.GetString() : null;
+
+    /// <summary>Why a bare name that is an AppHost's resource is acted on as neither: a container, or a Compose project, of the
+    /// person's has it too, each said by a name that reaches it alone. Null where it is the resource's alone, its own
+    /// container's too.</summary>
+    private async Task<string?> NamesTwoAsync(string name, AspireSelection selected, CancellationToken cancel)
+    {
+        (EngineState state, ContainerSnapshot snapshot) = await EngineHoldsAsync(again: false, cancel, containersOnly: true);
+        if (state.Problem is not null && state.Status is not EngineStatus.NoCompose || ContainerRow.Named(snapshot, name) is not { } row
+            || row.Container is { } own && ContainerOf(selected.Resource) is { } its && (its.StartsWith(own.Id, StringComparison.Ordinal) || own.Id.StartsWith(its, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+        string resource = $"the AppHost's resource is {selected.AppHostPath}::{selected.Resource.Name}";
+        return row.Container is { } container ? $"{name} is a container and an AppHost's resource too, so nothing was done: the container is {container.Id}, {resource}"
+            : $"{name} is a Compose project and an AppHost's resource too, so nothing was done: the project's services are {string.Join(", ", row.Project!.Services.Select(s => $"{name}/{s.Service}"))}, {resource}";
+    }
 
     /// <summary>The AppHost resource command an agent's container_action names: an owned AppHost's resource, by its name or
     /// target, and the command its action names (its own name, or start, stop or restart as Aspire's resource-… one); none
@@ -246,6 +266,10 @@ public sealed partial class PassengerTools
             || await window.ResolveOwnedAspireResourceAsync(container, null, cancel, allowMissing: !qualified) is not { } selected)
         {
             return default;
+        }
+        if (!qualified && await NamesTwoAsync(container, selected, cancel) is { } both)
+        {
+            throw new ArgumentException(both);
         }
         AspireResourceCommand[] shown = [.. selected.Resource.Commands.Where(command => !command.Hidden)];
         AspireResourceCommand named = shown.FirstOrDefault(command => command.Name == action) ?? shown.FirstOrDefault(command => command.Name == $"resource-{action}")
