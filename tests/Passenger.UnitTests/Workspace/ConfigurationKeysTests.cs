@@ -44,6 +44,17 @@ public sealed class ConfigurationKeysTests
             ("\"blue # green\"", "blue # green"), ("\"blue\" # kept", "blue"), ("'blue' # kept", "blue"), ("\"blue\" # \"green\"", "blue"),
             ("\"a\\\"b\\\\\" # kept", "a\"b\\"), ("'a\\' # kept", "a\\"), ("\"\" # kept", string.Empty), ("\"blue", "\"blue"), ("\"", "\""),
         ], row => Assert.Equal(row.Read, Assert.Single(DotEnvFiles.Of($"NAME={row.Written}\n")).Value))),
+        // What docker compose config (v5.6.1) answers for each, $$ being its way to write one $.
+        ("a value is read as Compose reads it, over several lines and with the escapes it knows", () => Cases.Each<(string Written, string Read)>(
+        [
+            ("\"a\\qb\"", "a\\qb"), ("\"a\\\\qb\"", "a\\qb"), ("\"a\\nb\\tc\\vd\"", "a\nb\tc\vd"), ("\"a\\$b\"", "a$b"), ("\"a\\x41\"", "a\\x41"), ("'a\\nb'", "a\\nb"), ("'a\\'b'", "a'b"),
+            ("\"l1\n\nl3\" # kept", "l1\n\nl3"), ("'l1\r\nl2'", "l1\r\nl2"), ("\"a\nNAME=2\nb\"", "a\nNAME=2\nb"), ("a\\nb", "a\\nb"), ("a#b", "a#b"),
+        ], row => Assert.Equal([row.Read, "last"], DotEnvFiles.Of($"NAME={row.Written}\nLAST=last\n").Select(k => k.Value)))),
+        ("what masks a value knows each way a loader may read it, and each of its lines", () =>
+        {
+            string[] readings = [.. DotEnvFiles.Readings("KEY=\"begin\\qone\n  second line\n\"\n").Select(r => r.Value)];
+            Assert.All((string[])["begin\\qone\n  second line\n", "begin\\qone", "beginqone", "second line"], known => Assert.Contains(known, readings));
+        }),
         ("a file is one by its name", () => Cases.Each<(string Name, bool Is)>(
         [
             (".env", true), (".env.local", true), (".env.example", false), (".env.sample", false), (".environment", false), ("shop.env", false),

@@ -76,11 +76,12 @@ public sealed record RequestChange(string? Method, string? Url, IReadOnlyList<(b
             .Select(part => part.IndexOf('=', StringComparison.Ordinal) is >= 0 and int equals ? new KeyValuePair<string, string>(part[..equals], part[(equals + 1)..]) : new(part, string.Empty))]);
     }
 
-    /// <summary>The password an address gives before its host (<c>https://name:password@host</c>); null for none.</summary>
+    /// <summary>The password an address gives before its host (<c>https://name:password@host</c>), one sent with no scheme
+    /// written too; null for none.</summary>
     private static string? PasswordOf(string head)
     {
         int from = head.IndexOf("://", StringComparison.Ordinal);
-        string host = from < 0 ? string.Empty : head[(from + 3)..].Split('/')[0];
+        string host = head[(from < 0 ? 0 : from + 3)..].TrimStart('/').Split('/')[0];
         int at = host.LastIndexOf('@');
         int colon = host.IndexOf(':', StringComparison.Ordinal);
         return colon >= 0 && colon < at ? host[(colon + 1)..at] : null;

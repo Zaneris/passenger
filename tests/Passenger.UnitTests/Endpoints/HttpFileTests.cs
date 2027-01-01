@@ -51,6 +51,7 @@ public sealed class HttpFileTests
         ("GET /a?x=1\n", new RequestChange(null, "/a?x=2&Token=abc&y=", null, null, null), "GET /a?x=2&y\n", "Token"),
         ("GET /a?Token={{t}}\n", new RequestChange(null, "/b?Token=abc", null, null, null), "GET /b?Token={{t}}\n", "Token"),
         ("GET http://shop/a\n", new RequestChange(null, "http://ada:pw@shop/a?x=1", null, null, null), "GET http://shop/a?x=1\n", EndpointWords.AddressName.English),
+        ("GET shop/a\n", new RequestChange(null, "ada:pw@shop/a?x=1", null, null, null), "GET shop/a?x=1\n", EndpointWords.AddressName.English),
         ("GET http://shop/a\n", new RequestChange(null, "http://shop:80/@ada", null, null, null), "GET http://shop:80/@ada\n", string.Empty),
         ("GET /a\n", new RequestChange(null, "/a?Token=abc", [(true, "Token", "abc")], null, null), "GET /a\n", "Token"),
     ], row =>

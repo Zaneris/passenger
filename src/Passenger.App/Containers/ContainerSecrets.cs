@@ -673,9 +673,9 @@ public static partial class ContainerSecrets
         {
             // One that cannot be read now gave Compose nothing either.
         }
-        foreach (FileKey variable in DotEnvFiles.Of(env).Where(v => Secret(v.Key)))
+        foreach ((_, string value) in DotEnvFiles.Readings(env).Where(v => Secret(v.Key)))
         {
-            yield return variable.Value;
+            yield return value;
         }
     }
 

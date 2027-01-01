@@ -1,10 +1,11 @@
+using System.Text;
 using System.Text.RegularExpressions;
-using Passenger.Text;
 
 namespace Passenger.Workspace;
 
 /// <summary>A .env file, whose variables Compose and the loaders a program calls (DotNetEnv and its like) read: each line
-/// <c>NAME=value</c>, after an <c>export</c> or not, the value in quotes or up to a <c> #</c>.</summary>
+/// <c>NAME=value</c>, after an <c>export</c> or not, the value in quotes, over several lines too, or up to a <c> #</c>.
+/// Read as <c>docker compose config</c> reads them.</summary>
 public static partial class DotEnvFiles
 {
     /// <summary>The endings of a .env kept in the repository to be copied, which nothing loads.</summary>
@@ -19,39 +20,100 @@ public static partial class DotEnvFiles
             || name.StartsWith(".env.", StringComparison.Ordinal) && !Examples.Any(e => name.EndsWith(e, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>The file's variables in its order, each where its name stands, as written.</summary>
-    public static IEnumerable<FileKey> Of(string? text)
+    /// <summary>The file's variables in its order, each where its name stands, as Compose reads them.</summary>
+    public static IEnumerable<FileKey> Of(string? text) => Read(text).Select(v => v.Variable);
+
+    /// <summary>What a loader may take for each variable's value, by its name, for what masks them in a program's words: as
+    /// Compose reads it, as it is written, with each backslash of an escape taken out as others read one, each line of one
+    /// written over several, as an output prints them one by one, and each line of the file read by itself.</summary>
+    public static IEnumerable<(string Key, string Value)> Readings(string? text)
     {
+        foreach ((FileKey variable, string written) in Read(text))
+        {
+            string[] readings = [variable.Value, written, Unescaped(written, unknown: false)];
+            foreach (string reading in readings.Distinct(StringComparer.Ordinal))
+            {
+                yield return (variable.Key, reading);
+                if (reading.Contains('\n', StringComparison.Ordinal))
+                {
+                    foreach (string line in reading.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        yield return (variable.Key, line);
+                    }
+                }
+            }
+        }
         foreach (Match line in Line().Matches(text ?? string.Empty))
         {
-            Group name = line.Groups["name"];
-            yield return new FileKey(name.Value, name.Index, name.Index + name.Length, Unquoted(line.Groups["value"].Value.Trim()));
+            yield return (line.Groups["name"].Value, Unquoted(line.Groups["value"].Value.Trim()));
         }
     }
 
-    /// <summary>A value as its loaders read it: one in quotes up to the quote that closes it, whatever follows, a double-quoted one's
-    /// escapes read; any other up to a comment.</summary>
+    /// <summary>Each variable with its value as written, without the quotes round it: one in quotes up to the quote that
+    /// closes it, on a later line too, whatever follows; any other, or one nothing closes, up to its line's end or a comment.</summary>
+    private static IEnumerable<(FileKey Variable, string Written)> Read(string? text)
+    {
+        text ??= string.Empty;
+        int next = 0;
+        while (Line().Match(text, next) is { Success: true } line)
+        {
+            Group name = line.Groups["name"], value = line.Groups["value"];
+            int from = value.Index + (value.Length - value.Value.TrimStart().Length);
+            int end = from < text.Length && text[from] is '"' or '\'' ? End(text, from) : 0;
+            string written = end > 0 ? text[(from + 1)..end] : Unquoted(value.Value.Trim());
+            string read = end == 0 ? written : text[from] is '"' ? Unescaped(written, unknown: true) : written.Replace("\\'", "'", StringComparison.Ordinal);
+            yield return (new FileKey(name.Value, name.Index, name.Index + name.Length, read), written);
+            next = end > 0 ? end + 1 : value.Index + value.Length;
+        }
+    }
+
+    /// <summary>A value of one line: one in quotes without them, any other up to a comment.</summary>
     private static string Unquoted(string value)
     {
-        if (value.Length > 1 && value[0] is '"' or '\'' && End(value) is int end and > 0)
+        if (value.Length > 1 && value[0] is '"' or '\'' && End(value, 0) is int end and > 0)
         {
-            return value[0] is '"' ? BackslashEscapes.Read(value[1..end], '\0', 0, escaped => escaped switch { 'n' => '\n', 'r' => '\r', 't' => '\t', _ => escaped }) : value[1..end];
+            return value[1..end];
         }
         return value.IndexOf(" #", StringComparison.Ordinal) is int comment and >= 0 ? value[..comment].TrimEnd() : value;
     }
 
-    /// <summary>Where the quote a value begins with is closed, past the escaped ones of a double-quoted value; 0 where nothing closes it.</summary>
-    private static int End(string value)
+    /// <summary>A double-quoted value's escapes read, the backslash of one Compose doesn't know kept, as it keeps it, where
+    /// <paramref name="unknown"/> says so.</summary>
+    private static string Unescaped(string written, bool unknown)
     {
-        for (int i = 1; i < value.Length; i++)
+        if (!written.Contains('\\', StringComparison.Ordinal))
         {
-            if (value[i] == value[0])
+            return written;
+        }
+        StringBuilder read = new(written.Length);
+        for (int i = 0; i < written.Length; i++)
+        {
+            if (written[i] is not '\\' || i + 1 == written.Length)
+            {
+                read.Append(written[i]);
+                continue;
+            }
+            char escaped = written[++i];
+            char? known = escaped switch { 'n' => '\n', 'r' => '\r', 't' => '\t', 'a' => '\a', 'b' => '\b', 'f' => '\f', 'v' => '\v', '\\' or '"' or '$' => escaped, _ => null };
+            read.Append(known is null && unknown ? "\\" : string.Empty).Append(known ?? escaped);
+        }
+        return read.ToString();
+    }
+
+    /// <summary>Where the quote at a place is closed, past the escaped ones; where nothing else closes a single one, the next on
+    /// its line, escaped or not, as other loaders end it; 0 where nothing does.</summary>
+    private static int End(string text, int quote)
+    {
+        for (int i = quote + 1; i < text.Length; i++)
+        {
+            if (text[i] == text[quote])
             {
                 return i;
             }
-            i += value[0] is '"' && value[i] is '\\' ? 1 : 0;
+            i += text[i] is '\\' ? 1 : 0;
         }
-        return 0;
+        int next = text[quote] is '\'' ? text.IndexOfAny(['\'', '\n'], quote + 1) : -1;
+        return next > 0 && text[next] is '\'' ? next : 0;
     }
 
     [GeneratedRegex(@"^[ \t]*(?:export[ \t]+)?(?<name>[A-Za-z_][A-Za-z0-9_.\-]*)[ \t]*=(?<value>[^\r\n]*)", RegexOptions.Multiline)]
