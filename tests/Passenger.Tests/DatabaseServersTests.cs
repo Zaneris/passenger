@@ -2396,13 +2396,14 @@ public sealed partial class DatabaseServersTests
                 Assert.Equal("Paris", (string?)keys.HashGet("user:1", "city"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
 
-                // Stop while EXEC waits on the server, writes held a moment: the transaction it then commits is said written, none left pending.
+                // Stop while the transaction waits on the server, writes held until then: what it then commits is said written, none left pending.
                 Ui.Await(hash.ReadAgainAsync(), "user:1 read again");
                 Write(window, Grid(), (RowOf(hash, "city"), 1), "Turin");
-                keys.Execute("CLIENT", "PAUSE", "3000", "WRITE");
+                keys.Execute("CLIENT", "PAUSE", "60000", "WRITE");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.PumpUntil(() => hash.Reading, "the submission under way", TimeSpan.FromSeconds(2));
+                Ui.PumpUntil(() => ((string?)keys.Execute("CLIENT", "LIST"))?.Contains(" flags=xb ", StringComparison.Ordinal) == true, "the transaction to wait on the server");
                 Ui.Click(Tab<Button>(window, "DatabaseTableCancel"), settle: false);
+                keys.Execute("CLIENT", "UNPAUSE");
                 Ui.WaitFor(() => !hash.Reading, () => hash.Said.English);
                 Assert.True(hash.Edits.IsEmpty && hash.Said.English.Contains("written; stopped before the table was read again", StringComparison.Ordinal)
                     && (string?)keys.HashGet("user:1", "city") == "Turin",
