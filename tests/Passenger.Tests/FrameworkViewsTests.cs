@@ -352,6 +352,16 @@ public sealed class FrameworkViewsTests : FileColoursFolder
 
         public class PartMetadata { [Required] public object Label; }
 
+        public interface ISeatMetadata { [Required] string Row { get; set; } }
+
+        [MetadataType(typeof(ISeatMetadata))]
+        public class Seat : ISeatMetadata { public string Row { get; set; } }
+
+        public abstract class DeskMetadata { [Required] public abstract string Wood { get; set; } }
+
+        [MetadataType(typeof(DeskMetadata))]
+        public class Desk : DeskMetadata { public override string Wood { get; set; } }
+
         """;
 
     private const string Updating = """
@@ -375,6 +385,8 @@ public sealed class FrameworkViewsTests : FileColoursFolder
     [AvaloniaFact]
     public void A_models_property_is_renamed_in_the_class_of_its_attributes_and_in_an_updates_names_too()
     {
+        const string Uses = "public class Uses\n{\n    public string Of(Seat seat, Desk desk) => seat.Row + desk.Wood;\n}\n";
+        string uses = TestFolders.Write(folder, "Models/Uses.cs", Uses);
         using BoundSite site = Bound(Spoken, Updating);
         Flow.Step("a name of neither is passed over: an update takes each string whole, and a member for no property is marked at the model", () =>
         {
@@ -394,6 +406,17 @@ public sealed class FrameworkViewsTests : FileColoursFolder
             site.Renames("PartMetadata { [Required] public object La", "Label", "Caption");
             site.Holds(Spoken.Replace("string Label", "string Caption", StringComparison.Ordinal).Replace("object Label", "object Caption", StringComparison.Ordinal), Updating);
         });
+        // What C#'s own rename takes along, the member holding the attributes takes once: implemented, then overridden (#4292).
+        foreach ((string at, string old, string name) in ((string, string, string)[])[("class Seat : ISeatMetadata { public string Ro", "Row", "Line"), ("class Desk : DeskMetadata { public override string Wo", "Wood", "Timber")])
+        {
+            Flow.Step($"{old}, which the model has from the type that holds its attributes, is renamed once in each place, the file open or not", () =>
+            {
+                string models = site.Now(site.Model), code = File.ReadAllText(uses);
+                site.Renames(at, old, name);
+                site.Holds(models.Replace($"string {old}", $"string {name}", StringComparison.Ordinal), Updating);
+                Ui.WaitFor(() => File.ReadAllText(uses) == code.Replace($".{old}", $".{name}", StringComparison.Ordinal), () => $"the use in a file not open renamed once: {File.ReadAllText(uses)}");
+            });
+        }
     }
 
     /// <summary>A site open at its controller, with a file of models.</summary>
@@ -451,7 +474,7 @@ public sealed class FrameworkViewsTests : FileColoursFolder
             Ui.WaitFor(() => Own().SequenceEqual(said.Order()), () => $"what names no property marked: {string.Join("; ", Own())}", TimeSpan.FromMinutes(1));
         }
 
-        private string Now(string path) => window.EditorArea.Find(path)?.Text.Snapshot.ToString() ?? File.ReadAllText(path);
+        public string Now(string path) => window.EditorArea.Find(path)?.Text.Snapshot.ToString() ?? File.ReadAllText(path);
     }
 
     private void WriteSite(string view)

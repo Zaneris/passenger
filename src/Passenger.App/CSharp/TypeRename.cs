@@ -230,21 +230,23 @@ public static class TypeRename
     }
 
     /// <summary>A workspace edit with more files' edits after its own, in the shape it came in: a file it edits already
-    /// takes them among its own, placed in the same text.</summary>
+    /// takes them among its own, placed in the same text. Two that change one place are one edit there, the first: what
+    /// two renames both reach is renamed once.</summary>
     public static JsonElement With(JsonElement edit, IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> files)
     {
         JsonObject whole = JsonNode.Parse(edit.GetRawText()) as JsonObject ?? [];
         foreach ((string path, IReadOnlyList<LspTextEdit> changes) in files)
         {
             string uri = DocumentUris.FromPath(path);
-            JsonNode[] added = [.. changes.Select(c => JsonSerializer.SerializeToNode(c, Json.Options)!)];
             if (whole["documentChanges"] is JsonArray documents)
             {
-                if (documents.OfType<JsonObject>().FirstOrDefault(d => d["edits"] is JsonArray && d["textDocument"]?["uri"]?.GetValue<string>() is { } named
-                    && PathNames.Same(DocumentUris.ToPath(named), path)) is { } own && own["edits"] is JsonArray edits)
+                JsonObject[] held = [.. documents.OfType<JsonObject>().Where(d => d["edits"] is JsonArray && d["textDocument"]?["uri"]?.GetValue<string>() is { } named
+                    && PathNames.Same(DocumentUris.ToPath(named), path))];
+                JsonNode[] added = Apart(changes, held.SelectMany(d => (JsonArray)d["edits"]!));
+                if (held is [{ } own, ..])
                 {
                     // One array's edits are all placed in the text before any of them, sorted as a server sends them.
-                    List<JsonNode> sorted = [.. edits.Select(e => e!.DeepClone()), .. added];
+                    List<JsonNode> sorted = [.. ((JsonArray)own["edits"]!).Select(e => e!.DeepClone()), .. added];
                     sorted.Sort((a, b) => Start(a).CompareTo(Start(b)));
                     own["edits"] = new JsonArray([.. sorted]);
                     continue;
@@ -256,22 +258,46 @@ public static class TypeRename
             {
                 whole["changes"] = byUri = [];
             }
-            if (byUri[uri] is JsonArray already)
+            if (byUri.FirstOrDefault(f => PathNames.Same(DocumentUris.ToPath(f.Key), path)).Value is JsonArray already)
             {
-                foreach (JsonNode one in added)
+                foreach (JsonNode one in Apart(changes, already))
                 {
                     already.Add(one);
                 }
             }
             else
             {
-                byUri[uri] = new JsonArray(added);
+                byUri[uri] = new JsonArray(Apart(changes, []));
             }
         }
         return JsonSerializer.SerializeToElement(whole, Json.Options);
 
-        static (int, int) Start(JsonNode? edit) =>
-            edit?["range"]?["start"] is { } start ? (start["line"]?.GetValue<int>() ?? 0, start["character"]?.GetValue<int>() ?? 0) : (0, 0);
+        // Those that change no place an edit held, or one before it, changes; text put between two places is none.
+        static JsonNode[] Apart(IReadOnlyList<LspTextEdit> changes, IEnumerable<JsonNode?> held)
+        {
+            List<((int, int) Start, (int, int) End)> taken = [.. held.Select(edit => (Start(edit), End(edit))).Order()];
+            List<JsonNode> apart = [];
+            foreach (LspTextEdit change in changes)
+            {
+                JsonNode node = JsonSerializer.SerializeToNode(change, Json.Options)!;
+                ((int, int) Start, (int, int) End) place = (Start(node), End(node));
+                int after = Sorted.FirstAtOrAfter(taken, static t => t.Start, place.End);
+                if (after > 0 && taken[after - 1].End.CompareTo(place.Start) > 0)
+                {
+                    continue;
+                }
+                taken.Insert(Sorted.FirstAfter(taken, static t => t, place), place);
+                apart.Add(node);
+            }
+            return [.. apart];
+        }
+
+        static (int, int) Start(JsonNode? edit) => Place(edit, "start");
+
+        static (int, int) End(JsonNode? edit) => Place(edit, "end");
+
+        static (int, int) Place(JsonNode? edit, string side) =>
+            edit?["range"]?[side] is { } at ? (at["line"]?.GetValue<int>() ?? 0, at["character"]?.GetValue<int>() ?? 0) : (0, 0);
     }
 
     /// <summary>The type declared at a place the server gave in a file, with its <c>x:Class</c> name; null when none is. A
