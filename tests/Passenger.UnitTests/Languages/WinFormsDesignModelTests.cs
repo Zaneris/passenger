@@ -42,6 +42,7 @@ public sealed class WinFormsDesignModelTests
                 + "text by GetString, and reads back as the plain form; in French only what differs is kept, with every control's tool tip, and a French value reset goes", Localized),
             ("a character, a cursor, a moment, a tag, a font's part and a flat look's part are written as their converters make them, a colour reset leaves the button off "
                 + "the system's colour, and a hooked event's handler is the code's", Valued),
+            ("a whole decimal below zero, as a NumericUpDown's Minimum of -5, is written and read back", WholeDecimalBelowZero),
             ("the least whole number, which has no positive of its own, and a whole decimal below zero, whose sign is that number, are written and read back", LeastNumbers),
             ("a field's access, a member made a local and back, a control locked in the .resx, and controls added at once ordered a line each", DesignedOnly),
             ("a control moved into a flow before the one it is dropped before, into a table's cell and into a split container's panel, and one resized in its flow", MovedIntoLayouts),
@@ -140,6 +141,15 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal(Tree.Replace("Count.UseVisualStyleBackColor = true;", "Count.UseVisualStyleBackColor = false;"), Edited(red, model => FormEdits.Reset(model, "Count", "BackColor")?.Changes));
         Assert.Equal("OnCount", FormEdits.HandlerOf(Model(Tree), "Count", "Click"));
         Assert.Null(FormEdits.HandlerOf(Model(Tree), "Counter", "Click"));
+    }
+
+    /// <summary>By itself, as it ended Passenger by itself: its sign is kept in a word that is the least whole number (#3958).</summary>
+    private static void WholeDecimalBelowZero()
+    {
+        DesignProperty least = new("Minimum", "Data", "Decimal", "0") { TypeWritten = "decimal" };
+        DesignerValue value = FormValues.Of(least, "-5", false, CultureInfo.GetCultureInfo("en-US")) ?? throw new InvalidOperationException("-5 is no decimal");
+        Assert.Equal("new decimal(new int[] { 5, 0, 0, -2147483648 })", Model(Tree).Code.Value(value));
+        Assert.Equal("-5", FormValues.Text(least, value));
     }
 
     /// <summary>The least a 32-bit number holds typed for a property, or for one part of a value, in either style of C# and in Visual Basic.</summary>
