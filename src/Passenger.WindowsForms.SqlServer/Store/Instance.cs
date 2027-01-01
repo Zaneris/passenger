@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using Passenger.WindowsForms.SqlServer.DataFiles;
 using Passenger.WindowsForms.SqlServer.Language;
@@ -33,6 +35,10 @@ internal sealed class Instance(string folder, string beside, Func<string, string
 
     /// <summary>The connections there are in this process, and the right to end others, which one has at a time.</summary>
     private readonly List<Session> sessions = [];
+
+    /// <summary>The databases the app has attached by their files, by name, for as long as it runs: LocalDB goes on knowing one when its last connection
+    /// is closed. Never written down, as the folder is every app's, and another's database may have the name.</summary>
+    private readonly Dictionary<string, Database> attached = new(StringComparer.OrdinalIgnoreCase);
     private readonly Lock changing = new(), ending = new();
 
     public void Add(Session session)
@@ -94,18 +100,35 @@ internal sealed class Instance(string folder, string beside, Func<string, string
         return ask(master);
     }
 
-    /// <summary>A database made before, by its name; null for none, or one whose file is gone.</summary>
+    /// <summary>A database the app has attached, or one made before, by its name; null for none, or one whose file is gone.</summary>
     public Database? Find(string name)
     {
         if (name.Equals(First, StringComparison.OrdinalIgnoreCase))
         {
             return Master;
         }
+        lock (changing)
+        {
+            if (attached.TryGetValue(name, out Database? own) && File.Exists(own.File))
+            {
+                return own;
+            }
+        }
         return Known(master => master.Ask("SELECT name, file FROM \"~databases\" WHERE name=?1", name).Select(row => new Database((string)row[0]!, at((string)row[1]!))).FirstOrDefault()) is { } found && File.Exists(found.File) ? found : null;
     }
 
     /// <summary>The names of all there are, in the order of their numbers: the four a server has by itself come first.</summary>
-    public IReadOnlyList<string> Names => [First, "tempdb", "model", "msdb", .. Known(master => master.Ask("SELECT name, file FROM \"~databases\" ORDER BY rowid").Where(row => File.Exists((string)row[1]!)).Select(row => (string)row[0]!).ToList())];
+    public IReadOnlyList<string> Names
+    {
+        get
+        {
+            List<string> made = Known(master => master.Ask("SELECT name, file FROM \"~databases\" ORDER BY rowid").Where(row => File.Exists((string)row[1]!)).Select(row => (string)row[0]!).ToList());
+            lock (changing)
+            {
+                return [First, "tempdb", "model", "msdb", .. made.Union(attached.Values.Where(each => File.Exists(each.File)).Select(each => each.Name), StringComparer.OrdinalIgnoreCase)];
+            }
+        }
+    }
 
     /// <summary>The database a connection asks for: by the file it attaches, by its name, or master where it names neither.</summary>
     public Database Open(string? name, string? file)
@@ -133,7 +156,31 @@ internal sealed class Instance(string folder, string beside, Func<string, string
                 throw Refusals.NotReadable(made, e.Message);
             }
         }
-        return new Database(string.IsNullOrEmpty(name) ? Known(master => master.One("SELECT name FROM \"~databases\" WHERE file=?1", found)) as string ?? file.ToUpperInvariant() : name, found);
+        return Attach(string.IsNullOrEmpty(name) ? Known(master => master.One("SELECT name FROM \"~databases\" WHERE file=?1", found)) as string ?? Unnamed(file, there) : name, found);
+    }
+
+    /// <summary>Has a database known by its name as one that was made is, written as it was the first time.</summary>
+    private Database Attach(string name, string file)
+    {
+        if (Find(name) is { } known && known.File == file)
+        {
+            return known;
+        }
+        Database made = new(name, file);
+        lock (changing)
+        {
+            attached[name] = made;
+        }
+        return made;
+    }
+
+    /// <summary>The name of a database attached with none: its file's whole path in capitals, and of one too long for a name its beginning and a sum of it all.</summary>
+    private static string Unnamed(string file, string there)
+    {
+        const int Longest = 128;
+        string path = (file.StartsWith(DataDirectory, StringComparison.OrdinalIgnoreCase) ? there : file).ToUpperInvariant();
+        string sum = $"_{Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(path)))}";
+        return path.Length <= Longest ? path : path[..(Longest - sum.Length)] + sum;
     }
 
     /// <summary>Where a path the app gives is, the folder .NET keeps for an app's data put in where it names that.</summary>
@@ -280,7 +327,15 @@ internal sealed class Instance(string folder, string beside, Func<string, string
             {
                 File.Delete(found.File + part);
             }
-            _ = Known(master => master.Run("DELETE FROM \"~databases\" WHERE name=?1", name));
+            bool isAttached;
+            lock (changing)
+            {
+                isAttached = attached.Remove(name);
+            }
+            if (!isAttached)
+            {
+                _ = Known(master => master.Run("DELETE FROM \"~databases\" WHERE name=?1", name));
+            }
         }
     }
 }

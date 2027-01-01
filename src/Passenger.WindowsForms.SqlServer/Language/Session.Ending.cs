@@ -36,10 +36,16 @@ internal sealed partial class Session
         _ => null,
     }).FirstOrDefault(each => each is not null);
 
+    /// <summary>The file of a database by its name: of the one the session is in its own, whatever else has the name.</summary>
+    private string? FileOf(string name) => name.Equals(Database, StringComparison.OrdinalIgnoreCase) ? store.File : instance.Find(name)?.File;
+
+    private static SqlFault Unaltered(string name) =>
+        new(5011, $"User does not have permission to alter database '{name}', the database does not exist, or the database is not in a state that allows access checks.", 14) { IsRunning = true, Then = [new(5069, "ALTER DATABASE statement failed.")] };
+
     private void EndOthers(AlterDatabaseSetStatement set, AlterDatabaseTermination how, IHears hears)
     {
         string name = set.UseCurrent ? Database : set.DatabaseName.Value;
-        string file = instance.Find(name)!.File;
+        string file = FileOf(name) ?? throw Unaltered(name);
         int wait = how.RollbackAfter is { } after ? int.Parse(after.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         for (long begun = Stopwatch.GetTimestamp(); Others().Count > 0 && Stopwatch.GetElapsedTime(begun).TotalSeconds < wait;)
         {

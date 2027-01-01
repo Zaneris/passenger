@@ -735,8 +735,10 @@ internal sealed partial class Session : IDisposable
                 return Flow.On;
             case AlterDatabaseStatement when Depth > 0:
                 throw new SqlFault(226, "ALTER DATABASE statement not allowed within multi-statement transaction.") { IsRunning = true };
-            case AlterDatabaseSetStatement set when !set.UseCurrent && instance.Find(set.DatabaseName.Value) is null:
-                throw new SqlFault(5011, $"User does not have permission to alter database '{set.DatabaseName.Value}', the database does not exist, or the database is not in a state that allows access checks.", 14) { IsRunning = true, Then = [new(5069, "ALTER DATABASE statement failed.")] };
+            case AlterDatabaseSetStatement { UseCurrent: true } when IsFirst(Database):
+                throw new SqlFault(12104, $"ALTER DATABASE CURRENT failed because '{Instance.First}' is a system database. System databases cannot be altered by using the CURRENT keyword. Use the database name to alter a system database.") { IsRunning = true };
+            case AlterDatabaseSetStatement set when !set.UseCurrent && FileOf(set.DatabaseName.Value) is null:
+                throw Unaltered(set.DatabaseName.Value);
             case CreateDatabaseStatement when Depth > 0:
                 throw new SqlFault(226, "CREATE DATABASE statement not allowed within multi-statement transaction.") { IsRunning = true };
             case DropDatabaseStatement when Depth > 0:

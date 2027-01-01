@@ -150,6 +150,77 @@ public sealed class SqlServerTransactionsTests
         Assert.Equal(1, Count(anew));
     }
 
+    /// <summary>A database is known by its name however an app has come to have it open, as by SQL Server: by that name, or by its file, with a name given to it or none.</summary>
+    [Theory]
+    [InlineData("Initial Catalog=Shop")]
+    [InlineData("AttachDbFilename={0};Initial Catalog=Shop")]
+    [InlineData("AttachDbFilename={0}")]
+    [InlineData(@"AttachDbFilename=|DataDirectory|\Shop.mdf;Initial Catalog=Shop")]
+    [InlineData(@"AttachDbFilename=|DataDirectory|\Shop.mdf")]
+    public void A_database_is_known_by_its_name_however_it_is_open(string by)
+    {
+        SqlServerRig rig = Rig();
+        string file = Path.Combine(rig.Folder, "app", "Shop.mdf"), way = $"{SqlServerRig.LocalServer}Pooling=False;{string.Format(System.Globalization.CultureInfo.InvariantCulture, by, file)}";
+        // One that is attached was made on its author's machine, and this server has nothing written of it.
+        Make(by.StartsWith("Initial", StringComparison.Ordinal) ? rig : new SqlServerRig(), file);
+        using DbConnection master = rig.Open(SqlServerRig.Newer, SqlServerRig.LocalServer);
+        string name, quoted;
+        using (DbConnection shop = rig.Open(SqlServerRig.Newer, way))
+        {
+            name = (string)SqlServerRig.Ask(shop, "SELECT DB_NAME()")!;
+            quoted = $"[{name}]";
+            Assert.Equal(name, shop.Database);
+            object? id = SqlServerRig.Ask(shop, "SELECT DB_ID()");
+            Assert.IsType<short>(id);
+            Assert.All([shop, master], each => Assert.Equal(id, SqlServerRig.Ask(each, $"SELECT DB_ID('{name}')")));
+            Assert.Equal(1, SqlServerRig.Ask(master, $"SELECT COUNT(*) FROM sys.databases WHERE name = '{name}'"));
+            foreach (string asked in (string[])["CURRENT", quoted])
+            {
+                using DbConnection other = rig.Open(SqlServerRig.Newer, way);
+                using DbTransaction open = other.BeginTransaction();
+                _ = Ask(open, "INSERT INTO log VALUES (1)");
+                SqlServerRig.Do(shop, $"ALTER DATABASE {asked} SET SINGLE_USER WITH ROLLBACK IMMEDIATE");
+                Assert.NotEqual(0, SqlServerRig.Refused(() => Ask(open, "INSERT INTO log VALUES (2)")));
+                Assert.Equal(0, Count(shop));
+                SqlServerRig.Do(shop, $"ALTER DATABASE {asked} SET MULTI_USER");
+            }
+            SqlServerRig.Do(shop, $"USE master; USE {quoted}");
+            Assert.Equal((name, 0), (shop.Database, Count(shop)));
+            Assert.Equal((3702, 1801), (SqlServerRig.Refused(() => SqlServerRig.Do(shop, $"DROP DATABASE {quoted}")), SqlServerRig.Refused(() => SqlServerRig.Do(shop, $"CREATE DATABASE {quoted}"))));
+        }
+        // And with no connection to it left.
+        using (DbConnection named = rig.Again(SqlServerRig.Newer, name, "Pooling=False"))
+        {
+            Assert.Equal(0, Count(named));
+        }
+        SqlServerRig.Do(master, $"ALTER DATABASE {quoted} SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE {quoted}");
+        Assert.False(File.Exists(file));
+        Assert.Equal(DBNull.Value, SqlServerRig.Ask(master, $"SELECT DB_ID('{name}')"));
+        Assert.Equal(5011, SqlServerRig.Refused(() => SqlServerRig.Do(master, $"ALTER DATABASE {quoted} SET SINGLE_USER WITH ROLLBACK IMMEDIATE")));
+        Assert.Equal(12104, SqlServerRig.Refused(() => SqlServerRig.Do(master, "ALTER DATABASE CURRENT SET SINGLE_USER WITH ROLLBACK IMMEDIATE")));
+    }
+
+    /// <summary>The folder of databases is all of a person's apps': what one attaches by a name another's has is its own file, and the other's stays as it is.</summary>
+    [Fact]
+    public void A_database_attached_by_a_name_another_app_has_used_leaves_that_ones_alone()
+    {
+        SqlServerRig rig = Rig();
+        string file = Path.Combine(rig.Folder, "app", "Own.mdf"), others = Path.Combine(rig.Folder, "Others.mdf");
+        Make(new SqlServerRig(rig.Folder), others);
+        Make(new SqlServerRig(), file);
+        using (DbConnection own = rig.Open(SqlServerRig.Newer, $"{SqlServerRig.LocalServer}Pooling=False;AttachDbFilename={file};Initial Catalog=Shop"))
+        {
+            SqlServerRig.Do(own, "INSERT INTO log VALUES (1)");
+        }
+        using (DbConnection master = rig.Open(SqlServerRig.Newer, SqlServerRig.LocalServer))
+        {
+            SqlServerRig.Do(master, "DROP DATABASE Shop");
+        }
+        Assert.Equal((false, true), (File.Exists(file), File.Exists(others)));
+        using DbConnection next = new SqlServerRig(rig.Folder).Again(SqlServerRig.Newer, Shop);
+        Assert.Equal(0, Count(next));
+    }
+
     /// <summary>SQLite's lock on a file is the whole process's, and gone once anything in it closes that file: another program would then put away what this one still writes to.</summary>
     [Fact]
     public async Task A_file_attached_again_is_still_held_from_other_programs()
