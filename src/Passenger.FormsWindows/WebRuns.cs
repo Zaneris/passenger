@@ -142,15 +142,27 @@ internal static unsafe partial class WebRuns
             told.SetResult(Nothing);
             return;
         }
+        told.SetResult(Gave(value));
+    }
+
+    /// <summary>What a script gave, as JSON; an object of nothing for what can't be said so (one held in another a thousand deep), as an exception here would end the app.</summary>
+    private static string Gave(nint value)
+    {
         using MemoryStream into = new();
-        using (Utf8JsonWriter json = new(into))
+        try
         {
+            using Utf8JsonWriter json = new(into);
             json.WriteStartObject();
             json.WritePropertyName("gave");
             Write(json, value);
             json.WriteEndObject();
         }
-        told.SetResult(Encoding.UTF8.GetString(into.ToArray()));
+        catch (Exception unsaid) when (unsaid is InvalidOperationException or ArgumentException)
+        {
+            Win32.Failures.Of("a web page's scripts", unsaid);
+            return Object;
+        }
+        return Encoding.UTF8.GetString(into.ToArray());
     }
 
     /// <summary>A value as the Mac's web view hands it over, as JSON.stringify has it.</summary>
@@ -197,7 +209,14 @@ internal static unsafe partial class WebRuns
         }
         else if (Is(value, "NSDate"))
         {
-            json.WriteStringValue(DateTime.UnixEpoch.AddSeconds(SendDouble(value, sel_registerName("timeIntervalSince1970"))).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture));
+            if (Win32.ScriptDates.Of(SendDouble(value, sel_registerName("timeIntervalSince1970"))) is { } date)
+            {
+                json.WriteStringValue(date);
+            }
+            else
+            {
+                json.WriteNullValue();
+            }
         }
         else
         {
