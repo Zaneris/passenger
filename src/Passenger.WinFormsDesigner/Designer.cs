@@ -195,6 +195,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
                     : request.MakingItem is { } item && Components.Find(host, root, item.Owner) is { } owner && types.Named(item.Type) is { } itemType
                         ? ItemMade(request, owner.GetType(), item.Collection, itemType) : null,
                 Unmade = unmade,
+                Names = request.Called is null ? null : Taken(request, based),
                 Localized = request.Localizing is { } kinds ? Localized(request, kinds) : null,
                 Misread = request.ReadingResources ? [.. request.Cultures.Keys.Prepend(string.Empty).Where(resources.Misread)] : null,
             });
@@ -326,7 +327,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         MemberInfo[] built = project?.GetType(request.Class, throwOnError: false)?.GetMembers(Own) ?? [];
         HashSet<string?> heard = [.. built.OfType<FieldInfo>().Where(Component).Select(f => f.GetCustomAttribute<AccessedThroughPropertyAttribute>()?.PropertyName)];
         return [.. inherited.Select(m => m.Name).Concat(built.Where(m => !(m is FieldInfo field ? Component(field) : m is PropertyInfo && heard.Contains(m.Name))).Select(m => m.Name))
-            .Where(n => char.IsAsciiDigit(n[^1])).Distinct(StringComparer.Ordinal)];
+            .Where(n => char.IsAsciiDigit(n[^1]) || n.Equals(request.Called, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal)];
 
         static bool Component(FieldInfo field)
         {

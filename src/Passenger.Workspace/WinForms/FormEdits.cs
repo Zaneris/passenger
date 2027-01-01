@@ -142,7 +142,7 @@ public static partial class FormEdits
         (IReadOnlyList<int> Columns, IReadOnlyList<int> Rows)? cells = null)
     {
         List<string> taken = [.. model.Taken];
-        string name = model.NameFor(kind.Type, taken);
+        string name = model.Called ?? model.NameFor(kind.Type, taken);
         List<string> pages = [];
         for (int i = 0; i < kind.Pages; i++)
         {

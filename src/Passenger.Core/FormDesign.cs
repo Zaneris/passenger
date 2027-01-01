@@ -166,6 +166,10 @@ public sealed record FormDesignRequest
     /// none for the machine's own.</summary>
     public string? Spoken { get; init; }
 
+    /// <summary>A name to be given to a component, which the answer's <see cref="FormDesignReply.Names"/> hold where the class
+    /// uses it; none where none is asked about.</summary>
+    public string? Called { get; init; }
+
     /// <summary>The culture the properties' values are written in, by its name (empty the invariant one, for a program that
     /// reads them); none for the machine's own.</summary>
     public string? ValuesIn { get; init; }
@@ -234,6 +238,9 @@ public sealed record DesignEdit(string Kind)
 
     /// <summary>The control of the <see cref="Parent"/> chosen as an item of no point of its own is added, which it goes a step from.</summary>
     public string? Beside { get; init; }
+
+    /// <summary>What a component added is called; none for the designer's own name for it.</summary>
+    public string? Called { get; init; }
 
     public int X { get; init; }
 
@@ -601,7 +608,7 @@ public sealed record FormDesignReply
     public int Looked { get; init; }
 
     /// <summary>The names ending in a number, as a new component's does, that the class's base and the rest of it, as last
-    /// built, use: a new component takes none of them.</summary>
+    /// built, use, and the one asked about where they use it: a new component takes none of them.</summary>
     public IReadOnlyList<string>? Names { get; init; }
 
     public DesignerSaid? Message { get; init; }

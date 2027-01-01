@@ -157,6 +157,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Un componente de la bandeja no se dibuja en ningún sitio, así que no está delante ni detrás de nada</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
+      <trans-unit id="NotAComponentsName">
+        <source>Nothing can be called {name}: it is a word of the language, or no name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada puede llamarse {name}: es una palabra del lenguaje o no es un nombre</target>
+        <note>A control asked to be added to a form's design under a name ({name}, as written) that code can't name anything by, as "checked" or "1st".</note>
+      </trans-unit>
+      <trans-unit id="NameUsedInForm">
+        <source>The form uses the name {name} already, in its code or in what it derives from</source>
+        <target state="translated" state-qualifier="leveraged-mt">El formulario ya usa el nombre {name}, en su código o en aquello de lo que deriva</target>
+        <note>A control asked to be added to a form's design under the name ({name}) of another control, of a member of the form's class, or of a member of its base, as Text.</note>
+      </trans-unit>
       <trans-unit id="DesignChangeUnwritten">
         <source>That change can't be written into the form's code</source>
         <target state="translated" state-qualifier="leveraged-mt">Ese cambio no se puede escribir en el código del formulario</target>

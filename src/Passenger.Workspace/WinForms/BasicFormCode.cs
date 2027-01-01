@@ -113,6 +113,8 @@ public sealed class BasicFormCode(bool qualified, IReadOnlySet<string> members, 
     /// <summary>The characters of a text CodeDOM writes on a line.</summary>
     private const int LineLength = 80;
 
+    public override bool IsWord(string name) => Escaped(name) != name;
+
     /// <summary>A name in brackets where it is a word of the language's.</summary>
     private static string Escaped(string name) => name.Length == 0 ? name : Words.CreateEscapedIdentifier(name);
 

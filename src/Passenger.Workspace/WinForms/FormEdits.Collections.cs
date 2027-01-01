@@ -37,7 +37,7 @@ public static partial class FormEdits
         {
             return null;
         }
-        string name = model.NameFor(type, model.Taken, text);
+        string name = model.Called ?? model.NameFor(type, model.Taken, text);
         DesignBounds? size = laid?.GetValueOrDefault(name);
         bool page = kind.Element is null;
         List<string> items = page ? [.. model.ControlsOf(owner)]
@@ -95,7 +95,7 @@ public static partial class FormEdits
         Dictionary<string, string> names = new(StringComparer.Ordinal) { [held] = owner };
         foreach (string component in within.Where(c => !c.Contains('.')))
         {
-            string name = component == top ? model.NameFor(type, taken) : taken.Contains(component) && template.TypeOf(component) is { } made ? model.NameFor(made, taken) : model.Code.Kept(component);
+            string name = component == top ? model.Called ?? model.NameFor(type, taken) : taken.Contains(component) && template.TypeOf(component) is { } made ? model.NameFor(made, taken) : model.Code.Kept(component);
             names[component] = name;
             taken.Add(name);
         }

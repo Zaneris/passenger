@@ -37,10 +37,11 @@ internal sealed class ShownForm : IShownView
     [VerbatimWords(ShownViews.AgentsWords)]
     public async Task<ShownPicture> ChangeAsync(IReadOnlyList<FormChange> changes, Func<IReadOnlyList<XamlFileChange>, Task<Words?>> write, List<string> said, CancellationToken cancel)
     {
-        await StandAsync(cancel);
         IReadOnlyList<XamlFileChange> come;
+        draft.Begin();
         try
         {
+            await StandAsync(cancel);
             for (int i = 0; i < changes.Count; i++)
             {
                 try
@@ -74,17 +75,7 @@ internal sealed class ShownForm : IShownView
         IReadOnlyList<string> controls = [.. change.Controls.Select(Standing)];
         if (change.Add is { } kind)
         {
-            string made = await AddAsync(kind, change.To is { } into ? Standing(into) : string.Empty, cancel);
-            if (change.Name is { } name && name != made)
-            {
-                if (design.Components.Any(c => c.Field == name) || !CSharpNames.Starts(name.FirstOrDefault()) || !name.All(CSharpNames.Continues))
-                {
-                    throw NotCalled(name);
-                }
-                draft.Rename(made, name);
-                await StandAsync(cancel);
-                made = name;
-            }
+            string made = await AddAsync(kind, change.To is { } into ? Standing(into) : string.Empty, change.Name, cancel);
             said.Add($"Added {made}, a {kind}");
             controls = [made];
         }
@@ -134,14 +125,14 @@ internal sealed class ShownForm : IShownView
         };
     }
 
-    /// <summary>A control of a Toolbox kind, or an item of a strip's or a menu's own kind, added; its field.</summary>
-    private async Task<string> AddAsync(string kind, string into, CancellationToken cancel)
+    /// <summary>A control of a Toolbox kind, or an item of a strip's or a menu's own kind, added, called as asked where it is; its field.</summary>
+    private async Task<string> AddAsync(string kind, string into, string? called, CancellationToken cancel)
     {
         DesignItems? items = design.Components.FirstOrDefault(c => c.Field == into)?.Items;
         DesignEdit adding = design.Toolbox.FirstOrDefault(e => string.Equals(ShortOf(e.Type), kind, StringComparison.OrdinalIgnoreCase) || string.Equals(e.Type.Split(',')[0], kind, StringComparison.Ordinal)) is { } entry
-            ? new DesignEdit(DesignEditKinds.Add) { Type = entry.Type, Parent = into }
+            ? new DesignEdit(DesignEditKinds.Add) { Type = entry.Type, Parent = into, Called = called }
             : items is not null && string.Equals(ShortOf(items.Usual), kind, StringComparison.OrdinalIgnoreCase)
-                ? new DesignEdit(DesignEditKinds.AddItem) { Components = [into], Member = items.Collection, Type = items.Usual }
+                ? new DesignEdit(DesignEditKinds.AddItem) { Components = [into], Member = items.Collection, Type = items.Usual, Called = called }
                 : throw NoKind(kind);
         return await MakeAsync(adding, cancel) ?? throw new RefusedException(Refusals.DesignChangeUnwritten);
 
@@ -177,9 +168,6 @@ internal sealed class ShownForm : IShownView
     [VerbatimWords(ShownViews.AgentsWords)]
     private ArgumentException NoKind(string kind) =>
         new($"The Toolbox has no {kind}: there are {string.Join(", ", design.Toolbox.Select(e => e.Name).Distinct(StringComparer.Ordinal))}. Nothing was changed");
-
-    [VerbatimWords(ShownViews.AgentsWords)]
-    private static ArgumentException NotCalled(string name) => new($"Nothing can be called {name}: it is no name, or one is there. Nothing was changed");
 
     /// <summary>Waits until the designer has drawn the form as its texts stand.</summary>
     private async Task StandAsync(CancellationToken cancel)

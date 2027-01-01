@@ -1,7 +1,12 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Avalonia.Headless.XUnit;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Passenger.App;
+using Passenger.App.Editors;
 using Passenger.App.Mcp;
+using Passenger.App.State;
 using Passenger.Editor;
 
 namespace Passenger.Tests;
@@ -58,6 +63,62 @@ public sealed class McpDesignTests : McpRig
         End Class
         """;
 
+    /// <summary>Beside a person who types in the form's code all the while a call is under way: not a letter of it goes, and the
+    /// call, made of the code as it was, is refused whole or comes before or after it, never over it.</summary>
+    [AvaloniaFact]
+    public void What_a_person_types_into_the_forms_code_while_it_is_changed_stays()
+    {
+        string folder = Plain("typed");
+        string code = Path.Combine(folder, "PayForm.cs"), designer = Path.Combine(folder, "PayForm.Designer.cs");
+        File.WriteAllText(Path.Combine(folder, "Till.csproj"),
+            """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><EnableWindowsTargeting>true</EnableWindowsTargeting></PropertyGroup></Project>""");
+        File.WriteAllText(code, "namespace Till;\n\npublic partial class PayForm : System.Windows.Forms.Form\n{\n    public PayForm()\n    {\n        InitializeComponent();\n    }\n}\n// ");
+        File.WriteAllText(designer, Form);
+        MainWindow window = AgentsWindow(folder, languageServer: false);
+        McpClient? client = null;
+        try
+        {
+            window.EditorArea.SetLayout(PaneKind.Form, new PaneLayout(PaneView.Editor));
+            window.OpenFile(code);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.Focus();
+            Ui.Run(window, EditorActions.TextEnd);
+            client = Ui.Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
+            McpClient agent = client;
+            Task<CallToolResult> changing = Waiting.Apart(() => Result(agent, McpTools.UiDesign, new()
+            {
+                ["path"] = "PayForm.cs",
+                ["changes"] = JsonNode.Parse("""
+                    [{"control": "PayButton", "on": {"Click": ""}}, {"add": "Button"}, {"add": "Button"}, {"add": "Button"}, {"add": "Button"}, {"add": "Button"}]
+                    """),
+            }));
+            Press(Question(window, "the question for ui_design"), McpWords.AllowOnce.English);
+            window.Activate();
+            editor.Focus();
+            int typed = 0;
+            while (!changing.IsCompleted)
+            {
+                Ui.Type(window, "x", "x", settle: false);
+                typed++;
+                Ui.Hold(TimeSpan.FromMilliseconds(20), "a person types at a person's pace");
+            }
+            CallToolResult done = Ui.Await(changing, "the form's change");
+            string now = window.EditorArea.TextOf(code)!.ToString();
+            Assert.True(typed > 10 && now.Contains("// " + new string('x', typed), StringComparison.Ordinal), $"Of {typed} letters typed while the form was changed the code has: {now}");
+            bool changed = File.ReadAllText(designer) != Form;
+            Assert.True(changed != (done.IsError == true) && changed == now.Contains("PayButton_Click(", StringComparison.Ordinal), $"The form is {(changed ? "changed" : "as it was")}, where the call said: {Text(done)}");
+        }
+        finally
+        {
+            if (client is not null)
+            {
+                Gone(client);
+            }
+            window.Close();
+        }
+    }
+
     /// <summary>The form changed by one list of changes, whatever it is written in and whatever the machine's language: an
     /// agent's numbers are the same everywhere. Windows takes a program's language from its person's settings alone, so
     /// there German is not tried.</summary>
@@ -74,8 +135,8 @@ public sealed class McpDesignTests : McpRig
         string code = Path.Combine(folder, $"PayForm.{language}"), designer = Path.Combine(folder, $"PayForm.Designer.{language}"), resx = Path.Combine(folder, "PayForm.resx");
         File.WriteAllText(Path.Combine(folder, $"Till.{language}proj"),
             """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><EnableWindowsTargeting>true</EnableWindowsTargeting></PropertyGroup></Project>""");
-        File.WriteAllText(code, basic ? "Public Class PayForm\n\nEnd Class\n"
-            : "namespace Till;\n\npublic partial class PayForm : System.Windows.Forms.Form\n{\n    public PayForm()\n    {\n        InitializeComponent();\n    }\n}\n");
+        File.WriteAllText(code, basic ? "Public Class PayForm\n    Private Sub PaidAt()\n    End Sub\nEnd Class\n"
+            : "namespace Till;\n\npublic partial class PayForm : System.Windows.Forms.Form\n{\n    public PayForm()\n    {\n        InitializeComponent();\n    }\n\n    private void PaidAt()\n    {\n    }\n}\n");
         File.WriteAllText(designer, basic ? BasicForm : Form);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: spoken is null ? null : new() { ["LC_ALL"] = spoken, ["LANG"] = spoken });
@@ -88,6 +149,7 @@ public sealed class McpDesignTests : McpRig
 
         CallToolResult changed = await Changed("""
             [{"control": "PayButton", "move": [-60, 0], "set": {"Text": "Pay", "Font": "Segoe UI, 8.25pt", "Padding": "1, 2, 3, 4"}},
+             {"add": "Label", "name": "Hint", "at": [10, 5], "set": {"Text": "Press button1"}},
              {"add": "Button", "name": "CancelIt", "at": [10, 40], "set": {"Text": "Cancel", "Size": "80, 30"}, "on": {"Click": ""}},
              {"control": ["CancelIt", "PayButton"], "arrange": "tops"}]
             """);
@@ -102,7 +164,9 @@ public sealed class McpDesignTests : McpRig
         Assert.All(localizable ? (string[])["190, 62", "8.25pt", "1, 2, 3, 4", "10, 62", "80, 30"] : ["Point(190, 62)", basic ? "8.25!" : "8.25F", "Padding(1, 2, 3, 4)", "Point(10, 62)", "Size(80, 30)"],
             value => Assert.Contains(value, written, StringComparison.Ordinal));
         Assert.Matches(@"Controls\.Add\((Me\.)?CancelIt\)", File.ReadAllText(designer));
-        Assert.DoesNotContain("button1", Files(), StringComparison.OrdinalIgnoreCase);
+        // Named from the start, so a text that says the designer's own name for it is left as it is.
+        Assert.Equal("Press button1", Regex.Match(Files(), "Press \\w+").Value);
+        Assert.Single(Regex.Matches(Files(), "button1", RegexOptions.IgnoreCase));
         Assert.Contains(basic ? "Handles CancelIt.Click" : "CancelIt_Click(object", File.ReadAllText(code), StringComparison.Ordinal);
 
         // One that can't be made keeps the one before it from being written, saying which and why.
@@ -113,6 +177,9 @@ public sealed class McpDesignTests : McpRig
             ("""[{"control": "PayButton", "set": {"Text": "Lost"}}, {"control": "PayButton", "set": {"Width": "wide"}}]""", "wide"),
             ("""[{"control": "PayButton", "set": {"Text": "Lost"}}, {"add": "Buton"}]""", "Button"),
             ("""[{"control": "PayButton", "text": "Lost"}]""", "set"),
+            // A word of the language, a member of Form's, one of the form's own in its code, a control's and the form's name.
+            .. ((string[])[basic ? "Friend" : "checked", "Text", "PaidAt", "PayButton", "PayForm"])
+                .Select(name => ("""[{"control": "PayButton", "set": {"Text": "Lost"}}, {"add": "TextBox", "name": "NAME"}]""".Replace("NAME", name, StringComparison.Ordinal), name)),
         ])
         {
             CallToolResult none = await Changed(refused);

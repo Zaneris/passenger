@@ -157,6 +157,16 @@
         <target state="translated" state-qualifier="leveraged-mt">组件栏中的组件不会在任何地方绘制，因此它不位于任何内容的前面或后面</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
+      <trans-unit id="NotAComponentsName">
+        <source>Nothing can be called {name}: it is a word of the language, or no name</source>
+        <target state="translated" state-qualifier="leveraged-mt">不能使用名称 {name}：它是语言的关键字，或不是有效名称</target>
+        <note>A control asked to be added to a form's design under a name ({name}, as written) that code can't name anything by, as "checked" or "1st".</note>
+      </trans-unit>
+      <trans-unit id="NameUsedInForm">
+        <source>The form uses the name {name} already, in its code or in what it derives from</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗体已在其代码或所派生的类型中使用名称 {name}</target>
+        <note>A control asked to be added to a form's design under the name ({name}) of another control, of a member of the form's class, or of a member of its base, as Text.</note>
+      </trans-unit>
       <trans-unit id="DesignChangeUnwritten">
         <source>That change can't be written into the form's code</source>
         <target state="translated" state-qualifier="leveraged-mt">无法将此更改写入窗体的代码</target>

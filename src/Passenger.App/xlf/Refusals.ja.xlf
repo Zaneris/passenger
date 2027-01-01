@@ -157,6 +157,16 @@
         <target state="translated" state-qualifier="leveraged-mt">トレイ内のコンポーネントはどこにも描画されないため、何かの前面や背面にはなりません</target>
         <note>Bring to Front or Send to Back asked of a component in the tray.</note>
       </trans-unit>
+      <trans-unit id="NotAComponentsName">
+        <source>Nothing can be called {name}: it is a word of the language, or no name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} という名前は付けられません。言語の予約語であるか、名前として使えません</target>
+        <note>A control asked to be added to a form's design under a name ({name}, as written) that code can't name anything by, as "checked" or "1st".</note>
+      </trans-unit>
+      <trans-unit id="NameUsedInForm">
+        <source>The form uses the name {name} already, in its code or in what it derives from</source>
+        <target state="translated" state-qualifier="leveraged-mt">フォームは名前 {name} を、そのコードまたは派生元ですでに使用しています</target>
+        <note>A control asked to be added to a form's design under the name ({name}) of another control, of a member of the form's class, or of a member of its base, as Text.</note>
+      </trans-unit>
       <trans-unit id="DesignChangeUnwritten">
         <source>That change can't be written into the form's code</source>
         <target state="translated" state-qualifier="leveraged-mt">その変更はフォームのコードに書き込めません</target>

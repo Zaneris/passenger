@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Xaml.Features;
@@ -12,8 +11,34 @@ internal sealed class DraftTexts(Func<string, TextSnapshot?> texts)
 {
     private readonly Dictionary<string, TextSnapshot> drafted = new(PathNames.Comparer);
 
-    /// <summary>A file's text in the draft, else the window's.</summary>
-    public TextSnapshot? Of(string path) => drafted.GetValueOrDefault(path) ?? texts(path);
+    /// <summary>Each file's text as the draft first read it, null for one not there; none while there is no draft.</summary>
+    private Dictionary<string, TextSnapshot?>? began;
+
+    /// <summary>A draft begins: from now on a file reads as it first did, whatever is typed in it meanwhile, so every change is
+    /// of one text and <see cref="Changes"/> knows the one it began from.</summary>
+    public void Begin()
+    {
+        LetGo();
+        began = new Dictionary<string, TextSnapshot?>(PathNames.Comparer);
+    }
+
+    /// <summary>A file's text in the draft, else as the draft began, else the window's.</summary>
+    public TextSnapshot? Of(string path)
+    {
+        if (drafted.GetValueOrDefault(path) is { } changed)
+        {
+            return changed;
+        }
+        if (began is null)
+        {
+            return texts(path);
+        }
+        if (!began.TryGetValue(path, out TextSnapshot? first))
+        {
+            began[path] = first = texts(path);
+        }
+        return first;
+    }
 
     /// <summary>Takes a change's edits of each file; none is ever refused, as nobody else changes a draft.</summary>
     public void Take(IReadOnlyList<XamlFileChange> changes)
@@ -25,24 +50,19 @@ internal sealed class DraftTexts(Func<string, TextSnapshot?> texts)
         }
     }
 
-    /// <summary>Gives a name a change made up another, in every file it changed.</summary>
-    public void Rename(string made, string name)
-    {
-        Regex whole = new($@"\b{Regex.Escape(made)}\b", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
-        foreach ((string path, TextSnapshot text) in drafted.ToList())
-        {
-            drafted[path] = TextSnapshot.From(whole.Replace(text.ToString(), name));
-        }
-    }
-
-    /// <summary>What the draft comes to, a change a file, each made only where the file still has the text it began from.</summary>
+    /// <summary>What the draft comes to, a change a file, each made only where the file still has the text the draft began from: one changed
+    /// since is refused as it is written, and the others with it, never written over.</summary>
     public IReadOnlyList<XamlFileChange> Changes() =>
     [
-        .. drafted.Select(file => (file.Key, Before: texts(file.Key)?.ToString(), After: file.Value.ToString())).Where(file => file.Before != file.After)
+        .. drafted.Select(file => (file.Key, Before: began?.GetValueOrDefault(file.Key)?.ToString(), After: file.Value.ToString())).Where(file => file.Before != file.After)
             .Select(file => file.Before is { } before
                 ? new XamlFileChange(file.Key, now => now == before ? [TextEdit.Between(before, file.After)] : [])
                 : new XamlFileChange(file.Key, null, file.After)),
     ];
 
-    public void LetGo() => drafted.Clear();
+    public void LetGo()
+    {
+        drafted.Clear();
+        began = null;
+    }
 }

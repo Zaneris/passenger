@@ -424,7 +424,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>A request of the designer code as it stands, read off the window's thread (a trial's of the code given); null,
     /// said in the pane, where the files no longer give the class its code.</summary>
     private async Task<FormDesignRequest?> RequestAsync(string? trial = null, string? making = null, IReadOnlyList<string>? localizing = null,
-        IReadOnlyList<string>? describing = null, DesignItem? itemMaking = null, bool readingResources = false, bool fontFirst = false)
+        IReadOnlyList<string>? describing = null, DesignItem? itemMaking = null, bool readingResources = false, bool fontFirst = false, string? called = null)
     {
         if (texts(Files.Designer) is not { } designer || texts(Files.Code) is not { } code)
         {
@@ -491,6 +491,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Language = language,
                 Spoken = CultureInfo.CurrentUICulture.Name,
                 ValuesIn = ValuesIn?.Name,
+                Called = called,
                 PixelsPerUnit = (float)scaling,
                 Written = written,
                 Trial = trial is not null,
@@ -713,9 +714,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// the form has its font before its controls, which scale with it as a standing form's do; its code gives it after them,
     /// which scales nothing.</summary>
     private async Task<FormDesignReply?> TrialAsync(string designer, string? making = null, IReadOnlyList<string>? localizing = null, IReadOnlyList<string>? describing = null,
-        DesignItem? itemMaking = null, bool readingResources = false, bool fontFirst = false)
+        DesignItem? itemMaking = null, bool readingResources = false, bool fontFirst = false, string? called = null)
     {
-        if (host is null || await RequestAsync(designer, making, localizing, describing, itemMaking, readingResources, fontFirst) is not { } request || host is null)
+        if (host is null || await RequestAsync(designer, making, localizing, describing, itemMaking, readingResources, fontFirst, called) is not { } request || host is null)
         {
             return null;
         }
@@ -979,8 +980,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             (undrawn, drawn, scale) = (Undrawn(trialled), trialled.Components ?? drawn, FormScale.Of(trialled.Scale));
         }
-        IReadOnlyList<string> reserved = [.. told?.Names ?? [], .. await BackgroundWork.Run(() => files.Language.NamesOf(code ?? was, files.Class))];
-        CodeRead reading = new(undrawn, reserved) { Handled = await BackgroundWork.Run(() => files.Language.Handled(code ?? was, files.Class)) };
+        // What the class's base and its last build call so is the drawing's to know.
+        IReadOnlyList<string> used = edit.Called is { } called && await TrialAsync(was, called: called) is { Names: { } uses } ? uses : told?.Names ?? [];
+        IReadOnlyList<string> reserved = [.. used, .. await BackgroundWork.Run(() => files.Language.NamesOf(code ?? was, files.Class))];
+        CodeRead reading = new(undrawn, reserved) { Handled = await BackgroundWork.Run(() => files.Language.Handled(code ?? was, files.Class)), Called = edit.Called };
         if (await BackgroundWork.Run(() => Modelled(was, files.Declared, edit, drawn, listed, Culture, usings, toolbox, null, scale, reading)) is not { } made)
         {
             return null;
@@ -1253,6 +1256,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return null;
         }
         FormModel model = read.Model(source);
+        if (model.Called is { } called && (model.IsNoName(called) ? Refusals.NotAComponentsName(Words.Verbatim(called))
+            : model.TakenNames().Contains(called) || model.Code.Names.Equals(called, cls.Name) ? Refusals.NameUsedInForm(Words.Verbatim(called)) : null) is { } uncalled)
+        {
+            return new ModelEdit(source, [], null, null) { Refused = uncalled };
+        }
         if (ElsewhereSaid(model, edit, listed) is { } elsewhere)
         {
             return new ModelEdit(source, [], null, null) { Refused = Said(cls, elsewhere), KeptAt = elsewhere.At };
@@ -2057,8 +2065,11 @@ public sealed record CodeRead(IReadOnlySet<int> Undrawn, IReadOnlyCollection<str
     /// <summary>The design's model of the code as read.</summary>
     public FormModel Model(DesignerSource source) => new(source.Statements, source.Fields, source.Layout.Qualified, source.IsBasic)
     {
-        Undrawn = Undrawn, Reserved = Reserved, Handled = source.Known(Handled),
+        Undrawn = Undrawn, Reserved = Reserved, Handled = source.Known(Handled), Called = Called,
     };
+
+    /// <summary>What the component an edit adds is called; none for the designer's own name for it.</summary>
+    public string? Called { get; init; }
 
     /// <summary>The events its other file's methods say they handle, as it names them.</summary>
     public IReadOnlyList<FormHandled> Handled { get; init; } = [];

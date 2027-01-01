@@ -25,6 +25,9 @@ public class FormCode(bool qualified, IReadOnlySet<string> members, IReadOnlySet
     /// <summary>How names of the class are told apart.</summary>
     public virtual StringComparer Names => StringComparer.Ordinal;
 
+    /// <summary>Whether a name is a word of the language's, which code names nothing by as it stands.</summary>
+    public virtual bool IsWord(string name) => CSharpNames.Written(name) != name;
+
     /// <summary>A name the designer makes of a type's or of a text's words, its first letter as the language's designer writes it.</summary>
     public virtual string Cased(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 

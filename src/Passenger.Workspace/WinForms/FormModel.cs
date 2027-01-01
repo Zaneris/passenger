@@ -85,6 +85,12 @@ public sealed class FormModel
     /// <summary>The names the class uses beside the designer file's (its other file's members, its base's).</summary>
     public IReadOnlyCollection<string> Reserved { get; init; } = [];
 
+    /// <summary>What the component an edit adds is called; none for the designer's own name for it.</summary>
+    public string? Called { get; init; }
+
+    /// <summary>Whether a name can't be a component's: it holds what none may, or is a word of the language.</summary>
+    public bool IsNoName(string name) => !CSharpNames.Starts(name.FirstOrDefault()) || !name.All(CSharpNames.Continues) || Code.IsWord(name);
+
     /// <summary>The events the class's own methods say they handle, beside its InitializeComponent (Visual Basic's Handles).</summary>
     public IReadOnlyList<FormHandled> Handled { get; init; } = [];
 

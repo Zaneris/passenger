@@ -136,6 +136,14 @@
     <value>A component in the tray is drawn nowhere, so it stands in front of or behind nothing</value>
     <comment>Bring to Front or Send to Back asked of a component in the tray.</comment>
   </data>
+  <data name="NotAComponentsName" xml:space="preserve">
+    <value>Nothing can be called {name}: it is a word of the language, or no name</value>
+    <comment>A control asked to be added to a form's design under a name ({name}, as written) that code can't name anything by, as "checked" or "1st".</comment>
+  </data>
+  <data name="NameUsedInForm" xml:space="preserve">
+    <value>The form uses the name {name} already, in its code or in what it derives from</value>
+    <comment>A control asked to be added to a form's design under the name ({name}) of another control, of a member of the form's class, or of a member of its base, as Text.</comment>
+  </data>
   <data name="DesignChangeUnwritten" xml:space="preserve">
     <value>That change can't be written into the form's code</value>
     <comment>An edit of a Windows Forms design (a move, a resize, a value, an item added) that Passenger's model of the form makes no code of, so nothing is written.</comment>

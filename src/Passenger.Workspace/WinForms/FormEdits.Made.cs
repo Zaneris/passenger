@@ -30,7 +30,7 @@ public static partial class FormEdits
         Dictionary<string, string> names = new(StringComparer.Ordinal);
         foreach (string component in template.Components.Where(c => c.Length > 0 && !c.Contains('.')).OrderBy(c => c != top))
         {
-            string name = component == top ? model.NameFor(type, taken)
+            string name = component == top ? model.Called ?? model.NameFor(type, taken)
                 : taken.Contains(component) && template.TypeOf(component) is { } made ? model.NameFor(made, taken) : model.Code.Kept(component);
             names[component] = name;
             taken.Add(name);
