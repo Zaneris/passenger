@@ -94,6 +94,7 @@ public partial class MainWindow
     /// names found from the open folder; a file that is none says why.</summary>
     private async Task ImportBreakpointsAsync()
     {
+        ProjectSession asked = session;
         if (Folder is not { } folder || await PickBreakpointsImport() is not { } path)
         {
             return;
@@ -101,15 +102,18 @@ public partial class MainWindow
         BreakpointsState read;
         try
         {
-            string text = await BackgroundWork.Run(() => FileText.Load(path)?.Text) ?? throw new MalformedException(DebuggingWords.BreakpointsFileUnread);
-            read = BreakpointFiles.Read(text, folder);
+            read = await BackgroundWork.Run(() => BreakpointFiles.Read(FileText.Load(path)?.Text ?? throw new MalformedException(DebuggingWords.BreakpointsFileUnread), folder));
         }
         catch (Exception unread) when (unread is FormatException or IOException or UnauthorizedAccessException)
         {
             Say(DebuggingWords.BreakpointsNotImported(PathNames.Shown(path, folder), RefusedException.Of(unread)));
             return;
         }
-        int added = session.Debug.Breakpoints.Import(read);
+        if (session != asked)
+        {
+            return;
+        }
+        int added = asked.Debug.Breakpoints.Import(read);
         Say(added == 0 ? DebuggingWords.NoBreakpointImported(PathNames.Shown(path, folder)) : DebuggingWords.BreakpointsImported(added, PathNames.Shown(path, folder)));
     }
 
