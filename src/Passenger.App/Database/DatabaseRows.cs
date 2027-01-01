@@ -386,7 +386,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     public override int ColumnCount => Columns.Length;
     public override string Header(int column) => ContainerSecrets.InSaid(Columns[column]);
     public override long RowNumber(int row) => Offset + row + 1;
-    public override bool IsNumber(int row, int column) => Rows[row][column] is byte or short or int or long or float or double or decimal
+    public override bool IsNumber(int row, int column) => Rows[row][column] is byte or short or int or long or float or double or decimal or ExactNumber
         or System.Numerics.BigInteger or MongoDB.Bson.BsonDecimal128;
 
     public override bool IsAbsent(int row, int column) => Rows[row][column] is AbsentField;
@@ -398,6 +398,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     public override CellValue ValueOf(int row, int column) => Rows[row][column] switch
     {
         null or AbsentField => new CellValue(CellKind.Empty),
+        ExactNumber exact => new CellValue(CellKind.Number, exact.ToDouble()),
         byte or short or int or long or float or double or decimal => new CellValue(CellKind.Number, Convert.ToDouble(Rows[row][column], CultureInfo.InvariantCulture)),
         System.Numerics.BigInteger whole => new CellValue(CellKind.Number, (double)whole),
         MongoDB.Bson.BsonDecimal128 exact => new CellValue(CellKind.Number, MongoDB.Bson.Decimal128.ToDouble(exact.Value)),
@@ -434,7 +435,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
         {
             return shown.Primary ? Refusals.KeyCellNotWritten(shown.Name) : Refusals.GeneratedCellNotWritten(shown.Name);
         }
-        return Rows[row][column] is null or AbsentField or string or long or int or short or byte or double or float or decimal or bool
+        return Rows[row][column] is null or AbsentField or string or long or int or short or byte or double or float or decimal or ExactNumber or bool
             or System.Numerics.BigInteger or MongoDB.Bson.BsonDecimal128 ? null
             : TypeOf(column) is { Length: > 0 } type ? Refusals.CellOfTypeNotWritten(type) : Refusals.CellNotWritten;
     }

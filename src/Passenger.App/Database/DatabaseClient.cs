@@ -11,6 +11,7 @@ using Microsoft.Data.Sqlite;
 using MySqlConnector;
 using Npgsql;
 using Passenger.App.Containers;
+using Passenger.App.Tables;
 using Passenger.Core;
 
 namespace Passenger.App.Database;
@@ -257,7 +258,7 @@ internal static partial class DatabaseClient
         parameters.Add(("@offset", offset));
         parameters.Add(("@take", pageSize + 1));
         sql += source.Sql.Paging;
-        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, pageSize, parametersFrom: parametersFrom);
+        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, pageSize, parametersFrom: parametersFrom, exact: true);
         return new DatabaseRows(rows.Columns, rows.Rows, rows.More)
         {
             Schema = schema,
@@ -502,7 +503,7 @@ internal static partial class DatabaseClient
                 using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
                 int affected;
                 bool cut = false;
-                DbDataReader reader = single is null ? await command.ExecuteReaderAsync(cancel) : await single.ExecuteReaderAsync(cancel);
+                DbDataReader reader = single is null ? await ExactlyAsync(command, cancel) : await single.ExecuteReaderAsync(cancel);
                 try
                 {
                     do
@@ -701,7 +702,7 @@ internal static partial class DatabaseClient
         }
         await CommitAsync(source, connection, transaction);
 
-        string Where(string[] names) => string.Join(" AND ", names.Select((name, i) => string.Create(CultureInfo.InvariantCulture, $"{Quote(source.Kind, name)}=@k{i}")));
+        string Where(string[] names) => string.Join(" AND ", names.Select((name, i) => Quote(source.Kind, name) + "=" + source.Sql.Compared(string.Create(CultureInfo.InvariantCulture, $"@k{i}"), TypeOf(name))));
 
         DbCommand Command(string sql)
         {
@@ -716,10 +717,11 @@ internal static partial class DatabaseClient
         {
             for (int i = 0; i < key.Values.Length; i++)
             {
-                DbParameter parameter = Add(command, string.Create(CultureInfo.InvariantCulture, $"@k{i}"), key.Values[i]);
-                if (parameter is NpgsqlParameter { Value: string } literal)
+                DbParameter parameter = Add(command, string.Create(CultureInfo.InvariantCulture, $"@k{i}"), key.Values[i] is ExactNumber exact ? exact.Digits : key.Values[i]);
+                if (parameter is NpgsqlParameter { Value: not (DBNull or byte[] or bool) } literal)
                 {
-                    // Read as the key's own type, or a char's trailing blanks would count.
+                    // Its text read as the key's own type, as a char's trailing blanks, a money's or an array's would compare otherwise.
+                    literal.Value = RowValues.Text(literal.Value, TypeOf(keys[i]));
                     literal.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
                 }
                 source.Sql.Fit(parameter, TypeOf(keys[i]), compared: true);
@@ -734,13 +736,14 @@ internal static partial class DatabaseClient
             Keyed(command, key);
             Place(command);
             DatabaseRows now;
-            await using (DbDataReader reader = await command.ExecuteReaderAsync(cancel))
+            await using (DbDataReader reader = await ExactlyAsync(command, cancel))
             {
                 now = await RowsAsync(reader, 2, cancel);
             }
             if (now.RowCount != 1)
             {
-                throw new RefusedException(Refusals.RowGone(key: key.ToString(), table: schema.Table.ToString()));
+                throw new RefusedException(keys.All(k => source.Sql.TellsApart(TypeOf(k))) ? Refusals.RowGone(key: key.ToString(), table: schema.Table.ToString())
+                    : Refusals.RowNotToldApart(key: key.ToString(), table: schema.Table.ToString()));
             }
             for (int i = 0; i < columns.Length; i++)
             {
@@ -803,7 +806,7 @@ internal static partial class DatabaseClient
     /// <summary>A statement's rows, at most <paramref name="limit"/>, its server given <paramref name="seconds"/> to answer
     /// (0 for as long as it takes, until <paramref name="cancel"/>).</summary>
     internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000,
-        int seconds = 30, int parametersFrom = 0)
+        int seconds = 30, int parametersFrom = 0, bool exact = false)
     {
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = sql;
@@ -814,8 +817,28 @@ internal static partial class DatabaseClient
         }
         Place(command, parametersFrom);
         using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
-        await using DbDataReader reader = await command.ExecuteReaderAsync(cancel);
+        await using DbDataReader reader = exact ? await ExactlyAsync(command, cancel) : await command.ExecuteReaderAsync(cancel);
         return await RowsAsync(reader, limit, cancel);
+    }
+
+    /// <summary>A number by its database's text: a decimal where that holds all of it, the text where it is no number of digits (NaN).</summary>
+    private static object Number(string text) => ImportTypes.TryConvert(text, typeof(decimal), out object number) ? number : text.Any(char.IsAsciiDigit) ? new ExactNumber(text) : text;
+
+    /// <summary>PostgreSQL's types that hold what .NET's don't (more digits, NaN, 24:00, months, a network's mask), read as its own text.</summary>
+    private static readonly string[] AsText = ["numeric", "time with", "time(", "interval", "inet", "cidr"];
+
+    /// <summary>Runs a statement whose rows a person reads, each value as its server has it: PostgreSQL is asked first what columns it has, which runs nothing of
+    /// it, as its driver gives a value's text only where it was told to beforehand.</summary>
+    internal static async Task<DbDataReader> ExactlyAsync(DbCommand command, CancellationToken cancel)
+    {
+        if (command is NpgsqlCommand asked)
+        {
+            await using NpgsqlDataReader described = await asked.ExecuteReaderAsync(CommandBehavior.SchemaOnly, cancel);
+            bool[] text = [.. Enumerable.Range(0, described.FieldCount).Select(i => described.GetDataTypeName(i) is var type && !type.EndsWith(']')
+                && AsText.Any(named => type.StartsWith(named, StringComparison.Ordinal)))];
+            asked.UnknownResultTypeList = text.Contains(true) ? text : null;
+        }
+        return await command.ExecuteReaderAsync(cancel);
     }
 
     /// <summary>A command's @name parameters as its driver binds them: DuckDB's $name, ClickHouse's {name:Type} of the value's
@@ -939,10 +962,19 @@ internal static partial class DatabaseClient
             byte[] bytes = sql.GetSqlBytes(column).Value;
             return SqlServerClrTypes.Text(kind, bytes) ?? (object)bytes;
         }
+        // This driver rounds a number to what a decimal holds, saying nothing.
+        if (reader is MySqlDataReader my && my.GetFieldType(column) == typeof(decimal))
+        {
+            return Number(my.GetMySqlDecimal(column).ToString());
+        }
         object value;
         try
         {
             value = reader.GetValue(column);
+        }
+        catch (OverflowException) when (reader is SqlDataReader longer)
+        {
+            return Number(longer.GetSqlDecimal(column).ToString());
         }
         catch (Exception unloaded) when (reader is SqlDataReader clr && unloaded is FileNotFoundException or FileLoadException)
         {
@@ -960,6 +992,7 @@ internal static partial class DatabaseClient
         }
         return value switch
         {
+            string digits when reader is NpgsqlDataReader && reader.GetDataTypeName(column).StartsWith("numeric", StringComparison.Ordinal) => Number(digits),
             SqlVector<float> single => DatabaseVector.Of(single.Memory.Span),
             SqlVector<Half> half => DatabaseVector.Of(half.Memory.Span),
             Stream stream => DatabaseComposite.BytesOf(stream),

@@ -3022,6 +3022,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} wurde seit dem Lesen gelöscht, daher wurde nichts geschrieben: Lies die Tabelle erneut</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
+      <trans-unit id="RowNotToldApart">
+        <source>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} lässt sich an ihrem Schlüssel nicht unterscheiden, da die Datenbank ihn mit weniger Stellen zeigt, als sie vergleicht: Es wurde nichts geschrieben. Ändere sie mit einer Anweisung in einer Abfragekonsole.</target>
+        <note>A table's changes reaching a row that isn't found by its key as it was read, where the key's type (MySQL's float) is shown rounded.</note>
+      </trans-unit>
       <trans-unit id="RowChanged">
         <source>The row {key} of {table} changed since it was read, so nothing was written: read the table again</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} hat sich seit dem Lesen geändert, daher wurde nichts geschrieben: Lies die Tabelle erneut</target>

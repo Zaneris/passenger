@@ -34,6 +34,12 @@ public abstract partial class SqlEngine
     /// <summary>A read-only connection made again for a database its open was refused to write; null where none is.</summary>
     internal virtual DbConnection? Apart(DbConnection refused) => null;
 
+    /// <summary>A parameter as a key of the type named is compared with it, where the server would otherwise compare the two as another type that holds less.</summary>
+    internal virtual string Compared(string parameter, string type) => parameter;
+
+    /// <summary>Whether a value read from a column of the type named finds its row again: false for one its server writes with fewer digits than it compares.</summary>
+    internal virtual bool TellsApart(string type) => true;
+
     /// <summary>Readies a parameter whose value is set for a column of the type named, one <paramref name="compared"/> with it or written to it, where its
     /// driver would send the value as another type that holds less.</summary>
     internal virtual void Fit(DbParameter parameter, string type, bool compared)

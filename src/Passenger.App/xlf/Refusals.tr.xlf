@@ -3022,6 +3022,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">{table} tablosunun {key} satırı okunduktan sonra silindi, bu nedenle hiçbir şey yazılmadı: tabloyu yeniden okuyun</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
+      <trans-unit id="RowNotToldApart">
+        <source>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} tablosundaki {key} satırı anahtarıyla ayırt edilemiyor, çünkü veritabanı onu karşılaştırdığından daha az basamakla gösteriyor: hiçbir şey yazılmadı. Satırı bir sorgu konsolundaki deyimle değiştir.</target>
+        <note>A table's changes reaching a row that isn't found by its key as it was read, where the key's type (MySQL's float) is shown rounded.</note>
+      </trans-unit>
       <trans-unit id="RowChanged">
         <source>The row {key} of {table} changed since it was read, so nothing was written: read the table again</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} tablosunun {key} satırı okunduktan sonra değişti, bu nedenle hiçbir şey yazılmadı: tabloyu yeniden okuyun</target>

@@ -75,6 +75,10 @@ public sealed partial class SqlServerEngine
             return;
         }
         given.ResetSqlDbType();
+        if (compared && given.Value is string digits && Named(type).ToLowerInvariant() is "decimal" or "numeric")
+        {
+            given.Value = System.Data.SqlTypes.SqlDecimal.Parse(digits);
+        }
         if (given.Value is DateTime && !(compared && Named(type).ToLowerInvariant() is "datetime" or "smalldatetime"))
         {
             given.SqlDbType = System.Data.SqlDbType.DateTime2;

@@ -131,7 +131,7 @@ public sealed class RowExport
             // A table's filter is written as @filter, which DuckDB, ClickHouse and Snowflake bind at places of their own.
             DatabaseClient.Place(command);
             using CancellationTokenRegistration interrupt = DatabaseClient.Interrupt(connection, cancel);
-            await using (reader = await command.ExecuteReaderAsync(cancel))
+            await using (reader = await DatabaseClient.ExactlyAsync(command, cancel))
             {
                 string[] types = DatabaseClient.Types(reader);
                 writer!.Begin([.. Enumerable.Range(0, reader.FieldCount).Select(i => new RowColumn(reader.GetName(i), types[i]))]);

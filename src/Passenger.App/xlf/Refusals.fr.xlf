@@ -3022,6 +3022,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">La ligne {key} de {table} a été supprimée depuis sa lecture, rien n’a donc été écrit : relisez la table</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
+      <trans-unit id="RowNotToldApart">
+        <source>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La ligne {key} de {table} ne peut pas être distinguée par sa clé, car la base de données l’affiche avec moins de chiffres qu’elle n’en compare : rien n’a été écrit. Modifiez-la par une instruction dans une console de requêtes.</target>
+        <note>A table's changes reaching a row that isn't found by its key as it was read, where the key's type (MySQL's float) is shown rounded.</note>
+      </trans-unit>
       <trans-unit id="RowChanged">
         <source>The row {key} of {table} changed since it was read, so nothing was written: read the table again</source>
         <target state="translated" state-qualifier="leveraged-mt">La ligne {key} de {table} a changé depuis sa lecture, rien n’a donc été écrit : relisez la table</target>

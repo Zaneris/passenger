@@ -44,6 +44,16 @@ public abstract class RowWriter(TextWriter into)
     }
 }
 
+/// <summary>A number of more digits than .NET's decimal holds, as its database writes it, so that it is shown, exported and compared as it is.</summary>
+public readonly record struct ExactNumber(string Digits) : IFormattable
+{
+    public double ToDouble() => double.Parse(Digits, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+    public string ToString(string? format, IFormatProvider? formatProvider) => Digits;
+
+    public override string ToString() => Digits;
+}
+
 /// <summary>A value as a file of rows holds it, one rule for every format: no value is null, a date and a time ISO 8601's
 /// (2024-05-01 13:45:00, a date column's date alone, a UTC one ending in Z), a number as invariant culture writes it,
 /// true or false, bytes as Base64, and any other value as its own text (a database's array as its database writes it).</summary>
@@ -74,7 +84,7 @@ public static class RowValues
     };
 
     /// <summary>Whether a value is a number JSON writes bare.</summary>
-    public static bool IsNumber(object? value) => value is sbyte or byte or short or ushort or int or uint or long or ulong or decimal or BigInteger
+    public static bool IsNumber(object? value) => value is sbyte or byte or short or ushort or int or uint or long or ulong or decimal or BigInteger or ExactNumber
         || value is double number && double.IsFinite(number) || value is float single && float.IsFinite(single);
 
     /// <summary>Whether a column holds dates alone, so a date and time read from it is written as its date.</summary>

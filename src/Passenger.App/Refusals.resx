@@ -2421,6 +2421,10 @@ The databases its files name</value>
     <value>The row {key} of {table} was deleted since it was read, so nothing was written: read the table again</value>
     <comment>A table's changes reaching a row deleted since it was read.</comment>
   </data>
+  <data name="RowNotToldApart" xml:space="preserve">
+    <value>The row {key} of {table} can't be told apart by its key, as the database shows it with fewer digits than it compares: nothing was written. Change it by a statement in a query console.</value>
+    <comment>A table's changes reaching a row that isn't found by its key as it was read, where the key's type (MySQL's float) is shown rounded.</comment>
+  </data>
   <data name="RowChanged" xml:space="preserve">
     <value>The row {key} of {table} changed since it was read, so nothing was written: read the table again</value>
     <comment>A table's changes reaching a row changed elsewhere since it was read.</comment>

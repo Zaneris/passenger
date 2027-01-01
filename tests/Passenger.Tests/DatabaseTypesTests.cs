@@ -11,8 +11,9 @@ namespace Passenger.Tests;
 
 public sealed partial class DatabaseServersTests
 {
-    /// <summary>A column's type, what its first row holds, and the text that goes in; <paramref name="InFile"/> where only a file's is taken.</summary>
-    private sealed record Typed(string Type, string First, string Text, bool InFile = false);
+    /// <summary>A column's type, what its first row holds, and the text that goes in; <paramref name="InFile"/> where only a file's is taken, <paramref name="Shown"/>
+    /// where the grid shows it as its server writes it, more than .NET's own type holds.</summary>
+    private sealed record Typed(string Type, string First, string Text, bool InFile = false, bool Shown = false);
 
     private static Typed[] TypesOf(DatabaseKind kind) => kind switch
     {
@@ -24,19 +25,20 @@ public sealed partial class DatabaseServersTests
             new("datetime2(7)", "2026-01-01", "9999-12-31 23:59:59.9999999"), new("datetime2(3)", "2026-01-01", "2027-01-01 10:00:00.1235"), new("datetime2(0)", "2026-01-01", "2027-01-01 10:00:00 +02:00"),
             new("smalldatetime", "2026-01-01", "2027-01-01 10:00:29"), new("datetimeoffset(7)", "2026-01-01", "2027-01-01 10:00:00.1234567 +02:00"), new("time(7)", "10:00", "23:59:59.9999999"),
             new("char(5)", "a", "00501"), new("nvarchar(20)", "a", "žluť 😀"), new("nvarchar(max)", "a", "02134"), new("uniqueidentifier", "0f8fad5b-d9cb-469f-a165-70867728950e", "7c9e6679-7425-40de-944b-e07fc1f90ae7"),
-            new("xml", "<a/>", "<b>1</b>"), new("varbinary(20)", "0x00", "0x0102FF", InFile: true), new("decimal(38,10)", "1", "1234567890123456789012345678.0123456789", InFile: true),
+            new("xml", "<a/>", "<b>1</b>"), new("varbinary(20)", "0x00", "0x0102FF", InFile: true), new("decimal(38,10)", "1", "1234567890123456789012345678.0123456789", Shown: true),
         ],
         DatabaseKind.Postgres =>
         [
             new("boolean", "false", "true"), new("integer", "1", "00501"), new("numeric", "1", "0.1"), new("double precision", "1", "1e308"), new("date", "2026-01-01", "0001-01-01"),
             new("timestamp", "2026-01-01", "2027-01-01 10:00:00.123456"), new("timestamp", "2026-01-01", "2027-01-01 10:00:00 +02:00"), new("timestamptz", "2026-01-01", "2027-01-01 10:00:00.123456+02"),
             new("time", "10:00", "23:59:59.999999"), new("interval", "1 day", "1 day 02:03:04.5"), new("char(5)", "a", "ab"), new("text", "a", "02134"), new("uuid", "0f8fad5b-d9cb-469f-a165-70867728950e", "7c9e6679-7425-40de-944b-e07fc1f90ae7"),
-            new("jsonb", "{}", "{\"a\": 1.50}"), new("int[]", "{1}", "{1,2,NULL}"), new("numeric(40,12)", "1", "1234567890123456789012345678.012345678901", InFile: true),
+            new("jsonb", "{}", "{\"a\": 1.50}"), new("int[]", "{1}", "{1,2,NULL}"), new("numeric(40,12)", "1", "1234567890123456789012345678.012345678901", Shown: true),
+            new("numeric", "1", "NaN", Shown: true), new("time", "10:00", "24:00", Shown: true), new("interval", "1 day", "3 mons 1 day", Shown: true), new("inet", "10.0.0.1", "10.0.0.1/8", Shown: true),
         ],
         _ =>
         [
             new("tinyint", "1", "-128"), new("int", "1", "00501"), new("bigint unsigned", "1", "18446744073709551615"), new("decimal(10,2)", "1", "1.005"),
-            new("decimal(40,12)", "1", "1234567890123456789012345678.012345678901"), new("double", "1", "0.1"), new("date", "2026-01-01", "1000-01-01"),
+            new("decimal(40,12)", "1", "1234567890123456789012345678.012345678901", Shown: true), new("double", "1", "0.1"), new("date", "2026-01-01", "1000-01-01"),
             new("datetime(6)", "2026-01-01", "2027-01-01 10:00:00.123456"), new("datetime", "2026-01-01", "2027-01-01 10:00:00.6"), new("time(6)", "10:00", "-10:00:00"), new("year", "2026", "2027"),
             new("char(5)", "a", "ab"), new("varchar(20)", "a", "00501"), new("text", "a", "a\\b žluť 😀"), new("json", "{}", "{\"a\": 1.50}"), new("enum('a','b')", "a", "b"),
         ],
@@ -123,13 +125,24 @@ public sealed partial class DatabaseServersTests
                 Submit(data);
                 Compare("typed", 2, typed);
                 Compare("typed", 11, typed);
+                int written = Enumerable.Range(0, data.Rows!.RowCount).Single(r => data.Rows.Cell(r, 0) == "2");
+                string[] copied = CopiedRow(written);
+                for (int column = 0; column < typed.Length; column++)
+                {
+                    if (types[typed[column]].Shown)
+                    {
+                        string? told = Said(kind, connection, kind == DatabaseKind.SqlServer ? $"SELECT CONVERT(varchar(60), c{typed[column]}) FROM told" : $"SELECT CAST(c{typed[column]} AS {(kind == DatabaseKind.MySql ? "char" : "text")}) FROM told");
+                        Assert.Equal((told, told), (data.Rows.Cell(written, column + 1), copied[column]));
+                    }
+                }
                 Assert.True(apart.Count == 0, $"Otherwise than the server itself has it:\n{string.Join('\n', apart)}");
 
                 (string Type, string Key)[] keys = kind switch
                 {
-                    DatabaseKind.SqlServer => [("datetime2(7)", "2027-01-01 10:00:00.1234567"), ("datetime2(7)", "0001-01-01"), ("datetime", "2027-01-01 10:00:00.123"), ("date", "1700-05-01"), ("char(5)", "ab")],
-                    DatabaseKind.Postgres => [("char(5)", "ab"), ("timestamp", "2027-01-01 10:00:00.123456"), ("numeric", "0.10")],
-                    _ => [("datetime(6)", "2027-01-01 10:00:00.123456"), ("char(5)", "ab")],
+                    DatabaseKind.SqlServer => [("datetime2(7)", "2027-01-01 10:00:00.1234567"), ("datetime2(7)", "0001-01-01"), ("datetime", "2027-01-01 10:00:00.123"), ("date", "1700-05-01"), ("char(5)", "ab"), ("decimal(38,10)", "1234567890123456789012345678.0123456789")],
+                    DatabaseKind.Postgres => [("char(5)", "ab"), ("timestamp", "2027-01-01 10:00:00.123456"), ("numeric", "0.10"), ("numeric(40,12)", "1234567890123456789012345678.012345678901"),
+                        ("money", "12.34"), ("inet", "10.0.0.1/8"), ("jsonb", "{\"a\": 1.50}"), ("int[]", "{1,2}"), ("date", "0001-01-01")],
+                    _ => [("datetime(6)", "2027-01-01 10:00:00.123456"), ("char(5)", "ab"), ("decimal(40,12)", "1234567890123456789012345678.012345678901"), ("float", "1.1")],
                 };
                 foreach (((string type, string key), int at) in keys.Select((key, at) => (key, at)))
                 {
@@ -145,6 +158,19 @@ public sealed partial class DatabaseServersTests
                     Assert.Equal("0", Said(kind, connection, $"SELECT COUNT(*) FROM keyed{at}"));
                 }
 
+                if (kind == DatabaseKind.MySql)
+                {
+                    // A float is written with six digits, so this one's row can't be found by what is shown: said so, never that it was deleted.
+                    Execute(kind, connection, "CREATE TABLE rounded (k float NOT NULL PRIMARY KEY, n int)");
+                    Execute(kind, connection, "INSERT INTO rounded VALUES (16777217, 1)");
+                    DatabaseTableTab rounded = Opened("rounded", 1);
+                    Write(window, Grid(), (0, 1), "5");
+                    Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                    Ui.WaitFor(() => !rounded.Reading, () => rounded.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.Contains(Refusals.RowNotToldApart(key: new RowKey([rounded.Rows!.Rows[0][0]]).ToString(), table: rounded.Table.ToString()).English, rounded.Said.English, StringComparison.Ordinal);
+                    Assert.Equal("1", Said(kind, connection, "SELECT n FROM rounded"));
+                    Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
+                }
                 if (kind == DatabaseKind.SqlServer)
                 {
                     // What a column can't hold is the server's to refuse, its row named, and nothing is written.
@@ -162,6 +188,13 @@ public sealed partial class DatabaseServersTests
             }
 
             CellGrid Grid() => window.GetVisualDescendants().OfType<CellGrid>().Single(g => g.Name == "DatabaseTabResults" && g.IsEffectivelyVisible);
+
+            // A row's typed cells as Copy as CSV, and so an export, writes them, none of those looked at holding a comma.
+            string[] CopiedRow(int row) => [.. Enumerable.Range(1, Grid().Table!.ColumnCount - 1).Select(column =>
+            {
+                Grid().Choose((row, column), (row, column));
+                return Grid().CopiedAs(AppActions.CopyAsCsv)!.Split(Environment.NewLine)[1];
+            })];
 
             DatabaseTableTab Opened(string table, int rows)
             {

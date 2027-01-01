@@ -43,6 +43,16 @@ public sealed partial class MySqlEngine
     internal override string CatalogQuery =>
         $"SELECT table_schema, table_name, column_name, {ColumnType} FROM information_schema.columns WHERE table_schema = DATABASE() ORDER BY 1, 2, ordinal_position";
 
+    internal override string Compared(string parameter, string type) => Named(type).ToLowerInvariant() switch
+    {
+        "decimal" => $"CAST({parameter} AS {type})",
+        "float" => $"CAST({parameter} AS FLOAT)",
+        _ => parameter,
+    };
+
+    /// <summary>A float is written with six digits of it, and a tinyint(1) read as true or false.</summary>
+    internal override bool TellsApart(string type) => Named(type).ToLowerInvariant() != "float" && !type.Equals("tinyint(1)", StringComparison.OrdinalIgnoreCase);
+
     internal override string OwnSchemaQuery =>
         "SELECT DATABASE()";
 
