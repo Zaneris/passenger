@@ -2033,6 +2033,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Горячая перезагрузка: не удалось повторно собрать scoped CSS из {library}: {why}</target>
         <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
       </trans-unit>
+      <trans-unit id="PageTakesNoCode">
+        <source>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload не действует на страницу, открытую в браузере: у неё остаётся код, с которым она была собрана. Браузер позволяет странице принимать изменения только по https или на localhost. Чтобы она их получала, откройте её одним из этих способов</target>
+        <note>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</note>
+      </trans-unit>
       <trans-unit id="StaticFileNoPage">
         <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Горячая перезагрузка: {url} изменён, но нет открытой страницы, чтобы {kind, select, css {применить его в ней} other {перезагрузить её}}</target>

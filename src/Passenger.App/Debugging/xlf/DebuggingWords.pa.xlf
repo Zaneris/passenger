@@ -2033,6 +2033,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {library} ਦਾ scoped CSS ਦੁਬਾਰਾ ਬੰਡਲ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
       </trans-unit>
+      <trans-unit id="PageTakesNoCode">
+        <source>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਖੁੱਲ੍ਹੇ ਇੱਕ ਪੰਨੇ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦਾ, ਅਤੇ ਉਹ ਪੰਨਾ ਉਸੇ ਕੋਡ 'ਤੇ ਰਹਿੰਦਾ ਹੈ ਜਿਸ ਨਾਲ ਉਸਨੂੰ ਬਿਲਡ ਕੀਤਾ ਗਿਆ ਸੀ: ਬ੍ਰਾਊਜ਼ਰ ਕਿਸੇ ਪੰਨੇ ਨੂੰ ਤਬਦੀਲੀਆਂ ਸਿਰਫ਼ https ਰਾਹੀਂ ਜਾਂ localhost 'ਤੇ ਲੈਣ ਦਿੰਦਾ ਹੈ। ਤਬਦੀਲੀਆਂ ਲੈਣ ਲਈ ਪੰਨੇ ਨੂੰ ਇਹਨਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਇੱਕ ਤਰੀਕੇ ਨਾਲ ਖੋਲ੍ਹੋ</target>
+        <note>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</note>
+      </trans-unit>
       <trans-unit id="StaticFileNoPage">
         <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {url} ਬਦਲਿਆ, ਅਤੇ {kind, select, css {ਇਸ ਨੂੰ ਲਾਗੂ ਕਰਨ} other {ਰੀਲੋਡ ਕਰਨ}} ਲਈ ਕੋਈ ਪੰਨਾ ਖੁੱਲ੍ਹਾ ਨਹੀਂ</target>

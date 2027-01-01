@@ -1635,6 +1635,10 @@
     <value>Hot Reload: {library}'s scoped CSS could not be bundled again: {why}</value>
     <comment>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</comment>
   </data>
+  <data name="PageTakesNoCode" xml:space="preserve">
+    <value>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</value>
+    <comment>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</comment>
+  </data>
   <data name="StaticFileNoPage" xml:space="preserve">
     <value>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</value>
     <comment>A Debug console's line where a web app's static file changed and no page was open: {kind} is css for a stylesheet.</comment>

@@ -2033,6 +2033,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Recarga activa: el CSS con ámbito de {library} no se pudo volver a agrupar: {why}</target>
         <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
       </trans-unit>
+      <trans-unit id="PageTakesNoCode">
+        <source>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload no llega a una página abierta en el navegador, que conserva el código con el que se compiló: un navegador solo permite que una página reciba cambios por https o en localhost. Abre la página de una de esas formas para que los reciba</target>
+        <note>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</note>
+      </trans-unit>
       <trans-unit id="StaticFileNoPage">
         <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Recarga activa: {url} cambió, sin ninguna página abierta en la que {kind, select, css {aplicarlo} other {volver a cargarlo}}</target>

@@ -2033,6 +2033,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Recarga Dinâmica: não foi possível empacotar novamente o CSS com escopo de {library}: {why}</target>
         <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
       </trans-unit>
+      <trans-unit id="PageTakesNoCode">
+        <source>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Hot Reload não alcança uma página aberta no navegador, que mantém o código com que foi compilada: um navegador só permite que uma página receba alterações por https ou em localhost. Abra a página de uma dessas formas para que ela as receba</target>
+        <note>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</note>
+      </trans-unit>
       <trans-unit id="StaticFileNoPage">
         <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Recarga Dinâmica: {url} foi alterado, sem nenhuma página aberta para {kind, select, css {aplicá-lo} other {recarregar}}</target>

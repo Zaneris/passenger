@@ -2033,6 +2033,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ホット リロード: {library} のスコープ付き CSS を再度バンドルできませんでした: {why}</target>
         <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
       </trans-unit>
+      <trans-unit id="PageTakesNoCode">
+        <source>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</source>
+        <target state="translated" state-qualifier="leveraged-mt">ブラウザーで開いているページの 1 つには Hot Reload が届かず、ビルド時のコードのままです。ブラウザーがページに変更の受け取りを許すのは、https 経由か localhost の場合だけです。変更を反映するには、そのどちらかでページを開いてください</target>
+        <note>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</note>
+      </trans-unit>
       <trans-unit id="StaticFileNoPage">
         <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
         <target state="translated" state-qualifier="leveraged-mt">ホット リロード: {url} が変更されましたが、{kind, select, css {適用する} other {再読み込みする}}ページが開いていません</target>

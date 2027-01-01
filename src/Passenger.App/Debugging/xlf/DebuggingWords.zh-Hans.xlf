@@ -2033,6 +2033,11 @@
         <target state="translated" state-qualifier="leveraged-mt">热重载：无法重新捆绑 {library} 的作用域 CSS：{why}</target>
         <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
       </trans-unit>
+      <trans-unit id="PageTakesNoCode">
+        <source>Hot Reload doesn't reach a page open in the browser, which keeps the code it was built with: a browser lets a page take edits only over https or at localhost. Open the page at one of those to have them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload 无法作用于浏览器中打开的一个页面，该页面保留生成时的代码：浏览器只允许页面通过 https 或在 localhost 上接收更改。请用其中一种方式打开该页面以接收更改</target>
+        <note>A Debug console's line, said once a run, where a web app's page is open at an http address other than localhost.</note>
+      </trans-unit>
       <trans-unit id="StaticFileNoPage">
         <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
         <target state="translated" state-qualifier="leveraged-mt">热重载：{url} 已更改，但没有打开的页面可{kind, select, css {应用该更改} other {重新加载}}</target>

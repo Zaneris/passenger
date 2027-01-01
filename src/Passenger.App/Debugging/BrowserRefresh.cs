@@ -71,6 +71,9 @@ public sealed class BrowserRefresh : IDisposable
     /// <summary>Says a line where the program's output is: what each change came to in the browser; set by the session's tab.</summary>
     public Action<Words, bool>? Says { get; set; }
 
+    /// <summary>Whether <see cref="Says"/> was told of a page no update reaches, which it is once.</summary>
+    private bool saidUnreached;
+
     /// <summary>A page that came could not take the updates sent before it, so it runs the code as built; raised on any thread.</summary>
     public Action? Missed { get; set; }
 
@@ -212,20 +215,29 @@ public sealed class BrowserRefresh : IDisposable
     /// <summary>An update sent to the .NET code of every page connected, each answering what became of it: how many run it
     /// now (their agent says what it did; one that has not started its .NET code says nothing, and takes it as it starts),
     /// and why, where one could not. A page that comes later is given it too: from .NET 11 by Passenger as it begins; before,
-    /// by the app, to which each page that heard it handed it on, so with none connected it is refused.</summary>
-    internal async Task<BrowserTook> ApplyAsync(IReadOnlyList<BrowserDelta> deltas)
+    /// by the app, to which each page that heard it handed it on, so with none connected it is refused. Only a page that gave
+    /// its secret is sent code (<see cref="Page.TakesCode"/>); the first update one of the others goes without says so.</summary>
+    public async Task<BrowserTook> ApplyAsync(IReadOnlyList<BrowserDelta> deltas)
     {
         Page[] open;
         SentUpdate update;
+        bool unproved, say;
         lock (pages)
         {
             update = new SentUpdate(updates.Count, deltas);
             updates.Add(update);
-            open = [.. pages];
+            open = [.. pages.Where(page => page.TakesCode)];
+            unproved = pages.Count > open.Length;
+            say = unproved && !saidUnreached;
+            saidUnreached |= unproved;
+        }
+        if (say)
+        {
+            Say(DebuggingWords.PageTakesNoCode, true);
         }
         if (open.Length == 0 && keyFile is null)
         {
-            return new BrowserTook(0, "no page is open to take it, and one opened later is served the code as built");
+            return new BrowserTook(0, $"{(unproved ? "no page open takes code" : "no page is open to take it")}, and one opened later is served the code as built");
         }
         PageTook[] took = await Task.WhenAll(open.Select(page => page.ApplyAsync([update], closing.Token)));
         lock (pages)
@@ -511,7 +523,9 @@ public sealed class BrowserRefresh : IDisposable
     }
 
     /// <summary>A page's connection, from this machine's pages alone: its secret, encrypted with the key it was given, read
-    /// back for it (from .NET 11 sent first, the page answering before it hears anything else), then held until it goes.</summary>
+    /// back for it (from .NET 11 sent first, the page answering before it hears anything else), then held until it goes. One
+    /// that names none, which before .NET 11 a browser without the means to encrypt does, is refreshed and sent no code: any
+    /// program of this machine may connect so.</summary>
     private async Task ConnectAsync(AspireExecutionConnection connection)
     {
         if (!connection.IsWebSocketRequest())
@@ -559,7 +573,7 @@ public sealed class BrowserRefresh : IDisposable
         try
         {
             // An update sent as the page began is given it next, then every one as it is sent.
-            while (!Joined(page, given))
+            while (!Joined(page, page.TakesCode ? given : null))
             {
                 SentUpdate[] more = Since(given);
                 given += more.Length;
@@ -588,8 +602,9 @@ public sealed class BrowserRefresh : IDisposable
         }
     }
 
-    /// <summary>A page joins those told of every change, unless an update was sent past the <paramref name="given"/> it has.</summary>
-    private bool Joined(Page page, int given)
+    /// <summary>A page joins those told of every change, unless an update was sent past the <paramref name="given"/> it has,
+    /// null for one that takes none.</summary>
+    private bool Joined(Page page, int? given)
     {
         lock (pages)
         {
@@ -669,6 +684,9 @@ public sealed class BrowserRefresh : IDisposable
         private readonly SemaphoreSlim sending = new(1, 1);
         private readonly SemaphoreSlim asking = new(1, 1);
         private TaskCompletionSource<string?>? asked;
+
+        /// <summary>Whether it gave its secret, without which it may be any program's connection, and is sent no code.</summary>
+        public bool TakesCode => secret is not null;
 
         /// <summary>Updates given the page in order, and what it made of them; one gone meanwhile took none and refused none.</summary>
         public async Task<PageTook> ApplyAsync(IReadOnlyList<SentUpdate> updates, CancellationToken cancel)
