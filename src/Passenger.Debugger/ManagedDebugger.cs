@@ -971,7 +971,8 @@ public partial class ManagedDebugger
     private bool _stopShown;
 
     /// <summary>The thread whose own event (a breakpoint, a step's end, an exception) the stop shown is, which stands in the
-    /// managed code its top frame shows; none at a pause, which holds every thread wherever it stood.</summary>
+    /// managed code its top frame shows; none at a pause, which holds every thread wherever it stood. A thread moved there
+    /// (Set Next Statement) has had no event by that.</summary>
     private int? _stoppedByEvent;
 
     private void ReportStop(int threadId, string reason, string? filePath = null, int line = 0, int column = 0, IReadOnlyList<int>? hitBreakpointIds = null, Core.Words? text = null)
@@ -981,7 +982,11 @@ public partial class ManagedDebugger
         EndSmartStep();
         _asyncStepper?.EndConsumerWait();
         LetGoOfPlace();
-        _movedCaught = null;
+        if (reason != StopReasons.Goto)
+        {
+            _movedCaught.Clear();
+            _stoppedByEvent = reason is StopReasons.Pause ? null : threadId;
+        }
         _heldYield = null;
         _linelessFrom = null;
         _endTakenIn = null;
@@ -996,7 +1001,6 @@ public partial class ManagedDebugger
         // A pause holds threads where they stand, and an exception inside its managed dispatch, neither at a patch.
         _stoppedInDispatch = reason is StopReasons.Pause or StopReasons.Exception ? null : threadId;
         _stoppedAt = _stoppedInDispatch is int stopped && _process is { } held ? PlaceOf(held, stopped) : null;
-        _stoppedByEvent = reason is StopReasons.Pause ? null : threadId;
         (TimeSpan Ran, TimeSpan Held)? ran = RanToStop();
         _setGoing = null;
         OnStopped?.Invoke(new StopInfo(threadId, reason, filePath, line, column, hitBreakpointIds, text) { Ran = ran?.Ran, Held = ran?.Held });
@@ -2230,7 +2234,8 @@ public partial class ManagedDebugger
         {
             LetGoOfPlace();
         }
-        (_stepFromPlace, _movedCaught) = (null, null);
+        _stepFromPlace = null;
+        _movedCaught.Clear();
         _unhandledByUser = null;
         _stopShown = false;
         if (!exited && letGo && _process is { } held)

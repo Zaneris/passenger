@@ -108,15 +108,20 @@ public class SetNextStatementTests(ITestOutputHelper testOutputHelper)
                 {
                     spins++;
                     spins += 2;
+                    if (spins % 1_000_000_007 == 0)
+                        spins = Next(spins);
                 }
             }
+
+            static long Next(long from) => from + 1;
         }
 
         """;
 
     /// <summary>A thread another's stop merely caught, moved and stepped, steps from where it was put, on each .NET installed, round after round
     /// (#3833): the step is that thread's, though another runs over the same line first and threads end as it begins, which the runtime
-    /// lost it over at times, the program then neither stopping nor to be paused.</summary>
+    /// lost it over at times, the program then neither stopping nor to be paused. So it is moved twice, with another thread moved after it, and
+    /// into a call chosen on the line (#4295).</summary>
     [Fact]
     public async Task A_thread_caught_by_anothers_stop_steps_from_where_it_was_moved()
     {
@@ -144,11 +149,32 @@ public class SetNextStatementTests(ITestOutputHelper testOutputHelper)
                     int line = LineOf(round % 4 < 2 ? "spins++;" : "spins += 2;");
                     DapStackFrame caught = await host.TopFrameAsync(thread);
                     Assert.True(caught.Name.EndsWith("!Spinners.Spin()", StringComparison.Ordinal), $"{told}: thread {thread} was caught in {caught.Name}, not in its own few lines");
+                    bool intoCall = round % 4 == 3;
+                    if (round % 4 == 1)
+                    {
+                        await GoTo(host, thread, line + 1, source: source);
+                    }
+                    line = intoCall ? LineOf("spins = Next(spins);") : line;
                     await GoTo(host, thread, line, source: source);
+                    if (round % 4 == 2)
+                    {
+                        await GoTo(host, spinners[1 - (round % 2)], line, source: source);
+                    }
                     Waiting.For(TimeSpan.FromMilliseconds(150), "the sleeping threads to run out of sleep while the program is held");
-                    await (round % 3 == 0 ? host.StepInAsync(thread) : host.StepOverAsync(thread));
-                    StoppedEvent stepped = await host.WaitForStoppedEvent();
-                    Assert.True((stepped.Reason, stepped.ThreadId, stepped.ReadStopInfo().line) == (StopReasons.Step, thread, line + 1),
+                    StoppedEvent stepped;
+                    if (intoCall)
+                    {
+                        stepped = await host.Step(thread, Assert.Single(await host.StepInTargetsAsync(thread)));
+                    }
+                    else
+                    {
+                        await (round % 3 == 0 ? host.StepInAsync(thread) : host.StepOverAsync(thread));
+                        stepped = await host.WaitForStoppedEvent();
+                    }
+                    int next = intoCall ? LineOf("static long Next(long from) => from + 1;") : line + 1;
+                    Assert.True(host.EngineLog().Split("meets a breakpoint at").Length - 1 == round + 1,
+                        $"{told}: the step began on a thread the runtime had merely caught, which it loses at times, the program then hanging for good");
+                    Assert.True((stepped.Reason, stepped.ThreadId, stepped.ReadStopInfo().line) == (StopReasons.Step, thread, next),
                         $"{told}: the step of thread {thread} from line {line} stopped thread {stepped.ThreadId} at line {stepped.ReadStopInfo().line} for {stepped.Reason}");
                     await host.ContinueAsync();
                     Assert.Equal(StopReasons.Breakpoint, (await host.WaitForStoppedEvent()).Reason);

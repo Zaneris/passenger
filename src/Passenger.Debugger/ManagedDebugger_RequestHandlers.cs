@@ -598,7 +598,7 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.StepUnderWay);
         }
-        if (MeetsPlaceFirst(threadId, type, force))
+        if (MeetsPlaceFirst(threadId, () => Step(threadId, type, force)))
         {
             Continue(clearVariables: true);
             return;

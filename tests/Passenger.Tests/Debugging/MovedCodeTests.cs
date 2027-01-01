@@ -237,8 +237,8 @@ public sealed partial class MovedCodeTests(ITestOutputHelper output)
             await session.StepOverAsync(stop.ThreadId!.Value);
             stop = await SayAsync();
         }
-        StepInTargetsResponse targets = await session.RequestAsync<StepInTargetsResponse>(DapCommands.StepInTargets, new StepInTargetsArguments((await session.TopFrameAsync(stop.ThreadId!.Value)).Id));
-        await session.RequestAsync(DapCommands.StepIn, new StepInArguments(stop.ThreadId!.Value, TargetId: targets.Targets[^1].Id));
+        IReadOnlyList<StepInTarget> targets = await session.StepInTargetsAsync(stop.ThreadId!.Value);
+        await session.RequestAsync(DapCommands.StepIn, new StepInArguments(stop.ThreadId!.Value, TargetId: targets[^1].Id));
         await SayAsync();
         return told.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
 

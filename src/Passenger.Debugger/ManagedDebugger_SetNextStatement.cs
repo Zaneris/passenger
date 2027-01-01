@@ -102,41 +102,42 @@ public partial class ManagedDebugger
         _stepInTargets.Clear();
         _writtenAt = null;
         _stoppedShort = null;
-        bool caught = threadId != _stoppedByEvent;
+        if (threadId != _stoppedByEvent)
+        {
+            _movedCaught[threadId] = (function, ilOffset);
+        }
         ReportStop(threadId, StopReasons.Goto);
-        // Kept past the stop just told, until the next.
-        _movedCaught = caught ? (threadId, function, ilOffset) : null;
     }
 
-    /// <summary>A thread moved from where it was merely caught, by a pause or another thread's stop, and where it was put, until the next
-    /// stop. A step begun there can be lost by the runtime (#3833): it starts the thread through a copy of the instruction its step's
+    /// <summary>The threads moved from where they were merely caught, by a pause or another thread's stop, and where each was put, until an
+    /// event or a pause stops the program again. A step begun there can be lost by the runtime (#3833): it starts the thread through a copy of the instruction its step's
     /// trap is over, and where another thread's end holds the program in that moment the thread meets the copy's end for ever, the program
     /// neither stopping nor to be paused. One held at a breakpoint of its own is stepped from there safely (<see cref="MeetsPlaceFirst"/>).</summary>
-    private (int Thread, ICorDebugFunction Function, int ILOffset)? _movedCaught;
+    private readonly Dictionary<int, (ICorDebugFunction Function, int ILOffset)> _movedCaught = [];
 
-    /// <summary>A step that waits for its thread to meet the breakpoint set where it was moved to.</summary>
-    private (int Thread, ICorDebugFunctionBreakpoint Place, StepType Type, bool Force)? _stepFromPlace;
+    /// <summary>A step that waits for its thread to meet the breakpoint set where it was moved to, and what begins it there.</summary>
+    private (int Thread, ICorDebugFunctionBreakpoint Place, Func<Task> Begin)? _stepFromPlace;
 
     /// <summary>Has a thread of <see cref="_movedCaught"/> meet a breakpoint of the debugger's own at its place before the step asked of it
     /// begins, which <see cref="TookPlaceAsync"/> then does; whether it does, the program then to be let go.</summary>
-    private bool MeetsPlaceFirst(int threadId, StepType type, bool force)
+    private bool MeetsPlaceFirst(int threadId, Func<Task> begin)
     {
-        if (_movedCaught is not (int moved, { } function, int offset) || moved != threadId)
+        if (!_movedCaught.Remove(threadId, out (ICorDebugFunction Function, int ILOffset) moved))
         {
             return false;
         }
-        _movedCaught = null;
+        (ICorDebugFunction function, int offset) = moved;
         ICorDebugFunctionBreakpoint place = function.ILCode.CreateBreakpoint(offset);
         place.Activate(true);
-        _stepFromPlace = (threadId, place, type, force);
-        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Thread {threadId} meets a breakpoint at IL_{offset:X4}, where it was moved to, before its {type} begins"));
+        _stepFromPlace = (threadId, place, begin);
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Thread {threadId} meets a breakpoint at IL_{offset:X4}, where it was moved to, before its step begins"));
         return true;
     }
 
     /// <summary>A breakpoint met that is the place's: its step begun, where its thread met it, another thread let past. Whether it was.</summary>
     private async Task<bool> TookPlaceAsync(ICorDebugThread thread, ICorDebugFunctionBreakpoint met)
     {
-        if (_stepFromPlace is not (int waiting, { } place, StepType type, bool force) || place != met)
+        if (_stepFromPlace is not (int waiting, { } place, { } begin) || place != met)
         {
             return false;
         }
@@ -146,7 +147,8 @@ public partial class ManagedDebugger
             return true;
         }
         LetGoOfPlace();
-        await Step(waiting, type, force).ConfigureAwait(false);
+        _stoppedByEvent = waiting;
+        await begin().ConfigureAwait(false);
         return true;
     }
 
