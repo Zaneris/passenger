@@ -116,6 +116,20 @@ public sealed class FormsReadersTests
             Assert.Equal("done", await hands.OfDeskAsync("reader press Right"));
             await app.SaysAsync("picked Right");
         });
+        await Flow.StepAsync("a task dialog higher than the screen, scrolled to its end, stands as before once its details are closed", async () =>
+        {
+            await app.AskAsync("long-details");
+            Assert.Equal("long details: opened, scrolled, closed as before", await app.SaysAsync("long details: "));
+        });
+        await Flow.StepAsync("a tree's node a reader passed on its way is let go of once it is taken out", async () =>
+        {
+            await app.AskAsync("readers-grow");
+            await app.SaysAsync("grown");
+            await ListensUntilAsync("TreeItem 'Faraway'");
+            Assert.Equal("done", await hands.OfDeskAsync("reader focus Nearby"));
+            await app.AskAsync("readers-cut");
+            Assert.Equal("cut, gone", await app.SaysAsync("cut, "));
+        });
         await Flow.StepAsync("an app that is busy is still told as it was read last, and does what a reader asked once it is free", async () =>
         {
             await app.AskAsync("busy");

@@ -199,6 +199,8 @@ internal sealed unsafe partial class TaskDialog : SystemControl
     /// <summary>Has every part stand where the layout has it, what has no place out of sight.</summary>
     private TaskLayout Place(TaskLayout at)
     {
+        // As far as it scrolls now: one grown shorter is scrolled less far, or not at all.
+        scrolled = Math.Clamp(scrolled, 0, isCut ? at.Size.Height - Roof : 0);
         Put(title?.Window, at.Title);
         Put(text?.Window, at.Text);
         Put(more?.Window, at.More);
@@ -218,7 +220,7 @@ internal sealed unsafe partial class TaskDialog : SystemControl
         {
             Put(Item(page.Buttons[i].Id), at.Buttons[i]);
         }
-        PlaceBar(at.Size.Height);
+        PlaceBar(at.Size);
         Repaint();
         return at;
 

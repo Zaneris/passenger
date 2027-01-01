@@ -52,15 +52,16 @@ internal static unsafe class ByHandWindowCalls
             held = before;
             return 0;
         }
-        const int Draws = 1;
-        foreach ((nint one, int draws) in new[] { (window, 0), (before, Draws) })
+        if (Desk.Of(window) is { } still)
         {
-            if (Desk.Of(one) is not null)
-            {
-                MessageCalls.SendMessageW(one, Wm.SetRedraw, draws, 0);
-            }
+            still.IsStill = true;
         }
-        return before == 0 || PaintCalls.InvalidateRect(before, null, 1) != 0 ? 1 : 0;
+        if (Desk.Of(before) is { } freed)
+        {
+            freed.IsStill = false;
+            Painter.Invalidate(freed, children: true, frame: true);
+        }
+        return 1;
     }
 
     /// <summary>Whether the desktop puts windows' pictures together itself, as every one does.</summary>

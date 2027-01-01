@@ -173,11 +173,20 @@ internal sealed unsafe class Speaker(nint accessible, nint fragment, nint simple
             }
             yield break;
         }
-        while (next is not null)
+        // The next is asked for before one is given away, and is nobody's where the walk ends there.
+        Speaker? after = null;
+        try
         {
-            Speaker? after = next.Gone(NextSibling);
-            yield return next;
-            next = after;
+            while (next is not null)
+            {
+                after = next.Gone(NextSibling);
+                yield return next;
+                (next, after) = (after, null);
+            }
+        }
+        finally
+        {
+            after?.Dispose();
         }
     }
 

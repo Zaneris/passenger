@@ -71,6 +71,11 @@ internal sealed class Pixels
         {
             Buffer.MemoryCopy(source + (row * from.RowBytes), (byte*)into.Address + (row * into.RowBytes), into.RowBytes, size.Width * 4);
         }
+        if (copy != before)
+        {
+            // A drawing of it still under way holds on to its pixels itself.
+            before?.Dispose();
+        }
         return copy;
     }
 

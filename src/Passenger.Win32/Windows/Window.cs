@@ -145,6 +145,12 @@ internal sealed class Window
     /// <summary>Whether it and each window it stands in is visible.</summary>
     public bool IsShown => IsVisible && (Parent is null || Parent.IsShown);
 
+    /// <summary>Whether nothing is drawn of it and of what is in it for now (LockWindowUpdate), visible as it is.</summary>
+    public bool IsStill { get; set; }
+
+    /// <summary>Whether it shows and what is drawn on it does too.</summary>
+    public bool IsDrawn => IsVisible && !IsStill && (Parent is null || Parent.IsDrawn);
+
     public Window Top => Parent is null ? this : Parent.Top;
 
     /// <summary>Its corner on the screen.</summary>

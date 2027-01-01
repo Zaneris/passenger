@@ -59,6 +59,39 @@ internal sealed class Spoken : Form
         Shown += (_, _) => Program.Say("spoken there");
     }
 
+    private TreeView? tree;
+
+    /// <summary>A tree of three nodes, for a reader to go to the first of.</summary>
+    public void Grow()
+    {
+        tree = new TreeView { Bounds = new Rectangle(300, 200, 75, 90), AccessibleName = "Places" };
+        tree.Nodes.AddRange([new TreeNode("Nearby"), new TreeNode("Halfway"), new TreeNode("Faraway")]);
+        Controls.Add(tree);
+        tree.BringToFront();
+        Program.Say("grown");
+    }
+
+    /// <summary>Takes the second node out, which nothing may hold on to then.</summary>
+    public void Cut()
+    {
+        WeakReference node = Taken();
+        for (int i = 0; i < 20 && node.IsAlive; i++)
+        {
+            Application.DoEvents();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+        Program.Say($"cut, {(node.IsAlive ? "still held" : "gone")}");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private WeakReference Taken()
+    {
+        WeakReference node = new(tree!.Nodes[1]);
+        tree.Nodes.RemoveAt(1);
+        return node;
+    }
+
     private static Label Label(string words, int down) => new() { Text = words, Bounds = new Rectangle(10, down, 75, 20) };
 
     private static TaskDialogPage Way() => new()

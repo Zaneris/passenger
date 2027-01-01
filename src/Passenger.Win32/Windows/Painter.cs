@@ -104,7 +104,7 @@ internal static class Painter
             return DeviceContext.Add(new DeviceContext(Surface.Of(1, 1, 1, opaque: true), 0, 0, null) { Window = window });
         }
         Point corner = whole ? window.PixelCorner : new Point(window.PixelCorner.X + window.Client.Left, window.PixelCorner.Y + window.Client.Top);
-        SKRegion visible = window.IsShown ? Showing(window, whole, sparesChildren ?? window.Has(Style.ClipChildren)) : new SKRegion();
+        SKRegion visible = window.IsDrawn ? Showing(window, whole, sparesChildren ?? window.Has(Style.ClipChildren)) : new SKRegion();
         if (within is not null)
         {
             using SKRegion moved = Moved(within, corner.X, corner.Y);
@@ -155,7 +155,7 @@ internal static class Painter
 
         static Window? Within(Window window)
         {
-            if (!window.IsShown)
+            if (!window.IsDrawn)
             {
                 return null;
             }
@@ -199,7 +199,7 @@ internal static class Painter
     /// <summary>Paints what waits of a window at once, and of the windows in it where asked (UpdateWindow, RDW_UPDATENOW).</summary>
     public static void PaintNow(Window window, bool children)
     {
-        if (!window.IsShown)
+        if (!window.IsDrawn)
         {
             return;
         }

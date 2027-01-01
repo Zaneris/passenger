@@ -22,6 +22,9 @@ internal static unsafe class ClipboardCalls
     private static nint owner;
     private static uint changes = 1;
 
+    /// <summary>The bitmaps programs gave it, which are its own from then on.</summary>
+    private static nint[] bitmaps = [];
+
     private static bool IsMine => thread == Environment.CurrentManagedThreadId || LastError.Is(LastError.ClipboardNotOpen) != 0;
 
     public static int OpenClipboard(nint window)
@@ -105,6 +108,13 @@ internal static unsafe class ClipboardCalls
         }
         if (put is not null)
         {
+            nint[] left;
+            lock (Gate)
+            {
+                // A bitmap given before is let go of only now, as a program may go on drawing one that is there.
+                (left, bitmaps) = (bitmaps, [.. put.Where(each => Handles.Of<GdiBitmap>(each.Memory) is not null).Select(each => each.Memory)]);
+            }
+            Array.ForEach(left, each => Contexts.DeleteObject(each));
             Put([.. put.Where(each => each.Memory != 0).Select(Held)]);
         }
         return 1;

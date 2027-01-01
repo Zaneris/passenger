@@ -29,6 +29,7 @@ public sealed unsafe class PicturesGivenBackTests
         ("A bitmap with bits of the program's own goes once it is no longer chosen", A_bitmap_with_bits_goes_once_it_is_no_longer_chosen),
         ("One given back on another thread, or forgotten, is collected", One_given_back_on_another_thread_or_forgotten_is_collected),
         ("A cursor and the picture it was read from leave nothing", A_cursor_and_the_picture_it_was_read_from_leave_nothing),
+        ("A bitmap given to the clipboard by hand goes as another takes its place", A_bitmap_given_to_the_clipboard_goes_as_another_takes_its_place),
         ("A picture that is gone is asked as on Windows", () => Assert.Equal(Flat.InvalidParameter, Failures.Answer(Assert.Throws<ErrorAnsweredException>(() => Flat.I(0)), failed: 1))));
 
     private static void Leaves(Action nothing)
@@ -39,6 +40,27 @@ public sealed unsafe class PicturesGivenBackTests
             nothing();
         }
         Assert.True(PixelWeight.Held == before, $"{PixelWeight.Held - before:N0} bytes of pixels are still held after five pictures of {Bytes:N0} were given back, so an app grows with each");
+    }
+
+    private static void A_bitmap_given_to_the_clipboard_goes_as_another_takes_its_place()
+    {
+        nint context = Contexts.CreateCompatibleDC(0);
+        int before = Handles.Count<GdiBitmap>();
+        nint last = 0;
+        for (int i = 0; i < 5; i++)
+        {
+            last = Bitmaps.CreateCompatibleBitmap(context, 8, 8);
+            Assert.Equal(1, ClipboardCalls.OpenClipboard(0));
+            Assert.Equal(1, ClipboardCalls.EmptyClipboard());
+            Assert.Equal(last, ClipboardCalls.SetClipboardData(ClipFormat.Bitmap, last));
+            Assert.Equal(1, ClipboardCalls.CloseClipboard());
+        }
+        Assert.True(Handles.Count<GdiBitmap>() == before + 1 && Handles.Of<GdiBitmap>(last) is not null, $"{Handles.Count<GdiBitmap>() - before} bitmaps are kept after five were copied in turn, so an app that copies keeps each");
+        ClipboardCalls.OpenClipboard(0);
+        ClipboardCalls.EmptyClipboard();
+        ClipboardCalls.CloseClipboard();
+        Assert.Equal(before, Handles.Count<GdiBitmap>());
+        Contexts.DeleteDC(context);
     }
 
     private static nint Made()

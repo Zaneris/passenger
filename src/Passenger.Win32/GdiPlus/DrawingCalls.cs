@@ -102,6 +102,7 @@ internal static unsafe class DrawingCalls
         GpGraphics graphics = G(g);
         SKRegion? pixels = GpRegion.Combined(graphics.Drawn, R(r).Pixels(graphics.Matrix), GpRegion.Intersect);
         using SKPaint paint = Of<GpBrush>(b).Paint();
+        paint.BlendMode = graphics.Blend;
         using SKRegion? clip = pixels is null ? null : Painter.Moved(pixels, graphics.X, graphics.Y);
         graphics.Surface.Draw(clip, graphics.X, graphics.Y, canvas =>
         {

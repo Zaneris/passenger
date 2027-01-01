@@ -371,6 +371,15 @@ internal sealed class MainForm : Form
             case "readers":
                 new Spoken().Show(this);
                 break;
+            case "long-details":
+                LongDetails.Show(this);
+                break;
+            case "readers-grow":
+                OwnedForms.OfType<Spoken>().Single().Grow();
+                break;
+            case "readers-cut":
+                OwnedForms.OfType<Spoken>().Single().Cut();
+                break;
             case "choices":
                 Choices choices = new();
                 choices.Show(this);

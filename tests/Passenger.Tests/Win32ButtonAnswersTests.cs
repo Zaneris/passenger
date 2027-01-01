@@ -15,5 +15,6 @@ public sealed class Win32ButtonAnswersTests
     [InlineData("bars")]
     [InlineData("mirrored")]
     [InlineData("tasks")]
+    [InlineData("stills")]
     public Task The_answers_windows_forms_runs_on_are_windows_own(string area) => Win32Asked.HoldAsync(area);
 }

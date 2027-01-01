@@ -36,12 +36,11 @@ internal sealed unsafe partial class TaskDialog
     }
 
     /// <summary>Has the bar stand and say how far it is, or takes it away.</summary>
-    private void PlaceBar(int height)
+    private void PlaceBar(Size size)
     {
         const uint All = 0x17;
         if (!isCut)
         {
-            scrolled = 0;
             if (scroller is not null)
             {
                 WindowKeeper.Show(scroller, false);
@@ -50,10 +49,9 @@ internal sealed unsafe partial class TaskDialog
         }
         scroller ??= Part("ScrollBar", string.Empty, IsUpright, Unnamed);
         int roof = Roof;
-        scrolled = Math.Clamp(scrolled, 0, height - roof);
-        Scrolling told = new() { Size = (uint)sizeof(Scrolling), Asked = All, Most = height - 1, Page = (uint)roof, Position = scrolled };
+        Scrolling told = new() { Size = (uint)sizeof(Scrolling), Asked = All, Most = size.Height - 1, Page = (uint)roof, Position = scrolled };
         Desk.Send(scroller, Common.BarSetInfo, 1, (nint)(&told));
-        WindowKeeper.Put(scroller, 0, new Rect(layout.Size.Width, 0, layout.Size.Width + BarWidth, roof), Passenger.Win32.Place.NoZOrder | Passenger.Win32.Place.NoActivate);
+        WindowKeeper.Put(scroller, 0, new Rect(size.Width, 0, size.Width + BarWidth, roof), Passenger.Win32.Place.NoZOrder | Passenger.Win32.Place.NoActivate);
         WindowKeeper.Show(scroller, true);
     }
 
