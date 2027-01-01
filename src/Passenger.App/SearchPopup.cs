@@ -42,9 +42,6 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     private IReadOnlyList<T> found = [];
     private Words called;
 
-    /// <summary>Makes the rows' menu again, where they name files; null for rows of anything else.</summary>
-    private readonly Action? menuAgain;
-
     /// <param name="listHeight">How tall the list grows, for rows taller than a line (Recent Locations' code).</param>
     protected SearchPopup(Words title, Words placeholder, double width, string? initialQuery = null, (Words Label, bool Checked)? option = null,
         double listHeight = ListHeight)
@@ -67,7 +64,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
         ListKeys.Act(results, new ListActs { Open = Choose, Files = files ? row => ((row as Place)?.Item as INamesFile)?.NamedFile : null });
         if (files)
         {
-            menuAgain = ToolWindows.ListMenus.Attach(results, () => []);
+            ToolWindows.ListMenus.Attach(results, () => []);
         }
         results.SelectionChanged += (_, _) => ChoiceMoved();
         TypedText.Hear(query, QueryChanged);
@@ -244,7 +241,6 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
         {
             // The place chosen holds another row now, which no change of the list's choice tells.
             ChoiceMoved();
-            menuAgain?.Invoke();
         }
         ShownWords.Set(empty, TextBlock.TextProperty, none);
         empty.IsVisible = found.Count == 0;

@@ -3175,6 +3175,22 @@ public static class Ui
         }
     }
 
+    /// <summary>The items of the menu a list opens on its chosen row, as the menu key opens it, closed again; none where it opens
+    /// no menu.</summary>
+    public static MenuItem[] MenuOf(ListBox list)
+    {
+        list.RaiseEvent(new ContextRequestedEventArgs());
+        Settle();
+        if (list.ContextMenu is not { IsOpen: true } menu)
+        {
+            return [];
+        }
+        MenuItem[] items = [.. menu.Items.OfType<MenuItem>()];
+        menu.Close();
+        Settle();
+        return items;
+    }
+
     /// <summary>Opens the shown editor's menu at its caret, as the menu key does, and chooses an item as
     /// <see cref="Choose"/> does.</summary>
     public static void ChooseFromEditorMenu(Passenger.App.MainWindow window, params string[] path)

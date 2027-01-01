@@ -68,8 +68,8 @@ public sealed class RowKeysTests : IDisposable
                     if (ListKeys.Hold(list, chooseFirst: true))
                     {
                         lists++;
-                        Offers(tool, list);
                         AskAll(tool, $"on the first row of {list.Name ?? list.GetType().Name}");
+                        Offers(tool, list);
                     }
                 }
             }
@@ -87,8 +87,10 @@ public sealed class RowKeysTests : IDisposable
             void Offers(ToolWindow tool, ListBox list)
             {
                 Keystroke copy = AppActions.Keymap().ShortcutsFor(EditorActions.Copy)[0].First;
-                bool offered = tool.Id == ToolWindowIds.Explorer || list.ContextMenu?.Items.OfType<MenuItem>().LastOrDefault() is { IsEnabled: true, InputGesture: { } keys }
-                    && new Keystroke(keys.Key, keys.KeyModifiers) == copy && !string.IsNullOrWhiteSpace(ListKeys.Copied(list));
+                MenuItem[] menu = tool.Id == ToolWindowIds.Explorer ? [] : Ui.MenuOf(list);
+                // A file's row has Copy Path among what can be done with the file, which copies what Copy would.
+                bool offered = tool.Id == ToolWindowIds.Explorer || (menu.LastOrDefault() is { IsEnabled: true, InputGesture: { } keys } && new Keystroke(keys.Key, keys.KeyModifiers) == copy
+                    || menu.Any(item => ListMenus.ActionOf(item) == AppActions.CopyPath && item.IsEnabled)) && !string.IsNullOrWhiteSpace(ListKeys.Copied(list));
                 if (!offered)
                 {
                     through.Add($"{list.Name ?? list.GetType().Name} in {tool.Title}, whose row's menu does not end in Copy or copies \"{ListKeys.Copied(list)}\"");

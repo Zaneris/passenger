@@ -13,40 +13,32 @@ namespace Passenger.App.ToolWindows;
 /// an item shows only the keys the keymap in force gives its action (<see cref="Keyed"/>) or those its list's row does it
 /// by (<see cref="Open"/>, <see cref="Source"/>, <see cref="Edit"/>, <see cref="Remove"/>, through <see cref="ListKeys"/>),
 /// never keys written beside it; one greyed says why in its tip (<see cref="Grey"/>); a group's heading and words in place
-/// of items are words, never a command (<see cref="Heading"/>, <see cref="Notice"/>). A list's menu is made again for the
-/// row chosen as the choice moves (<see cref="Attach"/>).</summary>
+/// of items are words, never a command (<see cref="Heading"/>, <see cref="Notice"/>). A list's menu is made for the
+/// row chosen as it opens (<see cref="Attach"/>).</summary>
 public static class ListMenus
 {
     /// <summary>F4's item in every list: what goes to the row's place in the code or the file.</summary>
     public static Words GoToSource => SharedWords.GoToSource;
 
-    /// <summary>Gives a list a right-click menu for its chosen row, so a right-click or the menu key finds it ready, and none
-    /// with nothing to offer. One open stays as it opened while the list is read again (its rows made anew, the same one
-    /// chosen), and is made again as it closes. A list's ends in what can be done with the files
-    /// its rows name, then Copy of what the rows chosen name, with its keys (<see cref="ListKeys.Copied"/>), the one place each is offered.</summary>
-    /// <returns>What makes it again, for a list whose chosen row comes to stand for another with no change of its choice.</returns>
-    public static Action Attach(SelectingItemsControl list, Func<IReadOnlyList<Control>> items)
+    /// <summary>Gives a list a right-click menu for its chosen row, made as a right-click or the menu key opens it, for what is so
+    /// then, and none with nothing to offer. One open stays as it opened while the list is read again, and holds nothing once it
+    /// closed: its items know the file shown, which a closed one would be kept in memory by. A list's ends in what can be
+    /// done with the files its rows name, then Copy of what the rows chosen name, with its keys (<see cref="ListKeys.Copied"/>).</summary>
+    public static void Attach(SelectingItemsControl list, Func<IReadOnlyList<Control>> items)
     {
         Own(list);
-        void Make()
+        ContextMenu menu = new();
+        menu.Opening += (_, e) =>
         {
-            if (list.ContextMenu is { IsOpen: true })
+            if (!menu.IsOpen)
             {
-                return;
+                IReadOnlyList<Control> made = WithCopy(list, WithFile(list, items()));
+                menu.ItemsSource = made;
+                e.Cancel = made.Count == 0;
             }
-            IReadOnlyList<Control> made = WithCopy(list, WithFile(list, items()));
-            ContextMenu? menu = made.Count == 0 ? null : new ContextMenu { ItemsSource = made };
-            if (menu is not null)
-            {
-                menu.Closed += (_, _) => Make();
-            }
-            list.ContextMenu = menu;
-        }
-        list.SelectionChanged += (_, _) => Make();
-        // A row chosen before the list was shown had no window to ask what can be done with its file.
-        list.AttachedToVisualTree += (_, _) => Make();
-        Make();
-        return Make;
+        };
+        menu.Closed += (_, _) => menu.ItemsSource = null;
+        list.ContextMenu = menu;
     }
 
     /// <summary>The lists whose menu is given, by <see cref="Attach"/> or by their owner (<see cref="Own"/>).</summary>

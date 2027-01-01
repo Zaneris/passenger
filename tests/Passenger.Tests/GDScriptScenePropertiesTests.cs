@@ -77,6 +77,6 @@ public sealed class GDScriptScenePropertiesTests
     {
         list.List.SelectedItem = row;
         Ui.Settle();
-        return [.. list.List.ContextMenu?.ItemsSource?.OfType<MenuItem>() ?? []];
+        return Ui.MenuOf(list.List);
     }
 }

@@ -758,7 +758,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
                 continue;
             }
             // The row's menu offers what the buttons do where they do it, its Update greyed with the same why.
-            MenuItem[] menu = MenuOf(rows);
+            MenuItem[] menu = Ui.MenuOf(rows);
             Assert.Equal(SideButton(panel, "New Branch…").IsEnabled, menu.Any(i => i.Header as string == $"New Branch from '{branch.Name}'…"));
             Assert.Equal(SideButton(panel, "Delete").IsEnabled, menu.Any(i => i.Header as string == "Delete"));
             if (menu.FirstOrDefault(i => i.Header as string == "Update") is { } update)
@@ -1287,18 +1287,6 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
     private static uint Colour(Control control, string key) =>
         control.TryFindResource(key, control.ActualThemeVariant, out object? found) && found is ISolidColorBrush { Color: var colour }
             ? colour.ToUInt32() : throw new Xunit.Sdk.XunitException($"The look gives no colour {key}");
-
-    /// <summary>The chosen row's menu as it opens under the pointer, closed again.</summary>
-    private static MenuItem[] MenuOf(ListBox rows)
-    {
-        ContextMenu menu = rows.ContextMenu ?? throw new InvalidOperationException("The branches panel's rows have no menu");
-        rows.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
-        Ui.Settle();
-        MenuItem[] items = [.. menu.Items.OfType<MenuItem>()];
-        menu.Close();
-        Ui.Settle();
-        return items;
-    }
 
     /// <summary>The rows as the panel shows them: indented by depth, the current and favourite marked, and a local branch's
     /// upstream after it.</summary>

@@ -878,6 +878,59 @@ public sealed class MenuTests : MenuRig
         }
     }
 
+    /// <summary>A list's menu is made as it opens, for what is so then and however long the choice has stood, and holds nothing once
+    /// it closed, so a file closed since is let go of (#4266); moving through the list makes none. With nothing to offer it
+    /// opens none, by a click or the menu key, which what the list stands in may then answer.</summary>
+    [AvaloniaFact]
+    public void A_lists_menu_is_made_as_it_opens_holds_nothing_once_closed_and_gives_way_with_nothing_to_offer()
+    {
+        int made = 0;
+        string shown = "first";
+        ListBox list = new() { ItemsSource = Enumerable.Range(0, 200).ToArray(), SelectedIndex = 0, Focusable = true };
+        Passenger.App.ToolWindows.ListMenus.Attach(list, () =>
+        {
+            made++;
+            return [new MenuItem { Header = shown }];
+        });
+        ContextMenu around = new() { ItemsSource = new[] { new MenuItem { Header = "around" } } };
+        Window window = new() { Width = 400, Height = 300, Content = new Border { ContextMenu = around, Child = list } };
+        window.Show();
+        try
+        {
+            Ui.Click(Ui.Row(list, 0));
+            for (int row = 0; row < 50; row++)
+            {
+                Ui.Press(window, "DOWN");
+            }
+            Assert.True(list.SelectedIndex == 50 && made == 0, $"Moving to row {list.SelectedIndex} made {made} menus nobody opened");
+            shown = "second";
+            Ui.RightClick(Ui.Row(list, 50));
+            MenuItem[] offered = [.. list.ContextMenu!.Items.OfType<MenuItem>()];
+            Assert.True(list.ContextMenu.IsOpen && made == 1 && offered is [{ Header: "second" }, _], $"The menu, made {made} times, offers [{string.Join(", ", offered.Select(item => Ui.WordsOf(item)))}]");
+            list.ContextMenu.Close();
+            Ui.Settle();
+            Assert.Empty(list.ContextMenu.Items);
+
+            // No row chosen leaves it nothing, its Copy neither.
+            list.ItemsSource = Array.Empty<int>();
+            Passenger.App.ToolWindows.ListMenus.Attach(list, () => []);
+            list.Focus();
+            Ui.Settle();
+            Ui.RightClick(list);
+            Assert.True(!list.ContextMenu.IsOpen && around.IsOpen, "A right-click on a list with nothing to offer opened its menu, or kept the one around it from opening");
+            around.Close();
+            Ui.Settle();
+            list.Focus();
+            Ui.Press(window, "shift F10");
+            Assert.True(!list.ContextMenu.IsOpen && around.IsOpen, "The menu key in a list with nothing to offer opened its menu, or kept the one around it from opening");
+            around.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>The editor's menu opened, from the keys at the caret, or by a right click by the window's right edge, where
     /// a submenu has no room to its right; its item of a title, Refactor unless named.</summary>
     private static MenuItem EditorMenuItem(MainWindow window, bool left, string title = "Refactor")

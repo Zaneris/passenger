@@ -73,15 +73,8 @@ public sealed class VariablesList : TreeList
                 }
             },
         });
-        // The menu is made again as the choice moves: each one made says as it closes.
-        PropertyChanged += (_, e) =>
-        {
-            if (e.Property == ContextMenuProperty && e.NewValue is ContextMenu menu)
-            {
-                menu.Closed += (_, _) => MenuClosed?.Invoke(this, EventArgs.Empty);
-            }
-        };
         ListMenus.Attach(this, Menu);
+        ContextMenu!.Closed += (_, _) => MenuClosed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>A row's menu closed, chosen from or not.</summary>

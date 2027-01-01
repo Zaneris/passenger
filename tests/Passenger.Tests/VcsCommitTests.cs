@@ -112,7 +112,8 @@ public sealed class VcsCommitTests : VcsRig
         ListBox list = Find(window.CommitView, window.CommitView.Rows);
         Ui.Landed(() => window.CommitView.Rows.OfType<CommitRow>().Count() == 3, "the three files listed as changed");
         Ui.Click(Ui.Row(list, Listed(shop)));
-        string[] offered = [.. list.ContextMenu!.Items.OfType<MenuItem>().Select(i => Ui.WordsOf(i))];
+        string[] offered = [.. Ui.MenuOf(list).Select(i => Ui.WordsOf(i))];
+        Ui.Click(Ui.Row(list, Listed(shop)));
         Assert.Equal([ActionTitles.CopyPath.English, MenuTitles.OpenIn.English, MenuTitles.LocalHistory.English, MenuTitles.Git.English], offered[^4..]);
         Assert.Equal(Refusals.TrackedNotIgnored, window.Actions.WhyNot(AppActions.GoToIgnoringLine, window.Actions.Context()));
         Ui.Press(window, Ui.Shortcut(AppActions.CopyPath));

@@ -338,7 +338,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         // The rows' menu names each of the window's actions as every other menu does, by its title in the window's registry.
         string[] titled = [.. new[] { AppActions.RunTests, AppActions.DebugTests, AppActions.RunTestsUntilFailure, AppActions.CoverTests, AppActions.NewTestSession, AppActions.AppendToTestSession }
             .Select(id => Titled(window, id))];
-        string[] listed = [.. tree.ContextMenu!.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string ?? string.Empty).Take(titled.Length)];
+        string[] listed = [.. Ui.MenuOf(tree).Select(i => i.Header as string ?? string.Empty).Take(titled.Length)];
         Assert.True(listed.SequenceEqual(titled), $"The Unit Tests rows' menu named its actions [{string.Join(", ", listed)}], not as the window titles them [{string.Join(", ", titled)}]");
         string[] untitled = [.. Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(window.BottomPanel.Tests).OfType<Button>()
             .Where(b => b is not ToggleButton && ActionButtons.GetAction(b) is { } id && ActionTips.Of(b)?.StartsWith(Titled(window, id), StringComparison.Ordinal) != true)

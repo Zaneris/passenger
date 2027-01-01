@@ -2906,7 +2906,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => values.Rows.Select(v => v.Property).SequenceEqual(["Background"]), () => $"the filter to leave Background alone, not {string.Join(", ", values.Rows.Select(v => v.Property))}");
         values.List.List.SelectedItem = values.Rows[0];
         Ui.Settle();
-        Assert.Equal(["Go to Source", "Reset", "Copy Value"], values.List.List.ContextMenu?.ItemsSource?.OfType<Avalonia.Controls.MenuItem>().Select(m => m.Header as string) ?? []);
+        Assert.Equal(["Go to Source", "Reset", "Copy Value"], Ui.MenuOf(values.List.List).Select(m => m.Header as string));
         Passenger.App.ListKeys.Hold(values.List.List);
         Ui.Press(window, "F4");
         Assert.EndsWith("Background=\"{StaticResource Accent}\" />", editor.Document.Snapshot.GetLineText(editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)), StringComparison.Ordinal);
