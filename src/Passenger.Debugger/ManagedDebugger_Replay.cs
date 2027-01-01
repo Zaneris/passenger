@@ -230,6 +230,9 @@ public partial class ManagedDebugger
         private ulong after;
         private LineGap gap;
 
+        /// <summary>How many lines there were as the last read was taken, those let go since left out: what follows them goes where the way was another.</summary>
+        private int linesThen;
+
         /// <summary>A call of the method whose code is <paramref name="token"/>'s, from its recorded values (a state machine's run's
         /// its object) and what it read; <paramref name="unwound"/> where an exception ended it, <paramref name="changed"/> where the person changed
         /// something since, all it holds then as good as not known.</summary>
@@ -329,7 +332,7 @@ public partial class ManagedDebugger
         public Replayed Read(Func<CilInstruction, IReadOnlyList<Held>, bool>? standsHere = null)
         {
             int at = 0;
-            int taken = 0, sinceTaken = 0, linesThen = 0;
+            int taken = 0, sinceTaken = 0;
             // The turn, by the reads taken, each instruction was last followed at: one followed whose read still waits was another time.
             int[] passed = new int[code.Count];
             Array.Fill(passed, -1);
@@ -414,7 +417,7 @@ public partial class ManagedDebugger
             if (!ended && standsHere is not null)
             {
                 // Where it stands was never come to: what follows its last read isn't known.
-                lines.RemoveRange(Math.Min(linesThen, lines.Count), lines.Count - Math.Min(linesThen, lines.Count));
+                lines.RemoveRange(linesThen, lines.Count - linesThen);
             }
             return new Replayed(lines, changes, ended ? gap : gap == LineGap.None ? LineGap.Untold : gap, reads.Count - next) { Machine = own?.Layout, Began = began, Ended = State() };
         }
@@ -488,6 +491,7 @@ public partial class ManagedDebugger
             changes.RemoveRange(0, gone);
             changes.InsertRange(0, values.Select(value => new ReplayedChange(value.Key, value.Value)));
             lines.RemoveRange(0, from);
+            linesThen = Math.Max(0, linesThen - from);
             for (int i = 0; i < lines.Count; i++)
             {
                 lines[i] = lines[i] with { Changes = lines[i].Changes - gone + values.Count };
