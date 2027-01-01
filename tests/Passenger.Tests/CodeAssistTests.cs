@@ -1643,6 +1643,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             b => b.Content as string == AssistWords.ShowFullNames.Shown);
         Ui.Click(whole);
         Assert.Contains(wrong.Message, window.Assist.HoverText, StringComparison.Ordinal);
+        // Kept though the press left the pointer off it, the card still goes once the pointer came onto it and left.
+        Ui.Hover(window.Assist.HoverCard!);
+        Ui.RawMouseMove(window, new Point(1, 1));
+        Ui.WaitFor(() => window.Assist.HoverText is null, "the card gone once the pointer left it");
         Ui.Press(window, "ESCAPE");
         Ui.Press(window, Ui.Command("Z"));
     }

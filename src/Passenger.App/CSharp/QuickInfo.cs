@@ -62,6 +62,8 @@ internal sealed class QuickInfo
             return Task.CompletedTask;
         });
         hoverCard.PointerEntered += (_, _) => leaving.Stop();
+        // A move alone is the person's: the pointer comes and goes by itself as what is under it changes.
+        hoverCard.AddHandler(InputElement.PointerMovedEvent, (_, _) => writtenAnew = false, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         hoverCard.PointerExited += (_, _) => Leave();
         hoverCard.PropertyChanged += (_, e) =>
         {
@@ -114,13 +116,19 @@ internal sealed class QuickInfo
     /// <summary>Whether the card shown is in use (<see cref="InfoCard.InUse"/>): its keys, a menu of its, a value typed in it.</summary>
     public bool InUse => hoverCard.IsVisible && hoverCard.InUse;
 
-    /// <summary>Whether the card shown stays: in use, or the pointer is on it.</summary>
-    private bool HoverHeld => InUse || (hoverCard.IsVisible && hoverCard.IsPointerOver);
+    /// <summary>Whether the card shown stays: in use, the pointer is on it, or a press of its own just wrote it anew.</summary>
+    private bool HoverHeld => InUse || (hoverCard.IsVisible && (hoverCard.IsPointerOver || writtenAnew));
+
+    /// <summary>Whether a link pressed in the card wrote it anew (names whole, its full documentation): the link gone from
+    /// under the pointer, and the card another size, the pointer may be off it with nobody having moved it. So it stays
+    /// until the pointer was moved on it, and then left it, or left the word it is of.</summary>
+    private bool writtenAnew;
 
     /// <summary>The pointer left the word the card is of: the card goes after a pause, unless the pointer reaches it.</summary>
     public void PointerLeft()
     {
         pointerLeft = true;
+        writtenAnew = false;
         cards.Moved();
         Leave();
     }
@@ -315,6 +323,7 @@ internal sealed class QuickInfo
                     {
                         hoverCard.OfferFullDocumentation(() => ReadFullHoverAsync(shown, snapshot, offset, over, cancel.Token), () =>
                         {
+                            writtenAnew = true;
                             Place(offset, point, null, null, over);
                             Said();
                         });
@@ -531,7 +540,11 @@ internal sealed class QuickInfo
     private void Place(int offset, Point point, Debugging.VariablesList? values, DebuggerHover? debuggerValue, DiffSide? over)
     {
         hoverCard.IsVisible = true;
-        hoverCard.Grown = () => Place(offset, point, values, debuggerValue, over);
+        hoverCard.Grown = () =>
+        {
+            writtenAnew = true;
+            Place(offset, point, values, debuggerValue, over);
+        };
         CodeEditor editor = over?.Editor ?? Editor;
         TextSnapshot text = editor.Document.Snapshot;
         int lineStart = text.GetLineStart(text.GetLineFromOffset(Math.Min(offset, text.Length)));
@@ -620,6 +633,7 @@ internal sealed class QuickInfo
         hoverCard.OpenDeclaration = null;
         side = null;
         ofCaret = null;
+        writtenAnew = false;
         leaving.Stop();
         hoverGone.Dispose();
         hoverGone = default;
