@@ -465,6 +465,10 @@ public sealed class ConflictsTests : IDisposable
         // Taken back, both are to be taken again, whatever is typed elsewhere then.
         view.Result.Focus();
         Ui.Press(merge, Ui.Command("Z"));
+        Assert.Equal(("one\ntwo\nthXve\nsix\nseven\neight\n", 2), (view.ResultText, view.UnresolvedChanges));
+        Ui.Press(merge, Ui.Shortcut(Passenger.Editor.EditorActions.Redo));
+        Assert.Equal(("one\ntwo\nthree theirs\nfive mine\nsix\nseven\neight\n", 0), (view.ResultText, view.UnresolvedChanges));
+        Ui.Press(merge, Ui.Command("Z"));
         Assert.Equal(2, view.UnresolvedChanges);
         view.Result.GoTo(new Passenger.Text.TextPosition(0, 0));
         merge.KeyTextInput("X");
