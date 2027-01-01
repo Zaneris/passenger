@@ -88,6 +88,9 @@ public sealed class McpShowWindowsTests : McpRig
             Ui.Settle();
             Assert.True(TopLevel.GetTopLevel(problems.Content) == window && problems.Content.IsEffectivelyVisible, "Problems doesn't show in the window once an agent looked at it");
 
+            // Passenger speaks the person's language, which a look doesn't change: refused rather than drawn as if it had been.
+            Assert.True(Asked("Problems", ("language", "fr")) is { IsError: true } spoken && Text(spoken).Contains("language", StringComparison.Ordinal), "A tool window asked for in French is drawn as it is, unsaid");
+
             // Its first look would start a shell, and a dialog in this window is the person's.
             CallToolResult terminal = Asked(ToolWindowIds.Terminal);
             Assert.True(terminal.IsError == true && !window.DockHost[ToolWindowIds.Terminal].IsShown, $"A terminal with no tab is answered: {Text(terminal)}");
@@ -126,6 +129,8 @@ public sealed class McpShowWindowsTests : McpRig
         Assert.True(terminal.IsError != true && Text(terminal) != Text(saving), "Two pages of Settings are told alike");
         CallToolResult unknown = await Shown("settings Nowhere");
         Assert.True(unknown.IsError == true && Text(unknown).Contains("Saving", StringComparison.Ordinal), $"A page Settings lacks is answered: {Text(unknown)}");
+        CallToolResult dark = await Result(client, McpTools.UiShow, new() { ["path"] = "settings Saving", ["theme"] = "dark", ["size"] = "phone" });
+        Assert.True(dark.IsError == true && Text(dark).Contains("theme", StringComparison.Ordinal) && Text(dark).Contains("size", StringComparison.Ordinal), $"Settings asked for dark and on a phone is answered: {Text(dark)}");
         Assert.True((await Shown("dialog")).IsError == true, "Settings stayed open after the look");
 
         // Find Action's keys are the same on every system, where Settings' own are not.

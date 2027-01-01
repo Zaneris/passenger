@@ -38,6 +38,10 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         string[] built = [.. typeof(PassengerTools).GetMethods().Select(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name).OfType<string>()
             .Where(t => !McpTools.AttachedOnly.Contains(t)).Order(StringComparer.Ordinal)];
         Assert.Equal(built, tools.Select(t => t.Name).Order(StringComparer.Ordinal));
+        // Agents that find tools by their names alone see them listed so: an area, its tools standing together, and what one does there.
+        string[] areas = ["code", "container", "database", "debug", "engine", "git", "history", "ide", "nuget", "project", "run", "terminal", "test", "ui"];
+        string[] unlike = [.. built.Concat(McpTools.AttachedOnly).Where(t => !System.Text.RegularExpressions.Regex.IsMatch(t, $"^({string.Join('|', areas)})(_[a-z]+)+$"))];
+        Assert.True(unlike.Length == 0, $"An agent's tool is named area_what, its area one of {string.Join(", ", areas)}: {string.Join(", ", unlike)}");
         string testsRun = Assert.Single(tools, t => t.Name == McpTools.TestRun).Description;
         Assert.True(testsRun.Contains("Testing Platform", StringComparison.Ordinal) && testsRun.Contains("xUnit v3", StringComparison.Ordinal),
             $"test_run tells an agent its tests run otherwise than they do: {testsRun}");

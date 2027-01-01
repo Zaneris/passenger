@@ -120,7 +120,15 @@ public sealed class McpShowTests(AgentAppFolder app) : McpRig, IClassFixture<Age
             Assert.Matches(@"\bPayButton Button ""Pay now"" 250,60 120x30 :9\b", Text(form));
             Assert.True(Text(form).Split('\n').Any(line => line.StartsWith("- ", StringComparison.Ordinal) && line.Contains("PayButton", StringComparison.Ordinal) && line.Contains("50", StringComparison.Ordinal)),
                 $"A form whose button is 50 past its edge is told as: {Text(form)}");
-            Assert.True(PngSize(Picture(form)).Width >= 320, "The form's picture is not the form's width");
+
+            // As fine as asked, its frame as large in units at every scale; on Windows, which draws a form at one pixel a unit, the answer says so.
+            CallToolResult[] scaled = [.. new[] { 1, 2, 3 }.Select(scale => Shown("Till/PayForm.cs", ("scale", scale)))];
+            (int Width, int Height)[] sizes = [.. scaled.Select(s => PngSize(Picture(s)))];
+            string[] units = [.. scaled.Select(s => Regex.Match(Text(s), @"\b\d+x\d+\b").Value)];
+            Assert.True(sizes[0].Width == 320 && Enumerable.Range(0, 3).All(i => sizes[i] == (sizes[0].Width * (OperatingSystem.IsWindows() ? 1 : i + 1), sizes[0].Height * (OperatingSystem.IsWindows() ? 1 : i + 1))),
+                $"A form asked for at 1, 2 and 3 pixels a unit is pictured at {string.Join(", ", sizes)}");
+            Assert.True(units[0] == $"{sizes[0].Width}x{sizes[0].Height}" && units.Distinct().Count() == 1, $"The form's size in units goes by the scale it is drawn at: {string.Join(", ", units)}");
+            Assert.Equal(OperatingSystem.IsWindows(), Regex.IsMatch(Text(scaled[2]).Split('\n')[0], @"\b3\b.*\b1\b|\b1\b.*\b3\b"));
 
             // A password in a box is in neither the words nor the picture.
             CallToolResult store = Shown("Till/PayForm.cs", ("element", "Store"));

@@ -4,7 +4,12 @@ namespace Passenger.App.Showing;
 
 /// <summary>What a view is drawn as: dark or light (its own theme for none), at another size than its own, at so many pixels a
 /// unit, and in a language by its culture's name.</summary>
-public sealed record ShownAs(bool? Dark, ShownSize? Size, double Scale, string? Language);
+public sealed record ShownAs(bool? Dark, ShownSize? Size, double Scale, string? Language)
+{
+    /// <summary>What is asked that a view can't be drawn as, by the names ui_show has for it.</summary>
+    public string[] Beyond(bool themed, bool sized, bool spoken) =>
+        [.. ((string?[])[Dark is not null && !themed ? "theme" : null, Size is not null && !sized ? "size" : null, Language is not null && !spoken ? "language" : null]).OfType<string>()];
+}
 
 /// <summary>A size to draw a page at, by the name it was asked by.</summary>
 public sealed record ShownSize(string Name, double Width, double Height);

@@ -13,10 +13,35 @@ public sealed unsafe class PicturesSavedTests
     [Fact]
     public void A_picture_is_saved_as_the_program_made_it_or_not_at_all() => Cases.All(
         ("Its size is the program's at every scale", Its_size_is_the_programs_at_every_scale),
+        ("A designer's own frame keeps each pixel it was drawn with", A_designers_own_frame_keeps_each_pixel_it_was_drawn_with),
         ("One that can't be saved leaves the file that was there", One_that_cannot_be_saved_leaves_the_file_that_was_there),
         ("A pixel that shows nothing keeps its color", A_pixel_that_shows_nothing_keeps_its_color),
         ("A GIF holds the colors it has room for", A_GIF_holds_the_colors_it_has_room_for),
         ("A GIF of many colors is near them", A_GIF_of_many_colors_is_near_them));
+
+    private static void A_designers_own_frame_keeps_each_pixel_it_was_drawn_with()
+    {
+        Surface surface = Surface.Of(100, 60, 2, opaque: false);
+        surface.Canvas.Clear(SKColors.Teal);
+        nint image = Handles.Add(new GpImage(surface));
+        string file = Path.Combine(Path.GetTempPath(), $"saved-{Guid.NewGuid():N}");
+        try
+        {
+            foreach ((bool fine, int width, int height) in new[] { (true, 200, 120), (false, 100, 60) })
+            {
+                FormsScreen.SavesFine = fine;
+                Assert.Equal(0, Save(image, file, Png));
+                using SKBitmap back = SKBitmap.Decode(file);
+                Assert.True((back.Width, back.Height) == (width, height), $"Drawn at 2 pixels a unit and saved {(fine ? "for a designer" : "by an app")}, it is {back.Width} by {back.Height}");
+            }
+        }
+        finally
+        {
+            FormsScreen.SavesFine = false;
+            ImageCalls.GdipDisposeImage(image);
+            File.Delete(file);
+        }
+    }
 
     private static void Its_size_is_the_programs_at_every_scale()
     {

@@ -73,7 +73,7 @@ public partial class MainWindow
         ShownPicture shown;
         if (ShownKinds.FirstOrDefault(k => k.Takes(path)) is { } kind)
         {
-            string[] refused = [.. ((string?[])[how.Dark is not null && !kind.Themed ? "theme" : null, how.Size is not null && !kind.Sized ? "size" : null, how.Language is not null && !kind.Spoken ? "language" : null]).OfType<string>()];
+            string[] refused = how.Beyond(kind.Themed, kind.Sized, kind.Spoken);
             if (refused.Length > 0)
             {
                 throw NotSo(Path.GetFileName(path), refused);
@@ -241,6 +241,10 @@ public partial class MainWindow
             throw new RefusedException(unserved);
         }
         string title = $"{shown.Title.English}, a tool window";
+        if (how.Beyond(themed: true, sized: true, spoken: false) is { Length: > 0 } refused)
+        {
+            throw NotSo(title, refused);
+        }
         if (InPlace(shown) is { } place)
         {
             return ShownControls.Of(place, title, how.Scale, masking, readable) with { Notes = how.Dark is null && how.Size is null ? [] : ["It shows in Passenger's window, so it is drawn as it stands there: neither theme nor size changes it"] };
@@ -310,7 +314,7 @@ public partial class MainWindow
     private int LineOf(string file, Roslyn.Extension.Place at) => ServerPlaces.PositionOf(Editors, file, new LspPosition(at.Line, at.Character)).Line + 1;
 
     [VerbatimWords(ShownViews.AgentsWords)]
-    private static ArgumentException NotSo(string name, IReadOnlyList<string> refused) => new($"{name} is drawn in one way: no {string.Join(", no ", refused)} can be asked of it");
+    internal static ArgumentException NotSo(string name, IReadOnlyList<string> refused) => new($"{name} can't be drawn so: no {string.Join(", no ", refused)} can be asked of it");
 
     [VerbatimWords(ShownViews.AgentsWords)]
     private static InvalidOperationException NotOpen(string name) => new($"{name} is not the solution open here, and the picture is of the open one's projects: open opens it");

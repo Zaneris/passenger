@@ -62,7 +62,8 @@ internal static unsafe class CodecCalls
     public static int GdipGetImageEncoders(uint count, uint size, byte* into) => List(Writers, into);
     public static int GdipGetImageDecoders(uint count, uint size, byte* into) => List(Known, into);
 
-    /// <summary>A picture as the file an encoder writes, as large as the program made it, however fine it was drawn.</summary>
+    /// <summary>A picture as the file an encoder writes, as large as the program made it, however fine it was drawn, but a designer's
+    /// own frame (<see cref="FormsScreen.SavesFine"/>).</summary>
     private static byte[] Encoded(GpImage image, Guid encoder, EncoderAsked asked)
     {
         Codec codec = Array.Find(Known, each => each.Class == encoder && each.Writes) ?? throw new ErrorAnsweredException($"no encoder is {encoder}", FileNotFound);
@@ -71,7 +72,7 @@ internal static unsafe class CodecCalls
             // All its frames, as Windows does it: the file it was read from, whatever was drawn on one since.
             return frames.File;
         }
-        bool isOwn = image.Recorded is null && !image.HasRows && image.Surface.Scale == 1;
+        bool isOwn = image.Recorded is null && (image.Surface.Scale == 1 ? !image.HasRows : FormsScreen.SavesFine);
         SKBitmap pixels = isOwn ? image.Surface.Bitmap : image.HasRows ? Exact(image) : image.Recorded is null ? image.Surface.Reduced() : image.Pixels;
         try
         {

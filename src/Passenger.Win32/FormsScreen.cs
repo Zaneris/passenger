@@ -9,7 +9,7 @@ public static class FormsScreen
     public const int Longest = short.MaxValue;
 
     /// <summary>Shared by the program and the answers, which are loaded apart from it.</summary>
-    private const string MostData = "Passenger.Forms.MostWindow", ScaleData = "Passenger.Forms.Scale";
+    private const string MostData = "Passenger.Forms.MostWindow", ScaleData = "Passenger.Forms.Scale", FineData = "Passenger.Forms.SavesFine";
 
     /// <summary>The longest side a window may have, which Windows Forms holds every form to as it is given a size, where Windows'
     /// is a little over its screen's; null for that. A designer takes any: a form made for a larger screen is drawn whole.</summary>
@@ -25,5 +25,14 @@ public static class FormsScreen
     {
         get => AppContext.GetData(ScaleData) is float scale ? scale : 1;
         set => AppContext.SetData(ScaleData, value);
+    }
+
+    /// <summary>Whether a picture saved now keeps each pixel it was drawn with, more than one to a unit where <see cref="Scale"/> is:
+    /// a designer's own frame, on its way to the window that shows it. What an app saves is as large as the app made it, as on
+    /// Windows.</summary>
+    public static bool SavesFine
+    {
+        get => AppContext.GetData(FineData) is true;
+        set => AppContext.SetData(FineData, value);
     }
 }

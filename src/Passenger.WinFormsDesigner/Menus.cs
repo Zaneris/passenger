@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 using Passenger.Core;
@@ -97,9 +96,8 @@ internal static class Menus
         {
             strip.ResumeLayout(false);
         }
-        // Saved as finely as it is drawn, before its pixels are read, which settles it to one a unit.
-        using MemoryStream png = new();
-        picture.Save(png, ImageFormat.Png);
+        // Before its pixels are read, which settles it to one a unit.
+        byte[] png = Designer.AsDrawn(picture);
         DesignField? next = room is var (at, text) ? Field(more!, at, text) : null;
         DesignField? over = chosen is not (null or ToolStripSeparator) && chosen.Owner == strip ? Field(chosen, chosen.Bounds, TextAt(chosen)) : null;
         if (more is not null)
@@ -107,7 +105,7 @@ internal static class Menus
             strip.Items.Remove(more);
             strip.PerformLayout();
         }
-        return (png.ToArray(), size, next, over);
+        return (png, size, next, over);
 
         DesignField Field(ToolStripItem item, Rectangle box, Rectangle words)
         {

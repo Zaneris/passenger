@@ -77,7 +77,7 @@ public sealed partial class PassengerTools
             // Painted over, a secret's words have no color of their own left to judge.
             return (ShownFacts.Of(parts, (at, size) => secrets.Any(s => s.Shared(at) is { Width: > 0, Height: > 0 }) ? null : pixels.Inks(at, size)), pixels.Cut(part, scale is null ? LongestSide : int.MaxValue));
         }, cancel);
-        StringBuilder said = new(first + Headed(shown, cut.Scale, cut.Part, picture));
+        StringBuilder said = new(first + Headed(shown, cut.Scale, scale, cut.Part, picture));
         Listed(said, parts, chosen, shown.Origin);
         Pointed(said, shown, parts, facts, chosen, masking);
         if (chosen is null && shown.Opens is { } opens && picture)
@@ -155,8 +155,12 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>A dialog as it stands. One in a person's window is their question, not the agent's.</summary>
-    private ShownPicture DialogDrawn(Avalonia.Controls.Window front, ShownAs how) =>
-        ShownControls.Of(front, $"{front.Title}, a dialog", how.Scale, Masking(), ReadsIn);
+    private ShownPicture DialogDrawn(Avalonia.Controls.Window front, ShownAs how)
+    {
+        string title = $"{front.Title}, a dialog";
+        return how.Beyond(themed: false, sized: false, spoken: false) is { Length: > 0 } refused ? throw MainWindow.NotSo(title, refused)
+            : ShownControls.Of(front, title, how.Scale, Masking(), ReadsIn);
+    }
 
     /// <summary>Settings at a page, opened for the look and closed after it where it wasn't open, changing nothing.</summary>
     private ShownPicture SettingsDrawn(string page, ShownAs how)
@@ -321,13 +325,13 @@ public sealed partial class PassengerTools
 
     private static string LineAlone(ShownPart part) => part.Line is { } line ? string.Create(CultureInfo.InvariantCulture, $":{line}") : string.Empty;
 
-    private string Headed(ShownPicture shown, double scale, LookBox part, bool picture)
+    private string Headed(ShownPicture shown, double scale, double? asked, LookBox part, bool picture)
     {
         (double x, double y) = shown.Origin;
         string from = (x, y) == (0, 0) ? "from the top left" : "from the top left of the form's client area, as its code counts";
         return $"{Titled(shown)} as it stands{(shown.Unsaved ? ", unsaved changes too" : string.Empty)}, {ShownFacts.Number(shown.Width)}x{ShownFacts.Number(shown.Height)}." +
             (shown.Parts.Count == 0 ? string.Empty : $" Places are x,y widthxheight {from}{(shown.Parts.Any(p => p.Line is not null) ? "; :n is its line" : string.Empty)}.")
-            + (picture ? string.Create(CultureInfo.InvariantCulture, $" The picture has {scale:0.##} pixels a unit and begins at {part.X - x:0.#},{part.Y - y:0.#}.") : string.Empty);
+            + (picture ? string.Create(CultureInfo.InvariantCulture, $" The picture has {scale:0.##} pixels a unit{(asked is { } more && scale < more - 0.01 ? $", not the {ShownFacts.Number(more)} asked, as it is drawn no finer," : string.Empty)} and begins at {part.X - x:0.#},{part.Y - y:0.#}.") : string.Empty);
     }
 
     /// <summary>The parts, a line each, what one holds indented under it: all of them, or the one chosen and what it holds.</summary>

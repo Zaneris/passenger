@@ -830,9 +830,24 @@ internal sealed class Designer(Assembly? project) : IDisposable
             }
             ControlDrawing.Client(drawing, root, new Point(0, bar));
         }
+        return (AsDrawn(picture), Components.Boxes(host, root, origin, bar));
+    }
+
+    /// <summary>A picture drawn here for Passenger to show, as a PNG as fine as it was drawn (<see cref="FormsScreen.SavesFine"/>): for this
+    /// save alone, as a picture a form's own code or its .resx saves is as Windows makes it.</summary>
+    internal static byte[] AsDrawn(Bitmap picture)
+    {
         using MemoryStream png = new();
-        picture.Save(png, ImageFormat.Png);
-        return (png.ToArray(), Components.Boxes(host, root, origin, bar));
+        FormsScreen.SavesFine = true;
+        try
+        {
+            picture.Save(png, ImageFormat.Png);
+        }
+        finally
+        {
+            FormsScreen.SavesFine = false;
+        }
+        return png.ToArray();
     }
 
     /// <summary>A title bar like the system's, drawn above the client area: it is no part of what the form holds. Its title is
