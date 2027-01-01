@@ -50,8 +50,8 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
     /// <summary>The database the connection stood in as it was opened.</summary>
     private readonly string opened = connection.Database;
 
-    /// <summary>The database its next statement runs in, which a USE may have changed since it was opened.</summary>
-    internal string Standing => connection.Database;
+    /// <summary>The database its next statement runs in, which a USE may have changed since it was opened; empty where it stands in none.</summary>
+    internal string Standing { get; private set; } = connection.Database;
 
     /// <summary>Whether it stands in another database than it was opened in.</summary>
     internal bool Moved => Standing != opened;
@@ -164,8 +164,35 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
         }
     }
 
-    /// <summary>Runs statements each in the transaction open then (<see cref="HeldAsync"/>).</summary>
+    /// <summary>Runs statements each in the transaction open then (<see cref="HeldAsync"/>), and learns where the session stands after them, however
+    /// they ended.</summary>
     internal async Task<bool> RunAsync(IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null)
+    {
+        try
+        {
+            return await RunHeldAsync(runs, limit, told, cancel, values);
+        }
+        finally
+        {
+            Standing = await StandingNowAsync();
+        }
+    }
+
+    /// <summary>The session's database, asked of the server where its driver may not know.</summary>
+    private async Task<string> StandingNowAsync()
+    {
+        try
+        {
+            return Source.Engine.StandingQuery is { } query ? await AnswerAsync(query, CancellationToken.None) as string ?? string.Empty : connection.Database;
+        }
+        catch (Exception gone) when (gone is DbException or InvalidOperationException)
+        {
+            IdeLog.Write(IdeLog.Ide, $"Database: a console's session could not be asked its database: {gone.Message}");
+            return connection.Database;
+        }
+    }
+
+    private async Task<bool> RunHeldAsync(IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values)
     {
         ended.Clear();
         if (ReadsOnly)

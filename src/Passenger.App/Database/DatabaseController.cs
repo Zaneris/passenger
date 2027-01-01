@@ -825,6 +825,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         }
         List<SqlResult> results = [];
         string? moved = null;
+        string? wentTo = null;
         return await InConsoleAsync(console, source, AppActions.DatabaseRun, DatabaseWords.RunningOn(source.Named), "Database console failed",
             static error => error is DbException or IOException or UnauthorizedAccessException or ArgumentException
                 or InvalidOperationException or FormatException or TimeoutException or System.Net.Sockets.SocketException,
@@ -859,11 +860,12 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 }
                 else
                 {
-                    await BackgroundWork.Run(() => DatabaseClient.RunAsync(source, runs, SqlConsole.RowLimit, told, stop, values), stop);
+                    await BackgroundWork.Run(() => DatabaseClient.RunAsync(source, runs, SqlConsole.RowLimit, told, stop, values, at => wentTo = at), stop);
                 }
                 Words said = SqlConsole.Summary(results, System.Diagnostics.Stopwatch.GetElapsedTime(began));
                 said = console.Session?.Said(said) ?? said;
-                if ((moved ?? source.Chosen) is { } within)
+                // A connection of the run's own may have gone to another too, where nothing runs after it.
+                if ((moved ?? (source.Chosen is not null && wentTo is { Length: > 0 } ? wentTo : source.Chosen)) is { } within)
                 {
                     said = DatabaseWords.RanWithin(said, within);
                 }

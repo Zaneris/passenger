@@ -46,6 +46,9 @@ public sealed partial class MySqlEngine
     internal override string OwnSchemaQuery =>
         "SELECT DATABASE()";
 
+    /// <summary>Its server tells a driver of a USE only while session_track_schema is on, which a server or a session may turn off.</summary>
+    public override string? StandingQuery => OwnSchemaQuery;
+
     internal override PlanStep Plan(DatabaseRows rows, IReadOnlyList<string> notices) =>
         SqlPlans.FromMySql(Said(rows, 0, 0));
 

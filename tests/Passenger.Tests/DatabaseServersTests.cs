@@ -1682,7 +1682,12 @@ public sealed class DatabaseServersTests
                 Assert.Equal("alpha", console.Results[0].Sets[0].Cell(0, 0));
                 if (kind != DatabaseKind.Postgres)
                 {
-                    // A USE takes the session held to another, and the drop-down with it: the next statement runs where it says.
+                    // A USE takes the session held to another, and the drop-down with it: the next statement runs where it says, a server that doesn't tell of it asked.
+                    if (kind == DatabaseKind.MySql)
+                    {
+                        Run(window, "SET SESSION session_track_schema = OFF");
+                        Assert.True(console.Results is [{ Error: null }], console.Said.English);
+                    }
                     Run(window, "USE beta");
                     Assert.Equal(("beta", "beta"), (console.Database, Rows(databases)[databases.SelectedIndex]));
                     Run(window, current);
@@ -1701,6 +1706,18 @@ public sealed class DatabaseServersTests
                 // The question asked before a change on production names the database it changes.
                 Words nowhere = Words.Verbatim(string.Empty);
                 window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 0;
+                if (kind != DatabaseKind.Postgres)
+                {
+                    // In automatic commit a run that goes to another is said to have ended there, and the next begins in the one chosen.
+                    databases.SelectedIndex = Rows(databases).IndexOf("alpha");
+                    Replace(window, $"USE beta; {current}");
+                    Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                    Ui.WaitFor(() => !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.EndsWith(DatabaseWords.RanWithin(nowhere, "beta").English, console.Said.English, StringComparison.Ordinal);
+                    Assert.Equal("alpha", console.Database);
+                    Run(window, current);
+                    Assert.Equal("alpha", console.Results[0].Sets[0].Cell(0, 0));
+                }
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Server"));
                 Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");
                 databases.SelectedIndex = Rows(databases).IndexOf("beta");

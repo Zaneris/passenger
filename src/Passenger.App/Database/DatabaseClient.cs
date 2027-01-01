@@ -432,9 +432,9 @@ internal static partial class DatabaseClient
 
     /// <summary>Runs each of <paramref name="runs"/> in turn on one connection, telling each one's result sets (each read to
     /// <paramref name="limit"/> rows), the rows it changed or its failure, after which nothing more runs; its parameters
-    /// given the <paramref name="values"/> asked by name, where they were.</summary>
+    /// given the <paramref name="values"/> asked by name, where they were; <paramref name="stood"/> told the database the last of them ran in.</summary>
     internal static async Task RunAsync(DatabaseSource source, IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel,
-        IReadOnlyDictionary<string, string>? values = null)
+        IReadOnlyDictionary<string, string>? values = null, Action<string>? stood = null)
     {
         if (source.Engine.Store is { } store)
         {
@@ -443,6 +443,7 @@ internal static partial class DatabaseClient
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         await RunOnAsync(source, connection, null, runs, limit, told, cancel, values);
+        stood?.Invoke(connection.Database);
     }
 
     /// <summary>Runs each of <paramref name="runs"/> in turn on a connection held open, in its <paramref name="transaction"/>
