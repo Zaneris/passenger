@@ -1,41 +1,52 @@
 using System.Reflection;
+using Avalonia.Threading;
 using Passenger.App;
 using Passenger.Win32;
 
 namespace Passenger.FormsWindows;
 
 /// <summary>The app's picture in a Mac's Dock and in its switcher. macOS takes that from the app's bundle, and shows a bare program, as Run and dotnet run start one, as a black "exec".</summary>
-internal static unsafe class DockIcon
+internal static class DockIcon
 {
-    /// <summary>Gives the Dock the app's own icon, or the one macOS has for an app without, as a published one of it is shown; an app in a bundle keeps that's.</summary>
+    /// <summary>Gives the Dock the picture a published one of the app has; an app in a bundle keeps that's. It is made apart, as macOS takes a moment for it.</summary>
     public static void Show()
     {
-        if (Environment.ProcessPath is not { } program || IsInBundle(program))
+        if (Environment.ProcessPath is { } program && !IsInBundle(program))
         {
-            return;
+            Unawaited.Observe(Task.Run(ShowAsync));
         }
-        nint pool = MacObjC.PoolPush();
+    }
+
+    private static async Task ShowAsync()
+    {
         try
         {
-            nint shown = Own() is { } own ? Image(own) : 0;
-            shown = shown != 0 ? shown : MacObjC.Send(MacObjC.Send(MacObjC.Class("NSWorkspace"), MacObjC.Selector("sharedWorkspace")), MacObjC.Selector("iconForFileType:"), MacObjC.Send(MacObjC.Class("NSString"), MacObjC.Selector("stringWithUTF8String:"), "app"));
-            MacObjC.Send(MacObjC.Send(MacObjC.Class("NSApplication"), MacObjC.Selector("sharedApplication")), MacObjC.Selector("setApplicationIconImage:"), shown);
+            byte[] picture = MacAppIcon.Of(Own());
+            await Dispatcher.UIThread.InvokeAsync(() => Give(picture));
         }
-        finally
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            MacObjC.PoolPop(pool);
+            Failures.Tell($"the Dock has no icon of this app's: {e.Message}");
         }
     }
 
     private static bool IsInBundle(string program) => program.Contains(".app/Contents/MacOS/", StringComparison.Ordinal);
 
-    private static nint Image(byte[] icon)
+    private static unsafe void Give(byte[] picture)
     {
-        fixed (byte* bytes = icon)
+        nint pool = MacObjC.PoolPush();
+        fixed (byte* bytes = picture)
         {
-            nint data = MacObjC.Send(MacObjC.Class("NSData"), MacObjC.Selector("dataWithBytes:length:"), (nint)bytes, icon.Length);
-            return MacObjC.Send(MacObjC.Send(MacObjC.Send(MacObjC.Class("NSImage"), MacObjC.Selector("alloc")), MacObjC.Selector("initWithData:"), data), MacObjC.Selector("autorelease"));
+            nint data = MacObjC.Send(MacObjC.Class("NSData"), MacObjC.Selector("dataWithBytes:length:"), (nint)bytes, picture.Length);
+            nint image = MacObjC.Send(MacObjC.Send(MacObjC.Send(MacObjC.Class("NSImage"), MacObjC.Selector("alloc")), MacObjC.Selector("initWithData:"), data), MacObjC.Selector("autorelease"));
+            if (image != 0)
+            {
+                // NSSize is two doubles, as a point is.
+                MacObjC.Send(image, MacObjC.Selector("setSize:"), new MacObjC.CGPoint(MacAppIcon.Points, MacAppIcon.Points));
+                MacObjC.Send(MacObjC.Send(MacObjC.Class("NSApplication"), MacObjC.Selector("sharedApplication")), MacObjC.Selector("setApplicationIconImage:"), image);
+            }
         }
+        MacObjC.PoolPop(pool);
     }
 
     private static byte[]? Own()
@@ -44,14 +55,7 @@ internal static unsafe class DockIcon
         {
             return null;
         }
-        try
-        {
-            using FileStream file = File.OpenRead(app);
-            return ProgramIcon.Of(file);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
+        using FileStream file = File.OpenRead(app);
+        return ProgramIcon.Of(file);
     }
 }

@@ -63,6 +63,8 @@
     <!-- How a server's answers are written down, for those of the server that stands for LocalDB to be written alike. -->
     <Compile Include="../SqlServerAsks/Telling.cs" Link="Forms/Telling.cs" />
     <Compile Include="../SqlServerAsks/Filed.cs" Link="Forms/Filed.cs" />
+    <!-- The picture of an app without a bundle in a Mac's Dock, which macOS is asked for. -->
+    <Compile Include="../../src/Passenger.FormsWindows/MacAppIcon.cs;../../src/Passenger.App/MacObjC.cs;../../tools/Passenger.WindowsForms.Build/IconPictures.cs;../../tools/Passenger.WindowsForms.Build/PngPicture.cs" LinkBase="Forms" />
   </ItemGroup>
 
   <!-- Whether the build that made the tests ran the analyzers, where it said (CI's builds but one skip them): a test's

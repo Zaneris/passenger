@@ -31,6 +31,8 @@
   <ItemGroup>
     <Compile Include="../Passenger.App/SavePanel.cs" Link="SavePanel.cs" />
     <Compile Include="../Passenger.App/PanelKeys.cs" Link="PanelKeys.cs" />
+    <!-- The icon a publish writes for a Mac, which an app started without one is shown with as well. -->
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/IconPictures.cs;../../tools/Passenger.WindowsForms.Build/PngPicture.cs;../Passenger.Core/PngFiles.cs" LinkBase="Icons" />
     <Compile Include="../Passenger.App/Xlib.cs" Link="Xlib.cs" />
     <Compile Include="../Passenger.App/AtSpi/AccessibilityBus.cs" Link="AtSpi/AccessibilityBus.cs" />
     <Compile Include="../Passenger.App/AtSpi/BusText.cs" Link="AtSpi/BusText.cs" />
