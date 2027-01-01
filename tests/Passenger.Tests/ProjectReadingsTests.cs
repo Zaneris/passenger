@@ -3,6 +3,7 @@ using Passenger.App.Godot;
 using Passenger.App.Unity;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -109,7 +110,7 @@ public sealed class ProjectReadingsTests
     public void What_came_and_went_as_a_project_was_walked_costs_the_window_nothing_and_one_pass_however_much_it_is()
     {
         string folder = PathNames.Canonical(TestFolders.Create("walk-lands-"));
-        string[] files = [.. Enumerable.Range(0, 2_000).Select(at => Path.Combine(folder, $"in{at % 50}", $"{at}.gd"))];
+        string[] files = [.. Enumerable.Range(0, 2_000).Select(at => Path.Combine(folder, $"in{at % 50}", $"{at}{GodotFileKinds.Script}"))];
         int Asked(int went)
         {
             int asked = 0;
