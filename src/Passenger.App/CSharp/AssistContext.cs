@@ -302,7 +302,24 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>What a list of the uses of what a file declares went without (<see cref="ProjectSession.UsesWithout"/>);
     /// null where it went without none.</summary>
-    public Func<OpenDocument, Words?> UsesWithout { get; set; } = _ => null;
+    public Func<string, NameReach, Words?> UsesWithout { get; set; } = (_, _) => null;
+
+    /// <summary>What a change of a symbol's every use goes without (<see cref="UsesWithout"/>), by where the name declared at a
+    /// place may be used from; null where nothing that did not load could use it.</summary>
+    public Words? ChangedWithout(LspLocation declared)
+    {
+        if (DocumentUris.GeneratedName(declared.Uri) is not null)
+        {
+            return null;
+        }
+        string path = DocumentUris.ToPath(declared.Uri);
+        if (UsesWithout(path, NameReach.Everywhere) is null)
+        {
+            return null;
+        }
+        ParsedText? syntax = Editors.Find(path)?.Syntax?.Current ?? (FileText.Load(path) is { } file ? SafeDeletion.Parse(file.Text, Editors.ParseOptions(path)) : null);
+        return UsesWithout(path, syntax is null ? NameReach.Everywhere : DeclarationReach.Of(syntax, ServerLines.Of(syntax.Text).OffsetOf(declared.Range.Start)));
+    }
 
     /// <summary>What a list of what implements, overrides or derives from what a file declares went without (<see
     /// cref="ProjectSession.DeclaredWithout"/>); null where it went without none.</summary>

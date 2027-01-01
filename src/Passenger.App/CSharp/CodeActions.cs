@@ -824,6 +824,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return new RefactorOutcome(AssistWords.NameAlreadyNothingRenamed(Words.Verbatim(old)), null, [], []);
         }
+        Words? without = definitions is [{ } declaredAt, ..] ? context.ChangedWithout(declaredAt) : null;
         // The open files as the request went: what is typed meanwhile carries the answer on.
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         // A Godot script's member by any of Godot's names for it is renamed from the code's own, its other names following.
@@ -898,7 +899,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, overtaken));
         }
-        return await MadeAsync(old, name, edit, moves, edited, asked);
+        RefactorOutcome outcome = await MadeAsync(old, name, edit, moves, edited, asked);
+        return outcome.Problem is null ? outcome with { Said = With(outcome.Said, without) } : outcome;
     }
 
     /// <summary>A rename's edit with the views of an action that go along, and what names them.</summary>

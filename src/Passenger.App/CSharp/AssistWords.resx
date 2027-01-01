@@ -1286,6 +1286,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>{declared} has {count, plural, one {# usage} other {# usages}} that would no longer compile once it is deleted:</value>
     <comment>Safe Delete's question, above the usages listed: {declared} names what it takes out (The method 'Save'), {count} counts the usages.</comment>
   </data>
+  <data name="NoUsageFoundOf" xml:space="preserve">
+    <value>No usage of {declared} was found. Delete it anyway?</value>
+    <comment>Safe Delete's question where a project that may use it did not load, which is said under it: {declared} names what it takes out (the method 'Save').</comment>
+  </data>
   <data name="DeleteAnyway" xml:space="preserve">
     <value>Delete Anyway</value>
     <comment>The button of Safe Delete's question that deletes what is still used.</comment>

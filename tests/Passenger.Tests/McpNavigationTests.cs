@@ -1203,6 +1203,17 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(callers.IsError != true && Without(Text(callers)),
             $"hierarchy's callers of Twice, which Web may use but did not load, answered {Text(callers)}, not that it went without Web's uses");
 
+        // Four, which Lib uses nowhere, is no safe delete while Web's uses can't be seen (#4268).
+        Dictionary<string, object?> four = new() { ["kind"] = "safe_delete", ["path"] = "Lib/Service.cs", ["line"] = 7, ["column"] = 23 };
+        CallToolResult described = await Result(client, McpTools.CodeRefactor, new(four) { ["describe"] = true });
+        Assert.True(described.IsError != true && Text(described).Contains("Web is broken on purpose", StringComparison.Ordinal), $"safe_delete described Four as {Text(described)}, not that Web's uses can't be seen");
+        CallToolResult kept = await Result(client, McpTools.CodeRefactor, four);
+        Assert.True(kept.IsError == true && Text(kept).Contains("Web is broken on purpose", StringComparison.Ordinal) && Text(kept).Contains("deleteAnyway", StringComparison.Ordinal),
+            $"safe_delete of Four, which Web may use, answered {Text(kept)}");
+
+        CallToolResult changed = await Result(client, McpTools.CodeRefactor, new(four) { ["kind"] = "change_signature", ["options"] = new Dictionary<string, object?> { ["returnType"] = "long" } });
+        Assert.True(changed.IsError != true && Text(changed).Contains("Web is broken on purpose", StringComparison.Ordinal), $"change_signature of Four answered {Text(changed)}, not that Web's uses were not reached");
+
         // IShape's subtypes and implementations, Lib's alone, say they are without what Web declares.
         string[] declaring = Refusals.WithoutUnloadedDeclared("Web", Passenger.Core.Words.Verbatim("\u0001")).English.Split('\u0001');
         foreach (string direction in new[] { "subtypes", "implementations" })

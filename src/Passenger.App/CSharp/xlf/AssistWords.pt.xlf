@@ -1602,6 +1602,11 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <target state="translated" state-qualifier="leveraged-mt">{declared} tem {count, plural, one {# uso que deixaria de compilar} many {# de usos que deixariam de compilar} other {# usos que deixariam de compilar}} após a exclusão:</target>
         <note>Safe Delete's question, above the usages listed: {declared} names what it takes out (The method 'Save'), {count} counts the usages.</note>
       </trans-unit>
+      <trans-unit id="NoUsageFoundOf">
+        <source>No usage of {declared} was found. Delete it anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum uso de {declared} foi encontrado. Excluir mesmo assim?</target>
+        <note>Safe Delete's question where a project that may use it did not load, which is said under it: {declared} names what it takes out (the method 'Save').</note>
+      </trans-unit>
       <trans-unit id="DeleteAnyway">
         <source>Delete Anyway</source>
         <target state="translated" state-qualifier="leveraged-mt">Excluir Mesmo Assim</target>

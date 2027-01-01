@@ -1602,6 +1602,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">{declared} 有 {count, plural, other {# 处用法}}在删除后将无法编译：</target>
         <note>Safe Delete's question, above the usages listed: {declared} names what it takes out (The method 'Save'), {count} counts the usages.</note>
       </trans-unit>
+      <trans-unit id="NoUsageFoundOf">
+        <source>No usage of {declared} was found. Delete it anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">未找到{declared}的用法。仍然删除？</target>
+        <note>Safe Delete's question where a project that may use it did not load, which is said under it: {declared} names what it takes out (the method 'Save').</note>
+      </trans-unit>
       <trans-unit id="DeleteAnyway">
         <source>Delete Anyway</source>
         <target state="translated" state-qualifier="leveraged-mt">仍然删除</target>

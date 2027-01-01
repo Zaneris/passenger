@@ -468,6 +468,8 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         Assert.True(inAssets is [{ } prefab, { } scene] && PathNames.Same(prefab.Path, PrefabPath) && PathNames.Same(scene.Path, ScenePath)
             && prefab.Line == LineOf(Prefab, "m_Script") && scene.Line == LineOf(Scene, "m_Script"),
             $"Find Usages of Mover listed its uses in the assets at other places than their m_Script lines: {Listed(window)}");
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Mo");
+        CodeEditsTests.AsksBeforeDeleting(window, Path.GetFileName(ScenePath));
     }
 
     private void Go_to_Declaration_from_a_scenes_script_reference_opens_the_script_at_its_class(MainWindow window)

@@ -460,13 +460,20 @@ public sealed partial class PassengerTools
             if (describing)
             {
                 return new RefactorAnswer("safe_delete", $"Safe Delete would take {what} out of {Relative(doomed.Path)}, "
-                    + (uses.Count == 0 ? "used nowhere else" : $"leaving {Plural.Of(uses.Count, "usage")} that would no longer compile"), [], [], Usages: uses);
+                    + (uses.Count > 0 ? $"leaving {Plural.Of(uses.Count, "usage")} that would no longer compile" : doomed.Without is null ? "used nowhere else" : "no usage of it found")
+                    + (doomed.Without is { } unseen ? $", {unseen.Uncapitalized().English}" : string.Empty), [], [], Usages: uses);
             }
             bool anyway = JsonMembers.Bool(options, "deleteAnyway") is true;
             if (uses.Count > 0 && !anyway)
             {
                 throw new InvalidOperationException($"Safe Delete left {what} where it is: it has {Plural.Of(uses.Count, "usage")} that would no longer compile "
-                    + $"once it is deleted:{AgentAnswers.PlacesLines(uses.Select(u => (u.Path, u.Line, u.Text)))}\nFix them first, or give options {{\"deleteAnyway\": true}}");
+                    + $"once it is deleted:{AgentAnswers.PlacesLines(uses.Select(u => (u.Path, u.Line, u.Text)))}\nFix them first, or give options {{\"deleteAnyway\": true}}"
+                    + (doomed.Without is { } more ? $". {more.English}" : string.Empty));
+            }
+            if (doomed.Without is { } without && !anyway)
+            {
+                throw new InvalidOperationException($"Safe Delete left {what} where it is: no usage of it was found, {without.Uncapitalized().English}. "
+                    + "Have that project load first, or give options {\"deleteAnyway\": true}");
             }
             return Applied("safe_delete", await window.Assist.Actions.DeleteAsync(doomed)) with { Usages = uses.Count > 0 ? uses : null };
         }

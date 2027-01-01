@@ -231,6 +231,14 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
             .. pages.MayUseCodeOf(document) ? await pages.CodeUsesAsync(await lsp.SymbolAtAsync(waited.MapOffset(offset))) : []];
     }
 
+    /// <summary>Every use there is to find of the symbol at a place held on, its declarations among them: the places its server
+    /// finds, those beside them (<see cref="UsedBesideServerAsync"/>) and the steps a step definition binds.</summary>
+    public async Task<IReadOnlyList<LspLocation>> UsesAsync(LspDocument lsp, AskedPlace asked, Action<Words>? reading = null)
+    {
+        IReadOnlyList<LspLocation> served = await lsp.ReferencesAsync(asked.Offset);
+        return [.. served, .. await UsedBesideServerAsync(asked.Document, lsp, asked.Offset, served, reading), .. await gherkin.AgentBoundStepsAsync(asked.Document, asked.Offset)];
+    }
+
     /// <summary>Whether a C# file's symbols may be used where its server can't see (<see cref="UsedBesideServerAsync"/>): in
     /// XAML a project using it may hold, in a Godot game, in a Unity project's assets, or in a Web Forms page.</summary>
     public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document) || csharp.InUnityProject(document)

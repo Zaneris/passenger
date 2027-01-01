@@ -1602,6 +1602,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">{declared} ਦੀਆਂ {count, plural, one {# ਵਰਤੋਂ ਹੈ} other {# ਵਰਤੋਂ ਹਨ}} ਜੋ ਇਸ ਦੇ ਮਿਟਣ ਤੋਂ ਬਾਅਦ ਕੰਪਾਈਲ ਨਹੀਂ ਹੋਣਗੀਆਂ:</target>
         <note>Safe Delete's question, above the usages listed: {declared} names what it takes out (The method 'Save'), {count} counts the usages.</note>
       </trans-unit>
+      <trans-unit id="NoUsageFoundOf">
+        <source>No usage of {declared} was found. Delete it anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{declared} ਦੀ ਕੋਈ ਵਰਤੋਂ ਨਹੀਂ ਮਿਲੀ। ਫਿਰ ਵੀ ਮਿਟਾਉਣਾ ਹੈ?</target>
+        <note>Safe Delete's question where a project that may use it did not load, which is said under it: {declared} names what it takes out (the method 'Save').</note>
+      </trans-unit>
       <trans-unit id="DeleteAnyway">
         <source>Delete Anyway</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫਿਰ ਵੀ ਮਿਟਾਓ</target>

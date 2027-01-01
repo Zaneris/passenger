@@ -215,6 +215,8 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.Equal(2, usages.Count(u => u.Path == PathNames.Canonical(FeatureFile)));
             // The C# that calls it is beside its steps (#3802); on its expression they are alone.
             Assert.Single(usages, u => u.Path == PathNames.Canonical(called) && u.LineText.Contains("GivenTheFirstNumberIs(1)", StringComparison.Ordinal));
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void GivenTheFirst");
+            CodeEditsTests.AsksBeforeDeleting(window, Path.GetFileName(FeatureFile));
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "[Given(\"the first num");
             Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Count(r => r.Usage is not null) == 2, () => $"the steps the expression binds alone in the Find window ({window.Status})");

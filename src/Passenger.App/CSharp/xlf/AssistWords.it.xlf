@@ -1602,6 +1602,11 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <target state="translated" state-qualifier="leveraged-mt">{declared} ha {count, plural, one {# utilizzo che non verrebbe} many {# di utilizzi che non verrebbero} other {# utilizzi che non verrebbero}} più compilati una volta eliminato:</target>
         <note>Safe Delete's question, above the usages listed: {declared} names what it takes out (The method 'Save'), {count} counts the usages.</note>
       </trans-unit>
+      <trans-unit id="NoUsageFoundOf">
+        <source>No usage of {declared} was found. Delete it anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun utilizzo trovato per {declared}. Eliminare comunque?</target>
+        <note>Safe Delete's question where a project that may use it did not load, which is said under it: {declared} names what it takes out (the method 'Save').</note>
+      </trans-unit>
       <trans-unit id="DeleteAnyway">
         <source>Delete Anyway</source>
         <target state="translated" state-qualifier="leveraged-mt">Elimina comunque</target>

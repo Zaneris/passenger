@@ -20,6 +20,7 @@ using Passenger.Profiler;
 using Passenger.Workspace;
 using Passenger.Workspace.CustomTools;
 using Passenger.Xaml.Projects;
+using NameReach = Passenger.Languages.CSharp.NameReach;
 
 namespace Passenger.App;
 
@@ -626,9 +627,9 @@ public sealed class ProjectSession : IAsyncDisposable
         UnloadedUser(path) is ({ } user, { } why) ? Refusals.NotLoadedIntoServer(user, why) : null;
 
     /// <summary>What a list of the uses or callers of what a file declares went without (<see cref="UnloadedUser"/>), said
-    /// after the list; null where it went without none.</summary>
-    public Words? UsesWithout(string path) =>
-        UnloadedUser(path) is ({ } user, { } why) ? Refusals.WithoutUnloaded(user, why) : null;
+    /// after the list; null where it went without none, or none that what may be named from <paramref name="reach"/> alone could be in.</summary>
+    public Words? UsesWithout(string path, NameReach reach = NameReach.Everywhere) =>
+        reach != NameReach.Body && UnloadedUser(path, reach) is ({ } user, { } why) ? Refusals.WithoutUnloaded(user, why) : null;
 
     /// <summary>What a list of what implements, overrides or derives from what a file declares went without (<see
     /// cref="UnloadedUser"/>), said after the list; null where it went without none.</summary>
@@ -659,13 +660,17 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The project the C# language server sees none of the uses in of what a file declares, with its load's first
     /// error: the file's own, or one that may use it (referencing it, or one MSBuild could not read), that did not load into
     /// it, or a web site that does and couldn't be read; null where each loaded, or the file is of no project of the folder's.</summary>
-    private (string User, Words Why)? UnloadedUser(string path)
+    private (string User, Words Why)? UnloadedUser(string path, NameReach reach = NameReach.Everywhere)
     {
         UiThread.Check();
         IReadOnlyList<ProjectModel> projects = Projects;
         if (CSharp is not { } csharp || ProjectModel.Owning(projects, path) is not { } owner)
         {
             return null;
+        }
+        if (reach == NameReach.Project)
+        {
+            return csharp.FailedLoadOf(owner.Path) is { } unloaded ? (owner.Shown, unloaded.Said) : null;
         }
         HashSet<string> users = ProjectModel.Dependents(projects, owner.Path);
         foreach (ProjectModel project in projects.OrderBy(p => !PathNames.Same(p.Path, owner.Path)))
@@ -2221,14 +2226,14 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>What the folder's .http requests may take from the person's computer to a host, as they answered.</summary>
     public Endpoints.EndpointGrants EndpointGrants { get; } = new();
 
+    /// <summary>The environment the folder's .http requests go with.</summary>
+    public Endpoints.EndpointEnvironment EndpointEnvironment { get; } = new();
+
     /// <summary>The last exchange of each named .http request the session sent, in its memory alone, which request variables read.</summary>
     public Endpoints.SentRequests SentRequests { get; } = new();
 
     /// <summary>The requests the person changed in a route's window and saved in no .http file, in the session's memory alone.</summary>
     public Endpoints.RouteDrafts RouteDrafts { get; } = new();
-    /// <summary>The environment the folder's .http requests go with.</summary>
-    public Endpoints.EndpointEnvironment EndpointEnvironment { get; } = new();
-
 
     /// <summary>The OpenAPI documents the person named for the folder's web projects whose code names none.</summary>
     public Endpoints.OpenApiNames OpenApiNames { get; } = new();
@@ -2881,12 +2886,12 @@ public sealed class ProjectSession : IAsyncDisposable
         Bookmarks.Restore(kept.Bookmarks.Value);
         EndpointGrants.Keep(kept.Endpoints);
         OpenApiNames.Keep(kept.EndpointDocuments);
+        EndpointEnvironment.Keep(kept.EndpointDocuments);
         Publishing.Keep(kept.Publish);
         CommitMessages.Keep(kept.Commit);
         HeldBack.Keep(kept.Commit);
         foreach (VcsController each in (VcsController[])[Vcs, .. others])
         {
-        EndpointEnvironment.Keep(kept.EndpointDocuments);
             HeldBack.Follow(each);
         }
         FindScope = kept.FindScope;

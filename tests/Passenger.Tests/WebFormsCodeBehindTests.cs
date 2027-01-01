@@ -116,6 +116,10 @@ public sealed class WebFormsCodeBehindTests : FileColoursFolder
                 Ui.PlaceAfter(window.EditorArea.CodeEditor, "void Pay_");
                 Ui.FindUsagesAtCaret(window);
                 Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null && r.Label.Contains("OnClick=", StringComparison.Ordinal)), () => $"the page's event among the usages: {string.Join("; ", window.Find.Rows.Select(r => r.Label))}", TimeSpan.FromMinutes(1));
+                window.OpenFile(code);
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "void Pay_");
+                CodeEditsTests.AsksBeforeDeleting(window, "Orders.aspx");
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "void Pay_");
                 Rename("Pay_Click", "Send_Click");
                 Ui.WaitFor(() => Now(page).Contains("OnClick=\"Send_Click\"", StringComparison.Ordinal) && Now(code).Contains("void Send_Click(", StringComparison.Ordinal), () => $"the page with its code: {Now(page)}\n{Now(code)}", TimeSpan.FromMinutes(1));
             });

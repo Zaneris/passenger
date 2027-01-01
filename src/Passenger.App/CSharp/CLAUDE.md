@@ -38,7 +38,7 @@ Roslyn's server itself is src/Passenger.Lsp.
   `CSharpService.FollowWrittenAsync` (asking again at the server's word, never polling, never settling
   `WatchedFiles.Changing`, which only commands' `TakeInWrittenAsync` settles), and say why where a project that may
   use a file's code failed to load (`ProjectSession.WhyUsesUncounted`), never a partial count, and every list of its
-  usages or callers says what it went without (`UsesWithout`), of its subtypes or implementations `DeclaredWithout`, a
+  usages or callers, every one of which there is to find `LanguageAssists.UsesAsync` gives (Find Usages', Safe Delete's), says what it went without (`UsesWithout`; a change that goes by them `ChangedWithout`), of its subtypes or implementations `DeclaredWithout`, a
   choice list under its rows (`ChoicePopup.Note`). A multi-targeted project's framework is one choice
   (`TargetFrameworkChoices`), read, run and debugged alike: what runs is `ProjectModel.RunFramework`, what a tool of
   .NET's alone takes `DotnetFor`, never `TargetFrameworks[0]`; solution-wide analysis pulls through the

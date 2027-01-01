@@ -209,8 +209,7 @@ internal sealed partial class GherkinAssist
         return await UsesAsync(bdd, feature, offset);
     }
 
-    /// <summary><see cref="BoundStepsAsync"/> for an agent, whose question may come before each project was
-    /// evaluated.</summary>
+    /// <summary><see cref="BoundStepsAsync"/> once each project is evaluated, before which an agent, or a person at once, may ask.</summary>
     internal async Task<IReadOnlyList<LspLocation>> AgentBoundStepsAsync(OpenDocument document, int offset) =>
         Bdd is { } bdd && await bdd.HasProjectsAsync() ? await BoundStepsAsync(document, offset) : [];
 

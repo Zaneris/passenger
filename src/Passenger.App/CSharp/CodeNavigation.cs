@@ -1,6 +1,7 @@
 using System.Globalization;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Lsp;
 using Passenger.Text;
 
@@ -111,22 +112,19 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         }
         try
         {
-            IReadOnlyList<LspLocation> served = await lsp.ReferencesAsync(asked.Offset);
             // What it reads beside the server's places (a project's XAML) is said as its work's stage, gone once read.
             Action<Words?> stages = context.Work?.Waits(inPopup ? AppActions.ShowUsages : AppActions.FindUsages, context.Say) ?? (_ => { });
-            IReadOnlyList<LspLocation> beside;
+            IReadOnlyList<LspLocation> usages;
             try
             {
-                beside = [.. await context.Languages.UsedBesideServerAsync(shown, lsp, asked.Offset, served, stages),
-                    .. await context.Languages.Gherkin.BoundStepsAsync(shown, asked.Offset)];
+                usages = await context.Languages.UsesAsync(lsp, asked, stages);
             }
             finally
             {
                 stages(null);
             }
-            IReadOnlyList<LspLocation> usages = [.. served, .. beside];
             // A project that may use it did not load: what was found, none too, is said to be without its uses.
-            Words? without = context.UsesWithout(shown);
+            Words? without = context.UsesWithout(shown.Path, NameReach.Everywhere);
             if (usages.Count == 0)
             {
                 context.Say(without is null ? AssistWords.NoUsagesFound : Clauses.Then(AssistWords.NoUsagesFound, without.Uncapitalized()));

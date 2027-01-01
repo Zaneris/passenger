@@ -392,7 +392,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     {
         Flow.Step("Find Usages groups them, previews the chosen one, keeps each search and lists each place once at its line", Find_usages_groups_them_previews_the_chosen_one_keeps_each_search_and_lists_each_place_once_at_its_line);
         Flow.Step("usages are of the file asked in though another is shown by the time they come", Usages_are_of_the_file_asked_in_though_another_is_shown_by_the_time_they_come);
-        MainWindow window = project.Open("Loop.cs");
+        MainWindow window = project.Open("Loop.cs", seen: true);
         AppSettings defaults = window.Settings;
         try
         {
@@ -460,6 +460,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             A_member_a_project_that_failed_to_load_may_use_says_its_usages_are_not_counted_naming_that_project_and_counts_them_once_it_loads);
         Flow.Step("Find Usages and Show Usages of a member a project that failed to load may use say they are without its uses, naming it and why",
             Find_and_show_usages_of_a_member_a_project_that_failed_to_load_may_use_say_they_are_without_its_uses_naming_it_and_why);
+        Flow.Step("Safe Delete of a member a project that failed to load may use asks first, naming it and why, and a rename says whose uses it did not reach",
+            Safe_delete_and_rename_of_a_member_a_project_that_failed_to_load_may_use_say_whose_uses_they_cant_see);
         Flow.Step("the Hierarchy window over a member's callers and an interface's subtypes says what they are without where a project that may add to them failed to load",
             The_hierarchy_window_over_callers_and_subtypes_says_what_they_are_without_where_a_project_that_may_add_to_them_failed_to_load);
         Flow.Step("Go to Implementation of an interface a project that failed to load may implement says in its list and the status bar what it is without",
@@ -3648,7 +3650,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string web = Path.Combine(folder, "Web", "Web.csproj");
         TestFolders.Write(folder, Path.Combine("Lib", "Lib.csproj"), TestProjects.Library());
         string service = TestFolders.Write(folder, Path.Combine("Lib", "Service.cs"),
-            "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n}\n");
+            "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n\n    private static int Six() => 6;\n}\n");
         TestFolders.Write(folder, Path.Combine("Lib", "Shapes.cs"), "namespace Lib;\n\npublic interface IShape\n{\n    int Sides { get; }\n}\n\npublic sealed class Square : IShape\n{\n    public int Sides => 4;\n}\n\npublic sealed class Triangle : IShape\n{\n    public int Sides => 3;\n}\n");
         TestFolders.Write(folder, Path.Combine("Web", "Program.cs"), "System.Console.WriteLine(Lib.Service.Twice(3));\n");
         TestFolders.Write(folder, Path.Combine("Web", "Circle.cs"), "sealed class Circle : Lib.IShape\n{\n    public int Sides => 0;\n}\n");
@@ -3686,6 +3688,50 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
                 $"Show Usages of Twice, which Web may use but did not load, said '{window.Status}', not that it went without Web's uses: '{without}'");
             Ui.Press(window, "ESCAPE");
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>What goes by every use of a member Web may use, which did not load (#4268): Safe Delete of Four, which Lib uses nowhere, asks
+    /// with what its search went without and leaves it, a private member is deleted unasked, and a rename of Four
+    /// says after what it did that it went without Web's uses.</summary>
+    private void Safe_delete_and_rename_of_a_member_a_project_that_failed_to_load_may_use_say_whose_uses_they_cant_see()
+    {
+        (string folder, string web, string service) = UnloadedUser();
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(service);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.FailedLoadOf(web) is not null,
+                () => $"Web's load to fail as Lib loads (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+            Words unseen = Refusals.WithoutUnloaded("Web", window.CSharpService!.FailedLoadOf(web)!.Said);
+            string without = unseen.Uncapitalized().Shown;
+            string Code() => editor.Document.Snapshot.ToString();
+            editor.Focus();
+            Ui.PlaceAfter(editor, "int Fou");
+            Ui.Run(window, AppActions.SafeDelete, settle: false);
+            ConfirmDialog asked = CodeEditsTests.Asked(window);
+            Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains(unseen.Shown, StringComparison.Ordinal) == true);
+            Ui.Press(asked, "ESCAPE");
+            Ui.Settle();
+            Assert.Contains("int Four()", Code(), StringComparison.Ordinal);
+
+            Ui.PlaceAfter(editor, "int Si");
+            Ui.Run(window, AppActions.SafeDelete);
+            Ui.WaitFor(() => !Code().Contains("Six", StringComparison.Ordinal), () => $"Six, which no other project can use, deleted at once: {window.Status}");
+
+            Ui.PlaceAfter(editor, "int Fou");
+            Ui.Run(window, AppActions.Rename);
+            Ui.Settle();
+            window.KeyTextInput("Fourth");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => Code().Contains("int Fourth()", StringComparison.Ordinal) && window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
+                () => $"the rename to say that it went without Web's uses, not '{window.Status}'");
         }
         finally
         {
@@ -7341,6 +7387,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Settle();
         Assert.Equal(["Disc -> Figure: inherits", "Corners -> Point: fieldType many"], Lines());
 
+        // In no file yet, it goes by no click that doesn't ask: not its close, the map shown in its place, the folder left or the window closed.
+        foreach ((string leaving, Action leave) in ((string, Action)[])[("Close Diagram", () => window.Actions.Run(AppActions.DiagramClose)),
+            ("Show Dependency Map", () => window.Actions.Run(AppActions.ShowDependencyMap)), ("Close Solution", () => window.CloseSolution()), ("closing the window", window.Close)])
+        {
+            leave();
+            Ui.Press(DialogButtonsTests.Check(Unsaved(leaving)), "ESCAPE");
+            Ui.Settle();
+            Assert.True(window.IsVisible && map.Diagram is { Path: null } && map.Graph.Roots.Count == 3, $"{leaving}, called off, let the new class diagram go");
+        }
+
         // Saved as a .cd in the project's folder, where an agent's tools reach, put away, and opened again as it was.
         string folder = Directory.CreateDirectory(project.PathOf("Diagrams")).FullName;
         string saved = Path.Combine(folder, "Figures.cd");
@@ -7387,16 +7443,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal("No longer in the code: Hexagon. The diagram keeps it until removed", map.MissingSaid);
         Assert.Contains("Hexagon class · not in the code", Rows());
         Assert.Equal(["Square -> IShape: implements"], Lines());
-        // In no file yet, it goes by no click that doesn't ask: not its close, the map shown in its place, the folder left or the window closed.
-        foreach ((string leaving, Action leave) in ((string, Action)[])[("Close Diagram", () => window.Actions.Run(AppActions.DiagramClose)),
-            ("Show Dependency Map", () => window.Actions.Run(AppActions.ShowDependencyMap)), ("Close Solution", () => window.CloseSolution()), ("closing the window", window.Close)])
-        {
-            leave();
-            Ui.Press(DialogButtonsTests.Check(Unsaved(leaving)), "ESCAPE");
-            Ui.Settle();
-            Assert.True(window.IsVisible && map.Diagram is { Path: null } && map.Graph.Roots.Count == 3, $"{leaving}, called off, let the new class diagram go");
-        }
-
 
         // The picture's compartments are named in the language put in force, as the rows beside them are (#2996).
         MapNode properties = shape.Children!.Single(c => c.Name == MapDiagram.Properties);
@@ -7513,12 +7559,37 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             () => $"Figure added to Shapes.cd naming Figures.cs, not:\n{File.ReadAllText(shapes)}");
 
         window.Actions.Run(AppActions.DiagramClose);
+        Ui.WaitFor(() => map.Diagram is null, "Shapes.cd closed");
+
+        // One made by Show in Class Diagram alone closes unasked; one built on is let go of by Discard.
+        foreach (bool built in (bool[])[false, true])
+        {
+            window.OpenFile(project.PathOf("Figures.cs"));
+            Ui.PlaceAfter(editor, "class Fig");
+            Run(AppActions.ShowInClassDiagram, MapWords.TypeShown(Words.Verbatim("Figure")).English);
+            if (built)
+            {
+                Run(AppActions.DiagramAddDerived, MapWords.TypesAdded(1).English);
+            }
+            window.Actions.Run(AppActions.DiagramClose);
+            if (built)
+            {
+                Ui.ClickButton(Unsaved("Close Diagram"), MapWords.DiscardDiagram.Shown);
+            }
+            Ui.WaitFor(() => map.Diagram is null, "the new class diagram closed");
+        }
         Directory.Delete(folder, recursive: true);
         window.OpenFile(project.PathOf("Figures.cs"));
         int at = editor.Document.Snapshot.ToString().IndexOf(corners, StringComparison.Ordinal);
         editor.Select(new TextRange(at, corners.Length));
         Ui.Press(window, "BACK");
         Ui.Settle();
+
+        ChoiceDialog Unsaved(string leaving)
+        {
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"the question of the new class diagram as {leaving} would end it: {window.Status}");
+            return window.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible);
+        }
 
         void Run(string action, string told)
         {
@@ -7559,25 +7630,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             return answer.Task;
         });
         asks[0].Answer.SetResult(Projects("Stale", "Kept"));
-        Ui.WaitFor(() => map.Diagram is null, "Shapes.cd closed");
-
-        // One made by Show in Class Diagram alone closes unasked; one built on is let go of by Discard.
-        foreach (bool built in (bool[])[false, true])
-        {
-            window.OpenFile(project.PathOf("Figures.cs"));
-            Ui.PlaceAfter(editor, "class Fig");
-            Run(AppActions.ShowInClassDiagram, MapWords.TypeShown(Words.Verbatim("Figure")).English);
-            if (built)
-            {
-                Run(AppActions.DiagramAddDerived, MapWords.TypesAdded(1).English);
-            }
-            window.Actions.Run(AppActions.DiagramClose);
-            if (built)
-            {
-                Ui.ClickButton(Unsaved("Close Diagram"), MapWords.DiscardDiagram.Shown);
-            }
-            Ui.WaitFor(() => map.Diagram is null, "the new class diagram closed");
-        }
         Ui.Await(shown, "the map's projects");
 
         Task older = probe.RefreshAsync();
@@ -7585,12 +7637,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         asks[2].Answer.SetResult(Projects("Latest", "Kept"));
         Ui.Await(newer, "the newer read of the projects");
         asks[1].Answer.SetResult(Projects("Stale", "Kept"));
-        ChoiceDialog Unsaved(string leaving)
-        {
-            Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"the question of the new class diagram as {leaving} would end it: {window.Status}");
-            return window.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible);
-        }
-
         Ui.Await(older, "the older read of the projects");
         Assert.True(probe.Graph.Roots.Select(r => r.Name).SequenceEqual(["Latest", "Kept"]),
             $"the map shows {string.Join(", ", probe.Graph.Roots.Select(r => r.Name))}, an older read taken over the newer");

@@ -10,6 +10,7 @@ using Passenger.App.Workspace;
 using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Lsp;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -395,7 +396,7 @@ public sealed class CodeAssist
     }
 
     /// <summary>What a list of the uses of what a file declares went without (<see cref="AssistContext.UsesWithout"/>).</summary>
-    public Func<OpenDocument, Words?> UsesWithout
+    public Func<string, NameReach, Words?> UsesWithout
     {
         get => context.UsesWithout;
         set => context.UsesWithout = value;
