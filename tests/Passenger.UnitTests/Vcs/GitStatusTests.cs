@@ -43,7 +43,7 @@ public class GitStatusTests
         Assert.Equal(
         [
             new FileChange(Full("src/Shop.cs"), ChangeKind.Modified),
-            new FileChange(Full("src/New File.cs"), ChangeKind.Added) { Staged = StagedState.Whole },
+            new FileChange(Full("src/New File.cs"), ChangeKind.Added) { Staged = StagedState.Whole, AddedAs = "cccc" },
             new FileChange(Full("src/Gone.cs"), ChangeKind.Deleted) { Staged = StagedState.Whole },
             new FileChange(Full("tools/run.sh"), ChangeKind.Modified, Mode: new ModeChange("100644", "100755")),
             new FileChange(Full("lib/sub"), ChangeKind.Modified,
