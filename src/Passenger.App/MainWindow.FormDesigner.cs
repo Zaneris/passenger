@@ -231,6 +231,7 @@ public partial class MainWindow
                 Root = form => form.Language == DesignerLanguage.VisualBasic ? ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.RootNamespace) : null,
                 Licences = form => ProjectModel.Owning(projects, form.Designer) is { } licensed ? LicencesOf(licensed, form.Language) : null,
                 Declares = form => ProjectModel.Owning(projects, form.Designer) is { } own ? (own.Evaluated?.AssemblyName ?? own.Name, SourceComponents.Of(own, form.Language)) : null,
+                Parts = form => ProjectModel.Owning(projects, form.Designer) is { } whose ? SourceComponents.PartsOf(whose, form.Language, form.Class, GlobalUsingsOf(projects, form)) : [],
             };
         })
         {
@@ -496,22 +497,26 @@ public partial class MainWindow
             follows: goes);
         if (goes && done.Refused is null && done.Handler is { } method)
         {
-            GoToHandler(shown.Design.Files, method);
+            GoToHandler(shown.Design, method);
         }
         return done;
     }
 
     /// <summary>The form's code shown at a handler's body, the design giving way to it as to any place in the code.</summary>
-    private void GoToHandler(FormFiles files, string method)
+    private void GoToHandler(FormDesign design, string method)
     {
-        if (Editors.TextOf(files.Code) is not { } text || files.Language.MethodOf(text.ToString(), files.Class, method) is not { } declared)
+        FormFiles files = design.Files;
+        // In the code where it declares it, else in the file that does: another part of the class, or a form it derives from.
+        (string path, string declaring) = Editors.TextOf(files.Code) is { } code && files.Declared.Has(code.ToString(), method) ? (files.Code, files.Class)
+            : design.Parts.Declaring(method) is { } part ? (part.Path, part.Class) : (files.Code, files.Class);
+        if (Editors.TextOf(path) is not { } text || files.Language.MethodOf(text.ToString(), declaring, method) is not { } declared)
         {
             Refuse(FormWords.DeclaresNoMethod(Words.Verbatim(Path.GetFileName(files.Code)), Words.Verbatim(method)));
             return;
         }
         string written = text.ToString();
         int body = Passenger.Text.TextNavigation.NextLineStart(written, declared.Body);
-        NavigateTo(files.Code, text.GetPosition(Passenger.Text.TextNavigation.LineEnd(written, body)));
+        NavigateTo(path, text.GetPosition(Passenger.Text.TextNavigation.LineEnd(written, body)));
     }
 
     /// <summary>A component renamed as (Name) asks: its field through a rename of the code, which takes its Name and its

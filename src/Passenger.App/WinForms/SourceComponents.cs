@@ -16,7 +16,33 @@ internal static class SourceComponents
     /// <summary>The classes a project's files of its language declare, a part each, by the names its assembly gives them.</summary>
     public static IReadOnlyList<DeclaredClass> Of(ProjectModel project, DesignerLanguage language)
     {
-        List<DeclaredClass> found = [];
+        IEnumerable<DeclaredClass> found = ByFile(project, language).SelectMany(f => f.Classes);
+        return language == DesignerLanguage.VisualBasic && project.Property(Passenger.Host.CarriedProperties.RootNamespace) is { Length: > 0 } root
+            ? [.. found.Select(c => c with { FullName = $"{root}.{c.FullName}" })] : [.. found];
+    }
+
+    /// <summary>The files of a project that declare a class, by the name its files give it, or one of the project's it derives from (<see cref="FormParts.FilesOf"/>).</summary>
+    /// <param name="usings">The namespaces every file of the project uses.</param>
+    public static IReadOnlyList<(string File, string Class)> PartsOf(ProjectModel project, DesignerLanguage language, string fullName, IReadOnlyList<string> usings)
+    {
+        string? root = language == DesignerLanguage.VisualBasic ? project.Property(Passenger.Host.CarriedProperties.RootNamespace) : null;
+        return FormParts.FilesOf([.. ByFile(project, language).SelectMany(f => f.Classes.Select(c => (f.File, c.FullName)))], language, fullName, usings, root, Text);
+
+        static string? Text(string file)
+        {
+            try
+            {
+                return File.ReadAllText(file);
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+    }
+
+    private static IEnumerable<(string File, IReadOnlyList<DeclaredClass> Classes)> ByFile(ProjectModel project, DesignerLanguage language)
+    {
         foreach (string file in FolderWalk.ProjectFiles(project, language.Extension))
         {
             if (FileStamp.Of(file) is not { } stamp)
@@ -35,9 +61,7 @@ internal static class SourceComponents
                 }
                 Read[file] = kept;
             }
-            found.AddRange(kept.Classes);
+            yield return (file, kept.Classes);
         }
-        return language == DesignerLanguage.VisualBasic && project.Property(Passenger.Host.CarriedProperties.RootNamespace) is { Length: > 0 } root
-            ? [.. found.Select(c => c with { FullName = $"{root}.{c.FullName}" })] : found;
     }
 }

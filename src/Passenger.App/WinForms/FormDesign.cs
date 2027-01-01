@@ -818,6 +818,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> writes = write;
             write = (title, made) => writes(title, [.. made, .. Licensed(list, [.. brought.Select(k => templates.GetValueOrDefault(k)?.Licensed).OfType<string>()], Newline(was))]);
         }
+        Parts = edit.Kind is DesignEditKinds.Hook or DesignEditKinds.Unhook || (edit.Kind == DesignEditKinds.Delete && files.Language.HandlesInCode) ? await PartsAsync(files) : new FormParts(files, []);
         string? resx = texts(files.Resources)?.ToString();
         // A localizable form is edited as the plain form it stands for in its language, then written back localized.
         if (FormLocalization.IsLocalizable(resx) || edit is { Kind: DesignEditKinds.Set, Components: [""], Member: Localizing })
@@ -888,6 +889,16 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return new DesignEdited(unwritten, made.Chosen, made.Handler?.Method) { Noted = made.Noted, Together = made.Together, MayPass = unwritten is not null };
     }
 
+    /// <summary>The other files that declare what the form has, as they stood when a handler was last asked for.</summary>
+    public FormParts Parts { get => field ?? new FormParts(Files, []); private set; }
+
+    private async Task<FormParts> PartsAsync(FormFiles files)
+    {
+        IReadOnlyList<(string File, string Class)> named = project().Parts is { } asked ? await BackgroundWork.Run(() => asked(files)) : [];
+        return new FormParts(files, [.. named.Where(p => !PathNames.Same(p.File, files.Code)).Select(p => (p.File, p.Class, Text: texts(p.File)?.ToString()))
+            .Where(p => p.Text is not null).Select(p => new FormPart(p.File, p.Class, p.Text!))]);
+    }
+
     /// <summary>A handler an edit hooked that the form's code does not declare yet, declared at the end of its class there, and in Visual
     /// Basic what its methods now say they handle.</summary>
     private IEnumerable<XamlFileChange> Declared(ModelEdit made)
@@ -896,14 +907,26 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (made.Handles.Count + made.Drops.Count > 0)
         {
             string path = PathNames.Same(files.Code, files.Designer) ? files.Designer : files.Code;
-            if (texts(path)?.ToString() is { } handling && files.Language.Handle(handling, files.Class, made.Drops, made.Handles, made.Handler?.Declaration).Count > 0)
+            List<FormHandled> here = [.. made.Handles];
+            foreach (FormPart part in Parts.Own.Where(p => !PathNames.Same(p.Path, path)))
             {
-                yield return new XamlFileChange(path, now => files.Language.Handle(now, files.Class, made.Drops, made.Handles, made.Handler?.Declaration));
+                // A method of another part of the class says itself what it handles, there.
+                List<FormHandled> there = [.. here.Where(h => Parts.Declares(part, h.Method))];
+                here.RemoveAll(there.Contains);
+                if (files.Language.Handle(part.Text, files.Class, made.Drops, there, null).Count > 0)
+                {
+                    yield return new XamlFileChange(part.Path, now => files.Language.Handle(now, files.Class, made.Drops, there, null));
+                }
+            }
+            string? declared = here.Count > 0 ? made.Handler?.Declaration : null;
+            if (texts(path)?.ToString() is { } handling && files.Language.Handle(handling, files.Class, made.Drops, here, declared).Count > 0)
+            {
+                yield return new XamlFileChange(path, now => files.Language.Handle(now, files.Class, made.Drops, here, declared));
             }
             yield break;
         }
         if (made.Handler is (string method, string declaration) && !PathNames.Same(files.Code, files.Designer) && texts(files.Code)?.ToString() is { } code
-            && !files.Declared.Has(code, method))
+            && !files.Declared.Has(code, method) && Parts.Declaring(method) is null)
         {
             DesignerClass cls = files.Declared;
             yield return new XamlFileChange(files.Code, now => !cls.Has(now, method) && DesignerWriter.Handler(now, cls.FullName, declaration, cls.Language) is { } declared ? [declared] : []);
@@ -938,12 +961,13 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         Inspection? listed = listing;
         string? code = PathNames.Same(files.Code, files.Designer) ? null : texts(files.Code)?.ToString();
         FormProject now = project();
+        FormParts parts = Parts;
         IReadOnlyCollection<string> usings = await BackgroundWork.Run(() => UsingsOf(now, files, was));
         // A double click's component may have no events listed: the code answers a hook it has, a trial lists the events.
         if (edit is { Kind: DesignEditKinds.Hook, Components: [var hooked], Member: { } raised }
             && (listed is not { } shown || shown.Field != hooked || shown.Events.All(e => e.Name != raised)))
         {
-            if (await BackgroundWork.Run(() => HookedAlready(was, code, files.Declared, hooked, raised, edit.Text)) is { } answered)
+            if (await BackgroundWork.Run(() => HookedAlready(was, code, files.Declared, hooked, raised, edit.Text, parts)) is { } answered)
             {
                 return answered;
             }
@@ -983,7 +1007,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         // What the class's base and its last build call so is the drawing's to know.
         IReadOnlyList<string> used = edit.Called is { } called && await TrialAsync(was, called: called) is { Names: { } uses } ? uses : told?.Names ?? [];
         IReadOnlyList<string> reserved = [.. used, .. await BackgroundWork.Run(() => files.Language.NamesOf(code ?? was, files.Class))];
-        CodeRead reading = new(undrawn, reserved) { Handled = await BackgroundWork.Run(() => files.Language.Handled(code ?? was, files.Class)), Called = edit.Called };
+        CodeRead reading = new(undrawn, reserved) { Handled = await BackgroundWork.Run<IReadOnlyList<FormHandled>>(() => [.. files.Language.Handled(code ?? was, files.Class), .. parts.Handled]), Called = edit.Called };
         if (await BackgroundWork.Run(() => Modelled(was, files.Declared, edit, drawn, listed, Culture, usings, toolbox, null, scale, reading)) is not { } made)
         {
             return null;
@@ -1737,11 +1761,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     }
 
     /// <summary>A hook of an event the code hooks already, answered from the code alone: its handler, nothing changed, where no
-    /// other handler is named and the form's code (<paramref name="code"/>, none where it is the designer file) declares it;
+    /// other handler is named and the form's code (<paramref name="code"/>, none where it is the designer file) or another of its files declares it;
     /// null where the component's events are needed to hook it.</summary>
-    private static ModelEdit? HookedAlready(string text, string? code, DesignerClass cls, string component, string raised, string? named) =>
-        cls.Read(text) is { } source && FormEdits.HandlerOf(new CodeRead(new HashSet<int>(), []) { Handled = cls.Language.Handled(code ?? text, cls.FullName) }.Model(source), component, raised) is { } method
-            && (named is not { Length: > 0 } || named == method) && (code is null || cls.Has(code, method))
+    private static ModelEdit? HookedAlready(string text, string? code, DesignerClass cls, string component, string raised, string? named, FormParts parts) =>
+        cls.Read(text) is { } source && FormEdits.HandlerOf(new CodeRead(new HashSet<int>(), []) { Handled = [.. cls.Language.Handled(code ?? text, cls.FullName), .. parts.Handled] }.Model(source), component, raised) is { } method
+            && (named is not { Length: > 0 } || named == method) && (code is null || cls.Has(code, method) || parts.Declaring(method) is not null)
             ? new ModelEdit(source, [], component, (method, string.Empty))
             : null;
 
@@ -2161,6 +2185,9 @@ public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles,
     /// <summary>The project's assembly's name and the classes its own files declare, as they stand; none where the form is in no
     /// project.</summary>
     public Func<FormFiles, (string Assembly, IReadOnlyList<DeclaredClass> Classes)?>? Declares { get; init; }
+
+    /// <summary>The files that declare the form's class, or one of the project's it derives from, each with that class.</summary>
+    public Func<FormFiles, IReadOnlyList<(string File, string Class)>>? Parts { get; init; }
 
     /// <summary>The namespace its project puts every class of its in without its files' saying so; none but in Visual Basic.</summary>
     public Func<FormFiles, string?>? Root { get; init; }

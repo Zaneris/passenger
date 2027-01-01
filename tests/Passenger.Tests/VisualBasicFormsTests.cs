@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
@@ -73,6 +74,28 @@ public sealed class VisualBasicFormsTests
             properties.ShowsEvents = true;
             Ui.WaitFor(() => properties.Rows.FirstOrDefault(r => r.Name == "Click")?.Event?.Handler == "Button1_Click",
                 () => $"Click listed with its handler, not {properties.Rows.FirstOrDefault(r => r.Name == "Click")?.Event?.Handler ?? "none"} (\"{properties.Said}\")");
+
+            // A handler in another file of the class is gone to there, by what it says it handles, or by its name, which then says so; the form's code gets no second one.
+            string events = Path.Combine(folder, "Form1.Events.vb");
+            File.WriteAllText(events, "Partial Public Class Form1\n    Private Sub Entered(sender As Object, e As EventArgs) Handles Button1.MouseEnter\n    End Sub\n\n    Private Sub Button1_MouseLeave(sender As Object, e As EventArgs)\n    End Sub\nEnd Class\n");
+            string Events() => (window.EditorArea.TextOf(events)?.ToString() ?? File.ReadAllText(events)).ReplaceLineEndings("\n");
+            foreach (string raised in new[] { "MouseEnter", "MouseLeave" })
+            {
+                Ui.WaitFor(() => properties.Rows.Any(r => r.Name == raised), () => $"{raised} listed, not \"{properties.Said}\"");
+                properties.Choose(raised);
+                Ui.Settle();
+                ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
+                Ui.DoubleClick((Control)rows.ContainerFromItem(properties.Chosen!)!, new Point(20, 8));
+                Ui.WaitFor(() => window.EditorArea.ActiveFile is { } shown && PathNames.Same(shown.Path, events), () => $"{raised}'s handler gone to in its file ({window.Status})");
+                window.OpenFile(code);
+                Ui.Settle();
+                Ui.Press(window, "shift F7");
+                pane = WinFormsDesignerTests.Drawn(window);
+                Ui.Click(pane.Frame, new Point(button.X + (button.Width / 2), button.Y + (button.Height / 2)));
+                properties.ShowsEvents = true;
+            }
+            Assert.Contains("    Private Sub Button1_MouseLeave(sender As Object, e As EventArgs) Handles Button1.MouseLeave\n", Events(), StringComparison.Ordinal);
+            Assert.Equal(handled, Code());
             properties.ShowsEvents = false;
 
             // A value typed is written in Visual Basic, and a name goes to the code's Handles too.
@@ -119,6 +142,7 @@ public sealed class VisualBasicFormsTests
             Ui.WaitFor(() => pane.Design.Components.All(c => c.Field != "Adds"), () => $"the button gone from the design ({window.Status})");
             Assert.DoesNotContain("Adds", Designer(), StringComparison.Ordinal);
             Assert.Contains("    Private Sub Button1_Click(sender As Object, e As EventArgs)\n", Code(), StringComparison.Ordinal);
+            Assert.DoesNotContain("Handles", Events(), StringComparison.Ordinal);
             window.Confirm = (_, _, _) => Task.FromResult(true);
             pane.Focus();
             Ui.Run(window, EditorActions.Undo);

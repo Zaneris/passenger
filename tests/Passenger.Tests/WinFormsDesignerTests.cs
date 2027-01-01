@@ -2687,6 +2687,23 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Ui.DoubleClick((Control)rows.ContainerFromItem(properties.Chosen!)!, new Point(20, 8));
         Ui.WaitFor(() => File.ReadAllText(designer).Contains("Count.MouseMove += Count_MouseMove;", StringComparison.Ordinal), () => $"a double click on MouseMove to make its handler, where the status bar says {window.Status}");
 
+        // A handler that another file of the class declares is hooked and gone to there, and declared no second time.
+        string events = Path.Combine(Path.GetDirectoryName(code)!, "MainForm.Events.cs");
+        File.WriteAllText(events, "namespace FormsTreeApp;\n\npartial class MainForm\n{\n    private void Count_MouseUp(object? sender, System.Windows.Forms.MouseEventArgs e)\n    {\n    }\n}\n");
+        Ui.Press(window, "shift F7");
+        pane = Drawn(window);
+        Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
+        properties.ShowsEvents = true;
+        Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "MouseUp"), () => $"Count's events to be listed, not \"{properties.Said}\"");
+        properties.Choose("MouseUp");
+        Ui.Settle();
+        Ui.DoubleClick((Control)rows.ContainerFromItem(properties.Chosen!)!, new Point(20, 8));
+        Ui.WaitFor(() => File.ReadAllText(designer).Contains("Count.MouseUp += Count_MouseUp;", StringComparison.Ordinal), () => $"MouseUp to be hooked to the handler there is, where the status bar says {window.Status}");
+        Ui.WaitFor(() => window.EditorArea.ActiveFile is { } shown && PathNames.Same(shown.Path, events), () => $"the handler to be gone to where it is declared, not {window.EditorArea.ActiveFile?.Path}");
+        Assert.DoesNotContain("Count_MouseUp", window.EditorArea.TextOf(code)!.ToString(), StringComparison.Ordinal);
+        window.OpenFile(code);
+        Ui.Settle();
+
         // A double click on a label no event of which is hooked: its events read as the Properties window lists them, its Click hooked.
         Ui.Press(window, "shift F7");
         pane = Drawn(window);

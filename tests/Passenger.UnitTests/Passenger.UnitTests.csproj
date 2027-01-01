@@ -821,6 +821,7 @@
     <Compile Include="../../src/Passenger.Languages/WinForms/LinesOfCode.cs" Link="Languages/LinesOfCode.cs" />
     <!-- Which files are a form's, by their names and texts alone. -->
     <Compile Include="../../src/Passenger.App/WinForms/FormFiles.cs" Link="App/FormFiles.cs" />
+    <Compile Include="../../src/Passenger.App/WinForms/FormParts.cs" Link="App/FormParts.cs" />
     <Compile Include="../../src/Passenger.FormsWindows/KeyPlaces.cs" Link="FormsWindows/KeyPlaces.cs" />
     <Compile Include="../../src/Passenger.WebView2/OwnCookies.cs" Link="WebView2/OwnCookies.cs" />
     <Compile Include="../../src/Passenger.Languages/WinForms/DesignerWriter.cs" Link="Languages/DesignerWriter.cs" />
